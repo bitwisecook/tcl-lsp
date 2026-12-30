@@ -95,6 +95,20 @@ fn place(
     Some(())
 }
 
+/// The tokens of `script`. `None` where it does not tokenise, or where a quote,
+/// brace or bracket in it is not closed: Tcl refuses such a script when it
+/// gets there, and any other spelling of it could run.
+pub(crate) fn closed_tokens(script: &str, config: LexerConfig) -> Option<Vec<Token>> {
+    let (tokens, warnings) = Lexer::with_config(script, config)
+        .tokenise_all_with_warnings()
+        .ok()?;
+    let unclosed = |message: &str| {
+        message != tcl_lexer::EXTRA_AFTER_CLOSE_QUOTE
+            && message != tcl_lexer::EXTRA_AFTER_CLOSE_BRACE
+    };
+    (!warnings.iter().any(|warning| unclosed(&warning.message))).then_some(tokens)
+}
+
 /// Whether `token`, the first of a word or the one after its `{*}`, opens a
 /// `"…"` word.
 pub(super) fn opens_quoted(script: &str, token: Token) -> bool {
