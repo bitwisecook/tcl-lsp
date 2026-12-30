@@ -1373,6 +1373,13 @@ The list and release watch notes of 21 December that stood here are finished; th
   - Rename in 8 and 10: no wrong rename without a refusal is the hard limit. For ordinary names at most 2 needless refusals in 100 places. For TclOO about 9 in 100 are accepted for 2.2.8 (#3731).
   - The patch against needless refusals joins 10 only with 0 wrong renames when 9 is final. Otherwise it waits until after the release.
 
+- 2026-12-30T21:28Z **Heads of 7, 8 and 9 (steward):**
+  - 7 is `b91d7eb57d`. I added one commit of 8 to it (only `process_names.tcl` and its results), because `info hostname` depends on DNS and the test failed on GitHub's machines. 8 and 9 already have the same change. Merging 7 into them changes no file.
+  - Nobody pushes to 7. 8 stays at `b4fb1abdb5` and opens after the merge of 7.
+  - 9 stays at `b2d80a1bbd` plus one repair by chunk 02: a script built by `[list …]` keeps the W210 of later reads.
+  - Accepted for 9: scripts that are data (`if {$c} $s`, `while`, `foreach`, plain `catch $s`) silence a later W210. A test file whose helper loads tcltest takes twice as long as in 7 and less than in v2.2.7.
+  - Accepted for 7: the standalone runtime stops at 128 nested evaluations, as in v2.2.7.
+
 ### Questions for the maintainer
 
 Two are open. This is the only list; the chunks have no others.
@@ -1464,36 +1471,36 @@ Notes for the successors:
 
 ## Status
 
-Checked 2026-12-30T19:43Z on `rust` `f3239f129f`. The titles with "(2.2.8)" decide what blocks 2.2.8: 32 of 141 open issues. Issues by chunk: [owners table](#unassigned-pool). Numbers 2 to 10 are the pull requests. **2 to 5 (#3643 #3661 #3687 #3693) were merged at 11:36Z, 6 (#3727) at 17:36Z.** 7 to 10 are not open yet.
+Checked 2026-12-30T21:28Z on `rust` `f3239f129f`. The titles with "(2.2.8)" decide what blocks 2.2.8: 27 of 121 open issues. Issues by chunk: [owners table](#unassigned-pool). Numbers 2 to 10 are the pull requests. **2 to 5 (#3643 #3661 #3687 #3693) were merged at 11:36Z, 6 (#3727) at 17:36Z.** 7 (#3732) is open, 8 to 10 are not.
 
 | Chunk | State | Current work | Pull request and exact-head CI | Next |
 | --- | --- | --- | --- | --- |
-| 00 | active | 6 merged and checked, its issues being closed as the replays come in; 7 (`4897fe229e`) under check on `dev`; 8 (`fa00335c30`) clean in the rename sets | #3503: draft, on hold | 7, when it opens |
+| 00 | active | 7 checked, waits for CI; 8 (`b4fb1abdb5`) checked; 9 (`b2d80a1bbd`) under check | #3503: draft, on hold | Merges 7, replays, 8, 9 |
 | 01 | active | #3593 (stored bodies) in 7 | — | 7 |
-| 02 | active | #3724, older forms: ready for 9 (`c85df19412`); lost W210 after `catch {eval $s}` and `unset`: cause and size; #3729 | — | 9 and 10 |
+| 02 | active | Lost W210 for scripts built by `[list …]`, for 9; #3729 and #3734 for 10 | — | 9 and 10 |
 | 03 | active | #3691 in 7; #3675 ready for 9 (`70fe16279b`) | — | 7 and 9 |
-| 04 | active | #3727 replayed; #3726 ready for 9 (`b5acfecf28`) | — | 9 |
+| 04 | active | #3736 (taint in tcltest files) for 10 | — | 10 |
 | 05 | active | #3727 merged and replayed | — | 9 |
-| 06 | active | #3727 replayed; #3539 again after 8 | — | 8 |
+| 06 | active | False W123 in 50 Tcllib test files: ready for 10 (`4e7cf01502`); speed of files whose helper loads tcltest | — | 10 |
 | 07 | active | tcltest F | — | 10 |
 | 08 | active | tcltest E; #3720 and #3721 ready for 9 (`e421767c36`); #3722 after the release | — | 9 and 10 |
 | 09 | active | Issues of 4 and 5 replayed | — | 7 and 9 |
-| 10, 12, 16 | active | Joined tree of 7 at `4897fe229e`, full run; #3728 for 9 if small; #3701 after the release | — | Opens 7 |
+| 10, 12, 16 | active | 7 (#3732) at `b91d7eb57d`; replays after its merge | #3732: CI running, 52843286551 | Merge of 7 |
 | 11 | active | #3719 ready for 9 (`e06ccea332`); #3730 | — | 9 |
-| 13 | active | #3702 to #3715 ready for 10 (`8de8371220`) | — | 10 |
+| 13 | active | #3702 to #3715 and #3735 ready for 10 (`e7dec0db0c`) | — | 10 |
 | 14 | active | Rename of procedures, namespaces and variables (#3692) | — | 10 |
-| 15 | active | Collects 9 | — | 9 |
+| 15 | active | 9 at `b2d80a1bbd`, full run; takes in the repair of chunk 02 | — | Opens 9 |
 | 17 | active | #2978 in 7; #2546 and #2950 after the release | — | 7 |
 | 18 | active | Replays the other issues of #3727; #3090 after the release | #3090: conflicts | 7 |
 | tcltest | active | A in 7, C and D in 9, E and F in 10 | — | 9 and 10 |
-| TclOO | active | 8 at `fa00335c30`, on 7; needless refusals for 10 (#3731) | — | 8 and 10 |
+| TclOO | active | 8 at `b4fb1abdb5`, full run without a failure; needless refusals for 10 (#3731) | — | Opens 8 when 7 is merged |
 
 ## Chunks
 
 ### 00 Steward: board, tracker, GitHub reconciliation and RC replay
 - Owner: Claude Code (on the maintainer's Mac) / Opus / project thread of James (takes over from session_017u5g3M54Ux3THkRMpJ3oSg)
 - State: active, resumed from the handoff below
-- Last check-in: 2026-12-30T17:59Z
+- Last check-in: 2026-12-30T21:28Z
 - Synced to rust at: `f3239f129f`
 - **State, 2026-12-24T11:21Z.** #3402 merged and accepted (564 older and 1,080 new iRules, none wrong; 267 of the 564 wrong before it). Comparison builds: `08636d0f1`, `b1337f041` and v2.2.7. All earlier merges up to #3392 and #3410 are accepted. My program sets: `notes/release-2.2.8/validation/steward/` on the audit branch. **To do:** each merge as it comes; tracker rows from #3228 on; then freeze, RC and replay.
 - Claimed: board hygiene, tracker (PLAN, residual-issues, current-open.tsv, github-state.tsv, README, CONTINUE), GitHub reconciliation, #940 recheck, 2.2.8 RC replay
