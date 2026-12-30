@@ -54,7 +54,9 @@ the positioned command binding.
 
 `ordered_scripts` starts from the caller's existence facts at the call site.
 It follows eager words before the scripts, the body after normal setup
-completion, and cleanup from the states that reach it. Each reported read
+completion, and cleanup from the states that reach it. A bracket in those words
+keeps the call from being replayed unless every command in it is a builtin
+without effects (`-result [list ok x]`). Each reported read
 carries its source span. The emitter includes these reads in the same W210
 selection as CFG reads, replacing the collapsed uses at the projected call.
 Eager reads use the caller state before synthetic effects that may change

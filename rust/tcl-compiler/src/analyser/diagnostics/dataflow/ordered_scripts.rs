@@ -2533,7 +2533,7 @@ fn projection(
         *host_count += 1;
         // A lexical verdict cannot account for command table effects
         // during the host's own substitutions.
-        if eager_scripts {
+        if eager_scripts && !substitutes_only_pure(analyser, registry, statement, base) {
             return None;
         }
         let values = arguments(args);
@@ -2610,6 +2610,34 @@ fn projection(
     } else {
         writes_in_body.then_some(Projection::BodyWrites)
     }
+}
+
+/// Whether each command in the brackets of `statement` is a builtin that has
+/// no effect (`-result [list ok [string repeat a 80]]`).
+fn substitutes_only_pure(
+    analyser: &Analyser,
+    registry: &CommandRegistry,
+    statement: &Statement,
+    base: u32,
+) -> bool {
+    let embedded = crate::ir_helpers::evaluated_command_substitutions(statement, registry);
+    !embedded.opaque
+        && embedded.all_commands().all(|words| {
+            let mut words = words.iter().map(crate::ir_helpers::CommandWord::literal);
+            let Some(Some(head)) = words.next() else {
+                return false;
+            };
+            let verdict = analyser
+                .head_identities
+                .verdict_at(head, statement.span().start() + base);
+            let HeadVerdict::Builtin(target) = verdict else {
+                return false;
+            };
+            let args: Vec<_> = words
+                .map(|word| word.unwrap_or_default().to_owned())
+                .collect();
+            crate::side_effects::classify_side_effects(registry, &target, &args, None, None).pure
+        })
 }
 
 /// Whether a body that `head` runs in this frame (`catch {test …}`) calls a
