@@ -112,7 +112,9 @@ impl ScriptMentions {
         let registry = reader.registry;
         match terminator {
             Some(Terminator::Branch { condition, .. }) => found.add_substitutions(
-                &expression_command_substitutions_with_replay(condition, registry, None, None),
+                &expression_command_substitutions_with_replay(
+                    condition, registry, None, None, None,
+                ),
                 reader,
             ),
             Some(Terminator::Return {
@@ -126,7 +128,9 @@ impl ScriptMentions {
                 }
                 if let Some(expr) = expr {
                     found.add_substitutions(
-                        &expression_command_substitutions_with_replay(expr, registry, None, None),
+                        &expression_command_substitutions_with_replay(
+                            expr, registry, None, None, None,
+                        ),
                         reader,
                     );
                 }

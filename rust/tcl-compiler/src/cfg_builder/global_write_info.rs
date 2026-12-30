@@ -63,9 +63,10 @@ use crate::command_binding::ModuleCommandBindings;
 use crate::ir::{Module, Script, Statement};
 use crate::ir_helpers::{
     EvaluatedCommandSubstitutions, ExecutionNamespace, evaluated_command_substitutions,
-    nested_execution_bodies,
+    evaluated_command_substitutions_reading, nested_execution_bodies,
 };
 use crate::naming::normalise_var_name;
+use crate::read_scripts::ReadScripts;
 use crate::signature_scan::arity::is_variadic_formal_name;
 use crate::var_observability::{EscapeFlag, State, stmt_gen};
 
@@ -75,6 +76,7 @@ pub(super) struct BodySubstitutions<'a> {
     pub(super) registry: &'a tcl_registry::CommandRegistry,
     entries: FxHashMap<*const Statement, EvaluatedCommandSubstitutions>,
     links: Option<CallerLinks<'a>>,
+    read: Option<ReadScripts>,
     /// How many applied lambdas enclose the body.
     depth: u32,
 }
@@ -168,8 +170,15 @@ impl<'a> BodySubstitutions<'a> {
             registry,
             entries: FxHashMap::default(),
             links: None,
+            read: None,
             depth: 0,
         }
+    }
+
+    /// Split only the text `read` has not.
+    pub(super) fn reading(mut self, read: &ReadScripts) -> Self {
+        self.read = Some(read.clone());
+        self
     }
 
     fn with_links(
@@ -212,7 +221,9 @@ impl<'a> BodySubstitutions<'a> {
     pub(super) fn get(&mut self, stmt: &Statement) -> &EvaluatedCommandSubstitutions {
         self.entries
             .entry(std::ptr::from_ref(stmt))
-            .or_insert_with(|| evaluated_command_substitutions(stmt, self.registry))
+            .or_insert_with(|| {
+                evaluated_command_substitutions_reading(stmt, self.registry, self.read.as_ref())
+            })
     }
 }
 
@@ -350,13 +361,15 @@ pub(crate) fn detect_global_write_procs_with_bindings(
     registry: &tcl_registry::CommandRegistry,
     aliases: &ModuleCommandBindings,
 ) -> HashMap<String, GlobalWriteInfo> {
-    let bodies = procedure_bodies(module, registry, aliases);
+    let read = ReadScripts::default();
+    let bodies = procedure_bodies(module, registry, aliases, &read);
     let mut summaries = detect_global_write_procs_observing_bodies(
         module,
         &bodies,
         registry,
         aliases,
         None,
+        &read,
         |_, _| {},
     );
     settle_evaluated_text(&mut summaries, |_| true);
@@ -384,6 +397,7 @@ pub(super) fn detect_global_write_procs_observing_bodies<'m>(
     registry: &tcl_registry::CommandRegistry,
     aliases: &ModuleCommandBindings,
     links: Option<CallerLinks<'_>>,
+    read: &ReadScripts,
     mut observe_body: impl FnMut(&'m ProcedureBody<'m>, &mut BodySubstitutions<'_>),
 ) -> HashMap<String, GlobalWriteInfo> {
     let mut own: HashMap<String, GlobalWriteInfo> = HashMap::new();
@@ -399,7 +413,7 @@ pub(super) fn detect_global_write_procs_observing_bodies<'m>(
             body,
             ..
         } = procedure_body;
-        let mut substitutions = BodySubstitutions::with_links(registry, links);
+        let mut substitutions = BodySubstitutions::with_links(registry, links).reading(read);
         let BodyEffects {
             mut info,
             calls,
@@ -670,6 +684,7 @@ fn body_global_writes_and_calls(
         );
         let mut inner = BodySubstitutions {
             depth: substitutions.depth + 1,
+            read: substitutions.read.clone(),
             ..BodySubstitutions::with_links(substitutions.registry, substitutions.links)
         };
         let lambda = body_global_writes_and_calls(&body, &mut inner, aliases, &lambda_namespace);
@@ -877,7 +892,8 @@ fn own_body_global_writes(
     // transition executed by this body itself, can reach an arbitrary
     // procedure that writes the global frame. Unrelated module-wide opacity
     // is runtime-provenance state, not a per-call variable effect.
-    if aliases.script_has_opaque_binding_effect(body, registry, namespace)
+    let read = substitutions.read.clone().unwrap_or_default();
+    if aliases.script_has_opaque_binding_effect(body, registry, namespace, &read)
         || script_invokes_unknown_binding(body, aliases, namespace)
     {
         info.opaque_global_frame = true;
@@ -913,12 +929,14 @@ fn own_body_global_writes(
     let computed = computed_reads(body, substitutions, aliases, namespace);
     info.observes_computed |= computed.names;
     crate::ir::for_each_statement(body, &mut |stmt| {
-        info.runs_event_handlers |= super::event_handlers::runs_event_handlers(stmt, registry);
+        info.runs_event_handlers |=
+            super::event_handlers::runs_event_handlers(stmt, substitutions.get(stmt), registry);
     });
     GlobalFrameWalk {
         registry,
         links: substitutions.links,
         aliases,
+        read: &read,
         depth: 0,
     }
     .script(body, namespace, FrameLevel::Relative(0), &mut info);
@@ -963,8 +981,13 @@ fn for_each_read(
             visit(&name);
         }
         for condition in super::inert_text::conditions_of(stmt) {
-            let embedded =
-                crate::ir_helpers::expression_command_substitutions(condition, registry, None);
+            let embedded = crate::ir_helpers::expression_command_substitutions_with_replay(
+                condition,
+                registry,
+                substitutions.read.as_ref(),
+                None,
+                None,
+            );
             let reads = crate::ir_helpers::condition_substituted_reads(
                 condition,
                 &embedded,
@@ -1220,6 +1243,7 @@ struct GlobalFrameWalk<'a> {
     registry: &'a tcl_registry::CommandRegistry,
     links: Option<CallerLinks<'a>>,
     aliases: &'a ModuleCommandBindings,
+    read: &'a ReadScripts,
     /// How many scripts were read from text on the way here.
     depth: u32,
 }
@@ -1292,11 +1316,16 @@ impl GlobalFrameWalk<'_> {
         info: &mut GlobalWriteInfo,
     ) {
         let conditions = super::inert_text::conditions_of(stmt).map(|condition| {
-            crate::ir_helpers::expression_command_substitutions(condition, self.registry, None)
+            crate::ir_helpers::expression_command_substitutions_with_replay(
+                condition,
+                self.registry,
+                Some(self.read),
+                None,
+                None,
+            )
         });
-        for embedded in
-            std::iter::once(evaluated_command_substitutions(stmt, self.registry)).chain(conditions)
-        {
+        let own = evaluated_command_substitutions_reading(stmt, self.registry, Some(self.read));
+        for embedded in std::iter::once(own).chain(conditions) {
             for words in embedded.all_commands() {
                 for invocation in self.aliases.resolve_embedded_command(
                     words,

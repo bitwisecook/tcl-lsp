@@ -666,7 +666,7 @@ impl CfgBuilder<'_> {
         }
         if !target.registry_backed {
             if calls == 0 {
-                if let Some(info) = self.upvar_procs.get(command) {
+                if let Some(info) = self.called.upvar_procs.get(command) {
                     if info.jump_scripts.takes_computed(args) {
                         return LoopJumps::EITHER;
                     }
@@ -753,7 +753,7 @@ impl CfgBuilder<'_> {
                 return any;
             };
             for target in self.command_bindings.targets(&head, namespace) {
-                if let Some(info) = self.upvar_procs.get(&target.command) {
+                if let Some(info) = self.called.upvar_procs.get(&target.command) {
                     jumps.add(info.loop_jumps);
                 }
             }

@@ -5036,6 +5036,27 @@ pub fn lower_proc_body_module_for_bytecode(
     dialect: Option<&'static tcl_dialect::DialectProfile>,
     plain_command_dispatch: bool,
 ) -> Module {
+    let mut module = lower_proc_body_module_before_callbacks(
+        body_text,
+        namespace,
+        registry,
+        config,
+        dialect,
+        plain_command_dispatch,
+    );
+    module.deferred_writes = crate::deferred_writes::scan_module(&module, registry, None);
+    module
+}
+
+/// [`lower_proc_body_module_for_bytecode`] with [`Module::deferred_writes`] left empty.
+pub(crate) fn lower_proc_body_module_before_callbacks(
+    body_text: &str,
+    namespace: &str,
+    registry: &CommandRegistry,
+    config: tcl_lexer::LexerConfig,
+    dialect: Option<&'static tcl_dialect::DialectProfile>,
+    plain_command_dispatch: bool,
+) -> Module {
     let mut lowerer = Lowerer::with_config(registry, config)
         .with_dialect(dialect)
         .for_bytecode_backend();
@@ -5043,13 +5064,34 @@ pub fn lower_proc_body_module_for_bytecode(
         lowerer = lowerer.trace_visible();
     }
     lowerer.lower_procedure_target(body_text, namespace);
-    lowerer.finish_module(body_text)
+    lowerer.finish_module_before_callbacks(body_text)
 }
 
 /// Lower one runtime script as a complete bytecode IR module in its exact
 /// constructed command-resolution namespace.
 #[must_use]
 pub fn lower_script_module_for_bytecode(
+    source: &str,
+    namespace: &str,
+    registry: &CommandRegistry,
+    config: tcl_lexer::LexerConfig,
+    dialect: Option<&'static tcl_dialect::DialectProfile>,
+    plain_command_dispatch: bool,
+) -> Module {
+    let mut module = lower_script_module_before_callbacks(
+        source,
+        namespace,
+        registry,
+        config,
+        dialect,
+        plain_command_dispatch,
+    );
+    module.deferred_writes = crate::deferred_writes::scan_module(&module, registry, None);
+    module
+}
+
+/// [`lower_script_module_for_bytecode`] with [`Module::deferred_writes`] left empty.
+pub(crate) fn lower_script_module_before_callbacks(
     source: &str,
     namespace: &str,
     registry: &CommandRegistry,
@@ -5064,7 +5106,7 @@ pub fn lower_script_module_for_bytecode(
         lowerer = lowerer.trace_visible();
     }
     lowerer.lower_script_target(source, namespace);
-    lowerer.finish_module(source)
+    lowerer.finish_module_before_callbacks(source)
 }
 
 /// Whether a single top-level `proc` body can be lowered in isolation (through
@@ -5579,9 +5621,17 @@ impl Lowerer<'_> {
     /// lowering.
     pub(crate) fn finish_module(self, source: &str) -> Module {
         let registry = self.registry;
+        let mut module = self.finish_module_before_callbacks(source);
+        module.deferred_writes = crate::deferred_writes::scan_module(&module, registry, None);
+        module
+    }
+
+    /// [`Self::finish_module`] with [`Module::deferred_writes`] left empty, for
+    /// a caller that does not read it or fills it from the context it prepares.
+    pub(crate) fn finish_module_before_callbacks(self, source: &str) -> Module {
+        let registry = self.registry;
         let mut module = self.finish_module_structure(source);
         populate_trace_facts(&mut module, registry);
-        module.deferred_writes = crate::deferred_writes::scan_module(&module, registry);
         module
     }
 

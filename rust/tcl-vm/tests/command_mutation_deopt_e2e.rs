@@ -3280,7 +3280,7 @@ fn procedure_consumers_preserve_a_missing_typed_compiler_capability() {
     assert_eq!(host_error.message, format!("procedure \"host_p\": {CAUSE}"));
 
     for source in [
-        "set body {return PROC}; proc p {} $body",
+        "set body {return PROC}; proc p {} $body; p",
         "set lambda [list {} {return APPLY}]; apply $lambda",
         "oo::class create C {method m {} {return METHOD}}; set o [C new]; $o m",
     ] {
