@@ -590,3 +590,25 @@ fn a_value_an_opaque_switch_arm_sets_is_followed() {
         }
     }
 }
+
+#[test]
+fn a_value_held_when_an_opaque_switch_arm_ends_early_is_kept() {
+    let program = |around: &str, arm: &str| {
+        format!(
+            "proc p {{c d}} {{\nset s [gets stdin]\nset a clean\n\
+             {around} {{ switch -glob -- $c {{ q* {{ {arm} }} }} }}\neval $a\n}}\n"
+        )
+    };
+    for (around, arm) in [
+        ("foreach i {1}", "set a $s; break; set a clean"),
+        ("foreach i {1}", "set a $s; continue; set a clean"),
+        ("foreach i {1}", "set a $s; if {$d} {break}; set a clean"),
+        ("catch", "set a $s; error x; set a clean"),
+        ("catch", "set a $s; incr d; set a clean"),
+    ] {
+        check_line(&program(around, arm), "5");
+    }
+    for around in ["foreach i {1}", "catch"] {
+        check(&program(around, "set a $s; set a clean"), &[]);
+    }
+}

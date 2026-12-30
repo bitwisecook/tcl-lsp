@@ -78,6 +78,7 @@ pub(super) fn held_script_write_taint<S: std::hash::BuildHasher>(
     let mut walk = Walk::start(point, taints, ctx)?;
     let mut state = State::new();
     walk.statement(statement, &mut state, 0)?;
+    walk.join_early(&mut state);
     state.get(name).copied()
 }
 
