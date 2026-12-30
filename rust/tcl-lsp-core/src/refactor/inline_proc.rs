@@ -57,6 +57,7 @@
 //! | An argument's value is not a plain word | Only a value made of characters that are inert everywhere (no whitespace, quotes, braces, brackets, `$`, `\`, `;`, or `#`) can be written into the body verbatim and still mean the same thing. |
 //! | A parameter used inside an `expr` operand is bound to a non-numeric value | `expr {$n * 2}` with `n` bound to `abc` is a variable read; `expr {abc * 2}` is an invalid bareword. The `expr` positions come from the registry's `ArgRole::Expr`, not from knowing what `expr` is. |
 //! | A parameter used more than once is bound to a side-effecting argument | `f [next]` with the body reading `$x` twice would call `next` twice instead of once. |
+//! | The body calls a proc by a name that the namespace of the call resolves differently | `puts [helper]` of `::app::run` is `::app::helper`; at the top level it is another command or none. |
 //!
 //! # Worked examples
 //!
@@ -77,6 +78,7 @@ use tcl_dialect::NumberSyntax;
 use tcl_lexer::{LexerConfig, Token, TokenType};
 use tcl_registry::{ArgRole, CommandRegistry};
 
+use super::frame_use::written_arguments;
 use super::{RefactorEdit, Refactoring, command_span_offsets, find_command_at, token_end_offset};
 use crate::code_actions::ActionKind;
 
@@ -144,7 +146,11 @@ pub fn inline_proc_in_program(
     let title = format!("Inline proc '{}'", proc_def.name);
     let (call_start, call_end) = command_span_offsets(source, &call);
 
-    match plan_inline(source, &call, proc_def, analysis, registry, config) {
+    let plan = plan_inline(source, &call, proc_def, analysis, registry, config).and_then(|text| {
+        reject_other_namespace_commands(&text, proc_def, &namespace, analysis, config)?;
+        Ok(text)
+    });
+    match plan {
         Ok(new_text) => Some(Refactoring {
             title,
             edits: vec![RefactorEdit {
@@ -164,6 +170,49 @@ pub fn inline_proc_in_program(
             disabled: Some(reason),
         }),
     }
+}
+
+/// Refuse a body that calls a procedure by a name which the namespace of the
+/// call resolves differently.
+fn reject_other_namespace_commands(
+    body: &str,
+    proc_def: &tcl_compiler::analyser::ProcDef,
+    call_namespace: &str,
+    analysis: &AnalysisResult,
+    config: LexerConfig,
+) -> Result<(), String> {
+    let within = |namespace: &str| format!("::{}", namespace.trim_matches(':'));
+    let home = proc_def.qualified_name.rsplit_once("::");
+    let (home, call) = (
+        within(home.map_or("", |(home, _)| home)),
+        within(call_namespace),
+    );
+    if home == call {
+        return Ok(());
+    }
+    let nested = body.match_indices(['[', '{', '"', ';', '\n']);
+    let starts = std::iter::once(0).chain(nested.map(|(at, _)| at + 1));
+    for start in starts {
+        let commands = segment_commands_with_offset_and_config(&body[start..], 0, config);
+        let Some(first) = commands.first() else {
+            continue;
+        };
+        let head = first.name().trim_end_matches([']', '}', '"']);
+        // Every namespace falls back to the global one.
+        let defines = |namespace: &str| {
+            namespace != "::"
+                && analysis
+                    .all_procs
+                    .contains_key(&format!("{namespace}::{head}"))
+        };
+        if !head.is_empty() && !head.starts_with("::") && (defines(&home) || defines(&call)) {
+            return Err(format!(
+                "the body calls '{head}', which means another command in the \
+                 namespace of this call"
+            ));
+        }
+    }
+    Ok(())
 }
 
 /// The inlined replacement text for `call`, or the reason it cannot be built.
@@ -400,7 +449,6 @@ fn reject_frame_sensitive_body(
     nested: &[tcl_compiler::segmenter::SegmentedCommand],
     registry: &CommandRegistry,
 ) -> Result<(), String> {
-    let unsafe_heads = registry.frame_sensitive_commands();
     for command in std::iter::once(&body.command).chain(nested) {
         let head = command.name();
         if super::reaches_frame(command, registry) {
@@ -414,7 +462,7 @@ fn reject_frame_sensitive_body(
         // argument is just as frame-bound as one at the head.
         for text in command.args() {
             if let Some(inner) = nested_command_head(text)
-                && unsafe_heads.contains(&inner)
+                && registry.is_frame_sensitive(inner)
             {
                 return Err(format!(
                     "the body evaluates '{inner}', which acts on the call frame — \
@@ -454,8 +502,7 @@ fn reject_body_variable_writes(
     for command in std::iter::once(&body.command).chain(nested) {
         let head = command.name();
         let args: Vec<&str> = command.args().iter().map(String::as_str).collect();
-        let writes: Vec<&str> = registry
-            .arg_indices_for_role(head, &args, ArgRole::VarWrite)
+        let writes: Vec<&str> = written_arguments(registry, head, &args)
             .iter()
             .filter_map(|index| args.get(*index))
             .copied()
@@ -740,6 +787,19 @@ mod tests {
         )
     }
 
+    /// Oracle, all tclsh 8.4 to 9.1: `puts [g]` at the top level is
+    /// `invalid command name "g"`.
+    #[test]
+    fn fp_refuses_a_command_of_the_procedures_own_namespace() {
+        let namespace = "namespace eval a {\n    proc g {} {return g}\n";
+        let source = format!("{namespace}    proc f {{}} {{ puts [g] }}\n}}\na::f\n");
+        assert!(outcome(&source, "a::f\n").unwrap_err().contains("'g'"));
+        let source = format!("{namespace}    proc f {{}} {{ puts g }}\n}}\na::f\n");
+        assert!(outcome(&source, "a::f\n").unwrap().ends_with("\nputs g\n"));
+        let source = "proc g {} {return g}\nproc ::a::f {} { puts [g] }\na::f\n";
+        assert!(outcome(source, "a::f\n").unwrap().ends_with("\nputs [g]\n"));
+    }
+
     // -- FP: a body's nested statements are guarded like its top level ----
 
     /// The body is one command, but that command carries a script. A `set`
@@ -827,6 +887,15 @@ mod tests {
         let src = "proc show {} {\n    foreach n {1 2 3} {\n        puts $n\n    }\n}\nshow\n";
         let reason = outcome(src, "show\n").unwrap_err();
         assert!(reason.contains("on every iteration"), "{reason}");
+    }
+
+    /// Oracle: `m` still holds 1 after the call, and `a` if the body is inlined.
+    #[test]
+    fn fp_refuses_the_captures_of_a_switch() {
+        let src =
+            "proc show {x} {\n    switch -regexp -matchvar m -- $x {a {puts $m}}\n}\nshow abc\n";
+        let reason = outcome(src, "show abc").unwrap_err();
+        assert!(reason.contains("assigns a variable"), "{reason}");
     }
 
     /// A frame-sensitive command one level down is still frame-bound: a

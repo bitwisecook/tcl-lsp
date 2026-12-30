@@ -296,12 +296,41 @@ fn w105_fixed(source: &str) -> String {
 fn w105_fix_wraps_the_whole_written_word_2288() {
     for (source, want) in [
         ("eval +[build]\n", "eval {+[build]}\n"),
-        ("eval +$x[list puts hi]\n", "eval {+$x[list puts hi]}\n"),
-        ("eval a[list puts hi]\n", "eval {a[list puts hi]}\n"),
+        ("eval +$x[build puts hi]\n", "eval {+$x[build puts hi]}\n"),
+        ("eval a[build puts hi]\n", "eval {a[build puts hi]}\n"),
         ("eval $x[build]\n", "eval {$x[build]}\n"),
-        ("eval \"puts [list $x]\"\n", "eval {puts [list $x]}\n"),
+        ("eval \"puts [build $x]\"\n", "eval {puts [build $x]}\n"),
+        (
+            "eval \"if {$x > 1} {puts $x}\"\n",
+            "eval {if {$x > 1} {puts $x}}\n",
+        ),
     ] {
         assert_eq!(w105_fixed(source), want, "{source:?}");
+    }
+}
+
+/// Oracle, all tclsh 8.4 to 9.1: `eval {$c}` is `invalid command name "puts hi"`,
+/// and `eval {puts {$x}}` prints `$x`. With `a b` in `x`, `eval "puts [list $x]"`
+/// prints `a b`, and `eval {puts [list $x]}` prints `{a b}`.
+#[test]
+fn w105_offers_no_braces_where_the_script_needs_the_first_round() {
+    for source in [
+        "set c {puts hi}\neval \"$c\"\n",
+        "eval \"puts a; [build] b\"\n",
+        "eval \"puts {$x}\"\n",
+        "eval \"if 1 {puts {$x b}}\"\n",
+        "eval \"puts [list $x]\"\n",
+        "proc f {args} {eval \"puts $args\"}\n",
+        "eval \"if 1 {cmd [lrange $x 1 end]}\"\n",
+        "eval \"proc f {} {return $x}\"\n",
+    ] {
+        let result = Analyser::new().analyse(source, "tcl8.6");
+        let fixes = result
+            .diagnostics
+            .iter()
+            .filter(|d| d.code == DiagCode::W105);
+        assert!(fixes.clone().count() == 1, "{source:?}");
+        assert!(fixes.flat_map(|d| &d.fixes).next().is_none(), "{source:?}");
     }
 }
 

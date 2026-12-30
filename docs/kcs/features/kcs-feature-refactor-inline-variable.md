@@ -60,6 +60,8 @@ The refactoring uses the semantic model to count references. It only fires when 
 - The use is an array index (`$a($i)`), or sits in a `subst` template (returns `None`).
 - The value would join the name before it: `$x$y` with `1` for `$y` would read `$x1` (returns `None`).
 - Inlining a brace-quoted value into an interpolated word would activate a `$`, `[` or `\` that was literal inside the braces (returns `None`).
+- Something else uses the variable by its name (`incr n`, `helper n`, `info exists n`), or `global`, `variable` or `upvar` links it to another frame (returns `None`).
+- The script runs in the frame of other code (`after 1 {…}`, `uplevel 1 {…}`), which can use the variable too (returns `None`).
 - Value expression has side effects that should only execute once.
 
 ## Samples

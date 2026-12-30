@@ -494,6 +494,43 @@ fn w115_no_conversion_on_continued_code_line() {
 
 // expr_rewrite_actions — invert comparison + De Morgan (reverse direction)
 
+/// De Morgan's law applies to operands, not to text between operators.
+///
+/// Oracle (tclsh 8.6, 9.0): every pair is equal for all values 0 and 1 of the
+/// variables, and `!"$a && x" eq "y"` compares two strings.
+#[test]
+fn demorgan_follows_the_precedence_of_the_operators() {
+    for (expression, selected, expected) in [
+        (
+            "!($a && $b || $a)",
+            "!($a && $b || $a)",
+            Some("!($a && $b) && !$a"),
+        ),
+        (
+            "!($a || $b && $c)",
+            "!($a || $b && $c)",
+            Some("!$a && !($b && $c)"),
+        ),
+        (
+            "!($a == 1 && !$b)",
+            "!($a == 1 && !$b)",
+            Some("!($a == 1) || $b"),
+        ),
+        ("!($a && $b) && $c", "!($a && $b)", Some("(!$a || !$b)")),
+        ("!($a) && !($b) || $a", "!($a) && !($b) || $a", None),
+        ("!$a || !$b && $c", "!$a || !$b", None),
+        ("!\"$a && x\" eq \"y\"", "!\"$a && x\" eq \"y\"", None),
+    ] {
+        let src = format!("if {{{expression}}} {{ puts hi }}\n");
+        let analysis = analyse(&src);
+        let end = 4 + u32::try_from(selected.len()).unwrap();
+        let report = report_of(&analysis, &src);
+        let actions = code_actions(&src, selection(0, 4, end), Some(&analysis), &report);
+        let rewrite = find(&actions, "De Morgan").map(|it| it.edits[0].new_text.as_str());
+        assert_eq!(rewrite, expected, "{expression}: {selected}");
+    }
+}
+
 #[test]
 fn invert_comparison_flips_equality_operator() {
     // Selecting `$a == $b` offers "Invert comparison" → `$a != $b`.

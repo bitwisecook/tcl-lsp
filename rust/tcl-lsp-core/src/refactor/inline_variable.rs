@@ -27,6 +27,7 @@ use tcl_lexer::{LexerConfig, LineIndex, Token, TokenType};
 use tcl_registry::CommandRegistry;
 use tcl_registry::hooks::LoweringHookId;
 
+use super::frame_use::{Frame, Surroundings};
 use super::{
     MAX_COMMAND_SEARCH_DEPTH, RefactorEdit, Refactoring, find_command_at, token_end_offset,
 };
@@ -91,29 +92,12 @@ pub fn inline_variable(
         return None;
     }
 
-    // Delete the `set` command, and with it the whole line when the
-    // command is alone on one: the leading indentation belongs to the
-    // deleted line, so leaving it behind would push the following line
-    // out by that much.
-    let (mut cmd_start, mut cmd_end) = super::command_span_offsets(source, &cmd);
-    let line_start = source[..cmd_start as usize]
-        .rfind('\n')
-        .map_or(0, |nl| nl + 1);
-    if source
-        .get(line_start..cmd_start as usize)?
-        .trim()
-        .is_empty()
-    {
-        cmd_start = u32::try_from(line_start).ok()?;
+    let set_span = super::command_span_offsets(source, &cmd);
+    if is_reached_by_name(source, set_span, &var_name, analysis, registry) {
+        return None;
     }
-    if source.as_bytes().get(cmd_end as usize) == Some(&b'\n') {
-        cmd_end += 1;
-    }
-    let delete = RefactorEdit {
-        start: cmd_start,
-        end: cmd_end,
-        new_text: String::new(),
-    };
+
+    let delete = set_deletion(source, set_span)?;
 
     // Resolve the reference's VAR token + enclosing word so we know,
     // from the tokens alone, whether the reference is a standalone word
@@ -181,6 +165,49 @@ pub fn inline_variable(
         kind: ActionKind::RefactorInline,
         data_group: None,
         disabled: None,
+    })
+}
+
+/// Whether something besides `$name` can reach the variable `name` that the
+/// command at `set_span` assigns, so that it has to exist.
+fn is_reached_by_name(
+    source: &str,
+    set_span: (u32, u32),
+    name: &str,
+    analysis: &AnalysisResult,
+    registry: &CommandRegistry,
+) -> bool {
+    let walk = super::FrameWalk::new(source, analysis);
+    let frame = Frame::around(source, &walk, set_span.0);
+    let around = Surroundings::of(source, &walk, registry, &frame, set_span);
+    // A script like `after 1 {…}` borrows the frame of other code.
+    frame.borrowed
+        || around.shared.contains(name)
+        || around.linked.contains(name)
+        // `upvar 1 x y` in a procedure of this document.
+        || analysis
+            .all_procs
+            .values()
+            .any(|proc_def| proc_def.caller_frame_literals.contains_key(name))
+}
+
+/// The edit that deletes the `set` command at `set_span`, and with it the
+/// whole line when the command is alone on one: the leading indentation
+/// belongs to the deleted line, so leaving it behind would push the following
+/// line out by that much.
+fn set_deletion(source: &str, set_span: (u32, u32)) -> Option<RefactorEdit> {
+    let (mut start, mut end) = set_span;
+    let line_start = source[..start as usize].rfind('\n').map_or(0, |nl| nl + 1);
+    if source.get(line_start..start as usize)?.trim().is_empty() {
+        start = u32::try_from(line_start).ok()?;
+    }
+    if source.as_bytes().get(end as usize) == Some(&b'\n') {
+        end += 1;
+    }
+    Some(RefactorEdit {
+        start,
+        end,
+        new_text: String::new(),
     })
 }
 
@@ -365,6 +392,25 @@ mod tests {
         inline_variable(source, cursor, &analysis, &reg, &li).map(|r| r.apply(source))
     }
 
+    /// Oracle (tclsh 8.6, 9.0): without the `set`, `f` and `bump` fail with
+    /// `can't read "n": no such variable`.
+    #[test]
+    fn a_variable_that_is_used_without_a_dollar_stays() {
+        for rest in [
+            "proc f {} {\n    global n\n    puts $n\n}\nf\n",
+            "proc f {} {\n    puts $::n\n}\nf\n",
+            "proc bump {name} {\n    upvar 1 $name v\n    incr v\n}\nbump n\n",
+        ] {
+            let src = format!("set n 1\nputs $n\n{rest}");
+            assert_eq!(run(&src, 0), None, "{rest}");
+        }
+        let src = "set n 1\nputs $n\nproc f {n} {\n    puts $n\n}\nf 2\n";
+        assert_eq!(
+            run(src, 0).as_deref(),
+            Some("puts 1\nproc f {n} {\n    puts $n\n}\nf 2\n")
+        );
+    }
+
     /// `walk_scopes_at_depth` recurses once per nested namespace / proc
     /// scope, and `MAX_SCOPE_WALK_DEPTH` (`crate::lib`) is what stops that
     /// recursion from overflowing `cargo test`'s bare ~2 MiB per-test
@@ -484,6 +530,10 @@ mod tests {
     #[test]
     fn no_inline_read_form() {
         assert!(run("set x", 0).is_none());
+        // `$x` outside the script is the same variable.
+        assert!(run("after 1 {set x 1; puts $x}\nvwait x", 10).is_none());
+        let helper = "set x 1\nh\nputs $x\nproc h {} {upvar 1 x y; set y 2}\n";
+        assert!(run(helper, 0).is_none());
     }
 
     #[test]
