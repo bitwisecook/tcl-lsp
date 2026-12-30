@@ -67,7 +67,7 @@ pub use evaluated_substitutions::expression_command_substitutions_with_replay_an
 pub(crate) use evaluated_substitutions::in_frame_expression_arg_indices;
 pub use nested_bodies::nested_bodies;
 pub use nested_bodies::nested_execution_bodies;
-pub use nested_bodies::requires_runtime_command_namespace;
+pub use nested_bodies::{any_command_head_in_receiver, requires_runtime_command_namespace};
 pub use structural_bodies::structural_body_indices;
 pub use substitution_inventory::invocation_facts;
 pub use substitution_inventory::invocation_facts_from_tokens;

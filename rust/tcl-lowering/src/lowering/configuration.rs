@@ -123,6 +123,8 @@ impl<'r> Lowerer<'r> {
             irules_execution_context: IrulesExecutionContext::TopLevel,
             irules_priority: 500,
             body_unit_count: 0,
+            receiver_bodies: Vec::new(),
+            walked_definers: HashSet::new(),
             in_namespace_eval: false,
             registry,
             declared_commands: None,

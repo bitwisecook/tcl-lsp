@@ -290,6 +290,16 @@ pub fn global_command_bare_name(qualified: &str) -> Option<&str> {
     (holder == MATHFUNC_NAMESPACE_RELATIVE && !bare.is_empty()).then_some(bare)
 }
 
+/// Whether the command key `name` sits in a `tcl::mathfunc` namespace: the
+/// global one, or one that `expr` finds relative to another namespace.
+#[must_use]
+pub fn is_math_function_command(name: &str) -> bool {
+    use tcl_syntax::naming::key_holder_and_tail;
+    let (parent, namespace) = key_holder_and_tail(MATHFUNC_NAMESPACE_RELATIVE);
+    let (outer, leaf) = key_holder_and_tail(key_holder_and_tail(name).0);
+    leaf == namespace && key_holder_and_tail(outer).1 == parent
+}
+
 /// Whether an authenticated stock registration is an expression worker retained
 /// by the restricted engine surface. The shared roster admits direct global
 /// functions and excludes the interpreter's stateful random generators.
@@ -862,5 +872,19 @@ mod original_source_function_name_tests {
             )
             .is_none()
         );
+    }
+    #[test]
+    fn a_math_function_command_sits_in_a_mathfunc_namespace() {
+        for name in ["::tcl::mathfunc::abs", "::lib::tcl::mathfunc::f"] {
+            assert!(is_math_function_command(name), "{name}");
+        }
+        for name in [
+            "::abs",
+            "::mathfunc::abs",
+            "::tcl::mathfunc",
+            "::tcl::mathop::+",
+        ] {
+            assert!(!is_math_function_command(name), "{name}");
+        }
     }
 }

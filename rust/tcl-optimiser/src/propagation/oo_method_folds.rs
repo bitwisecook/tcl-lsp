@@ -329,6 +329,34 @@ fn walk_oo_statement(
     }
 }
 
+/// The substitutions of a method's command, or `None` where the object may run
+/// a command of its own in place of one of them.
+fn method_substitution_calls(
+    ctx: &PassContext<'_>,
+    cu: &CompilationUnit,
+    tokens: &CommandTokens,
+    registry: tcl_registry::facts::FactView<'_>,
+) -> Option<Vec<tcl_binding::word_subst::LiftedCall>> {
+    use tcl_syntax::naming::{canonical_written_command, is_absolute, key_holder_and_tail};
+
+    let calls = retained_substitution_calls(tokens, &cu.ir_module, registry)?;
+    let shadowed = calls.iter().any(|call| {
+        let Some(written) = call
+            .tokens
+            .as_ref()
+            .and_then(|call| call.argv_texts.first())
+        else {
+            return true;
+        };
+        let head = canonical_written_command(written);
+        !is_absolute(&head)
+            && ctx
+                .command_mutations
+                .defines_tail_outside_global(&cu.ir_module, key_holder_and_tail(&head).1)
+    });
+    (!shadowed).then_some(calls)
+}
+
 /// Report an `O129` for each single-token `[cmd …]` word of this command that
 /// the method frame folds to a constant.
 fn visit_oo_frame_folds(
@@ -345,7 +373,7 @@ fn visit_oo_frame_folds(
         registry,
         &cu.ir_module,
     );
-    let Some(calls) = retained_substitution_calls(tokens, &cu.ir_module, registry) else {
+    let Some(calls) = method_substitution_calls(ctx, cu, tokens, registry) else {
         return;
     };
     let mut rewrites: Vec<(tcl_lexer::Span, String)> = Vec::new();
@@ -401,7 +429,7 @@ fn try_oo_frame_return_fold(
         registry,
         &cu.ir_module,
     );
-    let Some(calls) = retained_substitution_calls(tokens, &cu.ir_module, registry) else {
+    let Some(calls) = method_substitution_calls(ctx, cu, tokens, registry) else {
         return;
     };
     let mut roots = calls.iter().filter(|call| {

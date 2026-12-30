@@ -183,12 +183,18 @@ pub(crate) fn original_textual_reads(
                 out.opaque = true;
                 continue;
             };
-            if site.source.source_image().try_text().ok() != Some(source) {
+            let Ok(image) = site.source.source_image().try_text() else {
                 out.opaque = true;
                 continue;
-            }
+            };
             for word in tokens.words() {
-                if let Some(text) = source.get(word.source().span.as_range()) {
+                let range = word.source().span.as_range();
+                // A method body may be held in a source of its own, in which
+                // it stands at the offsets it has in the document.
+                let text = source
+                    .get(range.clone())
+                    .filter(|text| image == source || image.get(range) == Some(*text));
+                if let Some(text) = text {
                     out.names
                         .extend(scanner.scan_lexical_script(text, registry));
                 } else {

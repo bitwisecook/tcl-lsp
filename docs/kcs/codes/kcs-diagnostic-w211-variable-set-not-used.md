@@ -59,6 +59,21 @@ proc drain {} {
 Without the assignment, `unset pending` raises `can't unset "pending": no such
 variable`.
 
+## Variables another frame holds
+
+A variable linked with `global`, `upvar` or `variable`, or declared by the class
+of a method, outlives the body that sets it, so `W211` reports neither the
+variable nor one of its elements:
+
+```tcl
+oo::class create Counter {
+    variable hits
+    method first {} { set hits(0) 1; return ok }   ;# not flagged
+}
+```
+
+A plain local of a method is reported like a local of a procedure.
+
 ## Reads through a computed name
 
 A variable read through a name Tcl computes at run time counts as a use, even

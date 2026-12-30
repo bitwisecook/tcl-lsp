@@ -130,9 +130,10 @@ impl Analyser {
     ///
     /// Three filters apply:
     ///
-    /// 1. **Scope aliases** (``global`` / ``upvar``) — writes
-    ///    are visible in the aliased scope, so a "no local use"
-    ///    verdict is unsafe.
+    /// 1. **Scope aliases** (``global`` / ``upvar``, a class's
+    ///    ``variable``) — writes to one, or to an element of one, are
+    ///    visible in the aliased scope, so a "no local use" verdict is
+    ///    unsafe.
     /// 2. **Textual references** — variable names that appear
     ///    inside a ``"$x"`` string interpolation or a
     ///    ``Return`` value are kept live; the def-use builder
@@ -194,7 +195,8 @@ impl Analyser {
             if written_namespace_storage(cell_name, var) || written_object_storage(cell_name) {
                 continue;
             }
-            if scope_aliases.contains(var) {
+            let array = tcl_syntax::naming::split_array_name_braced(var, true).0;
+            if scope_aliases.contains(var) || scope_aliases.contains(array) {
                 continue;
             }
             if textually_referenced.contains(var)

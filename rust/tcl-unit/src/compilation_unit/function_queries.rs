@@ -106,6 +106,19 @@ impl FunctionUnit {
         self.invocation_metadata_context(registry)
     }
 
+    /// The module that lowered this unit's body, for a unit of `module`: a
+    /// method whose heads are proved global runs a procedure of its own module.
+    #[must_use]
+    pub fn body_module<'a>(
+        &'a self,
+        module: &'a tcl_binding::command_binding::ir::Module,
+    ) -> &'a tcl_binding::command_binding::ir::Module {
+        self.method_facts
+            .as_deref()
+            .and_then(|facts| facts.global_command_body.as_deref())
+            .map_or(module, |body| &body.module)
+    }
+
     pub(super) fn with_source_metadata(
         mut self,
         input: Option<&tcl_model::input::ResolvedAnalysisInput>,

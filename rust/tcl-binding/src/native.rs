@@ -27,7 +27,9 @@ pub use crate::command_binding::compiled_preflight::ordered_locals::{
 };
 pub use crate::command_binding::compiler_inventory::SourceCompilerInvocation;
 pub use crate::command_binding::formal_topology::{OriginalFormalTopology, ReachedProcedureCall};
-pub use crate::command_binding::mutation_summary::scan_module_command_mutations_with_bindings;
+pub use crate::command_binding::mutation_summary::{
+    scan_module_command_mutations_with_bindings, statement_declares_command_binding_effect,
+};
 pub use crate::command_binding::origin_inventory::OriginalInvocationSourcePurpose;
 pub use crate::command_binding::retained_body_inventory::RetainedSourceBodyInventory;
 pub use crate::command_binding::source_analysis_entry::SourceDeclaredCommandContracts;

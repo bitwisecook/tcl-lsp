@@ -23,6 +23,8 @@ mod definer_calls;
 mod irules_events;
 mod procedures;
 
+pub(super) use class_members::declared_member_vars;
+
 #[cfg(test)]
 pub(super) use class_members::statement_words;
 #[cfg(test)]

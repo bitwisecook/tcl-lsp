@@ -127,6 +127,29 @@ impl ObjectSystemProfile {
         matches!(self.member_storage, MemberStorage::TwoWordCommands)
     }
 
+    /// The built-in object methods that evaluate a caller-supplied script with
+    /// the receiver's own namespace current.
+    ///
+    /// Such a script can create a command in the object namespace that shadows
+    /// a relative command head in every method body of that object. tclsh 8.6
+    /// and 9.0 agree:
+    ///
+    /// ```text
+    /// oo::class create C { method m {} {
+    ///     my eval {proc set args {return SHADOW}}; set x 1; return [set x] } }
+    /// [C new] m                      ->  SHADOW
+    /// ```
+    ///
+    /// The method is unexported, but `export` or a `forward` makes it reachable
+    /// through the object command as well.
+    #[must_use]
+    pub const fn receiver_namespace_script_methods(self) -> &'static [&'static str] {
+        match self.current_namespace {
+            MemberCurrentNamespace::RuntimeReceiver => &["eval"],
+            MemberCurrentNamespace::DefinedEntity => &[],
+        }
+    }
+
     /// Whether class-scoped members use qualified procedure names.
     #[must_use]
     pub const fn class_procedures_are_qualified(self) -> bool {

@@ -1361,7 +1361,7 @@ impl Analyser {
             self.emit_unused_variable_diagnostics(
                 function_unit,
                 &defined,
-                &scope_aliases,
+                &scope_aliases.union(cross_event_vars).cloned().collect(),
                 &may_be_read,
                 cell_facts,
             );

@@ -18,6 +18,7 @@ lattice_rebase	tcl-unit	9
 method_barrier	tcl-unit	9
 object_types	tcl-unit	9
 path_concat	tcl-unit	9
+receiver_frame	tcl-unit	9
 rendered_properties	tcl-unit	9
 report_correspondence	tcl-unit	9
 shimmer	tcl-unit	9

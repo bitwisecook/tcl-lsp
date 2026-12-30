@@ -166,6 +166,7 @@ pub(super) fn resolve_unit_scope(
     cfg_module: &CfgModule,
     cfg_context: Option<&PreparedCfgContext>,
     options: UnitBuildOptions<'_>,
+    receiver_frames: Option<&crate::receiver_frame::ReceiverFrameProof<'_>>,
 ) -> (
     crate::unit_scope::CallSiteEvidence,
     tcl_registry::Traits,
@@ -179,8 +180,13 @@ pub(super) fn resolve_unit_scope(
     // `None`): a call from inside one of these bodies to an ordinary user proc
     // is a real call site whose argument can vary between call sites, exactly
     // like a bare top-level/proc-body call.
-    let extra_callers =
-        build_extra_call_site_scan_contexts(ir_module, cfg_context, registry, options.config);
+    let extra_callers = build_extra_call_site_scan_contexts(
+        ir_module,
+        cfg_context,
+        registry,
+        options.config,
+        receiver_frames,
+    );
     // Collect call-site literal arg values per user proc so each callee's SCCP
     // can fold a param every caller passes the same literal for
     // (interprocedural constant propagation).

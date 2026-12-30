@@ -261,6 +261,30 @@ impl MethodKind {
     }
 }
 
+/// Whether the source identifies the command each call runs.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum CalledCommands {
+    /// Every call names a command the source identifies.
+    #[default]
+    Identified,
+    /// Some call has an unknown or computed head, or one in a member body that
+    /// the receiver's namespace may replace.
+    SomeUnidentified,
+}
+
+/// Whether a definition member names a built-in method that runs a script in
+/// the receiver's namespace (`export eval`, `forward e my eval`). A script may
+/// then create a command there that shadows a relative head in that object's
+/// method bodies (#2607).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum ReceiverScripts {
+    /// No member names one.
+    #[default]
+    NotNamed,
+    /// Some member does.
+    Named,
+}
+
 /// Whole-module evidence about OO definitions the lowering could not
 /// statically model, grouped so consumers widen on exactly the right
 /// axis.
@@ -282,6 +306,21 @@ pub struct OoDefinitionEvidence {
     /// when this is set: absence from `methods` is not evidence that the runtime
     /// body cannot mutate the command table.
     pub unretained_executable_roots: bool,
+    /// Whether some call may run a definer whose bodies are not retained
+    /// ([`Self::every_root_is_retained`]).
+    pub called_commands: CalledCommands,
+    /// Whether a definition member lets a script run in an object's namespace.
+    pub receiver_scripts: ReceiverScripts,
+}
+
+impl OoDefinitionEvidence {
+    /// Whether every executable body is published, whatever the unidentified
+    /// commands do.
+    #[must_use]
+    pub const fn every_root_is_retained(&self) -> bool {
+        !self.unretained_executable_roots
+            && matches!(self.called_commands, CalledCommands::Identified)
+    }
 }
 
 /// One selected class-relation member and its original enclosing definer.
