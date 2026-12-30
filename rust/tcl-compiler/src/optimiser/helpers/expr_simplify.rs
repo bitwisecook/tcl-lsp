@@ -874,17 +874,18 @@ fn is_canonical(node: &ExprNode) -> bool {
 /// Whether the choice `node` spells a result otherwise once constants are in
 /// it (`substituted`): `$a ? (1e3) : $b ? 5 : "a"` is `1000.0`, and with `5`
 /// for `$b` the inner choice is a constant and the result `1e3`.
-pub fn constants_respell_a_result(
+///
+/// A constant that is itself a result is written as it was
+/// ([`respells_a_result`] would take its new text for another value).
+pub(in crate::optimiser) fn constants_respell_a_result(
     node: &ExprNode,
-    substituted: &str,
-    dialect: Option<&'static tcl_dialect::DialectProfile>,
+    substituted: &ExprNode,
 ) -> bool {
     if !matches!(node, ExprNode::Ternary { .. }) {
         return false;
     }
-    let substituted = parse_result_expr_for_profile(substituted, dialect);
     let mut results = Vec::new();
-    choice_results(&substituted, &mut results, 0);
+    choice_results(substituted, &mut results, 0);
     node.is_computed() != substituted.is_computed() && !results.into_iter().all(is_canonical)
 }
 

@@ -399,6 +399,9 @@ fn a_known_inner_condition_leaves_the_other_result_converted_3678() {
         "$x ? ($b ? 5 : \"a\") : (1e3)",
         "$x ? (1e3) : $x ? (0x10) : $b ? 5 : 6",
         "$x ? 7 : $b ? 5 : 6",
+        "1 + $b ? (0x1F) : (1e3) - $b ? (true) : (7)",
+        "floor($b) ? (1e3) : (\"\") ? -(\"a\") : (\"a\")",
+        "({}) ne $b ? 0x1F : 7 ^ 5 + $x ? ({a}) : ({})",
     ]
     .iter()
     .map(|choice| {

@@ -614,13 +614,15 @@ impl ExprNode {
     pub fn is_computed(&self) -> bool {
         match self {
             Self::Binary { .. } | Self::Unary { .. } => true,
-            Self::Ternary { .. } => !self.converts_after(true),
+            Self::Ternary { .. } => !self.converts_after(true, self.is_constant()),
             _ => false,
         }
     }
 
     /// `CompileExprTree`'s `convert` after this node, given it before.
-    fn converts_after(&self, convert: bool) -> bool {
+    /// `at_once` says that the whole expression is a constant, which is
+    /// compiled as one piece.
+    fn converts_after(&self, convert: bool, at_once: bool) -> bool {
         match self {
             Self::Binary { .. } | Self::Unary { .. } | Self::CompiledWord { .. } => false,
             Self::Call { .. } => true,
@@ -629,12 +631,13 @@ impl ExprNode {
                 true_branch,
                 false_branch,
             } => {
-                let first = true_branch.converts_after(condition.converts_after(true));
                 // A choice of constants inside another is run as it compiles.
-                let second = match false_branch.as_ref() {
-                    Self::Ternary { .. } if false_branch.is_constant() => false,
-                    other => other.converts_after(true),
+                let operand = |node: &Self, convert| match node {
+                    Self::Ternary { .. } if !at_once && node.is_constant() => false,
+                    _ => node.converts_after(convert, at_once),
                 };
+                let first = operand(true_branch, operand(condition, true));
+                let second = operand(false_branch, true);
                 first || second
             }
             _ => convert,

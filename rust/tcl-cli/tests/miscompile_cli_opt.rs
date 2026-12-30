@@ -2225,6 +2225,12 @@ fn a_grouped_number_keeps_its_spelling() {
                 "5.\n",
                 "",
             ),
+            // An inner choice of constants has no result converted.
+            (
+                "proc p {x} {set b 5; set c [expr {$x eq $b ? ($b ? 5. : 1) : (1.50)}]; return $c}\nputs [p 5]\nputs [p 1]\n",
+                "5.0\n1.5\n",
+                "",
+            ),
         ],
     );
 }

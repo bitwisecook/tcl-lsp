@@ -2057,7 +2057,7 @@ fn try_substitute_assign_expr(
         constants_respell_a_result, expr_has_command_subst, expr_uses_shadowed_mathfunc,
         instcombine_expr_typed, substitute_expr_constants,
     };
-    use crate::expr_parser::parse_expr_for_profile;
+    use crate::expr_parser::parse_result_expr_for_profile;
     use crate::tcl_expr_eval::leading_zero_is_octal;
 
     if matches!(expr, crate::expr_ast::ExprNode::Raw { .. }) {
@@ -2082,7 +2082,13 @@ fn try_substitute_assign_expr(
     }
     let expr_text = crate::expr_ast::render_result_expr(expr);
     let result = substitute_expr_constants(&expr_text, constants, ctx.dialect);
-    if !result.changed || constants_respell_a_result(expr, &result.text, ctx.dialect) {
+    if !result.changed {
+        return;
+    }
+    // `$x ? ($b ? 1 : "") : (1.50)` has the inner choice run as it compiles
+    // once `$b` is a constant, and then `1.50` is no longer read as a number.
+    let substituted = parse_result_expr_for_profile(&result.text, ctx.dialect);
+    if constants_respell_a_result(expr, &substituted) {
         return;
     }
     // After substitution, try to fold the result to a constant
@@ -2090,10 +2096,9 @@ fn try_substitute_assign_expr(
     // the substituted expression is fully constant we can emit
     // the unwrapped ``set name VALUE`` form directly. Otherwise
     // keep the expression wrapper around the substituted text.
-    let parsed = parse_expr_for_profile(&result.text, ctx.dialect);
     let folds = ctx.rewrite_folds();
     if let Some(folded) = crate::value_transfer::evaluate_expression_detached(
-        &parsed,
+        &substituted,
         &std::collections::HashMap::new(),
         folds,
         FoldPolicy::for_profile(ctx.dialect.and_then(leading_zero_is_octal), ctx.dialect),
