@@ -43,6 +43,7 @@
 //! versions to variable definitions and uses, and fills in phi-node
 //! incoming edges.
 
+use std::borrow::Cow;
 use std::collections::{BTreeSet, HashMap, HashSet};
 
 use rustc_hash::{FxBuildHasher, FxHashMap, FxHashSet};
@@ -282,6 +283,9 @@ pub struct SsaFunction {
     /// Reads of a cell another spelling of the same frame may have written
     /// ([`crate::cell_reads`]).
     pub(crate) cell_reads: crate::cell_reads::CellReads,
+    /// The spellings that may name one cell at some branch, each with the
+    /// spelling of a write to it.
+    pub(crate) cell_ties: HashSet<(Symbol, Symbol)>,
     /// The links its statements make to global and namespace variables.
     pub(crate) frame_links: Vec<crate::cell_reads::FrameLink>,
     /// The scripts its statements' substitutions hold, for the taint solve.
@@ -374,6 +378,7 @@ impl SsaFunction {
             apparent_call_versions: HashSet::new(),
             call_merges: HashSet::new(),
             cell_reads: HashMap::new(),
+            cell_ties: HashSet::new(),
             frame_links: Vec::new(),
             nested: crate::taint::NestedCache::default(),
         }
@@ -1410,13 +1415,10 @@ pub(crate) fn compute_phi_vars(
     registry: &CommandRegistry,
     elems: &ArrayElems,
 ) -> HashMap<BlockId, HashSet<String>> {
-    let found = nonlocal_names_and_defsites(
-        func,
-        &func.reachable_blocks(),
-        registry,
-        elems,
-        tcl_lexer::LexerConfig::for_profile(registry.profile()),
-    );
+    let reachable = func.reachable_blocks();
+    let config = tcl_lexer::LexerConfig::for_profile(registry.profile());
+    let reads = StatementReads::of(func, registry, config);
+    let found = nonlocal_names_and_defsites(func, &reachable, registry, elems, &reads, config);
     place_phi_vars(func, df, &found.nonlocal_names, &found.defsites)
 }
 
@@ -1474,17 +1476,10 @@ pub(crate) type ArrayElems = FxHashMap<String, BTreeSet<String>>;
 fn collect_array_elems(
     func: &cfg::Function,
     registry: &CommandRegistry,
+    reads: &StatementReads,
     config: tcl_lexer::LexerConfig,
 ) -> ArrayElems {
-    let mut scanner = VarReferenceScanner::with_config(
-        VarScanOptions {
-            include_var_read_roles: true,
-            recurse_cmd_substitutions: true,
-            include_reads_before_write: false,
-            element_qualified: true,
-        },
-        config,
-    );
+    let mut scanner = VarReferenceScanner::with_config(RENAME_SCAN, config);
     let mut elems: ArrayElems = ArrayElems::default();
     let note = |name: &str, elems: &mut ArrayElems| {
         if let Some(open) = name.find('(') {
@@ -1494,16 +1489,16 @@ fn collect_array_elems(
                 .insert(name.to_owned());
         }
     };
-    for block in func.blocks.values() {
-        for stmt in &block.statements {
-            for d in defs_of_with_registry(stmt, Some(registry))
-                .into_iter()
-                .chain(switch_may_defs(stmt, registry))
-            {
+    for (id, block) in &func.blocks {
+        for (stmt, read) in block.statements.iter().zip(reads.of_block(*id)) {
+            for d in &read.defs {
+                note(d, &mut elems);
+            }
+            for d in switch_may_defs(stmt, registry) {
                 note(&d, &mut elems);
             }
-            for u in uses_of(stmt, &mut scanner, registry) {
-                note(&u, &mut elems);
+            for (u, _) in &read.uses {
+                note(u, &mut elems);
             }
         }
         for u in scanner.scan_terminator(block.terminator.as_ref(), registry) {
@@ -1579,6 +1574,56 @@ fn expand_uses(direct_uses: &[String], direct_defs: &[String], elems: &ArrayElem
     out
 }
 
+/// How the reads of a statement are scanned for its SSA form.
+const RENAME_SCAN: VarScanOptions = VarScanOptions {
+    include_var_read_roles: true,
+    recurse_cmd_substitutions: true,
+    include_reads_before_write: false,
+    element_qualified: true,
+};
+
+/// What one statement reads and defines: its classified uses, its definitions,
+/// and what the scripts it runs mention.
+struct StatementRead {
+    uses: Vec<(String, UseClass)>,
+    defs: Vec<String>,
+    mentions: ScriptMentions,
+}
+
+/// The reads of each statement, taken once for the placement of phis and each
+/// renaming.
+struct StatementReads(HashMap<BlockId, Vec<StatementRead>>);
+
+impl StatementReads {
+    fn of(
+        func: &cfg::Function,
+        registry: &CommandRegistry,
+        config: tcl_lexer::LexerConfig,
+    ) -> Self {
+        let mut scanner = VarReferenceScanner::with_config(RENAME_SCAN, config);
+        let mut of_statement = |stmt: &Statement| StatementRead {
+            uses: uses_of_classified(stmt, &mut scanner, registry),
+            defs: defs_of_with_registry(stmt, Some(registry)),
+            mentions: ScriptMentions::of_statement(stmt, registry, func.top_level),
+        };
+        Self(
+            func.blocks
+                .iter()
+                .map(|(id, block)| {
+                    (
+                        *id,
+                        block.statements.iter().map(&mut of_statement).collect(),
+                    )
+                })
+                .collect(),
+        )
+    }
+
+    fn of_block(&self, block: BlockId) -> &[StatementRead] {
+        self.0.get(&block).map_or(&[], Vec::as_slice)
+    }
+}
+
 /// What the placement of phis starts from.
 struct PhiCandidates {
     /// The names a block reads that it has not written before.
@@ -1594,20 +1639,15 @@ fn nonlocal_names_and_defsites(
     reachable: &HashSet<BlockId>,
     registry: &CommandRegistry,
     elems: &ArrayElems,
+    reads: &StatementReads,
     config: tcl_lexer::LexerConfig,
 ) -> PhiCandidates {
-    let options = VarScanOptions {
-        include_var_read_roles: true,
-        recurse_cmd_substitutions: true,
-        include_reads_before_write: false,
-        element_qualified: true,
-    };
-    let mut scanner = VarReferenceScanner::with_config(options, config);
+    let mut scanner = VarReferenceScanner::with_config(RENAME_SCAN, config);
     let mut nonlocal_names: FxHashSet<String> = FxHashSet::default();
     let mut defsites: FxHashMap<String, FxHashSet<BlockId>> = FxHashMap::default();
     // Each script the CFG does not lower, with the names its block defines
     // before it.
-    let mut scripts: Vec<(ScriptMentions, FxHashSet<String>)> = Vec::new();
+    let mut scripts: Vec<(Cow<'_, ScriptMentions>, FxHashSet<String>)> = Vec::new();
     // The arrays that a statement only checks, which count as read where a
     // definition reaches the block.
     let mut checked: Vec<(String, BlockId)> = Vec::new();
@@ -1619,9 +1659,9 @@ fn nonlocal_names_and_defsites(
             continue;
         };
         let mut defined_here: FxHashSet<String> = FxHashSet::default();
-        for stmt in &block.statements {
-            let direct_uses = uses_of(stmt, &mut scanner, registry);
-            let direct_defs = defs_of_with_registry(stmt, Some(registry));
+        for (stmt, read) in block.statements.iter().zip(reads.of_block(*bn)) {
+            let direct_uses: Vec<String> = read.uses.iter().map(|(name, _)| name.clone()).collect();
+            let direct_defs = &read.defs;
             // A name an opaque `switch`'s arms may write keeps the value it
             // held when no arm runs, so the statement reads it as well as
             // defining it.
@@ -1646,9 +1686,8 @@ fn nonlocal_names_and_defsites(
                     nonlocal_names.insert(u);
                 }
             }
-            let mentions = ScriptMentions::of_statement(stmt, registry, func.top_level);
-            if !mentions.is_empty() {
-                scripts.push((mentions, defined_here.clone()));
+            if !read.mentions.is_empty() {
+                scripts.push((Cow::Borrowed(&read.mentions), defined_here.clone()));
             }
             for var in expand_defs(&all_defs, elems) {
                 defsites.entry(var.clone()).or_default().insert(*bn);
@@ -1672,7 +1711,7 @@ fn nonlocal_names_and_defsites(
         let mentions =
             ScriptMentions::of_terminator(block.terminator.as_ref(), registry, func.top_level);
         if !mentions.is_empty() {
-            scripts.push((mentions, defined_here));
+            scripts.push((Cow::Owned(mentions), defined_here));
         }
     }
     for (mentions, defined_before) in scripts {
@@ -3622,13 +3661,10 @@ fn assemble_ssa_blocks(
 /// version stacks / counters keyed by variable name, the use-scanner and
 /// name interner, and the accumulated per-block [`RenameOutputs`].
 struct RenameWalk {
-    /// The function runs at the global level.
-    global: bool,
     version_counter: HashMap<String, Version>,
     stacks: HashMap<String, Vec<Version>>,
     /// Names whose top version changed since the last unseen call marker.
     moved_since_marker: HashSet<String>,
-    scanner: VarReferenceScanner,
     interner: VarInterner,
     out: RenameOutputs,
     value_clobbers: ValueClobbers,
@@ -3639,7 +3675,7 @@ struct RenameWalk {
 }
 
 impl RenameWalk {
-    fn new(func: &cfg::Function, config: tcl_lexer::LexerConfig) -> Self {
+    fn new(func: &cfg::Function) -> Self {
         let mut out = RenameOutputs::default();
         for id in func.blocks.keys() {
             out.phi_versions.insert(*id, HashMap::new());
@@ -3649,19 +3685,9 @@ impl RenameWalk {
             out.stmt_infos.insert(*id, Vec::new());
         }
         Self {
-            global: func.top_level,
             version_counter: HashMap::new(),
             stacks: HashMap::new(),
             moved_since_marker: HashSet::new(),
-            scanner: VarReferenceScanner::with_config(
-                VarScanOptions {
-                    include_var_read_roles: true,
-                    recurse_cmd_substitutions: true,
-                    include_reads_before_write: false,
-                    element_qualified: true,
-                },
-                config,
-            ),
             interner: VarInterner::default(),
             out,
             value_clobbers: HashMap::new(),
@@ -3767,12 +3793,13 @@ impl RenameWalk {
     fn rename_statement(
         &mut self,
         stmt: &Statement,
+        read: &StatementRead,
         switch_may: &[String],
         frame: &mut RenameFrame,
         registry: &CommandRegistry,
         elems: &ArrayElems,
     ) -> SsaStatement {
-        let classified = uses_of_classified(stmt, &mut self.scanner, registry);
+        let classified = &read.uses;
         let class_of: HashMap<&str, UseClass> = classified
             .iter()
             .map(|(name, class)| (name.as_str(), *class))
@@ -3824,7 +3851,7 @@ impl RenameWalk {
             }
         }
 
-        let direct_defs = defs_of_with_registry(stmt, Some(registry));
+        let direct_defs = &read.defs;
         // The names an opaque `switch`'s arms may write are may-defs too: the
         // statement leaves each as it was when no arm runs.
         let all_defs: Vec<String> = direct_defs.iter().chain(switch_may).cloned().collect();
@@ -3835,7 +3862,7 @@ impl RenameWalk {
         // value alone. (The base refresh of an element write is also a may-def,
         // but reads nothing — an extra base use would make dead-store analysis
         // see every element write as an observation of the whole array.)
-        for var in self.mentioned(&ScriptMentions::of_statement(stmt, registry, self.global)) {
+        for var in self.mentioned(&read.mentions) {
             let version = self.top(&var);
             let symbol = self.interner.intern(&var);
             if let std::collections::hash_map::Entry::Vacant(slot) = uses_map.entry(symbol) {
@@ -3934,9 +3961,10 @@ impl RenameWalk {
         // Process statements.
         if let Some(block) = func.blocks.get(&bn) {
             let stmts: Vec<Statement> = block.statements.clone();
-            for (index, stmt) in stmts.iter().enumerate() {
+            for (index, (stmt, read)) in stmts.iter().zip(inputs.reads.of_block(bn)).enumerate() {
                 let info = self.rename_statement(
                     stmt,
+                    read,
                     &may_defs_in(func, stmt, registry),
                     frame,
                     registry,
@@ -4032,11 +4060,15 @@ pub fn build_ssa_with_config(
     registry: &CommandRegistry,
     config: tcl_lexer::LexerConfig,
 ) -> SsaFunction {
-    build_ssa_for_entry(func, registry, config, None)
+    let mut ssa = build_ssa_for_entry(func, registry, config, None);
+    crate::cell_reads::compute(func, &mut ssa, registry);
+    ssa
 }
 
 /// With known entry bindings, only bound version-zero values need clobbers.
-/// A first local store must not follow a fabricated value definition.
+/// A first local store must not follow a fabricated value definition. The
+/// caller adds the reads of shared cells, over the edges SCCP leaves
+/// ([`crate::cell_reads::restrict_to_edges`]).
 pub(crate) fn build_ssa_for_entry(
     func: &cfg::Function,
     registry: &CommandRegistry,
@@ -4067,21 +4099,18 @@ pub(crate) fn build_ssa_for_entry(
     let idom = compute_idom_fast(effective);
     let df = compute_dominance_frontier(effective, &idom);
     let tree = build_dom_tree(&idom);
-    let elems = collect_array_elems(effective, registry, config);
+    let reads = StatementReads::of(effective, registry, config);
+    let elems = collect_array_elems(effective, registry, &reads, config);
+    let reachable = effective.reachable_blocks();
     let PhiCandidates {
         nonlocal_names,
         mut defsites,
         merged_for_calls,
-    } = nonlocal_names_and_defsites(
-        effective,
-        &effective.reachable_blocks(),
-        registry,
-        &elems,
-        config,
-    );
+    } = nonlocal_names_and_defsites(effective, &reachable, registry, &elems, &reads, config);
     let phi_vars = place_phi_vars(effective, &df, &nonlocal_names, &defsites);
     let inputs = RenameInputs {
         func: effective,
+        reads: &reads,
         registry,
         config,
         tree: &tree,
@@ -4111,8 +4140,7 @@ pub(crate) fn build_ssa_for_entry(
         })
         .collect();
     result.dominator_tree = tree;
-    (result.cell_reads, result.frame_links) =
-        crate::cell_reads::compute(effective, &result, registry);
+    result.frame_links = crate::cell_reads::frame_links(effective, &result, registry);
     result
 }
 
@@ -4212,6 +4240,7 @@ fn unseen_call_clobbers(
 
 struct RenameInputs<'a> {
     func: &'a cfg::Function,
+    reads: &'a StatementReads,
     registry: &'a CommandRegistry,
     config: tcl_lexer::LexerConfig,
     tree: &'a HashMap<BlockId, Vec<BlockId>>,
@@ -4235,7 +4264,7 @@ fn build_ssa_inner(
     // 2. Set up rename state: the transient version stacks / counters, the
     // use-scanner, name interner, and per-block outputs (keyed by variable
     // name / version, interned to `Symbol` when blocks are assembled).
-    let mut walk = RenameWalk::new(func, config);
+    let mut walk = RenameWalk::new(func);
 
     // 3. Rename walk — iterative using an explicit stack to avoid
     //    deep recursion on large dominator trees.
@@ -4289,7 +4318,8 @@ fn build_ssa_inner(
     // 4. Assemble SSA blocks.
     let ssa_blocks = assemble_ssa_blocks(func, phi_vars, &mut walk.interner, &mut walk.out);
 
-    intern_terminator_reads(func, &mut walk.interner, &mut walk.scanner, registry);
+    let mut scanner = VarReferenceScanner::with_config(RENAME_SCAN, config);
+    intern_terminator_reads(func, &mut walk.interner, &mut scanner, registry);
 
     let unseen_call_versions = std::mem::take(&mut walk.out.unseen_call_versions)
         .into_iter()
@@ -4324,6 +4354,7 @@ fn build_ssa_inner(
         apparent_call_versions,
         call_merges,
         cell_reads: HashMap::new(),
+        cell_ties: HashSet::new(),
         frame_links: Vec::new(),
         nested: crate::taint::NestedCache::default(),
     }
@@ -4685,6 +4716,7 @@ mod tests {
             apparent_call_versions: HashSet::new(),
             call_merges: HashSet::new(),
             cell_reads: HashMap::new(),
+            cell_ties: HashSet::new(),
             frame_links: Vec::new(),
             nested: crate::taint::NestedCache::default(),
         };
