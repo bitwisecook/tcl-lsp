@@ -241,6 +241,7 @@ impl Analyser {
                     || frame.extra_known_defined.contains(array)
             })
             || frame.supp.suppresses(name)
+            || Self::set_by_dictionary(fu, frame, block, index, name)
             || frame.unseen.ran_before_must(&fu.ssa, block, index)
             || frame.unseen.callee_may_write_before(&fu.ssa, block, index)
         {
@@ -266,6 +267,20 @@ impl Analyser {
             FactView::Pending if fu.ssa.var_symbol(name).is_none() => Existence::Unbound,
             _ => Existence::Pending,
         }
+    }
+
+    /// Whether a `dict with` ahead of the place set `name`, which nothing in
+    /// the function unsets.
+    fn set_by_dictionary(
+        fu: &FunctionUnit,
+        frame: &ReadFrame<'_>,
+        block: BlockId,
+        index: i32,
+        name: &str,
+    ) -> bool {
+        let supp = frame.supp;
+        supp.written_by_dictionary_before(name, &fu.ssa, block, index)
+            && !supp.killed.iter().any(|(killed, _)| killed == name)
     }
 
     /// Reconcile the sparse entry fact with the reaching binding before
