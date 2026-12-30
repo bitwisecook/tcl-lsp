@@ -85,7 +85,7 @@ impl Backend {
             return Err(rename_refusal_error(refusal, uri));
         }
         if let Some(changes) = edit.as_ref().and_then(|edit| edit.changes.as_ref())
-            && !self.starts_at(params, changes).await
+            && !self.starts_at(params, changes, index).await
         {
             return Ok(None);
         }
@@ -129,6 +129,7 @@ impl Backend {
         &self,
         params: &RenameParams,
         changes: &HashMap<Uri, Vec<TextEdit>>,
+        index: &WorkspaceIndex,
     ) -> bool {
         let place = &params.text_document_position;
         let uri = &place.text_document.uri;
@@ -143,7 +144,13 @@ impl Backend {
             .collect();
         let position = (place.position.line, place.position.character);
         let dialect = tcl_lsp_core::profile_for_dialect(&doc.dialect);
-        rename_check::starts_at(&doc.text, dialect, &edits, position)
+        if rename_check::starts_at(&doc.text, dialect, &edits, position) {
+            return true;
+        }
+        let analysis = self
+            .analysis_for(uri, doc.text.clone(), doc.dialect.clone())
+            .await;
+        crate::runs_a_command(index, uri, &doc.text, &analysis, place.position)
     }
 
     /// Why nothing is there to rename, if the program takes the method away.
