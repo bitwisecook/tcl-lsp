@@ -238,9 +238,7 @@ fn record_var_decl_spans(
     let Some(statement) = MemberStatement::read(grammar, texts, argv, None) else {
         return;
     };
-    if !declares_variables(statement.member)
-        || statement.row.receiver != MemberReceiver::Instance
-    {
+    if !declares_variables(statement.member) || statement.row.receiver != MemberReceiver::Instance {
         return;
     }
     let member = statement.member;

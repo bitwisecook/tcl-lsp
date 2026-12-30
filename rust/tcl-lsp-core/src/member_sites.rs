@@ -233,19 +233,15 @@ impl<'a> Document<'a> {
             return false;
         };
         grammar.family == DefinerFamily::TclOo
-            && (grammar
-                .builtin_object_methods
+            && (grammar.builtin_object_methods.iter().any(|builtin| {
+                builtin.name == method && builtin.receiver == BuiltinMethodReceiver::AnyObject
+            }) || self
+                .analysis
+                .class_hierarchy()
+                .mro_or_self(class_q)
                 .iter()
-                .any(|builtin| {
-                    builtin.name == method && builtin.receiver == BuiltinMethodReceiver::AnyObject
-                })
-                || self
-                    .analysis
-                    .class_hierarchy()
-                    .mro_or_self(class_q)
-                    .iter()
-                    .filter(|class| !self.analysis.all_classes.contains_key(*class))
-                    .any(|class| self.registry.manufacturer_method(class, method).is_some()))
+                .filter(|class| !self.analysis.all_classes.contains_key(*class))
+                .any(|class| self.registry.manufacturer_method(class, method).is_some()))
     }
 
     /// Whether `word` names a command this document or the registry knows.
@@ -326,6 +322,9 @@ pub(crate) fn method_sites(
         class_method_call(document, member, command, &mut sites);
         linked |= link_words(document, member, command, &mut sites);
         object_mixin_override(document, member, command, &mut sites);
+        if own_method_call(document, member, command, &mut sites) {
+            continue;
+        }
         unproven_call(
             document,
             member,
@@ -609,6 +608,67 @@ fn class_method_call(
     }
 }
 
+/// The method word of `my m` in a method that `oo::objdefine` gave to one
+/// object. Answers whether `command` is such a call.
+fn own_method_call(
+    document: Document<'_>,
+    member: Member<'_>,
+    command: &SegmentedCommand,
+    sites: &mut MemberSites,
+) -> bool {
+    let Some((_, token)) = literal(command, 1).filter(|(name, _)| *name == member.name) else {
+        return false;
+    };
+    let (Some(head), Some(word)) = (command.argv.first(), command.texts.first()) else {
+        return false;
+    };
+    let config = LexerConfig::for_profile(Some(document.dialect));
+    let is_self = def::is_self_dispatch_keyword(word) || def::is_self_receiver_call(word, config);
+    let is_class = document.registry.dispatches_on_class_of_object(word);
+    if !is_self && !is_class {
+        return false;
+    }
+    let (analysis, offset) = (document.analysis, head.span.start());
+    let Some(owner) = def::method_owner_at(analysis, document.source, offset) else {
+        return false;
+    };
+    let at =
+        tcl_lexer::LineIndex::new(document.source).position_at_utf16(owner.offset, document.source);
+    let own = def::object_member_state_at(
+        analysis,
+        document.source,
+        owner.receiver,
+        at.line,
+        at.character.get(),
+    );
+    if is_self && own.is_some_and(|state| state.methods.contains_key(member.name)) {
+        return true;
+    }
+    let Some((class, bucket)) = owner.class else {
+        if def::enclosing_class_at(analysis, offset).is_none() {
+            sites.unclear(token.span, || {
+                format!(
+                    "nothing proves which class `{}` has, so this call may run the method.",
+                    owner.receiver
+                )
+            });
+            return true;
+        }
+        return false;
+    };
+    let bucket = if is_class {
+        MethodBucket::Class
+    } else {
+        bucket
+    };
+    if side(member) == bucket
+        && document.provider(&(class.to_owned(), bucket), member.name) == Some(member.class_q)
+    {
+        sites.names(token.span);
+    }
+    true
+}
+
 /// A call `HEAD m` whose object nothing proves, though the program gives a
 /// reason to believe that it is one of the member's class.
 fn unproven_call(
@@ -631,7 +691,9 @@ fn unproven_call(
     if let Some(receiver) = document.receiver(word, offset) {
         if head.kind == TokenType::Var && document.is_another_variable(word, commands, offset) {
             sites.unclear(token.span, || {
-                format!("nothing proves which class `{word}` has here, so this call may run the method.")
+                format!(
+                    "nothing proves which class `{word}` has here, so this call may run the method."
+                )
             });
             return;
         }

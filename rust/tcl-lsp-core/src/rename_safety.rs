@@ -269,7 +269,10 @@ pub(crate) fn unproven_procedure_call(
 
 /// The first word `name` that stands where a class definition expects one of
 /// its own words, and is neither one nor a command that the document defines.
-fn undefined_definition_word(document: crate::member_sites::Document<'_>, name: &str) -> Option<Span> {
+fn undefined_definition_word(
+    document: crate::member_sites::Document<'_>,
+    name: &str,
+) -> Option<Span> {
     let analysis = document.analysis;
     analysis.all_classes.iter().find_map(|(class_q, class)| {
         let grammar = document.grammar(class_q);
@@ -299,7 +302,11 @@ fn sets_computed_path(
     let args: Vec<&str> = command.texts.iter().skip(1).map(String::as_str).collect();
     document
         .registry
-        .resolve_call(command.name(), &args, Some(document.dialect.surface_query()))
+        .resolve_call(
+            command.name(),
+            &args,
+            Some(document.dialect.surface_query()),
+        )
         .is_some_and(|call| {
             call.analyser_hook == Some(tcl_registry::hooks::AnalyserHookId::NamespacePath)
         })

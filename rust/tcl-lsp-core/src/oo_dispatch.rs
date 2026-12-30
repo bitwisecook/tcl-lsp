@@ -187,8 +187,8 @@ pub(crate) fn called_member<'a>(
     }
     let method = first?;
     if def::is_self_dispatch_keyword(head) || def::is_self_receiver_call(head, config) {
-        let class_q = def::enclosing_class_at(analysis, site.offset)?;
-        return method_dispatch_provider(analysis, class_q, method, false, MethodBucket::Instance)
+        let (class_q, bucket) = def::self_dispatch_class_at(analysis, site.source, site.offset)?;
+        return method_dispatch_provider(analysis, class_q, method, false, bucket)
             .map(|found| member(found, 1));
     }
     let (receiver, is_dollar) = if head.starts_with('$') {

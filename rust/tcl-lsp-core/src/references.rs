@@ -1443,10 +1443,9 @@ fn instance_method_references(ctx: &RefCtx<'_>) -> Option<Vec<LspRange>> {
                     tcl_lexer::LexerConfig::for_profile(Some(ctx.dialect)),
                 ) =>
             {
-                (
-                    crate::definition::enclosing_class_at(analysis, cursor)?.to_owned(),
-                    false,
-                )
+                let (class_q, _) =
+                    crate::definition::self_dispatch_class_at(analysis, source, cursor)?;
+                (class_q.to_owned(), false)
             }
             None => return None,
         };
@@ -4583,8 +4582,7 @@ fn direct_object_method_span(
             }
         }
         TokenType::Var => {
-            if !strip_var_decoration(raw)
-                .is_some_and(|name| ctx.var_receiver_matches(name, offset))
+            if !strip_var_decoration(raw).is_some_and(|name| ctx.var_receiver_matches(name, offset))
             {
                 return None;
             }

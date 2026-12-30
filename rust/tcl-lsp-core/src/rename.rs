@@ -436,9 +436,7 @@ fn named_variable_refusal(
     }?;
     let new_name = crate::references::strip_var_decoration(new_name).unwrap_or(new_name);
     let collects = tcl_compiler::signature_scan::arity::is_variadic_formal_name;
-    if collects(&variable.name) != collects(new_name)
-        && is_last_parameter(analysis, variable)
-    {
+    if collects(&variable.name) != collects(new_name) && is_last_parameter(analysis, variable) {
         return Some(crate::rename_safety::RenameRefusal::at(
             format!(
                 "cannot rename `{}`: a last parameter with the name `args` collects \
@@ -1367,12 +1365,13 @@ pub fn method_target_with_access_in_workspace(
         crate::definition::dialect_config(analysis),
     ) && method == word
     {
-        // `my method` — an internal call from inside the enclosing class.
-        // Always instance-context: `my` never reaches a classmethod.
+        // `my method`: an internal call.
         if crate::definition::is_self_dispatch_keyword(&inst)
-            && let Some(class_q) = crate::definition::enclosing_class_at(analysis, cursor)
+            && let Some((class_q, bucket)) =
+                crate::definition::self_dispatch_class_at(analysis, source, cursor)
         {
-            return Some((class_q.to_owned(), method, false, MethodAccess::Internal));
+            let on_class = bucket == crate::definition::MethodBucket::Class;
+            return Some((class_q.to_owned(), method, on_class, MethodAccess::Internal));
         }
         if let Some((class, is_classmethod)) =
             external_method_class(analysis, (&inst, &method, is_dollar), cursor, workspace)
@@ -1930,8 +1929,7 @@ fn rename_class(
         });
     }
     let dialect = crate::profile_for_dialect(&analysis.dialect);
-    for span in
-        crate::references::replaced_class_declarations(source, dialect, analysis, class_def)
+    for span in crate::references::replaced_class_declarations(source, dialect, analysis, class_def)
     {
         let written = &source[span.start() as usize..span.end() as usize];
         edits.push(TextEdit {

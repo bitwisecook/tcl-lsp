@@ -3559,7 +3559,8 @@ fn method_dispatch_hover(
     let config = tcl_lexer::LexerConfig::for_profile(Some(profile));
     if (crate::definition::is_self_dispatch_keyword(&inst)
         || crate::definition::is_self_receiver_call(&inst, config))
-        && let Some(class_q) = crate::definition::enclosing_class_at(analysis, cursor_offset)
+        && let Some((class_q, _)) =
+            crate::definition::self_dispatch_class_at(analysis, source, cursor_offset)
         && let Some(text) =
             obj_method_hover_text(analysis, class_q, &method, false, registry, profile)
     {

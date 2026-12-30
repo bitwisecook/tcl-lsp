@@ -363,3 +363,23 @@ fn an_object_is_known_however_the_script_reaches_it() {
         assert!(label.ends_with("speak how args"), "{reach}: {label}");
     }
 }
+
+#[test]
+fn a_method_of_one_object_calls_those_of_its_class() {
+    let body = |call: &str| {
+        with_classes(&format!(
+            "set d [Dog new a]\noo::objdefine $d {{\n    method Own {{}} {{}}\n    method twice {{}} {{\n        {call}\n    }}\n}}\n"
+        ))
+    };
+    let labels = body("my |").labels();
+    for method in ["speak", "Own", "twice"] {
+        assert!(
+            labels.iter().any(|label| label == method),
+            "{method}: {labels:?}"
+        );
+    }
+    let hover = body("my spe|ak hi").hover();
+    assert!(hover.contains("method speak {how args}"), "{hover}");
+    let label = body("my speak |").signature().map(|(label, _)| label);
+    assert!(label.is_some_and(|label| label.ends_with("speak how args")));
+}

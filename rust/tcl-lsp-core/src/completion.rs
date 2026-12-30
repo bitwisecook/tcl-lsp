@@ -1480,13 +1480,29 @@ fn self_dispatch_completions(
     let reach = self_dispatch_reach(&head, registry, profile)?;
     let line_index = tcl_lexer::LineIndex::new(source);
     let offset = crate::definition::byte_offset_at(&line_index, source, line, character);
-    let class_q = crate::definition::enclosing_class_at(analysis, offset)?;
-    let bucket = enclosing_member_bucket(analysis.all_classes.get(class_q)?, offset)?;
+    let owner = crate::definition::method_owner_at(analysis, source, offset);
+    let own_state = owner.as_ref().and_then(|owner| {
+        let at = line_index.position_at_utf16(owner.offset, source);
+        crate::definition::object_member_state_at(
+            analysis,
+            source,
+            owner.receiver,
+            at.line,
+            at.character.get(),
+        )
+    });
+    let (class_q, bucket) = if let Some(class) = owner.and_then(|owner| owner.class) {
+        class
+    } else {
+        let class_q = crate::definition::enclosing_class_at(analysis, offset)?;
+        let class = analysis.all_classes.get(class_q)?;
+        (class_q, enclosing_member_bucket(class, offset)?)
+    };
     let all = method_items_reaching(
         analysis,
         Some(registry),
         (class_q, bucket),
-        None,
+        own_state,
         reach,
         profile,
     )?;
@@ -1632,7 +1648,7 @@ pub(crate) fn method_items_reaching(
     if bucket == MethodBucket::Instance
         && let Some(st) = object_state
     {
-        layer_per_object_members(st, &mut seen, &mut items);
+        layer_per_object_members(st, reach, &mut seen, &mut items);
     }
     for cls in &mro {
         let Some(cd) = analysis.all_classes.get(cls) else {
@@ -1874,16 +1890,19 @@ fn push_builtin_object_methods(
 /// the class chain, and claim the names of its *unexported* per-object
 /// members so they cannot resurface from the class walk — an unexported
 /// per-object member masks the class-provided name for external dispatch
-/// (`$o m` → `unknown method`, tclsh 9.0.4 / 8.6.14).
+/// (`$o m` → `unknown method`, tclsh 9.0.4 / 8.6.14).  `my` reaches those too.
 fn layer_per_object_members(
     st: &tcl_compiler::analyser::ObjectMemberState,
+    reach: tcl_registry::definer::MethodReach,
     seen: &mut FxHashSet<String>,
     items: &mut Vec<CompletionItem>,
 ) {
     let mut per_object: Vec<&String> = st
         .methods
         .iter()
-        .filter(|(_, m)| m.visibility == "public")
+        .filter(|(_, m)| {
+            m.visibility == "public" || reach == tcl_registry::definer::MethodReach::SelfDispatch
+        })
         .map(|(n, _)| n)
         .collect();
     per_object.sort();
