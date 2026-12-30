@@ -196,6 +196,35 @@ puts [list seen [fconfigure stdout]]
     }
 }
 
+#[cfg(unix)]
+#[test]
+fn a_shell_named_from_here_runs_in_another_directory() {
+    let Some(shell) = tcl_test_support::available_tclshs().pop() else {
+        return;
+    };
+    let dir = tempfile::tempdir().expect("a directory");
+    let (bin, work) = (dir.path().join("bin"), dir.path().join("t"));
+    std::fs::create_dir(&bin).expect("bin");
+    std::fs::create_dir(&work).expect("t");
+    std::os::unix::fs::symlink(&shell.path, bin.join("our-tclsh")).expect("a link");
+    std::fs::write(work.join("a.test"), TESTS).expect("the tests");
+    for named in ["bin/our-tclsh", "./bin/our-tclsh", "our-tclsh"] {
+        let output = Command::new(env!("CARGO_BIN_EXE_tcl"))
+            .current_dir(dir.path())
+            .env("PATH", &bin)
+            .args(["test", "--json", "--tclsh", named, "--cwd", "t"])
+            .args(["--name", "a-1", "t/a.test"])
+            .output()
+            .expect("tcl test runs");
+        let printed = String::from_utf8_lossy(&output.stdout);
+        assert_eq!(output.status.code(), Some(0), "{named}: {printed}");
+        assert!(
+            printed.contains(r#""status":"passed""#),
+            "{named}: {printed}"
+        );
+    }
+}
+
 #[test]
 fn the_shell_stops_when_standard_input_closes() {
     let dir = tempfile::tempdir().expect("a directory");

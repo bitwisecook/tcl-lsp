@@ -41,7 +41,7 @@ t file rename b d2
 t file rename d2/b d2/c d2/e
 t file rename d d/sub/q
 t file rename -- d2 d3
-t lsort [glob -nocomplain * */* */*/*]
+t set found [lsort [glob -nocomplain * */* */*/*]]
 t file link l b
 t file link l b
 t file link l2 nope
