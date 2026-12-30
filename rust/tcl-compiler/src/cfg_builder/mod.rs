@@ -330,10 +330,11 @@ struct ConditionEffects {
     links: Option<Statement>,
 }
 
-fn add_reads(names: Vec<String>, reads: &mut Vec<String>) {
+/// Add each of `names` that `to` does not hold yet.
+fn add_names(names: impl IntoIterator<Item = String>, to: &mut Vec<String>) {
     for name in names {
-        if !reads.contains(&name) {
-            reads.push(name);
+        if !to.contains(&name) {
+            to.push(name);
         }
     }
 }
@@ -2941,16 +2942,11 @@ impl<'a> CfgBuilder<'a> {
         embedded_opaque_global |= replayed.as_ref().is_some_and(|walk| walk.opaque);
         embedded_opaque_global |= rebound.opaque;
         embedded_opaque_global |= writes.opaque;
-        for d in writes
-            .names
-            .into_iter()
-            .chain(rebound.defs)
-            .chain(nested.iter().cloned())
-        {
-            if !embedded_extras.contains(&d) {
-                embedded_extras.push(d);
-            }
-        }
+        let written_names = writes.names.into_iter().chain(rebound.defs);
+        add_names(
+            written_names.chain(nested.iter().cloned()),
+            &mut embedded_extras,
+        );
         // A `VarRead`-role word inside a substitution observes its target
         // without writing it (`set e [info exists x]`), so it is never among
         // the write effects. Same rule as the condition path (#2132).
@@ -2990,13 +2986,13 @@ impl<'a> CfgBuilder<'a> {
                     .as_ref()
                     .is_none_or(|certain| certain.contains(name))
             });
-        add_reads(role_reads, &mut reads);
+        add_names(role_reads, &mut reads);
         let beside = self.read_beside_writes(&embedded_extras, |scanner| {
             crate::ir_helpers::statement_substituted_reads(stmt, embedded, scanner, self.registry)
         });
         let mut protected = self.protected_writes(embedded);
         protected.retain(|name| embedded_extras.contains(name));
-        add_reads(beside, &mut reads);
+        add_names(beside, &mut reads);
         let liveness_reads: Vec<String> = writes
             .computed_key_reads
             .into_iter()
@@ -3337,7 +3333,7 @@ impl<'a> CfgBuilder<'a> {
                 self.registry,
             )
         });
-        add_reads(beside, &mut reads);
+        add_names(beside, &mut reads);
         let kept = keep_reads(self.protected_writes(&embedded), &mut reads);
         self.record_kept_reads(span, kept);
         ConditionEffects {

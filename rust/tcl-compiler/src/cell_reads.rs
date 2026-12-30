@@ -1014,6 +1014,27 @@ struct Links {
 }
 
 impl Links {
+    /// Add the links `alias` may make to a cell of a frame it computes.
+    fn add_computed_level(
+        &mut self,
+        alias: &tcl_registry::VariableCellAliasTransition,
+        step: &LinkStep,
+        (block, index): (BlockId, usize),
+        registry: &CommandRegistry,
+    ) {
+        let cells = computed_level_cells(alias, registry).into_iter();
+        self.sites.extend(cells.map(|(key, may_not_run)| LinkSite {
+            local: alias.local.literal().unwrap_or_default().to_owned(),
+            key,
+            block,
+            index,
+            writes_value: alias.writes_value,
+            embedded: step.embedded,
+            may_not_run: may_not_run || step.may_not_run,
+            command: step.command,
+        }));
+    }
+
     /// Add the names the command of `step` writes. The statement's own command
     /// writes `own`, or any name.
     fn add_writes(
@@ -1121,18 +1142,7 @@ fn link_sites(
                     };
                     let (Some(local), Some(key)) = (alias.local.literal(), key) else {
                         found.unresolved = true;
-                        for (key, may_not_run) in computed_level_cells(alias, registry) {
-                            found.sites.push(LinkSite {
-                                local: alias.local.literal().unwrap_or_default().to_owned(),
-                                key,
-                                block,
-                                index,
-                                writes_value: alias.writes_value,
-                                embedded: step.embedded,
-                                may_not_run: may_not_run || step.may_not_run,
-                                command: step.command,
-                            });
-                        }
+                        found.add_computed_level(alias, &step, (block, index), registry);
                         continue;
                     };
                     if !is_scalar(local) {

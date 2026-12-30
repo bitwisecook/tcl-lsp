@@ -463,6 +463,21 @@ pub struct FunctionUnit {
     pub semantic_facts: SemanticAnalysisBundle,
 }
 
+/// `escaping` with the instance variables of `state`. A parameter of the same
+/// name is a local.
+fn with_object_state(
+    escaping: &HashSet<String>,
+    state: Option<&HashSet<String>>,
+    params: &[String],
+) -> HashSet<String> {
+    let state = state.into_iter().flatten();
+    escaping
+        .iter()
+        .chain(state.filter(|name| !params.contains(name)))
+        .cloned()
+        .collect()
+}
+
 /// A function's computed-name barrier and its unseen-effects fact. The
 /// barrier splits the `[…]` texts it re-reads under the very config the
 /// lowering used, so it and the IR agree on word boundaries — the unit's own,
@@ -1025,14 +1040,8 @@ impl FunctionUnit {
         // the value lattice alone.
         let (dynamic_names, unseen_effects) = frame_facts(&cfg, &ssa, registry, config);
         // A dispatch may give an instance variable any value, but hints about
-        // its representation (S101, S102) read what this body stores. A
-        // parameter of the same name is a local.
-        let state = object_state.into_iter().flatten();
-        let value_escaping: HashSet<String> = extra_global_escaping
-            .iter()
-            .chain(state.filter(|name| !params.contains(name)))
-            .cloned()
-            .collect();
+        // its representation (S101, S102) read what this body stores.
+        let value_escaping = with_object_state(extra_global_escaping, object_state, params);
         let solve = crate::sccp::SolveInputs {
             cfg: &cfg,
             ssa: &ssa,
