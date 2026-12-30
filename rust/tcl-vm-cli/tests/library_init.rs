@@ -92,6 +92,32 @@ fn a_require_reaches_the_packages_of_the_named_library() {
     }
 }
 
+/// A new interpreter reads `TCL_LIBRARY` itself, and only when it names a
+/// library: the shell's own is its other choice.
+#[test]
+fn a_child_reads_the_library_the_variable_names_now() {
+    let scratch = Scratch::new("child");
+    scratch.write("library/init.tcl", "set which shell\n");
+    let other = scratch.write("other/init.tcl", "set which other\n");
+    let source = format!(
+        "interp create a; puts [a eval {{set which}}]\n\
+         set env(TCL_LIBRARY) {{{}}}\n\
+         interp create b; puts [b eval {{set which}}]\n\
+         puts [string equal [b eval {{set tcl_library}}] $env(TCL_LIBRARY)]\n\
+         unset env(TCL_LIBRARY)\n\
+         interp create c; puts [c eval {{set which}}]\n",
+        other.parent().expect("a parent").display()
+    );
+    let script = scratch.write("script.tcl", &source);
+    for release in ["8.4", "8.5", "8.6", "9.0", "9.1"] {
+        assert_eq!(
+            run(release, &scratch.0.join("library"), &script),
+            ("shell\nother\n1\nshell\n".to_owned(), String::new(), 0),
+            "{release}"
+        );
+    }
+}
+
 #[test]
 fn a_library_that_fails_is_reported_and_the_script_still_runs() {
     let scratch = Scratch::new("failing");

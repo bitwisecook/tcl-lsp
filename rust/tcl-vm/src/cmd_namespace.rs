@@ -25,15 +25,16 @@
 //! `exists`) operate on canonical names; `export`/`import` are accepted as
 //! no-ops (the codegen already records export/import metadata).
 
+use tcl_dialect::TclVersion;
 use tcl_dialect::model::SurfaceQuery;
 use tcl_runtime_api::completion_options::ControlOptionPolicy;
 use tcl_runtime_api::{Code, CommandEvaluation, Completion};
 
 use crate::command::{
-    completion_from_cmd_error, completion_from_tcl_error, err_with_code, lookup_error,
+    Command, completion_from_cmd_error, completion_from_tcl_error, err_with_code, lookup_error,
     settle_control_options,
 };
-use crate::interp::{Vm, err, err_wrong_args, ok};
+use crate::interp::{CommandSidecarKey, Vm, err, err_wrong_args, ok};
 use crate::value::Value;
 use tcl_dialect::model::surface_admits;
 
@@ -78,7 +79,7 @@ impl ScriptExit {
                 }
                 ScriptLabel::Method(text) => text,
             };
-            vm.clear_error_logged();
+            vm.pass_error_frame();
             vm.append_frame_line(&text);
         }
         let completion = settle_control_options(completion, ControlOptionPolicy::FRESH_FORWARDED);
@@ -514,8 +515,9 @@ fn ns_export(vm: &mut Vm, rest: &[Value]) -> Completion<Value> {
 /// and every later word is a pattern — including a trailing `-force`, which
 /// then fails the "the pattern must name a source namespace" check.
 fn ns_import(vm: &mut Vm, rest: &[Value]) -> Completion<Value> {
-    if rest.is_empty() {
+    if rest.is_empty() && vm.runtime_version() >= TclVersion::V8_5 {
         // The introspection form: the current namespace's imported commands.
+        // 8.4 has no such form.
         return ok(Value::list(
             vm.imported_command_tails()
                 .into_iter()
@@ -530,6 +532,10 @@ fn ns_import(vm: &mut Vm, rest: &[Value]) -> Completion<Value> {
         first_word = words.next();
     }
     for pattern in first_word.into_iter().chain(words) {
+        let loaded = auto_import(vm, &pattern);
+        if !loaded.is_ok() {
+            return loaded;
+        }
         let destination = tcl_runtime_api::Namespaces::current(vm);
         if let Err(problem) =
             tcl_cmd_core::namespace::import_pattern(vm, destination, pattern.as_bytes())
@@ -541,6 +547,30 @@ fn ns_import(vm: &mut Vm, rest: &[Value]) -> Completion<Value> {
         }
     }
     ok(Value::empty())
+}
+
+/// Have the library's `auto_import` load the commands `pattern` names, as
+/// `Tcl_Import` does first. 8.4 calls the procedure itself, so its trace
+/// lacks the call.
+fn auto_import(vm: &mut Vm, pattern: &str) -> Completion<Value> {
+    let name = "auto_import";
+    let command = match vm.lookup_command("::auto_import") {
+        None | Some(Command::Builtin(_)) => return ok(Value::empty()),
+        Some(command) => command.clone(),
+    };
+    let key = CommandSidecarKey::visible(name.to_owned());
+    let completion = vm.invoke_resolved_command(name, key, command, &[Value::string(pattern)]);
+    if completion.code == Code::Error && vm.runtime_version() >= TclVersion::V8_5 {
+        let call = tcl_syntax::list::list_element(pattern);
+        let message = completion.result.to_str().to_string();
+        vm.log_command_info(&format!("auto_import {call}"), &message, 1);
+        vm.pass_error_frame();
+    }
+    if matches!(completion.code, Code::Ok | Code::Error) {
+        completion
+    } else {
+        Completion::new(Code::Error, completion.result, Value::empty())
+    }
 }
 
 fn first(rest: &[Value]) -> String {

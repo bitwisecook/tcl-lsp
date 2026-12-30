@@ -10987,6 +10987,13 @@ impl Interp {
             self.with_child(name, Self::make_safe);
         } else if let Some(library) = library {
             let started = self.with_child(name, |child| {
+                // The child looks at `TCL_LIBRARY` itself, as `Tcl_Init` does.
+                let own = child.host().env().get("TCL_LIBRARY").filter(|own| {
+                    let init = format!("{own}/init.tcl");
+                    let host = child.host();
+                    !own.is_empty() && host.filesystem().is_some_and(|files| files.exists(&init))
+                });
+                let library = own.unwrap_or(library);
                 child.set_global_raw(b"::tcl_library", library.as_bytes());
                 child.init_library_from(library)
             });

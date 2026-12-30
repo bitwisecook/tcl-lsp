@@ -4795,7 +4795,17 @@ impl Vm {
         }
         if !safe && let Some(library) = self.initialised_library.clone() {
             let completion = self.in_interp(id, |vm| {
-                vm.write_scalar_raw("::tcl_library", Value::string(library));
+                // The child looks at `TCL_LIBRARY` itself, as `Tcl_Init` does.
+                let own = vm.get_var("::tcl_library").filter(|own| {
+                    let init = std::path::Path::new(&*own.to_str()).join("init.tcl");
+                    let host = vm.host();
+                    !own.to_str().is_empty()
+                        && host
+                            .filesystem()
+                            .is_some_and(|files| files.exists(&init.to_string_lossy()))
+                });
+                let library = own.unwrap_or_else(|| Value::string(library));
+                vm.write_scalar_raw("::tcl_library", library);
                 let mut completion = vm.init_library();
                 if completion.code == Code::Error {
                     completion.options = vm.completion_options_snapshot(&completion);
@@ -14522,6 +14532,11 @@ impl Vm {
     /// command then logs its own `invoked from within` frame.
     pub(crate) fn append_body_frame(&mut self, label: &str) {
         self.append_body_frame_line(label, self.error_line);
+    }
+
+    /// Let the command around the one just logged log itself too.
+    pub(crate) fn pass_error_frame(&mut self) {
+        self.error_logged = self.error_logged.past_frame();
     }
 
     /// Append a `(<text> line N)` frame, `N` the innermost logged command's
