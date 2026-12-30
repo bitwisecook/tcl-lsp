@@ -389,9 +389,9 @@ fn a_double_complement_keeps_its_error_3655() {
 }
 
 /// From 8.5, a grouped constant that is a result of a choice keeps its
-/// spelling when the other result is computed.
+/// spelling when the other result is computed (#3666).
 #[test]
-fn a_grouped_result_of_a_choice_keeps_its_spelling() {
+fn a_grouped_result_of_a_choice_keeps_its_spelling_3666() {
     let programs: Vec<String> = [
         "$a ? (5.) : $a == \"x\"",
         "$a ? (5.) : $a != \"x\"",
