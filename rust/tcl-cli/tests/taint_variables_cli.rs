@@ -591,3 +591,13 @@ fn the_name_of_a_peer_is_input() {
         );
     }
 }
+
+#[test]
+fn a_script_does_not_read_what_it_stores_later() {
+    check("eval $v\nset v [gets stdin]\neval $v\n", &["3:6"]);
+    // The callback runs while the script waits.
+    check_line(
+        "proc cb {} {set ::data [gets stdin]; set ::done 1}\nafter 0 cb\nvwait done\neval $data\n",
+        "4",
+    );
+}

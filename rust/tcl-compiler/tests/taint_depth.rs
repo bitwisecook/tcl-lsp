@@ -356,15 +356,12 @@ mod source_breadth {
     }
 
     #[test]
-    fn gets_is_a_trait_source_regardless_of_arity() {
-        // tclsh: `gets $fd line` (WITH varName) returns the byte COUNT (proven:
-        // `gets $fd line` → `2`), writing the line into `$line`; the getter form
-        // `gets $fd` returns the line itself. The analyser classifies `gets` by
-        // its `TAINT_SOURCE` *command trait*, not by arity, so it conservatively
-        // taints the result of BOTH forms — over-tainting the count form is the
-        // safe (no-false-negative) direction. This pins that conservative,
-        // arity-agnostic source classification.
-        assert!(has("set n [gets $fd line]\neval $n", D, "T100", "n"));
+    fn gets_with_a_variable_returns_a_clean_count() {
+        // tclsh: `gets $fd line` returns the number of characters and stores
+        // the line in `line`; `gets $fd` returns the line itself.
+        assert!(!has("set n [gets $fd line]\neval $n", D, "T100", "n"));
+        assert!(has("set n [gets $fd line]\neval $line", D, "T100", "line"));
+        assert!(has("set n [gets $fd]\neval $n", D, "T100", "n"));
     }
 }
 
