@@ -1709,11 +1709,15 @@ fn rename_var(
         return Vec::new();
     }
     let mut edits = Vec::with_capacity(1 + var_def.references.len());
-    let declaration = var_ref_edit_span(source, var_def.definition_span);
-    edits.push(TextEdit {
-        range: span_to_range(source, line_index, declaration),
-        new_text: build_var_ref_replacement(source, declaration, new_name, config),
-    });
+    // A variable that only another definition of the class declares has an
+    // empty place here.
+    if !var_def.definition_span.is_empty() {
+        let declaration = var_ref_edit_span(source, var_def.definition_span);
+        edits.push(TextEdit {
+            range: span_to_range(source, line_index, declaration),
+            new_text: build_var_ref_replacement(source, declaration, new_name, config),
+        });
+    }
     // Rewrite every alias Tcl treats as one cell together — namespace/global
     // aliases (`global`/`variable`/`namespace upvar`) and a class instance
     // variable's per-method copies — so a rename never leaves a sibling use or

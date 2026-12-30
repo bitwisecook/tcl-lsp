@@ -90,6 +90,7 @@ pub mod refactor;
 pub mod references;
 mod regex_replacement;
 pub mod rename;
+pub mod rename_check;
 pub mod rename_safety;
 pub mod selection_range;
 pub mod semantic_tokens;

@@ -910,6 +910,7 @@ pub(crate) fn sub_subcommand(sub: &SubSubCommand) -> (Value, bool) {
         "returns_object_class".into(),
         json!(sub.returns_object_class),
     );
+    d.insert("lists_member_names".into(), json!(sub.lists_member_names));
     d.insert(
         "names_method_of".into(),
         json!(

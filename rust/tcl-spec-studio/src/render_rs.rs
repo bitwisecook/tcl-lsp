@@ -1419,6 +1419,9 @@ fn sub_subcommand_expr(entry: &Value, indent: &str) -> String {
             "{indent}    names_method_of: Some(MethodSubject::{owner}),"
         ));
     }
+    if entry["lists_member_names"].as_bool() == Some(true) {
+        parts.push(format!("{indent}    lists_member_names: true,"));
+    }
     row_literal("SubSubCommand", &parts, indent)
 }
 

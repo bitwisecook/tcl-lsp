@@ -49,6 +49,7 @@ pub mod issue_report;
 mod package_navigation;
 pub mod path_glob;
 mod program_objects;
+mod rename_check;
 pub mod rt;
 pub mod service;
 mod shared_names;
@@ -17495,7 +17496,7 @@ impl Backend {
     }
 
     /// [`LanguageServer::rename`] against one settled copy of the workspace index.
-    async fn rename_in(
+    async fn rename_edits_in(
         &self,
         params: &RenameParams,
         index: &core_workspace_index::WorkspaceIndex,

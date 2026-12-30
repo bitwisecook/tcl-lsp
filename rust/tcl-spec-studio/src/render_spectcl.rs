@@ -3923,6 +3923,9 @@ fn subcommand_block(out: &mut Out, parent: &mut Ctx<'_>, sub: &Draft, keyword: &
                 Some(owner.to_owned()),
             );
         }
+        if row["lists_member_names"].as_bool() == Some(true) {
+            words.push("-lists-member-names".to_owned());
+        }
         // A second-level operation with its own option table (`namespace
         // ensemble create` vs `configure`) takes a block body,
         // exactly as a subcommand does. An operation that declares *nothing*

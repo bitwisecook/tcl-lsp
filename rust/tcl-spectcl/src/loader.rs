@@ -8813,6 +8813,7 @@ fn sub_subcommand_row(stmt: &Stmt, tables: &PackTables, log: &mut Log) -> SubSub
             "-detail" => row.detail = leak_str(&next_text(words, &mut i)),
             "-synopsis" => row.synopsis = leak_str(&next_text(words, &mut i)),
             "-returns-object-class" => row.returns_object_class = true,
+            "-lists-member-names" => row.lists_member_names = true,
             "-names-method-of" => {
                 let owner = next_text(words, &mut i);
                 row.names_method_of = method_subject(&owner, stmt.line, log);

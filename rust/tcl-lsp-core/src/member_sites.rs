@@ -176,7 +176,7 @@ impl<'a> Document<'a> {
     }
 
     /// The object that `word` stands for at `offset`.
-    fn receiver(&self, word: &str, offset: u32) -> Option<Receiver> {
+    pub(crate) fn receiver(&self, word: &str, offset: u32) -> Option<Receiver> {
         let config = LexerConfig::for_profile(Some(self.dialect));
         if def::is_self_dispatch_keyword(word) || def::is_self_receiver_call(word, config) {
             let class = def::enclosing_class_at(self.analysis, offset)?;
@@ -266,19 +266,31 @@ impl<'a> Document<'a> {
     }
 
     /// The class whose `method` a call on `receiver` runs.
-    fn provider(&self, (class_q, bucket): &Receiver, method: &str) -> Option<&'a str> {
+    pub(crate) fn provider(&self, (class_q, bucket): &Receiver, method: &str) -> Option<&'a str> {
         crate::oo_dispatch::method_dispatch_provider(self.analysis, class_q, method, false, *bucket)
             .map(|(provider, _)| provider)
     }
 
     pub(crate) fn grammar(&self, class_q: &str) -> Option<&'static DefinitionBodyGrammar> {
-        let class = self.analysis.all_classes.get(class_q)?;
-        self.registry.get(&class.metaclass)?.definition_body
+        let metaclass = &self.analysis.all_classes.get(class_q)?.metaclass;
+        let known = |class: &str| self.registry.get(class)?.definition_body;
+        // A metaclass of the program follows the one that it extends.
+        known(metaclass).or_else(|| {
+            let metaclass = tcl_compiler::analyser::class_hierarchy::resolve_written_class_name(
+                metaclass,
+                &self.analysis.all_classes,
+            )?;
+            self.analysis
+                .class_hierarchy()
+                .mro_or_self(&metaclass)
+                .iter()
+                .find_map(|class| known(class))
+        })
     }
 
     /// Whether `class_q` or an ancestor is a class of the script language
     /// itself that answers `method`.
-    fn overrides_built_in(&self, class_q: &str, method: &str) -> bool {
+    pub(crate) fn overrides_built_in(&self, class_q: &str, method: &str) -> bool {
         let Some(grammar) = self.grammar(class_q) else {
             return false;
         };
@@ -530,22 +542,36 @@ fn linked_call(
     }
 }
 
-/// The class words of the statements by which `command` changes the class or
-/// the mixins of one object (`oo::objdefine $o mixin M`).
-fn object_class_words(document: Document<'_>, command: &SegmentedCommand) -> Vec<Token> {
-    let Some(spec) = document.registry.get(command.name()) else {
-        return Vec::new();
-    };
-    let side = spec.analyser_hook.and_then(TclOoDefinitionSide::for_hook);
-    let (Some(TclOoDefinitionSide::Object), Some(grammar)) = (side, spec.definition_body) else {
-        return Vec::new();
-    };
+/// The statements by which `command` defines one object, each with the index of
+/// its first word, and the grammar they follow.
+pub(crate) fn object_definition_statements(
+    document: Document<'_>,
+    command: &SegmentedCommand,
+) -> Option<(
+    &'static DefinitionBodyGrammar,
+    Vec<crate::references::MemberStatement>,
+)> {
+    let spec = document.registry.get(command.name())?;
+    let side = spec.analyser_hook.and_then(TclOoDefinitionSide::for_hook)?;
+    let grammar = spec.definition_body?;
+    if side != TclOoDefinitionSide::Object {
+        return None;
+    }
     let statements = match command.argv.get(2) {
         Some(token) if command.argv.len() == 3 && token.kind == TokenType::Str => {
             let region = crate::references::strip_outer_braces(document.source, token.span);
             crate::references::definition_statements(document.source, document.dialect, region)
         }
         _ => vec![(command.clone(), 2)],
+    };
+    Some((grammar, statements))
+}
+
+/// The class words of the statements by which `command` changes the class or
+/// the mixins of one object (`oo::objdefine $o mixin M`).
+fn object_class_words(document: Document<'_>, command: &SegmentedCommand) -> Vec<Token> {
+    let Some((grammar, statements)) = object_definition_statements(document, command) else {
+        return Vec::new();
     };
     let mut words = Vec::new();
     for (statement, at) in &statements {

@@ -98,6 +98,19 @@ const fn properties_sub(detail: &'static str, synopsis: &'static str) -> SubSubC
         lifecycle: Lifecycle::introduced_in("9.0"),
         returns_object_class: false,
         names_method_of: None,
+        lists_member_names: true,
+    }
+}
+
+/// An operation that lists the names of members.
+const fn listing_sub(
+    name: &'static str,
+    detail: &'static str,
+    synopsis: &'static str,
+) -> SubSubCommand {
+    SubSubCommand {
+        lists_member_names: true,
+        ..sub(name, detail, synopsis)
     }
 }
 
@@ -146,7 +159,7 @@ const INFO_OBJECT_SUBS: &[SubSubCommand] = &[
         "Report how a method was defined.",
         "info object definition object methodName",
     ),
-    sub(
+    listing_sub(
         "filters",
         "List the filter methods of an object.",
         "info object filters object",
@@ -162,7 +175,7 @@ const INFO_OBJECT_SUBS: &[SubSubCommand] = &[
         "Test whether an object belongs to a category: class, metaclass, mixin, object, or typeof.",
         "info object isa category object ?arg?",
     ),
-    sub(
+    listing_sub(
         "methods",
         "List the methods of an object.",
         "info object methods object ?option...?",
@@ -187,12 +200,12 @@ const INFO_OBJECT_SUBS: &[SubSubCommand] = &[
         "List the declared properties of an object.",
         "info object properties object ?options...?",
     ),
-    sub(
+    listing_sub(
         "variables",
         "List the declared instance variables of an object. Tcl 9.0+ accepts an optional -private flag to list private variables instead.",
         "info object variables object",
     ),
-    sub(
+    listing_sub(
         "vars",
         "List the visible variables in an object's namespace.",
         "info object vars object ?pattern?",
@@ -279,7 +292,7 @@ const INFO_CLASS_SUBS: &[SubSubCommand] = &[
         "Report the definition of a class destructor.",
         "info class destructor class",
     ),
-    sub(
+    listing_sub(
         "filters",
         "List the filter methods of a class.",
         "info class filters class",
@@ -295,7 +308,7 @@ const INFO_CLASS_SUBS: &[SubSubCommand] = &[
         "List the instances of a class.",
         "info class instances class ?pattern?",
     ),
-    sub(
+    listing_sub(
         "methods",
         "List the methods of a class.",
         "info class methods class ?options...?",
@@ -325,7 +338,7 @@ const INFO_CLASS_SUBS: &[SubSubCommand] = &[
         "List the superclasses of a class.",
         "info class superclasses class",
     ),
-    sub(
+    listing_sub(
         "variables",
         "List the declared instance variables of a class. Tcl 9.0+ accepts an optional -private flag to list private variables instead.",
         "info class variables class",

@@ -38,7 +38,7 @@ use crate::member_sites::{Document, contains};
 
 /// Whose variable a word names.
 #[derive(Clone, Copy, PartialEq, Eq)]
-enum Holder {
+pub(crate) enum Holder {
     /// An object of the class.
     Object,
     /// An object of the class, kept apart from other classes by `private`.
@@ -48,10 +48,10 @@ enum Holder {
 }
 
 /// A word that names a variable of an object or a class.
-struct Word<'a> {
-    class_q: &'a str,
-    holder: Holder,
-    span: Span,
+pub(crate) struct Word<'a> {
+    pub(crate) class_q: &'a str,
+    pub(crate) holder: Holder,
+    pub(crate) span: Span,
 }
 
 /// Every span, apart from the definition of `var_def`, that names the
@@ -65,7 +65,18 @@ pub(crate) fn reference_spans(
     let mut spans = crate::definition::linked_var_reference_spans(&analysis.global_scope, var_def);
     let cell = cell_words(source, dialect, analysis, var_def);
     let declared: Vec<Span> = cell.iter().map(|word| word.span).collect();
-    collect_references(&analysis.global_scope, &declared, &mut spans, 0);
+    let classes: Vec<&str> = cell
+        .iter()
+        .filter(|word| word.holder == Holder::Object)
+        .map(|word| word.class_q)
+        .collect();
+    let of_cell = |variable: &VarDef| {
+        declared.contains(&variable.definition_span)
+            || variable.name == var_def.name
+                && class_of_undeclared(analysis, variable)
+                    .is_some_and(|class| classes.contains(&class))
+    };
+    collect_references(&analysis.global_scope, &of_cell, &mut spans, 0);
     spans.extend(declared);
     spans.retain(|span| *span != var_def.definition_span);
     spans.sort_unstable_by_key(|span| (span.start(), span.end()));
@@ -160,7 +171,8 @@ pub(crate) fn places_in(document: Document<'_>, name: &str, classes: &[String]) 
         .collect();
     let declared = spans.clone();
     let scope = &document.analysis.global_scope;
-    collect_references(scope, &declared, &mut spans, 0);
+    let of_cell = |variable: &VarDef| declared.contains(&variable.definition_span);
+    collect_references(scope, &of_cell, &mut spans, 0);
     spans
 }
 
@@ -217,17 +229,41 @@ pub(crate) fn object_variable_at(
     of_class.then(|| (class_q.to_owned(), name))
 }
 
-fn collect_references(scope: &Scope, declared: &[Span], out: &mut Vec<Span>, depth: u32) {
-    if declared.is_empty() || crate::MAX_SCOPE_WALK_DEPTH.exceeded(depth) {
+/// The class whose method uses `variable`, when an earlier definition of the
+/// class declares it: `oo::define C method m {} {…}` in a class with
+/// `variable v`. Its definition is then an empty place at the start of the
+/// method's body.
+fn class_of_undeclared<'a>(analysis: &'a AnalysisResult, variable: &VarDef) -> Option<&'a str> {
+    let place = variable.definition_span;
+    if !place.is_empty() {
+        return None;
+    }
+    analysis
+        .all_classes
+        .iter()
+        .find(|(_, class)| {
+            class.variables.contains(&variable.name)
+                && crate::references::method_bodies(class).any(|body| body.start() == place.start())
+        })
+        .map(|(class_q, _)| class_q.as_str())
+}
+
+fn collect_references(
+    scope: &Scope,
+    of_cell: &impl Fn(&VarDef) -> bool,
+    out: &mut Vec<Span>,
+    depth: u32,
+) {
+    if crate::MAX_SCOPE_WALK_DEPTH.exceeded(depth) {
         return;
     }
     for variable in scope.variables.values() {
-        if declared.contains(&variable.definition_span) {
+        if of_cell(variable) {
             out.extend(variable.references.iter().copied());
         }
     }
     for child in &scope.children {
-        collect_references(child, declared, out, depth + 1);
+        collect_references(child, of_cell, out, depth + 1);
     }
 }
 
@@ -238,20 +274,23 @@ fn cell_words<'a>(
     analysis: &'a AnalysisResult,
     var_def: &VarDef,
 ) -> Vec<Word<'a>> {
-    if var_def.definition_span.is_empty()
-        || !analysis
-            .class_body_spans
-            .iter()
-            .any(|(_, body)| contains(*body, var_def.definition_span.start()))
+    let undeclared = class_of_undeclared(analysis, var_def);
+    if undeclared.is_none()
+        && (var_def.definition_span.is_empty()
+            || !analysis
+                .class_body_spans
+                .iter()
+                .any(|(_, body)| contains(*body, var_def.definition_span.start())))
     {
         return Vec::new();
     }
     let document = Document::new(source, dialect, analysis);
     let mut words = words_naming(document, &var_def.name);
-    let Some(own) = words
-        .iter()
-        .find(|word| word.span == var_def.definition_span)
-    else {
+    let own = words.iter().find(|word| match undeclared {
+        Some(class_q) => word.class_q == class_q && word.holder == Holder::Object,
+        None => word.span == var_def.definition_span,
+    });
+    let Some(own) = own else {
         return Vec::new();
     };
     let holder = own.holder;
@@ -290,7 +329,8 @@ fn classes_sharing<'a>(
     found
 }
 
-fn words_naming<'a>(document: Document<'a>, name: &str) -> Vec<Word<'a>> {
+/// Every declaration and link of a variable `name` of an object or a class.
+pub(crate) fn words_naming<'a>(document: Document<'a>, name: &str) -> Vec<Word<'a>> {
     let mut words = Vec::new();
     let mut statements = Vec::new();
     for (class_q, class) in &document.analysis.all_classes {

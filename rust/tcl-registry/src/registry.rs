@@ -2768,6 +2768,18 @@ impl CommandRegistry {
             .names_method_of
     }
 
+    /// Whether the call `cmd args…` answers the names of members
+    /// (`info class methods CLS`).
+    #[must_use]
+    pub fn lists_member_names(&self, cmd: &str, args: &[&str]) -> bool {
+        let [sub_word, op_word, ..] = args else {
+            return false;
+        };
+        self.spec_for_this_registry(cmd)
+            .and_then(|spec| second_level_operation(spec, sub_word, op_word))
+            .is_some_and(|operation| operation.lists_member_names)
+    }
+
     /// Whether `head`'s **bare** spelling resolves only from inside a
     /// `TclOO` method context; see [`Traits::TCLOO_METHOD_CONTEXT`] for the oracle
     /// transcripts.

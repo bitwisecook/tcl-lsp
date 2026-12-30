@@ -4269,8 +4269,14 @@ impl FileObjects {
             ..AnalysisResult::default()
         };
         let facts = &analysis.object_handle_facts;
-        records.object_handle_facts.returns_object = facts.returns_object.clone();
-        records.object_handle_facts.method_returns = facts.method_returns.clone();
+        records
+            .object_handle_facts
+            .returns_object
+            .clone_from(&facts.returns_object);
+        records
+            .object_handle_facts
+            .method_returns
+            .clone_from(&facts.method_returns);
         Self {
             text,
             hints,

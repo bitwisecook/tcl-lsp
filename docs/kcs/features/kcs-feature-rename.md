@@ -164,6 +164,14 @@ when:
 - the new name is **already a method of the same class object**. `self method
   make` and `oo::objdefine C method build` share one table, so renaming either
   to the other would replace it;
+- the **new name is taken** where the class, method, property or variable
+  lives: by a member of a related class, a command, an alias or an object;
+- the new name of a method changes **whether it is exported** (`work` to
+  `Work`), unless every call goes through `my` or the class exports it by name;
+- the old name **stays behind in code or in a text** that can be used as a
+  name: `eval {$o work}`, `info class definition C work`, or `set m work`
+  where the program later calls `$o $m`. The error names the file and the line.
+  Text that is only printed and comments don't matter. A name that the program builds from parts (`"wo$x"`) isn't found;
 - an `export` / `unexport` / `filter` naming the member was recorded but its
   word cannot be located to rewrite;
 - another file calls the proc through an ensemble that takes `-parameters`, or

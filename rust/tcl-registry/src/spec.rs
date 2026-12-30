@@ -4477,6 +4477,11 @@ pub struct SubSubCommand {
     /// that second word is a reference to the method. tclsh 8.6.18 / 9.0.4
     /// answer `unknown method "m"` when it is left behind by a rename.
     pub names_method_of: Option<MethodSubject>,
+    /// The operation answers a list of member names: of methods, filters,
+    /// properties or variables (`info object methods OBJ`). A program that
+    /// calls it can use a member's name as data, so a rename that leaves the
+    /// name in some text can change what the program does.
+    pub lists_member_names: bool,
 }
 
 /// Whose methods the method word of an introspection operation names
@@ -4527,6 +4532,7 @@ impl SubSubCommand {
         options: None,
         returns_object_class: false,
         names_method_of: None,
+        lists_member_names: false,
     };
 
     /// Whether this second-level subcommand exists given the resolved
