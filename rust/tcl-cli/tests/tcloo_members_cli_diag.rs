@@ -180,7 +180,7 @@ oo::class create C {
 oo::define C method late {} {puts $undef4}
 oo::define C self method cls {} {puts $undef5}
 oo::define C {self {method cls2 {} {puts $undef6}}}
-oo::objdefine [C new] method own {} {puts $undef7}
+oo::objdefine [oo::object new] method own {} {puts $undef7}
 ";
     let short = [
         ("variable", "vari"),

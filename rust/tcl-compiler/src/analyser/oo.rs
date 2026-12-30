@@ -1033,6 +1033,16 @@ impl Analyser {
             if skip_flags && name.starts_with('-') {
                 return;
             }
+            // `forward go my speak` runs in the namespace of the object, where
+            // `my` is a command.
+            if grammar.family == tcl_registry::definer::DefinerFamily::TclOo
+                && analyser.registry.as_deref().is_some_and(|registry| {
+                    registry.resolves_only_in_method_context(name)
+                        && !registry.requires_oo_method_frame(name)
+                })
+            {
+                return;
+            }
             // A named command reference carries no fixed call arity: a
             // superclass/mixin is not invoked here, and a `forward` target is
             // invoked with a variable number of appended arguments.
