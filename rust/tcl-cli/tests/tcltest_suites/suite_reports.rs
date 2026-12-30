@@ -60,27 +60,30 @@ const SAMPLE: [&str; 9] = [
 /// File, line and code.
 type Place = (String, usize, String);
 
-struct Suite {
-    name: &'static str,
-    version: TclVersion,
-    root: PathBuf,
+pub struct Suite {
+    pub name: String,
+    pub version: TclVersion,
+    pub root: PathBuf,
 }
 
 impl Suite {
-    fn tcl() -> Option<Self> {
-        let tree = tcl_test_support::locate_source_tree(&repository_root(), TclVersion::V9_0, None)
-            .expect("Tcl 9.0 source tree");
+    pub fn tcl(version: TclVersion) -> Option<Self> {
+        let release = version.version_string();
+        let tree = tcl_test_support::locate_source_tree(&repository_root(), version, None)
+            .expect("Tcl source tree");
         if tree.is_none() {
-            eprintln!("skipped: no Tcl 9.0 source tree (make ensure-tcl90-reference)");
+            eprintln!(
+                "skipped: no Tcl {release} source tree under tmp/ (fetch_tcl_source.sh {release})"
+            );
         }
         Some(Self {
-            name: "tcl9.0",
-            version: TclVersion::V9_0,
+            name: format!("tcl{release}"),
+            version,
             root: tree?.tests_dir().canonicalize().unwrap(),
         })
     }
 
-    fn tcllib() -> Option<Self> {
+    pub fn tcllib() -> Option<Self> {
         let root = std::env::var_os("TCLLIB_2_0_DIR")
             .map_or_else(|| repository_root().join("tmp/tcllib-2.0"), PathBuf::from);
         if !root.is_dir() {
@@ -88,14 +91,14 @@ impl Suite {
             return None;
         }
         Some(Self {
-            name: "tcllib2.0",
+            name: "tcllib2.0".to_owned(),
             version: TclVersion::V8_6,
             root: root.canonicalize().unwrap(),
         })
     }
 
     /// Every test file, the largest first.
-    fn files(&self) -> Vec<String> {
+    pub fn files(&self) -> Vec<String> {
         let mut found = Vec::new();
         let mut directories = vec![self.root.clone()];
         while let Some(directory) = directories.pop() {
@@ -268,14 +271,16 @@ fn assert_unchanged(differences: &[String]) {
 
 #[test]
 fn a_sample_of_tcls_test_files_gets_no_new_error() {
-    let Some(suite) = Suite::tcl() else { return };
+    let Some(suite) = Suite::tcl(TclVersion::V9_0) else {
+        return;
+    };
     assert_unchanged(&suite.differences(&SAMPLE.map(str::to_owned)));
 }
 
 #[test]
 #[ignore = "analyses the 590 test files of Tcl and Tcllib; run explicitly with --ignored"]
 fn every_error_on_a_test_file_is_recorded() {
-    let suites = [Suite::tcl(), Suite::tcllib()];
+    let suites = [Suite::tcl(TclVersion::V9_0), Suite::tcllib()];
     let Ok(update) = std::env::var(UPDATE) else {
         let differences: Vec<String> = suites
             .iter()

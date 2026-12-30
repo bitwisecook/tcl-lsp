@@ -634,30 +634,33 @@ fn an_extension_reaches_the_runtime_only_through_its_c_api() {
 }
 
 /// The first-use fuel is an instance's first evaluation's: a later evaluation
-/// that is the first to build the release's command tables pays for them from
-/// its own fuel, and an instance rebuilt after a trap grants it again.
+/// pays for all its work from its own fuel, and an instance rebuilt after a
+/// trap grants it again. The work is one command's own loop, 40 to 400 million
+/// instructions as the runtime is built: more than five commands' fuel, less
+/// than the first-use fuel.
 #[test]
 fn the_first_use_fuel_is_an_instance_s_first_evaluation_s() {
     let Some(built) = built() else {
         eprintln!("SKIPPING the_first_use_fuel_is_an_instance_s_first_evaluation_s");
         return;
     };
+    let work = "string length [string map {a b} [string repeat a 100000]]";
     let budget = Budget::of_commands(5);
     let mut first = WasmEngine::new(&built.runtime).expect("an instance");
     first.set_budget(budget).expect("budgets");
-    assert_eq!(run(&mut first, "string length abc"), Ok("3".to_owned()));
+    assert_eq!(run(&mut first, work), Ok("100000".to_owned()));
 
     let mut later = WasmEngine::new(&built.runtime).expect("an instance");
     later.set_budget(budget).expect("budgets");
     assert_eq!(run(&mut later, "return 1"), Ok("1".to_owned()));
     assert_eq!(
-        run(&mut later, "string length abc"),
+        run(&mut later, work),
         Err(EngineError::BudgetExceeded(BudgetKind::Commands)),
-        "the tables are built on the second evaluation's own fuel"
+        "the work runs on the second evaluation's own fuel"
     );
     assert_eq!(
-        run(&mut later, "string length abc"),
-        Ok("3".to_owned()),
+        run(&mut later, work),
+        Ok("100000".to_owned()),
         "the instance rebuilt after the trap grants the first-use fuel again"
     );
 }

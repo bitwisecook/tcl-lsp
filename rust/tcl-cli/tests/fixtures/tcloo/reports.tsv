@@ -122,6 +122,7 @@ link_unknown	9.0-9.1	*	*	*	missing	unknown method "nope": must be <cloned>, dest
 callback_unknown	8.6	1	W002	warning	expected	not in this release
 callback_unknown	8.6	1	W123	hint	expected	the error
 callback_unknown	9.0-9.1	*	*	*	missing	unknown method "nope": must be <cloned>, destroy, eval, m, unknown, variable or varname
+myclass_unknown	8.6	1	W002	warning	expected	not in this release
 myclass_unknown	8.6	1	W123	hint	expected	the error
 myclass_unknown	9.0-9.1	*	*	*	missing	unknown method "nope": must be <cloned>, create, createWithNamespace, destroy, eval, new, unknown, variable or varname
 method_bad_flag	8.6-9.1	1	E003	error	expected	the error
@@ -154,6 +155,7 @@ prop_info	8.6	2	W135	warning	expected	not in this release
 prop_info	8.6	2	W135	warning	expected	not in this release
 abstract	8.6	1	W002	warning	expected	not in this release
 singleton	8.6	1	W002	warning	expected	not in this release
+classmethod	8.6	1	W002	warning	expected	not in this release
 classmethod	8.6	1	W002	warning	expected	not in this release
 classmethod	8.6	1	W123	hint	expected	the error
 classvariable	8.6	1	W002	warning	expected	not in this release
@@ -195,6 +197,7 @@ cfg_varlink	8.6	1	W002	warning	expected	not in this release
 log_nspath	8.6-9.1	2	W002	warning	false	the class's own log command
 log_nspath	8.6-9.1	2	W123	hint	false	the class's own log command
 classns_proc	8.6	1	W002	warning	expected	not in this release
+myclass_use	8.6	1	W002	warning	expected	not in this release
 myclass_use	8.6	1	W123	hint	expected	the error
 callback_args	8.6	1	W002	warning	expected	not in this release
 callback_args	8.6	1	W123	hint	expected	the error

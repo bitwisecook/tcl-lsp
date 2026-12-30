@@ -39,7 +39,7 @@ file rename b d2 -> 1 {error renaming "b" to "d2/b": file already exists} POSIX 
 file rename d2/b d2/c d2/e -> 1 {error renaming: target "d2/e" is not a directory} POSIX ENOTDIR {not a directory}
 file rename d d/sub/q -> 1 {error renaming "d" to "d/sub/q": trying to rename a volume or move a directory into itself} NONE
 file rename -- d2 d3 -> 0 {} 
-lsort {b d3 d d3/b d3/sub d3/a d3/d d/b d/sub d/a d3/sub/x d3/d/b d3/d/sub d3/d/a d/sub/x} -> 0 {b d d/a d/b d/sub d/sub/x d3 d3/a d3/b d3/d d3/d/a d3/d/b d3/d/sub d3/sub d3/sub/x} 
+set found {b d d/a d/b d/sub d/sub/x d3 d3/a d3/b d3/d d3/d/a d3/d/b d3/d/sub d3/sub d3/sub/x} -> 0 {b d d/a d/b d/sub d/sub/x d3 d3/a d3/b d3/d d3/d/a d3/d/b d3/d/sub d3/sub d3/sub/x} 
 file link l b -> 0 {b} 
 file link l b -> 1 {could not create new link "l": that path already exists} NONE
 file link l2 nope -> 1 {could not create new link "l2" since target "nope" doesn't exist} NONE
@@ -171,7 +171,7 @@ file rename b d2 -> 1 {error renaming "b" to "d2/b": file already exists} POSIX 
 file rename d2/b d2/c d2/e -> 1 {error renaming: target "d2/e" is not a directory} POSIX ENOTDIR {not a directory}
 file rename d d/sub/q -> 1 {error renaming "d" to "d/sub/q": trying to rename a volume or move a directory into itself} NONE
 file rename -- d2 d3 -> 0 {} 
-lsort {b d3 d d3/b d3/sub d3/a d3/d d/b d/sub d/a d3/sub/x d3/d/b d3/d/sub d3/d/a d/sub/x} -> 0 {b d d/a d/b d/sub d/sub/x d3 d3/a d3/b d3/d d3/d/a d3/d/b d3/d/sub d3/sub d3/sub/x} 
+set found {b d d/a d/b d/sub d/sub/x d3 d3/a d3/b d3/d d3/d/a d3/d/b d3/d/sub d3/sub d3/sub/x} -> 0 {b d d/a d/b d/sub d/sub/x d3 d3/a d3/b d3/d d3/d/a d3/d/b d3/d/sub d3/sub d3/sub/x} 
 file link l b -> 0 {b} 
 file link l b -> 1 {could not create new link "l": that path already exists} NONE
 file link l2 nope -> 1 {could not create new link "l2" since target "nope" doesn't exist} NONE
@@ -303,7 +303,7 @@ file rename b d2 -> 1 {error renaming "b" to "d2/b": file already exists} POSIX 
 file rename d2/b d2/c d2/e -> 1 {error renaming: target "d2/e" is not a directory} POSIX ENOTDIR {not a directory}
 file rename d d/sub/q -> 1 {error renaming "d" to "d/sub/q": trying to rename a volume or move a directory into itself} NONE
 file rename -- d2 d3 -> 0 {} 
-lsort {b d3 d d3/b d3/sub d3/a d3/d d/b d/sub d/a d3/sub/x d3/d/b d3/d/sub d3/d/a d/sub/x} -> 0 {b d d/a d/b d/sub d/sub/x d3 d3/a d3/b d3/d d3/d/a d3/d/b d3/d/sub d3/sub d3/sub/x} 
+set found {b d d/a d/b d/sub d/sub/x d3 d3/a d3/b d3/d d3/d/a d3/d/b d3/d/sub d3/sub d3/sub/x} -> 0 {b d d/a d/b d/sub d/sub/x d3 d3/a d3/b d3/d d3/d/a d3/d/b d3/d/sub d3/sub d3/sub/x} 
 file link l b -> 0 {b} 
 file link l b -> 1 {could not create new link "l": that path already exists} NONE
 file link l2 nope -> 1 {could not create new link "l2": target "nope" doesn't exist} NONE
@@ -435,7 +435,7 @@ file rename b d2 -> 1 {error renaming "b" to "d2/b": file already exists} POSIX 
 file rename d2/b d2/c d2/e -> 1 {error renaming: target "d2/e" is not a directory} POSIX ENOTDIR {not a directory}
 file rename d d/sub/q -> 1 {error renaming "d" to "d/sub/q": trying to rename a volume or move a directory into itself} NONE
 file rename -- d2 d3 -> 0 {} 
-lsort {b d3 d d3/b d3/sub d3/a d3/d d/b d/sub d/a d3/sub/x d3/d/b d3/d/sub d3/d/a d/sub/x} -> 0 {b d d/a d/b d/sub d/sub/x d3 d3/a d3/b d3/d d3/d/a d3/d/b d3/d/sub d3/sub d3/sub/x} 
+set found {b d d/a d/b d/sub d/sub/x d3 d3/a d3/b d3/d d3/d/a d3/d/b d3/d/sub d3/sub d3/sub/x} -> 0 {b d d/a d/b d/sub d/sub/x d3 d3/a d3/b d3/d d3/d/a d3/d/b d3/d/sub d3/sub d3/sub/x} 
 file link l b -> 0 {b} 
 file link l b -> 1 {could not create new link "l": that path already exists} NONE
 file link l2 nope -> 1 {could not create new link "l2": target "nope" doesn't exist} NONE
@@ -567,7 +567,7 @@ file rename b d2 -> 1 {error renaming "b" to "d2/b": file already exists} POSIX 
 file rename d2/b d2/c d2/e -> 1 {error renaming: target "d2/e" is not a directory} POSIX ENOTDIR {not a directory}
 file rename d d/sub/q -> 1 {error renaming "d" to "d/sub/q": trying to rename a volume or move a directory into itself} NONE
 file rename -- d2 d3 -> 0 {} 
-lsort {b d3 d d3/b d3/sub d3/a d3/d d/b d/sub d/a d3/sub/x d3/d/b d3/d/sub d3/d/a d/sub/x} -> 0 {b d d/a d/b d/sub d/sub/x d3 d3/a d3/b d3/d d3/d/a d3/d/b d3/d/sub d3/sub d3/sub/x} 
+set found {b d d/a d/b d/sub d/sub/x d3 d3/a d3/b d3/d d3/d/a d3/d/b d3/d/sub d3/sub d3/sub/x} -> 0 {b d d/a d/b d/sub d/sub/x d3 d3/a d3/b d3/d d3/d/a d3/d/b d3/d/sub d3/sub d3/sub/x} 
 file link l b -> 0 {b} 
 file link l b -> 1 {could not create new link "l": that path already exists} POSIX EEXIST {file already exists}
 file link l2 nope -> 1 {could not create new link "l2": target "nope" doesn't exist} POSIX ENOENT {no such file or directory}
@@ -704,7 +704,7 @@ file rename b d2 -> 1 {error renaming "b" to "d2/b": file already exists} POSIX 
 file rename d2/b d2/c d2/e -> 1 {error renaming: target "d2/e" is not a directory} POSIX ENOTDIR {not a directory}
 file rename d d/sub/q -> 1 {error renaming "d" to "d/sub/q": trying to rename a volume or move a directory into itself} NONE
 file rename -- d2 d3 -> 0 {} 
-lsort {b d3 d d3/b d3/sub d3/a d3/d d/b d/sub d/a d3/sub/x d3/d/b d3/d/sub d3/d/a d/sub/x} -> 0 {b d d/a d/b d/sub d/sub/x d3 d3/a d3/b d3/d d3/d/a d3/d/b d3/d/sub d3/sub d3/sub/x} 
+set found {b d d/a d/b d/sub d/sub/x d3 d3/a d3/b d3/d d3/d/a d3/d/b d3/d/sub d3/sub d3/sub/x} -> 0 {b d d/a d/b d/sub d/sub/x d3 d3/a d3/b d3/d d3/d/a d3/d/b d3/d/sub d3/sub d3/sub/x} 
 file link l b -> 0 {b} 
 file link l b -> 1 {could not create new link "l": that path already exists} POSIX EEXIST {file already exists}
 file link l2 nope -> 1 {could not create new link "l2": target "nope" doesn't exist} POSIX ENOENT {no such file or directory}
@@ -841,7 +841,7 @@ file rename b d2 -> 1 {error renaming "b" to "d2/b": file exists} POSIX EEXIST {
 file rename d2/b d2/c d2/e -> 1 {error renaming: target "d2/e" is not a directory} POSIX ENOTDIR {not a directory}
 file rename d d/sub/q -> 1 {error renaming "d" to "d/sub/q": trying to rename a volume or move a directory into itself} NONE
 file rename -- d2 d3 -> 0 {} 
-lsort {b d3 d d3/b d3/sub d3/a d3/d d/b d/sub d/a d3/sub/x d3/d/b d3/d/sub d3/d/a d/sub/x} -> 0 {b d d/a d/b d/sub d/sub/x d3 d3/a d3/b d3/d d3/d/a d3/d/b d3/d/sub d3/sub d3/sub/x} 
+set found {b d d/a d/b d/sub d/sub/x d3 d3/a d3/b d3/d d3/d/a d3/d/b d3/d/sub d3/sub d3/sub/x} -> 0 {b d d/a d/b d/sub d/sub/x d3 d3/a d3/b d3/d d3/d/a d3/d/b d3/d/sub d3/sub d3/sub/x} 
 file link l b -> 0 {b} 
 file link l b -> 1 {could not create new link "l": that path already exists} POSIX EEXIST {file exists}
 file link l2 nope -> 1 {could not create new link "l2": target "nope" doesn't exist} POSIX ENOENT {no such file or directory}
@@ -982,7 +982,7 @@ file rename b d2 -> 1 {error renaming "b" to "d2/b": file exists} POSIX EEXIST {
 file rename d2/b d2/c d2/e -> 1 {error renaming: target "d2/e" is not a directory} POSIX ENOTDIR {not a directory}
 file rename d d/sub/q -> 1 {error renaming "d" to "d/sub/q": trying to rename a volume or move a directory into itself} NONE
 file rename -- d2 d3 -> 0 {} 
-lsort {b d3 d d3/b d3/sub d3/a d3/d d/b d/sub d/a d3/sub/x d3/d/b d3/d/sub d3/d/a d/sub/x} -> 0 {b d d/a d/b d/sub d/sub/x d3 d3/a d3/b d3/d d3/d/a d3/d/b d3/d/sub d3/sub d3/sub/x} 
+set found {b d d/a d/b d/sub d/sub/x d3 d3/a d3/b d3/d d3/d/a d3/d/b d3/d/sub d3/sub d3/sub/x} -> 0 {b d d/a d/b d/sub d/sub/x d3 d3/a d3/b d3/d d3/d/a d3/d/b d3/d/sub d3/sub d3/sub/x} 
 file link l b -> 0 {b} 
 file link l b -> 1 {could not create new link "l": that path already exists} POSIX EEXIST {file exists}
 file link l2 nope -> 1 {could not create new link "l2": target "nope" doesn't exist} POSIX ENOENT {no such file or directory}
@@ -1123,7 +1123,7 @@ file rename b d2 -> 1 {error renaming "b" to "d2/b": file exists} POSIX EEXIST {
 file rename d2/b d2/c d2/e -> 1 {error renaming: target "d2/e" is not a directory} POSIX ENOTDIR {not a directory}
 file rename d d/sub/q -> 1 {error renaming "d" to "d/sub/q": trying to rename a volume or move a directory into itself} NONE
 file rename -- d2 d3 -> 0 {} 
-lsort {b d3 d d3/b d3/sub d3/a d3/d d/b d/sub d/a d3/sub/x d3/d/b d3/d/sub d3/d/a d/sub/x} -> 0 {b d d/a d/b d/sub d/sub/x d3 d3/a d3/b d3/d d3/d/a d3/d/b d3/d/sub d3/sub d3/sub/x} 
+set found {b d d/a d/b d/sub d/sub/x d3 d3/a d3/b d3/d d3/d/a d3/d/b d3/d/sub d3/sub d3/sub/x} -> 0 {b d d/a d/b d/sub d/sub/x d3 d3/a d3/b d3/d d3/d/a d3/d/b d3/d/sub d3/sub d3/sub/x} 
 file link l b -> 0 {b} 
 file link l b -> 1 {could not create new link "l": that path already exists} POSIX EEXIST {file exists}
 file link l2 nope -> 1 {could not create new link "l2": target "nope" doesn't exist} POSIX ENOENT {no such file or directory}
@@ -1264,7 +1264,7 @@ file rename b d2 -> 1 {error renaming "b" to "d2/b": file exists} POSIX EEXIST {
 file rename d2/b d2/c d2/e -> 1 {error renaming: target "d2/e" is not a directory} POSIX ENOTDIR {not a directory}
 file rename d d/sub/q -> 1 {error renaming "d" to "d/sub/q": trying to rename a volume or move a directory into itself} NONE
 file rename -- d2 d3 -> 0 {} 
-lsort {b d3 d d3/b d3/sub d3/a d3/d d/b d/sub d/a d3/sub/x d3/d/b d3/d/sub d3/d/a d/sub/x} -> 0 {b d d/a d/b d/sub d/sub/x d3 d3/a d3/b d3/d d3/d/a d3/d/b d3/d/sub d3/sub d3/sub/x} 
+set found {b d d/a d/b d/sub d/sub/x d3 d3/a d3/b d3/d d3/d/a d3/d/b d3/d/sub d3/sub d3/sub/x} -> 0 {b d d/a d/b d/sub d/sub/x d3 d3/a d3/b d3/d d3/d/a d3/d/b d3/d/sub d3/sub d3/sub/x} 
 file link l b -> 0 {b} 
 file link l b -> 1 {could not create new link "l": that path already exists} POSIX EEXIST {file exists}
 file link l2 nope -> 1 {could not create new link "l2": target "nope" doesn't exist} POSIX ENOENT {no such file or directory}

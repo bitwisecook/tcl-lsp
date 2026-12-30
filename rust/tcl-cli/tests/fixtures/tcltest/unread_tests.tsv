@@ -1,0 +1,7 @@
+# suite	file
+tcllib2.0	modules/clay/clay.test
+tcllib2.0	modules/httpd/httpd.test
+tcllib2.0	modules/math/numtheory.test
+tcllib2.0	modules/math/primes.test
+tcllib2.0	modules/pop3/pop3.test
+tcllib2.0	support/devel/sak/registry/registry.test

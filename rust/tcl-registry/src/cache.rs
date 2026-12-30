@@ -286,6 +286,18 @@ pub fn overlay_with_imports(base: u64, names: &[(String, String)]) -> u64 {
     key
 }
 
+/// Whether `overlay`, or an overlay under it, has `name` because a loaded file
+/// imports `command`.
+pub(crate) fn overlay_imports(mut overlay: u64, name: &str, command: &str) -> bool {
+    while let Some(imported) = imported_commands(overlay) {
+        if (imported.names.iter()).any(|(bare, from)| bare == name && from == command) {
+            return true;
+        }
+        overlay = imported.base;
+    }
+    false
+}
+
 impl ImportedCommands {
     fn registry(
         &self,
@@ -919,6 +931,11 @@ mod tests {
         assert!(qualified[0].required_package.is_some());
         let plain = registry_for_profile_if_built(profile, 0).unwrap();
         assert!(plain.specs("test").is_empty());
+        assert!(registry.is_loaded_import("test", "tcltest::test"));
+        assert!(!registry.is_loaded_import("test", "other::test"));
+        assert!(!plain.is_loaded_import("test", "tcltest::test"));
+        let over = overlay_with_imports(key, &[pair("removeFile")]);
+        assert!(overlay_imports(over, "test", "tcltest::test"));
         let imported: Vec<_> = plain.importable_commands("::tcltest", "make*").collect();
         assert!(
             imported.contains(&("makeFile", "tcltest::makeFile")),

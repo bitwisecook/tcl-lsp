@@ -510,3 +510,10 @@ fn a_call_on_an_object_of_the_other_files_class_stops_a_rename() {
     let message = error["message"].as_str().unwrap_or_default();
     assert!(message.contains("line 4"), "{message}");
 }
+
+#[test]
+fn a_refusal_names_the_file_that_causes_it() {
+    let computed = "set n old\nnamespace eval $n {}\n";
+    let (message, _) = refusal("namespace eval §old {proc p {} {}}\n", computed);
+    assert!(message.contains(".tcl, line 3)"), "{message}");
+}

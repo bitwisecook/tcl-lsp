@@ -40,8 +40,9 @@ use crate::cfg::{BlockId, Function as CfgFunction, Terminator};
 use crate::dynamic_names::DynamicNameBarrier;
 use crate::ir::Statement;
 use crate::ir_helpers::{
-    CommandWord, evaluated_command_substitutions, expression_command_substitutions_with_replay,
-    nested_bodies,
+    CommandWord, destroyed_variables, evaluated_command_substitutions,
+    expression_command_substitutions_with_replay, nested_bodies, own_script_commands,
+    variable_write_effects_from_commands,
 };
 use crate::realm::HeadSpelling;
 
@@ -177,6 +178,8 @@ struct UnspelledSites {
     sites: Vec<(BlockId, usize)>,
     /// The blocks reached from one of them.
     after: HashSet<BlockId>,
+    /// The names that the scripts in the words of a command leave unset.
+    unset_inside: HashMap<(BlockId, usize), HashSet<String>>,
 }
 
 impl UnspelledSites {
@@ -185,13 +188,14 @@ impl UnspelledSites {
         Self {
             after: reached_after(cfg, sites.iter().map(|&(block, _)| block)),
             sites,
+            unset_inside: HashMap::new(),
         }
     }
 
     /// The last place in a block of each span of
     /// [`crate::cfg::Function::opaque_scripts`], as a marker of the statement
     /// stands before it; none where one of the scripts stands nowhere.
-    fn of_opaque_scripts(cfg: &CfgFunction) -> Option<Self> {
+    fn of_opaque_scripts(cfg: &CfgFunction, registry: &CommandRegistry) -> Option<Self> {
         let mut found = HashSet::new();
         let mut sites = Vec::new();
         for (&id, block) in &cfg.blocks {
@@ -206,7 +210,19 @@ impl UnspelledSites {
             found.extend(last.keys().copied());
             sites.extend(last.values().map(|&index| (id, index)));
         }
-        (found.len() == cfg.opaque_scripts.len()).then(|| Self::new(cfg, sites))
+        if sites.is_empty() || found.len() != cfg.opaque_scripts.len() {
+            return cfg.opaque_scripts.is_empty().then(Self::default);
+        }
+        let mut found = Self::new(cfg, sites);
+        for (&id, block) in &cfg.blocks {
+            for (index, stmt) in block.statements.iter().enumerate() {
+                let unset = names_left_unset(stmt, registry);
+                if !unset.is_empty() {
+                    found.unset_inside.insert((id, index), unset);
+                }
+            }
+        }
+        Some(found)
     }
 
     /// Whether one may have run before statement `index` of `block`, or
@@ -237,12 +253,22 @@ impl UnspelledSites {
         let predecessors = code.cfg.predecessors();
         let mut seen = HashSet::new();
         let read = (block, usize::try_from(index).unwrap_or(usize::MAX));
+        // A `catch` or `try` body does not dominate the code after it, as it
+        // may fail at once, but whenever the block before the body runs, so
+        // does the body, from its first command on.
+        let mut entered = vec![block];
+        while let Some(before) = code.block_before(entered[entered.len() - 1], &predecessors)
+            && !entered.contains(&before)
+        {
+            entered.push(before);
+        }
         // One that only comes after the read is too late for its first time.
         let comes_later = |site: BlockId, at: usize| {
             if site == read.0 {
                 at >= read.1
             } else {
-                crate::loops::dominates(code.ssa, read.0, site)
+                !entered.contains(&site)
+                    && (entered.iter()).any(|&from| crate::loops::dominates(code.ssa, from, site))
             }
         };
         let undoes = |block: BlockId, at: usize| {
@@ -263,6 +289,10 @@ impl UnspelledSites {
                 (self.sites.contains(&(block, at)) && !comes_later(block, at))
                     .then_some(Met::Script)
                     .or_else(|| code.met(name, found))
+                    .or_else(|| {
+                        let unset = self.unset_inside.get(&(block, at));
+                        unset?.contains(name).then_some(Met::Unset)
+                    })
                     .map(|met| (met, at))
             });
             match met {
@@ -295,6 +325,25 @@ impl UnspelledSites {
     }
 }
 
+/// The names whose last mention in the scripts of a command that keeps them in
+/// its words (`catch {unset x}` at the top level) is an `unset`.
+fn names_left_unset(stmt: &Statement, registry: &CommandRegistry) -> HashSet<String> {
+    let mut unset = HashSet::new();
+    if stmt.synthetic_marker().is_some() {
+        return unset;
+    }
+    let scripts = own_script_commands(stmt, registry, None);
+    if scripts.opaque {
+        return unset;
+    }
+    for words in scripts.all_commands() {
+        let written = variable_write_effects_from_commands([words], registry).names;
+        unset.retain(|name| !written.contains(name));
+        unset.extend(destroyed_variables(words, registry));
+    }
+    unset
+}
+
 /// What a path back from a read of a name meets.
 #[derive(Clone, Copy)]
 enum Met {
@@ -316,6 +365,25 @@ pub(crate) struct FunctionCode<'a> {
 }
 
 impl FunctionCode<'_> {
+    /// The one block that `block` always follows: the one before a `catch` or
+    /// `try` body, or the step before it in such a body.
+    fn block_before(
+        &self,
+        block: BlockId,
+        predecessors: &HashMap<BlockId, HashSet<BlockId>>,
+    ) -> Option<BlockId> {
+        let mut entries = self.cfg.region_entries.iter();
+        if let Some(entry) = entries.find(|entry| entry.first == block) {
+            return Some(entry.source);
+        }
+        let mut sources = predecessors.get(&block)?.iter().copied();
+        let (before, None) = (sources.next()?, sources.next()) else {
+            return None;
+        };
+        let end = self.cfg.blocks.get(&before)?.terminator.as_ref();
+        matches!(end, Some(Terminator::Goto { .. })).then_some(before)
+    }
+
     /// Whether an edge is only the failure of an `unset` of `name` that starts
     /// a `catch` or `try` body: it fails where the name is not set.
     fn fails_unset(&self, name: &str, from: BlockId, to: BlockId) -> bool {
@@ -402,7 +470,7 @@ impl UnseenEffects {
             callee_names: cfg.callee_names,
             spelled_writes_only: by_name.writes && !unspelled.anywhere,
             scripts: (!unspelled.elsewhere)
-                .then(|| UnspelledSites::of_opaque_scripts(cfg))
+                .then(|| UnspelledSites::of_opaque_scripts(cfg, registry))
                 .flatten(),
             links: UnspelledSites::new(cfg, unspelled.through_links),
         }

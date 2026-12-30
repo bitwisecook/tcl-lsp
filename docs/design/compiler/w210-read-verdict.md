@@ -53,6 +53,8 @@ of each phase. The analyser resolves imported and qualified names through
 the positioned command binding. An import that may not have been made, as in
 `if {"::tcltest" ni [namespace children]} {…}`, still selects the scripts when
 nothing else in the document binds the name: without it the call fails.
+A file with no import at all, which another file sources, gets the general rule
+for an unknown command: a read that nothing in the call precedes is reported.
 
 `ordered_scripts` starts from the caller's existence facts at the call site.
 It follows eager words before the scripts, the body after normal setup
@@ -410,6 +412,21 @@ x]}]` with a later `if {$new}`, and the last test of a chain under
 `if {[info exists a] || [info exists b]}`. They need only that no statement
 between the two tests may set or unset the names, so a computed name elsewhere
 in the function does not end them.
+
+## Scripts known only at run time
+
+A script that is data (`catch $s`, `if {$c} $s`) may set any name, so a read it
+may precede is silent (`UnspelledSites::may_supply`, #3724). An `unset x` that
+always comes after a script ends that for `x`, also one inside a `catch`, which
+the root frame keeps as one statement (`names_left_unset`). A script
+that only comes later in a loop does not count for a read, or for a `catch
+{unset x}`, that every first pass reaches before it.
+
+This is a known limit: `catch $s; puts $b` and `if {$c} $s; puts $b` are silent
+although the script may not set `b`, or may not run; `while` and `foreach` with
+such a body are too. So is `puts $b` in a loop before `if {$i == 2} $s; unset b`,
+and after `if {$n} {catch {unset b}}` with the script behind it. A read that no
+such script can precede keeps its warning: `puts $b; if {$c} $s`.
 
 ## Inputs the verdict does not compute
 
