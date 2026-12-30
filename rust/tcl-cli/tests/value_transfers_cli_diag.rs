@@ -4275,3 +4275,46 @@ fn a_computed_definition_leaves_the_other_reports_alone_3568() {
         }
     }
 }
+
+/// A procedure whose name is computed does not cancel an `info exists` guard
+/// (#3644). A computed `rename` or alias, and a procedure named `info`, do.
+#[test]
+fn a_computed_definition_keeps_an_existence_guard_3644() {
+    let readers = |write: &str| {
+        "proc p {b} {\n    if {$b ne {}} {W}\n    if {[info exists m]} {puts $m}\n}\n\
+                   proc q {b} {\n    if {$b ne {}} {W}\n    if {![info exists m]} {return}\n    puts $m\n}\n\
+                   proc r {b} {\n    if {$b ne {}} {W}\n    puts $m\n}\n"
+        .replace('W', write)
+    };
+    for release in RELEASES {
+        let dialect = format!("tcl{release}");
+        for (definer, write, expected) in [
+            ("proc mk {n} {proc $n {} {}}", "set m 1", &[13][..]),
+            (
+                "proc mk {} {proc [namespace current]::g {} {}}",
+                "append m 1",
+                &[13],
+            ),
+            ("proc mk {n} {rename $n old}", "set m 1", &[4, 9, 13]),
+            (
+                "proc mk {n} {interp alias {} $n {} set}",
+                "set m 1",
+                &[4, 9, 13],
+            ),
+            // The call on line 8 reads `m`; one report for each name.
+            ("proc info {args} {return 1}", "set m 1", &[4, 8, 13]),
+        ] {
+            let found = diagnostics_at(
+                &format!("{definer}\n{}", readers(write)),
+                &dialect,
+                &["W210"],
+            );
+            let lines: Vec<_> = found
+                .iter()
+                .filter(|(_, _, code)| code == "W210")
+                .map(|(line, _, _)| *line)
+                .collect();
+            assert_eq!(lines, expected, "{dialect}: {definer}: {found:?}");
+        }
+    }
+}

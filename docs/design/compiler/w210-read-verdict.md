@@ -150,6 +150,14 @@ the script of an opaque `catch` (`Guards::caught_link_may_set`). In a procedure
 a caught link counts as a possible value, unless its script runs in another
 frame (`catch {uplevel #0 {global a}}`).
 
+The name behind a link of the root frame is judged the same way: after
+`upvar 0 b a`, a read of `b` is silent only where something may write one of the
+two first. A procedure whose scripts only link does not count as one that may
+write its caller's variables. Three forms stay silent, though Tcl raises: a
+link to an array element (`upvar 0 b(k) a`), a link whose target the procedure
+gets as an argument (`upvar #0 $n a`), and a name the body also spells
+absolutely (`global ::a`).
+
 A script that runs before a read, in an earlier test, may have bound the name
 it reads (`Replays::may_have_bound`): where it bound that name, or may write any
 name because it sources a file, evaluates computed text or names a variable by
@@ -212,7 +220,9 @@ it: `if {$c} {set ::x 1}` leaves `$x` to what `x` itself says.
    an absent-tolerant argument (`Traits::TOLERATES_ABSENT_VAR_READ`), an
    `expr` guard, or the region of an `info exists` guard — unless the rung
    holds the place unbound there after the guard's test found it possibly
-   bound, as after an `unset` in the guarded body (#2371, #2827).
+   bound, as after an `unset` in the guarded body (#2371, #2827). A `proc`
+   with a computed name does not cancel the guard, though it may replace
+   `info`; a computed `rename`, delete or alias does (#3644).
 8. **Destroying reads.** A `Traits::DESTROYS_VARIABLE` command is W213's:
    nothing with `-nocomplain`, nothing for an eager startup binding, nothing
    for a lazy one an earlier read in the block materialised.

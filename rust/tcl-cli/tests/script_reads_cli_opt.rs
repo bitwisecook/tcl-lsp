@@ -483,6 +483,39 @@ fn a_store_through_a_link_a_caught_script_makes_3401() {
     );
 }
 
+/// #3401: so does a link to a global that a top-level script makes, in `catch`
+/// or in `[…]`, however it names the frame.
+#[test]
+fn a_store_through_a_link_to_a_global_a_script_makes_3401() {
+    let mut programs = Vec::new();
+    for link in ["upvar 0 g z", "upvar #0 g z", "upvar 0 ::g z"] {
+        for host in [
+            "catch {LINK}",
+            "puts [catch {LINK}]",
+            "set r [catch {LINK}]",
+            "if {[catch {LINK}]} {exit}",
+            "puts <[LINK]>",
+        ] {
+            let host = host.replace("LINK", link);
+            programs.push(format!("set g 3\n{host}\nset z 5\nputs $g\n"));
+            if link == "upvar 0 g z" {
+                programs.push(format!(
+                    "proc p {{}} {{\nset g 3\n{host}\nset z 5\nputs $g\n}}\np\n"
+                ));
+            }
+        }
+    }
+    behave_alike("8.4", &programs);
+    behave_alike(
+        "8.5",
+        &[
+            "catch {namespace upvar :: g z}",
+            "puts [catch {namespace upvar :: g z}]",
+        ]
+        .map(|host| format!("set g 3\n{host}\nset z 5\nputs $g\n")),
+    );
+}
+
 /// #3400: a name that a word has to quote is one variable in every spelling,
 /// and no rewrite prints it bare.
 #[test]

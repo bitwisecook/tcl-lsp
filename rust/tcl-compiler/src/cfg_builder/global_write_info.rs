@@ -1107,24 +1107,19 @@ fn record_global_frame_write(name: &str, info: &mut GlobalWriteInfo) {
 }
 
 /// Whether `stmt` runs its script in a frame that cannot be the one of the
-/// procedure it stands in: `uplevel #0 {…}` or `uplevel 1 {…}`. A script in it
-/// may select the procedure's frame again by its number.
+/// procedure it stands in: `uplevel #0 {…}` or `uplevel 1 {…}`. A level counts
+/// from the frame the script runs in, so none in it selects the procedure's.
 pub(super) fn runs_in_another_frame(stmt: &Statement) -> bool {
     let Statement::UpFrame {
         absolute,
         frame_shift,
-        body,
         ..
     } = stmt
     else {
         return false;
     };
-    let mut selects_again = false;
-    crate::ir::for_each_statement(body, &mut |inner| {
-        selects_again |= matches!(inner, Statement::UpFrame { .. });
-    });
     let level = ir_frame_level(*absolute, *frame_shift);
-    !selects_again && (level.is_global_frame() || matches!(level, FrameLevel::Relative(1..)))
+    level.is_global_frame() || matches!(level, FrameLevel::Relative(1..))
 }
 
 fn accumulate_state(
