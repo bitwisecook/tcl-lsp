@@ -495,3 +495,18 @@ fn every_refusal_names_its_file_and_line() {
         );
     }
 }
+
+#[test]
+fn a_call_on_an_object_of_the_other_files_class_stops_a_rename() {
+    let library = "oo::class create A {method sum {} {puts a}}\n".to_owned();
+    let (main, marks) = unmarked(
+        "# source\noo::class create B {method §sum {} {puts b}}\nset o [A new]\n$o sum\n\
+         set o [B new]\nset o [A new]\n",
+    );
+    let mut program = Opened::new(&[library, main]);
+    let uri = program.files[1].0.clone();
+    let (line, character) = marks[0];
+    let error = program.lsp.rename_error(&uri, line, character, "fresh");
+    let message = error["message"].as_str().unwrap_or_default();
+    assert!(message.contains("line 4"), "{message}");
+}

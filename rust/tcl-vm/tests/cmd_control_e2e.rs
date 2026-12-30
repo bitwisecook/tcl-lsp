@@ -92,8 +92,9 @@ fn run(src: &str) -> (bool, String, String) {
 
 /// Runtime compiler which deliberately emits ordinary command dispatch for
 /// every dynamic script. This isolates the generic/plain `catch` and `try`
-/// path without relying on execution-trace side effects to select it.
-struct PlainRuntimeCompiler(BytecodeCompileService);
+/// path without relying on execution-trace side effects to select it. Its list
+/// holds every script it was asked to split.
+struct PlainRuntimeCompiler(BytecodeCompileService, Rc<RefCell<Vec<String>>>);
 
 impl CompileService for PlainRuntimeCompiler {
     type Module = tcl_bytecode::ModuleAsm;
@@ -115,6 +116,7 @@ impl CompileService for PlainRuntimeCompiler {
         src: &str,
         profile: &'static tcl_dialect::DialectProfile,
     ) -> ScriptCommandPlan {
+        self.1.borrow_mut().push(src.to_owned());
         self.0.script_command_plan_for_profile(src, profile)
     }
 
@@ -130,6 +132,10 @@ impl CompileService for PlainRuntimeCompiler {
 }
 
 fn run_with_plain_runtime_compiler(src: &str) -> (bool, String, String) {
+    run_noting_splits(src, &Rc::default())
+}
+
+fn run_noting_splits(src: &str, splits: &Rc<RefCell<Vec<String>>>) -> (bool, String, String) {
     let registry = CommandRegistry::build_default();
     let ir = lower_to_ir(src, &registry);
     let cfg = build_cfg_codegen(&ir, false);
@@ -139,6 +145,7 @@ fn run_with_plain_runtime_compiler(src: &str) -> (bool, String, String) {
     let mut vm = Vm::with_output(Box::new(Capture(Rc::clone(&buf))));
     vm.set_compiler(Box::new(PlainRuntimeCompiler(
         BytecodeCompileService::default(),
+        Rc::clone(splits),
     )));
     let completion = vm.run_module(&asm);
     let out = String::from_utf8(buf.borrow().clone()).expect("utf-8 output");
@@ -147,6 +154,19 @@ fn run_with_plain_runtime_compiler(src: &str) -> (bool, String, String) {
         completion.result.to_str().to_string(),
         out,
     )
+}
+
+#[test]
+fn a_body_run_on_every_pass_is_split_into_commands_once() {
+    let splits = Rc::default();
+    let ran = run_noting_splits(
+        "set c if; set n 0; for {set i 0} {$i < 5} {incr i} {$c 1 {incr n; incr n}}; set n",
+        &splits,
+    );
+    assert_eq!(ran.1, "10");
+    let splits = splits.borrow();
+    let body = splits.iter().filter(|text| *text == "incr n; incr n");
+    assert_eq!(body.count(), 1, "{splits:?}");
 }
 
 /// A literal `catch` in a procedure may inline its exception range, but its
