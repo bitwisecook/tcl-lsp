@@ -904,6 +904,10 @@ fn scan_call_with_tokens(
     config: LexerConfig,
     metadata: Option<crate::registry_invocation::InvocationMetadataContext<'_>>,
 ) {
+    if tokens.synthetic == Some(crate::command_binding::ir::SyntheticMarker::EmptyClause) {
+        // An empty script (`for {} …`) runs no command and has no words.
+        return;
+    }
     if !commands.standalone && tokens.carries_proved_names() {
         // A definition point whose producer proved every name it writes
         // (`CommandTokens::carries_proved_names`): iteration bindings,
@@ -1653,7 +1657,9 @@ fn scan_retained_name_effects(
                     }
                 });
             }
-            FrameArgLayout::AliasPairs => {}
+            FrameArgLayout::AliasPairs => {
+                barrier.reads |= links_a_computed_local(invocation, frame);
+            }
         }
     }
     // The actual selected introspection handler observes all names only when
@@ -1667,6 +1673,27 @@ fn scan_retained_name_effects(
     {
         barrier.reads = true;
     }
+}
+
+/// Whether an alias call (`upvar 0 $name y`) links a variable of this very
+/// frame whose name it computes: a read of the alias then reads that one.
+fn links_a_computed_local(
+    invocation: &crate::registry_invocation::ResolvedStatementInvocation,
+    frame: FrameEffectSpec,
+) -> bool {
+    invocation.with_argument_words(|words| {
+        let tcl_registry::frame_effect::FrameArgumentResolution::Valid {
+            level,
+            level_word_len,
+        } = frame.resolve_arguments(words.arguments())
+        else {
+            return false;
+        };
+        level.is_current_frame()
+            && (level_word_len..invocation.arguments.len())
+                .step_by(2)
+                .any(|index| variable_word_has_unknown_root(&invocation.argument_word(index)))
+    })
 }
 
 /// Missing captured bytes retain their role's dynamic-name obligation while

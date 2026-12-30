@@ -28,6 +28,20 @@ use std::sync::Arc;
 use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_diagnostics::auto_path_eval::FoldedPathConstants;
 
+/// A `source` whose file is known. `namespace` is what the file's own text
+/// gives; a relative one starts from where the file itself is sourced.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SourceSite {
+    /// The file with the `source` command.
+    pub parent: String,
+    /// Where the path word starts in `parent`.
+    pub at: u32,
+    /// The namespace around the command, with `parent` run on its own.
+    pub namespace: String,
+    /// The file that it runs.
+    pub child: String,
+}
+
 impl WorkspaceIndex {
     /// Install the host's retained-source-expression → document-URI resolver, so
     /// the index can build the [`tcl_ide_names::source_graph::RunOrder`] the
@@ -95,37 +109,57 @@ impl WorkspaceIndex {
             .collect()
     }
 
+    /// Every `source` whose file the installed resolver can place, with the URI
+    /// of that file.
+    fn placed_sources(&self) -> Vec<(&WorkspaceSource, String)> {
+        let Some(resolve) = self.source_resolver else {
+            return Vec::new();
+        };
+        let imports = self.imported_constants();
+        let empty = FoldedPathConstants::default();
+        self.sources()
+            .filter_map(|source| {
+                let child = resolve(
+                    &source.uri,
+                    &source.raw_path,
+                    source.original_path_expression.as_ref(),
+                    source.range.start(),
+                    self.path_constant_assignments(&source.uri),
+                    imports.get(&source.uri).unwrap_or(&empty),
+                )?;
+                Some((source, child))
+            })
+            .collect()
+    }
+
     /// Candidate source edges using the same genuine expression plans and
     /// retained inventories as import folding, namespace seeds and run order.
     /// These are conditional source routes, not completed file evaluation.
     #[must_use]
     pub fn resolved_source_edges(&self) -> Vec<tcl_ide_names::source_graph::RunEdge> {
-        let imports = self.imported_constants();
-        let empty = FoldedPathConstants::default();
-        self.source_resolver
+        self.placed_sources()
             .into_iter()
-            .flat_map(|resolve| {
-                self.sources()
-                    .filter_map(|source| {
-                        resolve(
-                            &source.uri,
-                            &source.raw_path,
-                            source.original_path_expression.as_ref(),
-                            source.range.start(),
-                            self.path_constant_assignments(&source.uri),
-                            imports.get(&source.uri).unwrap_or(&empty),
-                        )
-                        .map(|child| {
-                            tcl_ide_names::source_graph::RunEdge {
-                                parent: source.uri.clone(),
-                                child,
-                                at: source.range.start(),
-                                enclosing_body: source.enclosing_body,
-                                kind: tcl_ide_names::source_graph::RunEdgeKind::Source,
-                            }
-                        })
-                    })
-                    .collect::<Vec<_>>()
+            .map(|(source, child)| tcl_ide_names::source_graph::RunEdge {
+                parent: source.uri.clone(),
+                child,
+                at: source.range.start(),
+                enclosing_body: source.enclosing_body,
+                kind: tcl_ide_names::source_graph::RunEdgeKind::Source,
+            })
+            .collect()
+    }
+
+    /// Every placed `source`, as the file that holds it, the offset of its path
+    /// word, the namespace written around it and the file it runs.
+    #[must_use]
+    pub fn source_sites(&self) -> Vec<SourceSite> {
+        self.placed_sources()
+            .into_iter()
+            .map(|(source, child)| SourceSite {
+                parent: source.uri.clone(),
+                at: source.range.start(),
+                namespace: source.site_namespace.clone(),
+                child,
             })
             .collect()
     }

@@ -52,7 +52,8 @@ Validate that the path does not begin with `|` before passing it to `open`.
 For Tcl 8.5 and later the analyser recognises a path from `file normalize`
 and a join with that base and literal filename components. On Tcl 8.4 it
 keeps the warning because tilde expansion can use an environment-dependent
-home directory. Normalising a path does not confine it to a directory.
+home directory. It also accepts a variable that the command just before
+`open` sets to a literal path. Normalising a path does not confine it to a directory.
 
 ## How to suppress
 

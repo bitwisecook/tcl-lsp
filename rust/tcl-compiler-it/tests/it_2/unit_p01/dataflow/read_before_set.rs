@@ -1170,3 +1170,19 @@ fn w210_after_escaping_namespace_return_2663() {
         assert_eq!(lifecycle_codes(src), [DiagCode::W210], "{src}");
     }
 }
+
+/// tclsh 8.6, 9.0 and 9.1 run the body once for `{a 1}` and never for `{}`,
+/// where the read raises `can't read "r"`.
+#[test]
+fn w210_after_a_loop_over_a_literal_dictionary() {
+    crate::install_surfaces();
+    for head in ["dict for", "dict map"] {
+        let run = |dictionary: &str| {
+            lifecycle_codes(&format!(
+                "proc p {{}} {{{head} {{k v}} {dictionary} {{set r $k}}; return $r}}\np\n"
+            ))
+        };
+        assert_eq!(run("{a 1}"), [], "{head}");
+        assert_eq!(run("{}"), [DiagCode::W210], "{head}");
+    }
+}

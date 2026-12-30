@@ -35,7 +35,7 @@ fn has(source: &str, code: DiagCode) -> bool {
     diagnostics(source).iter().any(|(c, _)| *c == code)
 }
 
-// The five tests below were written against the private
+// The four tests below were written against the private
 // `recover_stray_close_bracket` and `recover_missing_open_brace`; they now
 // observe the diagnostics those recoveries produce through `Analyser::analyse`.
 // The merged argv words (`[string]` at index 2, the spliced switch cases) are
@@ -44,25 +44,24 @@ fn has(source: &str, code: DiagCode) -> bool {
 #[test]
 fn recover_stray_close_bracket_repairs_typo_with_known_command() {
     crate::install_surfaces();
-    // ``set x string]`` — the stray ``]`` after a known command name is
-    // reported on that word.
-    assert!(diagnostics("set x string]").contains(&(DiagCode::E100, "string]".to_owned())));
-}
-
-#[test]
-fn recover_stray_close_bracket_does_not_merge_command_name() {
-    crate::install_surfaces();
-    // The recovery only touches argv[1..]: the ``set`` command name is
-    // never part of the reported word.
-    let found = diagnostics("set string]");
+    // ``set x string length]`` overflows ``set``; the stray ``]`` after a known
+    // command name is reported from that name, never from ``set``.
+    let found = diagnostics("set x string length]");
     assert!(
-        found.contains(&(DiagCode::E100, "string]".to_owned())),
+        found.contains(&(DiagCode::E100, "string length]".to_owned())),
         "{found:?}"
     );
     assert!(
         found.iter().all(|(_, text)| !text.starts_with("set")),
         "{found:?}"
     );
+}
+
+#[test]
+fn recover_stray_close_bracket_leaves_a_literal_bracket_alone() {
+    crate::install_surfaces();
+    // ``set x string]`` is valid Tcl: ``x`` becomes ``string]``.
+    assert!(!has("set x string]", DiagCode::E100));
 }
 
 #[test]

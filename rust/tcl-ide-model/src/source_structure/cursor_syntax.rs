@@ -246,12 +246,28 @@ impl OriginalSourceCursorWord {
 }
 
 /// Read the configured original word. This decoded value is presentation only.
+/// On a command named by one element of a list word (`-subcommands {a b}`), the
+/// value is that element.
 pub fn original_cursor_word_value(
     source: &str,
     analysis: &AnalysisResult,
     cursor: u32,
 ) -> Option<String> {
-    original_complete_cursor_word(source, analysis, cursor)?.static_unicode_value()
+    let word = original_complete_cursor_word(source, analysis, cursor)?;
+    let value = word.static_unicode_value()?;
+    let span = word.word.span();
+    let element = analysis
+        .command_invocations
+        .iter()
+        .filter(|call| {
+            call.range.start() > span.start()
+                && call.range.end() < span.end()
+                && call.range.start() <= cursor
+                && cursor < call.range.end()
+                && source.get(call.range.as_range()) == Some(call.name.as_str())
+        })
+        .min_by_key(|call| call.range.end() - call.range.start());
+    Some(element.map_or(value, |call| call.name.clone()))
 }
 
 /// Rejoin a partial lexical cursor to its actual complete original command

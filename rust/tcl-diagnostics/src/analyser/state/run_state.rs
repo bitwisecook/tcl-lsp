@@ -115,6 +115,7 @@ impl Analyser {
         // entries behind, and a reused analyser must not carry one document's
         // deferred calls into the next.
         self.deferred_class_creations.clear();
+        self.written_scripts.clear();
         self.concatenated_windows.clear();
         self.script_parameter_bodies.clear();
         self.script_parameter_contracts.clear();

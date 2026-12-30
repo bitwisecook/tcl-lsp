@@ -206,6 +206,9 @@ impl Analyser {
                 generation = self.analysis_context();
                 generation.commands().facts()
             };
+        if !super::syntax_checks::arity_overflows(cmd, registry) {
+            return;
+        }
         let Some(insert_off) = super::syntax_checks::find_bracket_insertion_point(
             cmd,
             &cmd.all_tokens,

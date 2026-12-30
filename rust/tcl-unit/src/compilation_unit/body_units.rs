@@ -236,22 +236,28 @@ impl CompilationUnit {
             .iter()
             .map(|(id, method)| {
                 let mqname = method.reporting_label();
-                let cfg = extra_callers
+                let caller = extra_callers
                     .iter()
-                    .find_map(|caller| caller.body_analysis_cfg(*id))
-                    .expect("call-site scan prepares every method CFG")
-                    .clone();
-                let command_resolution_guarded = matches!(
-                    method.execution_namespace,
-                    tcl_binding::command_binding::ir::ExecutionNamespace::RuntimeSelected
-                )
-                    && tcl_binding::ir_helpers::requires_runtime_command_namespace(
-                        &method.body,
-                        registry,
-                    );
+                    .find(|caller| caller.body_analysis_cfg(*id).is_some())
+                    .expect("call-site scan prepares every method CFG");
+                let command_resolution_guarded = caller.commands_may_be_shadowed();
+                let cfg = caller.cfg().clone();
+                let global_body = caller
+                    .runs_global_commands()
+                    .then(|| method.facts.global_command_body.clone())
+                    .flatten();
+                let global_method = global_body
+                    .as_deref()
+                    .map(|body| crate::receiver_frame::with_global_commands(method, body));
+                let method = global_method.as_ref().unwrap_or(method);
+                let module = global_body
+                    .as_deref()
+                    .map_or(ir_module, |body| &body.module);
+                let source_metadata_input = module_source_metadata_input(module, registry);
                 // Body-byte half of the complexity guard (the block-count
                 // half is applied inside `build`). A TclOO receiver-selected
-                // method with relative command dependencies is guarded too:
+                // method with relative command dependencies is guarded too,
+                // unless `receiver_frame` proves that nothing shadows them:
                 // its lexical fallback IR is useful for indexing, but cannot
                 // soundly drive CFG topology, SCCP, diagnostics, or rewrites
                 // when an object-local command may shadow that dependency.
@@ -265,10 +271,8 @@ impl CompilationUnit {
                     // deep lattices are skipped, but every consumer of "which
                     // names are bound in this method's frame" must read the
                     // same carrier as the deep path.
-                    let mut fu = FunctionUnit::trivial_guarded(&mqname, cfg).with_source_metadata(
-                        module_source_metadata_input(ir_module, registry),
-                        config,
-                    );
+                    let mut fu = FunctionUnit::trivial_guarded(&mqname, cfg)
+                        .with_source_metadata(source_metadata_input, config);
                     fu.method_facts = Some(Arc::new(MethodBodyFacts::from_method(method)));
                     fu
                 } else {
@@ -279,9 +283,7 @@ impl CompilationUnit {
                         UnitDialect {
                             registry,
                             config,
-                            source_metadata_input: module_source_metadata_input(
-                                ir_module, registry,
-                            ),
+                            source_metadata_input,
                         },
                         known_class_set,
                         trace_facts,
@@ -293,6 +295,9 @@ impl CompilationUnit {
                     Some(&method.body),
                     tcl_analysis::dispatch_proof::DispatchEntryAssumption::UnknownWorld,
                 );
+                if let (Some(body), Some(facts)) = (global_body, &mut fu.method_facts) {
+                    Arc::make_mut(facts).global_command_body = Some(body);
+                }
                 fu.body_id = Some(*id);
                 (*id, fu)
             })

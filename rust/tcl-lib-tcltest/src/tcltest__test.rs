@@ -256,6 +256,8 @@ const BODY_EXECUTION: tcl_registry::body_execution::BodyExecutionSpec =
                 ),
             ],
             constraint_option: "-constraints",
+            return_codes_option: "-returnCodes",
+            error_code_option: "-errorCode",
             list_valued_options: &["-returnCodes"],
             option_versions: &[
                 (

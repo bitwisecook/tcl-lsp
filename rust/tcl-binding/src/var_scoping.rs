@@ -175,6 +175,25 @@ pub fn scope_alias_local_indices(
         .collect()
 }
 
+/// Indices (into `args`) of the names an object's self command links into the
+/// frame of the method that calls it, as `my variable x` does. Empty for any
+/// other command. The head is read as it is written, so this suits a caller that
+/// only gives up a proof.
+#[must_use]
+pub fn self_linked_variable_indices(
+    registry: tcl_registry::facts::FactView<'_>,
+    command: &str,
+    args: &[String],
+) -> Vec<usize> {
+    if registry.method_dispatch_keyword(command)
+        != Some(tcl_registry::MethodDispatchKind::SelfDispatch)
+        || !is_scope_alias_call(registry, command, args)
+    {
+        return Vec::new();
+    }
+    registry_role_indices(registry, command, args)
+}
+
 /// Indices (into `args`) of the local names bound to the interpreter's
 /// global namespace by this registry-described command, or empty when the
 /// alias targets a namespace or caller frame instead.

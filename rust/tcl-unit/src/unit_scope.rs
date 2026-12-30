@@ -753,6 +753,8 @@ pub(crate) struct ExtraCallSiteScanContext {
     /// Whether this body contains a command whose target can therefore differ
     /// from the lexical fallback represented by `cfg`.
     requires_runtime_command_namespace: bool,
+    /// Whether `cfg` is a method's global-command body.
+    runs_global_commands: bool,
 }
 
 impl ExtraCallSiteScanContext {
@@ -761,6 +763,22 @@ impl ExtraCallSiteScanContext {
         id: tcl_binding::command_binding::ir::ProcedureId,
     ) -> Option<&CfgFunction> {
         (self.analysis_body == Some(id)).then_some(&self.cfg)
+    }
+
+    pub(crate) const fn cfg(&self) -> &CfgFunction {
+        &self.cfg
+    }
+
+    /// Whether an object's own commands may stand before the ones the body's
+    /// relative heads name.
+    pub(crate) const fn commands_may_be_shadowed(&self) -> bool {
+        self.requires_runtime_command_namespace
+    }
+
+    /// Whether the CFG is the method's global-command body
+    /// ([`crate::receiver_frame::with_global_commands`]).
+    pub(crate) const fn runs_global_commands(&self) -> bool {
+        self.runs_global_commands
     }
 }
 

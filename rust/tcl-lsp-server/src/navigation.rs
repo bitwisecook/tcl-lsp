@@ -42,6 +42,7 @@ mod method_targets;
 mod namespaces;
 mod references;
 mod requests;
+mod sourced_commands;
 mod symbol_resolution;
 mod workspace_symbols;
 mod written_members;

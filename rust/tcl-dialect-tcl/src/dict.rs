@@ -286,6 +286,7 @@ static SUBCOMMANDS: &[SubCommand] = &[
             operation: tcl_registry::SemanticOperationId::Invoke,
             body: tcl_registry::native_compilation::NativeBodyCompilation::ScriptObject,
         }),
+        traits: Traits::CONTROL_FLOW.union(Traits::HAS_LOOP_BODY),
         arity: Arity::at_least(2),
         detail: "Filter a dictionary.",
         synopsis: "dict filter dictionaryValue filterType ...",

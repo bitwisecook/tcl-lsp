@@ -1409,8 +1409,11 @@ fn editable_member(
     method: &OriginalSourceMethodMetadata,
     classmethod: bool,
 ) -> Result<(), OriginalMemberRenameRefusal> {
+    // An instance call of a class method reaches the class's own row.
+    if method.native_class_delegate() && !classmethod {
+        return Err(OriginalMemberRenameRefusal::IncompleteFamily);
+    }
     if method.declaration().static_occurrence().is_none()
-        || (method.native_class_delegate() && !classmethod)
         || method.forward_prefix().is_some()
         || method.original_name_input() != method.declaration().original_name_input()
     {

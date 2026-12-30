@@ -108,26 +108,31 @@ fn element_tracking_committed_lindex_retrieval_is_silent() {
 }
 
 #[test]
-fn union_lattice_three_way_merge_reports_every_type() {
-    // a three-way differently-typed merge stays a tracked union rather
-    // than collapsing to a silent OVERDEFINED; the phi message names every
-    // member.
+fn three_way_merge_reports_only_at_a_conversion() {
+    // tclsh 8.6, 9.0 and 9.1: `return $x` keeps the list, dict or int
+    // representation of whichever arm ran, so no path pays at the merge.
+    // `string length` then converts the list and the dict arm alike.
     let mut lsp = Lsp::tcl();
     let uri = unique_uri("tcl");
     let diags = lsp.open_ready(
         &uri,
         "proc f {c} {\n  if {$c == 1} { set x [list 1] } elseif {$c == 2} { set x [dict create a 1] } else { set x [expr {1+1}] }\n  return $x\n}\n",
     );
-    let s100: Vec<&Value> = diags
-        .iter()
-        .filter(|d| code_str(d).as_deref() == Some("S100"))
-        .collect();
     assert!(
-        s100.iter().any(|d| {
+        !has_code(&diags, "S100"),
+        "nothing converts at this merge: {diags:?}"
+    );
+    let uri = unique_uri("tcl");
+    let diags = lsp.open_ready(
+        &uri,
+        "proc f {c y} {\n  if {$c} { set x [list $y] } else { set x [dict create a $y] }\n  string length $x\n}\n",
+    );
+    assert!(
+        diags.iter().any(|d| {
             let m = d["message"].as_str().unwrap_or("");
-            m.contains("merges") && m.contains("list") && m.contains("dict")
+            code_str(d).as_deref() == Some("S100") && m.contains("list") && m.contains("dict")
         }),
-        "the 3-way merge message must name the merging types: {s100:?}"
+        "a use that converts every arm names their types: {diags:?}"
     );
 }
 

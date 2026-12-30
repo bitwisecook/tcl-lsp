@@ -287,7 +287,7 @@ impl NamedVariable {
         {
             return Err(hazard);
         }
-        if let Some(span) = self.caller_frame_use(source, analysis) {
+        if let Some(span) = self.caller_frame_word(source, analysis, &words) {
             return Err(refuse(
                 format!(
                     "`{}` may be read here through the caller's frame",
@@ -389,13 +389,21 @@ impl NamedVariable {
     }
 
     /// The word that names this variable, or one like it, from a procedure it
-    /// may call: the `dir` of `upvar 1 dir d`. A caller's local is found by its
-    /// name at run time, so the word would name nothing after the rename.
+    /// may call: the `dir` of `upvar 1 dir d`. What the caller's frame holds
+    /// under the name, a local or a linked variable, is found at run time, so
+    /// the word would name nothing after the rename.
     #[must_use]
     pub fn caller_frame_use(&self, source: &str, analysis: &AnalysisResult) -> Option<Span> {
-        if self.is_shared() {
-            return None;
-        }
+        self.caller_frame_word(source, analysis, &Words::default())
+    }
+
+    /// [`Self::caller_frame_use`], but for the words the rename edits.
+    fn caller_frame_word(
+        &self,
+        source: &str,
+        analysis: &AnalysisResult,
+        edited: &Words,
+    ) -> Option<Span> {
         let context = analysis.resolved_input.as_ref()?.context_registry();
         let mut found = None;
         visit_analysis_executable_commands(source, analysis, &mut |command, _, _| {
@@ -418,8 +426,9 @@ impl NamedVariable {
                 .filter_map(|(index, _)| command.argv.get(index + 1))
                 .map(|word| word.span)
                 .find(|span| {
-                    written_tail(source, *span, &self.name)
-                        .is_some_and(|(start, _)| !source[..start as usize].ends_with(['$', ':']))
+                    written_tail(source, *span, &self.name).is_some_and(|tail| {
+                        !source[..tail.0 as usize].ends_with(['$', ':']) && !edited.contains(&tail)
+                    })
                 });
             found.is_some()
         });

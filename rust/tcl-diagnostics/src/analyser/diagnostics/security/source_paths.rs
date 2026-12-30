@@ -120,6 +120,23 @@ fn reaching_path_assignment<'a>(
     Some((value, span.start() + start))
 }
 
+/// Whether `command` is `set name value` for the `$name` in `word`.
+fn assigns_plain_path(
+    command: &tcl_source::segment::SegmentedCommand,
+    word: &str,
+    registry: tcl_registry::facts::FactView<'_>,
+) -> bool {
+    let [head, name, value] = command.texts.as_slice() else {
+        return false;
+    };
+    registry
+        .get_for_surface(head, registry.own_surface_query())
+        .is_some_and(|spec| spec.lowering_hook == Some(tcl_registry::hooks::LoweringHookId::Set))
+        && word.strip_prefix('$') == Some(name)
+        && (command.argv[2].kind == tcl_lexer::TokenType::Str || !value.contains(['$', '[', '\\']))
+        && tcl_syntax::pipeline::open_pipeline_script(value.as_bytes()).is_none()
+}
+
 fn pipeline_prefix(word: &tcl_lexer::NativeWord) -> bool {
     let arena = word.executable_parts();
     arena
@@ -264,7 +281,8 @@ impl Analyser {
         }
     }
 
-    /// A normalised path, alone or joined with literal file name components,
+    /// A path that the command just before sets to a literal one, or a
+    /// normalised path, alone or joined with literal file name components,
     /// cannot start with the `|` that selects a pipeline open.
     pub(in crate::analyser) fn refine_w103_paths(
         &mut self,
@@ -273,9 +291,7 @@ impl Analyser {
     ) {
         // Tcl 8.4 tilde expansion can carry the home directory's leading
         // character into the normalised result.
-        if self.profile.runtime_base == Some(tcl_dialect::TclVersion::V8_4) {
-            return;
-        }
+        let normalises = self.profile.runtime_base != Some(tcl_dialect::TclVersion::V8_4);
         let safe: Vec<_> = self
             .result
             .diagnostics
@@ -283,13 +299,38 @@ impl Analyser {
             .filter(|finding| {
                 finding.code == DiagCode::W103
                     && finding.severity == Severity::Warning
-                    && self.normalised_channel_path(finding, cu, registry)
+                    && (self.literal_channel_path(finding, cu, registry)
+                        || normalises && self.normalised_channel_path(finding, cu, registry))
             })
             .map(|finding| finding.span)
             .collect();
         self.result
             .diagnostics
             .retain(|finding| finding.code != DiagCode::W103 || !safe.contains(&finding.span));
+    }
+
+    fn literal_channel_path(
+        &self,
+        finding: &Diagnostic,
+        cu: &tcl_unit::api::CompilationUnit,
+        registry: tcl_registry::facts::FactView<'_>,
+    ) -> bool {
+        let Some(DiagnosticSubject::RegistrySource(subject)) = finding.subject() else {
+            return false;
+        };
+        subject
+            .argument()
+            .and_then(|argument| subject.words().original_argument_word(argument))
+            .and_then(|word| {
+                Some((
+                    self.source.get(word.span().as_range())?,
+                    word.span().start(),
+                ))
+            })
+            .is_some_and(|(text, start)| {
+                !cu.ir_module.has_dynamic_variable_trace
+                    && self.assigned_plain_path_just_before(text, start, registry)
+            })
     }
 
     fn normalised_channel_path(
@@ -359,6 +400,52 @@ impl Analyser {
         };
         reaching_path_assignment(cu, &self.source, text, base.start())
             .is_some_and(|(value, start)| self.normalised_text(value, start, registry))
+    }
+
+    /// Whether the command ahead of the one at `offset` gives `$name` a literal
+    /// that opens no pipeline. The value flow says nothing once a sourced file
+    /// may have replaced a command, which this does not rest on.
+    fn assigned_plain_path_just_before(
+        &self,
+        word: &str,
+        offset: u32,
+        registry: tcl_registry::facts::FactView<'_>,
+    ) -> bool {
+        let config = self.lexer_config();
+        let holds = |span: tcl_lexer::Span| span.as_range().contains(&(offset as usize));
+        let mut script = std::borrow::Cow::Borrowed(&*self.source);
+        let mut base = 0;
+        loop {
+            let commands =
+                tcl_source::segment::segment_commands_with_offset_and_config(&script, base, config);
+            let Some(at) = commands.iter().position(|command| holds(command.span)) else {
+                return false;
+            };
+            let Some((head, args)) = commands[at].texts.split_first() else {
+                return false;
+            };
+            let words: Vec<&str> = args.iter().map(String::as_str).collect();
+            let body = registry
+                .arg_indices_for_role(head, &words, tcl_registry::ArgRole::Body)
+                .into_iter()
+                .find(|index| {
+                    let token = &commands[at].argv[index + 1];
+                    token.kind == tcl_lexer::TokenType::Str && holds(token.span)
+                });
+            if let Some(index) = body {
+                let token = &commands[at].argv[index + 1];
+                base = token.span.start() + u32::from(token.content_offset);
+                script = std::borrow::Cow::Owned(args[index].clone());
+                continue;
+            }
+            return at
+                .checked_sub(1)
+                .and_then(|before| commands.get(before))
+                .is_some_and(|before| {
+                    self.procedures_called(&before.texts[0]).next().is_none()
+                        && assigns_plain_path(before, word, registry)
+                });
+        }
     }
 
     /// Whether a recorded assignment value is a normalising command substitution.

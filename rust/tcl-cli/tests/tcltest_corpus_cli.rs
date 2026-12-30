@@ -66,12 +66,106 @@ fn on_line(found: &[(String, String, u64)], code: &str, line: u64) -> Vec<String
 }
 
 #[test]
+fn a_test_that_expects_an_error_reports_its_subject_as_a_note() {
+    let source = "package require tcltest\nnamespace import ::tcltest::*\n\
+                  test set-1.1 {} -body {set} -returnCodes error -result {}\n\
+                  test set-1.2 {} -body {set} -result {}\n";
+    let found = diag("tcl8.6", source);
+    assert_eq!(on_line(&found, "E002", 3), ["note"], "{found:?}");
+    assert_eq!(on_line(&found, "E002", 4), ["error"], "{found:?}");
+}
+
+#[test]
 fn an_imported_test_is_checked_like_tcltest_test() {
     let found = diag(
         "tcl8.6",
         "package require tcltest\nnamespace import ::tcltest::*\ntest onlyname\n",
     );
     assert_eq!(on_line(&found, "E002", 3), ["error"], "{found:?}");
+}
+
+#[test]
+fn harness_commands_belong_to_the_harness_program() {
+    // `testobj` is in the `tcltest` executable, never in tclsh + tcltest.
+    for package in ["", "package require Tcltest\n"] {
+        let source = format!("package require tcltest\n{package}testobj freeallvars\n");
+        let found = diag("tcl8.6", &source);
+        assert!(found.iter().any(|(c, ..)| c == "W002"), "{found:?}");
+    }
+}
+
+/// `tclsh` accepts zero or one argument in every tcltest from 2.2.
+#[test]
+fn the_optional_argument_of_the_harness_procedures_3598() {
+    for call in ["cleanupTests", "runAllTests"] {
+        for (arguments, expected) in [("", 0), (" 1", 0), (" 1 2", 1)] {
+            let source = format!(
+                "package require tcltest\nnamespace import ::tcltest::*\n{call}{arguments}\n"
+            );
+            for dialect in ["tcl8.4", "tcl8.6", "tcl9.0"] {
+                let found = diag(dialect, &source);
+                assert_eq!(
+                    on_line(&found, "E003", 3).len(),
+                    expected,
+                    "{dialect} {call}{arguments}: {found:?}"
+                );
+            }
+        }
+    }
+}
+
+/// `tclsh` passes each test whose level is a note, and fails the others.
+#[test]
+fn the_other_ways_a_test_asks_for_an_error_3599() {
+    let tests = [
+        ("-body {string length} -errorCode {TCL WRONGARGS}", "note"),
+        ("-body {string length} -returnCodes {ok 1}", "note"),
+        ("-body {string length} -returnCodes Error", "note"),
+        ("{list [catch {string length} msg] $msg} {}", "note"),
+        ("-body {catch {string length}}", "note"),
+        ("-body {string length} -errorCode *", "error"),
+        ("-body {string length} -returnCodes ok", "error"),
+        (
+            "-setup {string length} -body {} -returnCodes error",
+            "error",
+        ),
+    ];
+    let calls = tests.map(|(words, _)| format!("test a {{}} {words}\n"));
+    let source = format!(
+        "package require tcltest\nnamespace import ::tcltest::*\n{}catch {{string length}}\n",
+        calls.concat()
+    );
+    let found = diag("tcl9.0", &source);
+    for ((words, level), line) in tests.into_iter().zip(3..) {
+        assert_eq!(on_line(&found, "E002", line), [level], "{words}: {found:?}");
+    }
+    assert_eq!(on_line(&found, "E002", 11), ["error"], "{found:?}");
+}
+
+#[test]
+fn stray_closers_are_reported_only_where_tclsh_fails() {
+    let source = "puts a}\nset x foo]\ninterp create a -safe\n}\n";
+    let found = diag("tcl8.6", source);
+    for line in 1..=3 {
+        assert!(
+            !found
+                .iter()
+                .any(|(c, _, l)| *l == line && c.starts_with('E')),
+            "line {line}: {found:?}"
+        );
+    }
+    assert_eq!(on_line(&found, "E102", 4), ["error"], "{found:?}");
+}
+
+#[test]
+fn jim_shapes_from_its_own_suite_are_clean() {
+    let source = "set fs [socket pipe]\nputs [info stacktrace]\n\
+                  proc p {{a 1} c} {list $a $c}\np x\n";
+    let found = diag("jim", source);
+    assert!(
+        !found.iter().any(|(c, ..)| c == "E002" || c == "W001"),
+        "{found:?}"
+    );
 }
 
 #[test]

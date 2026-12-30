@@ -285,3 +285,179 @@ fn w211_a_value_kept_for_the_next_request_3390() {
         ],
     );
 }
+
+#[test]
+fn w220_a_loop_body_that_overwrites_its_value() {
+    let stores = "{set §tmp 1; set tmp 2; puts $tmp}";
+    let loops = [
+        "while {$d} ",
+        "for {} {$d} {} ",
+        "foreach v $d ",
+        "dict for {k v} $d ",
+    ]
+    .map(|head| format!("proc p {{d}} {{{head}{stores}}}"));
+    let programs = loops.each_ref().map(String::as_str);
+    check("W220", &TCL, &programs[..3]);
+    check("W220", &TCL[1..], &programs[3..]);
+    let map = format!("proc p {{d}} {{dict map {{k v}} $d {stores}}}");
+    check("W220", &TCL[2..], &[&map]);
+    check(
+        "W220",
+        &TCL[1..],
+        &[
+            "proc p {d} {dict for {k v} $d {set tmp 1; puts $tmp}}",
+            "proc p {d} {dict for {k v} $d {set tmp 1; if {$k} {set tmp 2}; puts $tmp}}",
+        ],
+    );
+}
+
+#[test]
+fn w220_a_name_that_only_a_printed_word_spells() {
+    check(
+        "W220",
+        &TCL,
+        &[
+            "proc p {} {set §a 1; set s {$a}; puts $s}",
+            "proc p {} {set a 1; set s {$a}; eval $s}",
+            "proc p {} {set a 1; set s {$a}; subst $s}",
+            "proc h s {uplevel 1 $s}\nproc p {} {set a 1; set s {puts $a}; h $s}",
+        ],
+    );
+}
+
+#[test]
+fn w211_a_store_in_a_procedure_with_a_loop() {
+    check(
+        "W211",
+        &TCL,
+        &[
+            "proc p {d} {set §a 1; foreach v $d {puts $v}}",
+            "proc p {d} {foreach v $d {set §a 1}}",
+            "proc p {d} {set a 1; foreach v $d {puts $a}}",
+        ],
+    );
+    check(
+        "W211",
+        &TCL[1..],
+        &["proc p {d} {dict for {k v} $d {set §a 1}}"],
+    );
+}
+
+#[test]
+fn w103_a_literal_path_assigned_after_source() {
+    check(
+        "W103",
+        &TCL,
+        &[
+            "set p a.tcl\nsource $p\nset f \"data.txt\"\nopen $f",
+            "source a.tcl\nset f \"|ls\"\nopen §$f",
+            "source a.tcl\nset f $argv\nopen §$f",
+        ],
+    );
+}
+
+/// `rust` gives the same answers. What a called procedure reads in this frame
+/// is what its summary says.
+#[test]
+fn w211_a_store_ahead_of_a_procedure_call() {
+    check(
+        "W211",
+        &TCL,
+        &[
+            "set §g 1\nproc e {} {puts a}\ne",
+            "proc e {} {puts a}\nproc p {} {set §g 1; e}",
+            "proc e {} {puts a}\nproc p {} {set §g 1; return [e]}",
+            "proc e {n} {upvar 1 $n v; puts $v}\nproc p {} {set g 1; set §h 1; e g}",
+            "proc e {} {upvar 1 g v; puts $v}\nproc p {} {set g 1; e}",
+            "proc h {} {upvar 2 g v; puts $v}\nproc e {} {h}\nproc p {} {set g 1; e}",
+            "proc e {s} {uplevel 1 $s}\nproc p {} {set g 1; e {puts $g}}",
+            "proc e {s} {uplevel 1 $s}\nproc p {x} {set g 1; e $x}",
+            "proc e {} {global g; puts $g}\nset g 1\ne",
+        ],
+    );
+}
+
+#[test]
+fn w220_a_store_ahead_of_a_procedure_call() {
+    check(
+        "W220",
+        &TCL,
+        &[
+            "proc e {} {puts a}\nproc p {} {set §g 1; set g 2; e; puts $g}",
+            "proc e {n} {upvar 1 $n v; puts $v}\nproc p {} {set g 1; e g; set g 2; puts $g}",
+        ],
+    );
+}
+
+#[test]
+fn w211_a_store_beside_a_computed_element_name() {
+    check(
+        "W211",
+        &TCL,
+        &[
+            "proc p {i} {set §g 1; if {[info exists h($i)]} {puts a}}",
+            "proc p {i} {set §g 1; while {[info exists h($i)]} {puts a}}",
+            "proc p {i} {set h(a) 1; if {[info exists h($i)]} {puts a}}",
+            "proc p {n i} {set g(a) 1; if {[info exists ${n}($i)]} {puts a}}",
+        ],
+    );
+}
+
+#[test]
+fn w210_the_variables_of_a_loop_that_breaks_at_once() {
+    check(
+        "W210",
+        &TCL,
+        &[
+            "proc p {z} {foreach {c d} $z break; if {$c != 0} {puts $d}}",
+            "proc p {z} {foreach {c d} $z break; return [list $c $d]}",
+            "proc p {z} {foreach {c d} $z break; return [expr {exp($c)}]}",
+            "proc p {l} {switch -glob $l {a* {foreach {a b} $l break; puts [list $a $b]}}}",
+            "proc p {l} {switch -glob $l {a* {if {$l > 1} {set b 1}; puts §$b}}}",
+        ],
+    );
+}
+
+#[test]
+fn w210_a_namespace_variable_that_a_called_procedure_returns() {
+    check(
+        "W210",
+        &TCL,
+        &[
+            "variable m 1\nproc a {t} {variable m; return $m}\nproc b {t} {return [a \"x $t\"]}",
+            "proc a {t} {return §$m}\nproc b {t} {return [a \"x $t\"]}",
+        ],
+    );
+}
+
+#[test]
+fn w210_an_unknown_command_after_a_switch_that_sets_or_returns() {
+    let set = |last: &str, read: &str| {
+        format!(
+            "proc p {{t}} {{\n    switch -- $t {{a {{set s 1}} default {{{last}}}}}\n    ::cc::run\n    {read}\n}}"
+        )
+    };
+    let programs = [
+        set("return", "if {$s} {puts a}"),
+        set("return -code error bad", "puts $s"),
+        set("puts a", "puts §$s"),
+    ];
+    check("W210", &TCL, &programs.each_ref().map(String::as_str));
+}
+
+#[test]
+fn w210_a_loop_variable_that_another_branch_or_loop_also_sets() {
+    let either =
+        |arms: &str| format!("proc p {{args}} {{switch -- [llength $args] {{{arms}}}; $q put a}}");
+    let programs = [
+        either("2 {foreach {q r} $args break} 3 {set q 1} default {return}"),
+        either("2 {foreach {q r} $args break} 3 {set q 1} default {}").replace("; $q", "; §$q"),
+        "proc p {l} {global g; foreach {a b} $g break; foreach m $l {lappend b $m}; puts $b}"
+            .into(),
+        "namespace eval ::t {namespace eval e {variable v}}\n\
+         proc ::t::e::G {n} {list $n $n}\n\
+         proc ::t::e::p {n} {foreach {a b} [G $n] break; return [list $b [list $a 1]]}"
+            .into(),
+    ];
+    check("W210", &TCL, &programs.each_ref().map(String::as_str));
+}

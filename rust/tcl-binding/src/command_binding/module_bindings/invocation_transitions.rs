@@ -90,7 +90,7 @@ fn procedure_inventory_complete(
     qname: &str,
     bindings: &ModuleCommandBindings,
 ) -> bool {
-    !module.oo_evidence.unretained_executable_roots
+    module.oo_evidence.every_root_is_retained()
         && std::iter::once(qname)
             .chain(
                 module
@@ -157,7 +157,7 @@ pub(in super::super) fn apply_may_invocation_transitions(
             ProcedureDefinitionReplay::Recovered { qname, module } => {
                 let inventory_was_complete =
                     procedure_inventory_complete(module, qname, &alternative);
-                if module.oo_evidence.unretained_executable_roots {
+                if !module.oo_evidence.every_root_is_retained() {
                     alternative.mark_opaque_binding_mutation();
                 }
                 alternative.extend_procedure_bodies(

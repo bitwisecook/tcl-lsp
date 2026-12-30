@@ -38,7 +38,9 @@ use super::{
     TextEdit, Uri, WorkspaceEdit, core_rename, core_rename_safety, jsonrpc, lift_lsp_range,
     line_col_to_byte_offset, rename_refusal_error,
 };
-use crate::method_families::{ConsumerCoverage, ConsumerTarget};
+use crate::method_families::{
+    ConsumerCoverage, ConsumerTarget, MethodFamilyClasses, instances_run_class_method,
+};
 
 /// Codes with which the proved member plan says it could not see enough.
 const COVERAGE_REFUSALS: [&str; 4] = [
@@ -62,6 +64,8 @@ struct OtherMethods {
     classes: Option<(Vec<String>, Arc<WorkspaceCommands>)>,
     /// The renamed method is one of the class object itself.
     on_class_object: bool,
+    /// The classes whose instances do not run that class method.
+    instances_apart: HashSet<String>,
 }
 
 impl OtherMethods {
@@ -72,21 +76,27 @@ impl OtherMethods {
         method: &str,
     ) -> Vec<tcl_lexer::Span> {
         self.classes.as_ref().map_or_default(|(family, commands)| {
+            let words = workspace_method_words(analysis, source, method, commands);
             if self.on_class_object {
                 return class_object_calls(analysis, source, method, commands)
                     .iter()
                     .filter(|call| !family.contains(&call.class))
+                    .chain(
+                        (words.named.iter())
+                            .filter(|word| self.instances_apart.contains(&word.class)),
+                    )
                     .map(WorkspaceMethodWord::span)
+                    .chain(words.unrelated)
                     .collect();
             }
-            let words = workspace_method_words(analysis, source, method, commands);
             words
                 .named
                 .iter()
                 .filter(|word| {
                     !family.contains(&word.class) && commands.classes.contains(&word.class)
                 })
-                .map(tcl_ide_names::receiver_identity::WorkspaceMethodWord::span)
+                .chain(&class_object_calls(analysis, source, method, commands))
+                .map(WorkspaceMethodWord::span)
                 .chain(words.unrelated)
                 .collect()
         })
@@ -253,11 +263,23 @@ impl Backend {
                     coverage: ConsumerCoverage::ConstructorSites,
                 },
             )
-            .await;
+            .await
+            .map(|classes| (classes.reaching, classes.commands));
+        let instances_apart = match &classes {
+            Some((_, commands)) if is_classmethod => {
+                let index = self.session.workspace.workspace_index.read().await;
+                (commands.classes.iter())
+                    .filter(|class| !instances_run_class_method(&index, class, &method))
+                    .cloned()
+                    .collect()
+            }
+            _ => HashSet::new(),
+        };
         let others = OtherMethods {
             spans: Vec::new(),
             classes,
             on_class_object: is_classmethod,
+            instances_apart,
         };
         Ok(self
             .edits_explain_every_word(uri, &method, &changes, &others)
@@ -291,7 +313,9 @@ impl Backend {
         let Some(changes) = edit.changes.as_mut() else {
             return Ok(Some(edit));
         };
-        let Some((family, commands)) = self
+        let Some(MethodFamilyClasses {
+            family, commands, ..
+        }) = self
             .method_family_classes(
                 tcl_registry::model::ingress::profile_for_dialect(&doc.dialect),
                 ConsumerTarget {
@@ -435,6 +459,7 @@ impl Backend {
             spans: rename.others,
             classes: None,
             on_class_object: false,
+            instances_apart: HashSet::new(),
         };
         if !self
             .edits_explain_every_word(uri, &rename.name, &changes, &others)

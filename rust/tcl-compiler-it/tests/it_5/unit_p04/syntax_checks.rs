@@ -34,10 +34,39 @@ fn codes(src: &str) -> Vec<String> {
 #[test]
 fn stray_close_bracket_emits_e100() {
     crate::install_surfaces();
-    // `puts foo]` → E100.
-    assert!(codes("puts foo]\n").contains(&"E100".to_string()));
-    // `]` after a `$var` word also fires.
-    assert!(codes("set x $y]\n").contains(&"E100".to_string()));
+    // `foo]bar` → E100.
+    assert!(codes("]\n").contains(&"E100".to_string()));
+    assert!(codes("foo]bar\n").contains(&"E100".to_string()));
+    // A call with too many arguments also fires.
+    assert!(codes("set x $y z]\n").contains(&"E100".to_string()));
+}
+
+#[test]
+fn literal_closer_in_an_argument_is_clean() {
+    crate::install_surfaces();
+    // tclsh 8.4-9.1 run all of these: `puts a}` prints `a}`.
+    for src in [
+        "puts foo]\n",
+        "set y 1; set x $y]\n",
+        "puts a}\n",
+        "puts }ab\n",
+        "puts [string length abc]]\n",
+        "set x foo}bar\n",
+    ] {
+        let c = codes(src);
+        assert!(
+            !c.iter().any(|c| c == "E100" || c == "E102"),
+            "{src:?}: {c:?}"
+        );
+    }
+}
+
+#[test]
+fn stray_closer_on_an_overflowing_call_emits() {
+    crate::install_surfaces();
+    // `proc f {} {…} }` fails with wrong # args; the extra `}` is why.
+    let c = codes("proc f {} { return 1 } }\n");
+    assert!(c.contains(&"E102".to_string()), "{c:?}");
 }
 
 #[test]
@@ -418,9 +447,9 @@ fn stray_close_bracket_fires_inside_proc_body() {
     crate::install_surfaces();
     // The E100 stray-`]` check runs on every analysed body, not just
     // the top level — it is a universal check run on every command, so
-    // it fires at the `puts foo]` line inside the proc body.
+    // it fires at the `foo]` line inside the proc body.
     let mut a = Analyser::new();
-    let r = a.analyse("proc p {} {\n  puts foo]\n}\n", "tcl8.6");
+    let r = a.analyse("proc p {} {\n  foo]\n}\n", "tcl8.6");
     let e100: Vec<_> = r
         .diagnostics
         .iter()
@@ -465,7 +494,7 @@ fn stray_close_brace_fires_inside_nested_body() {
     // also surface E102, matching the per-body universal check.
     let mut a = Analyser::new();
     let r = a.analyse(
-        "proc p {} {\n  if {1} {\n    set x 1\n  }\n  puts foo]\n}\n",
+        "proc p {} {\n  if {1} {\n    set x 1\n  }\n  foo]\n}\n",
         "tcl8.6",
     );
     assert_eq!(
@@ -758,11 +787,11 @@ fn e102_span(src: &str) -> tcl_lexer::Span {
 #[test]
 fn e100_span_includes_the_bracket_with_a_fix() {
     crate::install_surfaces();
-    // `puts string]` — `string` is a known command name immediately
+    // `puts stdout x string]` — `string` is a known command name immediately
     // before the `]`, so heuristic 1a anchors the fix at `string`'s
     // own token start; the span must still run through (and
     // include) the `]` itself.
-    let src = "puts string]";
+    let src = "puts stdout x string]";
     let span = e100_span(src);
     assert_eq!(
         &src[span.start() as usize..span.end() as usize],
@@ -775,10 +804,10 @@ fn e100_span_includes_the_bracket_with_a_fix() {
 #[test]
 fn e100_span_is_tight_around_bracket_without_a_fix() {
     crate::install_surfaces();
-    // `set x blah]` — no known command / arity overflow, so no fix
+    // `foo]` — no known command / arity overflow, so no fix
     // is available. The highlight must be just the `]` itself, not
-    // the whole command from `set`.
-    let src = "set x blah]";
+    // the whole command.
+    let src = "foo]";
     let span = e100_span(src);
     assert_eq!(
         &src[span.start() as usize..span.end() as usize],
@@ -803,7 +832,7 @@ fn e102_span_includes_the_brace() {
 #[test]
 fn single_backslash_escapes_the_bracket() {
     crate::install_surfaces();
-    assert!(!codes(r"puts foo\]").contains(&"E100".to_string()));
+    assert!(!codes(r"foo\]").contains(&"E100".to_string()));
 }
 
 #[test]
@@ -811,14 +840,14 @@ fn double_backslash_does_not_escape_the_bracket() {
     crate::install_surfaces();
     // `\\` is a literal backslash (even run); the following `]` is
     // bare and must still be flagged.
-    assert!(codes(r"puts foo\\]").contains(&"E100".to_string()));
+    assert!(codes(r"foo\\]").contains(&"E100".to_string()));
 }
 
 #[test]
 fn triple_backslash_escapes_the_bracket() {
     crate::install_surfaces();
     // Odd run (3): the last backslash pairs with `]`.
-    assert!(!codes(r"puts foo\\\]").contains(&"E100".to_string()));
+    assert!(!codes(r"foo\\\]").contains(&"E100".to_string()));
 }
 
 // E102 embedded-`}` detection: a `}` need not be a token's entire
@@ -828,13 +857,13 @@ fn triple_backslash_escapes_the_bracket() {
 #[test]
 fn embedded_close_brace_emits_e102() {
     crate::install_surfaces();
-    assert!(codes("set x foo}bar\n").contains(&"E102".to_string()));
+    assert!(codes("foo}bar\n").contains(&"E102".to_string()));
 }
 
 #[test]
 fn embedded_close_brace_escaped_does_not_fire() {
     crate::install_surfaces();
-    assert!(!codes(r"set x foo\}bar").contains(&"E102".to_string()));
+    assert!(!codes(r"foo\}bar").contains(&"E102".to_string()));
 }
 
 #[test]
@@ -845,7 +874,7 @@ fn embedded_close_brace_no_fix_offered() {
     // (deleting one character out of a bareword isn't a safe guess).
     let mut a = Analyser::new();
     let d = a
-        .analyse("set x foo}bar\n", "tcl8.6")
+        .analyse("foo}bar\n", "tcl8.6")
         .diagnostics
         .into_iter()
         .find(|d| d.code == DiagCode::E102)

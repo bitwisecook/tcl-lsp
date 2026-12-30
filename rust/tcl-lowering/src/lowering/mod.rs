@@ -44,6 +44,7 @@ use tcl_syntax::word_rules::WordValueRules;
 mod authored_source_bodies;
 mod declared_frame_bodies;
 pub(crate) mod execution_regions;
+mod global_command_bodies;
 pub(crate) mod hooks;
 mod hosted_source_bodies;
 mod installed_bodies;
@@ -416,6 +417,12 @@ pub struct Lowerer<'r> {
     /// name in [`Module::body_units`]. Deterministic in source order, so the
     /// fresh and incremental lowerings produce identical names.
     body_unit_count: u32,
+    /// Method bodies whose object selects their namespace, for
+    /// [`Self::retain_global_command_bodies`].
+    receiver_bodies: Vec<global_command_bodies::ReceiverBody>,
+    /// Offsets of the definer calls whose definition body was walked for
+    /// members.
+    walked_definers: HashSet<u32>,
     /// Whether we're inside a `namespace eval` body.
     in_namespace_eval: bool,
     /// Command registry for arg-role queries.

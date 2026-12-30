@@ -166,12 +166,29 @@ fn retained_module_facts<'a>(
     .then_some(prepared_cfg_context);
     #[cfg(any(test, debug_assertions))]
     phase_trace.phase("module-context");
-    let (call_site_constants, linkage, extra_callers) =
-        resolve_unit_scope(ir_module, cfg_module, cfg_context, options);
+    let module_wide = ModuleWideFacts::collect(source, ir_module, registry);
+    let receiver_frames = module_wide
+        .source_class_facts
+        .as_ref()
+        .and_then(|classes| classes.for_module(ir_module, registry))
+        .map(|classes| {
+            crate::receiver_frame::ReceiverFrameProof::new(
+                ir_module,
+                registry,
+                &command_mutations,
+                classes,
+            )
+        });
+    let (call_site_constants, linkage, extra_callers) = resolve_unit_scope(
+        ir_module,
+        cfg_module,
+        cfg_context,
+        options,
+        receiver_frames.as_ref(),
+    );
     #[cfg(any(test, debug_assertions))]
     phase_trace.phase("unit-scope");
     let has_cross_file_evidence = options.external_call_sites.is_some();
-    let module_wide = ModuleWideFacts::collect(source, ir_module, registry);
     let trace_facts = ModuleTraceFacts::of(ir_module);
     #[cfg(any(test, debug_assertions))]
     phase_trace.phase("module-facts");

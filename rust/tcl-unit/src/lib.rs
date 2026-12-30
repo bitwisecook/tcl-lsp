@@ -54,6 +54,7 @@ pub(crate) mod lattice_rebase;
 pub mod method_barrier;
 pub mod object_types;
 pub mod path_concat;
+mod receiver_frame;
 pub mod rendered_properties;
 pub mod report_correspondence;
 pub mod shimmer;

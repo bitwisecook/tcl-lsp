@@ -8131,7 +8131,7 @@
     "notes": "static script-body position"
   },
   {
-    "id": "socket/option -server value@bpf+cadence-eda-tcl+expect+f5-iapps+f5-tmsh+intel-quartus-eda-tcl+jim+mentor-eda-tcl+microchip-libero-eda-tcl+spectcl+sslictcl+synopsys-eda-tcl+tcl8.4+tcl8.5+tcl8.6+tcl9.0+tcl9.1+tk+xilinx-eda-tcl",
+    "id": "socket/option -server value@bpf+cadence-eda-tcl+expect+f5-iapps+f5-tmsh+intel-quartus-eda-tcl+mentor-eda-tcl+microchip-libero-eda-tcl+spectcl+sslictcl+synopsys-eda-tcl+tcl8.4+tcl8.5+tcl8.6+tcl9.0+tcl9.1+tk+xilinx-eda-tcl",
     "owner": "socket",
     "surface": "command-option",
     "kind": "command-prefix",
@@ -8143,7 +8143,6 @@
       "f5-iapps",
       "f5-tmsh",
       "intel-quartus-eda-tcl",
-      "jim",
       "mentor-eda-tcl",
       "microchip-libero-eda-tcl",
       "spectcl",

@@ -429,14 +429,12 @@ impl Analyser {
                 self.listed_body_indices(cmd_name, args, arg_tokens, invocation_offset, residual);
         }
         if body_indices.is_empty() {
-            self.dispatch_option_list_bodies(
-                source_words.as_ref(),
-                (&view, logical.as_ref()),
-                args,
-                scope_path,
-            );
+            let words = source_words.as_ref();
+            self.dispatch_option_list_bodies(words, (&view, logical.as_ref()), args, scope_path);
             return;
         }
+        let call = (cmd_name, args, arg_tokens);
+        self.note_test_scripts(source_words.as_ref(), call, &body_indices);
         if unproved {
             logical_traits = named_call_traits(registry.facts(), cmd_name, args);
         }

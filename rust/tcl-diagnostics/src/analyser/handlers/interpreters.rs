@@ -461,7 +461,9 @@ impl Analyser {
 
     /// Current original scalar syntax selects independently recorded interpreter-path advice.
     pub(super) fn resolve_dynamic_interp_path(&self, token: Option<Token>) -> Option<String> {
-        self.lookup_logical_interp_path(token?)
+        let token = token?;
+        self.lookup_logical_interp_path(token)
+            .or_else(|| self.lookup_named_interp_path(token))
     }
 
     /// Resolve an `interp alias` path operand to the domain prefix its

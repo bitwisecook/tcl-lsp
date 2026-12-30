@@ -72,6 +72,7 @@ impl Analyser {
             interval_index_sites: HashSet::new(),
             loop_candidates: Vec::new(),
             loop_unseen_writes: super::super::bounds_checks::ModuleUnseenWrites::default(),
+            written_scripts: Vec::new(),
             pending_option_conflicts: Vec::new(),
             pending_gated_arity: Vec::new(),
             pending_gated_bare_ensemble: Vec::new(),

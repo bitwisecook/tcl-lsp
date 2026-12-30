@@ -607,6 +607,7 @@ pub struct BodyFragment {
     /// shell decides them against the *whole document's* `package require`
     /// set rather than the fragment's.
     pending_option_conflicts: Vec<super::diagnostics::version_gate::GatedOptionConflict>,
+    written_scripts: Vec<super::commands::WrittenScript>,
     pending_user_call_arity: Vec<super::types::PendingUserCallArity>,
     pending_ctor_arity: Vec<super::types::PendingCtorArity>,
     pending_next_arity: Vec<super::types::PendingNextArity>,

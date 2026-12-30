@@ -20,7 +20,7 @@
 
 use super::super::{Lowerer, MAX_LOWER_NEST_DEPTH, word_is_static_braced};
 use super::DefinerCall;
-use tcl_binding::command_binding::ir::{CommandTokens, Script, Statement};
+use tcl_binding::command_binding::ir::{CalledCommands, CommandTokens, Script, Statement};
 use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 use tcl_registry::ArgRole;
 use tcl_registry::hooks::LoweringHookId;
@@ -230,27 +230,70 @@ impl Lowerer<'_> {
             .is_none_or(|indices| !indices.is_empty())
     }
 
-    /// A definition created only when this method runs is not part of the
-    /// post-pass's source-root walk. Detect it recursively and retain explicit
-    /// module evidence rather than pretending its callable bodies do not exist.
-    pub(super) fn method_body_may_install_definition(&self, script: &Script) -> bool {
-        fn walk(lowerer: &Lowerer<'_>, script: &Script, depth: u32) -> bool {
-            if MAX_LOWER_NEST_DEPTH.exceeded(depth) {
-                return true;
-            }
-            script.statements.iter().any(|stmt| {
-                let installs = matches!(stmt, Statement::Call { .. } | Statement::Barrier { .. })
-                    && stmt
-                        .tokens()
-                        .is_none_or(|tokens| lowerer.definer_invocation_may_supply_body(tokens));
-                installs
-                    || tcl_binding::ir_helpers::nested_bodies(stmt)
-                        .into_iter()
-                        .any(|body| walk(lowerer, body, depth + 1))
-            })
+    /// Record what `call` may define out of the post-pass's sight; whether
+    /// it may define anything.
+    pub(super) fn record_possible_definition(&mut self, call: &CommandTokens) -> bool {
+        if !self.definer_invocation_may_supply_body(call) {
+            return false;
         }
+        if self.global_command_may_define(call) {
+            self.module.oo_evidence.unretained_executable_roots = true;
+        } else {
+            self.module.oo_evidence.called_commands = CalledCommands::SomeUnidentified;
+        }
+        true
+    }
 
-        walk(self, script, 0)
+    /// A definition created only when this method runs is not part of the
+    /// post-pass's source-root walk. Record explicit module evidence rather
+    /// than pretending its callable bodies do not exist.
+    pub(super) fn record_definitions_in_member_body(&mut self, body: &Script) {
+        let mut pending = vec![(body, 0)];
+        while let Some((script, depth)) = pending.pop() {
+            if MAX_LOWER_NEST_DEPTH.exceeded(depth) {
+                self.module.oo_evidence.unretained_executable_roots = true;
+                return;
+            }
+            for statement in &script.statements {
+                if matches!(
+                    statement,
+                    Statement::Call { .. } | Statement::Barrier { .. }
+                ) {
+                    match statement.tokens() {
+                        Some(tokens) => {
+                            self.record_possible_definition(tokens);
+                        }
+                        None => self.module.oo_evidence.unretained_executable_roots = true,
+                    }
+                }
+                pending.extend(
+                    tcl_binding::ir_helpers::nested_bodies(statement)
+                        .into_iter()
+                        .map(|body| (body, depth + 1)),
+                );
+            }
+        }
+    }
+
+    /// Whether the command a call's head names in the global namespace is a
+    /// definer, given a definition body or a computed word that may select one.
+    /// A computed head names no command.
+    fn global_command_may_define(&self, tokens: &CommandTokens) -> bool {
+        let Some((head, args)) = tokens.argv_texts.split_first() else {
+            return false;
+        };
+        let defines = self
+            .registry
+            .get(head)
+            .and_then(|spec| spec.definition_body)
+            .is_some_and(|grammar| grammar.profile.manufactures_runtime_commands());
+        let args: Vec<&str> = args.iter().map(String::as_str).collect();
+        defines
+            && (args.iter().any(|word| word.contains(['$', '[']))
+                || !self
+                    .registry
+                    .arg_indices_for_role(head, &args, ArgRole::Body)
+                    .is_empty())
     }
 }
 

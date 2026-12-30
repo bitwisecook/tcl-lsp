@@ -257,8 +257,13 @@ pub(super) fn lower_source_callers(
     );
     let cfg_context =
         needs_extra_call_site_scan_contexts(&ir_module).then_some(prepared_cfg_context);
-    let extra =
-        build_extra_call_site_scan_contexts(&ir_module, cfg_context.as_ref(), registry, config);
+    let extra = build_extra_call_site_scan_contexts(
+        &ir_module,
+        cfg_context.as_ref(),
+        registry,
+        config,
+        None,
+    );
     (ir_module, cfg_module, extra)
 }
 

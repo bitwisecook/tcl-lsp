@@ -158,7 +158,7 @@ enum OriginalTaintCallback<'borrow, 'data> {
 /// and parallel channels for it diverge (two copies of the existence fold
 /// sourcing parameters from different maps).  All three read this struct off
 /// [`FunctionUnit::method_facts`], so they cannot diverge by construction.
-#[derive(Debug, Clone, PartialEq, Eq, Default)]
+#[derive(Debug, Clone, PartialEq, Default)]
 pub struct MethodBodyFacts {
     /// The method's own formal parameter names, in declaration order.
     pub params: Vec<String>,
@@ -175,6 +175,10 @@ pub struct MethodBodyFacts {
     pub(crate) original_receiver_context: Option<
         Arc<tcl_binding::command_binding::original_receiver_body_context::OriginalReceiverBodyContext>,
     >,
+    /// The lowering this unit was built from, where it is the method's
+    /// global-command body.
+    pub(crate) global_command_body:
+        Option<Arc<tcl_binding::command_binding::ir_facts::GlobalCommandBody>>,
 }
 
 impl MethodBodyFacts {
@@ -189,6 +193,7 @@ impl MethodBodyFacts {
             original_source: method.body.executed_source.is_some(),
             original_parameters: method.facts.original_parameters.clone(),
             original_receiver_context: method.facts.original_receiver_context.clone(),
+            global_command_body: None,
         }
     }
 

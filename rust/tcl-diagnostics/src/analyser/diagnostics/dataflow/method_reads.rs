@@ -53,7 +53,7 @@ fn words(text: &str) -> impl Iterator<Item = &str> {
         .filter(|word| !word.is_empty())
 }
 
-fn is_computed(word: &str) -> bool {
+pub(super) fn is_computed(word: &str) -> bool {
     word.contains(['$', '['])
 }
 
@@ -183,7 +183,7 @@ impl Analyser {
                 .with_procedures(&sets)
                 .with_loops_that_run(true)
                 .first_unset(&body, at)
-                .filter(|read| !self.is_reported_unset(*read));
+                .filter(|_| !self.is_reported_unset(&name, method.span));
             if let Some(read) = read {
                 missing.push((name, read, set.clone()));
             }
@@ -191,16 +191,26 @@ impl Analyser {
         missing
     }
 
-    fn is_reported_unset(&self, read: Span) -> bool {
+    /// Whether the dataflow of the body at `span` reported `name` already.
+    fn is_reported_unset(&self, name: &str, span: Span) -> bool {
         self.result.diagnostics.iter().any(|diagnostic| {
             diagnostic.code == tcl_core_types::DiagCode::W210
-                && diagnostic.span.start() == read.start()
+                && span.start() <= diagnostic.span.start()
+                && diagnostic.span.end() <= span.end()
+                && self
+                    .source
+                    .get(diagnostic.span.as_range())
+                    .is_some_and(|read| {
+                        let read = read.strip_prefix('$').unwrap_or(read);
+                        let braced = read.strip_prefix('{').and_then(|r| r.strip_suffix('}'));
+                        braced.unwrap_or(read) == name
+                    })
         })
     }
 
     /// Whether `holds` holds for a command of `text`, or of a script in it. With
     /// `data`, every braced word is taken for a script.
-    fn any_command(
+    pub(super) fn any_command(
         &self,
         text: &str,
         data: bool,
@@ -245,7 +255,7 @@ impl Analyser {
     }
 
     /// Whether the call sets a variable whose name it computes.
-    fn writes_computed_name(&self, command: &SegmentedCommand) -> bool {
+    pub(super) fn writes_computed_name(&self, command: &SegmentedCommand) -> bool {
         let Some((head, args)) = command.texts.split_first() else {
             return false;
         };

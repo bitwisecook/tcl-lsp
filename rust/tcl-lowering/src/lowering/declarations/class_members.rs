@@ -21,9 +21,12 @@
 use super::super::{Lowerer, join_namespace, seg_word_is_static_braced};
 use super::DefinerCall;
 use super::procedures::{parse_formal_param_names, qualify_proc_name};
+use crate::lowering::global_command_bodies::ReceiverBody;
 use std::collections::{HashMap, HashSet};
 use tcl_binding::command_binding::ModuleDefinitionScriptRetention;
-use tcl_binding::command_binding::ir::{CommandTokens, MethodDef, MethodKind, Statement};
+use tcl_binding::command_binding::ir::{
+    CommandTokens, MethodDef, MethodKind, ReceiverScripts, Statement,
+};
 use tcl_lexer::SourceSegmentationPurpose;
 use tcl_registry::definer::{
     DefinitionBodyGrammar, InitTiming, MemberCurrentNamespace, MemberEffect, MemberReceiver,
@@ -167,9 +170,9 @@ impl Lowerer<'_> {
                             ct.argv[call.body_idx].start() + 1,
                             namespace,
                         );
-                    } else if self.definer_invocation_may_supply_body(ct) {
-                        self.module.oo_evidence.unretained_executable_roots = true;
-                    } else if self.is_namespace_eval_shape(ct) {
+                    } else if !self.record_possible_definition(ct)
+                        && self.is_namespace_eval_shape(ct)
+                    {
                         // The body was lowered inline and discarded;
                         // re-segment it to find classes defined directly
                         // inside the namespace.
@@ -204,18 +207,16 @@ impl Lowerer<'_> {
             }
             let tokens = self.cmd_tokens(seg);
             if seg.is_partial {
-                if self.definer_invocation_may_supply_body(&tokens) {
-                    self.module.oo_evidence.unretained_executable_roots = true;
-                }
+                self.record_possible_definition(&tokens);
                 continue;
             }
             if let Some(call) = self.classify_definer_call(&tokens) {
                 let body = seg.argv[call.body_idx];
                 let off = body.span.start() + u32::from(body.content_offset);
                 self.extract_definer_members(call, &tokens, off, namespace);
-            } else if self.definer_invocation_may_supply_body(&tokens) {
-                self.module.oo_evidence.unretained_executable_roots = true;
-            } else if self.is_namespace_eval_shape(&tokens) {
+            } else if !self.record_possible_definition(&tokens)
+                && self.is_namespace_eval_shape(&tokens)
+            {
                 let child_ns = join_namespace(namespace, &seg.texts[2]);
                 let off = seg.argv[3].span.start() + u32::from(seg.argv[3].content_offset);
                 let Some(sub) = self.segment_source(
@@ -349,6 +350,8 @@ impl Lowerer<'_> {
             .invocation_metadata_context()
             .map(|context| context.context().authoring_query());
         let class_ivars = declared_member_vars(call.grammar, &segments, surface, self.config);
+        self.walked_definers
+            .extend(definer.argv.first().map(|head| head.start()));
         // This block sees only its own declarations; a sibling `oo::define`
         // block may declare more state for the same class, and may be walked
         // *after* the methods that use it.  Accumulate the whole-class union
@@ -375,6 +378,26 @@ impl Lowerer<'_> {
         });
     }
 
+    /// Record whether a definition member's words name a built-in method that
+    /// runs a script in the receiver's namespace (`export eval`, `forward e my
+    /// eval`). A member body is one word, so checking every word after the
+    /// keyword over-approximates only a body that is the bare method name.
+    fn record_receiver_namespace_script_member(
+        &mut self,
+        grammar: &tcl_registry::definer::DefinitionBodyGrammar,
+        seg: &SegmentedCommand,
+    ) {
+        let methods = grammar.profile.receiver_namespace_script_methods();
+        if seg
+            .texts
+            .iter()
+            .skip(1)
+            .any(|word| methods.contains(&word.as_str()))
+        {
+            self.module.oo_evidence.receiver_scripts = ReceiverScripts::Named;
+        }
+    }
+
     /// The per-segment member walk behind [`Self::extract_definer_members`],
     /// factored out so a wrapper's block form (`self { … }` /
     /// `private { … }`) can recurse into its nested definition script with
@@ -392,6 +415,7 @@ impl Lowerer<'_> {
             if seg.texts.is_empty() {
                 continue;
             }
+            self.record_receiver_namespace_script_member(call.grammar, seg);
             let head = seg.texts[0].as_str();
             let member_supplies_body = self.member_invocation_supplies_body(call.grammar, seg);
             if seg.is_partial {
@@ -533,6 +557,7 @@ impl Lowerer<'_> {
             if seg.texts.is_empty() {
                 continue;
             }
+            self.record_receiver_namespace_script_member(call.grammar, seg);
             let head = seg.texts[0].as_str();
             let member_supplies_body = self.member_invocation_supplies_body(call.grammar, seg);
             if seg.is_partial {
@@ -760,9 +785,7 @@ impl Lowerer<'_> {
         self.suppress_proc_register = prev_suppress;
         self.const_map_stack.pop();
         self.proc_depth -= 1;
-        if self.method_body_may_install_definition(&body_script) {
-            self.module.oo_evidence.unretained_executable_roots = true;
-        }
+        self.record_definitions_in_member_body(&body_script);
 
         // Instance vars in scope: class-level decls (plus the grammar's
         // implicit member-body variables — snit's `self`/`selfns`/`type`/
@@ -771,6 +794,7 @@ impl Lowerer<'_> {
         // these mutates object state (impure for O126).
         let mut method_ivars = class_ivars.clone();
         method_ivars.extend(call.grammar.implicit_vars.iter().map(|s| (*s).to_string()));
+        let linked_at_entry = method_ivars.clone();
         for statement in &body_script.statements {
             method_ivars.extend(self.advisory_method_instance_names(statement));
         }
@@ -801,9 +825,20 @@ impl Lowerer<'_> {
             facts: tcl_binding::command_binding::ir_facts::MethodFacts {
                 original_receiver_context,
                 original_parameters,
+                global_command_body: None,
             },
         };
-        self.module.retain_method(def);
+        let receiver_selected = def.execution_namespace
+            == tcl_binding::command_binding::ir::ExecutionNamespace::RuntimeSelected;
+        let method = self.module.retain_method(def);
+        if receiver_selected {
+            self.receiver_bodies.push(ReceiverBody {
+                method,
+                text: seg.texts[b_idx].clone(),
+                offset: body_off,
+                instance_vars: linked_at_entry,
+            });
+        }
     }
 }
 
@@ -979,7 +1014,10 @@ pub(in super::super) fn declared_member_vars(
             .collect();
         let Some(values) = decoded.iter().cloned().collect::<Option<Vec<_>>>() else {
             // Unknown member operands widen the union of known literal names.
-            out.extend(decoded.into_iter().flatten());
+            // The spelling of an unread name tells a consumer that one is missing.
+            out.extend(decoded.into_iter().zip(args).filter_map(|(value, text)| {
+                value.or_else(|| member.all_args_var.then(|| text.clone()))
+            }));
             continue;
         };
         if member.all_args_var {

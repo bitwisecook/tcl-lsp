@@ -131,7 +131,8 @@ async fn method_lens_resolves_external_dispatch() {
 #[tokio::test]
 async fn same_named_method_and_classmethod_have_distinct_lenses() {
     crate::install();
-    let source = "oo::class create Factory {\n    method make {} { return 1 }\n    classmethod make {} { return [Factory new] }\n}\nset f [Factory new]\n$f make\nFactory make\n";
+    // An object runs the later of the two.
+    let source = "oo::class create Factory {\n    classmethod make {} { return [Factory new] }\n    method make {} { return 1 }\n}\nset f [Factory new]\n$f make\nFactory make\n";
     let commands = resolved_member_commands(source, &[1, 2]).await;
     for command in &commands {
         assert_eq!(command["title"], "1 reference");

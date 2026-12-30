@@ -64,6 +64,8 @@ struct Reading<'a> {
     version: TclVersion,
     /// A method of this document may destroy its own object.
     fragile: bool,
+    /// Making an object may remove or rename commands.
+    constructors_reach_commands: bool,
     found: Vec<Diagnostic>,
     /// The classes the script surely makes an object of.
     instantiated: Vec<String>,
@@ -95,9 +97,11 @@ impl Analyser {
                             .any(|word| registry.is_destructive_object_method(word))
                     })
             }),
+            constructors_reach_commands: false,
             found: Vec::new(),
             instantiated: Vec::new(),
         };
+        reading.constructors_reach_commands = reading.a_constructor_reaches_commands();
         let mut names = Names::default();
         reading.script((0, &self.source), "::", &mut names, 0);
         reading.next_calls();
@@ -362,14 +366,68 @@ impl<'a> Reading<'a> {
                 return true;
             };
             self.create(*word, name, namespace, names);
-            let kind = if names.makes_plain_objects(&class) {
-                Entity::Object
-            } else {
-                Entity::Either
-            };
-            names.enter(&tcl_syntax::naming::qualify(namespace, name), kind);
+            names.enter(
+                &tcl_syntax::naming::qualify(namespace, name),
+                Entity::Object,
+            );
+        }
+        if self.constructors_reach_commands || !names.makes_plain_objects(&class) {
+            names.forget_all();
         }
         true
+    }
+
+    /// Whether some constructor of this document runs more than commands that
+    /// surely leave every other command in place.
+    fn a_constructor_reaches_commands(&self) -> bool {
+        self.analyser
+            .result
+            .all_classes
+            .values()
+            .flat_map(|class| &class.constructors)
+            .any(|constructor| {
+                let span = constructor.body_span;
+                self.analyser
+                    .source
+                    .get(span.as_range())
+                    .is_none_or(|text| {
+                        let script = text
+                            .strip_prefix('{')
+                            .map_or((span.start(), text), |inner| (span.start() + 1, inner));
+                        self.reaches_commands(script, 1)
+                    })
+            })
+    }
+
+    fn reaches_commands(&self, script: (u32, &str), depth: u32) -> bool {
+        tcl_source::limits::MAX_SOURCE_NEST_DEPTH.exceeded(depth)
+            || self.commands(script, depth).iter().any(|command| {
+                let head = command.name();
+                let texts: Vec<&str> = command.args().iter().map(String::as_str).collect();
+                let quiet = !command.is_partial
+                    && command.all_tokens.iter().all(|token| {
+                        token.kind != TokenType::Cmd
+                            || (self.analyser.token_interior(token))
+                                .is_some_and(|inner| !self.reaches_commands(inner, depth + 1))
+                    })
+                    && !self.analyser.recovered_tail_head_is_rebound(head)
+                    && self.registry.method_dispatch_keyword(head).is_none()
+                    && self
+                        .registry
+                        .resolve_invocation(head, &texts, None)
+                        .is_some_and(|call| call.state_transitions().facts().is_empty())
+                    && self
+                        .registry
+                        .arg_indices_for_role(head, &texts, ArgRole::Body)
+                        .iter()
+                        .all(|index| {
+                            (command.argv.get(index + 1))
+                                .filter(|token| token.kind == TokenType::Str)
+                                .and_then(|token| self.analyser.token_interior(token))
+                                .is_some_and(|body| !self.reaches_commands(body, depth + 1))
+                        });
+                !quiet
+            })
     }
 
     /// `CLASS method …`: a class method takes the words its definition names.

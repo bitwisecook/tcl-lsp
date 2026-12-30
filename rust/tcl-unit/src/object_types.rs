@@ -110,6 +110,18 @@ fn frame_for_unit(cu: &CompilationUnit, fu: &FunctionUnit) -> Option<BodyFrameId
     }
 }
 
+/// Whether the unit of method `id` holds the statements of the declared body.
+/// A unit that runs the body as a procedure has its own, and those resolve no
+/// class this module declares.
+fn method_unit_reads_declared_body(
+    cu: &CompilationUnit,
+    id: &tcl_binding::command_binding::ir::ProcedureId,
+) -> bool {
+    cu.methods
+        .get(id)
+        .is_some_and(|unit| std::ptr::eq(unit.body_module(&cu.ir_module), &raw const cu.ir_module))
+}
+
 /// The source extent of one owning scope, plus the keys a
 /// advisory [`ObjectHandleFacts::by_scope`] candidate lookup may use.
 ///
@@ -571,7 +583,7 @@ fn build_facts_gated(
         }
     }
     for (name, method) in &cu.ir_module.methods {
-        if !cu.methods.contains_key(name) {
+        if !method_unit_reads_declared_body(cu, name) {
             harvest_script_factories(
                 &method.body,
                 Some(BodyFrameId::Body(*name)),

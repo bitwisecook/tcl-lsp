@@ -90,6 +90,7 @@ mod displaced;
 mod document_records;
 mod foreign_classes;
 mod load_order;
+pub use load_order::SourceSite;
 mod logical_navigation;
 mod method_workspace;
 mod namespace_imports;

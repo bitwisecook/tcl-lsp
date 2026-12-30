@@ -209,11 +209,12 @@ async fn rename_tracks_nested_and_shadowed_procedure_owners() {
         let changed = rename(&mut session, lib, line, character, "enable").await;
         let consumer_edits = edits(&changed, consumer);
         assert_eq!(consumer_edits.len(), 2, "{changed}");
-        assert!(
-            consumer_edits
-                .iter()
-                .all(|edit| edit["newText"] == "ticklecharts::enable")
-        );
+        // Only the last part of each name is edited.
+        for edit in consumer_edits {
+            assert_eq!(edit["newText"], "enable", "{changed}");
+            assert_eq!(edit["range"]["start"]["character"], 14, "{changed}");
+        }
+        assert_eq!(edits(&changed, lib).len(), 2, "{changed}");
     }
     session.stop().await;
 }

@@ -157,21 +157,30 @@ fn settle_calls_by_name(
             known.name == call.name && known.resolution_candidates == call.resolution_candidates
         })
     };
-    let is_candidate = |call: &SignatureCommandInvocation| {
+    let is_open = |call: &&SignatureCommandInvocation| {
         let key = (call.range.start(), call.range.end());
         !call.is_mathfunc_call
             && !call.resolved_user_definition
             && !out.resolved.contains(&key)
             && (reads_unproved || disabled.contains(&key) || is_missing(call))
-            && call
-                .resolution_candidates
-                .iter()
-                .any(|name| index.workspace_command_exists(name))
     };
-    let calls: Vec<_> = analysis
+    let open: Vec<_> = analysis
         .command_invocations
         .iter()
-        .filter(|call| is_candidate(call))
+        .filter(is_open)
+        .collect();
+    if open.is_empty() {
+        return;
+    }
+    // A name that no document declares yet is a question to the workspace too.
+    out.command_queries = WorkspaceCommandQueries::Broad;
+    let calls: Vec<_> = open
+        .into_iter()
+        .filter(|call| {
+            call.resolution_candidates
+                .iter()
+                .any(|name| index.workspace_command_exists(name))
+        })
         .collect();
     if calls.is_empty() {
         return;
@@ -186,7 +195,6 @@ fn settle_calls_by_name(
     let Some(context) = workspace_reporting_context(view, registry) else {
         return;
     };
-    out.command_queries = WorkspaceCommandQueries::Broad;
     let exports = index.export_snapshot();
     for call in calls {
         let provided_here = |name: &String| {

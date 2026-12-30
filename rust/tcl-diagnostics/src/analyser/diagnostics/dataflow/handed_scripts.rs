@@ -37,7 +37,7 @@ use tcl_source::limits::MAX_BRACKET_TEXT_DEPTH;
 use tcl_source::segment::SegmentedCommand;
 use tcl_syntax::case_list::split_case_list;
 use tcl_syntax::naming::{
-    is_bare_var_name, is_qualified, key_holder_and_tail, var_reference_for_style,
+    is_bare_var_name, is_qualified, key_holder_and_tail, split_element_ref, var_reference_for_style,
 };
 
 use super::super::helpers::body_slice;
@@ -59,7 +59,7 @@ struct Handed {
     hides_reads: bool,
 }
 
-fn words_of(command: &SegmentedCommand) -> Option<(&str, Vec<&str>)> {
+pub(super) fn words_of(command: &SegmentedCommand) -> Option<(&str, Vec<&str>)> {
     let (head, args) = command.texts.split_first()?;
     Some((head, args.iter().map(String::as_str).collect()))
 }
@@ -68,7 +68,7 @@ fn words_in(text: &str) -> impl Iterator<Item = &str> {
     text.split(|c: char| !c.is_alphanumeric() && c != '_')
 }
 
-fn mentions(text: &str, name: &str) -> usize {
+pub(super) fn mentions(text: &str, name: &str) -> usize {
     words_in(text).filter(|word| *word == name).count()
 }
 
@@ -81,6 +81,8 @@ fn may_read_unseen(registry: FactView<'_>, head: &str, args: &[&str]) -> bool {
             .into_iter()
             .flat_map(|role| registry.arg_indices_for_role(head, args, role))
             .filter_map(|index| args.get(index))
+            // `h($i)` can only be an element of `h`.
+            .map(|name| split_element_ref(name).map_or(*name, |(array, _)| array))
             .any(|name| name.contains(['$', '[']))
 }
 
@@ -229,6 +231,37 @@ impl Analyser {
             .is_externally_read(name, Some(context.context().authoring_query()))
     }
 
+    /// Whether the procedure quotes `$name` only in values it assigns, and
+    /// evaluates none: `set s {$a}` stores two characters.
+    pub(super) fn quotes_only_in_values(
+        &self,
+        procedure: &tcl_binding::command_binding::ir::Procedure,
+        name: &str,
+    ) -> bool {
+        let Some(body) = procedure.body_source.as_deref() else {
+            return false;
+        };
+        let mut handed = Handed::default();
+        self.collect_handed(body, 0, HandedOver::No, 0, &mut handed);
+        let own = |head: &String| self.procedures_called(head).next().is_some();
+        !handed.hides_reads
+            && !handed.calls.iter().any(own)
+            && commands(body, self.lexer_config()).iter().all(|command| {
+                let Some((head, args)) = words_of(command) else {
+                    return true;
+                };
+                let assigns = self.assigned_name(head, &args, false).is_some();
+                command
+                    .argv
+                    .iter()
+                    .zip(&command.texts)
+                    .skip(1)
+                    .all(|(token, text)| {
+                        token.kind != TokenType::Str || assigns || mentions(text, name) == 0
+                    })
+            })
+    }
+
     /// Collects from `script`, at `at`.
     fn collect_handed(
         &self,
@@ -322,8 +355,8 @@ impl Analyser {
         self.collect_case_list(command, (head, &args), at, handed_over, depth, found);
     }
 
-    /// Collects from the commands that braced expressions substitute. A
-    /// computed expression may read any variable.
+    /// Collects from the commands that braced expressions substitute. An
+    /// expression that is one computed value may read any variable.
     fn collect_expressions(
         &self,
         command: &SegmentedCommand,
@@ -342,7 +375,14 @@ impl Analyser {
                 continue;
             };
             if token.kind != TokenType::Str {
-                found.hides_reads |= text.contains(['$', '[']);
+                // `$x + 1` computes with the value, where `$x` may hold it all.
+                let is_joined = command
+                    .argv
+                    .get(index + 2)
+                    .is_some_and(|next| next.kind != TokenType::Str);
+                found.hides_reads |= !is_joined
+                    && command.single_token_word.get(index + 1) == Some(&true)
+                    && matches!(token.kind, TokenType::Var | TokenType::Cmd);
                 continue;
             }
             let span = Span::new(at + token.span.start(), at + token.span.end());
@@ -424,7 +464,7 @@ impl Analyser {
     }
 
     /// The document's procedures that a call of `head` may reach.
-    pub(super) fn procedures_called(
+    pub(in super::super) fn procedures_called(
         &self,
         head: &str,
     ) -> impl Iterator<Item = &tcl_binding::declarations::ProcDef> {

@@ -25,6 +25,8 @@
 
 #[path = "e2e/bigip.rs"]
 mod bigip;
+#[path = "e2e/child_interpreters.rs"]
+mod child_interpreters;
 #[path = "e2e/code_actions.rs"]
 mod code_actions;
 #[path = "e2e/commands.rs"]
@@ -190,6 +192,8 @@ mod semantic_tokens_reference_client;
 mod server_version;
 #[path = "e2e/signature_help.rs"]
 mod signature_help;
+#[path = "e2e/sourced_into_namespace.rs"]
+mod sourced_into_namespace;
 #[path = "e2e/spec_packs.rs"]
 mod spec_packs;
 #[path = "e2e/sslictcl.rs"]
@@ -198,6 +202,8 @@ mod sslictcl;
 mod structure;
 #[path = "e2e/tcl91.rs"]
 mod tcl91;
+#[path = "e2e/tcloo_class_methods_on_instances.rs"]
+mod tcloo_class_methods_on_instances;
 #[path = "e2e/tcloo_class_references.rs"]
 mod tcloo_class_references;
 #[path = "e2e/tcloo_dispatch_references.rs"]

@@ -231,6 +231,14 @@ async fn document_close_and_reopen_recompute_diagnostics_from_current_settings()
         json!({"tclLsp": {"features": {"diagnostics": false}}}),
     )
     .await;
+    // The server asks the client for the settings on its own time.
+    let deadline = tokio::time::Instant::now() + std::time::Duration::from_secs(30);
+    while execute(&mut session, "tcl-lsp.getEffectiveConfig", json!([uri])).await["features"]["diagnostics"]
+        != false
+    {
+        assert!(tokio::time::Instant::now() < deadline, "settings not read");
+        tokio::time::sleep(std::time::Duration::from_millis(5)).await;
+    }
     session.open_version(uri, STYLE_SOURCE, "tcl8.6", 2).await;
     let reopened = diagnostics(&mut session, uri).await;
     assert!(

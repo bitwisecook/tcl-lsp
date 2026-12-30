@@ -264,11 +264,14 @@ impl Backend {
         if let std::ops::ControlFlow::Break(Some(occurrence)) = selected
             && declared(occurrence)
         {
-            std::ops::ControlFlow::Break(Some(tcl_ide_names::variable_symbol::reference_spans(
-                analysis,
-                occurrence.symbol(),
-                include_declaration,
-            )))
+            std::ops::ControlFlow::Break(Some(
+                tcl_ide_names::variable_symbol::alias_template_reference_spans(
+                    &doc.text,
+                    analysis,
+                    occurrence.symbol(),
+                    include_declaration,
+                ),
+            ))
         } else {
             // A read with no declared original occurrence of its own (a
             // namespace variable read inside `namespace eval`, a linked local,
@@ -502,9 +505,29 @@ impl Backend {
         position: Position,
         include_declaration: bool,
     ) -> DocumentSourceResult<Vec<Location>> {
-        let locations = self
+        let mut locations = self
             .mixed_reference_locations(uri, doc, analysis, position, include_declaration)
             .await?;
+        if locations.iter().all(|location| location.uri == *uri)
+            && let Some(declared) = self.sourced_declaration(doc, analysis, position).await?
+            && declared.uri != *uri
+            && let Some(owner) = self.read_document(&declared.uri).await?
+        {
+            let declaring = self
+                .analysis_for(&declared.uri, owner.text.clone(), owner.dialect.clone())
+                .await?;
+            return Box::pin(self.reference_locations(
+                &declared.uri,
+                &owner,
+                &declaring,
+                declared.range.start,
+                include_declaration,
+            ))
+            .await;
+        }
+        let sourced = self.sourced_calls(uri, doc, analysis, position).await?;
+        locations.extend(sourced.calls.into_iter().map(|(_, location)| location));
+        dedup_locations(&mut locations);
         Ok(without_other_procedure(
             uri,
             doc,

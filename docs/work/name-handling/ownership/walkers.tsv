@@ -69,7 +69,7 @@ rust/tcl-diagnostics/src/analyser/interp_visibility/child_visibility.rs	source-r
 rust/tcl-diagnostics/src/analyser/interp_visibility/child_visibility.rs	source-reader	original_interpreter_invocation:segment_commands_with_offset_and_config	-	1
 rust/tcl-diagnostics/src/analyser/interp_visibility/source_schemas.rs	source-reader	observe_original_list_quote:segment_commands_with_offset_and_config	-	1
 rust/tcl-ide-assist/src/completion/open_command.rs	source-reader	closed_at:native_script_words_in	-	1
-rust/tcl-ide-edit/src/named_variable_rename.rs	source-reader	caller_frame_use:visit_analysis_executable_commands	-	1
+rust/tcl-ide-edit/src/named_variable_rename.rs	source-reader	caller_frame_word:visit_analysis_executable_commands	-	1
 rust/tcl-ide-edit/src/named_variable_rename.rs	source-reader	name_passed_or_computed:visit_analysis_executable_commands	-	1
 rust/tcl-ide-model/src/original_invocation.rs	source-reader	registry_commands_in_source:visit_analysis_executable_commands	-	1
 rust/tcl-ide-names/src/named_variables.rs	source-reader	variable_operands:visit_analysis_executable_commands	-	1
@@ -473,6 +473,7 @@ rust/tcl-lowering/src/cfg_builder/upvar_info/spelled_frame_body.rs	source-reader
 rust/tcl-diagnostics/src/analyser/commands/body_walk.rs	source-reader	segment_body_with_recovery:segment_commands_with_offset_and_config	-	1
 rust/tcl-diagnostics/src/analyser/recovery.rs	source-reader	note_detached_braced_body:segment_commands_with_offset_and_config	-	1
 rust/tcl-values/src/expr/outcome.rs	source-walk	walk_reached_operands:walk_reached_operands	-	1
+rust/tcl-diagnostics/src/analyser/diagnostics/security/source_paths.rs	source-reader	assigned_plain_path_just_before:segment_commands_with_offset_and_config	-	1
 rust/tcl-diagnostics/src/analyser/diagnostics/recovered_tail.rs	source-reader	nested_commands:segment_commands_with_offset_and_config	-	1
 rust/tcl-diagnostics/src/analyser/diagnostics/recovered_tail.rs	source-reader	publish_stopped_script_diagnostics:segment_commands_with_offset_and_config	-	1
 rust/tcl-diagnostics/src/analyser/diagnostics/refused_class_operations.rs	source-reader	commands:segment_commands_with_offset_and_config	-	1

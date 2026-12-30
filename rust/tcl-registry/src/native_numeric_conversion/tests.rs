@@ -65,7 +65,7 @@ fn expression_conversion_requires_the_actual_integer_numeric_branch() {
         let ExprNode::Binary { left, .. } = prepared.tree() else {
             panic!("comparison");
         };
-        let production = prepared.integer_relational_operand_conversion(left);
+        let production = prepared.integer_operand_conversion(left);
         assert_eq!(production.is_some(), profile != "tcl8.4", "{profile}");
         if let Some(production) = production {
             assert_eq!(production.category(), TclType::Numeric);
@@ -87,20 +87,39 @@ fn expression_conversion_requires_the_actual_integer_numeric_branch() {
         }
         assert!(
             prepared
-                .integer_relational_operand_conversion(prepared.tree())
+                .integer_operand_conversion(prepared.tree())
                 .is_none()
         );
-        for source in ["$i eq 3", "$i == 3", "$i && 3"] {
-            let prepared = witness(profile, source);
-            let ExprNode::Binary { left, .. } = prepared.tree() else {
-                continue;
-            };
-            assert!(
-                prepared
-                    .integer_relational_operand_conversion(left)
-                    .is_none()
-            );
-        }
+    }
+}
+
+/// tclsh 8.5 to 9.1 leave `$i` an integer after each of the first group and
+/// untouched after the second.
+#[test]
+fn the_operators_every_normal_evaluation_reaches_are_listed() {
+    let reached = |source: &str| -> Vec<(usize, bool)> {
+        witness("tcl8.6", source)
+            .reached_numeric_operands()
+            .iter()
+            .map(|operator| {
+                let variables = operator
+                    .operands
+                    .iter()
+                    .filter(|operand| matches!(operand, ExprNode::Var { .. }));
+                (variables.count(), operator.has_string_fallback)
+            })
+            .collect()
+    };
+    for source in ["$i + 3", "$i ** 3", "$i << 3", "$i | 3", "-$i", "~$i"] {
+        assert_eq!(reached(source), [(1, false)], "{source}");
+    }
+    for source in ["$i == 3", "$i != 3", "$i <= 3"] {
+        assert_eq!(reached(source), [(1, true)], "{source}");
+    }
+    assert_eq!(reached("($i + $j) * 3"), [(0, false), (2, false)]);
+    assert_eq!(reached("($i < 3) + 1"), [(0, false), (1, true)]);
+    for source in ["$i eq 3", "$i in {3}", "$c && $i + 3", "$c ? $i + 3 : 4"] {
+        assert_eq!(reached(source), [], "{source}");
     }
 }
 

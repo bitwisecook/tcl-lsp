@@ -286,12 +286,21 @@ async fn did_open(
     uri: &str,
     text: &str,
 ) -> String {
+    did_open_as(writer, "tcl", uri, text).await
+}
+
+async fn did_open_as(
+    writer: &mut tokio::io::WriteHalf<tokio::io::DuplexStream>,
+    language: &str,
+    uri: &str,
+    text: &str,
+) -> String {
     let escaped = text
         .replace('\\', "\\\\")
         .replace('"', "\\\"")
         .replace('\n', "\\n");
     let msg = format!(
-        r#"{{"jsonrpc":"2.0","method":"textDocument/didOpen","params":{{"textDocument":{{"uri":"{uri}","languageId":"tcl","version":1,"text":"{escaped}"}}}}}}"#,
+        r#"{{"jsonrpc":"2.0","method":"textDocument/didOpen","params":{{"textDocument":{{"uri":"{uri}","languageId":"{language}","version":1,"text":"{escaped}"}}}}}}"#,
     );
     writer.write_all(frame(&msg).as_bytes()).await.unwrap();
     text.to_owned()
@@ -885,7 +894,7 @@ async fn member_effect_providers(
 async fn resolved_member_commands(source: &str, lines: &[u64]) -> Vec<serde_json::Value> {
     let (mut reader, mut writer, server) = start_session().await;
     let uri = "file:///member-lenses.tcl";
-    did_open(&mut writer, uri, source).await;
+    did_open_as(&mut writer, "tcl9.0", uri, source).await;
     let request = serde_json::json!({"jsonrpc":"2.0", "id":120, "method":"textDocument/codeLens", "params":{"textDocument":{"uri":uri}}}).to_string();
     writer.write_all(frame(&request).as_bytes()).await.unwrap();
     let reply = read_until_id(&mut reader, &mut writer, "\"id\":120")

@@ -444,6 +444,17 @@ struct Loops {
     settled: std::cell::Cell<bool>,
     /// Whether the body being walked may end a pass with the variable unset.
     cut_short: bool,
+    /// Whether it may leave the loop with the variable unset.
+    broken: bool,
+}
+
+/// The scripts around the walk whose errors are caught.
+#[derive(Default)]
+struct CaughtScripts {
+    depth: u32,
+    /// Whether what set the variable may have done nothing: such a script,
+    /// which may have failed first, or a match that no arm made.
+    set: bool,
 }
 
 /// What one variable's text says of it so far.
@@ -464,8 +475,7 @@ pub(super) struct SpelledReads<'a> {
     /// Whether such a call in a script that is caught, or a command in a
     /// template, set it.
     helped: bool,
-    /// How many scripts whose errors are caught the walk is in.
-    caught: u32,
+    caught: CaughtScripts,
     /// Where the walk first came to a read of the variable.
     seen_at: Option<u32>,
     /// Where it was first set, while it stays set.
@@ -496,7 +506,7 @@ impl<'a> SpelledReads<'a> {
             sets_by_name: None,
             vouches: false,
             helped: false,
-            caught: 0,
+            caught: CaughtScripts::default(),
             seen_at: None,
             bound_at: None,
             definitions: Vec::new(),
@@ -582,6 +592,11 @@ impl<'a> SpelledReads<'a> {
         self.loops.settled.get()
     }
 
+    /// Whether only what may have done nothing set the variable.
+    pub(super) const fn is_set_only_perhaps(&self) -> bool {
+        self.caught.set
+    }
+
     /// Whether the walk came to nothing about the variable ahead of `read`.
     pub(super) fn knows_nothing_before(&self, read: Span) -> bool {
         let known = [self.seen_at, self.bound_at].into_iter().flatten().min();
@@ -623,8 +638,9 @@ impl<'a> SpelledReads<'a> {
             {
                 self.exit.script = true;
                 self.exit.how = how;
-                self.loops.cut_short |=
-                    !self.bound && self.caught == 0 && how.starts_the_next_pass();
+                let unset = !self.bound && self.caught.depth == 0;
+                self.loops.cut_short |= unset && how.starts_the_next_pass();
+                self.loops.broken |= unset && how.leaves_the_loop();
             }
             first = false;
             if read.is_some() || self.exit.script {
@@ -712,6 +728,9 @@ impl<'a> SpelledReads<'a> {
     ) -> Option<Span> {
         let (head, args) = command.texts.split_first()?;
         let words: Vec<&str> = args.iter().map(String::as_str).collect();
+        self.caught.set |= !self.bound
+            && always_runs_an_arm(head, &words, self.registry) == Some(false)
+            && self.keeps_the_match(head, &words);
         let mut call = CallWalk::new(head, &words, self.shape(head, &words));
         for word in call.shape.order(command.argv.len()) {
             let token = command.argv.get(word)?;
@@ -799,16 +818,18 @@ impl<'a> SpelledReads<'a> {
         self.bound |= call.shape.next == Some(index) && call.passed;
         self.bound |= call.shape.names_in(timing);
         let caught = u32::from(timing == Some(ClauseTiming::Protected));
-        self.caught += caught;
-        let outer_cut = self.loops.cut_short;
-        self.loops.cut_short &= timing != Some(ClauseTiming::PerIteration);
+        self.caught.depth += caught;
+        let outer_cut = (self.loops.cut_short, self.loops.broken);
+        if timing == Some(ClauseTiming::PerIteration) {
+            (self.loops.cut_short, self.loops.broken) = (false, false);
+        }
         let read =
             if timing == Some(ClauseTiming::PerIteration) && !call.shape.first_pass.is_empty() {
                 self.in_first_pass(&call.shape.first_pass, text, (at, depth))
             } else {
                 self.in_script(text, at, depth + 1)
             };
-        self.caught -= caught;
+        self.caught.depth -= caught;
         if read.is_some() {
             return read;
         }
@@ -829,13 +850,20 @@ impl<'a> SpelledReads<'a> {
                 self.bound = outside;
             }
             Some(ClauseTiming::PerIteration) => {
-                let cut_short = std::mem::replace(&mut self.loops.cut_short, outer_cut);
+                // Of a loop over a literal list, the text also says how it ends.
+                let cut_short =
+                    self.loops.cut_short || self.loops.broken && !call.shape.first_pass.is_empty();
+                (self.loops.cut_short, self.loops.broken) = outer_cut;
                 call.passed = self.bound;
                 self.bound &= outside || !cut_short && self.taken_to_run(call);
             }
             Some(ClauseTiming::Protected)
                 if self.only_unsets(text) || call.protected != Protected::MayGoOn => {}
-            _ => self.bound |= outside,
+            _ => {
+                self.caught.set |=
+                    timing == Some(ClauseTiming::Protected) && self.bound && !outside;
+                self.bound |= outside;
+            }
         }
         None
     }
@@ -911,6 +939,20 @@ impl<'a> SpelledReads<'a> {
         read
     }
 
+    /// Whether the call stores what its pattern matched in the variable.
+    fn keeps_the_match(&self, head: &str, words: &[&str]) -> bool {
+        let surface = self.registry.own_surface_query();
+        self.registry
+            .case_invocation(head, words, surface)
+            .is_some_and(|(case, layout)| {
+                words[..layout.subject_index.unwrap_or(0)]
+                    .windows(2)
+                    .any(|pair| {
+                        case.value_options_require_regex.contains(&pair[0]) && self.is_ours(pair[1])
+                    })
+            })
+    }
+
     /// The shape of the case list word `index` is, where a call has one.
     fn case_list(
         &mut self,
@@ -921,11 +963,7 @@ impl<'a> SpelledReads<'a> {
         let surface = self.registry.own_surface_query();
         let (case, layout) = self.registry.case_invocation(head, words, surface)?;
         (layout.clause_list_index == index && index.is_some()).then_some(())?;
-        self.bound |= words[..layout.subject_index.unwrap_or(0)]
-            .windows(2)
-            .any(|pair| {
-                case.value_options_require_regex.contains(&pair[0]) && self.is_ours(pair[1])
-            });
+        self.bound |= self.keeps_the_match(head, words);
         Some(case)
     }
 
@@ -1072,10 +1110,16 @@ impl<'a> SpelledReads<'a> {
         let traits = self.registry.call_traits(head, words);
         // A sourced file runs where the call stands, and may set any name.
         self.bound |= traits.contains(Traits::SOURCES_FILE);
+        // `variable ::a::x ::b::y` gives `x` a value and links no `y`.
+        let links = self
+            .registry
+            .arg_indices_for_role(head, words, ArgRole::VarWrite);
         self.bound |= traits.contains(Traits::CREATES_SCOPE_ALIAS)
-            && words
-                .iter()
-                .any(|word| is_qualified(word.as_bytes()) && key_tail(word) == self.base);
+            && words.iter().enumerate().any(|(index, word)| {
+                is_qualified(word.as_bytes())
+                    && key_tail(word) == self.base
+                    && (links.is_empty() || links.contains(&index))
+            });
         let named: Vec<usize> = (0..words.len())
             .filter(|index| self.is_ours(words[*index]))
             .collect();
@@ -1109,8 +1153,8 @@ impl<'a> SpelledReads<'a> {
             });
             let naming = if listed { Naming::Listed } else { Naming::No };
             let setting = self.setting(head, naming);
-            self.helped |=
-                self.caught > 0 && setting == Setting::ByName || setting == Setting::OutOfSight;
+            self.helped |= self.caught.depth > 0 && setting == Setting::ByName
+                || setting == Setting::OutOfSight;
             self.bound |= setting != Setting::No;
             return None;
         };
@@ -1152,7 +1196,7 @@ impl<'a> SpelledReads<'a> {
         let shipped = self.registry.get(without_leading_colons(head)).is_some();
         let setting = self.setting(head, Naming::Word);
         let helped = setting != Setting::No;
-        self.helped |= self.caught > 0 && helped || setting == Setting::OutOfSight;
+        self.helped |= self.caught.depth > 0 && helped || setting == Setting::OutOfSight;
         self.bound |= writes || traits.contains(Traits::CREATES_SCOPE_ALIAS) || helped;
         // A list that holds the name neither reads nor sets it.
         let uses = shipped && !traits.contains(Traits::BUILDS_COMMAND_PREFIX);

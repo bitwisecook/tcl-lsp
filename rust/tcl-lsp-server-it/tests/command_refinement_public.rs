@@ -116,7 +116,7 @@ async fn await_workspace_symbol(session: &mut Session, name: &str, provider: &st
 }
 
 #[tokio::test]
-async fn native_workspace_candidates_do_not_establish_command_or_math_lookup() {
+async fn native_workspace_calls_settle_by_their_exact_name_only() {
     for enabled in [false, true] {
         let mut session = Session::start().await;
         set_cross_file_resolution(&mut session, enabled).await;
@@ -189,10 +189,12 @@ async fn native_workspace_candidates_do_not_establish_command_or_math_lookup() {
             let items = report["result"]["items"]
                 .as_array()
                 .unwrap_or_else(|| panic!("expected full diagnostics: uri={uri} name={name} crossFileResolution={enabled}: {report}"));
-            assert!(
+            // Only `exact_helper` names a command that another open file declares.
+            assert_eq!(
                 items
                     .iter()
                     .any(|d| d["code"] == "W123" && d["data"]["subject"]["reportingName"] == name),
+                name != "exact_helper",
                 "crossFileResolution={enabled} name={name}: {report}"
             );
         }

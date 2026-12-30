@@ -20,6 +20,7 @@
 
 use super::super::documents::DocumentSourceResult;
 use super::super::{Backend, DocumentState};
+use super::consumer_scans::instances_run_class_method;
 use super::{FamilyClasses, FamilySpanScan, MethodFamily};
 use std::sync::Arc;
 use tcl_diagnostics::analyser::AnalysisResult;
@@ -193,7 +194,37 @@ impl Backend {
             .map(|(class_q, method, is_classmethod, _access)| (class_q, method, is_classmethod)))
     }
 
+    /// The method the word at `pos` names. A call on an instance that runs a
+    /// class method names the class method.
     pub(in super::super) async fn resolve_method_target(
+        &self,
+        uri: &Uri,
+        source: &str,
+        dialect: &'static tcl_dialect::DialectProfile,
+        analysis: &AnalysisResult,
+        pos: Position,
+    ) -> DocumentSourceResult<Option<(String, String, bool, core_workspace_index::MethodAccess)>>
+    {
+        let target = self
+            .written_method_target(uri, source, dialect, analysis, pos)
+            .await?;
+        let Some((class, method, false, access)) = target else {
+            return Ok(target);
+        };
+        let cursor =
+            tcl_lsp_session::positions::line_col_to_byte_offset(source, pos.line, pos.character)
+                .and_then(|offset| u32::try_from(offset).ok());
+        let declares = cursor.is_some_and(|cursor| {
+            (analysis.all_classes.values())
+                .filter_map(|class| class.methods.get(&method))
+                .any(|own| own.name_span.start() <= cursor && cursor <= own.name_span.end())
+        });
+        let index = self.session.workspace.workspace_index.read().await;
+        let shared = !declares && instances_run_class_method(&index, &class, &method);
+        Ok(Some((class, method, shared, access)))
+    }
+
+    async fn written_method_target(
         &self,
         uri: &Uri,
         source: &str,
@@ -300,21 +331,28 @@ impl Backend {
         if !is_classmethod {
             return Vec::new();
         }
-        let declarations: Vec<&core_workspace_index::WorkspaceMethod> = definers
+        // An `itcl` class procedure is the command `Class::name`, never a word
+        // after the class command.
+        let dispatches = |class: &core_workspace_index::WorkspaceClass| {
+            class
+                .definer_profile()
+                .is_some_and(|profile| !profile.class_procedures_are_qualified())
+        };
+        let mut declarations = definers
             .iter()
-            .filter_map(|wc| wc.class_method(method))
-            .collect();
+            .filter_map(|class| class.class_method(method).map(|own| (class, own)))
+            .peekable();
         // No indexed declaration at all (a class not yet indexed) keeps the
         // inheritors — the exclusion needs positive knowledge that every
         // declaration is a `self method`.
-        let inheritable = declarations.is_empty() || declarations.iter().any(|m| !m.is_self_method);
+        let undeclared = declarations.peek().is_none();
+        let inheritable =
+            undeclared || declarations.any(|(class, own)| !own.is_self_method && dispatches(class));
         definers
             .iter()
+            .filter(|class| undeclared || class.class_method(method).is_some())
             .chain(inheritors.iter().filter(|_| inheritable))
-            .filter(|wc| {
-                wc.definer_profile()
-                    .is_some_and(|profile| !profile.class_procedures_are_qualified())
-            })
+            .filter(|class| dispatches(class))
             .map(|wc| wc.qualified_name.clone())
             .collect()
     }

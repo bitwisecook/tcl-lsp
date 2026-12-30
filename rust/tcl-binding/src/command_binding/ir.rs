@@ -26,13 +26,13 @@ pub use super::definition_script::DefinitionScriptLayout;
 pub use super::definition_script::OriginalDefinitionScriptSource;
 pub use super::source_bpf::{SourceBpfClosedEffects, SourceBpfModuleContext};
 pub use tcl_ir::{
-    CommandEvaluation, DeclaredFrameEffects, DeferredWrites, ExecutionNamespace, ForeachIterator,
-    HandlerMatch, MethodCoordinate, MethodKind, NO_DEFERRED_WRITES, OoDefinitionEvidence,
-    OriginalArgvInventoryDisposition, ProcedureBindingRequirements, ProcedureBodyKind, ProcedureId,
-    ProcedureIdIssuer, ReferenceBodies, ReferenceImport, SourceBpfCommand, SpliceSite,
-    StatementResultUse, SwitchMode, SyntheticMarker, TopLevelKind, WordEffectsHost,
-    for_each_script_mut, for_each_statement, statements_have_opaque_native_accesses,
-    when_event_name,
+    CalledCommands, CommandEvaluation, DeclaredFrameEffects, DeferredWrites, ExecutionNamespace,
+    ForeachIterator, HandlerMatch, MethodCoordinate, MethodKind, NO_DEFERRED_WRITES,
+    OoDefinitionEvidence, OriginalArgvInventoryDisposition, ProcedureBindingRequirements,
+    ProcedureBodyKind, ProcedureId, ProcedureIdIssuer, ReceiverScripts, ReferenceBodies,
+    ReferenceImport, SourceBpfCommand, SpliceSite, StatementResultUse, SwitchMode, SyntheticMarker,
+    TopLevelKind, WordEffectsHost, for_each_script_mut, for_each_statement,
+    statements_have_opaque_native_accesses, when_event_name,
 };
 
 /// [`tcl_ir::CarriedInstalledLowerings`] carrying binding's facts.

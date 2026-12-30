@@ -76,15 +76,23 @@ impl CommitState {
             return Self::committed(current, first_span);
         }
         if let Some(alternatives) = alternatives {
+            let may: Vec<TclType> = [
+                (ValueRepresentation::List, TclType::List),
+                (ValueRepresentation::Dict, TclType::Dict),
+            ]
+            .into_iter()
+            .filter_map(|(representation, ty)| alternatives(representation).then_some(ty))
+            .collect();
+            // Every path converted the value, and the captured alternatives
+            // are the types those conversions chose: each path still pays.
+            let all_committed = self.all_committed
+                && !self.overflowed
+                && !alternatives(ValueRepresentation::String)
+                && self.may.len() == may.len()
+                && may.iter().all(|ty| self.may.contains(ty));
             return Self {
-                may: [
-                    (ValueRepresentation::List, TclType::List),
-                    (ValueRepresentation::Dict, TclType::Dict),
-                ]
-                .into_iter()
-                .filter_map(|(representation, ty)| alternatives(representation).then_some(ty))
-                .collect(),
-                all_committed: false,
+                may,
+                all_committed,
                 overflowed: false,
                 first_span: None,
             };

@@ -20,6 +20,7 @@
 
 use super::ExtraCallSiteScanContext;
 use super::unit_linkage::walk_module_scripts;
+use tcl_binding::command_binding::cfg::Function as CfgFunction;
 use tcl_binding::command_binding::ir::Module as IrModule;
 use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 use tcl_registry::facts::FactView;
@@ -172,6 +173,7 @@ pub(crate) fn build_extra_call_site_scan_contexts(
     cfg_context: Option<&tcl_lowering::cfg_builder::PreparedCfgContext>,
     registry: FactView<'_>,
     config: tcl_lexer::LexerConfig,
+    receiver_frames: Option<&crate::receiver_frame::ReceiverFrameProof<'_>>,
 ) -> Vec<ExtraCallSiteScanContext> {
     let upframes = upframe_scan_bodies(ir_module);
     if ir_module.methods.is_empty() && ir_module.body_units.is_empty() && upframes.is_empty() {
@@ -198,30 +200,51 @@ pub(crate) fn build_extra_call_site_scan_contexts(
         .map(|(id, method)| {
             let mqname = method.reporting_label();
             let execution_namespace = method.execution_namespace.clone();
-            let requires_runtime_command_namespace = matches!(
+            let receiver_selected = matches!(
                 &execution_namespace,
                 tcl_binding::command_binding::ir::ExecutionNamespace::RuntimeSelected
-            )
+            );
+            // A body the module proves free of object-local shadows (#2607)
+            // resolves every head as the global namespace does, so its CFG
+            // resolves them there instead of widening each call into an opaque
+            // frame barrier.
+            let global_body = method
+                .facts
+                .global_command_body
+                .as_deref()
+                .filter(|_| receiver_selected)
+                .filter(|body| receiver_frames.is_some_and(|proof| proof.admits(&body.script)));
+            let widen_dispatch = !dispatch_barrier.allows_locals(*id);
+            let global_command_cfg = global_body
+                .and_then(|body| global_command_cfg(&mqname, body, widen_dispatch, config));
+            let requires_runtime_command_namespace = receiver_selected
+                && global_command_cfg.is_none()
                 && tcl_binding::ir_helpers::requires_runtime_command_namespace(
                     &method.body,
                     registry,
                 );
-            let cfg = tcl_lowering::cfg_builder::build_cfg_method_function_with_prepared_context(
-                &mqname,
-                &method.body,
-                execution_namespace.clone(),
-                true,
-                registry,
-                ir_module.plain_command_dispatch,
-                cfg_context,
-                !dispatch_barrier.allows_locals(*id),
-                config,
-            );
+            let runs_global_commands = global_command_cfg.is_some();
+            let cfg = if let Some(cfg) = global_command_cfg {
+                cfg
+            } else {
+                tcl_lowering::cfg_builder::build_cfg_method_function_with_prepared_context(
+                    &mqname,
+                    &method.body,
+                    execution_namespace.clone(),
+                    true,
+                    registry,
+                    ir_module.plain_command_dispatch,
+                    cfg_context,
+                    widen_dispatch,
+                    config,
+                )
+            };
             ExtraCallSiteScanContext {
                 analysis_body: Some(*id),
                 cfg,
                 execution_namespace,
                 requires_runtime_command_namespace,
+                runs_global_commands,
             }
         })
         .chain(ir_module.body_lowerings().map(|(id, unit)| {
@@ -233,6 +256,7 @@ pub(crate) fn build_extra_call_site_scan_contexts(
                 cfg: build(&unit.qualified_name, &unit.body),
                 execution_namespace,
                 requires_runtime_command_namespace: false,
+                runs_global_commands: false,
             }
         }))
         .chain(upframes.into_iter().map(|up| {
@@ -246,7 +270,38 @@ pub(crate) fn build_extra_call_site_scan_contexts(
                 cfg: build(&up.scope, up.body),
                 execution_namespace: up.execution_namespace,
                 requires_runtime_command_namespace,
+                runs_global_commands: false,
             }
         }))
         .collect()
+}
+
+/// The CFG of a method's global-command body. The body is a procedure of its
+/// own module, so that module's facts build it.
+fn global_command_cfg(
+    name: &str,
+    body: &tcl_binding::command_binding::ir_facts::GlobalCommandBody,
+    widen_dispatch: bool,
+    config: tcl_lexer::LexerConfig,
+) -> Option<CfgFunction> {
+    let procedure = body.module.procedures.values().next()?;
+    let registry = body.module.resolved_registry();
+    let context = tcl_lowering::cfg_builder::prepare_cfg_context_bundle(&body.module, registry);
+    let mut cfg = tcl_lowering::cfg_builder::build_cfg_method_function_with_prepared_context(
+        name,
+        &procedure.body,
+        tcl_binding::command_binding::ir::ExecutionNamespace::exact("::"),
+        true,
+        registry,
+        body.module.plain_command_dispatch,
+        &context,
+        widen_dispatch,
+        config,
+    );
+    for block in cfg.blocks.values_mut() {
+        block
+            .statements
+            .retain(|statement| statement.span().start() >= body.start);
+    }
+    Some(cfg)
 }

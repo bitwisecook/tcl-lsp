@@ -74,11 +74,21 @@ impl Analyser {
         let Some(target_tok) = arg_tokens.get(alias.words.target).copied() else {
             return;
         };
+        // The token of a computed element, as in `upvar ::a($key) b`, ends
+        // before the `$`; the recorded operand is the whole word.
+        let target_span = (self.result.original_variable_alias_source_operands.iter())
+            .flat_map(
+                tcl_binding::registry_invocation::OriginalSourceVariableAliasOperands::operands,
+            )
+            .find(|(own, target, _)| {
+                *own == local_tok.span && target.start() == target_tok.span.start()
+            })
+            .map_or(target_tok.span, |&(_, target, _)| target);
         let namespace =
-            self.original_alias_target_namespace((local_tok.span, target_tok.span), scope_path);
+            self.original_alias_target_namespace((local_tok.span, target_span), scope_path);
         let original = self.record_original_variable_alias_target(
             local_tok.span,
-            target_tok.span,
+            target_span,
             namespace,
             tcl_binding::signature_scan::variable_symbol::OriginalVariableSymbolReceiver::NamespaceAlias,
         );
@@ -100,7 +110,7 @@ impl Analyser {
         scope_path: &[usize],
     ) -> Option<tcl_names::namespace::SignatureNamespaceScope> {
         let input = self.resolved_analysis_input();
-        let target_input = self.original_qualified_variable_input(operands.1, false)?;
+        let target_input = self.original_alias_target_input(operands.1)?;
         let current = if input.has_logical_source_name_context() {
             self.head_identities
                 .original_logical_variable_scope_at(

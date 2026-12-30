@@ -65,6 +65,28 @@ fn w211_deliberately_skips_destructuring_writer_outputs() {
         "a plain unread set still draws W211: {codes_tp:?}"
     );
 }
+
+/// tclsh 8.6, 9.0 and 9.1: `::counter(0)` and the object's `counter(0)` hold 1
+/// after the call.
+#[test]
+fn w211_leaves_an_element_of_a_variable_another_frame_holds() {
+    crate::install_surfaces();
+    for source in [
+        "proc p {} { global counter; set counter(0) 1; return ok }",
+        "proc p {} { upvar 1 there counter; set counter(0) 1; return ok }",
+        "oo::class create C { variable counter; method m {} { set counter(0) 1; return ok } }",
+        "oo::class create C { variable counter; method m {} { ::set counter(0) 1; ::return ok } }",
+    ] {
+        let codes = codes_for_dialect(source, "tcl9.0");
+        assert!(!codes.contains(&"W211".to_string()), "{source}: {codes:?}");
+    }
+    let codes = codes_for_dialect(
+        "oo::class create C { variable other; method m {} { set counter(0) 1; return ok } }",
+        "tcl9.0",
+    );
+    assert!(codes.contains(&"W211".to_string()), "{codes:?}");
+}
+
 #[test]
 fn body_references_param_bare_dollar() {
     crate::install_surfaces();

@@ -23,7 +23,7 @@
 use crate::common::helpers::{apply_all_edits, rename_edits};
 use crate::common::{Lsp, unique_uri};
 
-/// The files after renaming the word at `|` in the first of `marked`, and
+/// The files after renaming the word at `|` in one of `marked`, and
 /// whether the editor was offered that rename.
 pub(crate) fn renamed(marked: &[&str], new: &str) -> (bool, Vec<String>) {
     renamed_in(Lsp::tcl(), marked, new)
@@ -31,18 +31,20 @@ pub(crate) fn renamed(marked: &[&str], new: &str) -> (bool, Vec<String>) {
 
 /// [`renamed`] in the server `lsp`. A refusal leaves every file as it was.
 pub(crate) fn renamed_in(mut lsp: Lsp, marked: &[&str], new: &str) -> (bool, Vec<String>) {
-    let at = marked[0].find('|').expect("cursor");
-    let line = marked[0][..at].matches('\n').count();
-    let column = at - marked[0][..at].rfind('\n').map_or(0, |end| end + 1);
+    let (file, at) = (marked.iter().enumerate())
+        .find_map(|(file, text)| Some((file, text.find('|')?)))
+        .expect("cursor");
+    let line = marked[file][..at].matches('\n').count();
+    let column = at - marked[file][..at].rfind('\n').map_or(0, |end| end + 1);
     let (line, column) = (u32::try_from(line).unwrap(), u32::try_from(column).unwrap());
     let texts: Vec<String> = marked.iter().map(|text| text.replace('|', "")).collect();
     let uris: Vec<String> = texts.iter().map(|_| unique_uri("tcl")).collect();
     for (uri, text) in uris.iter().zip(&texts).rev() {
         lsp.open_ready(uri, text);
     }
-    let offered = lsp.prepare_rename_response(&uris[0], line, column)["result"].is_object();
-    let edits = if lsp.rename_error(&uris[0], line, column, new).is_null() {
-        rename_edits(&lsp.rename(&uris[0], line, column, new))
+    let offered = lsp.prepare_rename_response(&uris[file], line, column)["result"].is_object();
+    let edits = if lsp.rename_error(&uris[file], line, column, new).is_null() {
+        rename_edits(&lsp.rename(&uris[file], line, column, new))
     } else {
         std::collections::BTreeMap::new()
     };
