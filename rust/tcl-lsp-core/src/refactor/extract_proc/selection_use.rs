@@ -419,13 +419,13 @@ impl SelectionWalk<'_> {
             return;
         }
         self.uses.calls_unknown = true;
-        let tail = command.name().rsplit("::").next().unwrap_or_default();
-        let candidates: Vec<_> = self
-            .analysis
-            .all_procs
-            .values()
-            .filter(|proc_def| proc_def.name == tail)
-            .collect();
+        let candidates = crate::definition::definitions_of_called_proc(
+            self.analysis,
+            self.source,
+            command.name(),
+            command.span.start(),
+            self.registry,
+        );
         for proc_def in &candidates {
             self.uses
                 .handed_over
