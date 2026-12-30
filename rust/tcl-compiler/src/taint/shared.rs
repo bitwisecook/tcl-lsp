@@ -371,6 +371,16 @@ impl SharedTaints<'_> {
         })
     }
 
+    /// Whether only the script itself, which runs once, taints the variable.
+    pub(super) fn is_own(self, var: Symbol) -> bool {
+        let mut places = self.names.places.get(&var).into_iter().flatten();
+        self.names.is_script
+            && places.all(|place| {
+                let stored = self.stores.0.get(&place.variable);
+                stored.is_none_or(|stored| !stored.by_a_body)
+            })
+    }
+
     /// What the names a statement defines hold of others after it.
     pub(super) fn after(self, at: (BlockId, usize), var: Symbol) -> TaintLattice {
         if self.names.refreshing.contains(&at) {

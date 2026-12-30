@@ -530,6 +530,22 @@ impl<'a> Site<'a> {
         })
     }
 
+    /// Whether a call here is known to leave something in `var`.
+    pub(super) fn places(
+        &self,
+        var: Symbol,
+        taints: &HashMap<ValueKey, TaintLattice>,
+        ctx: TaintCtx<'_>,
+    ) -> bool {
+        let name = ctx.ssa.var_name(var);
+        let mut calls = self.calls.iter();
+        !self.spelled.contains(name)
+            && calls.any(|call| {
+                self.after(call, name, TaintLattice::clean(), taints, ctx)
+                    .is_some()
+            })
+    }
+
     /// What `name` holds after `call`, where one of its words names it.
     fn after(
         &self,

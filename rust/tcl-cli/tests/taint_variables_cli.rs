@@ -682,3 +682,21 @@ fn a_script_does_not_read_what_it_stores_later() {
         "4",
     );
 }
+
+#[test]
+fn issue_3688_a_script_reads_what_a_procedure_left_by_name() {
+    let program = |body: &str| {
+        format!("proc q {{n}} {{upvar 1 $n v; {body}}}\nset a [gets stdin]\nq a\neval $a\n")
+    };
+    check(&program("set v list"), &[]);
+    for body in [
+        "if {[pid]} {set v list}",
+        "append v x",
+        "set v [gets stdin]",
+    ] {
+        check_line(&program(body), "4");
+    }
+    // Another procedure stores it too.
+    let stored = program("set v list; r") + "proc r {} {set ::a [gets stdin]}\n";
+    check_line(&stored, "4");
+}
