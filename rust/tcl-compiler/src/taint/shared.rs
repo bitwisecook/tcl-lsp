@@ -34,7 +34,7 @@ use crate::cell_reads::{FrameLink, global_key, namespace_cell_key};
 use crate::cfg::{BlockId, Function as CfgFunction, Terminator};
 use crate::ir::Statement;
 use crate::sccp::SccpResult;
-use crate::ssa::{SsaFunction, SsaStatement, Symbol, Version, defs_of_with_registry};
+use crate::ssa::{SsaBlock, SsaFunction, SsaStatement, Symbol, Version, defs_of_with_registry};
 
 /// A shared variable, or one element of it.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -87,6 +87,8 @@ pub(crate) struct SharedNames {
     places: FxHashMap<Symbol, Vec<Place>>,
     /// The statements after which a name holds what other functions stored.
     refreshing: FxHashSet<(BlockId, usize)>,
+    /// The names that alone stand for one variable, and no element.
+    sole: FxHashSet<Symbol>,
     /// The definitions whose value another function may read.
     left: BTreeSet<(Symbol, Version)>,
     /// Those of statements that do not spell the name: what a called procedure
@@ -125,6 +127,7 @@ impl SharedNames {
         if places.is_empty() {
             return None;
         }
+        let sole = sole_names(&places);
         let mut running: FxHashSet<(BlockId, usize)> = FxHashSet::default();
         for (&id, block) in &ssa.blocks {
             for (index, stmt) in block.statements.iter().enumerate() {
@@ -204,6 +207,7 @@ impl SharedNames {
         Some(Self {
             places,
             refreshing,
+            sole,
             left,
             inferred,
             arrays,
@@ -381,6 +385,25 @@ impl SharedTaints<'_> {
             })
     }
 
+    /// Whether the variable is a scalar that only the script itself taints,
+    /// under this one name: a procedure that runs leaves in it what it held.
+    pub(super) fn is_own_scalar(self, var: Symbol) -> bool {
+        self.names.sole.contains(&var) && self.is_own(var) && !self.is_array(var)
+    }
+
+    /// The value from before the statement `index` of `block` that such a
+    /// variable still has after it, where the statement may run a procedure:
+    /// what the script stores later is not there yet.
+    pub(super) fn keeps(
+        self,
+        (block, id, index): (&SsaBlock, BlockId, usize),
+        var: Symbol,
+    ) -> Option<ValueKey> {
+        let refreshes = self.names.refreshing.contains(&(id, index));
+        (refreshes && self.is_own_scalar(var))
+            .then(|| (var, super::version_before(block, index, var)))
+    }
+
     /// What the names a statement defines hold of others after it.
     pub(super) fn after(self, at: (BlockId, usize), var: Symbol) -> TaintLattice {
         if self.names.refreshing.contains(&at) {
@@ -408,6 +431,22 @@ impl SharedTaints<'_> {
         let mut names = self.names.places.keys();
         names.any(|&var| self.of(var).is_tainted())
     }
+}
+
+/// The names that alone stand for one variable, and no element of it.
+fn sole_names(places: &FxHashMap<Symbol, Vec<Place>>) -> FxHashSet<Symbol> {
+    let mut named: FxHashMap<&str, usize> = FxHashMap::default();
+    for place in places.values().flatten() {
+        *named.entry(&place.variable).or_default() += 1;
+    }
+    let is_sole = |places: &[Place]| {
+        let [place] = places else {
+            return false;
+        };
+        place.element.is_none() && named[&*place.variable] == 1
+    };
+    let sole = places.iter().filter(|(_, places)| is_sole(places));
+    sole.map(|(&var, _)| var).collect()
 }
 
 /// The variables `name` may stand for.

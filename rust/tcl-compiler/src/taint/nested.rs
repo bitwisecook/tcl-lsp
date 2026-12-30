@@ -34,8 +34,8 @@ use tcl_registry::value_transfer::{Existence, HandlerMatch};
 use tcl_registry::{ArgRole, CommandRegistry};
 
 use super::{
-    NestedWrites, TaintCtx, TaintIndex, TaintLattice, Traits, call_result_taint, expr_taint,
-    expr_yields_boolean, is_sanitiser, solve_taints, var_taint,
+    NestedWrites, TaintCtx, TaintIndex, TaintLattice, Traits, call_result_taint, code_words,
+    expr_taint, expr_yields_boolean, is_sanitiser, solve_taints, var_taint,
 };
 use crate::analyses::LatticeValue;
 use crate::cell_reads::CellRead;
@@ -1390,7 +1390,8 @@ impl NestedScript {
                             .get(&(var, version))
                             .is_some_and(|taint| taint.is_tainted())
                 });
-                let args = with_last_commands(stmt, args, ctx);
+                let args = code_words::evaluated_statement_args(stmt, args, ctx);
+                let args = with_last_commands(stmt, &args, ctx);
                 read.any(|name| var_taint(name, uses, seen, ssa).is_tainted())
                     || stored
                     || call_result_taint((command, &args, &refs), uses, seen, ctx).is_tainted()

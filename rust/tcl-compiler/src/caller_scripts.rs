@@ -234,6 +234,12 @@ pub(crate) fn push_taint_checks(
     let Some(source) = text_in_place(cu, &hosts, MAY_RUN) else {
         return;
     };
+    // `makeFile` in a body is `::tcltest::makeFile` after an import.
+    let own: HashSet<String> = cu.ir_module.procedures.keys().cloned().collect();
+    let imported = dialect.and_then(|dialect| {
+        crate::unit_scope::registry_with_own_imports(&cu.ir_module, registry, dialect, &own)
+    });
+    let registry = imported.as_deref().unwrap_or(registry);
     let unit = CompilationUnit::build_for_taint(&source, registry, dialect);
     let solved = crate::taint_interproc::solve_interprocedural_taints(&unit, registry, dialect);
     let mut found = Vec::new();

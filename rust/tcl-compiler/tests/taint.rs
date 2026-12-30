@@ -575,7 +575,11 @@ set x [gets stdin]
             "exec receives a literal dollar spelling; it does not evaluate Tcl source"
         );
 
-        let ws = of_code("set x [gets stdin]\n[interp eval child {$x}]", D, "T105");
+        assert!(
+            of_code("set x [gets stdin]\n[interp eval child {$x}]", D, "T105").is_empty(),
+            "`$x` in braces is a variable of the child"
+        );
+        let ws = of_code("set x [gets stdin]\n[interp eval {} {$x}]", D, "T105");
         assert!(
             ws.iter().any(|warning| warning.variable == "x"),
             "interp eval reparses only its registry-declared body tail: {ws:?}"

@@ -1908,7 +1908,7 @@ pub(crate) fn statement_tokens(stmt: &Statement) -> Option<&crate::ir::CommandTo
 /// namespace under their bare names, or `None` when it imports none: the body
 /// of `test` after `namespace import ::tcltest::*` holds calls too. A name
 /// that a procedure of the project has stays the procedure's.
-fn registry_with_own_imports<S: std::hash::BuildHasher>(
+pub(crate) fn registry_with_own_imports<S: std::hash::BuildHasher>(
     ir_module: &IrModule,
     registry: &CommandRegistry,
     dialect: &tcl_dialect::DialectProfile,

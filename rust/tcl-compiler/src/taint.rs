@@ -99,6 +99,7 @@
 //! [`Traits::TAINT_SINK`] / [`Traits::EVALUATES_CODE`] plus each spec's
 //! declared output/log sink code) rather than matching command names.
 
+use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::fmt::Write as _;
 use std::sync::Arc;
@@ -108,9 +109,13 @@ use bitflags::bitflags;
 use rustc_hash::{FxHashMap, FxHashSet};
 
 use tcl_lexer::{Lexer, SourceMap, Span, TokenType, backslash_subst};
-use tcl_registry::{ArgRole, CommandRegistry, TaintColourAtom, Traits};
+use tcl_registry::{
+    ArgRole, BodyInterpreter, CommandRegistry, InterpreterScope, InvocationArguments,
+    TaintColourAtom, Traits,
+};
 
 pub(crate) mod by_name;
+pub(crate) mod code_words;
 mod nested;
 mod shared;
 
@@ -1088,7 +1093,8 @@ fn word_taint_at<S: std::hash::BuildHasher>(
         // Interprocedural: if `cmd` resolves to a known proc with a
         // passthrough parameter, propagate the taint of the matching
         // actual.
-        if let Some(t) = interproc_call_taint(&cmd, &args, uses, taints, ctx) {
+        let evaluated = code_words::evaluated_text_args(&cmd, &args, ctx);
+        if let Some(t) = interproc_call_taint(&cmd, &evaluated, uses, taints, ctx) {
             return t;
         }
         // Propagate from the arguments inside the command sub. `cmd` has
@@ -1098,7 +1104,7 @@ fn word_taint_at<S: std::hash::BuildHasher>(
         // optimistically assuming e.g. `PATH_PREFIXED` survives an
         // arbitrary `string range` / `lindex [split ...]` transform.
         let mut t = TaintLattice::clean();
-        for arg in &args {
+        for arg in evaluated.iter() {
             t = t.join(word_taint_at(arg, uses, taints, ctx, depth + 1));
         }
         t = t.shape_unproven();
@@ -1410,6 +1416,9 @@ struct StatementWords<'a> {
     /// The taint its command stores.
     stored: Option<TaintLattice>,
     nested: Option<Arc<NestedWrites>>,
+    /// Its arguments as [`code_words::evaluated_args`] gives them, where they
+    /// differ.
+    evaluated: std::cell::OnceCell<Option<Vec<String>>>,
 }
 
 /// The writes of the commands in a statement's words, apart from its own.
@@ -1751,6 +1760,13 @@ fn evaluate_taint_def<'a, S: std::hash::BuildHasher>(
             if interproc_call_taints_global(command, defined_name, ctx) {
                 return TaintLattice::tainted();
             }
+            let evaluated = shared.evaluated.get_or_init(|| {
+                match code_words::evaluated_statement_args(stmt, args, ctx) {
+                    Cow::Owned(args) => Some(args),
+                    Cow::Borrowed(_) => None,
+                }
+            });
+            let args = evaluated.as_ref().unwrap_or(args);
             if let Some(text) =
                 tcl_registry::taint::stored_text(ctx.registry, command, &arg_refs, defined_name)
             {
@@ -1780,9 +1796,10 @@ fn evaluate_taint_def<'a, S: std::hash::BuildHasher>(
         // Barrier has unknown semantics — propagate taint conservatively
         // from its arguments so attacker-influenced data flowing through
         // an opaque command taints any output variables it defines.
-        Statement::Barrier { command, args, .. } => *shared
-            .stored
-            .get_or_insert_with(|| value_words_taint((command, args), uses, taints, ctx)),
+        Statement::Barrier { command, args, .. } => *shared.stored.get_or_insert_with(|| {
+            let args = code_words::evaluated_statement_args(stmt, args, ctx);
+            value_words_taint((command, &args), uses, taints, ctx)
+        }),
 
         // `AssignConst` and any unhandled statement variant (e.g.
         // structured control flow that survives in some code paths) are
@@ -2021,6 +2038,13 @@ impl<'a> TaintSolve<'a> {
         }
     }
 
+    /// Read the statement `at` again when one of `keys` changes.
+    fn reads_late(&mut self, keys: Vec<ValueKey>, at: (BlockId, usize)) {
+        for key in keys {
+            self.late.entry(key).or_default().insert(at);
+        }
+    }
+
     /// The value of `key`, if it is known yet; one from outside always is.
     fn known(&self, key: ValueKey) -> Option<TaintLattice> {
         let clean = (key.1 == 0).then(TaintLattice::clean);
@@ -2182,7 +2206,8 @@ fn solve_taints(
                     if let Some(&old) = solve.taints.get(&(symbol, prior)) {
                         solve.join((symbol, fresh), old);
                     }
-                    let others = ctx.shared.map(|shared| shared.of(symbol));
+                    let others = ctx.shared.filter(|shared| !shared.is_own_scalar(symbol));
+                    let others = others.map(|shared| shared.of(symbol));
                     if let Some(taint) = others.filter(|taint| taint.is_tainted()) {
                         solve.join((symbol, fresh), taint);
                     }
@@ -2291,6 +2316,14 @@ fn propagate_phi_taints(
     }
 }
 
+/// The version `var` has where statement `index` of `block` starts.
+fn version_before(block: &crate::ssa::SsaBlock, index: usize, var: Symbol) -> Version {
+    let mut earlier = block.statements[..index].iter().rev();
+    let version = earlier.find_map(|stmt| stmt.defs.get(&var));
+    let version = version.or_else(|| block.entry_versions.get(&var));
+    version.copied().unwrap_or(0)
+}
+
 /// The taint `var` had before `ssa_stmt`, if it is an opaque `switch` whose arms
 /// may write it: the name keeps that when no arm runs.
 fn taint_without_an_arm(
@@ -2346,6 +2379,7 @@ fn propagate_statement_taints(
         let mut links = ssa.frame_links.iter();
         let links_here = links.any(|link| link.at == (bn, index) && !link.writes_value);
         let mut inferences = Vec::with_capacity(ssa_stmt.defs.len());
+        let mut late = Vec::new();
         for (&var, &ver) in &ssa_stmt.defs {
             if ctx
                 .shared
@@ -2392,7 +2426,12 @@ fn propagate_statement_taints(
                     && calls.is_some_and(|calls| calls.places(var, solve.taints, ctx))
             };
             if let Some(shared) = ctx.shared.filter(|&shared| !is_placed(shared)) {
-                inferred = inferred.join(shared.after((bn, index), var));
+                let held = shared.keeps((ssa_block, bn, index), var);
+                late.extend(held);
+                inferred = inferred.join(held.map_or_else(
+                    || shared.after((bn, index), var),
+                    |held| solve.taints.get(&held).copied().unwrap_or_default(),
+                ));
             }
             // Enrich the inferred taint with rendered-property
             // colours when available.
@@ -2403,9 +2442,8 @@ fn propagate_statement_taints(
             }
             inferences.push(((var, ver), inferred));
         }
-        for key in calls.into_iter().flat_map(by_name::Site::into_reads) {
-            solve.late.entry(key).or_default().insert((bn, index));
-        }
+        late.extend(calls.into_iter().flat_map(by_name::Site::into_reads));
+        solve.reads_late(late, (bn, index));
         for (key, inferred) in inferences {
             solve.join(key, inferred);
         }
@@ -6376,7 +6414,9 @@ fn emit_sink_warnings<S: std::hash::BuildHasher>(
         // Position-aware sink filter: a tainted variable only trips the
         // sink when it occupies a *dangerous* argument slot (the `puts`
         // content arg, a `taint_network_sink_args` network-address slot).
-        if sink_var_position_safe(call, code, name) {
+        if sink_var_position_safe(call, code, name)
+            || (code == DiagCode::T105 && is_variable_elsewhere(call, name))
+        {
             continue;
         }
         // `eval`/`uplevel`/`interp eval [list <known-cmd> $v …]`: the
@@ -6490,6 +6530,28 @@ fn quoted_sink_use_is_evaluated(call: &SinkCall<'_>, name: &str) -> bool {
             .get(index)
             .is_some_and(|arg| arg_var_names(arg, call.lexer).contains(name))
     })
+}
+
+/// Whether `name` stands only in braces in a call that gives its script to
+/// another interpreter: `$x` there is that interpreter's variable. `interp
+/// eval {} {…}` names this one.
+fn is_variable_elsewhere(call: &SinkCall<'_>, name: &str) -> bool {
+    let args: Vec<&str> = call.args.iter().map(String::as_str).collect();
+    let selected = call.registry.body_interpreter(call.command, &args);
+    if matches!(selected, BodyInterpreter::Argument(_))
+        && selected.resolve(InvocationArguments::literals(&args)) == InterpreterScope::Current
+    {
+        return false;
+    }
+    let is_braced = |index: usize, arg: &str| match call.tokens {
+        Some(tokens) => tokens.arg_is_braced_literal(index),
+        None => tcl_syntax::word_rules::whole_braced_word(arg).is_some(),
+    };
+    let mut reads = args
+        .iter()
+        .enumerate()
+        .filter(|(_, arg)| arg_var_names(arg, call.lexer).contains(name));
+    reads.all(|(index, arg)| is_braced(index, arg))
 }
 
 /// Emit T102 warnings for option injection into a command declaring a `--`
