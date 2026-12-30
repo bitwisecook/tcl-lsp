@@ -24,7 +24,7 @@ use super::construction::{Naming, factory};
 use super::copying::{class_cloned, object_cloned};
 use super::declared_variables::{declared_variable_error, frame_private_storage_name};
 use super::destruction::oo_destroy;
-use super::method_resolution::{invocation_method_chain, is_exported_builtin, unknown_method};
+use super::method_resolution::{invocation_method_chain, object_builtin_is_open, unknown_method};
 use super::slots::slot_method;
 use super::{
     DeclaredVariable, OoFrame, Step, StepRole, display_oo_bytes, method_preparation,
@@ -112,11 +112,11 @@ pub(super) fn oo_invoke_value_with_head(
             b"\"",
         ));
     }
-    // `oo::object`'s built-ins end any chain of the same name. With no other
-    // implementation they are reached internally, or once exported.
-    let builtin = is_object_builtin(method)
-        .then(|| object_builtin_step(vm))
-        .flatten();
+    // `oo::object`'s built-ins end any chain of the same name.
+    let builtin = (is_object_builtin(method)
+        && object_builtin_is_open(vm, obj_key, method, external))
+    .then(|| object_builtin_step(vm))
+    .flatten();
     let chain = match invocation_method_chain(vm, obj_key, method, original_method, external) {
         Ok(Some(chain)) => {
             let chain = match builtin {
@@ -130,12 +130,7 @@ pub(super) fn oo_invoke_value_with_head(
             };
             with_filters(vm, obj_key, chain)
         }
-        Ok(None)
-            if let Some(step) =
-                builtin.filter(|_| !external || is_exported_builtin(vm, obj_key, method)) =>
-        {
-            with_filters(vm, obj_key, vec![step].into())
-        }
+        Ok(None) if let Some(step) = builtin => with_filters(vm, obj_key, vec![step].into()),
         Ok(None) if method == "unknown" && !external && !has_unknown_handler(vm, obj_key) => {
             // `my unknown …` with no handler runs `oo::object`'s built-in,
             // which reports its own first argument as the missed method.

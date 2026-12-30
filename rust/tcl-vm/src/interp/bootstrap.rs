@@ -740,7 +740,7 @@ impl Vm {
             environment = tcl_cmd_core::platform::auto_path_environment(
                 environment,
                 home.as_deref().map(str::as_bytes),
-                tcl_cmd_core::path::PathReading::of_release(self.runtime_version()),
+                tcl_cmd_core::path::PathReading::of_host(self.runtime_version()),
             )
             .map_err(|error| crate::command::completion_from_cmd_error(self, error))?;
         }
@@ -759,7 +759,7 @@ impl Vm {
         let installation = tcl_cmd_core::platform::auto_path_installation(
             library.as_deref(),
             executable.as_deref().map(str::as_bytes),
-            tcl_cmd_core::path::PathReading::of_release(self.runtime_version()),
+            tcl_cmd_core::path::PathReading::of_host(self.runtime_version()),
         );
         let packages = self
             .read_var_quietly("::tcl_pkgPath")

@@ -53,6 +53,8 @@ that resolves to a same-file `proc`, `interp alias`, static `rename` target,
 `TclOO`/snit/itcl class, `namespace ensemble create` namespace, or `#
 tcl-lsp: stub` declaration is never flagged — Tcl resolves the call to that
 definition, not to the disabled builtin, so there is nothing to warn about.
+The same holds when another file of the program defines the command: a
+workspace document in the editor, or another input of `tcl diag`.
 
 For other dialect availability checks, W002 requires the dialect that has
 the command to be **related** to the document's own. A `tcl8.4` document writing a `tcl8.6` command, a `jim`

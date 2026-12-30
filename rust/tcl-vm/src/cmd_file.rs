@@ -264,7 +264,7 @@ fn canonical_file_sub<'a>(subs: &[&'a str], sub: &[u8]) -> Option<&'a str> {
 /// subcommand so the caller falls through to the filesystem-backed ops.
 fn file_path_op(vm: &mut Vm, canon: &str, rest: &[Value]) -> Option<Completion<Value>> {
     let release = vm.runtime_version();
-    let reading = PathReading::of_release(release);
+    let reading = PathReading::of_host(release);
     Some(match canon {
         "join" if rest.is_empty() => file_usage_error(vm, canon),
         "separator" if rest.len() > 1 => file_usage_error(vm, canon),
@@ -285,11 +285,11 @@ fn file_path_op(vm: &mut Vm, canon: &str, rest: &[Value]) -> Option<Completion<V
             _ => file_usage_error(vm, canon),
         },
         "extension" => match rest {
-            [p] => path_str(path::extension(p.to_str().as_bytes())),
+            [p] => path_str(path::extension(p.to_str().as_bytes(), reading)),
             _ => file_usage_error(vm, "extension"),
         },
         "rootname" => match rest {
-            [p] => path_str(path::rootname(p.to_str().as_bytes())),
+            [p] => path_str(path::rootname(p.to_str().as_bytes(), reading)),
             _ => file_usage_error(vm, "rootname"),
         },
         "split" => match rest {
@@ -308,7 +308,7 @@ fn file_path_op(vm: &mut Vm, canon: &str, rest: &[Value]) -> Option<Completion<V
                 let built = if canon == "normalize" {
                     path::normalize(name.as_bytes(), release, host.env(), host.filesystem())
                 } else {
-                    path::translate(name.as_bytes(), release, host.env()).map(Cow::into_owned)
+                    path::native_name(name.as_bytes(), release, host.env()).map(Cow::into_owned)
                 };
                 match built {
                     Ok(built) => path_str(&built),
@@ -341,7 +341,7 @@ fn file_path_op(vm: &mut Vm, canon: &str, rest: &[Value]) -> Option<Completion<V
                 Err(error) => vm.cmd_error(error),
             }
         }
-        "separator" => ok(Value::string("/")),
+        "separator" => ok(Value::string(reading.separator())),
         _ => return None,
     })
 }
@@ -592,7 +592,7 @@ fn cmd_glob(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
             words.push(bytes.to_vec());
         }
         if options.join {
-            words = vec![path::join(&words, PathReading::of_release(version))];
+            words = vec![path::join(&words, PathReading::of_host(version))];
         }
         let directory = if let Some(base) = options.base {
             match vm.native_name_operand_bytes_checked(&args[base.index()]) {
@@ -603,7 +603,10 @@ fn cmd_glob(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
             None
         };
         if let Some(filesystem) = vm.host().filesystem() {
-            return match options.c_unix_matches(filesystem, directory.as_deref(), &words, version) {
+            let system = tcl_cmd_core::filesystem_glob::GlobSystem::host();
+            let env = vm.host().env();
+            let base = directory.as_deref();
+            return match options.c_matches(filesystem, env, system, base, &words, version) {
                 Ok(hits) => ok(Value::list(
                     hits.into_iter().map(Value::from_string_bytes).collect(),
                 )),
@@ -647,7 +650,7 @@ fn cmd_glob(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
             .map(|p| p.to_str().as_bytes().to_vec())
             .collect();
         if options.join {
-            words = vec![path::join(&words, PathReading::of_release(version))];
+            words = vec![path::join(&words, PathReading::of_host(version))];
         }
         if let Some(error) = options.no_match(&words, version, jim) {
             return crate::command::completion_from_cmd_error(vm, error);

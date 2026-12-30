@@ -37,7 +37,7 @@ use tcl_diagnostics::analyser::{AnalysisResult, Diagnostic};
 use tcl_dialect::DialectProfile;
 use tcl_ide_workspace::workspace_index::WorkspaceIndex;
 use tcl_lsp_diagnostics::command_refinement::{
-    extend_with_cross_file_arity, refine_workspace_index_w123,
+    extend_with_cross_file_arity, refine_workspace_index_commands,
 };
 use tcl_lsp_documents::path_admission::canonical_file_uri;
 use tcl_lsp_session::document_path::DocumentPath as _;
@@ -107,7 +107,7 @@ impl DiagWorkspace {
         };
         let registry = registry_for_dialect(dialect.name);
         let calls = settle_cross_file_calls(&self.index, analysis, &registry, key);
-        let mut out = refine_workspace_index_w123(diagnostics, &calls);
+        let mut out = refine_workspace_index_commands(diagnostics, &calls);
         extend_with_cross_file_arity(&mut out, source, analysis, &calls, is_disabled);
         out
     }

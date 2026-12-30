@@ -91,10 +91,13 @@ pub type ProcArityRange = (u32, Option<u32>);
 type ProcArityUnion = Vec<ProcArityRange>;
 
 /// Whether [`settle_cross_file_calls`] can find anything to settle: a call
-/// proved missing, or calls after a `source` that ended the proof.
+/// proved missing or absent from the dialect, or calls after a `source` that
+/// ended the proof.
 #[must_use]
 pub fn needs_cross_file_settlement(analysis: &AnalysisResult) -> bool {
-    !analysis.unresolved_command_sites.is_empty() || !analysis.source_targets.is_empty()
+    !analysis.unresolved_command_sites.is_empty()
+        || !analysis.source_targets.is_empty()
+        || analysis.disabled_command_sites().next().is_some()
 }
 
 /// Settle `analysis`'s calls against the other documents of the workspace:
@@ -121,8 +124,9 @@ pub fn settle_cross_file_calls(
 /// go to definition does. A `source` ends the proof for the rest of the file.
 ///
 /// A name that this document or the registry also provides is left alone. So
-/// is every call that is not proved missing once a package, a `load` or an
-/// `unknown` handler can add commands the workspace does not hold.
+/// is every call that is not proved missing or absent from the dialect once a
+/// package, a `load` or an `unknown` handler can add commands the workspace
+/// does not hold.
 fn settle_calls_by_name(
     index: &core_workspace_index::WorkspaceIndex,
     analysis: &AnalysisResult,
@@ -138,6 +142,10 @@ fn settle_calls_by_name(
     let reads_unproved = !analysis.source_targets.is_empty()
         && !analysis.has_dynamic_providers
         && analysis.package_requires.is_empty();
+    let disabled: HashSet<_> = analysis
+        .disabled_command_sites()
+        .map(|span| (span.start(), span.end()))
+        .collect();
     // One site stands for all the calls of a missing name.
     let missing: Vec<_> = analysis
         .command_invocations
@@ -154,7 +162,7 @@ fn settle_calls_by_name(
         !call.is_mathfunc_call
             && !call.resolved_user_definition
             && !out.resolved.contains(&key)
-            && (reads_unproved || is_missing(call))
+            && (reads_unproved || disabled.contains(&key) || is_missing(call))
     };
     let open: Vec<_> = analysis
         .command_invocations

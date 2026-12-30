@@ -5500,6 +5500,7 @@ dependencies = [
  "libc",
  "sha2 0.11.3",
  "tcl-platform",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -5510,6 +5511,7 @@ dependencies = [
  "tcl-dialect",
  "tcl-host-c-abi",
  "tcl-platform",
+ "winapi-util",
 ]
 
 [[package]]

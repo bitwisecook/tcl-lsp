@@ -99,8 +99,6 @@ impl OriginalVendorSourceSlots {
     ) -> bool {
         std::ptr::eq(state, &raw const self.snapshot.state)
             && current == &self.namespace
-            && !state.has_opaque_domain()
-            && !state.baseline.unknown_entry
             && !self.paths.is_empty()
     }
 }
@@ -405,9 +403,6 @@ impl SourceInvocationBinding {
         use crate::signature_scan::scope::SignatureSourceNameInput;
         use tcl_names::word::SignatureSourceNameKey;
         let state = &snapshot.state;
-        if state.has_opaque_domain() || state.baseline.unknown_entry {
-            return None;
-        }
         let analysis = self.original_analysis_attachment()?;
         let policy = state.baseline.execution_name_policy?.native_recipe()?;
         let word = original.first()?;
@@ -420,7 +415,15 @@ impl SourceInvocationBinding {
             self.invocation_site()?,
             input.clone(),
         )?;
-        let namespace = state.original_namespace_geometry(&self.lookup_namespace_key, policy)?;
+        // A point that no path reaches has no entered namespace, only the
+        // namespace its source stands in.
+        let namespace = state
+            .original_namespace_geometry(&self.lookup_namespace_key, policy)
+            .or_else(|| {
+                state
+                    .original_command_world
+                    .retained_scope_for_source_advice(&self.lookup_namespace_key, policy)
+            })?;
         let (candidate, paths, obligations) = state.original_catalogue_source_candidate(
             &self.lookup_namespace_key,
             &namespace,

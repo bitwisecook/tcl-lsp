@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! The workspace refinement of W123 and the cross-file argument-count check.
+//! The workspace refinement of W123 and W002, and the cross-file argument-count check.
 
 use std::collections::HashSet;
 use std::sync::Arc;
@@ -280,20 +280,17 @@ fn argument_span(
     found
 }
 
-/// Drop each W123 whose call another workspace document answers. A bare-tail
-/// match is no answer.
+/// Drop each W123, and each W002 about a whole command, whose call another
+/// workspace document answers. A bare-tail match is no answer.
 #[must_use]
-pub fn refine_workspace_index_w123(
+pub fn refine_workspace_index_commands(
     diags: Vec<tcl_diagnostics::analyser::Diagnostic>,
     settled: &CrossFileCalls,
 ) -> Vec<tcl_diagnostics::analyser::Diagnostic> {
-    if !diags.iter().any(|d| d.code == DiagCode::W123) {
-        return diags;
-    }
     diags
         .into_iter()
         .filter(|d| {
-            if d.code != DiagCode::W123 {
+            if d.code != DiagCode::W123 && d.command_availability().is_none() {
                 return true;
             }
             let span = (d.span.start(), d.span.end());

@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! The section of the Unix filesystem pattern reached by C Tcl's `DoGlob`.
+//! The section of a filesystem pattern reached by C Tcl's `DoGlob`.
 use std::ops::Range;
 
 use tcl_core_types::c_string_extent;
@@ -46,10 +46,10 @@ pub struct GlobBraceError {
     pub opening: bool,
 }
 
-/// Scan through the first Unix directory separator or the first outer brace
+/// Scan through the first directory separator or the first outer brace
 /// group. Quoted separators are boundaries too. Inside a brace alternative,
 /// a slash belongs to the alternative and nested braces mask commas.
-pub fn c_glob_head(pattern: &[u8]) -> Result<CGlobHead, GlobBraceError> {
+pub fn c_glob_head(pattern: &[u8], system: GlobSystem) -> Result<CGlobHead, GlobBraceError> {
     let pattern = c_string_extent(pattern);
     let mut i = 0;
     let mut matcher = false;
@@ -62,7 +62,11 @@ pub fn c_glob_head(pattern: &[u8]) -> Result<CGlobHead, GlobBraceError> {
                     matcher,
                 });
             }
-            b'\\' if pattern.get(i + 1) == Some(&b'/') => {
+            b'\\'
+                if pattern
+                    .get(i + 1)
+                    .is_some_and(|&next| system.separates(next)) =>
+            {
                 return Ok(CGlobHead::Component {
                     text: 0..i,
                     separator: Some(i..i + 2),
@@ -123,43 +127,44 @@ fn brace_alternatives(pattern: &[u8], open: usize) -> Result<CGlobHead, GlobBrac
     })
 }
 
-use super::{GlobOptions, argument_error};
+use super::{GlobOptions, GlobSystem, argument_error};
 use crate::CmdError;
+use crate::path::{PathReading, PathType, path_type, volume_root};
 use tcl_dialect::TclVersion;
-use tcl_platform::Filesystem;
+use tcl_platform::{Env, Filesystem};
+
+fn unbalanced(error: &GlobBraceError, version: TclVersion) -> CmdError {
+    let message: &[u8] = if error.opening {
+        b"unmatched open-brace in file name"
+    } else {
+        b"unmatched close-brace in file name"
+    };
+    argument_error(version, message.to_vec(), b"TCL OPERATION GLOB BALANCE")
+}
 
 /// Prefix from the option's original value: C `-path` makes its last
 /// component literal even if it contains glob syntax.
 pub(super) fn c_matches(
     fs: &dyn Filesystem,
+    env: &dyn Env,
+    system: GlobSystem,
     options: &GlobOptions,
     directory: Option<&[u8]>,
     pattern: &[u8],
     version: TclVersion,
 ) -> Result<Vec<Vec<u8>>, CmdError> {
-    let mut pending = vec![starting_point(options, directory, pattern)];
+    let mut pending = vec![starting_point(env, system, options, directory, pattern)];
     let mut hits = Vec::new();
     while let Some((path, shown, mut rest)) = pending.pop() {
-        // DoGlob consumes all leading (including quoted) Unix separators
+        // DoGlob consumes all leading (including quoted) separators
         // before looking for braces and metacharacters in this component.
-        rest.drain(..leading_separators(&rest));
-        let head = match c_glob_head(&rest) {
+        rest.drain(..leading_separators(&rest, system));
+        let head = match c_glob_head(&rest, system) {
             Ok(head) => head,
             Err(_) if version == TclVersion::V8_4 && options.no_complain => {
                 continue;
             }
-            Err(error) => {
-                let message: &[u8] = if error.opening {
-                    b"unmatched open-brace in file name"
-                } else {
-                    b"unmatched close-brace in file name"
-                };
-                return Err(argument_error(
-                    version,
-                    message.to_vec(),
-                    b"TCL OPERATION GLOB BALANCE",
-                ));
-            }
+            Err(error) => return Err(unbalanced(&error, version)),
         };
         let (text, separator, matcher) = match head {
             CGlobHead::Alternatives { braces, choices } => {
@@ -183,13 +188,20 @@ pub(super) fn c_matches(
             Ok(fs.symlink_metadata(path).is_ok()
                 && options
                     .types
-                    .matches_entry(fs, path, version != TclVersion::V8_4))
+                    .matches_entry(fs, system, path, version != TclVersion::V8_4))
         };
         if !matcher {
-            let next = join(&path, component);
-            let result = join(&shown, component);
+            let (next, result) = if remaining.is_none() && ends_drive(&path, system) {
+                // C joins a last name without wildcards to the root of the drive.
+                (rooted(&path, component), rooted(&shown, component))
+            } else {
+                (
+                    join(&path, component, system),
+                    join(&shown, component, system),
+                )
+            };
             if let Some(remaining) = remaining {
-                pending.push(next_component(next, result, remaining, version));
+                pending.push(next_component(next, result, remaining, system, version));
             } else if probe(&next)? {
                 let result = if result.is_empty() {
                     b".".to_vec()
@@ -200,9 +212,9 @@ pub(super) fn c_matches(
             }
             continue;
         }
-        let need_hidden = component.starts_with(b".")
-            || component.starts_with(b"\\.")
-            || (remaining.is_none() && options.types.hidden);
+        let asks_dot = component.starts_with(b".") || component.starts_with(b"\\.");
+        let need_hidden = asks_dot
+            || (system != GlobSystem::Windows && remaining.is_none() && options.types.hidden);
         let Ok(mut names) = fs.read_dir(host_path(&path)?) else {
             continue;
         };
@@ -213,18 +225,28 @@ pub(super) fn c_matches(
         let mut subdirs = Vec::new();
         for name in names {
             let name = name.as_bytes();
-            if name.starts_with(b".") != need_hidden
-                || !tcl_syntax::native_glob::match_c_string_glob(version, component, name, false)
+            let listed = match (system, name.starts_with(b".")) {
+                (GlobSystem::Windows, _) => true,
+                (_, true) => need_hidden,
+                (GlobSystem::Unix, false) => !need_hidden,
+                (GlobSystem::MacOs, false) => !asks_dot,
+            };
+            let nocase = system != GlobSystem::Unix;
+            if !listed
+                || !tcl_syntax::native_glob::match_c_string_glob(version, component, name, nocase)
             {
                 continue;
             }
-            let next = join(&path, name);
-            let result = join(&shown, name);
+            let next = join(&path, name, system);
+            let result = join(&shown, name, system);
             if let Some(remaining) = remaining {
                 if fs.metadata(host_path(&next)?).is_ok_and(|meta| meta.is_dir) {
-                    subdirs.push(next_component(next, result, remaining, version));
+                    subdirs.push(next_component(next, result, remaining, system, version));
                 }
-            } else if options.types.matches(fs, host_path(&next)?) {
+            } else if options
+                .types
+                .matches_entry(fs, system, host_path(&next)?, true)
+            {
                 hits.push(result);
             }
         }
@@ -234,6 +256,8 @@ pub(super) fn c_matches(
 }
 
 fn starting_point(
+    env: &dyn Env,
+    system: GlobSystem,
     options: &GlobOptions,
     directory: Option<&[u8]>,
     pattern: &[u8],
@@ -242,7 +266,8 @@ fn starting_point(
     let mut pattern = pattern.to_vec();
     let mut base = directory.map_or(&[][..], c_string_extent);
     if matches!(options.base, Some(super::GlobBase::Path(_))) {
-        let split = base.iter().rposition(|b| *b == b'/').map_or(0, |i| i + 1);
+        let ends = |b: &u8| system.separates(*b) || (system == GlobSystem::Windows && *b == b':');
+        let split = base.iter().rposition(ends).map_or(0, |i| i + 1);
         let mut prefixed = Vec::new();
         for &byte in &base[split..] {
             if b"\\{}[]*?".contains(&byte) {
@@ -253,6 +278,10 @@ fn starting_point(
         prefixed.append(&mut pattern);
         pattern = prefixed;
         base = &base[..split];
+    }
+    if system == GlobSystem::Windows && directory.is_none() {
+        let (volume, rest) = volume_of(env, &pattern);
+        return (volume.clone(), volume, rest);
     }
     let absolute = directory.is_none() && pattern.first() == Some(&b'/');
     let base = if absolute { b"/" } else { base };
@@ -268,9 +297,10 @@ fn next_component(
     path: Vec<u8>,
     mut shown: Vec<u8>,
     rest: &[u8],
+    system: GlobSystem,
     version: TclVersion,
 ) -> (Vec<u8>, Vec<u8>, Vec<u8>) {
-    let leading = leading_separators(rest);
+    let leading = leading_separators(rest, system);
     shown.push(b'/');
     if version == TclVersion::V8_4 {
         shown.extend(rest[..leading].iter().copied().filter(|byte| *byte == b'/'));
@@ -278,12 +308,49 @@ fn next_component(
     (path, shown, rest[leading..].to_vec())
 }
 
-fn leading_separators(rest: &[u8]) -> usize {
+/// The volume a pattern on Windows starts with, and the pattern after it
+/// (`TclGlob`): a drive with the separators that follow it, a share, or for
+/// `/x` the drive of the working directory.
+fn volume_of(env: &dyn Env, pattern: &[u8]) -> (Vec<u8>, Vec<u8>) {
+    let system = GlobSystem::Windows;
+    if let [drive, b':', rest @ ..] = pattern {
+        let mut volume = vec![*drive, b':'];
+        let mut at = 0;
+        while let Some(&byte) = rest.get(at) {
+            let separator = match (byte, rest.get(at + 1)) {
+                (b'\\', Some(b'\\' | b'/')) => b'/',
+                (b'\\', Some(b':')) => b':',
+                (b'/' | b':', _) => byte,
+                _ => break,
+            };
+            at += if byte == b'\\' { 2 } else { 1 };
+            volume.push(separator);
+        }
+        return (volume, rest[at..].to_vec());
+    }
+    let leading = leading_separators(pattern, system);
+    let reading = PathReading::Windows9;
+    match path_type(pattern, reading) {
+        _ if leading == 0 => (Vec::new(), pattern.to_vec()),
+        PathType::VolumeRelative => {
+            let cwd = env.cwd().unwrap_or_default();
+            let drive = cwd.as_bytes().get(..3).unwrap_or(b"/");
+            (drive.to_vec(), pattern[leading..].to_vec())
+        }
+        PathType::Absolute => {
+            let (root, len) = volume_root(pattern, reading).unwrap_or_default();
+            (root, pattern[len..].to_vec())
+        }
+        PathType::Relative => (Vec::new(), pattern.to_vec()),
+    }
+}
+
+fn leading_separators(rest: &[u8], system: GlobSystem) -> usize {
     let mut begin = 0;
     while begin < rest.len() {
         if rest[begin] == b'/' {
             begin += 1;
-        } else if rest[begin..].starts_with(b"\\/") {
+        } else if matches!(rest[begin..], [b'\\', next, ..] if system.separates(next)) {
             begin += 2;
         } else {
             break;
@@ -302,14 +369,28 @@ fn host_path(path: &[u8]) -> Result<&str, CmdError> {
     })
 }
 
-fn join(path: &[u8], name: &[u8]) -> Vec<u8> {
+fn join(path: &[u8], name: &[u8], system: GlobSystem) -> Vec<u8> {
     if name.is_empty() {
         return path.to_vec();
     }
     let mut result = path.to_vec();
-    if !result.is_empty() && result.last() != Some(&b'/') {
+    if !matches!(result.last(), None | Some(b'/')) && !ends_volume(&result, system) {
         result.push(b'/');
     }
     result.extend_from_slice(name);
     result
+}
+
+/// Whether a name on Windows needs no separator before the next element: it
+/// ends in one, or is a bare drive.
+fn ends_volume(name: &[u8], system: GlobSystem) -> bool {
+    ends_drive(name, system) || (system == GlobSystem::Windows && name.ends_with(b"\\"))
+}
+
+fn ends_drive(name: &[u8], system: GlobSystem) -> bool {
+    system == GlobSystem::Windows && matches!(name, [_, b':'])
+}
+
+fn rooted(drive: &[u8], name: &[u8]) -> Vec<u8> {
+    [drive, b"/", name].concat()
 }
