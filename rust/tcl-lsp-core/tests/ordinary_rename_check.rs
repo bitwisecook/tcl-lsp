@@ -585,11 +585,16 @@ fn a_loop_that_names_procedures_in_two_namespaces_renames_one() {
 #[test]
 fn a_second_name_for_a_variable_of_the_same_frame() {
     becomes(
-        "proc p {} {set |v 1; upvar 0 v w; puts $w}\np\n",
+        "proc p {} {set v 1; upvar 0 v |w; puts $w}\np\n",
         "x",
-        "proc p {} {set x 1; upvar 0 x w; puts $w}\np\n",
+        "proc p {} {set v 1; upvar 0 v x; puts $x}\np\n",
     );
     all_refused(&[
+        (
+            "proc p {} {set |v 1\nupvar 0 v w\nputs $w}\np\n",
+            "x",
+            "line 2",
+        ),
         ("set |v 1\nupvar #0 v w\nputs $w\n", "x", "line 2"),
         ("set |v 1\nupvar 0 ::v w\nputs $w\n", "x", "line 2"),
         (
