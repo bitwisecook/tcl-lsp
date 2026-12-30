@@ -5933,6 +5933,32 @@ impl CommandRegistry {
         out
     }
 
+    /// Whether a call to `name` takes its argument `index`, written in braces,
+    /// as text: nothing in it is substituted, neither by Tcl nor by the
+    /// command, now or later. False for a command not known here, and for one
+    /// that hands its words to code (`my`, `coroutine`).
+    #[must_use]
+    pub fn takes_braced_word_as_text(&self, name: &str, args: &[&str], index: usize) -> bool {
+        const RUNS_WORDS: Traits = Traits::EVALUATES_CODE
+            .union(Traits::DYNAMIC_EVAL_BODY)
+            .union(Traits::PERFORMS_SUBSTITUTION)
+            .union(Traits::DEFERS_BODY)
+            .union(Traits::INVOKES_TRAILING_WORDS)
+            .union(Traits::INVOKES_USER_PROC)
+            .union(Traits::TCLOO_SELF_DISPATCH)
+            .union(Traits::TCLOO_NEXT_CHAIN);
+        self.get(name).is_some_and(|spec| spec.case_list.is_none())
+            && !self.call_traits(name, args).intersects(RUNS_WORDS)
+            && self
+                .arg_role_assignments(name, args, ArgRole::carries_script)
+                .iter()
+                .all(|&(position, _)| position != index)
+            && self
+                .command_prefixes(name, args)
+                .iter()
+                .all(|&(position, _)| position != index)
+    }
+
     /// Resolve argument-role positions from source-aware invocation words.
     ///
     /// `None` means Tcl expansion, a computed subcommand, or an option-driven
@@ -13010,6 +13036,34 @@ mod tests {
             reg.plain_body_arg_indices("catch", &["{body}", "res"]),
             vec![0]
         );
+    }
+
+    #[test]
+    fn a_braced_word_is_text_or_code_by_its_place() {
+        let reg = CommandRegistry::build_default();
+        let is_text =
+            |words: &[&str], index| reg.takes_braced_word_as_text(words[0], &words[1..], index);
+        for (words, index) in [
+            (&["string", "tolower", "[a]"][..], 1),
+            (&["tcltest::makeFile", "[a]", "f"], 0),
+            (&["lsort", "[a] b"], 0),
+            (&["foreach", "v", "[a]", "b"], 1),
+        ] {
+            assert!(is_text(words, index), "{words:?}");
+        }
+        for (words, index) in [
+            (&["foreach", "v", "[a]", "b"][..], 2),
+            (&["expr", "[a]"], 0),
+            (&["subst", "[a]"], 0),
+            (&["eval", "string", "[a]"], 1),
+            (&["switch", "a", "a [b]"], 1),
+            (&["lsort", "-command", "[a]", "b"], 1),
+            (&["coroutine", "c", "eval", "[a]"], 2),
+            (&["my", "run", "[a]"], 1),
+            (&["no_such_command", "[a]"], 0),
+        ] {
+            assert!(!is_text(words, index), "{words:?}");
+        }
     }
 
     /// `Structural` bodies (`proc`, `oo::class create`, `uplevel`,

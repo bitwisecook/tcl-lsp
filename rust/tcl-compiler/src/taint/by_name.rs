@@ -31,7 +31,7 @@ use tcl_registry::frame_effect::{FrameArgLayout, FrameLevel};
 use tcl_registry::registry::InvocationCompletion;
 use tcl_registry::{CommandRegistry, StateTransitionDomain};
 
-use super::{TaintColour, TaintCtx, TaintLattice, Traits, ValueKey, word_taint};
+use super::{TaintColour, TaintCtx, TaintLattice, Traits, ValueKey, version_before, word_taint};
 use crate::cfg::{BlockId, Function as CfgFunction};
 use crate::compilation_unit::FunctionUnit;
 use crate::ir::Statement;
@@ -419,6 +419,17 @@ struct Call {
     may_skip: bool,
 }
 
+/// `word` as `callee` gets it, less text in braces that it takes as it stands.
+fn value_text(ctx: TaintCtx<'_>, callee: &str, word: &str, is_braced: bool) -> String {
+    let summary = ctx.taint_summaries.and_then(|all| all.get(callee));
+    let is_text = is_braced && summary.is_some_and(|summary| !summary.runs_text);
+    if is_text && word.contains(['$', '[']) {
+        String::new()
+    } else {
+        word.to_owned()
+    }
+}
+
 /// A statement whose words, or whose own command, call procedures.
 pub(super) struct Site<'a> {
     calls: Vec<Call>,
@@ -464,11 +475,18 @@ impl<'a> Site<'a> {
             for (at, (words, in_frame)) in commands {
                 let mut words = words.iter();
                 let target = words.next().and_then(|head| resolve(head.literal()?));
-                let words = words.map(|word| (word.text.clone(), word.literal().is_some()));
-                calls.extend(target.map(|callee| Call {
-                    callee,
-                    words: words.collect(),
-                    may_skip: may_skip || in_frame || embedded.is_in_body(at),
+                calls.extend(target.map(|callee| {
+                    Call {
+                        words: words
+                            .map(|word| {
+                                let text =
+                                    value_text(ctx, &callee, &word.text, word.braced_literal);
+                                (text, word.literal().is_some())
+                            })
+                            .collect(),
+                        callee,
+                        may_skip: may_skip || in_frame || embedded.is_in_body(at),
+                    }
                 }));
             }
         };
@@ -489,15 +507,28 @@ impl<'a> Site<'a> {
             );
         }
         if !is_marker {
-            if let Statement::Call { command, args, .. } = &stmt.statement
+            if let Statement::Call {
+                command,
+                args,
+                tokens,
+                ..
+            } = &stmt.statement
                 && registry.get(command).is_none()
                 && let Some(callee) = resolve(command)
             {
                 let is_value = |word: &String| !word.contains(['$', '[', '\\']);
-                let words = args.iter().map(|word| (word.clone(), is_value(word)));
+                let is_braced = |index| {
+                    let tokens = tokens.as_ref();
+                    tokens.is_some_and(|tokens| tokens.arg_is_braced_literal(index))
+                };
+                let words = args.iter().enumerate().map(|(index, word)| {
+                    let text = value_text(ctx, &callee, word, is_braced(index));
+                    let is_value = is_value(&text);
+                    (text, is_value)
+                });
                 calls.push(Call {
-                    callee,
                     words: words.collect(),
+                    callee,
                     may_skip: false,
                 });
             } else {
@@ -631,12 +662,7 @@ impl<'a> Site<'a> {
     ) -> TaintLattice {
         let taint = |name: &str| {
             let var = ssa.var_symbol(name)?;
-            let mut earlier = self.block.statements[..self.index].iter().rev();
-            let version = earlier
-                .find_map(|stmt| stmt.defs.get(&var))
-                .or_else(|| self.block.entry_versions.get(&var))
-                .copied()
-                .unwrap_or(0);
+            let version = version_before(self.block, self.index, var);
             self.reads.borrow_mut().insert((var, version));
             Some((version, taints.get(&(var, version)).copied()))
         };
