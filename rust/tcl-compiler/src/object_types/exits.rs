@@ -242,6 +242,23 @@ impl<'a> Exits<'a> {
         found
     }
 
+    /// Whether `body` runs a script that it gets from elsewhere. Only the
+    /// calls in this module tell whether that script holds a `return`.
+    pub(super) fn runs_given_script(&self, body: &Script) -> bool {
+        let mut runs = false;
+        for_each_statement(body, &mut |statement| {
+            if let Statement::Call { command, args, .. } | Statement::Barrier { command, args, .. } =
+                statement
+                && !statement.is_return_barrier()
+            {
+                let words: Vec<&str> = args.iter().map(String::as_str).collect();
+                let scripts = self.scripts_of(command, &words);
+                runs |= scripts.iter().any(|script| script.starts_with('$'));
+            }
+        });
+        runs
+    }
+
     /// Whether the body of the command `key` visibly has a `return` that its
     /// control flow does not show: one that a helper makes for it, one in a
     /// script for another frame, or one in the text of a computed script.

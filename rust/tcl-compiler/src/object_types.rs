@@ -143,6 +143,9 @@ pub struct ObjectHandleFacts {
     /// every return value is a known object. Read it with
     /// [`method_result_classes`].
     pub method_returns: HashMap<String, ReturnedObjects>,
+    /// The keys of the two maps above whose body runs a script that its caller
+    /// gives. A call in another file can make such a body return anything.
+    pub runs_given_script: HashSet<String>,
     /// The classes whose own object may answer a constructor word, so that
     /// `[my new]` in a class method of one gives an unknown object.
     pub unproved_constructors: HashSet<String>,
@@ -550,6 +553,17 @@ fn build_facts_gated(
     let stats = sink.stats;
     let mut facts = sink.facts;
     if mode == FactMode::Full {
+        let module = &cu.ir_module;
+        let procedures = module.procedures.iter().map(|(k, p)| (k, &p.body));
+        let methods = module.methods.iter().map(|(k, m)| (k, &m.body));
+        facts.runs_given_script = procedures
+            .chain(methods)
+            .filter(|(key, body)| {
+                (facts.returns_object.contains_key(*key) || facts.method_returns.contains_key(*key))
+                    && exits.runs_given_script(body)
+            })
+            .map(|(key, _)| key.clone())
+            .collect();
         facts.owner_spans = owners.spans;
         facts.body_cells = owners.cells;
         facts.collections = object_collection_classes(cu);

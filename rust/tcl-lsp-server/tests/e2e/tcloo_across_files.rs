@@ -411,6 +411,31 @@ fn a_call_that_only_the_other_file_makes_doubtful_stops_a_rename() {
     );
 }
 
+/// The other file gives a script whose `return` decides the class.
+#[test]
+fn a_script_from_the_other_file_stops_a_rename() {
+    for body in ["if {$f} $s", "if {$f} {eval $s}", "time $s"] {
+        for (maker, call) in [
+            ("proc make", "make"),
+            ("oo::class create F {method make", "[F new] make"),
+        ] {
+            let end = if call == "make" { "" } else { "}" };
+            let (message, uri) = refusal(
+                &format!(
+                    "oo::class create A {{method §m {{}} {{}}}}\n\
+                     oo::class create B {{method m {{}} {{}}}}\n\
+                     {maker} {{f s}} {{{body}\nreturn [A new]}}{end}\n"
+                ),
+                &format!("set o [{call} 1 {{return [B new]}}]\n$o m\n"),
+            );
+            assert!(
+                message.contains(&format!("line 3 of {uri}")),
+                "{maker} {body}: {message}"
+            );
+        }
+    }
+}
+
 #[test]
 fn only_linked_files_share_the_objects_of_a_variable() {
     let (main, marks) = unmarked("# source\n$§o m\n");
