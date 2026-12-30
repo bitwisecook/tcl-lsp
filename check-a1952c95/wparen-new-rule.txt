@@ -1,0 +1,50 @@
+8.6 700 programs, tclsh errors 318
+p6b opt changed 584 wrong 1 ['00051'] error differs 1
+p6b opt --profile full changed 584 wrong 1 ['00051'] error differs 1
+p6b minify changed 700 wrong 0 [] error differs 0
+p5h opt changed 584 wrong 2 ['00051', '00462'] error differs 1
+p5h opt --profile full changed 584 wrong 2 ['00051', '00462'] error differs 1
+p5h minify changed 700 wrong 0 [] error differs 0
+vs p5h opt WORSE 0 [] better 1
+vs p5h opt --profile full WORSE 0 [] better 1
+vs p5h minify WORSE 0 [] better 0
+9.0 700 programs, tclsh errors 272
+p6b opt changed 602 wrong 0 [] error differs 1
+p6b opt --profile full changed 602 wrong 0 [] error differs 1
+p6b minify changed 700 wrong 0 [] error differs 0
+p5h opt changed 602 wrong 0 [] error differs 1
+p5h opt --profile full changed 602 wrong 0 [] error differs 1
+p5h minify changed 700 wrong 0 [] error differs 0
+vs p5h opt WORSE 0 [] better 0
+vs p5h opt --profile full WORSE 0 [] better 0
+vs p5h minify WORSE 0 [] better 0
+8.4 700 programs, tclsh errors 293
+p6b opt changed 585 wrong 0 [] error differs 0
+p6b opt --profile full changed 585 wrong 0 [] error differs 0
+p6b minify changed 700 wrong 0 [] error differs 0
+p5h opt changed 585 wrong 1 ['00346'] error differs 0
+p5h opt --profile full changed 585 wrong 1 ['00346'] error differs 0
+p5h minify changed 700 wrong 0 [] error differs 0
+vs p5h opt WORSE 0 [] better 1
+vs p5h opt --profile full WORSE 0 [] better 1
+vs p5h minify WORSE 0 [] better 0
+8.5 700 programs, tclsh errors 322
+p6b opt changed 575 wrong 2 ['00328', '00693'] error differs 0
+p6b opt --profile full changed 575 wrong 2 ['00328', '00693'] error differs 0
+p6b minify changed 700 wrong 0 [] error differs 0
+p5h opt changed 575 wrong 3 ['00224', '00328', '00693'] error differs 2
+p5h opt --profile full changed 575 wrong 3 ['00224', '00328', '00693'] error differs 2
+p5h minify changed 700 wrong 0 [] error differs 0
+vs p5h opt WORSE 0 [] better 1
+vs p5h opt --profile full WORSE 0 [] better 1
+vs p5h minify WORSE 0 [] better 0
+9.1 700 programs, tclsh errors 271
+p6b opt changed 596 wrong 2 ['00210', '00586'] error differs 0
+p6b opt --profile full changed 596 wrong 2 ['00210', '00586'] error differs 0
+p6b minify changed 700 wrong 0 [] error differs 0
+p5h opt changed 596 wrong 4 ['00026', '00210', '00586', '00626'] error differs 0
+p5h opt --profile full changed 596 wrong 4 ['00026', '00210', '00586', '00626'] error differs 0
+p5h minify changed 700 wrong 0 [] error differs 0
+vs p5h opt WORSE 0 [] better 2
+vs p5h opt --profile full WORSE 0 [] better 2
+vs p5h minify WORSE 0 [] better 0

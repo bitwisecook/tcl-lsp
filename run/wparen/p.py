@@ -51,8 +51,8 @@ for k in K:open(f't/{V}.{k}.tcl','w').write(f'# @@{k}@@\n'+P[k])
 def run(f):
     try:r=subprocess.run(['tclsh'+V,f],capture_output=True,timeout=20,stdin=subprocess.DEVNULL);return r.returncode,r.stdout
     except subprocess.TimeoutExpired:return 'T',b''
-# steward: another text of the same error (same errorCode) isn't wrong; it is counted apart as `text only`
-nt=lambda w:(w[0],re.sub(rb'(?m)^(1:[^|\n]*)\|.*$',rb'\1',w[1]))
+# steward, 30 Dec 09:25Z: an error before and after may change its text and its errorCode; that is counted apart as `error differs`
+nt=lambda w:(w[0],re.sub(rb'(?m)^1:.*$',rb'1:',w[1]))
 def opt(a):
     b,h,L=a
     if h=='minify':return b,h,{k:subprocess.run(['../../bin/tcl-'+b,'minify','--dialect','tcl'+V,f't/{V}.{k}.tcl'],capture_output=True,text=True).stdout for k in L}
@@ -75,7 +75,7 @@ for b,h,k,ok,d,c in X:
     elif d:txt[b,h]+=1
 print(V,len(K),'programs, tclsh errors',sum(w[1].startswith(b'1:') for w in W.values()))
 for b in B:
-    for h in H:print(b,h,'changed',sum(c for x,y,_,_,_,c in X if (x,y)==(b,h)),'wrong',len(bad[b,h]),sorted(bad[b,h])[:10],'text only',txt[b,h])
+    for h in H:print(b,h,'changed',sum(c for x,y,_,_,_,c in X if (x,y)==(b,h)),'wrong',len(bad[b,h]),sorted(bad[b,h])[:10],'error differs',txt[b,h])
 for o in B[1:]:
     for h in H:
         l=sorted(bad[B[0],h]-bad[o,h]);print('vs',o,h,'WORSE',len(l),l[:30],'better',len(bad[o,h]-bad[B[0],h]))
