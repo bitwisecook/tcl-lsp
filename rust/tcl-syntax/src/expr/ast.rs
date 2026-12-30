@@ -629,12 +629,13 @@ impl ExprNode {
                 true_branch,
                 false_branch,
             } => {
-                let first = true_branch.converts_after(condition.converts_after(true));
                 // A choice of constants inside another is run as it compiles.
-                let second = match false_branch.as_ref() {
-                    Self::Ternary { .. } if false_branch.is_constant() => false,
-                    other => other.converts_after(true),
+                let operand = |node: &Self, convert| match node {
+                    Self::Ternary { .. } if node.is_constant() => false,
+                    _ => node.converts_after(convert),
                 };
+                let first = operand(true_branch, operand(condition, true));
+                let second = operand(false_branch, true);
                 first || second
             }
             _ => convert,
