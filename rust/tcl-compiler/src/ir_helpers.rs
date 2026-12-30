@@ -1486,6 +1486,35 @@ pub(crate) fn destroyed_by_commands<'a>(
         .collect()
 }
 
+/// The variables a command reads before it writes them, under a name that only
+/// a literal expansion spells: `n` in `[incr {*}{n 3}]`. The write stays opaque.
+fn names_read_in_expansions(words: &[CommandWord], registry: &CommandRegistry) -> Vec<String> {
+    if !words.iter().any(|word| word.expanded) {
+        return Vec::new();
+    }
+    let rules = tcl_syntax::word_rules::WordValueRules::of_profile(registry.profile());
+    let mut spread = Vec::new();
+    for word in words {
+        if !word.expanded {
+            spread.push(word.clone());
+            continue;
+        }
+        let elements = (!word.substituted).then(|| rules.split_list(&word.text).ok());
+        let Some(elements) = elements.flatten() else {
+            return Vec::new();
+        };
+        let elements = elements.into_iter().map(std::borrow::Cow::into_owned);
+        spread.extend(elements.map(CommandWord::braced));
+    }
+    let Some((head, args)) = spread.split_first() else {
+        return Vec::new();
+    };
+    let args: Vec<_> = args.iter().map(CommandWord::invocation_word).collect();
+    registry
+        .variable_write_projection(InvocationWords::structured(head.invocation_word(), &args))
+        .read_before_write_names
+}
+
 /// Project variable writes from recursively recovered command substitutions.
 #[must_use]
 pub(crate) fn variable_write_effects_from_commands<'a>(
@@ -1518,7 +1547,11 @@ pub(crate) fn variable_write_effects_from_commands<'a>(
                 out.computed_key_reads.push(array.to_owned());
             }
         }
-        for name in projection.read_before_write_names {
+        let spelled = projection
+            .read_before_write_names
+            .into_iter()
+            .chain(names_read_in_expansions(words, registry));
+        for name in spelled {
             if !out.read_names.contains(&name) {
                 out.read_names.push(name);
             }

@@ -109,7 +109,7 @@ fn tail(name: &str) -> &str {
 }
 
 /// The runs of `text` that hold no blank and no quoting, with their offsets.
-fn words_of(text: &str) -> impl Iterator<Item = (usize, &str)> {
+pub(super) fn words_of(text: &str) -> impl Iterator<Item = (usize, &str)> {
     let mut at = 0;
     text.split(|c: char| c.is_whitespace() || "{}[]\"\\;$".contains(c))
         .map(move |word| {
