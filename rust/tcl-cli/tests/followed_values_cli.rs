@@ -175,3 +175,47 @@ fn a_store_before_a_switch_goes_only_where_the_arms_surely_store_3520() {
     assert!(!program("").contains("set r 0"));
     assert!(program("proc set args {return}").contains("set r 0"));
 }
+
+/// Tcl makes up the name `open` returns, and this end of a socket has its own
+/// address. What is read from it and the address of its peer are input.
+#[test]
+fn a_socket_gives_input_but_for_its_own_address() {
+    check("T100", "set c [open f]\neval $c\n", &[]);
+    let own = |command: &str| {
+        format!("set s [socket localhost 80]\nset d [{command} $s -sockname]\neval $d\n")
+    };
+    check("T100", &own("fconfigure"), &[]);
+    assert!(found("T100", &own("chan configure"), "tcl9.0").is_empty());
+    for body in [
+        "gets $s d",
+        "set d [read $s]",
+        "set d [fconfigure $s]",
+        "set d [fconfigure $s -peername]",
+        "set d [lindex [fconfigure $s -peername] 1]",
+        "set d [chan configure $s]",
+        "set d [chan configure $s -peername]",
+    ] {
+        let source = format!("set s [socket localhost 80]\n{body}\neval $d\n");
+        check("T100", &source, &[3]);
+    }
+}
+
+/// `dict with` sets a variable for each key, also for a command that stands in
+/// a value beside a loop.
+#[test]
+fn a_dictionary_key_is_set_for_a_nested_loop_2502() {
+    let program = |unset: &str| {
+        format!(
+            "set style [dict create radius {{8 8}}]\ndict with style {{}}\n{unset}\nset radius [lmap r $radius {{expr {{$r + 1}}}}]\n"
+        )
+    };
+    for dialect in ["tcl8.6", "tcl9.1"] {
+        assert_eq!(
+            found("W210", &program(""), dialect),
+            Vec::<u64>::new(),
+            "{dialect}"
+        );
+        let unset = found("W210", &program("unset radius"), dialect);
+        assert_eq!(unset, [4], "{dialect}");
+    }
+}
