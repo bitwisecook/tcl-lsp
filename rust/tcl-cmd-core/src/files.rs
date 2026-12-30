@@ -83,6 +83,12 @@ pub(crate) fn posix_failure(message: &str, error: &HostError, release: TclVersio
     coded(format!("{message}: {reason}"), errno, &reason)
 }
 
+/// The failure to open the file `name`.
+#[must_use]
+pub fn open_failure(name: &str, error: &HostError, release: TclVersion) -> CmdError {
+    posix_failure(&format!("couldn't open \"{name}\""), error, release)
+}
+
 fn coded(message: String, errno: Option<&str>, reason: &str) -> CmdError {
     match errno {
         Some(errno) => CmdError::with_error_code(

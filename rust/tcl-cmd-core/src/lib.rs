@@ -73,6 +73,7 @@ pub mod prefix;
 pub mod regex;
 pub mod representation;
 pub mod scan;
+pub mod script_library;
 pub mod sort;
 pub mod string;
 pub mod string_is;

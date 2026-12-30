@@ -546,15 +546,30 @@ fn open_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
                     interp.set_result_bytes(&id);
                     Code::Ok
                 }
-                None => {
-                    let mut m = b"couldn't open \"".to_vec();
-                    m.extend_from_slice(&path);
-                    m.extend_from_slice(b"\": no such file or directory");
-                    interp.set_error(&m)
-                }
+                None => couldnt_open(interp, path_s, &HostError::NotFound),
             }
         }
-        Err(e) => io_error(interp, &e),
+        Err(e) => couldnt_open(interp, path_s, &host_error(&e)),
+    }
+}
+
+fn couldnt_open(interp: &mut Interp, name: &str, error: &HostError) -> Code {
+    let failure = tcl_cmd_core::files::open_failure(name, error, interp.runtime_version());
+    interp.report_cmd_error(failure)
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+fn host_error(error: &std::io::Error) -> HostError {
+    tcl_host_native::map_io(error)
+}
+
+#[cfg(target_arch = "wasm32")]
+fn host_error(error: &std::io::Error) -> HostError {
+    use std::io::ErrorKind;
+    match error.kind() {
+        ErrorKind::NotFound => HostError::NotFound,
+        ErrorKind::PermissionDenied => HostError::Permission,
+        _ => HostError::Io(error.to_string()),
     }
 }
 

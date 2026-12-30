@@ -26,16 +26,6 @@ audit_sourced_return stdin
 # interprets its commands.
 issue_2616_a
 issue_2616_c
-# On 8.4 the standalone runtime still refuses a NaN operand, as later releases do.
-nan_operands
-# The standalone runtime evaluates a condition's `!` where a compiled one jumps on its operand.
-negated_conditions
 # tcl_precision: the WASM runtime prints every double at the release's default
 # precision, and its foreach reads the list's string without converting it.
 double_string_reread_precision
-# Namespaces of the core: the WASM runtime makes the same ones on every release (#2342).
-core_namespaces
-# Failed opens: the WASM runtime names some reasons "I/O error" and sets no POSIX error code (#2342).
-open_errors
-# A constant in parentheses: C runs it as it compiles a procedure, which the standalone runtime does not do (#3626).
-grouped_numbers

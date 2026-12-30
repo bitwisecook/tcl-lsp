@@ -280,7 +280,7 @@ pub(crate) fn boolean(obj: *mut TclObj) -> Result<bool, TypedError> {
         return Ok(value);
     }
     match read_double(obj) {
-        Some(value) if value.is_nan() => Err(TypedError {
+        Some(value) if value.is_nan() && !computes_with_nan() => Err(TypedError {
             message: b"floating point value is Not a Number".to_vec(),
             code: b"TCL VALUE DOUBLE NAN",
         }),
@@ -304,6 +304,11 @@ pub(crate) fn boolean(obj: *mut TclObj) -> Result<bool, TypedError> {
                 .ok_or_else(|| TypedError::expected("boolean value", obj))
         }
     }
+}
+
+/// Whether a NaN is a double like any other to the runtime: in 8.4.
+pub(crate) fn computes_with_nan() -> bool {
+    tcl_syntax::number::runtime_release() == Some(tcl_dialect::TclVersion::V8_4)
 }
 
 /// [`boolean`] over a raw spelling, for a caller that holds bytes rather than an

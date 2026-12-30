@@ -178,7 +178,9 @@ fn shared_math(name: &str, args: &[Value], release: tcl_dialect::TclVersion) -> 
     let nums: Result<Vec<NumValue<BigInt>>, Completion<Value>> = args
         .iter()
         .map(|v| {
-            if let Some(number) = read_number(v) {
+            if let Some(number) = read_number(v).filter(|number| {
+                !matches!((name, number), ("min" | "max", NumValue::Float(f)) if f.is_nan())
+            }) {
                 return Ok(number);
             }
             let (message, code) = tcl_syntax::expr::mathfunc::non_numeric_argument_error(

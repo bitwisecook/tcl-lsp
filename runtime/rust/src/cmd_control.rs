@@ -78,6 +78,7 @@ fn continue_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         return interp.wrong_args(b"continue");
     }
     interp.set_result_bytes(b"");
+    interp.continue_leaves_script.set(false);
     Code::Continue
 }
 
@@ -323,6 +324,7 @@ fn while_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
             Err(code) => return code,
         }
         match interp.eval_compiled_control_body(body, compiled) {
+            Code::Continue if interp.continue_leaves_script.get() => return Code::Continue,
             Code::Ok | Code::Continue => {}
             Code::Break => break,
             Code::Error => {
@@ -382,6 +384,7 @@ fn for_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
             Err(code) => return code,
         }
         match interp.eval_compiled_control_body(body, compiled) {
+            Code::Continue if interp.continue_leaves_script.get() => return Code::Continue,
             Code::Ok | Code::Continue => {} // `continue` still runs `next`
             Code::Break => break,
             Code::Error => {
@@ -399,6 +402,11 @@ fn for_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
             // `Tcl_ForObjCmd`: `case TCL_BREAK: result = TCL_OK`), unlike
             // `continue`/`return`, which propagate.
             Code::Break => break,
+            Code::Continue => {
+                let leaves = compiled && !interp.runtime_version().for_step_continues_outer_loop();
+                interp.continue_leaves_script.set(leaves);
+                return Code::Continue;
+            }
             Code::Error => {
                 // `("for" loop-end command)` (no line) — interpreted `Tcl_ForObjCmd`.
                 if !compiled {
@@ -548,6 +556,7 @@ fn each_loop(interp: &mut Interp, argv: &[*mut TclObj], mode: EachLoopMode) -> C
                     }
                 }
             },
+            Code::Continue if interp.continue_leaves_script.get() => return Code::Continue,
             Code::Continue => {} // skip collection, keep looping
             Code::Break => break,
             Code::Error => {

@@ -270,7 +270,7 @@ fn parse_string_rep_with_syntax(
             }
             Some(NumVal::Big(Mp(m)))
         }
-        Number::Nan { .. } => None,
+        Number::Nan { .. } => tcl_syntax::number::classic_nan(s).map(NumVal::Float),
     }
 }
 
@@ -555,7 +555,9 @@ pub fn neg(a: *mut TclObj) -> Result<*mut TclObj, ArithError> {
             None if tcl_syntax::number::runtime_syntax().wraps_wide_integers() => NumVal::Wide(w),
             None => NumVal::Big(mp_negate(&Mp::from_i64(w).ok_or(ArithError::Alloc)?)?),
         },
-        NumVal::Float(f) if f.is_nan() => return Err(ArithError::NonNumeric),
+        NumVal::Float(f) if f.is_nan() && !crate::typed_value::computes_with_nan() => {
+            return Err(ArithError::NonNumeric);
+        }
         NumVal::Float(f) => NumVal::Float(-f),
         NumVal::Big(mp) => NumVal::Big(mp_negate(&mp)?),
     };

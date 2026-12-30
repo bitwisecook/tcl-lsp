@@ -3095,7 +3095,7 @@ impl Vm {
         } else {
             ("", "return -code $code $msg")
         };
-        let embedded: Vec<Value> = crate::script_library::procs(version)
+        let embedded: Vec<Value> = tcl_cmd_core::script_library::procs(version)
             .flat_map(|(name, source)| [Value::string(name), Value::string(source)])
             .collect();
         // The command a 9.x `tclIndex` loads its files with.

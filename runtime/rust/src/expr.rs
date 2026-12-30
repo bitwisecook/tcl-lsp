@@ -38,14 +38,23 @@ use std::rc::Rc;
 use crate::bignum::{self, ArithError};
 pub use crate::obj::Owned;
 use crate::obj::{self, TclObj, TclObjType};
+use crate::typed_value::computes_with_nan;
 use tcl_syntax::expr::errors::{OperandDesc, OperandSide};
 use tcl_syntax::expr::mathfunc::MathFuncError;
 use tcl_syntax::expr::{eval, BinOp, ExprNode, ExprOps, NumericCompare, UnaryOp};
 
 // `TCL_EXPR_TYPE` — the parsed-expression internal rep.
 
-/// The expression cache's backing: the parsed AST, plus the emulated release
-/// its registry validation was performed against.
+/// What an expression was read for: a release and its registry validation, and
+/// whether its value is the result of a compiled `expr`
+/// ([`keep_result_spellings`]).
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(crate) struct ExprReading {
+    pub version: tcl_dialect::TclVersion,
+    pub result: bool,
+}
+
+/// The expression cache's backing: the parsed AST, plus what it was read for.
 ///
 /// The AST is behind an [`Rc`] so a reader takes an owning handle before
 /// evaluating. Evaluation runs `[cmd]` substitutions, and one of those can
@@ -54,7 +63,7 @@ use tcl_syntax::expr::{eval, BinOp, ExprNode, ExprOps, NumericCompare, UnaryOp};
 /// a use-after-free.
 struct CachedExpr {
     node: Rc<ExprNode>,
-    version: tcl_dialect::TclVersion,
+    reading: ExprReading,
 }
 
 /// The `expr` type descriptor — a condition or operand's parsed, validated AST.
@@ -88,28 +97,25 @@ extern "C" fn expr_dup(src: *mut TclObj, dup: *mut TclObj) {
         let src_ref = &*(obj::internal_rep(src) as usize as *const CachedExpr);
         let boxed = Box::new(CachedExpr {
             node: Rc::clone(&src_ref.node),
-            version: src_ref.version,
+            reading: src_ref.reading,
         });
         obj::change_type(dup, &TCL_EXPR_TYPE, Box::into_raw(boxed) as usize as u64);
     }
 }
 
-/// The AST cached on `obj`, if it was validated for `version`.
+/// The AST cached on `obj`, if it was read for the same purpose.
 ///
 /// A release change (an embedder pinning another emulated Tcl) invalidates the
 /// entry: the *parse* runs over the union grammar and is release-neutral, but
 /// the registry validation that admitted it is not, so a cached tree is only
 /// reusable under the release it was admitted for.
-pub(crate) fn cached_expr(
-    obj: *mut TclObj,
-    version: tcl_dialect::TclVersion,
-) -> Option<Rc<ExprNode>> {
+pub(crate) fn cached_expr(obj: *mut TclObj, reading: ExprReading) -> Option<Rc<ExprNode>> {
     if !core::ptr::eq(obj::obj_type_ptr(obj), &TCL_EXPR_TYPE) {
         return None;
     }
     // SAFETY: the type check above proves the rep is a live `CachedExpr` box.
     let cached = unsafe { &*(obj::internal_rep(obj) as usize as *const CachedExpr) };
-    (cached.version == version).then(|| Rc::clone(&cached.node))
+    (cached.reading == reading).then(|| Rc::clone(&cached.node))
 }
 
 /// Cache a parsed and validated AST on `obj` so the next evaluation of the same
@@ -119,13 +125,14 @@ pub(crate) fn cached_expr(
 /// is the shape every literal condition word has, and refusing the rest keeps
 /// the cache from destroying a list/dict/numeric rep another holder still wants
 /// — the same "may we cache" reasoning as the numeric write-back, one rung up.
-pub(crate) fn cache_expr(obj: *mut TclObj, version: tcl_dialect::TclVersion, node: &Rc<ExprNode>) {
-    if !obj::is_plain_string(obj) || !obj::has_string_rep(obj) {
+pub(crate) fn cache_expr(obj: *mut TclObj, reading: ExprReading, node: &Rc<ExprNode>) {
+    let is_cached = core::ptr::eq(obj::obj_type_ptr(obj), &TCL_EXPR_TYPE);
+    if !(obj::is_plain_string(obj) || is_cached) || !obj::has_string_rep(obj) {
         return;
     }
     let boxed = Box::new(CachedExpr {
         node: Rc::clone(node),
-        version,
+        reading,
     });
     obj::change_type(obj, &TCL_EXPR_TYPE, Box::into_raw(boxed) as usize as u64);
 }
@@ -244,15 +251,20 @@ fn operand_type_err(desc: OperandDesc, value: &[u8], side: OperandSide, op: &[u8
 /// 9.0's list branch, a double handed to an integer-only operator is a
 /// "floating-point value", and anything else is a "non-numeric string".
 fn operand_desc(o: *mut TclObj, float_operand: bool) -> OperandDesc {
+    let bytes = obj::bytes_of(o);
+    let text = String::from_utf8_lossy(&bytes);
     if float_operand {
-        return OperandDesc::FloatingPointValue;
+        // 8.4 knows a NaN by its three letters alone.
+        return if computes_with_nan() && text.eq_ignore_ascii_case("nan") {
+            OperandDesc::NonNumericFloatingPointValue
+        } else {
+            OperandDesc::FloatingPointValue
+        };
     }
     // `compare(o, o)` is `Unordered` exactly for a NaN (numeric but unusable).
     if matches!(bignum::compare(o, o), Some(NumericCompare::Unordered)) {
         return OperandDesc::NonNumericFloatingPointValue;
     }
-    let bytes = obj::bytes_of(o);
-    let text = String::from_utf8_lossy(&bytes);
     if let Some(value) =
         tcl_syntax::number::refused_range_double(&text, tcl_syntax::number::runtime_syntax())
     {
@@ -327,6 +339,10 @@ pub trait ExprCtx {
     fn read_var(&mut self, name: &str) -> Result<Owned, ExprError>;
     /// Where the next quoted or command operand starts in the expression.
     fn operand_at(&mut self, _start: u32) {}
+    /// See [`ExprOps::turns_negated_jumps`].
+    fn turns_negated_jumps(&self) -> bool {
+        false
+    }
     /// Evaluate a `[script]` (brackets stripped) to an owned result.
     fn eval_command(&mut self, script: &str) -> Result<Owned, ExprError>;
     /// Substitute the raw contents of a `"…"` operand — `$var`, `${var}`,
@@ -503,6 +519,11 @@ impl ExprOps for TowerOps<'_> {
                     bignum::compare(value.as_ptr(), value.as_ptr()),
                     Some(NumericCompare::Ordered(_))
                 ) {
+                    if let Some(nan) =
+                        bignum::read_double(value.as_ptr()).filter(|_| computes_with_nan())
+                    {
+                        return Ok(Owned::fresh(obj::new_double_obj(nan)));
+                    }
                     return Err(operand_type_err(
                         operand_desc(value.as_ptr(), false),
                         &obj::bytes_of(value.as_ptr()),
@@ -550,6 +571,9 @@ impl ExprOps for TowerOps<'_> {
     fn to_bool(&mut self, value: &Owned) -> Result<bool, ExprError> {
         to_bool(value.as_ptr())
     }
+    fn turns_negated_jumps(&self) -> bool {
+        self.ctx.turns_negated_jumps()
+    }
     fn bool_value(&mut self, b: bool) -> Owned {
         bool_obj(b)
     }
@@ -558,10 +582,68 @@ impl ExprOps for TowerOps<'_> {
     }
 }
 
+/// `node`, read from `source`, with each constant a compiled `expr` returns as
+/// it was written as a word ([`tcl_syntax::expr::parser::keep_grouped_spellings`]).
+pub(crate) fn keep_result_spellings(
+    node: ExprNode,
+    source: &str,
+    parse: &dyn Fn(&str) -> ExprNode,
+) -> ExprNode {
+    let may_keep = matches!(
+        node,
+        ExprNode::Literal { .. } | ExprNode::String { .. } | ExprNode::Ternary { .. }
+    );
+    if !may_keep || !source.contains('(') {
+        return node;
+    }
+    substitute_kept_words(tcl_syntax::expr::parser::keep_grouped_spellings(
+        node, source, parse,
+    ))
+}
+
+/// Replace the backslash sequences of the quoted words `node` returns.
+fn substitute_kept_words(node: ExprNode) -> ExprNode {
+    match node {
+        ExprNode::CompiledWord { text, braced } => {
+            let text = if braced {
+                text
+            } else {
+                let decoded = tcl_syntax::backslash::decode_bytes(text.as_bytes());
+                String::from_utf8_lossy(&decoded).into_owned()
+            };
+            ExprNode::CompiledWord { text, braced: true }
+        }
+        ExprNode::Ternary {
+            condition,
+            true_branch,
+            false_branch,
+        } => ExprNode::Ternary {
+            condition,
+            true_branch: Box::new(substitute_kept_words(*true_branch)),
+            false_branch: Box::new(substitute_kept_words(*false_branch)),
+        },
+        node => node,
+    }
+}
+
+/// Whether the value of `node` is returned as it is and not read as a number
+/// once more ([`ExprNode::is_computed`], a kept word included).
+fn is_settled(node: &ExprNode) -> bool {
+    match node {
+        ExprNode::CompiledWord { .. } => true,
+        ExprNode::Ternary {
+            true_branch,
+            false_branch,
+            ..
+        } => is_settled(true_branch) && is_settled(false_branch),
+        node => node.is_computed(),
+    }
+}
+
 /// Evaluate `node` over the tower, resolving `$var`/`[cmd]` via `ctx`.
 pub fn eval_expr(node: &ExprNode, ctx: &mut dyn ExprCtx) -> Result<Owned, ExprError> {
     let value = eval_condition(node, ctx)?;
-    if node.is_computed() {
+    if is_settled(node) {
         Ok(value)
     } else {
         as_computed(value)
@@ -572,7 +654,11 @@ pub fn eval_expr(node: &ExprNode, ctx: &mut dyn ExprCtx) -> Result<Owned, ExprEr
 /// which tests the value as it is.
 pub fn eval_condition(node: &ExprNode, ctx: &mut dyn ExprCtx) -> Result<Owned, ExprError> {
     let mut ops = TowerOps { ctx };
-    float_result(eval(node, &mut ops)?)
+    let value = eval(node, &mut ops)?;
+    if computes_with_nan() && bignum::is_nan_operand(value.as_ptr()) {
+        return Ok(value);
+    }
+    float_result(value)
 }
 
 /// `value`, or the error the release raises for a double it holds that is

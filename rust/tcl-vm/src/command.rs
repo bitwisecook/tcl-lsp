@@ -1282,17 +1282,10 @@ fn cmd_auto_load(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     let simple = std::str::from_utf8(tcl_cmd_core::namespace::tail(name.as_bytes()))
         .expect("subslice of valid UTF-8");
     let version = vm.runtime_version();
-    // The entry in 8.6's `tclIndex`; from 9.0 the command is built in.
-    let timerate = (simple == "timerate" && version == tcl_dialect::TclVersion::V8_6)
-        .then_some("namespace eval :: {namespace import ::tcl::unsupported::timerate}");
-    let library = || {
-        let mut procs = crate::script_library::procs(version);
-        procs.find(|(name, _)| *name == simple).map(|(_, src)| src)
-    };
-    let Some(src) = timerate.or_else(library) else {
+    let Some(src) = tcl_cmd_core::script_library::load_script(version, simple) else {
         return ok(Value::int(0));
     };
-    match vm.eval_source(src) {
+    match vm.eval_source(&src) {
         Ok(c) if c.code.is_ok() => ok(Value::int(1)),
         Ok(c) => c,
         Err(e) => err(e.message),
