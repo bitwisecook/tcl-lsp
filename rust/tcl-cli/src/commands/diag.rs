@@ -44,6 +44,7 @@ use tcl_lsp_core::diagnostic_report::{
     DocumentSource, SourcePass, StandaloneAnalysis, StandaloneDocument, bigip_configuration_report,
     document_report, standalone_analysis,
 };
+use tcl_lsp_core::registry_with_imports;
 use tcl_lsp_core::source_style::DEFAULT_LINE_LENGTH;
 use tcl_registry::registry::CommandRegistry;
 
@@ -270,8 +271,8 @@ fn collect_document_rows(
             document_proc_names(document, dialect)
         })?
     };
-    let evidence = cross_file_call_site_evidence(&inputs, &names)?;
     let (workspace, sole) = workspace_or_sole(documents, dialects, layers, options)?;
+    let evidence = cross_file_call_site_evidence(&inputs, &names, workspace.as_ref())?;
     if let ([(document, dialect)], Some(sole)) = (inputs.as_slice(), sole) {
         let base = layers.builder_for(document.path.as_deref());
         return Ok(vec![collect_rows(
@@ -322,10 +323,12 @@ fn collect_document_rows(
 fn cross_file_call_site_evidence(
     inputs: &[(&InputDocument, &'static tcl_dialect::DialectProfile)],
     names: &[Vec<String>],
+    workspace: Option<&DiagWorkspace>,
 ) -> anyhow::Result<Option<CallSiteEvidence>> {
     let tcl_inputs: Vec<_> = inputs
         .iter()
-        .filter(|(_, dialect)| !is_bigip_dialect(dialect.name))
+        .enumerate()
+        .filter(|(_, (_, dialect))| !is_bigip_dialect(dialect.name))
         .collect();
     if tcl_inputs.len() < 2 {
         return Ok(None);
@@ -337,7 +340,7 @@ fn cross_file_call_site_evidence(
     // (`tcl_lsp_db::file_dispatch_reach`); here the user has stated it.
     let mut reach: Vec<String> = known.iter().cloned().collect();
     reach.sort();
-    let scans = in_parallel(&tcl_inputs, |(document, dialect)| {
+    let scans = in_parallel(&tcl_inputs, |(i, (document, dialect))| {
         let source = document.analysis_source();
         let file_path = document.path.as_deref().map(|p| p.display().to_string());
         // Each file's call sites are read on its *own* command surface: a
@@ -350,7 +353,7 @@ fn cross_file_call_site_evidence(
         );
         tcl_compiler::unit_scope::scan_source_call_sites(
             &source,
-            &registry_for_dialect(dialect.name),
+            &document_registry(dialect, workspace.and_then(|ws| ws.view(*i))),
             Some(&declared),
             dialect,
             &known,
@@ -362,6 +365,20 @@ fn cross_file_call_site_evidence(
         merged.merge_from(scan);
     }
     Ok(Some(merged))
+}
+
+/// The registry a document of `workspace` is read with: `dialect`'s, and the
+/// commands that the files it loads import.
+fn document_registry(
+    dialect: &'static tcl_dialect::DialectProfile,
+    workspace: Option<WorkspaceView<'_>>,
+) -> Arc<CommandRegistry> {
+    let registry = registry_for_dialect(dialect.name);
+    let Some(view) = workspace else {
+        return registry;
+    };
+    let imports = view.index.loaded_imports(view.uri, &registry);
+    registry_with_imports(&registry, dialect.name, &imports)
 }
 
 /// The qualified names of every procedure `document` declares, from the same
@@ -442,7 +459,7 @@ impl<'a> AnalysisInputs<'a> {
             registry: &self.registry,
             bigip_version: None,
             source_encoding: self.source_encoding,
-            pack_overlay: tcl_cli_support::spec_pack_key(self.dialect.name),
+            pack_overlay: self.registry.overlay_generation().unwrap_or(0),
             defer_file_suppressions: self.defer_file_suppressions,
             external_call_sites,
             workspace,
@@ -563,7 +580,8 @@ fn collect_rows(
         return document_rows_of(&report, source, &line_index, include_fixes);
     }
 
-    let inputs = AnalysisInputs::new(document, dialect, policy_base, options);
+    let mut inputs = AnalysisInputs::new(document, dialect, policy_base, options);
+    inputs.registry = document_registry(dialect, workspace);
     let doc_inputs = inputs.document(external_call_sites, workspace);
     let standalone = analysed
         .unwrap_or_else(|| standalone_analysis(&doc_inputs, &inputs.skip))

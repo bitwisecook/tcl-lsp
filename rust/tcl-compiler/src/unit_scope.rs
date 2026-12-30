@@ -1904,6 +1904,34 @@ pub(crate) fn statement_tokens(stmt: &Statement) -> Option<&crate::ir::CommandTo
     }
 }
 
+/// `registry` with the commands that the file imports into the global
+/// namespace under their bare names, or `None` when it imports none: the body
+/// of `test` after `namespace import ::tcltest::*` holds calls too. A name
+/// that a procedure of the project has stays the procedure's.
+fn registry_with_own_imports<S: std::hash::BuildHasher>(
+    ir_module: &IrModule,
+    registry: &CommandRegistry,
+    dialect: &tcl_dialect::DialectProfile,
+    known: &HashSet<String, S>,
+) -> Option<std::sync::Arc<CommandRegistry>> {
+    let imports: Vec<(String, String)> = (ir_module.namespace_imports.iter())
+        .filter(|(namespace, _)| namespace.trim_start_matches("::").is_empty())
+        .filter_map(|(_, pattern)| pattern.rsplit_once("::"))
+        .flat_map(|(source, pattern)| registry.importable_commands(source, pattern))
+        .filter(|(name, _)| !known.contains(&format!("::{name}")))
+        .map(|(name, command)| (name.to_owned(), command.to_owned()))
+        .collect();
+    if imports.is_empty() {
+        return None;
+    }
+    let base = registry.overlay_generation().unwrap_or(0);
+    let overlay = tcl_registry::overlay_with_imports(base, &imports);
+    tcl_registry::model::resolve_environment(dialect.name)
+        .context_registry(&tcl_registry::model::KeyedVersions::default(), overlay)
+        .ok()
+        .map(|generation| std::sync::Arc::clone(generation.commands()))
+}
+
 /// Collect the call sites **another** file contributes, resolved against the
 /// whole project's procedure names.
 ///
@@ -1941,6 +1969,11 @@ pub fn scan_source_call_sites<S: std::hash::BuildHasher>(
     }
     let config = tcl_lexer::LexerConfig::for_profile(Some(dialect));
     let mut ir_module = crate::lowering::lower_to_ir_with_config(source, registry, config);
+    let imported = registry_with_own_imports(&ir_module, registry, dialect, known);
+    let registry = imported.as_deref().unwrap_or(registry);
+    if imported.is_some() {
+        ir_module = crate::lowering::lower_to_ir_with_config(source, registry, config);
+    }
     crate::specialise_factories::specialise_factories(&mut ir_module, registry);
     crate::inline_uplevel::inline_uplevel_passthrough(&mut ir_module, registry);
     let prepared_cfg_context = crate::cfg_builder::prepare_cfg_context_bundle(&ir_module, registry);

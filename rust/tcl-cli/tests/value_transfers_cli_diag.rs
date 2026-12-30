@@ -3919,6 +3919,117 @@ fn w210_a_script_run_in_a_loop_may_set_a_variable_3724() {
     }
 }
 
+/// So does one that a command by itself or a condition runs (#3724), and an
+/// `unset` that follows it on some path to the read takes the variable away.
+#[test]
+fn w210_a_script_run_by_a_statement_or_a_condition_may_set_a_variable_3724() {
+    let bodies = [
+        ("catch $s", false),
+        ("foreach i {1 2} {catch $s err}", false),
+        ("if {[catch $s err]} {puts bad}", false),
+        ("foreach i {1 2} {if {![catch $s]} {puts fine}}", false),
+        ("if {$c && [catch $s err]} {puts bad}", false),
+        ("if {0} {} elseif {[catch $s]} {puts bad}", false),
+        ("while {[catch $s]} {break}", false),
+        ("if {[subst $t] eq {}} {puts bad}", false),
+        ("foreach i {1 2} {unset -nocomplain x; catch $s}", false),
+        ("if {[catch $s]} {puts bad} else {unset x; set x 1}", false),
+        ("if {[catch $s]} {puts bad}; unset x", true),
+        ("if {[catch $s]} {puts bad} else {unset x}", true),
+        (
+            "set rc [catch $s]; if {$rc} {puts bad} else {unset x}",
+            true,
+        ),
+        ("foreach i {1 2} {catch $s; unset x}", true),
+        ("puts $x; foreach i {1 2} {catch $s}", true),
+        ("if {[catch {uplevel 1 $s}]} {puts bad}", true),
+        ("if {[catch {string length $s}]} {puts bad}", true),
+        ("catch [list set x $c]", false),
+        ("catch [list eval $s]", false),
+        ("catch [list package require $c]", true),
+        ("foreach i {1 2} {catch [list string length $s]}", true),
+        ("catch $s; set r [if 1 {set y $x}]", false),
+        ("catch $s; set r [if 1 {unset x; set y $x}]", true),
+        ("catch $s; set r [if 1 {unset x; set y 1}]", true),
+    ];
+    let cases = bodies.map(|(body, unset)| {
+        let source = format!(
+            "proc p {{s t c}} {{\n{body}\nputs $x\n}}\np {{incr x}} {{[string range [incr x] 1 0]}} 1\n"
+        );
+        (source, unset)
+    });
+    for (source, unset) in &cases {
+        let found = w210_positions(source, "tcl8.6");
+        assert_eq!(!found.is_empty(), *unset, "{source}");
+    }
+    for (series, tclsh) in tclshs_from("8.6") {
+        for (source, unset) in &cases {
+            let run = common::run_tclsh_file(std::path::Path::new(&tclsh), source)
+                .expect("run the control");
+            let missing = String::from_utf8_lossy(&run.stderr).contains("can't read \"x\"");
+            assert_eq!(missing, *unset, "tclsh{series}: {source}");
+        }
+    }
+}
+
+/// A `test` body after such a script reads what the script may have set, and an
+/// `unset` in it or in an earlier one still shows (#3724).
+#[test]
+fn w210_a_test_after_a_script_that_is_data_is_still_read_3724() {
+    for (script, unset) in [
+        ("test a-1 {} {puts $x} {}", false),
+        ("test a-1 {} {set x 1; unset x; puts $x} {}", true),
+        ("test a-1 {} {unset x} {}\ntest a-2 {} {puts $x} {}", true),
+        (
+            "test a-1 {} {unset x} {}\ncatch $s\ntest a-2 {} {puts $x} {}\nputs $x",
+            false,
+        ),
+        ("unset -nocomplain x\ntest a-1 {} {puts $x} {}", true),
+    ] {
+        for run in ["catch $s", "set r [catch $s]", "if {[catch $s]} {puts bad}"] {
+            let source = format!(
+                "package require tcltest\nnamespace import tcltest::*\nset s {{set x 1}}\n{run}\n{script}\n"
+            );
+            let found = w210_positions(&source, "tcl8.6");
+            assert_eq!(!found.is_empty(), unset, "{source}");
+        }
+    }
+    let after = "set s {set x 1}\ncatch $s\ntcltest::test a-1 {} {unset x} {}\nputs $x\n";
+    assert_eq!(w210_positions(after, "tcl8.6").len(), 1);
+}
+
+/// Where nothing before the write in a caught script of the global frame can
+/// fail, a nested `catch` included, the write happens (#3673).
+#[test]
+fn w210_a_nested_catch_does_not_stop_a_caught_global_script() {
+    let bodies = [
+        ("catch {open /no/such}; set a 1", false),
+        ("catch {error e} m; append a 1", false),
+        ("set zz [catch {error e}]; incr a 2", false),
+        ("catch {return}; lappend a 1", false),
+        ("catch {set a 1; error e}", false),
+        ("open /no/such; set a 1", true),
+        ("catch {open /no/such}; incr a x", true),
+        ("catch {open /no/such}; set a [open /no/such]", true),
+        ("catch {open /no/such}; error e; set a 1", true),
+        ("catch {error e; set a 1}", true),
+        ("catch {open /no/such}; set a 1; unset a", true),
+    ];
+    for (body, unset) in bodies {
+        for host in ["namespace eval ::", "uplevel #0"] {
+            let source = format!("catch {{{host} {{{body}}}}}\nputs $a\n");
+            let found = w210_positions(&source, "tcl8.6");
+            assert_eq!(!found.is_empty(), unset, "{source}");
+            for (series, tclsh) in tclshs_from("8.6") {
+                let run = common::run_tclsh_file(std::path::Path::new(&tclsh), &source)
+                    .expect("run the control");
+                let missing = String::from_utf8_lossy(&run.stderr).contains("can't read");
+                assert_eq!(missing, unset, "tclsh{series}: {source}");
+            }
+        }
+    }
+}
+
 /// #3228: a helper binds the name it is given where its other path raises, or
 /// where only a loop that makes no pass leaves it unset.
 #[test]

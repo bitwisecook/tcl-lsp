@@ -281,8 +281,9 @@ pub enum ComputedCommand {
     /// $c`), which runs a command where one of them holds more than plain text.
     InArguments,
     /// It evaluates an expression whose text nothing shows (`if $c`), which
-    /// may run a command. Only a rewrite counts that: such text holds code in
-    /// few programs.
+    /// may run a command, or applies a lambda whose text nothing shows (`apply
+    /// $::f`), which may reach any frame below. Only a rewrite counts that:
+    /// such text holds code, and such a lambda links a caller, in few programs.
     InText,
     /// Only a script it hands to a procedure that runs it in this one's frame
     /// is computed (`run $s` with `proc run s {uplevel 1 $s}`). A rewrite

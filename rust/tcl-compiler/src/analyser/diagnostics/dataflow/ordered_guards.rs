@@ -3271,10 +3271,25 @@ impl<'a> Guards<'a> {
         words: &[Span],
         out: &mut Index,
     ) {
+        let whole = spec.and_then(|spec| {
+            let config = self.analyser.lexer_config();
+            crate::packed_options::unpacked(&self.analyser.source, spec, command, config)
+        });
+        let spans;
+        let (command, words) = match &whole {
+            Some(whole) => {
+                let packed = command.argv.last().and_then(|word| {
+                    tcl_lexer::word_closer_offset_at(&self.analyser.source, word.span)
+                });
+                spans = word_spans(whole, packed.unwrap_or(command.span.end()));
+                (whole, spans.as_slice())
+            }
+            None => (command, words),
+        };
         let arguments = segmented_command_arguments(command);
         let Some(phases) = spec
-            .and_then(|spec| spec.ordered_caller_scripts)
-            .and_then(|select| select(InvocationArguments::structured(&arguments)))
+            .and_then(|spec| spec.test_call)
+            .and_then(|test| test.scripts(InvocationArguments::structured(&arguments)))
         else {
             return;
         };
@@ -3549,7 +3564,7 @@ impl<'a> Guards<'a> {
         words: &[Span],
     ) -> Vec<(usize, Span)> {
         // The replay owns a test's scripts: only its words run here.
-        if spec.is_some_and(|spec| spec.ordered_caller_scripts.is_some()) {
+        if spec.is_some_and(|spec| spec.test_call.is_some()) {
             return Vec::new();
         }
         let head = &command.texts[0];

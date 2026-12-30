@@ -189,6 +189,9 @@ enum NestedCommandRegion {
     Substitution,
     Expression,
     ScriptArgument,
+    /// The command of a script that is one bare word or built with `list`. Its
+    /// words are already checked where they are written.
+    UnbracedScript,
 }
 
 struct NestedCommand {
@@ -1601,6 +1604,7 @@ impl Analyser {
             scope_path,
         ) {
             Some(whole) => {
+                self.unpacked_heads.insert(arg_tokens_in[0].span.start());
                 self.process_plain_command(
                     &whole.texts,
                     &whole.argv,
@@ -2103,6 +2107,14 @@ impl Analyser {
         }
     }
 
+    /// Whether the scoped environment of the body being walked has a command
+    /// `cmd_name` of its own, which hides the global or imported one.
+    fn body_scope_owns(&self, cmd_name: &str) -> bool {
+        self.body_scope_stack
+            .last()
+            .is_some_and(|env| env.is_command(cmd_name))
+    }
+
     fn note_data_word(&mut self, value: &str, at: u32) {
         let name = crate::naming::normalise_qualified_name(value);
         self.data_word_offsets
@@ -2136,6 +2148,9 @@ impl Analyser {
     ) {
         let arg_single = words.single;
         self.note_data_words((cmd_name, cmd_tok), args, arg_tokens, words, scope_path);
+        if self.body_scope_owns(cmd_name) {
+            return;
+        }
         if self.dispatch_analyser_hook(cmd_name, args, arg_tokens, words, cmd_tok, scope_path) {
             return;
         }
@@ -2169,6 +2184,14 @@ impl Analyser {
             .resolved
             .to_owned();
         self.handle_defines_symbol(&descriptor_name, args, arg_tokens, arg_single, scope_path);
+        self.record_test_case(
+            &descriptor_name,
+            args,
+            arg_tokens,
+            words,
+            cmd_tok,
+            scope_path,
+        );
         // The tcllib `<NS>::import <alias>` wrapper idiom — recognised by
         // the call's own `::import` tail, not a registry name.
         self.handle_tcllib_import_wrapper(cmd_name, cmd_tok, args, scope_path);
@@ -4327,7 +4350,8 @@ impl Analyser {
                     .split_list(&args[codes])
                     .is_ok_and(|words| {
                         words.iter().any(|word| {
-                            tcl_registry::completion::completion_code_selector(word, numbers)
+                            let word = word.to_ascii_lowercase();
+                            tcl_registry::completion::completion_code_selector(&word, numbers)
                                 == Some(tcl_registry::completion::CompletionCode::Error)
                         })
                     })
@@ -4361,7 +4385,7 @@ impl Analyser {
         let registry = self.registry.as_deref()?;
         let imported = self.imported_registry_command(head, scope_path);
         let spec = registry.get(imported.as_deref().unwrap_or(head))?;
-        spec.packed_options_at?;
+        spec.test_call?;
         let span = Span::new(tokens.first()?.span.start(), tokens.last()?.span.end());
         let command = SegmentedCommand {
             span,
@@ -4391,7 +4415,7 @@ impl Analyser {
     ) {
         let is_test = registry
             .get(cmd)
-            .is_some_and(|spec| spec.expected_completion.is_some());
+            .is_some_and(|spec| spec.test_call.is_some());
         for &index in body_indices {
             let Some(token) = arg_tokens.get(index) else {
                 continue;
@@ -4408,8 +4432,15 @@ impl Analyser {
     /// `namespace import` in effect at `scope_path`, when the bare name has no
     /// spec of its own. Imports are in effect in their own namespace and, from
     /// `::`, everywhere, as in [`Self::imported_body_indices`].
-    fn imported_registry_command(&self, cmd_name: &str, scope_path: &[usize]) -> Option<String> {
-        if self.result.namespace_imports.is_empty() || cmd_name.contains("::") {
+    pub(super) fn imported_registry_command(
+        &self,
+        cmd_name: &str,
+        scope_path: &[usize],
+    ) -> Option<String> {
+        if self.result.namespace_imports.is_empty()
+            || cmd_name.contains("::")
+            || self.body_scope_owns(cmd_name)
+        {
             return None;
         }
         let registry = self.registry.as_deref()?;
@@ -5714,6 +5745,12 @@ impl Analyser {
         // `emit_arity_diagnostics` expects the expand array parallel to
         // the *full* argv (head at index 0), matching `process_command`.
         let arg_expand = seg.expand_word.as_deref().unwrap_or(&[]);
+        if *region == NestedCommandRegion::UnbracedScript {
+            self.emit_arity_diagnostics(
+                &cmd_name, args, arg_tokens, arg_expand, cmd_tok, scope_path,
+            );
+            return;
+        }
         let site = DispatchSite {
             cmd_name: &cmd_name,
             args,
@@ -5918,7 +5955,9 @@ impl Analyser {
         self.interpreter_execution = execution.within(enclosing);
         match region {
             NestedCommandRegion::Substitution => self.dispatch_nested_execution_hooks(site, hook),
-            NestedCommandRegion::Expression | NestedCommandRegion::ScriptArgument => {
+            NestedCommandRegion::Expression
+            | NestedCommandRegion::ScriptArgument
+            | NestedCommandRegion::UnbracedScript => {
                 self.conditional_depth += 1;
                 self.dispatch_nested_execution_hooks(site, hook);
                 self.conditional_depth -= 1;
@@ -7879,6 +7918,9 @@ fn record_unbraced_script_heads(
         };
         let more = more || appends_list_words(registry, name, args, index);
         let known = |count| (!more).then_some(count);
+        if catches_errors(registry, name, args, index) {
+            collected.caught.push(token.span);
+        }
         if let Some(span) = script_frame_span(Some(registry), token, text)
             && let Some(frame) = NestedFrame::of(registry, name, seg, span, enclosing.as_ref())
         {
@@ -8232,6 +8274,9 @@ fn collect_nested_bodies(
         collect_nested_script_segments(&walk.within(frame), &script, out, depth, entry);
         return;
     }
+    if call_known {
+        collect_unbraced_scripts(walk, name, seg, args, out, depth, execution);
+    }
     let default_execution = if same_frame_script && concat_index.is_none() {
         InterpreterExecution::Definite
     } else {
@@ -8296,6 +8341,81 @@ fn collect_nested_bodies(
             collect_nested_script(&walk.within(frame), token, out, depth, body);
         }
     }
+}
+
+/// The commands of the scripts among the body arguments that are one bare word
+/// or built with `list`, where no other word joins the script.
+fn collect_unbraced_scripts(
+    walk: &NestedWalk<'_, '_>,
+    name: &str,
+    seg: &SegmentedCommand,
+    args: &[&str],
+    out: &mut Vec<NestedCommand>,
+    depth: u32,
+    execution: InterpreterExecution,
+) {
+    let Some(registry) = walk.registry else {
+        return;
+    };
+    let wraps = registry
+        .invocation_traits(name, args, None)
+        .contains(tcl_registry::Traits::WRAPS_COMMAND_PREFIX);
+    if wraps || MAX_BRACKET_TEXT_DEPTH.exceeded(depth) {
+        return;
+    }
+    let joined = concatenating_body_index(registry, name, args).is_some();
+    for index in registry.arg_indices_for_role(name, args, ArgRole::Body) {
+        let (Some(&token), Some(&text)) = (seg.arg_tokens().get(index), args.get(index)) else {
+            continue;
+        };
+        if joined || appends_list_words(registry, name, args, index) {
+            continue;
+        }
+        let Some(command) = unbraced_script_command(registry, token, text) else {
+            continue;
+        };
+        let frame = script_frame_span(Some(registry), token, text)
+            .and_then(|span| NestedFrame::of(registry, name, seg, span, walk.frame.as_ref()));
+        let walk = walk.within(frame);
+        if let Some(name) = nested_registry_head(&command, walk.bindings)
+            && !definition_handler_owns_body(registry, name)
+        {
+            let args: Vec<&str> = command.args().iter().map(String::as_str).collect();
+            if command.expand_word.is_none()
+                && !interp_handler_owns_nested_body(registry, name, &args)
+            {
+                collect_unbraced_scripts(&walk, name, &command, &args, out, depth + 1, execution);
+            }
+        }
+        out.push(NestedCommand {
+            segment: command,
+            region: NestedCommandRegion::UnbracedScript,
+            execution,
+            frame: walk.frame.clone(),
+        });
+    }
+}
+
+fn unbraced_script_command(
+    registry: &CommandRegistry,
+    token: Token,
+    text: &str,
+) -> Option<SegmentedCommand> {
+    let Some(name) = one_word_script(text, token) else {
+        return crate::script_arg::list_quoted_script_command(registry, token, text);
+    };
+    Some(SegmentedCommand {
+        span: token.span,
+        argv: vec![token],
+        texts: vec![name.to_owned()],
+        single_token_word: vec![true],
+        word_fragments: vec![Vec::new()],
+        all_tokens: vec![token],
+        is_partial: false,
+        partial_delimiter: None,
+        expand_word: None,
+        preceding_comment: None,
+    })
 }
 
 fn nested_registry_head<'a>(

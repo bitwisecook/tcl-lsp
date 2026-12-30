@@ -20,7 +20,7 @@
 //!
 //! `::tcltest::test` is one opaque call to the lowering, though the registry
 //! says which of its words are scripts and in what order they run in the frame
-//! of the call ([`CommandSpec::ordered_caller_scripts`]). [`in_place`] spells
+//! of the call ([`CommandSpec::test_call`]). [`in_place`] spells
 //! the document as if they stood there, with every byte of them at its own
 //! position:
 //!
@@ -35,7 +35,7 @@
 //! early. A pass over that text reads the scripts with all it knows of
 //! commands, and its positions are the document's.
 //!
-//! [`CommandSpec::ordered_caller_scripts`]: tcl_registry::spec::CommandSpec::ordered_caller_scripts
+//! [`CommandSpec::test_call`]: tcl_registry::spec::CommandSpec::test_call
 
 use std::collections::HashSet;
 
@@ -119,7 +119,7 @@ fn hosts<'a>(
         for_each_statement(script, &mut |statement| {
             let runs_scripts = registry
                 .get(statement.canonical_command_or_source())
-                .is_some_and(|spec| spec.ordered_caller_scripts.is_some());
+                .is_some_and(|spec| spec.test_call.is_some());
             if !runs_scripts || crate::carried::is_carried(statement.span()) {
                 return;
             }
@@ -163,12 +163,12 @@ fn host(
     let HeadVerdict::Builtin(target) = resolve(tokens.argv_texts.first()?, span.start()) else {
         return None;
     };
-    let select = registry.get(&target)?.ordered_caller_scripts?;
+    let test = registry.get(&target)?.test_call?;
     let values: Vec<InvocationWord<'_>> = args
         .iter()
         .map(crate::registry_invocation::invocation_word)
         .collect();
-    let phases = select(InvocationArguments::structured(&values))?;
+    let phases = test.scripts(InvocationArguments::structured(&values))?;
     let bytes = source.as_bytes();
     let mut scripts = Vec::new();
     let mut from = span.start();

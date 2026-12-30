@@ -2083,7 +2083,15 @@ pub(crate) fn cmd_const(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
         return err("wrong # args: should be \"const varName value\"");
     };
     let name = name_v.to_str();
-    let bad = |reason: &str| err(format!("can't make constant \"{name}\": {reason}"));
+    let bad = |reason: &str| {
+        err_with_code(
+            format!("can't make constant \"{name}\": {reason}"),
+            "TCL LOOKUP CONST",
+        )
+    };
+    if !vm.var_parent_exists(&name) {
+        return missing_parent_ns("const", &name);
+    }
     // Through the one element-reference owner, not a local re-spelling of its
     // predicate: the two must agree, and a local copy is exactly the kind of
     // thing that drifts later.
@@ -2816,6 +2824,10 @@ pub(crate) fn upvar_link_error(
             format!("can't access \"{other}\": parent namespace doesn't exist"),
             &lookup_var_error_code(other),
         ),
+        crate::interp::UpvarLinkError::TargetNotArray => err_with_code(
+            format!("can't access \"{other}\": variable isn't array"),
+            &lookup_var_error_code(other),
+        ),
         crate::interp::UpvarLinkError::Inverted => err_with_code(
             format!(
                 "bad variable name \"{local}\": can't create namespace variable that refers to procedure variable"
@@ -2867,7 +2879,12 @@ fn cmd_global(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
         // C links under the *tail* and reports the tail: `global ::x::a(b)`
         // says `bad variable name "a(b)"`. Verified on 8.6.16 and 9.0.4.
         let tail = name_tail(&nm);
-        if looks_like_element(tail) {
+        // 8.4 makes a variable whose whole name is `a(b)`, which no element
+        // access reaches.
+        if looks_like_element(tail) && vm.runtime_version() >= TclVersion::V8_5 {
+            if let Err(error) = vm.link_target_from(&nm, 0) {
+                return upvar_link_error(error, &nm, tail);
+            }
             return bad_link_name(tail);
         }
         if let Err(error) = vm.add_link(tail, 0, &nm) {

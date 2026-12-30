@@ -618,6 +618,56 @@ pub struct DefinedSymbol {
     pub detail: Option<String>,
 }
 
+/// One call of a test-definition command (`tcltest::test`), in any of its
+/// forms, as [`tcl_registry::test_call::TestCallSpec`] reads it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TestCase {
+    /// The registry name of the command.
+    pub command: String,
+    /// From the command's name through its last word.
+    pub span: Span,
+    /// The namespace the test's scripts run in.
+    pub namespace: String,
+    /// The arguments. Options written in one word are words of their own here.
+    pub words: Vec<TestWord>,
+    /// What the arguments mean; `None` when that depends on a computed word.
+    pub call: Option<tcl_registry::test_call::TestCall>,
+    /// The names in the constraints, each where it is written; for a value
+    /// that comes from a variable, the word that reads it.
+    pub constraints: Vec<(String, Span)>,
+    /// How the constraints combine; `None` without known constraints.
+    pub constraint_form: Option<tcl_registry::test_call::ConstraintForm>,
+}
+
+/// An argument of a [`TestCase`].
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TestWord {
+    /// The word as written, with its quoting.
+    pub span: Span,
+    /// The value, when it is constant. Not kept for the scripts.
+    pub value: Option<String>,
+}
+
+impl TestCase {
+    /// The word that gives `part`.
+    #[must_use]
+    pub fn part(&self, part: tcl_registry::test_call::TestPart) -> Option<&TestWord> {
+        self.words.get(self.call?.part(part)?)
+    }
+
+    /// The word that names the test.
+    #[must_use]
+    pub fn name(&self) -> Option<&TestWord> {
+        self.words.get(self.call?.name)
+    }
+
+    /// The word that describes the test.
+    #[must_use]
+    pub fn description(&self) -> Option<&TestWord> {
+        self.words.get(self.call?.description)
+    }
+}
+
 /// Method definition inside a `TclOO` class.
 ///
 /// Populated by the class-body walker; the shape is shared so the
@@ -2484,6 +2534,8 @@ pub struct AnalysisResult {
     /// in source order — the flat companion to the per-scope
     /// [`Scope::defined_symbols`] the workspace-symbol provider walks.
     pub all_defined_symbols: Vec<DefinedSymbol>,
+    /// Every call of a test-definition command, in source order.
+    pub test_cases: Vec<TestCase>,
     /// Diagnostics emitted during analysis, in source order.
     pub diagnostics: Vec<Diagnostic>,
     /// Command invocations (lightweight `name + span` records,
@@ -3317,8 +3369,42 @@ impl AnalysisResult {
         // load installed; failing that, the last declaration from outside.
         declarations()
             .rfind(|def| in_this_body(def) && def.name_span.start() < call_off)
+            .or_else(|| {
+                self.proc_def_for_test(qualified, self.enclosing_test_span(call_off)?)
+                    .filter(|def| !in_this_body(def))
+            })
             .or_else(|| declarations().rfind(|def| !in_this_body(def)))
             .or(Some(winner))
+    }
+
+    /// The test case that contains `off`.
+    #[must_use]
+    pub fn enclosing_test_span(&self, off: u32) -> Option<Span> {
+        self.all_defined_symbols
+            .iter()
+            .filter(|symbol| symbol.kind == tcl_registry::DefinedSymbolKind::Test)
+            .map(|symbol| symbol.full_span)
+            .filter(|span| span.start() <= off && off < span.end())
+            .min_by_key(|span| span.end() - span.start())
+    }
+
+    /// The declaration of `qualified` that a procedure or method body inside
+    /// `test` reaches. A test runs where the file's load reaches it: its own
+    /// declaration comes first, then the last one before it. One made by a
+    /// later test does not exist yet.
+    #[must_use]
+    pub fn proc_def_for_test(&self, qualified: &str, test: Span) -> Option<&ProcDef> {
+        let at = |def: &&ProcDef| def.name_span.start();
+        self.proc_declarations(qualified)
+            .rfind(|def| test.start() <= at(def) && at(def) < test.end())
+            .or_else(|| {
+                self.proc_declarations(qualified)
+                    .rfind(|def| at(def) < test.start())
+            })
+            .or_else(|| {
+                self.proc_declarations(qualified)
+                    .rfind(|def| self.enclosing_test_span(at(def)).is_none())
+            })
     }
 
     /// The factory-made procedure ([`Self::materialised_procs`]) that a call to

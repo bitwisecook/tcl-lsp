@@ -45,9 +45,10 @@ use crate::depth_guard::MAX_BRACKET_TEXT_DEPTH;
 use crate::expr_ast::{ExprNode, UnaryOp};
 use crate::ir::{CommandTokens, Statement, WordExpr, WordPart};
 use crate::naming::{bareword_resolution_candidates, is_dynamic_word, qualify};
+use crate::packed_options::unpacked;
 use crate::realm::HeadVerdict;
 use crate::registry_invocation::effective_invocation_word;
-use crate::segmenter::segment_commands_with_offset_and_config;
+use crate::segmenter::{SegmentedCommand, segment_commands_with_offset_and_config};
 use crate::ssa::Version;
 use crate::tcl_expr_eval::{
     ConditionReading, EdgeFacts, Env, EnvValue, PlaceFact, condition_edge_facts,
@@ -684,6 +685,7 @@ impl Reads<'_> {
         let config = self.analyser.lexer_config();
         let map = map_of(self.map, text, base);
         for seg in segment_commands_with_offset_and_config(text, base, config) {
+            let seg = self.with_unpacked_options(seg);
             let tokens = CommandTokens::from_segmented(&map, config, &seg);
             self.command(
                 &tokens.word_exprs,
@@ -695,6 +697,25 @@ impl Reads<'_> {
                 break;
             }
         }
+    }
+
+    fn with_unpacked_options(&self, command: SegmentedCommand) -> SegmentedCommand {
+        let head = command.argv.first().zip(command.texts.first());
+        head.and_then(|(token, head)| {
+            let name = self
+                .analyser
+                .head_identities
+                .head_words(head, token.span.start())
+                .resolved;
+            let spec = self.registry.get(name)?;
+            unpacked(
+                &self.analyser.source,
+                spec,
+                &command,
+                self.analyser.lexer_config(),
+            )
+        })
+        .unwrap_or(command)
     }
 
     /// The words of the one command in `text`, which run before it does.
@@ -1128,10 +1149,8 @@ impl Reads<'_> {
             self.defined_command(&lookup, &values, at, flow);
             return;
         };
-        if let Some(select) =
-            (self.registry.get(&lookup)).and_then(|spec| spec.ordered_caller_scripts)
-        {
-            match select(call.words.arguments()) {
+        if let Some(test) = (self.registry.get(&lookup)).and_then(|spec| spec.test_call) {
+            match test.scripts(call.words.arguments()) {
                 Some(phases) => self.phases(args, base, phases, flow, depth),
                 None => self.unknown_script(flow),
             }
@@ -2148,10 +2167,34 @@ impl Reads<'_> {
                 .filter_map(|&(index, found)| (found == role).then_some(index))
                 .find(matches_name)
                 .or_else(|| (0..args.len()).find(matches_name));
+            if index.is_some_and(|index| self.is_two_way_option(call, &roles, index)) {
+                continue;
+            }
             if let Some(word) = index.and_then(|index| args.get(index)) {
                 self.read(flow, name, absolute_span(word.source().span, base));
             }
         }
+    }
+
+    /// Whether the variable at `index` is an option's (`-textvariable x`) that
+    /// the command reads and writes: it sets one that is absent.
+    fn is_two_way_option(
+        &self,
+        call: &ResolvedInvocation<'_, '_>,
+        roles: &[(usize, ArgRole)],
+        index: usize,
+    ) -> bool {
+        let words = call.words.arguments();
+        let texts: Vec<_> = (0..words.len())
+            .map(|index| words.literal_at(index).unwrap_or_default())
+            .collect();
+        let surface = self.registry.own_surface_query();
+        let scope =
+            (self.registry).option_variable_scope(call.canonical_command, &texts, index, surface);
+        scope.is_some()
+            && [ArgRole::VarRead, ArgRole::VarWrite]
+                .iter()
+                .all(|&role| roles.contains(&(index, role)))
     }
 
     fn unbind_error(&self, call: &ResolvedInvocation<'_, '_>, flow: &Flow) -> Option<Facts> {
@@ -2909,11 +2952,13 @@ fn projection(
     }
     let spec = registry.get(&lookup)?;
     let eager_scripts = args.iter().any(WordExpr::may_substitute_command);
-    if let Some(select) = spec.ordered_caller_scripts {
+    if let Some(test) = spec.test_call {
         // A selected host may install a trace even when we decline to replay it.
         *host_count += 1;
         let values = arguments(args);
-        return select(InvocationArguments::structured(&values)).map(Projection::Phases);
+        return test
+            .scripts(InvocationArguments::structured(&values))
+            .map(Projection::Phases);
     }
     if matches!(statement, Statement::Barrier { .. })
         && spec.lowering_hook == Some(LoweringHookId::While)
@@ -3023,8 +3068,7 @@ fn runs_ordered_scripts(
                         return false;
                     };
                     resolved_head(analyser, head, 0).is_some_and(|head| {
-                        (registry.get(&head))
-                            .is_some_and(|spec| spec.ordered_caller_scripts.is_some())
+                        (registry.get(&head)).is_some_and(|spec| spec.test_call.is_some())
                             || runs_ordered_scripts(analyser, registry, &head, args, 0, depth + 1)
                     })
                 })
@@ -3058,7 +3102,7 @@ fn hosts_scripts(
     };
     head.and_then(|head| resolved_head(analyser, head, base))
         .and_then(|name| registry.get(&name))
-        .is_none_or(|spec| spec.ordered_caller_scripts.is_some())
+        .is_none_or(|spec| spec.test_call.is_some())
 }
 
 fn eager_entry_index(
@@ -3100,7 +3144,7 @@ struct ProjectionCall<'a> {
     index: i32,
     /// `None` where the projection holds the source itself.
     tokens: Option<&'a CommandTokens>,
-    args: &'a [WordExpr],
+    args: Cow<'a, [WordExpr]>,
     projection: Projection<'a>,
     prelude: std::ops::Range<usize>,
 }
@@ -3119,7 +3163,7 @@ impl ProjectionCall<'_> {
         frame: &ReadFrame<'_>,
         registry: &CommandRegistry,
         name: &str,
-        replayed: &FxHashMap<(BlockId, usize), (Facts, bool)>,
+        replayed: &Replayed,
     ) -> Existence {
         let point = eager_entry_index(
             fu,
@@ -3138,7 +3182,7 @@ impl ProjectionCall<'_> {
             OrderedEntry::Invocation
         };
         let earlier = |at: usize, name: &str| {
-            replayed.get(&(self.block, at)).map_or_else(
+            replayed.0.get(&(self.block, at)).map_or_else(
                 || {
                     if hosts_scripts(analyser, registry, fu, self.block, at) {
                         EarlierScript::Unknown
@@ -3203,8 +3247,8 @@ impl ProjectionCall<'_> {
         });
         match self.projection {
             Projection::Phases(phases) => {
-                reads.words(self.args, base, &mut flow, 0);
-                reads.phases(self.args, base, phases, &mut flow, 0);
+                reads.words(&self.args, base, &mut flow, 0);
+                reads.phases(&self.args, base, phases, &mut flow, 0);
             }
             Projection::Invocation | Projection::BodyWrites => {
                 let tokens = self.tokens?;
@@ -3232,6 +3276,35 @@ impl ProjectionCall<'_> {
             && (matches!(self.projection, Projection::Phases(_)) || flow.dispatch_is_certain()))
         .then_some(flow)
     }
+}
+
+/// The arguments of a test-definition command whose options are written in one
+/// word, with each option as a word. The statement keeps the one word, because
+/// the bytecode does.
+fn unpacked_arguments(
+    analyser: &Analyser,
+    registry: &CommandRegistry,
+    span: Span,
+    (head, args): (&WordExpr, &[WordExpr]),
+    base: u32,
+) -> Option<Vec<WordExpr>> {
+    let packed = |name: &str| {
+        let spec = registry.get(name)?;
+        spec.test_call?.packed_at(args.len()).map(|_| spec)
+    };
+    let spec = packed(&resolved_head(analyser, head, base)?)?;
+    let config = analyser.lexer_config();
+    // Positions stay relative to `base`, as those of the statement are.
+    let source = analyser.source.get(base as usize..)?;
+    let text = source.get(span.as_range())?;
+    let command = segment_commands_with_offset_and_config(text, span.start(), config)
+        .into_iter()
+        .next()?;
+    let whole = unpacked(source, spec, &command, config)?;
+    let map = SourceMap::new(text).with_base(span.start(), 0, 0);
+    let mut words = CommandTokens::from_segmented(&map, config, &whole).word_exprs;
+    words.remove(0);
+    Some(words)
 }
 
 fn projection_calls<'a>(
@@ -3277,12 +3350,14 @@ fn projection_calls<'a>(
             let Some((head, args)) = tokens.word_exprs.split_first() else {
                 continue;
             };
+            let args = unpacked_arguments(analyser, registry, statement.span(), (head, args), base)
+                .map_or(Cow::Borrowed(args), Cow::Owned);
             let Some(projection) = projection(
                 analyser,
                 registry,
                 (declared_heads, frame.execution_namespace),
                 statement,
-                (head, args),
+                (head, &args),
                 base,
                 &mut host_count,
             ) else {
@@ -3316,7 +3391,7 @@ fn projection_calls<'a>(
     calls.retain(|call| {
         !frame
             .unseen
-            .may_write_by_name_before(call.block, call.index)
+            .may_write_an_unplaced_name_before(call.block, call.index)
     });
     sort_in_execution_order(fu, &mut calls);
     (calls, host_count)
@@ -3385,7 +3460,7 @@ fn effects_call(
         block,
         index: i32::try_from(at).unwrap_or(-1),
         tokens: None,
-        args: &[],
+        args: Cow::Borrowed(&[]),
         projection,
         prelude: index - before..index + 1,
     })
@@ -3400,6 +3475,8 @@ pub(super) struct Replays {
     completed: Vec<((BlockId, i32), Facts)>,
     /// The links the scripts left in the frame.
     links: Links,
+    /// What each host leaves, for [`Replayed::unset_since_data`].
+    pub replayed: Replayed,
 }
 
 impl Replays {
@@ -3609,11 +3686,39 @@ pub(super) fn collect(
             rebound.insert(block, around.rebinds(fu, frame, &replayed));
         }
     }
-    hosts.replay(Some(&rebound), first).0
+    let (mut projected, replayed) = hosts.replay(Some(&rebound), first);
+    projected.replayed = replayed;
+    projected
 }
 
 /// What each replayed host leaves, and whether a constraint may skip it.
-type Replayed = FxHashMap<(BlockId, usize), (Facts, bool)>;
+#[derive(Default)]
+pub(super) struct Replayed(FxHashMap<(BlockId, usize), (Facts, bool)>);
+
+impl Replayed {
+    fn record(&mut self, (block, index): (BlockId, i32), facts: &Facts, guarded: bool) {
+        if let Ok(index) = usize::try_from(index) {
+            self.0.insert((block, index), (facts.clone(), guarded));
+        }
+    }
+
+    /// Whether an earlier host of the block may have unset `name`, with no
+    /// script that is run-time data between it and `index`.
+    pub(super) fn unset_since_data(
+        &self,
+        unseen: crate::unseen_effects::UnseenView<'_>,
+        (block, index): (BlockId, i32),
+        name: &str,
+    ) -> bool {
+        let place = usize::try_from(index).unwrap_or(usize::MAX);
+        let unset = self.0.iter().filter(|&(&(host, at), (facts, guarded))| {
+            host == block && at < place && facts.leave(name, *guarded) == EarlierScript::Unbinds
+        });
+        let last = unset.map(|(&(_, at), _)| at).max();
+        last.is_some_and(|at| !unseen.runs_data_between(block, at..place))
+            && !unseen.may_write_an_unplaced_name_before(block, index)
+    }
+}
 
 /// The loops around a host, which run its scripts more than once.
 #[derive(Default)]
@@ -3731,6 +3836,7 @@ impl HostLoop {
             }
         }
         let scripts = replayed
+            .0
             .iter()
             .filter(|((block, _), _)| self.blocks.contains(block));
         for (_, (facts, _)) in scripts {
@@ -3834,7 +3940,7 @@ impl Hosts<'_> {
             .flat_map(|(_, words)| written_by(words, registry))
             .collect();
         let mut own = FxHashSet::default();
-        for word in call.args {
+        for word in call.args.iter() {
             let word = match word {
                 WordExpr::Expand { word, .. } => word,
                 word => word,
@@ -3859,6 +3965,19 @@ impl Hosts<'_> {
         });
     }
 
+    /// Whether a script that is run-time data may have set `name` before `at`,
+    /// after what the hosts in `replayed` leave.
+    fn data_may_have_set(&self, at: (BlockId, i32), name: &str, replayed: &Replayed) -> bool {
+        let code = crate::unseen_effects::FunctionCode {
+            cfg: &self.fu.cfg,
+            ssa: &self.fu.ssa,
+            registry: self.registry,
+            executable: self.frame.considered,
+        };
+        let unseen = self.frame.unseen;
+        unseen.may_supply_by_name(name, at, &code) && !replayed.unset_since_data(unseen, at, name)
+    }
+
     /// Replays every host. `rebound` holds the names the loops around each
     /// block bind; without it, every name counts as one.
     fn replay(
@@ -3873,8 +3992,6 @@ impl Hosts<'_> {
             fu,
             frame,
             base,
-            host_count,
-            trace_possible,
             ..
         } = *self;
         let map = analyser.cached_source_map();
@@ -3904,7 +4021,8 @@ impl Hosts<'_> {
                         || guards.caught_link_may_set(fu, at, name)
                 };
                 if matches!(fact, Existence::Unbound | Existence::MayBound)
-                    && (inherited.contains(name)
+                    && (self.data_may_have_set(call.start(), name, &replayed)
+                        || inherited.contains(name)
                         || links.may_have_written(fu, registry, call.start(), name)
                         || (selected_script && bound_elsewhere()))
                 {
@@ -3919,7 +4037,7 @@ impl Hosts<'_> {
             let values = around.map_or_default(|around| around.first_values.clone());
             let mut ordered = std::collections::HashMap::new();
             let (may_have_trace, unbind_evidence) =
-                call.trace_evidence(trace_possible, frame.trace_evidence, host_count);
+                call.trace_evidence(self.trace_possible, frame.trace_evidence, self.host_count);
             let mut reads = Reads {
                 analyser,
                 registry,
@@ -3952,8 +4070,7 @@ impl Hosts<'_> {
                     if let Some(facts) = &flow.normal {
                         let guarded = phases.guard.is_some();
                         projected.complete((block, index), facts, guarded);
-                        let place = usize::try_from(index).map(|index| (block, index));
-                        replayed.extend(place.map(|place| (place, (facts.clone(), guarded))));
+                        replayed.record((block, index), facts, guarded);
                     }
                     let certain = flow.normal.filter(Facts::is_certain);
                     previous = certain.map(|facts| {

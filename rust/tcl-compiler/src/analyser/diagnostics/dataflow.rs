@@ -1373,7 +1373,8 @@ file; this call falls through to the 'unknown' handler."
     ) -> std::collections::HashMap<String, tcl_lexer::Span> {
         let mut state = self.read_state(fu, frame);
         let mut first = std::collections::HashMap::new();
-        let replays = ordered_scripts::collect(self, fu, frame, &state.links, &mut first);
+        let mut replays = ordered_scripts::collect(self, fu, frame, &state.links, &mut first);
+        state.replayed = std::mem::take(&mut replays.replayed);
         for chain in fu.def_use.chains.values() {
             for site in &chain.uses {
                 let Some(read) = chain_read(fu, chain, site) else {

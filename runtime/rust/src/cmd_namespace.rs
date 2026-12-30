@@ -824,7 +824,7 @@ fn ns_upvar(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
             name: simple,
             elem,
         };
-        if let Err(code) = crate::cmd_var::link_local(interp, link, &local) {
+        if let Err(code) = crate::cmd_var::link_local(interp, link, &other, &local) {
             return code;
         }
         i += 2;

@@ -1266,19 +1266,23 @@ script that runs a computed script, and a command that is neither a procedure
 of the module nor one of the registry (`after 100 finish`, an `interp alias`),
 whose code the module does not contain.
 
-A stored callback runs only while some command does. The proven-word pass
-therefore solves again each function that holds a word it could not prove, with
-the module's unread callbacks taken to run at the commands that may run one
+A stored callback runs only while some command does. The summary of what a
+procedure does to its caller's variables (`ModuleProcedures::summary_run`)
+therefore takes no name for mutable because of an unread callback: it reads
+each command that may run one as code it cannot see, so `fill id` still sets
+`id` in a file with `after 100 {foo 1}` (#3716). The proven-word pass solves
+again each function that holds a word it could not prove, with the module's
+unread callbacks taken to run at the commands that may run one
 (`CompilationUnit::units_between_callbacks`). In `proc f {} { set o
 -recordcommand; ::bibtex::parse -command h $o rec }`, `$o` is known although
 the module stores `h`; after an `update` it is not. An assignment, a pure
 command, one whose only effects are on variables and one the registry states
-runs no script (`Traits::PRESERVES_COMMAND_BINDINGS`) run no callback. A command
-that takes a script, a rebound one and one the registry does not know may run
-any. At the top level, none runs before the first command that stores one,
-unless a procedure, method or other body stores one, since a call may run it
-anywhere. The pass solves nothing again when the module traces a variable or a
-command, whose callback any use of it runs.
+runs no script (`Traits::PRESERVES_COMMAND_BINDINGS`) run no callback. A
+command that takes a script, a rebound one and one the registry does not know
+may run any. At the top level, none runs before the first command that stores
+one, unless a procedure, method or other body stores one, since a call may run
+it anywhere. The pass solves nothing again when the module traces a variable or
+a command, whose callback any use of it runs.
 
 `incr` of `010` is the release row in one line: it answers 11 under
 Tcl 9.1 and 9.0 and 9 under 8.6, 8.5, and 8.4, so a profile that names no

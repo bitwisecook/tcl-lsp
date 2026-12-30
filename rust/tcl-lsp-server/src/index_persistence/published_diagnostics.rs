@@ -816,7 +816,7 @@ impl Context {
                 .as_deref()
                 .map_or(Some(0), persistence::diagnostic_class_fingerprint)?;
             let semantic_key = fingerprint(&(
-                config.spec_pack_key(db),
+                tcl_lsp_db::command_overlay(db, file, config),
                 config.disabled_diagnostics(db),
                 format!("{:?}", config.non_ascii_mode(db)),
                 config.extra_commands(db),
@@ -838,7 +838,8 @@ impl Context {
                 && file.source_binding_snapshot(db).is_none()
                 && file.workspace_class_factories(db).is_none()
                 && file.workspace_subclass_methods(db).is_none()
-                && file.workspace_class_defs(db).is_none();
+                && file.workspace_class_defs(db).is_none()
+                && file.loaded_imports(db).is_empty();
             drop(snapshot);
             let own = ProbeStore::new(provider.as_ref());
             tcl_compiler::analyser::utils::find_sidecar_stubs(

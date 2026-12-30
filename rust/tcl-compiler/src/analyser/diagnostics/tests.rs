@@ -8204,6 +8204,119 @@ fn snit_method_implicits_and_declared_vars_do_not_false_positive_w210() {
     );
 }
 
+/// `type` after `namespace import ::snit::*` defines as `snit::type` does.
+#[test]
+fn an_imported_snit_type_reads_its_members_3628() {
+    let src = "package require snit\n\
+               namespace import ::snit::*\n\
+               type dog {\n\
+                   option -color red\n\
+                   method wag {how} { return \"wags $how\" }\n\
+                   typemethod t {a} { return $a }\n\
+               }\n";
+    let result = crate::analyser::Analyser::new()
+        .analyse(src, "tcl8.6")
+        .clone();
+    let mut found = result.diagnostics.iter().map(|d| d.code.as_str());
+    assert!(
+        found.all(|code| !["E002", "W001", "W120"].contains(&code)),
+        "{:?}",
+        result.diagnostics
+    );
+    assert!(result.all_classes["::dog"].methods.contains_key("wag"));
+}
+
+/// tclsh 8.6.18 and 9.0.5: a type's `proc zed` is `::dog::zed`, which the
+/// type's own bodies call as `zed`; there is no `::zed`.
+#[test]
+fn a_snit_proc_belongs_to_its_type_3628() {
+    let src = "proc zed {a b} { return $a$b }\n\
+               snit::type dog {\n\
+                   proc zed {a} { return $a }\n\
+                   typemethod good {} { zed 1 }\n\
+                   typemethod bad {} { zed 1 2 }\n\
+               }\n\
+               zed 1 2\n";
+    let result = crate::analyser::Analyser::new()
+        .analyse(src, "tcl8.6")
+        .clone();
+    assert!(result.all_procs.contains_key("::dog::zed"));
+    assert_eq!(result.all_procs["::zed"].params.len(), 2);
+    let arity: Vec<_> = result
+        .diagnostics
+        .iter()
+        .filter(|d| matches!(d.code.as_str(), "E002" | "E003"))
+        .map(|d| 1 + src[..d.span.start() as usize].matches('\n').count())
+        .collect();
+    assert_eq!(arity, [5], "{:?}", result.diagnostics);
+}
+
+/// A `snit::macro` body calls the type definition statements, whatever the
+/// document imports; tclsh 8.6.18 and 9.0.5 give their argument counts.
+#[test]
+fn a_snit_macro_body_defines_members_3628() {
+    let macro_body = |import: &str, body: &str| {
+        let src =
+            format!("package require snit\n{import}\nsnit::macro m {{name}} {{\n{body}\n}}\n");
+        let result = crate::analyser::Analyser::new()
+            .analyse(&src, "tcl8.6")
+            .clone();
+        let codes: Vec<String> = result
+            .diagnostics
+            .iter()
+            .map(|d| d.code.to_string())
+            .collect();
+        (codes, result)
+    };
+    for import in ["", "namespace import ::snit::*"] {
+        let (codes, result) = macro_body(
+            import,
+            "method hello {} \"return $name\"\n\
+             option -colour red\n\
+             variable count 0\n\
+             proc zed {a} { return $a }",
+        );
+        assert!(codes.is_empty(), "{import}: {codes:?}");
+        assert!(!result.all_procs.contains_key("::zed"));
+        assert_eq!(macro_body(import, "method hello {}").0, ["E002"]);
+        assert_eq!(macro_body(import, "destructor {} {}").0, ["E003"]);
+    }
+}
+
+/// A call in a test is checked against the procedures its own test defines.
+/// Without one, it is reported when no definition fits that can exist by then.
+#[test]
+fn a_body_in_a_test_calls_that_tests_procedure_3628() {
+    let test = |name: &str, body: &str| {
+        format!("tcltest::test {name} {{}} -body {{\n{body}\n}} -result {{}}\n")
+    };
+    let lines = |src: &str| -> Vec<usize> {
+        crate::analyser::Analyser::new()
+            .analyse(src, "tcl8.6")
+            .diagnostics
+            .iter()
+            .filter(|d| matches!(d.code.as_str(), "E002" | "E003"))
+            .map(|d| 1 + src[..d.span.start() as usize].matches('\n').count())
+            .collect()
+    };
+    let own = test("a-1", "proc b {} {c}\nproc c {} {}\nb");
+    let other = test("a-2", "proc b {} {c 1}\nproc c {i} {}\nb");
+    assert_eq!(lines(&format!("{own}{other}")), [0; 0]);
+    let caller = test("a-3", "proc b {} {c 1}\nb");
+    assert_eq!(lines(&format!("{caller}{own}")), [0; 0]);
+    assert_eq!(lines(&format!("{own}{caller}")), [7]);
+    assert_eq!(lines(&format!("proc c {{}} {{}}\n{caller}{other}")), [3]);
+    let redefined = "proc b {} {c}\nproc c {} {}\nb\nproc c {i} {}";
+    assert_eq!(lines(&test("a-5", redefined)), [0; 0]);
+    let direct = test("a-6", "proc c {} {}\nc 1\nproc c {i} {}\nc");
+    assert_eq!(lines(&direct), [3, 5]);
+    let (after, unfit) = (test("a-7", "c 1"), test("a-8", "c 1 2"));
+    assert_eq!(lines(&format!("{other}{own}{after}")), [0; 0]);
+    assert_eq!(lines(&format!("{other}{own}{unfit}")), [12]);
+    let wrong = test("a-4", "proc b {} {c 1 2}\nproc c {i} {}\nb");
+    assert_eq!(lines(&format!("{own}{wrong}")), [7]);
+}
+
 #[test]
 fn snit_widget_win_and_hull_do_not_false_positive_w210() {
     // FP guard — the widget definers additionally inject `win` / `hull`
@@ -15473,6 +15586,7 @@ fn workspace_index_analysis_matches_full_index_facts() {
             all_procs,
             all_classes,
             all_defined_symbols,
+            test_cases,
             command_invocations,
             package_requires,
             package_provides,
@@ -17809,7 +17923,7 @@ fn tcltest_sevs(body: &str, code: &str) -> Vec<String> {
 #[test]
 fn an_error_a_test_expects_is_a_hint() {
     // tclsh 8.4-9.1 pass these tests: the arity error *is* the result.
-    for codes in ["error", "1", "{ok error}", "{return 1}"] {
+    for codes in ["error", "ERROR", "1", "{ok error}", "{return 1}"] {
         assert_eq!(
             tcltest_sevs(
                 &format!("test t-1 {{}} -body {{set}} -returnCodes {codes} -result x"),
@@ -17865,10 +17979,16 @@ fn an_error_a_test_catches_is_a_hint() {
         "test t-1 {} -body {\n    catch {set} msg\n    set msg\n} -result x",
         "test t-1 {} -setup {catch {set}} -body {} -result {}",
         "test t-1 {} {if {[catch {set}]} {return 1}} 1",
+        "test t-1 {} {list [catch set msg] $msg} {1 x}",
+        "test t-1 {} {list [catch [list set] msg] $msg} {1 x}",
     ] {
         assert_eq!(tcltest_sevs(src, "E002"), ["Hint"], "{src}");
     }
-    for src in ["catch {set}", "proc p {} {catch {set}}\ntest t-1 {} {p} 1"] {
+    for src in [
+        "catch {set}",
+        "puts [catch set]",
+        "proc p {} {catch {set}}\ntest t-1 {} {p} 1",
+    ] {
         assert_eq!(tcltest_sevs(src, "E002"), ["Error"], "{src}");
     }
 }
@@ -17945,6 +18065,26 @@ fn an_import_wins_over_the_command_of_a_package_not_required() {
         }
     }
     assert_eq!(code_sevs("debug 1", "W120"), ["Warning"]);
+}
+
+#[test]
+fn a_test_shell_command_is_known_to_need_its_shell() {
+    // In `tclsh` each unguarded call fails with `invalid command name`; in the
+    // `tcltest` shell of 8.4-9.1 the command is there from the start.
+    let call = "test t-1 {} -constraints testobj -body {testobj freeallvars} -result {}";
+    assert_eq!(tcltest_sevs(call, "W120"), ["Warning"]);
+    for guard in [
+        "testConstraint testobj [llength [info commands testobj]]",
+        "testConstraint testobj [expr {[info commands testobj] ne {}}]",
+        "if {[info commands testobj] eq {}} {return}",
+        "catch [list package require -exact Tcltest [info patchlevel]]",
+        "load {} Tcltest",
+    ] {
+        assert!(
+            tcltest_sevs(&format!("{guard}\n{call}"), "W120").is_empty(),
+            "{guard}"
+        );
+    }
 }
 
 #[test]
@@ -18555,6 +18695,8 @@ fn a_nested_script_resolves_names_in_its_own_namespace() {
         (one, "namespace eval n g", Some("W123")),
         (one, "namespace eval n [list f 1]", None),
         (one, "namespace eval n [list g 1]", Some("W123")),
+        (one, "namespace eval n f", Some("E002")),
+        (one, "namespace eval n [list f 1 2]", Some("E003")),
         (one, "eval f", Some("W123")),
         (one, "namespace eval n {if 1 {f 1}}", None),
         (one, "namespace eval n {list [f 1]}", None),
@@ -18593,6 +18735,49 @@ fn a_nested_script_resolves_names_in_its_own_namespace() {
             let source = format!("{before}{}\n", host.replace('@', script));
             let mut codes = codes_for_dialect(&source, "tcl9.0");
             codes.retain(|code| matches!(code.as_str(), "W123" | "E002" | "E003"));
+            assert_eq!(
+                codes,
+                Vec::from_iter(expected.map(str::to_owned)),
+                "{source}"
+            );
+        }
+    }
+}
+
+/// A script written as one word or built with `list` has its argument count
+/// checked inside brackets as it is outside them (#3669).
+#[test]
+fn an_unbraced_script_in_brackets_has_its_argument_count_checked() {
+    for (script, expected) in [
+        ("eval g", Some("E002")),
+        ("time [list g]", Some("E002")),
+        ("if 1 g", Some("E002")),
+        ("uplevel #0 [list g 1 2]", Some("E003")),
+        ("catch [list g 1 2]", Some("E003")),
+        ("eval [list if 1 g]", Some("E002")),
+        ("eval [list eval [list g 1 2]]", Some("E003")),
+        ("eval [list string index]", Some("E002")),
+        ("after 0 [list g 1 2]", Some("E003")),
+        ("eval [list g 1]", None),
+        ("eval [list g {*}$::x]", None),
+        ("eval g 1", None),
+        ("eval g $::x", None),
+        ("eval [list g] 1", None),
+        ("eval {*}[list g] 1", None),
+        ("eval $::x", None),
+        ("namespace inscope :: g 1", None),
+        ("namespace inscope :: [list g] 1", None),
+        ("list g", None),
+        ("list [list g 1 2]", None),
+        ("switch a a - b {g 1}", None),
+    ] {
+        for host in ["@", "puts [@]", "if {[@] ne {}} {puts a}"] {
+            let source = format!(
+                "proc g {{a}} {{return $a}}\n{}\n",
+                host.replace('@', script)
+            );
+            let mut codes = codes_for_dialect(&source, "tcl9.0");
+            codes.retain(|code| matches!(code.as_str(), "E002" | "E003"));
             assert_eq!(
                 codes,
                 Vec::from_iter(expected.map(str::to_owned)),

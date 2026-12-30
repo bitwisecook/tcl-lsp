@@ -30,13 +30,14 @@
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 
-use tcl_cli_support::InputDocument;
+use tcl_cli_support::{InputDocument, registry_for_dialect};
 use tcl_compiler::analyser::{Analyser, AnalysisResult};
 use tcl_compiler::auto_path_eval::PathConstantWrite;
 use tcl_compiler::command_binding::{SourceBindingFiles, closed_source_entry_peer};
 use tcl_dialect::{DeclaredEncoding, DialectProfile};
 use tcl_lsp_core::bigip::is_bigip_dialect;
 use tcl_lsp_core::cross_file_calls::WorkspaceView;
+use tcl_lsp_core::registry_with_imports;
 use tcl_lsp_core::source_decode::read_source_file;
 use tcl_lsp_core::source_graph::resolve_analysed_source_target;
 use tcl_lsp_core::workspace_index::WorkspaceIndex;
@@ -91,6 +92,10 @@ impl DiagWorkspace {
             keys.push(Some(key));
         }
         follow_sources(&mut index, &mut dialects, encoding);
+        let texts = (keys.iter().zip(documents))
+            .filter_map(|(key, document)| Some((key.as_deref()?, document)))
+            .collect();
+        read_with_imports(&mut index, &texts, &dialects, encoding);
         Ok((dialects.len() > 1).then(|| {
             let source_binding_files = if keys.iter().all(Option::is_some) {
                 source_binding_files(&index, &dialects, encoding)
@@ -112,6 +117,41 @@ impl DiagWorkspace {
             uri,
             source_binding_files: self.source_binding_files.get(uri),
         })
+    }
+}
+
+/// Analyse again each document whose loaded files import commands: what a
+/// `test` body there calls was not read as script before.
+fn read_with_imports(
+    index: &mut WorkspaceIndex,
+    inputs: &HashMap<&str, &InputDocument>,
+    dialects: &HashMap<String, &'static DialectProfile>,
+    encoding: Option<DeclaredEncoding>,
+) {
+    let importers: Vec<_> = (dialects.iter())
+        .filter_map(|(key, dialect)| {
+            let registry = registry_for_dialect(dialect.name);
+            let imports = index.loaded_imports(key, &registry);
+            (!imports.is_empty()).then(|| {
+                (
+                    key,
+                    *dialect,
+                    registry_with_imports(&registry, dialect.name, &imports),
+                )
+            })
+        })
+        .collect();
+    for (key, dialect, registry) in importers {
+        let text = match inputs.get(key.as_str()) {
+            Some(document) => document.analysis_source(),
+            None => match read_source_file(Path::new(key), encoding) {
+                Ok((text, _)) => tcl_lexer::normalise_lone_cr(&text).into_owned().into(),
+                Err(_) => continue,
+            },
+        };
+        let overlay = registry.overlay_generation().unwrap_or(0);
+        let analysis = analyse_with(&text, Some(key), dialect, encoding, overlay);
+        index.replace_document(key, &analysis);
     }
 }
 
@@ -160,10 +200,21 @@ fn analyse(
     dialect: &'static DialectProfile,
     encoding: Option<DeclaredEncoding>,
 ) -> AnalysisResult {
+    let packs = tcl_cli_support::spec_pack_key(dialect.name);
+    analyse_with(source, path, dialect, encoding, packs)
+}
+
+fn analyse_with(
+    source: &str,
+    path: Option<&str>,
+    dialect: &'static DialectProfile,
+    encoding: Option<DeclaredEncoding>,
+    overlay: u64,
+) -> AnalysisResult {
     Analyser::new()
         .with_source_encoding(encoding)
         .with_file_path(path.map(str::to_owned))
-        .with_pack_overlay(tcl_cli_support::spec_pack_key(dialect.name))
+        .with_pack_overlay(overlay)
         .analyse(source, dialect.name)
 }
 

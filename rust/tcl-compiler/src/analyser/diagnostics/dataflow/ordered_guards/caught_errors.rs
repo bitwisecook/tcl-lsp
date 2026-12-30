@@ -172,8 +172,8 @@ impl Guards<'_> {
     ) {
         let arguments = super::segmented_command_arguments(command);
         let Some(phases) = spec
-            .ordered_caller_scripts
-            .and_then(|select| select(InvocationArguments::structured(&arguments)))
+            .test_call
+            .and_then(|test| test.scripts(InvocationArguments::structured(&arguments)))
         else {
             return;
         };
@@ -265,7 +265,11 @@ impl Guards<'_> {
 
     /// Breaks where the script may end at `command`, with whether an error may
     /// end it.
-    fn command_may_fail(&self, command: &SegmentedCommand, at: u32) -> ControlFlow<bool> {
+    pub(super) fn command_may_fail(
+        &self,
+        command: &SegmentedCommand,
+        at: u32,
+    ) -> ControlFlow<bool> {
         match self.exact_completion(command) {
             Some(ExactInvocationCompletion::Tcl(CompletionCode::Error)) => {
                 return ControlFlow::Break(true);
@@ -288,7 +292,7 @@ impl Guards<'_> {
     }
 
     /// Whether a substitution in the words of `command` may fail.
-    fn words_may_fail(&self, command: &SegmentedCommand, at: u32, depth: u32) -> bool {
+    pub(super) fn words_may_fail(&self, command: &SegmentedCommand, at: u32, depth: u32) -> bool {
         let words = 0..command.texts.len();
         words
             .filter(|&index| !is_braced(command, index))
