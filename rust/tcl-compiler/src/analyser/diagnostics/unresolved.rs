@@ -1634,6 +1634,7 @@ impl Analyser {
         // (matches the snapshot/restore round-trip contract).
         let invocations = std::mem::take(&mut self.result.command_invocations);
         let mut suggestions = FxHashMap::default();
+        let loaded_tests = self.scripts_of_loaded_tests();
         for inv in &invocations {
             let name = &inv.name;
             // An existence probe (`namespace which -command NAME`, exact
@@ -1681,7 +1682,7 @@ impl Analyser {
             self.result
                 .unresolved_command_sites
                 .push((inv.range, name.clone()));
-            if !emit_w123 {
+            if !emit_w123 || lies_in(&loaded_tests, inv.range.start()) {
                 continue;
             }
             if inv.is_mathfunc_call {
@@ -1732,6 +1733,28 @@ impl Analyser {
             );
         }
         self.result.command_invocations = invocations;
+    }
+
+    /// The braced words of the tests whose `test` comes from a file the
+    /// document loads. That file ran a `package require`, which may define
+    /// commands as one in the document may, and the test's own objects are
+    /// commands too. Calls outside the tests are still judged.
+    fn scripts_of_loaded_tests(&self) -> Vec<tcl_lexer::Span> {
+        let loaded = |case: &&super::types::TestCase| {
+            (self.registry.as_deref())
+                .is_some_and(|registry| registry.has_loaded_import(&case.command))
+        };
+        let braced = |span: &tcl_lexer::Span| {
+            self.source.as_bytes().get(span.start() as usize) == Some(&b'{')
+        };
+        let mut scripts: Vec<_> = (self.result.test_cases.iter().filter(loaded))
+            .flat_map(|case| case.words.iter().map(|word| word.span))
+            .filter(braced)
+            .collect();
+        scripts.sort_unstable_by_key(|span| (span.start(), std::cmp::Reverse(span.end())));
+        // A test in another test's script adds no span of its own.
+        scripts.dedup_by(|inner, outer| inner.start() < outer.end());
+        scripts
     }
 
     fn unresolved_math_function(
@@ -2149,6 +2172,12 @@ impl Analyser {
         }
         u32::try_from(off).unwrap_or(0)
     }
+}
+
+/// Whether `at` is in one of `spans`, which are in order and apart.
+fn lies_in(spans: &[tcl_lexer::Span], at: u32) -> bool {
+    let after = spans.partition_point(|span| span.start() <= at);
+    after > 0 && at < spans[after - 1].end()
 }
 
 #[cfg(test)]

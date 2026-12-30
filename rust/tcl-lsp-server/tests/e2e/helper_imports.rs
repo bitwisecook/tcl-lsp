@@ -93,6 +93,27 @@ fn an_import_in_a_procedure_counts_when_it_is_called() {
     }
 }
 
+/// The helper's `package require` may define the commands a test calls; a call
+/// outside the tests is still unknown.
+#[test]
+fn an_unknown_command_in_a_test_body_draws_no_hint() {
+    let mut lsp = Lsp::tcl();
+    let helper = unique_uri("tcl");
+    lsp.open_ready(&helper, HELPER);
+    let test = unique_uri("test");
+    let body = format!(
+        "source {}\nmistyped 1\ntest a-1 {{}} {{\n    matrix m\n    m add\n    lindex\n}} {{}}\n",
+        basename(&helper)
+    );
+    lsp.open_ready(&test, &body);
+    settled(&lsp, &test, |diagnostics| has(diagnostics, "E002"));
+    let pulled = lsp.pull_diagnostics(&test);
+    let lines: Vec<_> = (pulled.iter().filter(|d| d["code"] == "W123"))
+        .map(|d| d["range"]["start"]["line"].as_u64())
+        .collect();
+    assert_eq!(lines, [Some(1)], "{pulled:?}");
+}
+
 /// References and Rename reach a call in the test body of a file that isn't
 /// open.
 #[test]
