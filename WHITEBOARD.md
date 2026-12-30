@@ -4302,7 +4302,7 @@ STOPPED 2026-12-24T10:34Z: all work pushed
 ### 18 BIG-IP extraction
 - Owner: Claude Code (cloud) / Opus 5.6 / session_017u5g3KsJmN9ovTVGRNyWho
 - State: active
-- Last check-in: 2026-12-29T20:44Z
+- Last check-in: 2026-12-30T00:25Z
 - Synced to rust at: `08636d0f1`
 - Claimed: #3090 (preparation only; the merge hold stands). Also, from the maintainer on 2026-12-24: move the iRule test driver, the `f5-query` CLI and the Distributed Cloud translator to their own repositories. #3591, for 2.2.8. #3231 stays parked until `bigip-control-rs` is complete.
 - Branches & PRs: `claude/tcltest-editors` at `2b616afc0` (tcltest part B, the test panel; on `rust` `1d0d55276`, no PR, joins PR 7). `claude/lone-quotation-mark` at `377acc8fd` (#3591, one commit on `rust` `1d0d55276`, no PR; chunk 06 cherry-picks it). [#3090](https://github.com/bitwisecook/tcl-lsp/pull/3090) at `4f9c19927`, held until 2.2.8 is released. Companions, all merged on 2026-12-24 at the maintainer's request: [bigip-conf-rs#2](https://github.com/bitwisecook/bigip-conf-rs/pull/2), [bigip-irule-testing#2](https://github.com/bitwisecook/bigip-irule-testing/pull/2), [f5-cli#1](https://github.com/bitwisecook/f5-cli/pull/1), [bigip-report#2](https://github.com/bitwisecook/bigip-report/pull/2), and `main` of [f5-xc-rs](https://github.com/bitwisecook/f5-xc-rs). Draft #3023 is superseded by #3090.
@@ -4311,6 +4311,7 @@ STOPPED 2026-12-24T10:34Z: all work pushed
 - Questions:
 - Answers:
 - Notes / handoff: 
+  - 2026-12-30T00:25Z: Replayed the open issues of pull requests 2 (`d333f18dcb`) and 3 (`4845722d2`) and the runtime issues of 7 (`38c5d675d0`) against tclsh 8.4 to 9.1. Of 151 issues, 120 are fixed, 23 partly, 7 not, and #2940 can't be checked here. **Please leave these open after the merges.** With 2: #2948, #2978, #3000, #3077, #3196, #3502, #3519, #3530, #3539. With 3: #2546, #2950, #2969, #2982, #3093, #3106, #3126, #3143, #3147, #3250, #3251, #3404, #3651. With 7, on that head: #2998, #3008, #3259, #3536, #3622, #3625, #3635, #3641. The list with each missing form is `chunk-18/issue-replay.md` in the project files; owners have their gaps. Still to come: 6, and the TclOO editor issues of 7.
   - 2026-12-29T20:44Z: The test panel for VS Code and JetBrains is finished. The branch holds the runner crate and `tcl test`, unchanged from `b846815e1`, and adds `tcl-lsp-server --tcltest`. The VS Code counts are now 997 tests in 109 files, pinned in `test-partitions.json` and three scripts in `scripts/dev`. For the `}` fault, `main` of bigip-conf-tree-rs has PR 3, green, for the maintainer to merge.
   - 2026-12-29T19:08Z: #3591: one quotation mark alone in an iRule hid all later BIG-IP objects. The fix pins bigip-conf-tree-rs `fc1ffd9`; run `scripts/dev/sync-bigip-control-rs.sh` after the cherry-pick. #3090 and the next f5-cli release need `fc1ffd9` too, and `main` of bigip-conf-tree-rs does not have it.
   - 2026-12-24T17:18Z: f5-cli v2.2.8 is published. Its signature is good, and the installers of f5-cli and #3090 both install it on x86-64 Linux.
