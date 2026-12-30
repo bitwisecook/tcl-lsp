@@ -1,0 +1,8 @@
+$ (cd run/wcatch; python3 p.py 8.6 p10b p9)
+8.6 4992 {'runs': 2316, 'raises': 2388, 'other': 288}
+p10b false 436 silent 578 
+p9 false 436 silent 578 
+vs p9 raises LOST 0 {} [] NEW 0 {} []
+vs p9 runs LOST 0 {} [] NEW 0 {} []
+vs p9 other LOST 0 {} [] NEW 0 {} []
+[exit 0, 136 s]

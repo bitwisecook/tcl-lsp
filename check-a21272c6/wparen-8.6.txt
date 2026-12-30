@@ -1,0 +1,1 @@
+$ (cd run/wparen; python3 p.py 8.6 p10b p9)

@@ -1,0 +1,18 @@
+p9c files 134 total CPU 99 s over the limit []
+p9 files 134 total CPU 98 s over the limit []
+p7h files 134 total CPU 98 s over the limit []
+  textDisp.test            p9c 2.4 p9 2.0 p7h 2.0
+  font.test                p9c 1.1 p9 0.9 p7h 0.9
+  testutils.tcl            p9c 1.7 p9 1.5 p7h 1.6
+  entry.test               p9c 0.8 p9 0.7 p7h 0.8
+  geometry.test            p9c 0.8 p9 0.7 p7h 0.7
+  arc.tcl                  p9c 0.8 p9 0.7 p7h 0.7
+  butGeom.tcl              p9c 0.8 p9 0.7 p7h 0.7
+  canvImg.test             p9c 0.8 p9 0.7 p7h 0.9
+  embed.test               p9c 0.7 p9 0.6 p7h 0.6
+  radiobutton.test         p9c 0.7 p9 0.7 p7h 0.6
+  imgPPM.test              p9c 0.7 p9 0.6 p7h 0.6
+  treeview.test            p9c 2.2 p9 2.1 p7h 2.1
+  pack.test                p9c 0.8 p9 0.7 p7h 0.8
+  busy.test                p9c 0.7 p9 0.7 p7h 0.8
+  window.test              p9c 0.7 p9 0.6 p7h 0.7

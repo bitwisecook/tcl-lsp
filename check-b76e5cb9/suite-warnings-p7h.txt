@@ -1,0 +1,216 @@
+GONE apply.test 27:52 W120 "testapplylambda" requires `package require Tcltest`
+NEW error.test 217:31 E002 Too few arguments for 'set': expected at least 1, got 0 — usage: set varName ?value? (expected: the 
+NEW exec.test 146:5 T100 Tainted variable $path(cat) flows into exec; possible code injection
+NEW exec.test 159:5 T100 Tainted variable $path(cat) flows into exec; possible code injection
+NEW exec.test 162:5 T100 Tainted variable $path(cat) flows into exec; possible code injection
+NEW exec.test 165:5 T100 Tainted variable $path(cat) flows into exec; possible code injection
+NEW exec.test 168:5 T100 Tainted variable $path(cat) flows into exec; possible code injection
+NEW exec.test 171:5 T100 Tainted variable $path(cat) flows into exec; possible code injection
+NEW exec.test 203:5 T100 Tainted variable $path(cat) flows into exec; possible code injection
+NEW exec.test 207:5 T100 Tainted variable $path(cat) flows into exec; possible code injection
+NEW exec.test 211:5 T100 Tainted variable $path(cat) flows into exec; possible code injection
+NEW exec.test 216:5 T100 Tainted variable $path(cat) flows into exec; possible code injection
+NEW exec.test 221:5 T100 Tainted variable $path(cat) flows into exec; possible code injection
+NEW exec.test 231:5 T100 Tainted variable $path(cat) flows into exec; possible code injection
+NEW exec.test 240:5 T100 Tainted variable $path(cat) flows into exec; possible code injection
+NEW exec.test 259:5 T100 Tainted variable $path(cat) flows into exec; possible code injection
+NEW exec.test 269:5 T100 Tainted variable $path(cat) flows into exec; possible code injection
+NEW exec.test 278:5 T100 Tainted variable $path(cat) flows into exec; possible code injection
+NEW exec.test 281:5 T100 Tainted variable $path(cat) flows into exec; possible code injection
+NEW exec.test 284:5 T100 Tainted variable $path(cat) flows into exec; possible code injection
+NEW exec.test 287:5 T100 Tainted variable $path(cat) flows into exec; possible code injection
+NEW exec.test 290:5 T100 Tainted variable $path(cat) flows into exec; possible code injection
+NEW exec.test 294:5 T100 Tainted variable $path(cat) flows into exec; possible code injection
+NEW exec.test 300:5 T100 Tainted variable $path(cat) flows into exec; possible code injection
+NEW exec.test 324:5 T100 Tainted variable $path(cat) flows into exec; possible code injection
+NEW exec.test 327:5 T100 Tainted variable $path(cat) flows into exec; possible code injection
+NEW exec.test 337:5 T100 Tainted variable $path(cat) flows into exec; possible code injection
+NEW exec.test 337:38 T100 Tainted variable $a flows into exec; possible code injection
+NEW exec.test 667:5 T100 Tainted variable $path(cat) flows into exec; possible code injection
+NEW expr-old.test 557:17 E002 Too few arguments for 'expr': expected at least 1, got 0 — usage: expr arg ?arg arg ...? (expected: 
+NEW incr-old.test 41:17 E002 Too few arguments for 'incr': expected at least 1, got 0 — usage: incr varName ?increment? (expected
+GONE info.test 328:5 E003 Too many arguments for 't2': expected at most 0, got 2
+NEW join.test 33:17 E002 Too few arguments for 'join': expected at least 1, got 0 — usage: join list ?joinString? (expected: 
+NEW lreplace.test 115:17 E002 Too few arguments for 'lreplace': expected at least 3, got 0 — usage: lreplace list first last ?elem
+GONE registry.test 30:29 W120 "testlocale" requires `package require Tcltest`
+NEW split.test 78:17 E002 Too few arguments for 'split': expected at least 1, got 0 — usage: split string ?splitChars? (expect
+GONE tcltest.test 558:9 W120 "testchmod" requires `package require Tcltest`
+GONE unixForkEvent.test 14:49 W120 "testfork" requires `package require Tcltest`
+NEW utf.test 1136:6 W210 Variable 'value' is read before it is set
+NEW chanio.test 117:7 T100 Tainted variable $args flows into open; possible code injection
+GONE clock.test 32:26 W120 "testappverifierpresent" requires `package require tcl::test`
+GONE clock.test 358:35 W120 "testevalobjv" requires `package require tcl::test`
+GONE cmdMZ.test 20:26 W120 "testappverifierpresent" requires `package require tcl::test`
+NEW env.test 531:32 T102 Tainted variable $shScript in option position of 'exec' without '--' terminator; risk of option inje
+NEW env.test 531:32 T100 Tainted variable $shScript flows into exec; possible code injection
+NEW error.test 217:31 E002 Too few arguments for 'set': expected at least 1, got 0 — usage: set varName ?value? (expected: the 
+NEW exec.test 153:5 T100 Tainted variable $path(cat) flows into exec; possible code injection
+NEW exec.test 164:5 T100 Tainted variable $path(cat) flows into exec; possible code injection
+NEW exec.test 172:5 T100 Tainted variable $path(cat) flows into exec; possible code injection
+NEW exec.test 175:5 T100 Tainted variable $path(cat) flows into exec; possible code injection
+NEW exec.test 178:5 T100 Tainted variable $path(cat) flows into exec; possible code injection
+NEW exec.test 181:5 T100 Tainted variable $path(cat) flows into exec; possible code injection
+NEW exec.test 184:5 T100 Tainted variable $path(cat) flows into exec; possible code injection
+NEW exec.test 223:5 T100 Tainted variable $path(cat) flows into exec; possible code injection
+NEW exec.test 227:5 T100 Tainted variable $path(cat) flows into exec; possible code injection
+NEW exec.test 231:5 T100 Tainted variable $path(cat) flows into exec; possible code injection
+NEW exec.test 236:5 T100 Tainted variable $path(cat) flows into exec; possible code injection
+NEW exec.test 241:5 T100 Tainted variable $path(cat) flows into exec; possible code injection
+NEW exec.test 251:5 T100 Tainted variable $path(cat) flows into exec; possible code injection
+NEW exec.test 287:5 T100 Tainted variable $path(cat) flows into exec; possible code injection
+NEW exec.test 297:5 T100 Tainted variable $path(cat) flows into exec; possible code injection
+NEW exec.test 306:5 T100 Tainted variable $path(cat) flows into exec; possible code injection
+NEW exec.test 309:5 T100 Tainted variable $path(cat) flows into exec; possible code injection
+NEW exec.test 312:5 T100 Tainted variable $path(cat) flows into exec; possible code injection
+NEW exec.test 315:5 T100 Tainted variable $path(cat) flows into exec; possible code injection
+NEW exec.test 318:5 T100 Tainted variable $path(cat) flows into exec; possible code injection
+NEW exec.test 322:5 T100 Tainted variable $path(cat) flows into exec; possible code injection
+NEW exec.test 328:5 T100 Tainted variable $path(cat) flows into exec; possible code injection
+NEW exec.test 359:5 T100 Tainted variable $path(cat) flows into exec; possible code injection
+NEW exec.test 362:5 T100 Tainted variable $path(cat) flows into exec; possible code injection
+NEW exec.test 372:5 T100 Tainted variable $path(cat) flows into exec; possible code injection
+NEW exec.test 372:38 T100 Tainted variable $a flows into exec; possible code injection
+NEW exec.test 717:5 T100 Tainted variable $path(cat) flows into exec; possible code injection
+GONE exec.test 38:63 W120 "testhandlecount" requires `package require tcl::test`
+NEW expr-old.test 553:17 E002 Too few arguments for 'expr': expected at least 1, got 0 — usage: expr arg ?arg arg ...? (expected: 
+GONE expr.test 6718:58 W120 "testexprlongobj" requires `package require tcl::test`
+GONE expr.test 6719:58 W120 "testexprdoubleobj" requires `package require tcl::test`
+NEW incr-old.test 41:17 E002 Too few arguments for 'incr': expected at least 1, got 0 — usage: incr varName ?increment? (expected
+GONE info.test 328:5 E003 Too many arguments for 't2': expected at most 0, got 2
+NEW join.test 33:17 E002 Too few arguments for 'join': expected at least 1, got 0 — usage: join list ?joinString? (expected: 
+NEW lreplace.test 115:17 E002 Too few arguments for 'lreplace': expected at least 3, got 0 — usage: lreplace list first last ?elem
+NEW lreplace.test 376:17 E002 Too few arguments for 'ledit': expected at least 3, got 0 — usage: ledit listVar first last ?value v
+NEW mutex.test 29:12 W105 Code block argument to 'test' is not braced and contains substitutions — risk of double substitution
+GONE mutex.test 21:48 W120 "testmutex" requires `package require tcl::test`
+GONE mutex.test 29:12 W105 Code block argument to 'tcltest::test' is not braced and contains substitutions — risk of double sub
+NEW oo.test 4502:20 W127 Invalid value 'n' for 'self'; expected one of: call, caller, class, filter, method, namespace, next,
+GONE registry.test 32:29 W120 "testlocale" requires `package require tcl::test`
+GONE safe-stock.test 108:42 W120 "::safe::setSyncMode" requires `package require safe`
+GONE safe-zipfs.test 173:39 W120 "::safe::setSyncMode" requires `package require safe`
+NEW split.test 81:17 E002 Too few arguments for 'split': expected at least 1, got 0 — usage: split string ?splitChars? (expect
+GONE tcltest.test 606:9 W120 "testchmod" requires `package require tcl::test`
+GONE unixForkEvent.test 16:49 W120 "testfork" requires `package require tcl::test`
+NEW utf.test 832:6 W210 Variable 'value' is read before it is set
+NEW zipfs.test 1560:12 W105 Code block argument to 'test' is not braced and contains substitutions — risk of double substitution
+GONE zipfs.test 1560:12 W105 Code block argument to 'tcltest::test' is not braced and contains substitutions — risk of double sub
+NEW zlib.test 87:5 T100 Tainted variable $s is used as a dynamic command name; possible code injection
+NEW zlib.test 92:5 T100 Tainted variable $s is used as a dynamic command name; possible code injection
+NEW zlib.test 94:5 T100 Tainted variable $s is used as a dynamic command name; possible code injection
+NEW zlib.test 100:5 T100 Tainted variable $s is used as a dynamic command name; possible code injection
+NEW zlib.test 102:5 T100 Tainted variable $s is used as a dynamic command name; possible code injection
+NEW zlib.test 108:5 T100 Tainted variable $s is used as a dynamic command name; possible code injection
+NEW zlib.test 110:5 T100 Tainted variable $s is used as a dynamic command name; possible code injection
+NEW zlib.test 116:5 T100 Tainted variable $s is used as a dynamic command name; possible code injection
+NEW zlib.test 118:5 T100 Tainted variable $s is used as a dynamic command name; possible code injection
+NEW zlib.test 124:5 T100 Tainted variable $s is used as a dynamic command name; possible code injection
+NEW zlib.test 126:5 T100 Tainted variable $s is used as a dynamic command name; possible code injection
+NEW zlib.test 132:5 T100 Tainted variable $s is used as a dynamic command name; possible code injection
+NEW zlib.test 134:5 T100 Tainted variable $s is used as a dynamic command name; possible code injection
+NEW zlib.test 186:5 T100 Tainted variable $d is used as a dynamic command name; possible code injection
+NEW zlib.test 187:5 T100 Tainted variable $d is used as a dynamic command name; possible code injection
+NEW zlib.test 188:5 T100 Tainted variable $d is used as a dynamic command name; possible code injection
+NEW zlib.test 191:5 T100 Tainted variable $d is used as a dynamic command name; possible code injection
+NEW zlib.test 198:5 T100 Tainted variable $d is used as a dynamic command name; possible code injection
+NEW zlib.test 199:5 T100 Tainted variable $d is used as a dynamic command name; possible code injection
+NEW zlib.test 202:5 T100 Tainted variable $d is used as a dynamic command name; possible code injection
+GONE aaa_exit.test 20:26 W120 "testappverifierpresent" requires `package require tcl::test`
+NEW chanio.test 121:7 T100 Tainted variable $args flows into open; possible code injection
+GONE clock.test 32:26 W120 "testappverifierpresent" requires `package require tcl::test`
+GONE clock.test 358:35 W120 "testevalobjv" requires `package require tcl::test`
+GONE cmdMZ.test 20:26 W120 "testappverifierpresent" requires `package require tcl::test`
+NEW env.test 531:32 T102 Tainted variable $shScript in option position of 'exec' without '--' terminator; risk of option inje
+NEW env.test 531:32 T100 Tainted variable $shScript flows into exec; possible code injection
+NEW error.test 217:31 E002 Too few arguments for 'set': expected at least 1, got 0 — usage: set varName ?value? (expected: the 
+NEW exec.test 142:5 T100 Tainted variable $path(cat) flows into exec; possible code injection
+NEW exec.test 153:5 T100 Tainted variable $path(cat) flows into exec; possible code injection
+NEW exec.test 161:5 T100 Tainted variable $path(cat) flows into exec; possible code injection
+NEW exec.test 164:5 T100 Tainted variable $path(cat) flows into exec; possible code injection
+NEW exec.test 167:5 T100 Tainted variable $path(cat) flows into exec; possible code injection
+NEW exec.test 170:5 T100 Tainted variable $path(cat) flows into exec; possible code injection
+NEW exec.test 173:5 T100 Tainted variable $path(cat) flows into exec; possible code injection
+NEW exec.test 212:5 T100 Tainted variable $path(cat) flows into exec; possible code injection
+NEW exec.test 216:5 T100 Tainted variable $path(cat) flows into exec; possible code injection
+NEW exec.test 220:5 T100 Tainted variable $path(cat) flows into exec; possible code injection
+NEW exec.test 225:5 T100 Tainted variable $path(cat) flows into exec; possible code injection
+NEW exec.test 230:5 T100 Tainted variable $path(cat) flows into exec; possible code injection
+NEW exec.test 240:5 T100 Tainted variable $path(cat) flows into exec; possible code injection
+NEW exec.test 276:5 T100 Tainted variable $path(cat) flows into exec; possible code injection
+NEW exec.test 286:5 T100 Tainted variable $path(cat) flows into exec; possible code injection
+NEW exec.test 295:5 T100 Tainted variable $path(cat) flows into exec; possible code injection
+NEW exec.test 298:5 T100 Tainted variable $path(cat) flows into exec; possible code injection
+NEW exec.test 301:5 T100 Tainted variable $path(cat) flows into exec; possible code injection
+NEW exec.test 304:5 T100 Tainted variable $path(cat) flows into exec; possible code injection
+NEW exec.test 307:5 T100 Tainted variable $path(cat) flows into exec; possible code injection
+NEW exec.test 311:5 T100 Tainted variable $path(cat) flows into exec; possible code injection
+NEW exec.test 317:5 T100 Tainted variable $path(cat) flows into exec; possible code injection
+NEW exec.test 348:5 T100 Tainted variable $path(cat) flows into exec; possible code injection
+NEW exec.test 351:5 T100 Tainted variable $path(cat) flows into exec; possible code injection
+NEW exec.test 361:5 T100 Tainted variable $path(cat) flows into exec; possible code injection
+NEW exec.test 361:38 T100 Tainted variable $a flows into exec; possible code injection
+NEW exec.test 710:5 T100 Tainted variable $path(cat) flows into exec; possible code injection
+NEW exec.test 953:6 T100 Tainted variable $path(cat) flows into exec; possible code injection
+NEW exec.test 953:11 T102 Tainted variable $path in option position of 'exec' without '--' terminator; risk of option injectio
+NEW exec.test 953:11 T100 Tainted variable $path flows into exec; possible code injection
+NEW exec.test 961:3 T100 Tainted variable $path(cat) flows into exec; possible code injection
+NEW exec.test 961:8 T102 Tainted variable $path in option position of 'exec' without '--' terminator; risk of option injectio
+NEW exec.test 961:8 T100 Tainted variable $path flows into exec; possible code injection
+GONE exec.test 27:63 W120 "testhandlecount" requires `package require tcl::test`
+NEW expr-old.test 553:17 E002 Too few arguments for 'expr': expected at least 1, got 0 — usage: expr arg ?arg arg ...? (expected: 
+GONE expr.test 6718:58 W120 "testexprlongobj" requires `package require tcl::test`
+GONE expr.test 6719:58 W120 "testexprdoubleobj" requires `package require tcl::test`
+NEW incr-old.test 41:17 E002 Too few arguments for 'incr': expected at least 1, got 0 — usage: incr varName ?increment? (expected
+GONE info.test 328:5 E003 Too many arguments for 't2': expected at most 0, got 2
+NEW interp.test 3829:20 T105 Tainted variable $x in interp eval script argument; risk of cross-interpreter code injection
+NEW interp.test 3923:20 T105 Tainted variable $x in interp eval script argument; risk of cross-interpreter code injection
+NEW join.test 33:17 E002 Too few arguments for 'join': expected at least 1, got 0 — usage: join list ?joinString? (expected: 
+GONE listTypes.test 1355:2 S100 'memcheckcmd' merges string and list at control-flow join
+NEW lreplace.test 115:17 E002 Too few arguments for 'lreplace': expected at least 3, got 0 — usage: lreplace list first last ?elem
+NEW lreplace.test 370:17 E002 Too few arguments for 'ledit': expected at least 3, got 0 — usage: ledit listVar first last ?value v
+NEW mutex.test 29:12 W105 Code block argument to 'test' is not braced and contains substitutions — risk of double substitution
+GONE mutex.test 21:48 W120 "testmutex" requires `package require tcl::test`
+GONE mutex.test 29:12 W105 Code block argument to 'tcltest::test' is not braced and contains substitutions — risk of double sub
+GONE registry.test 29:29 W120 "testlocale" requires `package require tcl::test`
+GONE safe-stock.test 108:42 W120 "::safe::setSyncMode" requires `package require safe`
+GONE safe-zipfs.test 173:39 W120 "::safe::setSyncMode" requires `package require safe`
+NEW split.test 81:17 E002 Too few arguments for 'split': expected at least 1, got 0 — usage: split string ?splitChars? (expect
+GONE tcltest.test 560:9 W120 "testchmod" requires `package require tcl::test`
+GONE unixForkEvent.test 16:49 W120 "testfork" requires `package require tcl::test`
+NEW unixInit.test 62:5 T104 Tainted variable $port in network address argument of socket; risk of SSRF (server-side request forg
+NEW unixInit.test 68:5 T100 Tainted variable $sock flows into open; possible code injection
+NEW unixInit.test 79:8 T100 Tainted variable $port flows into expr operand; numeric coercion may misinterpret value (use Tcl num
+NEW unixInit.test 84:8 T100 Tainted variable $port flows into subst; possible code injection
+NEW utf.test 832:6 W210 Variable 'value' is read before it is set
+NEW zipfs.test 1526:12 W105 Code block argument to 'test' is not braced and contains substitutions — risk of double substitution
+GONE zipfs.test 1526:12 W105 Code block argument to 'tcltest::test' is not braced and contains substitutions — risk of double sub
+NEW zlib.test 87:5 T100 Tainted variable $s is used as a dynamic command name; possible code injection
+NEW zlib.test 92:5 T100 Tainted variable $s is used as a dynamic command name; possible code injection
+NEW zlib.test 94:5 T100 Tainted variable $s is used as a dynamic command name; possible code injection
+NEW zlib.test 100:5 T100 Tainted variable $s is used as a dynamic command name; possible code injection
+NEW zlib.test 102:5 T100 Tainted variable $s is used as a dynamic command name; possible code injection
+NEW zlib.test 108:5 T100 Tainted variable $s is used as a dynamic command name; possible code injection
+NEW zlib.test 110:5 T100 Tainted variable $s is used as a dynamic command name; possible code injection
+NEW zlib.test 116:5 T100 Tainted variable $s is used as a dynamic command name; possible code injection
+NEW zlib.test 118:5 T100 Tainted variable $s is used as a dynamic command name; possible code injection
+NEW zlib.test 124:5 T100 Tainted variable $s is used as a dynamic command name; possible code injection
+NEW zlib.test 126:5 T100 Tainted variable $s is used as a dynamic command name; possible code injection
+NEW zlib.test 132:5 T100 Tainted variable $s is used as a dynamic command name; possible code injection
+NEW zlib.test 134:5 T100 Tainted variable $s is used as a dynamic command name; possible code injection
+NEW zlib.test 186:5 T100 Tainted variable $d is used as a dynamic command name; possible code injection
+NEW zlib.test 187:5 T100 Tainted variable $d is used as a dynamic command name; possible code injection
+NEW zlib.test 188:5 T100 Tainted variable $d is used as a dynamic command name; possible code injection
+NEW zlib.test 191:5 T100 Tainted variable $d is used as a dynamic command name; possible code injection
+NEW zlib.test 198:5 T100 Tainted variable $d is used as a dynamic command name; possible code injection
+NEW zlib.test 199:5 T100 Tainted variable $d is used as a dynamic command name; possible code injection
+NEW zlib.test 202:5 T100 Tainted variable $d is used as a dynamic command name; possible code injection
+GONE ttk_entry.test 254:33 W210 Variable 'x' is read before it is set
+NEW winSend.test 56:2 W120 "send" requires `package require Tk`
+GONE winSend.test 39:29 W120 "send" requires `package require Tk`
+NEW constraints.tcl 72:17 W120 "send" requires `package require Tk`
+GONE constraints.tcl 70:29 W120 "send" requires `package require Tk`
+NEW winSend.test 65:2 W120 "send" requires `package require Tk`
+GONE winSend.test 48:29 W120 "send" requires `package require Tk`
+NEW constraints.tcl 51:17 W120 "send" requires `package require Tk`
+GONE constraints.tcl 49:29 W120 "send" requires `package require Tk`
+NEW winSend.test 65:2 W120 "send" requires `package require Tk`
+GONE winSend.test 48:29 W120 "send" requires `package require Tk`
+{('GONE', 'W120'): 34, ('NEW', 'E002'): 20, ('NEW', 'T100'): 132, ('GONE', 'E003'): 3, ('NEW', 'W210'): 3, ('NEW', 'T102'): 4, ('NEW', 'W105'): 4, ('GONE', 'W105'): 4, ('NEW', 'W127'): 1, ('NEW', 'T105'): 2, ('GONE', 'S100'): 1, ('NEW', 'T104'): 1, ('GONE', 'W210'): 1, ('NEW', 'W120'): 5} one side empty: ['.18_tests_linsert.test 1/0', '0.5_tests_linsert.test 1/0', '1.0_tests_linsert.test 1/0']

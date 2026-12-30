@@ -1,0 +1,55 @@
+   Compiling tcl-lexer v0.1.0 (/home/user/build/rust/tcl-lexer)
+   Compiling tcl-runtime-api v0.1.0 (/home/user/build/rust/tcl-runtime-api)
+   Compiling tcl-test-support v0.1.0 (/home/user/build/rust/tcl-test-support)
+   Compiling tcl-syntax v0.1.0 (/home/user/build/rust/tcl-syntax)
+   Compiling tcl-cmd-core v0.1.0 (/home/user/build/rust/tcl-cmd-core)
+   Compiling tcl-bytecode v0.1.0 (/home/user/build/rust/tcl-bytecode)
+   Compiling tcl-pkg-model v0.1.0 (/home/user/build/rust/tcl-pkg-model)
+   Compiling tcl-regex v0.1.0 (/home/user/build/rust/tcl-regex)
+   Compiling tcl-registry v0.1.0 (/home/user/build/rust/tcl-registry)
+   Compiling tcl-compiler v0.1.0 (/home/user/build/rust/tcl-compiler)
+   Compiling tcl-vm v0.1.0 (/home/user/build/rust/tcl-vm)
+   Compiling tcl-irules v0.1.0 (/home/user/build/rust/tcl-irules)
+   Compiling tcl-sslictcl v0.1.0 (/home/user/build/rust/tcl-sslictcl)
+   Compiling tcl-engine-tclvm v0.1.0 (/home/user/build/rust/tcl-engine-tclvm)
+   Compiling tcl-spec-hooks v0.1.0 (/home/user/build/rust/tcl-spec-hooks)
+   Compiling bigip-conf-tree v0.1.0 (/home/user/build/rust/.deps/bigip-conf-tree-rs/crates/bigip-conf-tree)
+   Compiling tcl-bigip v0.1.0 (/home/user/build/rust/tcl-bigip)
+   Compiling tcl-lsp-core v0.1.0 (/home/user/build/rust/tcl-lsp-core)
+   Compiling tcl-spectcl v0.1.0 (/home/user/build/rust/tcl-spectcl)
+    Finished `test` profile [unoptimized] target(s) in 1m 56s
+     Running tests/wasm_real_link.rs (/home/user/target-wasm/debug/build/tcl-compiler/9f0a945f7d0f33b5/out/wasm_real_link-9f0a945f7d0f33b5)
+
+running 16 tests
+test a_compiled_proc_body_runs_through_the_runtimes_function_table ... ok
+test a_compiled_proc_body_sees_the_frame_run_proc_pushed ... ok
+test a_compiled_script_calls_an_extension_registered_command ... ok
+test a_module_with_a_foreign_intrinsic_table_is_refused ... ok
+test analysed_compound_puts_word_reaches_the_runtime_intact ... ok
+test canonical_generic_argv_runs_against_the_real_runtime ... ok
+test compiled_argv_balances_allocations_in_the_real_runtime ... ok
+test compiled_argv_invocations_run_against_the_real_runtime ... ok
+test compiled_dispatch_follows_replaced_imported_builtin ... ok
+test emitted_modules_run_against_the_real_runtime ... ok
+test guarded_boxed_intrinsic_runs_and_falls_back_against_the_real_runtime ... ok
+test native_wide_int_codegen_abi_links_against_the_real_runtime ... ok
+test native_wide_int_link_probe_uses_the_shared_i64_descriptor_signature ... ok
+test recursion_through_a_compiled_body_refuses_at_the_interpreted_depth ... ok
+test sealed_native_i64_add_runs_and_trace_registration_falls_back ... ok
+test the_runtime_exports_a_growable_indirect_function_table ... ok
+
+test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 25.99s
+
+     Running tests/wasm_tiers.rs (/home/user/target-wasm/debug/build/tcl-compiler/38555168146c9f23/out/wasm_tiers-38555168146c9f23)
+
+running 7 tests
+test a_failed_native_add_names_every_rejected_premise ... ok
+test analysis_plan_samples_reproduce_the_tclsh_oracles ... ok
+test default_plan_samples_reproduce_the_tclsh_oracles ... ok
+test framing_budgets_match_the_committed_golden ... ok
+test native_plan_samples_reproduce_the_tclsh_oracles ... ok
+test the_expected_divergence_ledger_is_well_formed ... ok
+test the_real_link_gate_is_the_shared_one ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 73.54s
+

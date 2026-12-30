@@ -1,0 +1,12 @@
+8.6 300 ['p9b', 'p7h'] (kind, new warns, old warns) {('always', 'new', 'old'): 108, ('some', '-', '-'): 44, ('some', 'new', 'old'): 17, ('false', '-', 'old'): 13, ('false', '-', '-'): 77, ('always', '-', '-'): 37, ('false', 'new', 'old'): 3, ('false', 'new', '-'): 1}
+always fails, LOST 0 NEW 0 | fails for some c, d, LOST 0 NEW 0 | false NEW 1 false GONE 13
+## false NEW 286
+set s $S; set c $C; set d $D; set w 0
+while {[incr w] < 3} {
+  switch $c 0 $s 1 $s; if {1} $s; if {$c} {set z 4} else {
+    catch {unset x}; catch {set x 4}
+  }
+}
+puts $x
+if {$d} {unset -nocomplain x} else {set y 2}
+

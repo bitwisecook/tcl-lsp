@@ -1,0 +1,18 @@
+p9c files 166 total CPU 192 s over the limit []
+p9 files 166 total CPU 185 s over the limit []
+p7h files 166 total CPU 174 s over the limit []
+  io.test                  p9c 12.2 p9 6.6 p7h 5.4
+  chanio.test              p9c 15.9 p9 15.5 p7h 10.0
+  all.tcl                  p9c 1.0 p9 0.8 p7h 0.9
+  httpTestScript.tcl       p9c 1.1 p9 1.0 p7h 1.0
+  append.test              p9c 1.0 p9 0.9 p7h 0.8
+  if.test                  p9c 0.9 p9 0.8 p7h 0.8
+  appendComp.test          p9c 0.9 p9 0.8 p7h 0.8
+  async.test               p9c 0.9 p9 0.8 p7h 0.8
+  link.test                p9c 0.8 p9 0.7 p7h 0.8
+  dict.test                p9c 1.2 p9 1.1 p7h 1.0
+  httpTest.tcl             p9c 1.2 p9 1.1 p7h 1.1
+  while.test               p9c 0.9 p9 0.8 p7h 0.7
+  pkgIndex.tcl             p9c 1.0 p9 1.0 p7h 1.0
+  dstring.test             p9c 0.8 p9 0.7 p7h 0.7
+  platform.test            p9c 0.9 p9 0.8 p7h 0.8

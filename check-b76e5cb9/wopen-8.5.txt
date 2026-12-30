@@ -1,0 +1,9 @@
+$ (cd run/wopen; python3 p.py 8.5 p9c p9)
+8.5 programs 1776 raise in tclsh 839 no answer in tclsh 0
+vm-p9c wrong 0 of these another result, not only another text 0
+rs-p9c wrong 0 of these another result, not only another text 0
+vm-p9 wrong 375 of these another result, not only another text 192
+rs-p9 wrong 0 of these another result, not only another text 0
+vm WORSE 0 better 375
+rs WORSE 0 better 0
+[exit 0, 189 s]

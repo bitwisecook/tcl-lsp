@@ -1,0 +1,33 @@
+$ (cd run/wopen; python3 p.py 8.4 p9c p9)
+8.4 programs 1428 raise in tclsh 664 no answer in tclsh 0
+vm-p9c wrong 36 of these another result, not only another text 7
+rs-p9c wrong 253 of these another result, not only another text 224
+vm-p9 wrong 36 of these another result, not only another text 7
+rs-p9 wrong 253 of these another result, not only another text 224
+vm WORSE 0 better 0
+rs WORSE 0 better 0
+vm-p9c 1 time.inproc.slash.mid '0:2.5 microseconds per iteration:ab\\eab\\e\n' '0:201.0 microseconds per iteration:ab\\eab\\e\n'
+vm-p9c 1 time.upl.slash.mid '0:2.5 microseconds per iteration:ab\\eab\\e\n' '0:210.0 microseconds per iteration:ab\\eab\\e\n'
+vm-p9c 1 time.inproc.fine.last '0:2.0 microseconds per iteration:abab\n' '0:146.0 microseconds per iteration:abab\n'
+vm-p9c 1 time.str.close3.last '0:1.0 microseconds per iteration:a]a]\n' '0:141.0 microseconds per iteration:a]a]\n'
+vm-p9c 1 time.str.slash.mid '0:2.0 microseconds per iteration:ab\\eab\\e\n' '0:187.0 microseconds per iteration:ab\\eab\\e\n'
+vm-p9c 1 time.upl.fine.last '0:1.0 microseconds per iteration:abab\n' '0:170.5 microseconds per iteration:abab\n'
+vm-p9c 1 time.upl.close.semi '0:11.5 microseconds per iteration:ab}eab}e\n' '0:197.0 microseconds per iteration:ab}eab}e\n'
+vm-p9c 1 time.inproc.close.semi '0:2.5 microseconds per iteration:ab}eab}e\n' '0:207.0 microseconds per iteration:ab}eab}e\n'
+vm-p9c 1 time.upl.close3.last '0:1.5 microseconds per iteration:a]a]\n' '0:133.0 microseconds per iteration:a]a]\n'
+vm-p9c 1 time.cmdl.close.semi '0:2.5 microseconds per iteration:ab}eab}e\n' '0:205.0 microseconds per iteration:ab}eab}e\n'
+vm-p9c 1 time.list.close.semi '0:2.0 microseconds per iteration:ab}eab}e\n' '0:189.5 microseconds per iteration:ab}eab}e\n'
+vm-p9c 1 time.list.fine.last '0:1.5 microseconds per iteration:abab\n' '0:149.5 microseconds per iteration:abab\n'
+rs-p9c 28 else.cmdl.innerb.semi '1:missing close-bracket:\n' '1:missing close-bracket:a\n'
+rs-p9c 28 else.cmdl.cmdsub.mid '1:missing ":\n' '1:missing ":a\n'
+rs-p9c 28 else.cmdl.bracket.mid '1:missing close-bracket:\n' '1:missing close-bracket:a\n'
+rs-p9c 28 else.cmdl.brace.last '1:missing close-brace:\n' '1:missing close-brace:a\n'
+rs-p9c 28 else.cmdl.var.semi '1:missing ):\n' '1:missing ):a\n'
+rs-p9c 28 else.cmdl.quote.last '1:missing ":\n' '1:missing ":a\n'
+rs-p9c 28 else.cmdl.inner.mid '1:missing ":\n' '1:missing ":a\n'
+rs-p9c 4 catch.cmdl.cmdsub.mid '0:1:\n' '0:1:a\n'
+rs-p9c 4 catch.cmdl.inner.mid '0:1:\n' '0:1:a\n'
+rs-p9c 4 catch.cmdl.bracket.mid '0:1:\n' '0:1:a\n'
+rs-p9c 4 catch.cmdl.quote.last '0:1:\n' '0:1:a\n'
+rs-p9c 4 catch.cmdl.var.semi '0:1:\n' '0:1:a\n'
+[exit 0, 202 s]

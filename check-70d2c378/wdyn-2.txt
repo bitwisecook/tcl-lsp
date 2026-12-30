@@ -1,0 +1,2 @@
+8.6 300 ['p9b', 'p7h'] (kind, new warns, old warns) {('always', 'new', 'old'): 101, ('some', '-', '-'): 39, ('false', '-', '-'): 79, ('false', '-', 'old'): 12, ('always', '-', '-'): 40, ('some', 'new', 'old'): 25, ('false', 'new', 'old'): 4}
+always fails, LOST 0 NEW 0 | fails for some c, d, LOST 0 NEW 0 | false NEW 0 false GONE 12

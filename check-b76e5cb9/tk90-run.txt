@@ -1,0 +1,18 @@
+p9c files 132 total CPU 93 s over the limit []
+p9 files 132 total CPU 94 s over the limit []
+p7h files 132 total CPU 93 s over the limit []
+  winWm.test               p9c 0.8 p9 0.7 p7h 0.7
+  obj.test                 p9c 0.7 p9 0.6 p7h 0.6
+  entry.test               p9c 0.8 p9 0.8 p7h 0.8
+  pack.test                p9c 0.8 p9 0.8 p7h 0.8
+  raise.test               p9c 0.7 p9 0.7 p7h 0.7
+  progressbar.test         p9c 0.7 p9 0.6 p7h 0.6
+  winDialog.test           p9c 0.7 p9 0.7 p7h 0.7
+  dialog.test              p9c 0.7 p9 0.6 p7h 0.6
+  ttk.test                 p9c 0.7 p9 0.7 p7h 0.7
+  busy.test                p9c 0.6 p9 0.6 p7h 0.6
+  safePrimarySelection.test p9c 0.7 p9 0.7 p7h 0.7
+  imgSVGnano.test          p9c 0.7 p9 0.6 p7h 0.7
+  textMark.test            p9c 0.7 p9 0.6 p7h 0.6
+  util.test                p9c 0.6 p9 0.6 p7h 0.6
+  unixEmbed.test           p9c 0.7 p9 0.7 p7h 0.7

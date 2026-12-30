@@ -1,0 +1,18 @@
+p9c files 187 total CPU 241 s over the limit []
+p9 files 187 total CPU 235 s over the limit []
+p7h files 187 total CPU 218 s over the limit []
+  chanio.test              p9c 12.2 p9 6.8 p7h 6.0
+  clock-no-tzdata.test     p9c 12.6 p9 12.4 p7h 12.5
+  while.test               p9c 0.8 p9 0.7 p7h 0.7
+  oo.test                  p9c 1.7 p9 1.7 p7h 1.7
+  regexp.test              p9c 2.6 p9 2.6 p7h 1.5
+  trace.test               p9c 1.4 p9 1.3 p7h 1.3
+  listRep.test             p9c 1.5 p9 1.5 p7h 1.4
+  interp.test              p9c 1.3 p9 1.3 p7h 1.3
+  zlib.test                p9c 1.9 p9 1.8 p7h 1.3
+  thread.test              p9c 1.8 p9 1.8 p7h 1.2
+  reg.test                 p9c 1.4 p9 1.4 p7h 1.4
+  string.test              p9c 4.4 p9 4.3 p7h 2.2
+  namespace-old.test       p9c 0.9 p9 0.9 p7h 0.9
+  compExpr.test            p9c 0.8 p9 0.7 p7h 0.7
+  icu.test                 p9c 0.7 p9 0.7 p7h 0.7

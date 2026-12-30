@@ -1,0 +1,40 @@
+$ (cd run/wopen; python3 p.py 8.6 p9c p9)
+8.6 programs 8784 raise in tclsh 5132 no answer in tclsh 0
+vm-p9c wrong 116 of these another result, not only another text 11
+rs-p9c wrong 103 of these another result, not only another text 1
+vm-p9 wrong 1623 of these another result, not only another text 870
+rs-p9 wrong 103 of these another result, not only another text 1
+vm WORSE 6 better 1513
+   after.plain.brace.mid '0::a<missing close-brace>\n' '0::a\n' '0::a<missing close-brace>\n'
+   after.plain.brace.semi '0::a<missing close-brace>\n' '0::a\n' '0::a<missing close-brace>\n'
+   after.plain.bracket.semi '0::a<missing close-bracket>\n' '0::a\n' '0::a<missing close-bracket>\n'
+   after.plain.close2.mid '0::a<invalid command name "}">\n' '0::a\n' '0::a<invalid command name "}">\n'
+   after.plain.qextra.last '0::a<extra characters after close-quote>\n' '0::a\n' '0::a<extra characters after close-quote>\n'
+   after.plain.var.mid '0::a<missing )>\n' '0::a\n' '0::a<missing )>\n'
+rs WORSE 1 better 1
+   after.plain.qextra.semi '0::a<extra characters after close-quote>\n' '0::a\n' '0::a<extra characters after close-quote>\n'
+vm-p9c 3 dictfor.str.close2.last '1:wrong # args: should be "dict for {keyVarName valueVarName} dictionary script":\n' '1:wrong # args: should be "::tcl::dict::for {keyVarName valueVarName} dictionary script":\n'
+vm-p9c 2 time.exp.close3.mid '0:3.0 microseconds per iteration:a]ea]e\n' '0:193.0 microseconds per iteration:a]ea]e\n'
+vm-p9c 2 after.plain.close2.last '0::a<invalid command name "}">\n' '0::a\n'
+vm-p9c 2 after.plain.brace.mid '0::a<missing close-brace>\n' '0::a\n'
+vm-p9c 2 time.cmdl.comment.last '0:2.0 microseconds per iteration:aa\n' '0:113.0 microseconds per iteration:aa\n'
+vm-p9c 2 after.plain.qextra.last '0::a<extra characters after close-quote>\n' '0::a\n'
+vm-p9c 2 time.inproc.fine.semi '0:3.5 microseconds per iteration:abeabe\n' '0:207.0 microseconds per iteration:abeabe\n'
+vm-p9c 2 after.plain.inner.mid '0::a<missing ">\n' '0::a\n'
+vm-p9c 1 time.exp.comment.semi '0:2.5 microseconds per iteration:aa\n' '0:131.5 microseconds per iteration:aa\n'
+vm-p9c 1 time.upl.fine.mid '0:3.5 microseconds per iteration:abeabe\n' '0:185.5 microseconds per iteration:abeabe\n'
+vm-p9c 1 time.upl.close.last '0:2.0 microseconds per iteration:ab}ab}\n' '0:154.0 microseconds per iteration:ab}ab}\n'
+vm-p9c 1 time.cmdl.close.mid '0:3.0 microseconds per iteration:ab}eab}e\n' '0:180.0 microseconds per iteration:ab}eab}e\n'
+rs-p9c 3 time.inproc.comment.last '0:2.0 microseconds per iteration:aa\n' '0:5.0 microseconds per iteration:aa\n'
+rs-p9c 3 time.exp.close3.semi '0:3.5 microseconds per iteration:a]ea]e\n' '0:10.0 microseconds per iteration:a]ea]e\n'
+rs-p9c 3 time.inproc.comment.mid '0:2.5 microseconds per iteration:aeae\n' '0:8.0 microseconds per iteration:aeae\n'
+rs-p9c 3 time.inproc.fine.semi '0:3.5 microseconds per iteration:abeabe\n' '0:10.0 microseconds per iteration:abeabe\n'
+rs-p9c 3 time.inproc.fine.last '0:2.5 microseconds per iteration:abab\n' '0:8.0 microseconds per iteration:abab\n'
+rs-p9c 2 time.list.close3.mid '0:3.0 microseconds per iteration:a]ea]e\n' '0:10.5 microseconds per iteration:a]ea]e\n'
+rs-p9c 2 time.inproc.comment.semi '0:1.5 microseconds per iteration:aa\n' '0:5.5 microseconds per iteration:aa\n'
+rs-p9c 2 time.list.slash.mid '0:3.5 microseconds per iteration:ab\\eab\\e\n' '0:10.5 microseconds per iteration:ab\\eab\\e\n'
+rs-p9c 2 time.exp.close.mid '0:4.0 microseconds per iteration:ab}eab}e\n' '0:10.5 microseconds per iteration:ab}eab}e\n'
+rs-p9c 2 time.list.fine.semi '0:3.0 microseconds per iteration:abeabe\n' '0:10.0 microseconds per iteration:abeabe\n'
+rs-p9c 2 time.cmdl.comment.last '0:2.0 microseconds per iteration:aa\n' '0:8.0 microseconds per iteration:aa\n'
+rs-p9c 2 time.cmdl.fine.last '0:2.5 microseconds per iteration:abab\n' '0:11.0 microseconds per iteration:abab\n'
+[exit 0, 1056 s]

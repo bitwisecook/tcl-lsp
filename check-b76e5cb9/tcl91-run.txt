@@ -1,0 +1,18 @@
+p9c files 194 total CPU 259 s over the limit []
+p9 files 194 total CPU 253 s over the limit []
+p7h files 194 total CPU 229 s over the limit []
+  chanio.test              p9c 12.5 p9 7.1 p7h 6.4
+  cmdAH.test               p9c 3.3 p9 2.3 p7h 2.3
+  winDde.test              p9c 1.6 p9 1.3 p7h 1.1
+  exec.test                p9c 2.8 p9 2.6 p7h 1.9
+  tm.test                  p9c 0.9 p9 0.7 p7h 0.7
+  util.test                p9c 1.2 p9 1.0 p7h 1.0
+  winTime.test             p9c 0.8 p9 0.7 p7h 0.6
+  zipfs.test               p9c 4.3 p9 4.2 p7h 3.3
+  binary.test              p9c 3.3 p9 3.2 p7h 2.1
+  clock-ivm.test           p9c 12.7 p9 12.6 p7h 12.7
+  interp.test              p9c 5.2 p9 5.1 p7h 2.1
+  info.test                p9c 1.3 p9 1.2 p7h 1.2
+  zlib.test                p9c 2.1 p9 2.1 p7h 1.4
+  safe.test                p9c 1.6 p9 1.5 p7h 1.6
+  httpd11.tcl              p9c 1.0 p9 0.9 p7h 0.9

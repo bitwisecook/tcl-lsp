@@ -1,0 +1,2 @@
+p9c vs p9 ADDED modules/exif/exif.tcl 440 W213 Variable 'field' may not exist; use 'unset -nocomplain' to suppress the error
+== p9c against p9 {('ADDED', 'W213'): 1} totals 48538 48537 882 files
