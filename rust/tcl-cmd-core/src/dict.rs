@@ -46,6 +46,17 @@ pub fn mutation_usage(release: tcl_dialect::TclVersion, operands: &str) -> Strin
     format!("{variable} {operands}")
 }
 
+/// The instruction that stores the variables of a compiled `dict with` or
+/// `dict update` back, which `-errorstack` names when that fails.
+#[must_use]
+pub fn write_back_instruction(subcommand: &str) -> &'static str {
+    if subcommand == "with" {
+        "dictRecombineImm"
+    } else {
+        "dictUpdateEnd"
+    }
+}
+
 /// The usage suffix for a read of a dict value.
 #[must_use]
 pub fn get_usage(release: tcl_dialect::TclVersion) -> &'static str {
@@ -213,11 +224,9 @@ pub fn get<O: ValueOps>(
 ) -> Result<O::Value, CmdError> {
     let mut cur = dict.clone();
     for k in keys {
-        let ks = ops.as_text(k);
-        let pairs = ops.dict_pairs(&cur)?;
-        match lookup_text(ops, &pairs, &ks) {
+        match ops.dict_lookup(&cur, k)? {
             Some(v) => cur = v,
-            None => return Err(key_not_known(&ks.to_unicode())),
+            None => return Err(key_not_known(&ops.as_text(k).to_unicode())),
         }
     }
     // `dict get` parses its dictionary argument even with no keys, so a
@@ -226,7 +235,7 @@ pub fn get<O: ValueOps>(
     // parsed in the loop, and `cur` is now a *leaf* value that must not itself
     // be dict-parsed — so validate only in the no-key case.
     if keys.is_empty() {
-        ops.dict_pairs(&cur)?;
+        ops.dict_len(&cur)?;
     }
     Ok(cur)
 }
@@ -235,13 +244,9 @@ pub fn get<O: ValueOps>(
 pub fn exists<O: ValueOps>(ops: &mut O, dict: &O::Value, keys: &[O::Value]) -> O::Value {
     let mut cur = dict.clone();
     for k in keys {
-        let ks = ops.as_text(k);
-        let Ok(pairs) = ops.dict_pairs(&cur) else {
-            return ops.new_bool(false);
-        };
-        match lookup_text(ops, &pairs, &ks) {
-            Some(v) => cur = v,
-            None => return ops.new_bool(false),
+        match ops.dict_lookup(&cur, k) {
+            Ok(Some(v)) => cur = v,
+            Ok(None) | Err(_) => return ops.new_bool(false),
         }
     }
     ops.new_bool(true)
@@ -293,7 +298,7 @@ pub fn values<O: ValueOps>(
 
 /// `dict size dictionary`.
 pub fn size<O: ValueOps>(ops: &mut O, dict: &O::Value) -> Result<O::Value, CmdError> {
-    let n = ops.dict_pairs(dict)?.len();
+    let n = ops.dict_len(dict)?;
     Ok(ops.new_int(ilen(n)))
 }
 
@@ -349,11 +354,16 @@ pub fn filter<O: ValueOps>(
 pub fn merge<O: ValueOps>(ops: &mut O, dicts: &[O::Value]) -> Result<O::Value, CmdError> {
     let mut acc: Vec<(O::Value, O::Value)> = Vec::new();
     let mut index = std::collections::HashMap::new();
-    for d in dicts {
+    let mut unchanged = true;
+    for (position, d) in dicts.iter().enumerate() {
         let pairs = ops.dict_pairs(d)?;
+        unchanged &= position == 0 || pairs.is_empty();
         for (k, v) in pairs {
             upsert_indexed(ops, &mut acc, &mut index, &k, v);
         }
+    }
+    if let Some(first) = dicts.first().filter(|_| unchanged) {
+        return Ok(first.clone());
     }
     Ok(ops.new_dict(acc))
 }
@@ -397,7 +407,7 @@ pub fn remove<O: ValueOps>(
 ) -> Result<O::Value, CmdError> {
     let pairs = ops.dict_pairs(dict)?;
     let bucket_count = copied_hash_bucket_count(ops, &pairs);
-    let drop: Vec<TclText> = keys.iter().map(|k| ops.as_text(k)).collect();
+    let drop: std::collections::HashSet<TclText> = keys.iter().map(|k| ops.as_text(k)).collect();
     let mut kept: Vec<(O::Value, O::Value)> = Vec::with_capacity(pairs.len());
     for (k, v) in pairs {
         if !drop.contains(&ops.as_text(&k)) {
@@ -405,6 +415,12 @@ pub fn remove<O: ValueOps>(
         }
     }
     Ok(ops.new_dict_with_hash_bucket_count(kept, bucket_count))
+}
+
+/// `dict` as it was given, once it is known to be a dictionary.
+fn untouched<O: ValueOps>(ops: &mut O, dict: &O::Value) -> Result<O::Value, CmdError> {
+    ops.dict_len(dict)?;
+    Ok(dict.clone())
 }
 
 /// `dict getdef`/`getwithdefault dictionary ?key ...? key default` — like
@@ -418,9 +434,7 @@ pub fn getdef<O: ValueOps>(
 ) -> Result<O::Value, CmdError> {
     let mut cur = dict.clone();
     for k in keys {
-        let ks = ops.as_text(k);
-        let pairs = ops.dict_pairs(&cur)?;
-        match lookup_text(ops, &pairs, &ks) {
+        match ops.dict_lookup(&cur, k)? {
             Some(v) => cur = v,
             None => return Ok(default.clone()),
         }
@@ -483,6 +497,12 @@ pub fn dispatch_canon<O: ValueOps>(
         // error, not a bad-dict one).
         "filter" => match (rest.first(), rest.get(1)) {
             (Some(dict), Some(ft)) => match FILTER_TYPES.index_of_str(ops.as_str(ft).as_ref()) {
+                Ok(which @ (0 | 2))
+                    if rest.len() != 3 && release < tcl_dialect::TclVersion::V8_6 =>
+                {
+                    let kind = if which == 0 { "key" } else { "value" };
+                    wrong_args(&format!("dictionary {kind} globPattern"))
+                }
                 Ok(0) => Some(filter(ops, dict, true, &rest[2..])),
                 Ok(2) => Some(filter(ops, dict, false, &rest[2..])),
                 Ok(_) => None,
@@ -491,10 +511,21 @@ pub fn dispatch_canon<O: ValueOps>(
             _ => wrong_args("dictionary filterType ?arg ...?"),
         },
         "replace" => match rest.split_first() {
+            Some((d, [])) if release < tcl_dialect::TclVersion::V8_6 => Some(untouched(ops, d)),
             Some((d, kv)) => Some(replace_invoked(ops, invoked, d, kv)),
             None => wrong_args("dictionary ?key value ...?"),
         },
         "remove" => match rest.split_first() {
+            Some((d, [])) if release < tcl_dialect::TclVersion::V8_6 => Some(untouched(ops, d)),
+            Some((d, keys))
+                if release >= tcl_dialect::TclVersion::V9_1
+                    && !keys.is_empty()
+                    && keys
+                        .iter()
+                        .all(|key| matches!(ops.dict_lookup(d, key), Ok(None))) =>
+            {
+                Some(untouched(ops, d))
+            }
             Some((d, keys)) => Some(remove(ops, d, keys)),
             None => wrong_args("dictionary ?key ...?"),
         },

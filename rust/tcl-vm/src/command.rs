@@ -26,12 +26,15 @@
 use std::rc::Rc;
 
 use tcl_cmd_core::CmdError;
+use tcl_cmd_core::index::read_c_int;
+use tcl_cmd_core::interp_limit::LimitType;
 use tcl_dialect::TclVersion;
 use tcl_runtime_api::completion_options::{self as shared_options, ErrorOptions, OptionValue};
 use tcl_runtime_api::error_stack::{ErrorStackValueError, validate_error_stack};
 use tcl_runtime_api::{Code, CommandEvaluation, Completion, NsId, OoId};
 use tcl_syntax::formal_params::{has_trailing_args, parse_formal_parameters};
 
+use crate::cmd_frames::ScriptFrame;
 use crate::error::TclError;
 use crate::interp::{
     IncrDispatch, Vm, canonical_ns_name, err, err_wrong_args, key_holder_and_tail_unrooted, ok,
@@ -58,6 +61,9 @@ pub trait NativeCommand {
     /// Run the command. `args` excludes the command name, exactly as
     /// [`BuiltinFn`] receives it.
     fn invoke(&self, vm: &mut Vm, args: &[Value]) -> Completion<Value>;
+
+    /// The command is gone.
+    fn deleted(&self, _vm: &mut Vm) {}
 }
 
 /// A procedure parameter: a name with an optional default.
@@ -280,6 +286,7 @@ pub(crate) fn register_builtins(vm: &mut Vm) {
     // With the command table complete, attach the registry's identities to the
     // builtins in it.
     vm.attach_identities();
+    vm.select_release_namespaces();
 }
 
 /// `exit ?returnCode?` — request process termination with `returnCode`
@@ -295,14 +302,9 @@ pub(crate) fn register_builtins(vm: &mut Vm) {
 fn cmd_exit(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     let code = match args {
         [] => 0,
-        [c] => match c.as_int() {
-            Ok(n) => i32::try_from(n).unwrap_or(0),
-            Err(_) => {
-                return err_with_code(
-                    format!("expected integer but got \"{}\"", c.to_str()),
-                    "TCL VALUE NUMBER",
-                );
-            }
+        [c] => match read_c_int(vm, c, vm.runtime_version()) {
+            Ok(code) => code,
+            Err(error) => return completion_from_cmd_error(error),
         },
         _ => return err("wrong # args: should be \"exit ?returnCode?\""),
     };
@@ -319,6 +321,7 @@ fn cmd_exit(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
 
 /// `set varName ?newValue?` — read or write a scalar.
 pub(crate) fn cmd_set(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
+    let compiled = vm.pending.release_compiled.take().is_some();
     match args {
         [name] => {
             let n = name.to_str();
@@ -328,7 +331,14 @@ pub(crate) fn cmd_set(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
             // initialises a constraint this way).
             match vm.read_var_traced_or_miss(&n) {
                 Ok(Ok(value)) => ok(value),
-                Ok(Err(miss)) => vm.traced_read_miss(&n, miss),
+                Ok(Err(miss)) => {
+                    let lookup = if compiled {
+                        vm.compiled_variable_lookup(&n)
+                    } else {
+                        tcl_cmd_core::VarLookup::Name
+                    };
+                    vm.traced_read_miss(&n, miss, lookup)
+                }
                 Err(c) => c,
             }
         }
@@ -416,18 +426,23 @@ fn cmd_build_info(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     }
 }
 
+/// The script the words of an `eval` make: a sole one as it stands, several
+/// concatenated.
+pub(crate) fn eval_script_text(words: &[Value]) -> String {
+    if let [single] = words {
+        return single.to_str().to_string();
+    }
+    let texts: Vec<_> = words.iter().map(Value::to_str).collect();
+    tcl_cmd_core::list::concat_strings(texts.iter().map(|text| &**text))
+}
+
 /// `eval arg ?arg ...?` — concatenate the arguments with spaces and evaluate the
 /// result as a script in the current frame.
 fn cmd_eval(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     if args.is_empty() {
         return err("wrong # args: should be \"eval arg ?arg ...?\"");
     }
-    let script = if let [single] = args {
-        single.to_str().to_string()
-    } else {
-        let texts: Vec<_> = args.iter().map(Value::to_str).collect();
-        tcl_cmd_core::list::concat_strings(texts.iter().map(|text| &**text))
-    };
+    let script = eval_script_text(args);
     // Defer the body to the *explicit* stack so a `yield` inside it stays
     // yieldable: compile it and hand it to the trampoline via
     // the pending eval request, which pushes a transparent script frame whose result
@@ -447,21 +462,7 @@ fn cmd_eval(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
                     cleanup_proc: None,
                     fatal_tail: prepared.fatal_tail,
                     level: None,
-                    location: match args {
-                        [body] => vm
-                            .literal_body_location(body)
-                            .or_else(|| vm.forwarded_literal_location(body))
-                            .map_or(crate::cmd_frames::ScriptFrame::Eval, |origin| {
-                                if evaluation == CommandEvaluation::Direct
-                                    && vm.direct_source_frame_active()
-                                {
-                                    crate::cmd_frames::ScriptFrame::DirectSource(origin)
-                                } else {
-                                    crate::cmd_frames::ScriptFrame::Source(origin)
-                                }
-                            }),
-                        _ => crate::cmd_frames::ScriptFrame::Eval,
-                    },
+                    location: vm.eval_words_frame(args, evaluation),
                 });
                 ok(Value::empty())
             }
@@ -498,6 +499,7 @@ pub(crate) fn build_lambda_proc(
     vm: &mut Vm,
     lambda: &Value,
     call_identity: Vec<Value>,
+    location: Option<crate::cmd_frames::FrameOrigin>,
 ) -> Result<String, Completion<Value>> {
     let parts = match lambda.as_list() {
         Ok(p) => p,
@@ -542,11 +544,7 @@ pub(crate) fn build_lambda_proc(
     let name = fresh_apply_name();
     let ns_id = vm.definition_namespace_token(&namespace);
     let command_ns_id = vm.definition_namespace_token("tcl::apply");
-    let body_location = call_identity
-        .len()
-        .checked_sub(2)
-        .and_then(|from_end| vm.literal_argument_location(from_end, lambda))
-        .and_then(|origin| origin.list_body(&lambda.to_str()));
+    let body_location = location.and_then(|origin| origin.list_element(&lambda.to_str(), 1));
     vm.define_proc(ProcDef {
         identity: Rc::default(),
         name: name.clone(),
@@ -587,7 +585,21 @@ fn cmd_apply(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     let mut call_identity = Vec::with_capacity(args.len() + 1);
     call_identity.push(Value::string(vm.invoked_name().unwrap_or("apply")));
     call_identity.extend_from_slice(args);
-    let name = match build_lambda_proc(vm, lambda, call_identity) {
+    call_lambda(vm, lambda, call_args, call_identity)
+}
+
+/// Call `lambda` for the command whose words are `call_identity`.
+pub(crate) fn call_lambda(
+    vm: &mut Vm,
+    lambda: &Value,
+    call_args: &[Value],
+    call_identity: Vec<Value>,
+) -> Completion<Value> {
+    let location = call_identity
+        .len()
+        .checked_sub(2)
+        .and_then(|from_end| vm.literal_argument_location(from_end, lambda));
+    let name = match build_lambda_proc(vm, lambda, call_identity, location) {
         Ok(n) => n,
         Err(c) => return c,
     };
@@ -829,34 +841,24 @@ fn interp_recursionlimit_cmd(vm: &mut Vm, rest: &[Value]) -> Completion<Value> {
 }
 
 /// `interp limit path limitType ?-option value ...?` — query/configure the
-/// `commands` or `time` limit on a child interp (stored, not enforced).
+/// `commands` or `time` limit on a child interp.
 fn interp_limit_cmd(vm: &mut Vm, rest: &[Value]) -> Completion<Value> {
-    let (path, ltype, opts) = match rest {
-        [path, ltype, opts @ ..] => (path.to_str(), ltype.to_str(), opts),
-        _ => {
-            return err_wrong_args(&format!(
-                "interp limit path {}",
-                tcl_cmd_core::interp::limit_operands(vm.runtime_version())
-            ));
-        }
+    let [path, ltype, options @ ..] = rest else {
+        return err_wrong_args(&format!(
+            "interp limit path {}",
+            tcl_cmd_core::interp::limit_operands(vm.runtime_version())
+        ));
     };
-    let id = match vm.resolve_interp_path(&path) {
+    let id = match vm.resolve_interp_path(&path.to_str()) {
         Ok(id) => id,
         Err(c) => return c,
     };
-    if let Err(error) = crate::interp::LIMIT_TYPES.index_of_str(&ltype) {
-        return vm.cmd_error(error);
-    }
-    if id == vm.cur_interp() {
-        return completion_from_cmd_error(tcl_cmd_core::interp::limits_inaccessible());
-    }
-    let ltype = ltype.to_string();
-    let opts = opts.to_vec();
-    let words = tcl_syntax::list::join_list(["interp", "limit", &path]);
-    match vm.in_interp(id, |vm| vm.limit_apply(&words, &ltype, &opts)) {
-        Ok(v) => ok(v),
-        Err(e) => completion_from_tcl_error(e),
-    }
+    let limit = match LimitType::from_word(ltype.to_str().as_bytes()) {
+        Ok(limit) => limit,
+        Err(error) => return vm.cmd_error(error),
+    };
+    let words = ["interp", "limit", &path.to_str(), &ltype.to_str()].map(str::to_owned);
+    vm.limit_by_caller(id, limit, words.to_vec(), options)
 }
 
 /// `interp eval path arg ?arg ...?` — empty path evaluates like `eval`; a
@@ -870,21 +872,17 @@ fn interp_eval_cmd(vm: &mut Vm, rest: &[Value]) -> Completion<Value> {
         return err("wrong # args: should be \"interp eval path arg ?arg ...?\"");
     }
     let p = path.to_str();
-    let script = scripts
-        .iter()
-        .map(|v| v.to_str().to_string())
-        .collect::<Vec<_>>()
-        .join(" ");
+    let script = eval_script_text(scripts);
     let evaluation = vm.script_evaluation(scripts);
+    let location = vm.interp_eval_frame(scripts, evaluation);
     if p.is_empty() {
         vm.reset_idle_descendant_cancellations();
-        return match vm.eval_source_as(&script, evaluation) {
-            Ok(c) => c,
-            Err(e) => err(e.message),
-        };
+        return vm
+            .eval_source_at(&script, evaluation, location)
+            .unwrap_or_else(|e| err(e.message));
     }
     match vm.resolve_interp_path(&p) {
-        Ok(id) => vm.eval_in_interp(id, &script, evaluation),
+        Ok(id) => vm.eval_in_interp(id, &script, evaluation, location),
         Err(c) => c,
     }
 }
@@ -1278,17 +1276,10 @@ fn cmd_auto_load(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     let simple = std::str::from_utf8(tcl_cmd_core::namespace::tail(name.as_bytes()))
         .expect("subslice of valid UTF-8");
     let version = vm.runtime_version();
-    // The entry in 8.6's `tclIndex`; from 9.0 the command is built in.
-    let timerate = (simple == "timerate" && version == tcl_dialect::TclVersion::V8_6)
-        .then_some("namespace eval :: {namespace import ::tcl::unsupported::timerate}");
-    let library = || {
-        let mut procs = crate::script_library::procs(version);
-        procs.find(|(name, _)| *name == simple).map(|(_, src)| src)
-    };
-    let Some(src) = timerate.or_else(library) else {
+    let Some(src) = tcl_cmd_core::script_library::load_script(version, simple) else {
         return ok(Value::int(0));
     };
-    match vm.eval_source(src) {
+    match vm.eval_source(&src) {
         Ok(c) if c.code.is_ok() => ok(Value::int(1)),
         Ok(c) => c,
         Err(e) => err(e.message),
@@ -1319,7 +1310,9 @@ fn cmd_subst(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     // the pending catch request). The frame's accumulated result replaces this builtin's
     // placeholder; on the native `invoke_command` fallback it runs via a nested
     // drive (not yieldable, as before).
+    let first_line = vm.compiled_template_line(args.len() + 1);
     vm.pending.subst = Some(crate::exec::SubstReq {
+        first_line,
         template: string.to_text(),
         backslashes,
         commands,
@@ -1329,7 +1322,7 @@ fn cmd_subst(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
 }
 
 /// `puts ?-nonewline? ?channelId? string` — write to the VM's output sink.
-fn cmd_puts(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
+pub(crate) fn cmd_puts(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     let mut rest = args;
     let mut newline = true;
     if let Some(first) = rest.first()
@@ -1386,7 +1379,7 @@ fn cmd_expr(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
         vm.pending.activation = Some(expression);
         return ok(Value::empty());
     }
-    match vm.eval_expr_command(&joined) {
+    match vm.eval_command_expr(&joined) {
         Ok(v) => ok(v),
         Err(e) => completion_from_tcl_error(e),
     }
@@ -1461,8 +1454,8 @@ fn cmd_proc(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
         Err(e) => return err(e),
     };
     let body_str = body_text.to_str();
-    let body = match vm.prepare_procedure_body(
-        Some((&body_key, &params.to_str())),
+    let body = match vm.define_procedure_body(
+        (&body_key, &params.to_str()),
         &params_vec,
         &namespace,
         &body_str,
@@ -1705,6 +1698,17 @@ pub(crate) fn lookup_error(
 ) -> Completion<Value> {
     let code = tcl_syntax::list::join_list(["TCL", "LOOKUP", lookup_kind, name]);
     err_with_code(message, &code)
+}
+
+/// An interpreter without `unknown` reads no `tclIndex`. Of every release's,
+/// one entry needs no library file, and it is made good here: 8.6 imports
+/// `timerate` when it is first called.
+pub(crate) fn import_indexed_command(vm: &mut Vm, name: &str) -> bool {
+    vm.runtime_version() == tcl_dialect::TclVersion::V8_6
+        && !vm.is_safe()
+        && name.strip_prefix("::").unwrap_or(name) == "timerate"
+        && cmd_auto_load(vm, &[Value::string("timerate")]).is_ok()
+        && vm.lookup_command("::timerate").is_some()
 }
 
 /// The canonical error completion for a failed Tcl command lookup.
@@ -2135,9 +2139,9 @@ fn cmd_time(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     }
     // C reads the count as a C `int`, so `4294967295` is -1 iterations.
     let count = if args.len() == 2 {
-        match args[1].as_c_int() {
+        match read_c_int(vm, &args[1], vm.runtime_version()) {
             Ok(n) => i64::from(n),
-            Err(e) => return completion_from_tcl_error(e),
+            Err(error) => return completion_from_cmd_error(error),
         }
     } else {
         1
@@ -2148,8 +2152,11 @@ fn cmd_time(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     while i > 0 {
         match vm.eval_source(&script) {
             Ok(c) if c.code.is_ok() => {}
-            Ok(c) => return c,
-            Err(e) => return err(e.message),
+            result => {
+                // The script is a level of its own, whether or not it parses.
+                vm.clear_error_logged();
+                return result.unwrap_or_else(|e| err(e.message));
+            }
         }
         i -= 1;
     }
@@ -2217,8 +2224,8 @@ fn cmd_timerate(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
 /// `encoding subcommand ?arg …?` — matches the tree-walking runtime
 /// (`runtime/rust`): `convertto`/`convertfrom` convert through
 /// `tcl_cmd_core::encoding` for the encodings `names` lists, `system` reports
-/// the host's typed locale fact, and `dirs` is accepted and ignored (no
-/// encoding-file search).
+/// the host's typed locale fact, and `dirs` keeps its list (no encoding-file
+/// search).
 ///
 /// `encoding`'s subcommand set, alphabetical as `TclMakeEnsemble` sorts it.
 /// `dirs` arrives in 8.5, `profiles` and `user` in 9.0.
@@ -2259,7 +2266,13 @@ fn cmd_encoding(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     match canon {
         "dirs" if args.len() > 2 => err_wrong_args("encoding dirs ?dirList?"),
         "names" | "profiles" if args.len() > 1 => err_wrong_args(&format!("encoding {canon}")),
-        "dirs" => ok(Value::empty()),
+        "dirs" => {
+            let release = vm.runtime_version();
+            match tcl_cmd_core::encoding::directories(vm, args.get(1), release) {
+                Ok(dirs) => ok(dirs),
+                Err(error) => vm.cmd_error(error),
+            }
+        }
         "system" => match args {
             [_] => ok(Value::string(vm.system_encoding().name())),
             [_, value] => match tcl_cmd_core::channel::resolve_system_encoding(
@@ -2440,6 +2453,11 @@ fn cmd_catch(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
                 fatal_tail: prepared.fatal_tail,
                 compiled: compiled.is_some(),
                 evaluates_word,
+                location: if evaluates_word {
+                    ScriptFrame::Eval
+                } else {
+                    vm.command_body_frame(args, 0, compiled.is_some())
+                },
             });
             ok(Value::empty())
         }
@@ -2617,12 +2635,12 @@ impl Vm {
         if let Some(r) = resvar
             && let Err(e) = self.set_var(&r.to_str(), comp.result.clone())
         {
-            return self.catch_store_failed(e, "couldn't save command result in variable");
+            return self.catch_store_failed(e, 0);
         }
         if let Some(o) = optvar
             && let Err(e) = self.set_var(&o.to_str(), opts)
         {
-            return self.catch_store_failed(e, "couldn't save return options in variable");
+            return self.catch_store_failed(e, 1);
         }
         if let Some((einfo, ecode)) = &error_meta {
             self.publish_error(einfo, ecode);
@@ -2632,12 +2650,38 @@ impl Vm {
     }
 
     /// The error `catch` raises when it cannot store into its result or
-    /// options variable: the store's own up to 8.5's replacement `message`.
-    fn catch_store_failed(&self, failed: Completion<Value>, message: &str) -> Completion<Value> {
-        if self.runtime_version() < tcl_dialect::TclVersion::V8_6 {
-            err(message)
-        } else {
-            failed
+    /// options variable.
+    fn catch_store_failed(
+        &mut self,
+        failed: Completion<Value>,
+        position: usize,
+    ) -> Completion<Value> {
+        match tcl_cmd_core::var::catch_store_failure(position, self.runtime_version()) {
+            Some(message) => self.replaced_error(message),
+            None => failed,
+        }
+    }
+
+    /// `message` as a new error, without the trace of the one it replaces.
+    fn replaced_error(&mut self, message: impl Into<String>) -> Completion<Value> {
+        let _ = self.take_error_info();
+        err(message)
+    }
+
+    /// The error of a loop that could not store into its variable `name`.
+    pub(crate) fn loop_store_failed(
+        &mut self,
+        failed: Completion<Value>,
+        (command, position, name): (&str, usize, &str),
+        compiled: bool,
+    ) -> Completion<Value> {
+        use tcl_cmd_core::var::{LoopStoreFailure, loop_store_failure};
+        match loop_store_failure(command, position, name, self.runtime_version(), compiled) {
+            LoopStoreFailure::Replaced(message) => self.replaced_error(message),
+            LoopStoreFailure::Traced(frame) => {
+                self.with_error_info_frame(failed, &format!("\n    ({frame})"))
+            }
+            LoopStoreFailure::Plain => failed,
         }
     }
 
@@ -2669,6 +2713,7 @@ impl Vm {
 
 /// `unset ?-nocomplain? ?--? name ...` — remove variables / array elements.
 fn cmd_unset(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
+    let compiled = vm.pending.release_compiled.take().is_some();
     let is = |word: Option<&Value>, option: &str| word.is_some_and(|w| &*w.to_str() == option);
     // Each option is read once, in this order: any other word is a name.
     let nocomplain = is(args.first(), "-nocomplain");
@@ -2676,7 +2721,12 @@ fn cmd_unset(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     let rest = &rest[usize::from(is(rest.first(), "--"))..];
     for n in rest {
         let name = n.to_str();
-        if let Err(c) = vm.unset_one(&name, !nocomplain) {
+        let lookup = if compiled && looks_like_element(&name) {
+            vm.compiled_variable_lookup(&name)
+        } else {
+            tcl_cmd_core::VarLookup::Name
+        };
+        if let Err(c) = vm.unset_one_as(&name, !nocomplain, lookup) {
             return c;
         }
     }
@@ -2727,14 +2777,11 @@ fn variable_name_tail(name: &str) -> &str {
 /// is a missing-namespace error, not an element error, on 8.6.16 and 9.0.4
 /// alike. `upvar`'s own parent-namespace surface is a separate, uncovered
 /// case.
-fn missing_parent_ns(vm: &Vm, op: &str, name: &str) -> Option<Completion<Value>> {
-    if vm.var_parent_exists(name) {
-        return None;
-    }
-    Some(err_with_code(
+fn missing_parent_ns(op: &str, name: &str) -> Completion<Value> {
+    err_with_code(
         format!("can't {op} \"{name}\": parent namespace doesn't exist"),
         &lookup_var_error_code(name),
-    ))
+    )
 }
 
 /// C's `TCL LOOKUP VARNAME` detail is the scalar/array **base**, while the
@@ -2813,17 +2860,20 @@ fn cmd_global(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
         let nm = n.to_str();
         // Namespace resolution comes first: `global ::nosuch::v(k)` is a
         // missing-namespace error, not an element one.
-        if let Some(e) = missing_parent_ns(vm, "access", &nm) {
-            return e;
+        // The name is looked up from the global namespace.
+        if !vm.var_parent_exists(&format!("::{nm}")) {
+            return missing_parent_ns("access", &nm);
         }
         // C links under the *tail* and reports the tail: `global ::x::a(b)`
         // says `bad variable name "a(b)"`. Verified on 8.6.16 and 9.0.4.
         let tail = name_tail(&nm);
-        if looks_like_element(tail) {
+        // 8.4 makes a variable whose whole name is `a(b)`, which no element
+        // access reaches.
+        if looks_like_element(tail) && vm.runtime_version() >= TclVersion::V8_5 {
             return bad_link_name(tail);
         }
-        if let Err(error) = vm.add_link(&nm, 0, &nm) {
-            return upvar_link_error(error, &nm, name_tail(&nm));
+        if let Err(error) = vm.add_link(tail, 0, &nm) {
+            return upvar_link_error(error, &nm, tail);
         }
     }
     ok(Value::empty())
@@ -2940,11 +2990,6 @@ fn cmd_uplevel(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
 
 /// `variable ?name value ...? name ?value?` — namespace variables (currently global).
 pub(crate) fn cmd_variable(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
-    // Inside an `oo::define`/`oo::objdefine` body, `variable` *declares* instance
-    // variables rather than linking a namespace variable (C's `TclOODefineVariablesObjCmd`).
-    if let Some(res) = crate::cmd_oo::maybe_declare_variable(vm, args) {
-        return res;
-    }
     if args.is_empty() && vm.runtime_version() < TclVersion::V8_6 {
         return err("wrong # args: should be \"variable ?name value...? name ?value?\"");
     }
@@ -2965,8 +3010,8 @@ pub(crate) fn cmd_variable(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
         //
         // Namespace resolution runs first, so `variable ::nosuch::v(k)` is a
         // missing-namespace error rather than an element one.
-        if let Some(e) = missing_parent_ns(vm, "define", &name) {
-            return e;
+        if !vm.var_parent_exists(&name) {
+            return missing_parent_ns("define", &name);
         }
         if looks_like_element(variable_name_tail(&name)) {
             return err_with_code(
@@ -2974,12 +3019,20 @@ pub(crate) fn cmd_variable(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
                 "TCL UPVAR LOCAL_ELEMENT",
             );
         }
-        if let Err(error) = vm.link_namespace_variable(&local, &name) {
+        // Only a procedure gets a link.
+        let in_proc = vm.in_proc_frame();
+        let linked = if in_proc {
+            vm.link_namespace_variable(&local, &name)
+        } else {
+            vm.declare_variable(&name).map(|_| ())
+        };
+        if let Err(error) = linked {
             return upvar_link_error(error, &name, &local);
         }
         if i + 1 < args.len() {
             // `set_var` follows the alias just installed to the real cell.
-            if let Err(e) = vm.set_var(&local, args[i + 1].clone()) {
+            let written = if in_proc { &*local } else { &*name };
+            if let Err(e) = vm.set_var(written, args[i + 1].clone()) {
                 return e;
             }
             i += 2;

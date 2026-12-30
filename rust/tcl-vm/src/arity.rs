@@ -19,7 +19,9 @@
 //! is kept beside its completion until a command logs it, so that the aliases,
 //! ensembles and forwards the call went through can word it for their caller.
 
-use tcl_registry::usage::{ArityError, CompiledCall, names_itself_compiled, procedure_rest};
+use tcl_registry::usage::{
+    ArityError, CompiledCall, names_itself_compiled, procedure_rest, runs_member_compiled,
+};
 use tcl_runtime_api::{Code, Completion};
 
 use crate::command::{ProcDef, opt_get};
@@ -28,6 +30,41 @@ use crate::value::Value;
 
 pub(crate) fn texts(words: &[Value]) -> Vec<String> {
     words.iter().map(|word| word.to_str().to_string()).collect()
+}
+
+/// Words put in place of those a caller wrote (C's `TclInitRewriteEnsemble`).
+pub(crate) struct Rewrite {
+    /// The caller's words.
+    pub(crate) source: Vec<String>,
+    /// How many words of the command stand for them.
+    pub(crate) inserted: usize,
+}
+
+impl Rewrite {
+    /// An alias that puts `inserted` words in place of its name.
+    pub(crate) fn of_alias(alias: &str, inserted: usize) -> Self {
+        Self {
+            source: vec![alias.to_owned()],
+            inserted,
+        }
+    }
+}
+
+/// Give the member that the ensemble call `last` found its full name where the
+/// callers in `rewrites` wrote it.
+pub(crate) fn spell_member(rewrites: &mut [Rewrite], last: &Rewrite) {
+    let Some(member) = last.source.last().filter(|_| last.source.len() > 1) else {
+        return;
+    };
+    let mut places = Vec::new();
+    tcl_cmd_core::ensemble::trace_written_word(
+        rewrites.iter().map(|it| (it.source.len(), it.inserted)),
+        last.source.len() - 1,
+        |rewrite, word| places.push((rewrite, word)),
+    );
+    for (rewrite, word) in places {
+        rewrites[rewrite].source[word].clone_from(member);
+    }
 }
 
 impl Vm {
@@ -87,40 +124,54 @@ impl Vm {
         completion
     }
 
-    /// What a call answered that a command made by putting `inserted` words in
-    /// place of its caller's words `removed`.
-    pub(crate) fn redirected_answer(
+    /// What a compiled call of the ensemble `name` answered, whose member was
+    /// written as a fixed word.
+    pub(crate) fn compiled_member_answer(
         &mut self,
-        removed: Vec<String>,
-        inserted: usize,
+        name: &str,
+        args: &[Value],
         mut completion: Completion<Value>,
     ) -> Completion<Value> {
-        if completion.code != Code::Error {
-            return completion;
-        }
         let release = self.runtime_version();
-        if let Some(error) = self.arity_error.take()
+        let runs_member = args.first().is_some_and(|member| {
+            self.resolve_command_fqn(self.current_ns(), name)
+                .and_then(|key| self.builtin_identity_for_key(&key))
+                .is_some_and(|ensemble| {
+                    let call = (&*member.to_str(), args.len());
+                    runs_member_compiled(&ensemble, call, release)
+                })
+        });
+        if runs_member
+            && let Some(error) = self.arity_error.take()
             && error.message(release) == *completion.result.to_str()
         {
-            let error = error.redirected(removed, inserted);
+            let error = error.of_member_itself();
             completion.result = Value::string(error.message(release));
             self.arity_error = Some(Box::new(error));
         }
         completion
     }
 
-    /// What the target of the alias `alias` answered, `inserted` words of the
-    /// call being the alias's own.
-    pub(crate) fn alias_answer(
+    /// What the command that `rewrites`, outermost first, made answered.
+    pub(crate) fn rewritten_answer(
         &mut self,
-        alias: &str,
-        inserted: usize,
-        completion: Completion<Value>,
+        rewrites: Vec<Rewrite>,
+        mut completion: Completion<Value>,
     ) -> Completion<Value> {
-        if self.runtime_version() == tcl_dialect::TclVersion::V8_4 {
+        if rewrites.is_empty() || completion.code != Code::Error {
             return completion;
         }
-        self.redirected_answer(vec![alias.to_owned()], inserted, completion)
+        let release = self.runtime_version();
+        if let Some(error) = self.arity_error.take()
+            && error.message(release) == *completion.result.to_str()
+        {
+            let error = rewrites.into_iter().rev().fold(*error, |error, rewrite| {
+                error.redirected(rewrite.source, rewrite.inserted)
+            });
+            completion.result = Value::string(error.message(release));
+            self.arity_error = Some(Box::new(error));
+        }
+        completion
     }
 
     /// The argument-count error of calling `proc`, as `invoked`, with `count`

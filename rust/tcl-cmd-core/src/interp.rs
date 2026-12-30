@@ -113,16 +113,14 @@ pub fn limit_operands(release: TclVersion) -> &'static str {
     }
 }
 
-/// The options with an option but no value after the last pair: `words` is the
-/// invocation up to the limit type.
+/// The operands both forms of `interp limit` print after the limit type.
 #[must_use]
-pub fn limit_value_missing(words: &str, release: TclVersion) -> CmdError {
-    let options = if release < TclVersion::V8_6 {
+pub fn limit_option_operands(release: TclVersion) -> &'static str {
+    if release < TclVersion::V8_6 {
         "?-option? ?value? ?-option value ...?"
     } else {
         "?-option value ...?"
-    };
-    CmdError::wrong_args(&format!("{words} {options}"))
+    }
 }
 
 /// The operands `interp invokehidden` and `$child invokehidden` print after
@@ -134,6 +132,18 @@ pub fn invokehidden_operands(release: TclVersion) -> &'static str {
     } else {
         "?-namespace ns? ?-global? ?--? cmd ?arg ..?"
     }
+}
+
+/// The body the frame of [`child_error_needs_frame`] names.
+pub const CHILD_BODY: &str = "interp eval";
+
+/// Whether an error handed from one interpreter to another gets an
+/// `("interp eval" body line N)` frame (`Tcl_TransferResult` from 8.6): one
+/// raised past its script's first line, whose trace does not end in a frame
+/// that names a line already.
+#[must_use]
+pub fn child_error_needs_frame(release: TclVersion, line: u32, error_info: &[u8]) -> bool {
+    release >= TclVersion::V8_6 && line > 1 && !matches!(error_info.last(), None | Some(b')'))
 }
 
 /// The `errorInfo` frame Tcl 8.4 adds for a hidden command of `words` whose
@@ -190,7 +200,7 @@ pub fn expose_to_namespace(release: TclVersion) -> CmdError {
     )
 }
 
-fn operation_error(message: impl Into<String>, reason: &str) -> CmdError {
+pub(crate) fn operation_error(message: impl Into<String>, reason: &str) -> CmdError {
     CmdError::with_error_code(message, format!("TCL OPERATION INTERP {reason}"))
 }
 
@@ -283,6 +293,8 @@ pub fn cancel_arguments<T>(
 enum CancelMode {
     Once,
     Unwind,
+    Limit,
+    Rewind,
 }
 
 /// The pending cancellation and its last explicit result, owned by one interpreter.
@@ -290,9 +302,47 @@ enum CancelMode {
 pub struct Cancellation {
     mode: Option<CancelMode>,
     message: Vec<u8>,
+    limit_code: &'static str,
+    rewinding: bool,
 }
 
 impl Cancellation {
+    /// The state in which a deleted coroutine unwinds: nothing catches an
+    /// error, and [`Self::stop_rewinding`] ends what still runs.
+    #[must_use]
+    pub fn rewinding() -> Self {
+        Self {
+            rewinding: true,
+            ..Self::default()
+        }
+    }
+
+    /// Whether this is the state of a deleted coroutine that unwinds.
+    #[must_use]
+    pub const fn is_rewinding(&self) -> bool {
+        self.rewinding
+    }
+
+    /// The deleted coroutine reached a command that C Tcl invokes, which fails
+    /// with an empty message.
+    pub fn stop_rewinding(&mut self) {
+        self.mode = Some(CancelMode::Rewind);
+    }
+
+    /// Unwind the running evaluation because it outran a limit.
+    pub fn exceed_limit(&mut self, message: &str, error_code: &'static str) {
+        self.mode = Some(CancelMode::Limit);
+        self.message = message.as_bytes().to_vec();
+        self.limit_code = error_code;
+    }
+
+    /// The limit was changed, so the evaluation goes on.
+    pub fn lift_limit(&mut self) {
+        if self.mode == Some(CancelMode::Limit) {
+            self.reset();
+        }
+    }
+
     /// Mark this interpreter canceled with a new result.
     pub fn request(&mut self, unwind: bool, message: Vec<u8>) {
         self.message = message;
@@ -318,7 +368,7 @@ impl Cancellation {
     /// An exceptional bytecode completion skips its handler while canceled,
     /// preserving the existing result and consuming an ordinary cancellation.
     pub fn skip_exception_handler(&mut self) -> bool {
-        let canceled = self.mode.is_some();
+        let canceled = self.rewinding || self.mode.is_some();
         self.discard_once();
         canceled
     }
@@ -326,12 +376,14 @@ impl Cancellation {
     /// Whether a cancellation continues across evaluation boundaries.
     #[must_use]
     pub fn is_unwinding(&self) -> bool {
-        self.mode == Some(CancelMode::Unwind)
+        self.rewinding || matches!(self.mode, Some(CancelMode::Unwind | CancelMode::Limit))
     }
 
     /// Clear the flags at an idle interpreter boundary.
     pub fn reset(&mut self) {
-        self.mode = None;
+        if self.mode != Some(CancelMode::Rewind) {
+            self.mode = None;
+        }
     }
 
     /// Clear cancellation when an evaluation that started finishes at depth zero.
@@ -344,6 +396,10 @@ impl Cancellation {
     /// Read the cancellation error, consuming the one-shot flag when appropriate.
     pub fn error(&mut self) -> Option<(&[u8], Vec<u8>)> {
         let (default, mut error_code) = match self.mode? {
+            CancelMode::Limit => {
+                return Some((&self.message, self.limit_code.as_bytes().to_vec()));
+            }
+            CancelMode::Rewind => return Some((b"", b"NONE".to_vec())),
             CancelMode::Once => {
                 self.mode = None;
                 (b"eval canceled".as_slice(), b"TCL CANCEL ICANCEL ".to_vec())

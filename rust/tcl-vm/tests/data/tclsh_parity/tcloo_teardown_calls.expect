@@ -1,0 +1,368 @@
+==== 8.4 file ====
+no TclOO
+==== 8.4 stdin ====
+no TclOO
+==== 8.5 file ====
+no TclOO
+==== 8.5 stdin ====
+no TclOO
+==== 8.6 file ====
+0|::a|
+dtor
+isa 1 ns 0 cmd ::a
+call 1 impossible to invoke method "dummy": no defined method or unknown method
+call 1 impossible to invoke method "m": no defined method or unknown method
+destroy 1 impossible to invoke method "destroy": no defined method or unknown method
+isa 1 ns 0 cmd ::a
+call 1 impossible to invoke method "dummy": no defined method or unknown method
+call 1 impossible to invoke method "m": no defined method or unknown method
+destroy 1 impossible to invoke method "destroy": no defined method or unknown method
+0||
+0|::b|
+dtor
+isa 1 ns 0 cmd ::b
+call 1 impossible to invoke method "dummy": no defined method or unknown method
+call 1 impossible to invoke method "m": no defined method or unknown method
+destroy 1 impossible to invoke method "destroy": no defined method or unknown method
+isa 1 ns 0 cmd ::b
+call 1 impossible to invoke method "dummy": no defined method or unknown method
+call 1 impossible to invoke method "m": no defined method or unknown method
+destroy 1 impossible to invoke method "destroy": no defined method or unknown method
+0||
+0|::c|
+dtor
+isa 0 ns 0 cmd 
+call 1 invalid command name "::c"
+call 1 invalid command name "::c"
+destroy 1 invalid command name "::c"
+isa 0 ns 0 cmd 
+call 1 invalid command name "::c"
+call 1 invalid command name "::c"
+destroy 1 invalid command name "::c"
+0||
+0|::d|
+dtor
+isa 1 ns 0 cmd ::d
+call 1 impossible to invoke method "dummy": no defined method or unknown method
+call 1 impossible to invoke method "m": no defined method or unknown method
+destroy 1 impossible to invoke method "destroy": no defined method or unknown method
+isa 1 ns 0 cmd ::d
+call 1 impossible to invoke method "dummy": no defined method or unknown method
+call 1 impossible to invoke method "m": no defined method or unknown method
+destroy 1 impossible to invoke method "destroy": no defined method or unknown method
+0||
+0|::p|
+par
+child ::oo::Obj18::kid ::p 1 impossible to invoke method "m": no defined method or unknown method
+0||
+bg impossible to invoke method "m": no defined method or unknown method
+0|::p|
+par
+child ::oo::Obj21::kid ::p 1 impossible to invoke method "m": no defined method or unknown method
+0||
+bg impossible to invoke method "m": no defined method or unknown method
+0|::p|
+par
+child ::oo::Obj24::kid ::p 1 impossible to invoke method "m": no defined method or unknown method
+0||
+bg impossible to invoke method "m": no defined method or unknown method
+==== 8.6 stdin ====
+0|::a|
+dtor
+isa 1 ns 0 cmd ::a
+call 1 impossible to invoke method "dummy": no defined method or unknown method
+call 1 impossible to invoke method "m": no defined method or unknown method
+destroy 1 impossible to invoke method "destroy": no defined method or unknown method
+isa 1 ns 0 cmd ::a
+call 1 impossible to invoke method "dummy": no defined method or unknown method
+call 1 impossible to invoke method "m": no defined method or unknown method
+destroy 1 impossible to invoke method "destroy": no defined method or unknown method
+0||
+0|::b|
+dtor
+isa 1 ns 0 cmd ::b
+call 1 impossible to invoke method "dummy": no defined method or unknown method
+call 1 impossible to invoke method "m": no defined method or unknown method
+destroy 1 impossible to invoke method "destroy": no defined method or unknown method
+isa 1 ns 0 cmd ::b
+call 1 impossible to invoke method "dummy": no defined method or unknown method
+call 1 impossible to invoke method "m": no defined method or unknown method
+destroy 1 impossible to invoke method "destroy": no defined method or unknown method
+0||
+0|::c|
+dtor
+isa 0 ns 0 cmd 
+call 1 invalid command name "::c"
+call 1 invalid command name "::c"
+destroy 1 invalid command name "::c"
+isa 0 ns 0 cmd 
+call 1 invalid command name "::c"
+call 1 invalid command name "::c"
+destroy 1 invalid command name "::c"
+0||
+0|::d|
+dtor
+isa 1 ns 0 cmd ::d
+call 1 impossible to invoke method "dummy": no defined method or unknown method
+call 1 impossible to invoke method "m": no defined method or unknown method
+destroy 1 impossible to invoke method "destroy": no defined method or unknown method
+isa 1 ns 0 cmd ::d
+call 1 impossible to invoke method "dummy": no defined method or unknown method
+call 1 impossible to invoke method "m": no defined method or unknown method
+destroy 1 impossible to invoke method "destroy": no defined method or unknown method
+0||
+0|::p|
+par
+child ::oo::Obj18::kid ::p 1 impossible to invoke method "m": no defined method or unknown method
+0||
+bg impossible to invoke method "m": no defined method or unknown method
+0|::p|
+par
+child ::oo::Obj21::kid ::p 1 impossible to invoke method "m": no defined method or unknown method
+0||
+bg impossible to invoke method "m": no defined method or unknown method
+0|::p|
+par
+child ::oo::Obj24::kid ::p 1 impossible to invoke method "m": no defined method or unknown method
+0||
+bg impossible to invoke method "m": no defined method or unknown method
+==== 9.0 file ====
+0|::a|
+dtor
+isa 1 ns 0 cmd ::a
+call 1 impossible to invoke method "dummy": no defined method or unknown method
+call 1 impossible to invoke method "m": no defined method or unknown method
+destroy 1 impossible to invoke method "destroy": no defined method or unknown method
+isa 1 ns 0 cmd ::a
+call 1 impossible to invoke method "dummy": no defined method or unknown method
+call 1 impossible to invoke method "m": no defined method or unknown method
+destroy 1 impossible to invoke method "destroy": no defined method or unknown method
+0||
+0|::b|
+dtor
+isa 1 ns 0 cmd ::b
+call 1 impossible to invoke method "dummy": no defined method or unknown method
+call 1 impossible to invoke method "m": no defined method or unknown method
+destroy 1 impossible to invoke method "destroy": no defined method or unknown method
+isa 1 ns 0 cmd ::b
+call 1 impossible to invoke method "dummy": no defined method or unknown method
+call 1 impossible to invoke method "m": no defined method or unknown method
+destroy 1 impossible to invoke method "destroy": no defined method or unknown method
+0||
+0|::c|
+dtor
+isa 0 ns 0 cmd 
+call 1 invalid command name "::c"
+call 1 invalid command name "::c"
+destroy 1 invalid command name "::c"
+isa 0 ns 0 cmd 
+call 1 invalid command name "::c"
+call 1 invalid command name "::c"
+destroy 1 invalid command name "::c"
+0||
+0|::d|
+dtor
+isa 1 ns 0 cmd ::d
+call 1 impossible to invoke method "dummy": no defined method or unknown method
+call 1 impossible to invoke method "m": no defined method or unknown method
+destroy 1 impossible to invoke method "destroy": no defined method or unknown method
+isa 1 ns 0 cmd ::d
+call 1 impossible to invoke method "dummy": no defined method or unknown method
+call 1 impossible to invoke method "m": no defined method or unknown method
+destroy 1 impossible to invoke method "destroy": no defined method or unknown method
+0||
+0|::p|
+par
+child ::oo::Obj30::kid ::p 1 impossible to invoke method "m": no defined method or unknown method
+0||
+bg impossible to invoke method "m": no defined method or unknown method
+0|::p|
+par
+child ::oo::Obj33::kid ::p 1 impossible to invoke method "m": no defined method or unknown method
+0||
+bg impossible to invoke method "m": no defined method or unknown method
+0|::p|
+par
+child ::oo::Obj36::kid ::p 1 impossible to invoke method "m": no defined method or unknown method
+0||
+bg impossible to invoke method "m": no defined method or unknown method
+==== 9.0 stdin ====
+0|::a|
+dtor
+isa 1 ns 0 cmd ::a
+call 1 impossible to invoke method "dummy": no defined method or unknown method
+call 1 impossible to invoke method "m": no defined method or unknown method
+destroy 1 impossible to invoke method "destroy": no defined method or unknown method
+isa 1 ns 0 cmd ::a
+call 1 impossible to invoke method "dummy": no defined method or unknown method
+call 1 impossible to invoke method "m": no defined method or unknown method
+destroy 1 impossible to invoke method "destroy": no defined method or unknown method
+0||
+0|::b|
+dtor
+isa 1 ns 0 cmd ::b
+call 1 impossible to invoke method "dummy": no defined method or unknown method
+call 1 impossible to invoke method "m": no defined method or unknown method
+destroy 1 impossible to invoke method "destroy": no defined method or unknown method
+isa 1 ns 0 cmd ::b
+call 1 impossible to invoke method "dummy": no defined method or unknown method
+call 1 impossible to invoke method "m": no defined method or unknown method
+destroy 1 impossible to invoke method "destroy": no defined method or unknown method
+0||
+0|::c|
+dtor
+isa 0 ns 0 cmd 
+call 1 invalid command name "::c"
+call 1 invalid command name "::c"
+destroy 1 invalid command name "::c"
+isa 0 ns 0 cmd 
+call 1 invalid command name "::c"
+call 1 invalid command name "::c"
+destroy 1 invalid command name "::c"
+0||
+0|::d|
+dtor
+isa 1 ns 0 cmd ::d
+call 1 impossible to invoke method "dummy": no defined method or unknown method
+call 1 impossible to invoke method "m": no defined method or unknown method
+destroy 1 impossible to invoke method "destroy": no defined method or unknown method
+isa 1 ns 0 cmd ::d
+call 1 impossible to invoke method "dummy": no defined method or unknown method
+call 1 impossible to invoke method "m": no defined method or unknown method
+destroy 1 impossible to invoke method "destroy": no defined method or unknown method
+0||
+0|::p|
+par
+child ::oo::Obj30::kid ::p 1 impossible to invoke method "m": no defined method or unknown method
+0||
+bg impossible to invoke method "m": no defined method or unknown method
+0|::p|
+par
+child ::oo::Obj33::kid ::p 1 impossible to invoke method "m": no defined method or unknown method
+0||
+bg impossible to invoke method "m": no defined method or unknown method
+0|::p|
+par
+child ::oo::Obj36::kid ::p 1 impossible to invoke method "m": no defined method or unknown method
+0||
+bg impossible to invoke method "m": no defined method or unknown method
+==== 9.1 file ====
+0|::a|
+dtor
+isa 1 ns 0 cmd ::a
+call 1 impossible to invoke method "dummy": no defined method or unknown method
+call 1 impossible to invoke method "m": no defined method or unknown method
+destroy 1 impossible to invoke method "destroy": no defined method or unknown method
+isa 1 ns 0 cmd ::a
+call 1 impossible to invoke method "dummy": no defined method or unknown method
+call 1 impossible to invoke method "m": no defined method or unknown method
+destroy 1 impossible to invoke method "destroy": no defined method or unknown method
+0||
+0|::b|
+dtor
+isa 1 ns 0 cmd ::b
+call 1 impossible to invoke method "dummy": no defined method or unknown method
+call 1 impossible to invoke method "m": no defined method or unknown method
+destroy 1 impossible to invoke method "destroy": no defined method or unknown method
+isa 1 ns 0 cmd ::b
+call 1 impossible to invoke method "dummy": no defined method or unknown method
+call 1 impossible to invoke method "m": no defined method or unknown method
+destroy 1 impossible to invoke method "destroy": no defined method or unknown method
+0||
+0|::c|
+dtor
+isa 0 ns 0 cmd 
+call 1 invalid command name "::c"
+call 1 invalid command name "::c"
+destroy 1 invalid command name "::c"
+isa 0 ns 0 cmd 
+call 1 invalid command name "::c"
+call 1 invalid command name "::c"
+destroy 1 invalid command name "::c"
+0||
+0|::d|
+dtor
+isa 1 ns 0 cmd ::d
+call 1 impossible to invoke method "dummy": no defined method or unknown method
+call 1 impossible to invoke method "m": no defined method or unknown method
+destroy 1 impossible to invoke method "destroy": no defined method or unknown method
+isa 1 ns 0 cmd ::d
+call 1 impossible to invoke method "dummy": no defined method or unknown method
+call 1 impossible to invoke method "m": no defined method or unknown method
+destroy 1 impossible to invoke method "destroy": no defined method or unknown method
+0||
+0|::p|
+par
+child ::oo::Obj30::kid ::p 1 impossible to invoke method "m": no defined method or unknown method
+0||
+bg impossible to invoke method "m": no defined method or unknown method
+0|::p|
+par
+child ::oo::Obj33::kid ::p 1 impossible to invoke method "m": no defined method or unknown method
+0||
+bg impossible to invoke method "m": no defined method or unknown method
+0|::p|
+par
+child ::oo::Obj36::kid ::p 1 impossible to invoke method "m": no defined method or unknown method
+0||
+bg impossible to invoke method "m": no defined method or unknown method
+==== 9.1 stdin ====
+0|::a|
+dtor
+isa 1 ns 0 cmd ::a
+call 1 impossible to invoke method "dummy": no defined method or unknown method
+call 1 impossible to invoke method "m": no defined method or unknown method
+destroy 1 impossible to invoke method "destroy": no defined method or unknown method
+isa 1 ns 0 cmd ::a
+call 1 impossible to invoke method "dummy": no defined method or unknown method
+call 1 impossible to invoke method "m": no defined method or unknown method
+destroy 1 impossible to invoke method "destroy": no defined method or unknown method
+0||
+0|::b|
+dtor
+isa 1 ns 0 cmd ::b
+call 1 impossible to invoke method "dummy": no defined method or unknown method
+call 1 impossible to invoke method "m": no defined method or unknown method
+destroy 1 impossible to invoke method "destroy": no defined method or unknown method
+isa 1 ns 0 cmd ::b
+call 1 impossible to invoke method "dummy": no defined method or unknown method
+call 1 impossible to invoke method "m": no defined method or unknown method
+destroy 1 impossible to invoke method "destroy": no defined method or unknown method
+0||
+0|::c|
+dtor
+isa 0 ns 0 cmd 
+call 1 invalid command name "::c"
+call 1 invalid command name "::c"
+destroy 1 invalid command name "::c"
+isa 0 ns 0 cmd 
+call 1 invalid command name "::c"
+call 1 invalid command name "::c"
+destroy 1 invalid command name "::c"
+0||
+0|::d|
+dtor
+isa 1 ns 0 cmd ::d
+call 1 impossible to invoke method "dummy": no defined method or unknown method
+call 1 impossible to invoke method "m": no defined method or unknown method
+destroy 1 impossible to invoke method "destroy": no defined method or unknown method
+isa 1 ns 0 cmd ::d
+call 1 impossible to invoke method "dummy": no defined method or unknown method
+call 1 impossible to invoke method "m": no defined method or unknown method
+destroy 1 impossible to invoke method "destroy": no defined method or unknown method
+0||
+0|::p|
+par
+child ::oo::Obj30::kid ::p 1 impossible to invoke method "m": no defined method or unknown method
+0||
+bg impossible to invoke method "m": no defined method or unknown method
+0|::p|
+par
+child ::oo::Obj33::kid ::p 1 impossible to invoke method "m": no defined method or unknown method
+0||
+bg impossible to invoke method "m": no defined method or unknown method
+0|::p|
+par
+child ::oo::Obj36::kid ::p 1 impossible to invoke method "m": no defined method or unknown method
+0||
+bg impossible to invoke method "m": no defined method or unknown method

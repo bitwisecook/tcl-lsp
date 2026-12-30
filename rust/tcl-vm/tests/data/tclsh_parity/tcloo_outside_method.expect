@@ -1,0 +1,344 @@
+==== 8.4 file ====
+none
+==== 8.4 stdin ====
+none
+==== 8.5 file ====
+none
+==== 8.5 stdin ====
+none
+==== 8.6 file ====
+1
+self may only be called from inside a method
+TCL OO CONTEXT_REQUIRED
+1
+self may only be called from inside a method
+TCL OO CONTEXT_REQUIRED
+1
+next may only be called from inside a method
+TCL OO CONTEXT_REQUIRED
+1
+next may only be called from inside a method
+TCL OO CONTEXT_REQUIRED
+1
+nextto may only be called from inside a method
+TCL OO CONTEXT_REQUIRED
+1
+self may only be called from inside a method
+TCL OO CONTEXT_REQUIRED
+1
+self may only be called from inside a method
+TCL OO CONTEXT_REQUIRED
+1
+next may only be called from inside a method
+TCL OO CONTEXT_REQUIRED
+1
+next may only be called from inside a method
+TCL OO CONTEXT_REQUIRED
+1
+nextto may only be called from inside a method
+TCL OO CONTEXT_REQUIRED
+self may only be called from inside a method
+self may only be called from inside a method
+    while executing
+"self"
+    (lambda term "{} self ::oo::Obj12" line 1)
+    invoked from within
+"apply [list {} {self} [namespace current]]"
+    (class "::F" method "c" line 1)
+    invoked from within
+"f c"
+next may only be called from inside a method
+next may only be called from inside a method
+    while executing
+"next"
+    (lambda term "{} next ::oo::Obj12" line 1)
+    invoked from within
+"apply [list {} {next} [namespace current]]"
+    (class "::F" method "d" line 1)
+    invoked from within
+"f d"
+1invalid command name "self"TCL LOOKUP COMMAND self
+1invalid command name "next"TCL LOOKUP COMMAND next
+1invalid command name "nextto"TCL LOOKUP COMMAND nextto
+1self may only be called from inside a method
+1self may only be called from inside a method
+==== 8.6 stdin ====
+1
+self may only be called from inside a method
+TCL OO CONTEXT_REQUIRED
+1
+self may only be called from inside a method
+TCL OO CONTEXT_REQUIRED
+1
+next may only be called from inside a method
+TCL OO CONTEXT_REQUIRED
+1
+next may only be called from inside a method
+TCL OO CONTEXT_REQUIRED
+1
+nextto may only be called from inside a method
+TCL OO CONTEXT_REQUIRED
+1
+self may only be called from inside a method
+TCL OO CONTEXT_REQUIRED
+1
+self may only be called from inside a method
+TCL OO CONTEXT_REQUIRED
+1
+next may only be called from inside a method
+TCL OO CONTEXT_REQUIRED
+1
+next may only be called from inside a method
+TCL OO CONTEXT_REQUIRED
+1
+nextto may only be called from inside a method
+TCL OO CONTEXT_REQUIRED
+self may only be called from inside a method
+self may only be called from inside a method
+    while executing
+"self"
+    (lambda term "{} self ::oo::Obj12" line 1)
+    invoked from within
+"apply [list {} {self} [namespace current]]"
+    (class "::F" method "c" line 1)
+    invoked from within
+"f c"
+next may only be called from inside a method
+next may only be called from inside a method
+    while executing
+"next"
+    (lambda term "{} next ::oo::Obj12" line 1)
+    invoked from within
+"apply [list {} {next} [namespace current]]"
+    (class "::F" method "d" line 1)
+    invoked from within
+"f d"
+1invalid command name "self"TCL LOOKUP COMMAND self
+1invalid command name "next"TCL LOOKUP COMMAND next
+1invalid command name "nextto"TCL LOOKUP COMMAND nextto
+1self may only be called from inside a method
+1self may only be called from inside a method
+==== 9.0 file ====
+1
+self may only be called from inside a method
+TCL OO CONTEXT_REQUIRED
+1
+self may only be called from inside a method
+TCL OO CONTEXT_REQUIRED
+1
+next may only be called from inside a method
+TCL OO CONTEXT_REQUIRED
+1
+next may only be called from inside a method
+TCL OO CONTEXT_REQUIRED
+1
+nextto may only be called from inside a method
+TCL OO CONTEXT_REQUIRED
+1
+self may only be called from inside a method
+TCL OO CONTEXT_REQUIRED
+1
+self may only be called from inside a method
+TCL OO CONTEXT_REQUIRED
+1
+next may only be called from inside a method
+TCL OO CONTEXT_REQUIRED
+1
+next may only be called from inside a method
+TCL OO CONTEXT_REQUIRED
+1
+nextto may only be called from inside a method
+TCL OO CONTEXT_REQUIRED
+self may only be called from inside a method
+self may only be called from inside a method
+    while executing
+"self"
+    (lambda term "{} self ::oo::Obj22" line 1)
+    invoked from within
+"apply [list {} {self} [namespace current]]"
+    (class "::F" method "c" line 1)
+    invoked from within
+"f c"
+next may only be called from inside a method
+next may only be called from inside a method
+    while executing
+"next"
+    (lambda term "{} next ::oo::Obj22" line 1)
+    invoked from within
+"apply [list {} {next} [namespace current]]"
+    (class "::F" method "d" line 1)
+    invoked from within
+"f d"
+1invalid command name "self"TCL LOOKUP COMMAND self
+1invalid command name "next"TCL LOOKUP COMMAND next
+1invalid command name "nextto"TCL LOOKUP COMMAND nextto
+1self may only be called from inside a method
+1self may only be called from inside a method
+==== 9.0 stdin ====
+1
+self may only be called from inside a method
+TCL OO CONTEXT_REQUIRED
+1
+self may only be called from inside a method
+TCL OO CONTEXT_REQUIRED
+1
+next may only be called from inside a method
+TCL OO CONTEXT_REQUIRED
+1
+next may only be called from inside a method
+TCL OO CONTEXT_REQUIRED
+1
+nextto may only be called from inside a method
+TCL OO CONTEXT_REQUIRED
+1
+self may only be called from inside a method
+TCL OO CONTEXT_REQUIRED
+1
+self may only be called from inside a method
+TCL OO CONTEXT_REQUIRED
+1
+next may only be called from inside a method
+TCL OO CONTEXT_REQUIRED
+1
+next may only be called from inside a method
+TCL OO CONTEXT_REQUIRED
+1
+nextto may only be called from inside a method
+TCL OO CONTEXT_REQUIRED
+self may only be called from inside a method
+self may only be called from inside a method
+    while executing
+"self"
+    (lambda term "{} self ::oo::Obj22" line 1)
+    invoked from within
+"apply [list {} {self} [namespace current]]"
+    (class "::F" method "c" line 1)
+    invoked from within
+"f c"
+next may only be called from inside a method
+next may only be called from inside a method
+    while executing
+"next"
+    (lambda term "{} next ::oo::Obj22" line 1)
+    invoked from within
+"apply [list {} {next} [namespace current]]"
+    (class "::F" method "d" line 1)
+    invoked from within
+"f d"
+1invalid command name "self"TCL LOOKUP COMMAND self
+1invalid command name "next"TCL LOOKUP COMMAND next
+1invalid command name "nextto"TCL LOOKUP COMMAND nextto
+1self may only be called from inside a method
+1self may only be called from inside a method
+==== 9.1 file ====
+1
+self may only be called from inside a method
+TCL OO CONTEXT_REQUIRED
+1
+self may only be called from inside a method
+TCL OO CONTEXT_REQUIRED
+1
+next may only be called from inside a method
+TCL OO CONTEXT_REQUIRED
+1
+next may only be called from inside a method
+TCL OO CONTEXT_REQUIRED
+1
+nextto may only be called from inside a method
+TCL OO CONTEXT_REQUIRED
+1
+self may only be called from inside a method
+TCL OO CONTEXT_REQUIRED
+1
+self may only be called from inside a method
+TCL OO CONTEXT_REQUIRED
+1
+next may only be called from inside a method
+TCL OO CONTEXT_REQUIRED
+1
+next may only be called from inside a method
+TCL OO CONTEXT_REQUIRED
+1
+nextto may only be called from inside a method
+TCL OO CONTEXT_REQUIRED
+self may only be called from inside a method
+self may only be called from inside a method
+    while executing
+"self"
+    (lambda term "{} self ::oo::Obj22" line 1)
+    invoked from within
+"apply [list {} {self} [namespace current]]"
+    (class "::F" method "c" line 1)
+    invoked from within
+"f c"
+next may only be called from inside a method
+next may only be called from inside a method
+    while executing
+"next"
+    (lambda term "{} next ::oo::Obj22" line 1)
+    invoked from within
+"apply [list {} {next} [namespace current]]"
+    (class "::F" method "d" line 1)
+    invoked from within
+"f d"
+1invalid command name "self"TCL LOOKUP COMMAND self
+1invalid command name "next"TCL LOOKUP COMMAND next
+1invalid command name "nextto"TCL LOOKUP COMMAND nextto
+1self may only be called from inside a method
+1self may only be called from inside a method
+==== 9.1 stdin ====
+1
+self may only be called from inside a method
+TCL OO CONTEXT_REQUIRED
+1
+self may only be called from inside a method
+TCL OO CONTEXT_REQUIRED
+1
+next may only be called from inside a method
+TCL OO CONTEXT_REQUIRED
+1
+next may only be called from inside a method
+TCL OO CONTEXT_REQUIRED
+1
+nextto may only be called from inside a method
+TCL OO CONTEXT_REQUIRED
+1
+self may only be called from inside a method
+TCL OO CONTEXT_REQUIRED
+1
+self may only be called from inside a method
+TCL OO CONTEXT_REQUIRED
+1
+next may only be called from inside a method
+TCL OO CONTEXT_REQUIRED
+1
+next may only be called from inside a method
+TCL OO CONTEXT_REQUIRED
+1
+nextto may only be called from inside a method
+TCL OO CONTEXT_REQUIRED
+self may only be called from inside a method
+self may only be called from inside a method
+    while executing
+"self"
+    (lambda term "{} self ::oo::Obj22" line 1)
+    invoked from within
+"apply [list {} {self} [namespace current]]"
+    (class "::F" method "c" line 1)
+    invoked from within
+"f c"
+next may only be called from inside a method
+next may only be called from inside a method
+    while executing
+"next"
+    (lambda term "{} next ::oo::Obj22" line 1)
+    invoked from within
+"apply [list {} {next} [namespace current]]"
+    (class "::F" method "d" line 1)
+    invoked from within
+"f d"
+1invalid command name "self"TCL LOOKUP COMMAND self
+1invalid command name "next"TCL LOOKUP COMMAND next
+1invalid command name "nextto"TCL LOOKUP COMMAND nextto
+1self may only be called from inside a method
+1self may only be called from inside a method

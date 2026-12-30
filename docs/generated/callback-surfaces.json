@@ -6842,7 +6842,7 @@
     "appended_arity": "exactly 1",
     "callback_taint_inputs": [],
     "forms": [
-      "math::calculus::qk15 xstart xend func nosteps"
+      "math::calculus::qk15 xstart xend func ?nosteps?"
     ],
     "registry_derived": true,
     "registry_owner": "math::calculus::qk15",
@@ -6881,7 +6881,7 @@
     "appended_arity": "exactly 1",
     "callback_taint_inputs": [],
     "forms": [
-      "math::calculus::qk15_detailed xstart xend func nosteps"
+      "math::calculus::qk15_detailed xstart xend func ?nosteps?"
     ],
     "registry_derived": true,
     "registry_owner": "math::calculus::qk15_detailed",
@@ -6920,7 +6920,7 @@
     "appended_arity": "exactly 1",
     "callback_taint_inputs": [],
     "forms": [
-      "math::calculus::regula_falsi f xb xe eps"
+      "math::calculus::regula_falsi f xb xe ?eps?"
     ],
     "registry_derived": true,
     "registry_owner": "math::calculus::regula_falsi",
@@ -6959,7 +6959,7 @@
     "appended_arity": "exactly 1",
     "callback_taint_inputs": [],
     "forms": [
-      "math::calculus::root_bisection f xb xe eps"
+      "math::calculus::root_bisection f xb xe ?eps?"
     ],
     "registry_derived": true,
     "registry_owner": "math::calculus::root_bisection",
@@ -6998,7 +6998,7 @@
     "appended_arity": "exactly 1",
     "callback_taint_inputs": [],
     "forms": [
-      "math::calculus::root_brent f xb xe eps"
+      "math::calculus::root_brent f xb xe ?eps?"
     ],
     "registry_derived": true,
     "registry_owner": "math::calculus::root_brent",
@@ -7037,7 +7037,7 @@
     "appended_arity": "exactly 1",
     "callback_taint_inputs": [],
     "forms": [
-      "math::calculus::root_chandrupatla f xb xe eps"
+      "math::calculus::root_chandrupatla f xb xe ?eps?"
     ],
     "registry_derived": true,
     "registry_owner": "math::calculus::root_chandrupatla",
@@ -7076,7 +7076,7 @@
     "appended_arity": "exactly 1",
     "callback_taint_inputs": [],
     "forms": [
-      "math::calculus::root_secant f xb xe eps"
+      "math::calculus::root_secant f xb xe ?eps?"
     ],
     "registry_derived": true,
     "registry_owner": "math::calculus::root_secant",

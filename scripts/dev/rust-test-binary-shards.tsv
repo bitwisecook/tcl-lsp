@@ -101,6 +101,8 @@
 2	tcl-syntax::expr_parser_coverage	test	tcl-syntax	expr_parser_coverage
 2	tcl-vm	lib	tcl-vm	tcl_vm
 2	tcl-vm-cli::channel_output	test	tcl-vm-cli	channel_output
+2	tcl-vm-cli::file_commands	test	tcl-vm-cli	file_commands
+2	tcl-vm-cli::library_init	test	tcl-vm-cli	library_init
 2	tcl-vm-cli::static_extensions	test	tcl-vm-cli	static_extensions
 2	tcl-vm-cli::top_level_e2e	test	tcl-vm-cli	top_level_e2e
 2	tcl-vm::cmd_collections_e2e	test	tcl-vm	cmd_collections_e2e
@@ -264,6 +266,10 @@
 4	tcl-cli::unnamed_observers_cli_opt	test	tcl-cli	unnamed_observers_cli_opt
 4	tcl-cli::target_source_reads_cli	test	tcl-cli	target_source_reads_cli
 4	tcl-cli::tcltest_corpus_cli	test	tcl-cli	tcltest_corpus_cli
+4	tcl-cli::tcltest_suites	test	tcl-cli	tcltest_suites
+4	tcl-cli::tcloo_definition_words_cli_diag	test	tcl-cli	tcloo_definition_words_cli_diag
+4	tcl-cli::tcloo_members_cli_diag	test	tcl-cli	tcloo_members_cli_diag
+4	tcl-cli::tcloo_programs	test	tcl-cli	tcloo_programs
 4	tcl-compiler::analyser	test	tcl-compiler	analyser
 4	tcl-compiler::caller_frame_effects	test	tcl-compiler	caller_frame_effects
 4	tcl-compiler::codegen_depth	test	tcl-compiler	codegen_depth
@@ -284,6 +290,8 @@
 4	tcl-debugger	lib	tcl-debugger	tcl_debugger
 4	tcl-debugger::bin/tcl-debug	bin	tcl-debugger	tcl-debug
 4	tcl-diagram	lib	tcl-diagram	tcl_diagram
+4	tcl-test-runner	lib	tcl-test-runner	tcl_test_runner
+4	tcl-cli::test_verb	test	tcl-cli	test_verb
 4	tcl-dialect	lib	tcl-dialect	tcl_dialect
 4	tcl-engine-api	lib	tcl-engine-api	tcl_engine_api
 4	tcl-host-native	lib	tcl-host-native	tcl_host_native
@@ -413,6 +421,7 @@
 5	tcl-registry	lib	tcl-registry	tcl_registry
 5	tcl-registry::bigip_object_query	test	tcl-registry	bigip_object_query
 5	tcl-registry::dialect_profile	test	tcl-registry	dialect_profile
+5	tcl-registry::plain_release_speed	test	tcl-registry	plain_release_speed
 5	tcl-registry::registry_sweep	test	tcl-registry	registry_sweep
 5	tcl-registry::sslictcl_pack	test	tcl-registry	sslictcl_pack
 5	tcl-registry::tcl91_dialect	test	tcl-registry	tcl91_dialect

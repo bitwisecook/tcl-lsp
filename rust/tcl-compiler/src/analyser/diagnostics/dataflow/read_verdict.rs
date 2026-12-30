@@ -504,6 +504,7 @@ impl Analyser {
             && reads_only_array_base(
                 read.statement,
                 read.name,
+                may_define_at(fu, read.block, read.index, read.name),
                 self.registry.as_deref(),
                 self.lexer_config(),
             )
@@ -846,6 +847,9 @@ impl Analyser {
         (supp.preserved_undef.contains(&key) && !fu.sccp.executable_blocks.contains(&read.block))
             || supp.after_loop_defined(&key, read.block_name)
             || supp.written_by_substitution_before(read.name, &fu.ssa, read.block, read.index)
+            || self.registry.as_deref().is_some_and(|registry| {
+                Guards::new(self, registry, frame).error_was_caught(read.name, read.span)
+            })
             || (facts.kill.is_none()
                 && supp.written_by_dictionary_before(read.name, &fu.ssa, read.block, read.index)
                 && !supp.unset_since_dictionary(
@@ -869,6 +873,14 @@ impl Analyser {
                         read.name,
                     )
                 }))
+            || self.registry.as_deref().is_some_and(|registry| {
+                self.body_sets(
+                    fu,
+                    (read.name, read.version),
+                    (read.block, read.index),
+                    registry,
+                )
+            })
             || (unseen_may_supply_entry(fu, frame, facts, read)
                 && (frame
                     .unseen

@@ -1,0 +1,130 @@
+==== 8.4 file ====
+0:ok 
+0:ok 1 2
+0:dollar 1 2
+0:bs 1 2
+ok 3
+ok 4
+dollar 4
+ok 5
+1:invalid command name "[nomagic x]"
+1:invalid command name "$nov"
+yes
+ok 5
+==== 8.4 stdin ====
+0:ok 
+0:ok 1 2
+0:dollar 1 2
+0:bs 1 2
+ok 3
+ok 4
+dollar 4
+ok 5
+1:invalid command name "[nomagic x]"
+1:invalid command name "$nov"
+yes
+ok 5
+==== 8.5 file ====
+0:ok 
+0:ok 1 2
+0:dollar 1 2
+0:bs 1 2
+ok 3
+ok 4
+dollar 4
+ok 5
+1:invalid command name "[nomagic x]"
+1:invalid command name "$nov"
+yes
+ok 5
+==== 8.5 stdin ====
+0:ok 
+0:ok 1 2
+0:dollar 1 2
+0:bs 1 2
+ok 3
+ok 4
+dollar 4
+ok 5
+1:invalid command name "[nomagic x]"
+1:invalid command name "$nov"
+yes
+ok 5
+==== 8.6 file ====
+0:ok 
+0:ok 1 2
+0:dollar 1 2
+0:bs 1 2
+ok 3
+ok 4
+dollar 4
+ok 5
+1:invalid command name "[nomagic x]"
+1:invalid command name "$nov"
+yes
+ok 5
+==== 8.6 stdin ====
+0:ok 
+0:ok 1 2
+0:dollar 1 2
+0:bs 1 2
+ok 3
+ok 4
+dollar 4
+ok 5
+1:invalid command name "[nomagic x]"
+1:invalid command name "$nov"
+yes
+ok 5
+==== 9.0 file ====
+0:ok 
+0:ok 1 2
+0:dollar 1 2
+0:bs 1 2
+ok 3
+ok 4
+dollar 4
+ok 5
+1:invalid command name "[nomagic x]"
+1:invalid command name "$nov"
+yes
+ok 5
+==== 9.0 stdin ====
+0:ok 
+0:ok 1 2
+0:dollar 1 2
+0:bs 1 2
+ok 3
+ok 4
+dollar 4
+ok 5
+1:invalid command name "[nomagic x]"
+1:invalid command name "$nov"
+yes
+ok 5
+==== 9.1 file ====
+0:ok 
+0:ok 1 2
+0:dollar 1 2
+0:bs 1 2
+ok 3
+ok 4
+dollar 4
+ok 5
+1:invalid command name "[nomagic x]"
+1:invalid command name "$nov"
+yes
+ok 5
+==== 9.1 stdin ====
+0:ok 
+0:ok 1 2
+0:dollar 1 2
+0:bs 1 2
+ok 3
+ok 4
+dollar 4
+ok 5
+1:invalid command name "[nomagic x]"
+1:invalid command name "$nov"
+yes
+ok 5

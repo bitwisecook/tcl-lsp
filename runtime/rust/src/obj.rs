@@ -436,6 +436,32 @@ pub(crate) fn peek_bytes(obj: *mut TclObj) -> Vec<u8> {
     bytes
 }
 
+/// Whether the string of `obj` is `text`, without copying it.
+pub(crate) fn string_is(obj: *mut TclObj, text: &[u8]) -> bool {
+    if text.contains(&0) {
+        return bytes_of(obj) == text;
+    }
+    // SAFETY: nothing changes the string rep while it is compared.
+    unsafe { stored_string(obj) == text }
+}
+
+/// The string rep of `obj` as it is stored, with a NUL as `C0 80`.
+///
+/// # Safety
+/// `obj` must be live, and nothing may change or free its string rep while the
+/// slice is used.
+pub(crate) unsafe fn stored_string<'a>(obj: *mut TclObj) -> &'a [u8] {
+    // SAFETY: `get_string` gives a pointer to the string rep and its length.
+    unsafe {
+        let mut len: TclSize = 0;
+        let p = get_string(obj, &mut len);
+        if p.is_null() {
+            return &[];
+        }
+        core::slice::from_raw_parts(p.cast::<u8>(), len as usize)
+    }
+}
+
 /// C's `tclStringType`, which a character-indexed read converts a value to
 /// and most string commands build. The runtime keeps such a value as it keeps
 /// one with no type: the string is the whole value and `internal_rep` its
@@ -815,11 +841,23 @@ impl Owned {
         self.0
     }
 
+    /// Whether nothing else holds the object.
+    pub(crate) fn is_sole(&self) -> bool {
+        // SAFETY: this wrapper's reference keeps the object live.
+        unsafe { self.0.as_ref() }.is_some_and(|obj| obj.ref_count == 1)
+    }
+
     /// Hand the reference to the caller without releasing it.
     pub fn into_raw(self) -> *mut TclObj {
         let obj = self.0;
         core::mem::forget(self);
         obj
+    }
+}
+
+impl Clone for Owned {
+    fn clone(&self) -> Self {
+        Self::share(self.0)
     }
 }
 

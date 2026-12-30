@@ -2745,7 +2745,7 @@ fn disjunction_of_existence_tests(
 /// first, leaves each of `names` as set or unset as it finds it: `None` where
 /// a statement may change one, and `false` where only code the module cannot
 /// see could, through a caller-frame script that spells the names it writes
-/// ([`CfgFunction::caller_frame_unspelled_writes`]).
+/// ([`crate::cfg::CalleeNames::unspelled_writes`]).
 fn existence_is_kept(
     (cfg, ssa): (&CfgFunction, &SsaFunction),
     (above, below): (BlockId, &[BlockId]),
@@ -2787,7 +2787,7 @@ fn existence_is_kept(
         if matches!(
             marker(statement),
             Some(SyntheticMarker::CallerFrameOpaque | SyntheticMarker::GlobalFrameOpaque)
-        ) && !cfg.caller_frame_unspelled_writes
+        ) && !cfg.callee_names.unspelled_writes
         {
             holds = false;
         } else if !statement_clobber(statement, ssa, cfg, reading.registry, reading.config)

@@ -16,9 +16,9 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! The procedures of Tcl's script library that `tclvm` defines on demand
-//! without a library on disk, spelled as the library spells them (`info body`
-//! shows it).
+//! The procedures of Tcl's script library that a runtime defines on their first
+//! call without a library on disk, spelled as the library spells them (`info
+//! body` shows it).
 
 use tcl_dialect::TclVersion;
 
@@ -124,7 +124,7 @@ const FOREACH_LINE: &str = r#"proc foreachLine {varName filename body} {
 }"#;
 
 /// Each procedure `version`'s library has, with the script that defines it.
-pub(crate) fn procs(version: TclVersion) -> impl Iterator<Item = (&'static str, &'static str)> {
+pub fn procs(version: TclVersion) -> impl Iterator<Item = (&'static str, &'static str)> {
     let parray = if version >= TclVersion::V8_5 {
         PARRAY
     } else {
@@ -139,4 +139,35 @@ pub(crate) fn procs(version: TclVersion) -> impl Iterator<Item = (&'static str, 
     .into_iter()
     .filter(move |&(_, since, _)| version >= since)
     .map(|(name, _, source)| (name, source))
+}
+
+/// The script that makes good the entry of `version`'s `tclIndex` for the
+/// global command `name`, where that needs no library file: each of [`procs`],
+/// and 8.6's import of `timerate`, which 9.0 has built in.
+#[must_use]
+pub fn load_script(version: TclVersion, name: &str) -> Option<String> {
+    if name == "timerate" && version == TclVersion::V8_6 {
+        return Some(
+            "namespace eval :: {namespace import ::tcl::unsupported::timerate}".to_owned(),
+        );
+    }
+    procs(version)
+        .find(|(known, _)| *known == name)
+        .map(|(_, source)| format!("namespace eval :: {{{source}}}"))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn each_release_loads_its_own_commands() {
+        let loads = |version| {
+            ["parray", "timerate", "readFile", "writeFile", "foreachLine"]
+                .map(|name| load_script(version, name).is_some())
+        };
+        assert_eq!(loads(TclVersion::V8_5), [true, false, false, false, false]);
+        assert_eq!(loads(TclVersion::V8_6), [true, true, false, false, false]);
+        assert_eq!(loads(TclVersion::V9_0), [true, false, true, true, true]);
+    }
 }

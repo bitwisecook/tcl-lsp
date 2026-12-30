@@ -839,3 +839,36 @@ fn workspace_symbol_waits_out_a_slow_start_to_the_scan() {
 
     std::fs::remove_dir_all(&root).ok();
 }
+
+/// `tcl-lsp.listTests` feeds the editors' test panels: the test cases of an
+/// open document, or of a file on disk that no editor has open.
+#[test]
+fn list_tests_reads_open_and_saved_files() {
+    let text = "package require tcltest\nnamespace import ::tcltest::*\n\
+                proc p {} {}\ntest a-1 {first test} -body { p } -result {}\n\
+                test a-2 {} { p } {}\n";
+    let mut lsp = Lsp::tcl();
+    let uri = unique_uri("test");
+    lsp.open_ready(&uri, text);
+    let open = lsp.execute_command("tcl-lsp.listTests", serde_json::json!([uri]));
+    assert_eq!(open[0]["name"], "a-1", "{open}");
+    assert_eq!(open[0]["description"], "first test");
+    assert_eq!(open[0]["selectionRange"]["start"]["line"], 3);
+    assert_eq!(open[0]["selectionRange"]["start"]["character"], 5);
+    assert_eq!(open[1]["name"], "a-2");
+    assert_eq!(open[1]["description"], Value::Null);
+    assert_eq!(open.as_array().map(Vec::len), Some(2));
+
+    let file = std::env::temp_dir().join(format!("tcl-lsp-list-{}.test", std::process::id()));
+    std::fs::write(&file, text).expect("write the test file");
+    let saved = format!("file://{}", file.display());
+    let saved = lsp.execute_command("tcl-lsp.listTests", serde_json::json!([saved]));
+    std::fs::remove_file(&file).expect("remove the test file");
+    assert_eq!(saved, open);
+
+    let missing = lsp.execute_command(
+        "tcl-lsp.listTests",
+        serde_json::json!(["file:///no/such/file.test"]),
+    );
+    assert_eq!(missing, Value::Null);
+}

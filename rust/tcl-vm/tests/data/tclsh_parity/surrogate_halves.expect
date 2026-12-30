@@ -1,0 +1,534 @@
+==== 8.4 file ====
+esc: 0 d83d de02
+len: 0 2
+esc4: 0 de02 d83d de02 d83d
+q: 0 61 d83d de02
+app: 0 2 {d83d de02}
+int: 1 bad option "cat": must be bytelength, compare, equal, first, index, is, last, length, map, match, range, repeat, replace, tolower, toupper, totitle, trim, trimleft, trimright, wordend, or wordstart
+join: 0 2
+fmt: 0 2
+fmt1: 0 fffd
+eq: 0 0
+cmp: 0 1
+subst: 0 d83d de02
+idx: 0 d83d
+rng: 0 d83d de02
+rev: 1 bad option "reverse": must be bytelength, compare, equal, first, index, is, last, length, map, match, range, repeat, replace, tolower, toupper, totitle, trim, trimleft, trimright, wordend, or wordstart
+rep: 0 d83d de02
+map: 0 d83d de02
+reg: 0 d83d de02
+cto: 1 wrong # args: should be "encoding convertto ?encoding? data"
+ctos: 1 wrong # args: should be "encoding convertto ?encoding? data"
+ctor: 1 wrong # args: should be "encoding convertto ?encoding? data"
+cto8: 0 eda0bdedb882
+cto16: 1 wrong # args: should be "encoding convertto ?encoding? data"
+c16: 1 wrong # args: should be "encoding convertto ?encoding? data"
+cf: 1 wrong # args: should be "encoding convertfrom ?encoding? data"
+cf16: 1 wrong # args: should be "encoding convertfrom ?encoding? data"
+cfc: 1 wrong # args: should be "encoding convertfrom ?encoding? data"
+arr: 0 0
+dict: 1 invalid command name "dict"
+list: 0 2
+up: 0 d83d de02
+trim: 0 d83d de02
+first: 0 1
+lit: 0 2
+2
+d83d
+d83d
+d83d
+d83d
+d83d 41 20 d83d de02 20 d83d de02
+61 d83d 20 7b 62 20 de02 7d
+78 20 d83d
+61 62
+de02
+61 78 79 d83d
+61 d83d de02
+626261 de02
+d83d d83d d83d
+d83d de02,d83d de02,d83d de02
+111
+d83d de02,d83d de02,d83d de02
+111
+==== 8.4 stdin ====
+esc: 0 d83d de02
+len: 0 2
+esc4: 0 de02 d83d de02 d83d
+q: 0 61 d83d de02
+app: 0 2 {d83d de02}
+int: 1 bad option "cat": must be bytelength, compare, equal, first, index, is, last, length, map, match, range, repeat, replace, tolower, toupper, totitle, trim, trimleft, trimright, wordend, or wordstart
+join: 0 2
+fmt: 0 2
+fmt1: 0 fffd
+eq: 0 0
+cmp: 0 1
+subst: 0 d83d de02
+idx: 0 d83d
+rng: 0 d83d de02
+rev: 1 bad option "reverse": must be bytelength, compare, equal, first, index, is, last, length, map, match, range, repeat, replace, tolower, toupper, totitle, trim, trimleft, trimright, wordend, or wordstart
+rep: 0 d83d de02
+map: 0 d83d de02
+reg: 0 d83d de02
+cto: 1 wrong # args: should be "encoding convertto ?encoding? data"
+ctos: 1 wrong # args: should be "encoding convertto ?encoding? data"
+ctor: 1 wrong # args: should be "encoding convertto ?encoding? data"
+cto8: 0 eda0bdedb882
+cto16: 1 wrong # args: should be "encoding convertto ?encoding? data"
+c16: 1 wrong # args: should be "encoding convertto ?encoding? data"
+cf: 1 wrong # args: should be "encoding convertfrom ?encoding? data"
+cf16: 1 wrong # args: should be "encoding convertfrom ?encoding? data"
+cfc: 1 wrong # args: should be "encoding convertfrom ?encoding? data"
+arr: 0 0
+dict: 1 invalid command name "dict"
+list: 0 2
+up: 0 d83d de02
+trim: 0 d83d de02
+first: 0 1
+lit: 0 2
+2
+d83d
+d83d
+d83d
+d83d
+d83d 41 20 d83d de02 20 d83d de02
+61 d83d 20 7b 62 20 de02 7d
+78 20 d83d
+61 62
+de02
+61 78 79 d83d
+61 d83d de02
+626261 de02
+d83d d83d d83d
+d83d de02,d83d de02,d83d de02
+111
+d83d de02,d83d de02,d83d de02
+111
+==== 8.5 file ====
+esc: 0 d83d de02
+len: 0 2
+esc4: 0 de02 d83d de02 d83d
+q: 0 61 d83d de02
+app: 0 2 {d83d de02}
+int: 1 unknown or ambiguous subcommand "cat": must be bytelength, compare, equal, first, index, is, last, length, map, match, range, repeat, replace, reverse, tolower, totitle, toupper, trim, trimleft, trimright, wordend, or wordstart
+join: 0 2
+fmt: 0 2
+fmt1: 0 fffd
+eq: 0 0
+cmp: 0 1
+subst: 0 d83d de02
+idx: 0 d83d
+rng: 0 d83d de02
+rev: 0 d83d de02
+rep: 0 d83d de02
+map: 0 d83d de02
+reg: 0 d83d de02
+cto: 1 wrong # args: should be "encoding convertto ?encoding? data"
+ctos: 1 wrong # args: should be "encoding convertto ?encoding? data"
+ctor: 1 wrong # args: should be "encoding convertto ?encoding? data"
+cto8: 0 eda0bdedb882
+cto16: 1 wrong # args: should be "encoding convertto ?encoding? data"
+c16: 1 wrong # args: should be "encoding convertto ?encoding? data"
+cf: 1 wrong # args: should be "encoding convertfrom ?encoding? data"
+cf16: 1 wrong # args: should be "encoding convertfrom ?encoding? data"
+cfc: 1 wrong # args: should be "encoding convertfrom ?encoding? data"
+arr: 0 0
+dict: 0 2
+list: 0 2
+up: 0 d83d de02
+trim: 0 d83d de02
+first: 0 1
+lit: 0 2
+2
+d83d
+d83d
+d83d
+d83d
+d83d 41 20 d83d de02 20 d83d de02
+61 d83d 20 7b 62 20 de02 7d
+78 20 d83d
+61 62
+de02
+61 78 79 d83d
+61 d83d de02
+626261 de02
+d83d d83d d83d
+d83d de02,d83d de02,d83d de02
+111
+d83d de02,d83d de02,d83d de02
+111
+==== 8.5 stdin ====
+esc: 0 d83d de02
+len: 0 2
+esc4: 0 de02 d83d de02 d83d
+q: 0 61 d83d de02
+app: 0 2 {d83d de02}
+int: 1 unknown or ambiguous subcommand "cat": must be bytelength, compare, equal, first, index, is, last, length, map, match, range, repeat, replace, reverse, tolower, totitle, toupper, trim, trimleft, trimright, wordend, or wordstart
+join: 0 2
+fmt: 0 2
+fmt1: 0 fffd
+eq: 0 0
+cmp: 0 1
+subst: 0 d83d de02
+idx: 0 d83d
+rng: 0 d83d de02
+rev: 0 d83d de02
+rep: 0 d83d de02
+map: 0 d83d de02
+reg: 0 d83d de02
+cto: 1 wrong # args: should be "encoding convertto ?encoding? data"
+ctos: 1 wrong # args: should be "encoding convertto ?encoding? data"
+ctor: 1 wrong # args: should be "encoding convertto ?encoding? data"
+cto8: 0 eda0bdedb882
+cto16: 1 wrong # args: should be "encoding convertto ?encoding? data"
+c16: 1 wrong # args: should be "encoding convertto ?encoding? data"
+cf: 1 wrong # args: should be "encoding convertfrom ?encoding? data"
+cf16: 1 wrong # args: should be "encoding convertfrom ?encoding? data"
+cfc: 1 wrong # args: should be "encoding convertfrom ?encoding? data"
+arr: 0 0
+dict: 0 2
+list: 0 2
+up: 0 d83d de02
+trim: 0 d83d de02
+first: 0 1
+lit: 0 2
+2
+d83d
+d83d
+d83d
+d83d
+d83d 41 20 d83d de02 20 d83d de02
+61 d83d 20 7b 62 20 de02 7d
+78 20 d83d
+61 62
+de02
+61 78 79 d83d
+61 d83d de02
+626261 de02
+d83d d83d d83d
+d83d de02,d83d de02,d83d de02
+111
+d83d de02,d83d de02,d83d de02
+111
+==== 8.6 file ====
+esc: 0 1f602
+len: 0 2
+esc4: 0 de02 1f602 d83d
+q: 0 61 1f602
+app: 0 2 1f602
+int: 0 2 1f602 2
+join: 0 2
+fmt: 0 2
+fmt1: 0 fffd
+eq: 0 0
+cmp: 0 -1
+subst: 0 1f602
+idx: 0 d83d
+rng: 0 1f602
+rev: 0 1f602
+rep: 0 1f602
+map: 0 1f602
+reg: 0 1f602
+cto: 1 wrong # args: should be "encoding convertto ?encoding? data"
+ctos: 1 wrong # args: should be "encoding convertto ?encoding? data"
+ctor: 1 wrong # args: should be "encoding convertto ?encoding? data"
+cto8: 0 f09f9882
+cto16: 1 wrong # args: should be "encoding convertto ?encoding? data"
+c16: 1 wrong # args: should be "encoding convertto ?encoding? data"
+cf: 1 wrong # args: should be "encoding convertfrom ?encoding? data"
+cf16: 1 wrong # args: should be "encoding convertfrom ?encoding? data"
+cfc: 1 wrong # args: should be "encoding convertfrom ?encoding? data"
+arr: 0 0
+dict: 0 2
+list: 0 1
+up: 0 1f602
+trim: 0 1f602
+first: 0 1
+lit: 0 2
+2
+d83d
+d83d
+d83d
+d83d
+d83d 41 20 1f602 20 1f602
+61 d83d 20 7b 62 20 de02 7d
+78 20 d83d
+61 62
+de02
+61 78 79 d83d
+61 1f602
+626261 de02
+d83d d83d d83d
+1f602,1f602,1f602
+111
+1f602,1f602,1f602
+111
+==== 8.6 stdin ====
+esc: 0 1f602
+len: 0 2
+esc4: 0 de02 1f602 d83d
+q: 0 61 1f602
+app: 0 2 1f602
+int: 0 2 1f602 2
+join: 0 2
+fmt: 0 2
+fmt1: 0 fffd
+eq: 0 0
+cmp: 0 -1
+subst: 0 1f602
+idx: 0 d83d
+rng: 0 1f602
+rev: 0 1f602
+rep: 0 1f602
+map: 0 1f602
+reg: 0 1f602
+cto: 1 wrong # args: should be "encoding convertto ?encoding? data"
+ctos: 1 wrong # args: should be "encoding convertto ?encoding? data"
+ctor: 1 wrong # args: should be "encoding convertto ?encoding? data"
+cto8: 0 f09f9882
+cto16: 1 wrong # args: should be "encoding convertto ?encoding? data"
+c16: 1 wrong # args: should be "encoding convertto ?encoding? data"
+cf: 1 wrong # args: should be "encoding convertfrom ?encoding? data"
+cf16: 1 wrong # args: should be "encoding convertfrom ?encoding? data"
+cfc: 1 wrong # args: should be "encoding convertfrom ?encoding? data"
+arr: 0 0
+dict: 0 2
+list: 0 1
+up: 0 1f602
+trim: 0 1f602
+first: 0 1
+lit: 0 2
+2
+d83d
+d83d
+d83d
+d83d
+d83d 41 20 1f602 20 1f602
+61 d83d 20 7b 62 20 de02 7d
+78 20 d83d
+61 62
+de02
+61 78 79 d83d
+61 1f602
+626261 de02
+d83d d83d d83d
+1f602,1f602,1f602
+111
+1f602,1f602,1f602
+111
+==== 9.0 file ====
+esc: 0 d83d de02
+len: 0 2
+esc4: 0 de02 d83d de02 d83d
+q: 0 61 d83d de02
+app: 0 2 {d83d de02}
+int: 0 2 {d83d de02} 2
+join: 0 2
+fmt: 0 2
+fmt1: 0 1f602
+eq: 0 0
+cmp: 0 -1
+subst: 0 d83d de02
+idx: 0 d83d
+rng: 0 d83d de02
+rev: 0 d83d de02
+rep: 0 d83d de02
+map: 0 d83d de02
+reg: 0 d83d de02
+cto: 0 eda0bdedb882
+ctos: 1 unexpected character at index 0: 'U+00D83D'
+ctor: 0 efbfbdefbfbd
+cto8: 1 unexpected character at index 0: 'U+00D83D'
+cto16: 0 d83dde02
+c16: 0 0000d83d0000de02
+cf: 0 d83d de02
+cf16: 0 1f602
+cfc: 0 1f602
+arr: 0 0
+dict: 0 2
+list: 0 2
+up: 0 d83d de02
+trim: 0 d83d de02
+first: 0 1
+lit: 0 2
+2
+d83d
+d83d
+d83d
+d83d
+d83d 41 20 d83d de02 20 d83d de02
+61 d83d 20 7b 62 20 de02 7d
+78 20 d83d
+61 62
+de02
+61 78 79 d83d
+61 d83d de02
+626261 de02
+61 de02 d83d 62
+d83d d83d d83d
+d83d de02,d83d de02,d83d de02
+111
+d83d de02,d83d de02,d83d de02
+111
+==== 9.0 stdin ====
+esc: 0 d83d de02
+len: 0 2
+esc4: 0 de02 d83d de02 d83d
+q: 0 61 d83d de02
+app: 0 2 {d83d de02}
+int: 0 2 {d83d de02} 2
+join: 0 2
+fmt: 0 2
+fmt1: 0 1f602
+eq: 0 0
+cmp: 0 -1
+subst: 0 d83d de02
+idx: 0 d83d
+rng: 0 d83d de02
+rev: 0 d83d de02
+rep: 0 d83d de02
+map: 0 d83d de02
+reg: 0 d83d de02
+cto: 0 eda0bdedb882
+ctos: 1 unexpected character at index 0: 'U+00D83D'
+ctor: 0 efbfbdefbfbd
+cto8: 1 unexpected character at index 0: 'U+00D83D'
+cto16: 0 d83dde02
+c16: 0 0000d83d0000de02
+cf: 0 d83d de02
+cf16: 0 1f602
+cfc: 0 1f602
+arr: 0 0
+dict: 0 2
+list: 0 2
+up: 0 d83d de02
+trim: 0 d83d de02
+first: 0 1
+lit: 0 2
+2
+d83d
+d83d
+d83d
+d83d
+d83d 41 20 d83d de02 20 d83d de02
+61 d83d 20 7b 62 20 de02 7d
+78 20 d83d
+61 62
+de02
+61 78 79 d83d
+61 d83d de02
+626261 de02
+61 de02 d83d 62
+d83d d83d d83d
+d83d de02,d83d de02,d83d de02
+111
+d83d de02,d83d de02,d83d de02
+111
+==== 9.1 file ====
+esc: 0 d83d de02
+len: 0 2
+esc4: 0 de02 d83d de02 d83d
+q: 0 61 d83d de02
+app: 0 2 {d83d de02}
+int: 0 2 {d83d de02} 2
+join: 0 2
+fmt: 0 2
+fmt1: 0 1f602
+eq: 0 0
+cmp: 0 -1
+subst: 0 d83d de02
+idx: 0 d83d
+rng: 0 d83d de02
+rev: 0 d83d de02
+rep: 0 d83d de02
+map: 0 d83d de02
+reg: 0 d83d de02
+cto: 0 eda0bdedb882
+ctos: 1 unexpected character at index 0: 'U+00D83D'
+ctor: 0 efbfbdefbfbd
+cto8: 1 unexpected character at index 0: 'U+00D83D'
+cto16: 0 d83dde02
+c16: 0 0000d83d0000de02
+cf: 0 d83d de02
+cf16: 0 1f602
+cfc: 0 1f602
+arr: 0 0
+dict: 0 2
+list: 0 2
+up: 0 d83d de02
+trim: 0 d83d de02
+first: 0 1
+lit: 0 2
+2
+d83d
+d83d
+d83d
+d83d
+d83d 41 20 d83d de02 20 d83d de02
+61 d83d 20 7b 62 20 de02 7d
+78 20 d83d
+61 62
+de02
+61 78 79 d83d
+61 d83d de02
+626261 de02
+61 de02 d83d 62
+d83d d83d d83d
+d83d de02,d83d de02,d83d de02
+111
+d83d de02,d83d de02,d83d de02
+111
+==== 9.1 stdin ====
+esc: 0 d83d de02
+len: 0 2
+esc4: 0 de02 d83d de02 d83d
+q: 0 61 d83d de02
+app: 0 2 {d83d de02}
+int: 0 2 {d83d de02} 2
+join: 0 2
+fmt: 0 2
+fmt1: 0 1f602
+eq: 0 0
+cmp: 0 -1
+subst: 0 d83d de02
+idx: 0 d83d
+rng: 0 d83d de02
+rev: 0 d83d de02
+rep: 0 d83d de02
+map: 0 d83d de02
+reg: 0 d83d de02
+cto: 0 eda0bdedb882
+ctos: 1 unexpected character at index 0: 'U+00D83D'
+ctor: 0 efbfbdefbfbd
+cto8: 1 unexpected character at index 0: 'U+00D83D'
+cto16: 0 d83dde02
+c16: 0 0000d83d0000de02
+cf: 0 d83d de02
+cf16: 0 1f602
+cfc: 0 1f602
+arr: 0 0
+dict: 0 2
+list: 0 2
+up: 0 d83d de02
+trim: 0 d83d de02
+first: 0 1
+lit: 0 2
+2
+d83d
+d83d
+d83d
+d83d
+d83d 41 20 d83d de02 20 d83d de02
+61 d83d 20 7b 62 20 de02 7d
+78 20 d83d
+61 62
+de02
+61 78 79 d83d
+61 d83d de02
+626261 de02
+61 de02 d83d 62
+d83d d83d d83d
+d83d de02,d83d de02,d83d de02
+111
+d83d de02,d83d de02,d83d de02
+111

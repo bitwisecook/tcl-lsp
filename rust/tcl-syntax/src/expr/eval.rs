@@ -141,6 +141,12 @@ pub trait ExprOps {
 
     /// Tcl boolean coercion (`Tcl_GetBoolean`) for conditions / `&&`/`||`/`!`.
     fn to_bool(&mut self, value: &Self::Value) -> Result<bool, Self::Error>;
+    /// Whether a condition's `!` turns the jump on its operand round, so that
+    /// the operand is read as a condition and not as an operand of `!`: a
+    /// compiled expression from 8.6 (`ConvertZeroEffectToNOP`).
+    fn turns_negated_jumps(&self) -> bool {
+        false
+    }
     /// Construct a boolean result value (`0`/`1`).
     fn bool_value(&mut self, b: bool) -> Self::Value;
 
@@ -191,8 +197,7 @@ pub fn eval<O: ExprOps>(node: &ExprNode, ops: &mut O) -> Result<O::Value, O::Err
             true_branch,
             false_branch,
         } => {
-            let c = eval(condition, ops)?;
-            if ops.to_bool(&c)? {
+            if holds(condition, ops)? {
                 eval(true_branch, ops)
             } else {
                 eval(false_branch, ops)
@@ -210,6 +215,25 @@ pub fn eval<O: ExprOps>(node: &ExprNode, ops: &mut O) -> Result<O::Value, O::Err
     }
 }
 
+/// The operand a jump on the condition `node` tests, and whether the jump is
+/// turned round. C runs a constant part on its own, its `!` included.
+#[must_use]
+pub fn jump_operand(node: &ExprNode, turns_negated_jumps: bool) -> (&ExprNode, bool) {
+    match node {
+        ExprNode::Unary {
+            op: UnaryOp::Not,
+            operand,
+        } if turns_negated_jumps && !operand.is_constant() => (operand, true),
+        _ => (node, false),
+    }
+}
+
+fn holds<O: ExprOps>(node: &ExprNode, ops: &mut O) -> Result<bool, O::Error> {
+    let (operand, negated) = jump_operand(node, ops.turns_negated_jumps());
+    let value = eval(operand, ops)?;
+    Ok(ops.to_bool(&value)? != negated)
+}
+
 fn eval_binary<O: ExprOps>(
     op: BinOp,
     left: &ExprNode,
@@ -219,26 +243,12 @@ fn eval_binary<O: ExprOps>(
     // Short-circuit logical operators: the right operand is evaluated lazily.
     match op {
         BinOp::And | BinOp::WordAnd => {
-            let l = eval(left, ops)?;
-            let lb = ops.to_bool(&l)?;
-            let r = if lb {
-                let rv = eval(right, ops)?;
-                ops.to_bool(&rv)?
-            } else {
-                false
-            };
-            return Ok(ops.bool_value(lb && r));
+            let both = holds(left, ops)? && holds(right, ops)?;
+            return Ok(ops.bool_value(both));
         }
         BinOp::Or | BinOp::WordOr => {
-            let l = eval(left, ops)?;
-            let lb = ops.to_bool(&l)?;
-            let r = if lb {
-                true
-            } else {
-                let rv = eval(right, ops)?;
-                ops.to_bool(&rv)?
-            };
-            return Ok(ops.bool_value(lb || r));
+            let either = holds(left, ops)? || holds(right, ops)?;
+            return Ok(ops.bool_value(either));
         }
         _ => {}
     }

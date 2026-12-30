@@ -289,6 +289,7 @@ fn dispatch(command: &Command) -> anyhow::Result<u8> {
         } => commands::minimize::run_minimize(input, *no_rename, *json),
         Command::IssueReport(args) => commands::report::run(args),
         Command::Pkg { action } => commands::pkg::run(action),
+        Command::Test(args) => commands::test::run(args),
         Command::Venv { action } => commands::venv::run(action),
         Command::Docker { action } => commands::docker::run(action),
         #[cfg(not(target_family = "wasm"))]

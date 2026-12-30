@@ -67,13 +67,15 @@ use tcl_syntax::word_rules::WordValueRules;
 
 use crate::cfg_builder::called_bodies::called_prefixes;
 use crate::cfg_builder::global_write_info::{CallerLinks, LinkedWrites, own_frame_global_writes};
+use crate::cfg_builder::upvar_info::ComputedCommand;
 use crate::cfg_builder::{PreparedCfgContext, prepare_cfg_context_bundle};
 use crate::command_binding::ModuleCommandMutations;
 use crate::depth_guard::MAX_BRACKET_TEXT_DEPTH;
 use crate::ir::{DeferredWrites, Module, Script, Statement, WordExpr};
 use crate::ir_helpers::{
     CommandWord, EvaluatedCommandSubstitutions, evaluated_command_substitutions,
-    expression_command_substitutions, tokenise_command_words,
+    evaluated_command_substitutions_reading, expression_command_substitutions,
+    tokenise_command_words,
 };
 use crate::registry_invocation::EffectiveInvocationWord;
 use crate::var_refs::{VarReferenceScanner, VarScanOptions};
@@ -84,9 +86,16 @@ use crate::var_refs::{VarReferenceScanner, VarScanOptions};
 /// method and every `namespace eval` / `apply` body, and over each `[…]`
 /// substitution one of their words carries: a callback registered as
 /// `set id [after 100 { … }]` is as real as a bare one.
+///
+/// `prepared` is the context of this very module where the caller has it.
 #[must_use]
-pub(crate) fn scan_module(module: &Module, registry: &CommandRegistry) -> DeferredWrites {
+pub(crate) fn scan_module(
+    module: &Module,
+    registry: &CommandRegistry,
+    prepared: Option<&PreparedCfgContext>,
+) -> DeferredWrites {
     let mut scan = Scan::new(module, registry);
+    scan.prepared = prepared;
     scan.registrations(&module.top_level);
     for script in called_scripts(module) {
         scan.registrations(script);
@@ -355,6 +364,18 @@ enum Arg {
     Dynamic,
 }
 
+/// Whether a procedure that evaluates text as `computed` says may run a
+/// command that the text holds when a callback calls it with `words`.
+fn may_run_unread_text(computed: ComputedCommand, words: &[InvocationWord<'_>]) -> bool {
+    match computed {
+        ComputedCommand::None => false,
+        ComputedCommand::InArguments => !words.iter().all(|word| {
+            matches!(word, InvocationWord::Literal(text) if !text.contains(['$', '[', '\\', '(']))
+        }),
+        ComputedCommand::InText | ComputedCommand::Handed | ComputedCommand::Runs => true,
+    }
+}
+
 /// The text of each word that has one, and nothing for the rest.
 fn spellings_of(args: &[Arg]) -> Vec<&str> {
     args.iter()
@@ -397,6 +418,8 @@ struct Scan<'r> {
     /// What the module binds each command name to and what each procedure
     /// writes, taken the first time a callback command needs either.
     context: OnceCell<PreparedCfgContext>,
+    /// The same, from a caller that has it.
+    prepared: Option<&'r PreparedCfgContext>,
     out: DeferredWrites,
 }
 
@@ -408,8 +431,19 @@ impl<'r> Scan<'r> {
             config: LexerConfig::for_profile(registry.profile()),
             var_refs: VarReferenceScanner::for_registry(VarScanOptions::default(), registry),
             context: OnceCell::new(),
+            prepared: None,
             out: DeferredWrites::default(),
         }
+    }
+
+    fn prepared<'s>(
+        prepared: Option<&'s PreparedCfgContext>,
+        context: &'s OnceCell<PreparedCfgContext>,
+        module: &Module,
+        registry: &CommandRegistry,
+    ) -> &'s PreparedCfgContext {
+        prepared
+            .unwrap_or_else(|| context.get_or_init(|| prepare_cfg_context_bundle(module, registry)))
     }
 
     /// Every command `script` runs, its nested bodies and substitutions
@@ -420,7 +454,9 @@ impl<'r> Scan<'r> {
 
     fn statement(&mut self, stmt: &Statement) {
         self.registered_command(stmt);
-        for words in evaluated_command_substitutions(stmt, self.registry).all_commands() {
+        let read = self.prepared.map(|prepared| &prepared.read_scripts);
+        let embedded = evaluated_command_substitutions_reading(stmt, self.registry, read);
+        for words in embedded.all_commands() {
             self.embedded(words);
         }
     }
@@ -856,10 +892,8 @@ impl<'r> Scan<'r> {
             self.config,
             self.registry.profile(),
         );
-        let context = &self
-            .context
-            .get_or_init(|| prepare_cfg_context_bundle(self.module, self.registry))
-            .context;
+        let context =
+            &Self::prepared(self.prepared, &self.context, self.module, self.registry).context;
         let linked = LinkedWrites::of_lambda(
             &elements[0],
             &lowered.top_level,
@@ -891,7 +925,7 @@ impl<'r> Scan<'r> {
                 &namespace,
                 &context.2,
             );
-            self.out.any |= info.opaque_global_frame;
+            self.out.any |= info.opaque_global_frame || info.observes_computed;
             names.extend(info.names);
             self.out.reads.extend(
                 info.observed
@@ -947,10 +981,8 @@ impl<'r> Scan<'r> {
             self.out.any |= !self.is_unbound_registry_command(head);
             return;
         }
-        let context = &self
-            .context
-            .get_or_init(|| prepare_cfg_context_bundle(self.module, self.registry))
-            .context;
+        let context =
+            &Self::prepared(self.prepared, &self.context, self.module, self.registry).context;
         let mut linked = LinkedWrites::default();
         for target in context.3.targets(head, "::") {
             let prepended = target.prepended.iter().map(String::as_str);
@@ -964,6 +996,10 @@ impl<'r> Scan<'r> {
                 InvocationWords::structured(InvocationWord::Literal(head), &argv),
                 self.config.escapes,
             );
+            self.out.any |= context
+                .0
+                .get(&target.command)
+                .is_some_and(|info| may_run_unread_text(info.computed_command, &argv));
         }
         self.out.any |= linked.computed;
         let mut names = linked.names;
@@ -987,9 +1023,7 @@ impl<'r> Scan<'r> {
     /// the registry's own descriptor of that spelling, with no argument an
     /// `interp alias` prepends.
     fn is_unbound_registry_command(&self, head: &str) -> bool {
-        let bindings = self
-            .context
-            .get_or_init(|| prepare_cfg_context_bundle(self.module, self.registry))
+        let bindings = Self::prepared(self.prepared, &self.context, self.module, self.registry)
             .command_bindings();
         if bindings.target_resolution_may_be_unknown(head, "::") {
             return false;
@@ -1131,7 +1165,20 @@ mod tests {
             LexerConfig::for_profile(registry.profile()),
             registry.profile(),
         );
-        scan_module(&module, &registry)
+        scan_module(&module, &registry, None)
+    }
+
+    #[test]
+    fn a_context_the_caller_prepared_gives_the_same_writes() {
+        let registry = CommandRegistry::build_default();
+        let source = "proc bump {n} {upvar 1 $n v; incr v}\n\
+                      proc tick {} {bump ::count; set ::seen [clock seconds]}\n\
+                      after 10 tick; trace add variable x write {set ::t 1;#}";
+        let module = crate::lowering::lower_to_ir(source, &registry);
+        let prepared = prepare_cfg_context_bundle(&module, &registry);
+        let own = scan_module(&module, &registry, None);
+        assert!(own.names.contains("count"), "{:?}", own.names);
+        assert_eq!(own, scan_module(&module, &registry, Some(&prepared)));
     }
 
     fn names(source: &str) -> Vec<String> {
@@ -1321,7 +1368,7 @@ mod tests {
                 .with_declared_commands(Some(&declared)),
                 &source,
             );
-            scan_module(&module, &registry)
+            scan_module(&module, &registry, None)
         };
         assert!(declared_writes("db_bind {spec} -frame caller").any);
         assert!(declared_writes("db_bind {spec}").any);

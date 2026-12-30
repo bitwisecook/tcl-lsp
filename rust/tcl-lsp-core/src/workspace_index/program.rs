@@ -1,0 +1,565 @@
+// tcl-lsp — a language server and toolchain for Tcl
+// Copyright (C) 2026 James Deucker (bitwisecook) <https://github.com/bitwisecook>
+//
+// This program is free software: you can redistribute it and/or modify
+// it under the terms of the GNU Affero General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// This program is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU Affero General Public License for more details.
+//
+// You should have received a copy of the GNU Affero General Public License
+// along with this program.  If not, see <https://www.gnu.org/licenses/>.
+//
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+//! Which files run in one interpreter with a given file (#3628).
+//!
+//! A workspace holds many programs. Two files belong to one when a third (or
+//! one of the two) loads both, through `source` or `package require`:
+//!
+//! ```tcl
+//! # app.tcl
+//! source [file join $dir util.tcl]   ;# app.tcl and util.tcl: one program
+//! package require store              ;# …and the files providing `store`
+//! # other.tcl
+//! source [file join $dir util.tcl]   ;# never runs with app.tcl
+//! ```
+
+use std::collections::{HashMap, HashSet};
+use std::sync::Arc;
+
+use tcl_lexer::Span;
+
+use super::{WorkspaceIndex, is_literal_name};
+
+/// The package the interpreter itself provides, so no file loads it.
+const INTERPRETER_PACKAGE: &str = "Tcl";
+
+/// One statement that loads other files.
+#[derive(Debug, Clone)]
+struct Load {
+    at: u32,
+    enclosing_body: Option<Span>,
+    /// Document slots of the loaded files.
+    children: Vec<usize>,
+}
+
+/// Every load statement of the index, by document slot.
+#[derive(Debug, Default)]
+pub(super) struct LoadGraph {
+    loads: Vec<Vec<Load>>,
+    parents: Vec<Vec<usize>>,
+    /// Documents with a load statement that names no indexed file.
+    unplaced: HashSet<usize>,
+}
+
+impl LoadGraph {
+    fn build(index: &WorkspaceIndex) -> Self {
+        let mut graph = Self {
+            loads: vec![Vec::new(); index.docs.len()],
+            parents: vec![Vec::new(); index.docs.len()],
+            unplaced: HashSet::new(),
+        };
+        graph.add_sources(index);
+        graph.add_packages(index);
+        for loads in &mut graph.loads {
+            loads.sort_by_key(|load| load.at);
+        }
+        for (parent, loads) in graph.loads.iter().enumerate() {
+            for &child in loads.iter().flat_map(|load| &load.children) {
+                graph.parents[child].push(parent);
+            }
+        }
+        graph
+    }
+
+    fn add_sources(&mut self, index: &WorkspaceIndex) {
+        let resolved: HashMap<(&str, Span), String> = index
+            .resolved_sources()
+            .map(|(source, child)| ((source.uri.as_str(), source.range), child))
+            .collect();
+        let mut by_file_name: Option<HashMap<String, Vec<usize>>> = None;
+        for source in index.sources() {
+            let Some(&parent) = index.slots.get(&source.uri) else {
+                continue;
+            };
+            let child = resolved.get(&(source.uri.as_str(), source.range));
+            let children = match child {
+                Some(child) => index.slots.get(child).copied().into_iter().collect(),
+                None => written_file_name(&source.raw_path)
+                    .and_then(|name| {
+                        by_file_name
+                            .get_or_insert_with(|| slots_by_file_name(index))
+                            .get(name)
+                            .cloned()
+                    })
+                    .unwrap_or_default(),
+            };
+            self.add(
+                parent,
+                source.range.start(),
+                source.enclosing_body,
+                children,
+            );
+        }
+    }
+
+    fn add_packages(&mut self, index: &WorkspaceIndex) {
+        let mut providers: HashMap<&str, Vec<usize>> = HashMap::new();
+        let provided = index.package_provides().map(|p| (&p.name, &p.uri));
+        let registered = index.package_ifneededs().map(|p| (&p.name, &p.uri));
+        for (name, uri) in provided.chain(registered) {
+            if let Some(&slot) = index.slots.get(uri) {
+                let slots = providers.entry(name).or_default();
+                if !slots.contains(&slot) {
+                    slots.push(slot);
+                }
+            }
+        }
+        for require in index.package_requires() {
+            let Some(&parent) = index.slots.get(&require.uri) else {
+                continue;
+            };
+            if require.name == INTERPRETER_PACKAGE {
+                continue;
+            }
+            let children = is_literal_name(&require.name)
+                .then(|| providers.get(require.name.as_str()).cloned())
+                .flatten()
+                .unwrap_or_default();
+            self.add(parent, require.at, require.enclosing_body, children);
+        }
+    }
+
+    fn add(&mut self, parent: usize, at: u32, enclosing_body: Option<Span>, children: Vec<usize>) {
+        if children.is_empty() {
+            self.unplaced.insert(parent);
+            return;
+        }
+        self.loads[parent].push(Load {
+            at,
+            enclosing_body,
+            children,
+        });
+    }
+
+    fn children(&self, slot: usize) -> impl Iterator<Item = usize> + '_ {
+        self.loads[slot]
+            .iter()
+            .flat_map(|load| load.children.iter().copied())
+    }
+
+    fn program_of(&self, slot: usize) -> Program {
+        let loaders = closure([slot], |s| self.parents[s].iter().copied());
+        let members = closure(loaders, |s| self.children(s));
+        let loads_unplaced = closure([slot], |s| self.children(s)).any_in(&self.unplaced);
+        Program {
+            members: members.0,
+            loads_unplaced,
+        }
+    }
+}
+
+/// A set of document slots closed under a step.
+struct Closure(HashSet<usize>);
+
+impl Closure {
+    fn any_in(&self, slots: &HashSet<usize>) -> bool {
+        self.0.iter().any(|slot| slots.contains(slot))
+    }
+}
+
+impl IntoIterator for Closure {
+    type Item = usize;
+    type IntoIter = std::collections::hash_set::IntoIter<usize>;
+    fn into_iter(self) -> Self::IntoIter {
+        self.0.into_iter()
+    }
+}
+
+fn closure<I: Iterator<Item = usize>>(
+    from: impl IntoIterator<Item = usize>,
+    step: impl Fn(usize) -> I,
+) -> Closure {
+    let mut seen: HashSet<usize> = from.into_iter().collect();
+    let mut queue: Vec<usize> = seen.iter().copied().collect();
+    while let Some(slot) = queue.pop() {
+        queue.extend(step(slot).filter(|&next| seen.insert(next)));
+    }
+    Closure(seen)
+}
+
+/// The literal file name a computed `source` path ends in: `util.tcl` in
+/// `$dir/util.tcl` and in `[file join $dir util.tcl]`.
+fn written_file_name(raw_path: &str) -> Option<&str> {
+    let name = raw_path
+        .trim_end_matches([']', '"', '}', ' '])
+        .rsplit(['/', ' ', '\t', '"', '{', '['])
+        .next()?;
+    (!name.is_empty() && !name.contains(['$', ']', '}', '(', ')', '\\'])).then_some(name)
+}
+
+fn slots_by_file_name(index: &WorkspaceIndex) -> HashMap<String, Vec<usize>> {
+    let mut names: HashMap<String, Vec<usize>> = HashMap::new();
+    for (uri, &slot) in &index.slots {
+        let path = index.source_entry_path.and_then(|path| path(uri));
+        let path = path.as_deref().unwrap_or(uri);
+        if let Some(name) = path.rsplit(['/', '\\']).next() {
+            names.entry(name.to_owned()).or_default().push(slot);
+        }
+    }
+    for slots in names.values_mut() {
+        slots.sort_unstable();
+    }
+    names
+}
+
+/// The files that can run in one interpreter with a given file, itself
+/// included. Built by [`WorkspaceIndex::program_of`].
+#[derive(Debug)]
+pub struct Program {
+    members: HashSet<usize>,
+    loads_unplaced: bool,
+}
+
+impl Program {
+    /// Whether the file, or one it loads, loads something the index can't
+    /// name: `source [lindex $argv 0]`, or a package no indexed file has.
+    #[must_use]
+    pub fn loads_unplaced(&self) -> bool {
+        self.loads_unplaced
+    }
+
+    /// Whether a file outside the program may still be the one that defines
+    /// the file's commands. Only a file that loads nothing, and that nothing
+    /// loads, says nothing about its program (#1331).
+    pub(super) fn is_unstated(&self) -> bool {
+        self.members.len() == 1 && !self.loads_unplaced
+    }
+}
+
+/// One script [`WorkspaceIndex::loaded_files`] is running: the load level or
+/// a procedure body of a document, and its events still to run, last first.
+type Running = Vec<Event>;
+
+#[derive(Clone)]
+enum Event {
+    Load(usize),
+    Call(Vec<String>),
+}
+
+impl WorkspaceIndex {
+    fn load_graph(&self) -> Arc<LoadGraph> {
+        self.load_graph.get_or_build(|| LoadGraph::build(self))
+    }
+
+    /// The program `uri` belongs to, or `None` when it isn't indexed.
+    #[must_use]
+    pub fn program_of(&self, uri: &str) -> Option<Program> {
+        let &slot = self.slots.get(uri)?;
+        Some(self.load_graph().program_of(slot))
+    }
+
+    /// Whether `other` runs in `program`.
+    #[must_use]
+    pub fn in_program(&self, program: &Program, other: &str) -> bool {
+        self.slots
+            .get(other)
+            .is_some_and(|slot| program.members.contains(slot))
+    }
+
+    /// Whether a command defined in `definers` is evidence for an error in
+    /// `uri`: one of them runs with it, or nothing says what does (#3628).
+    /// Definers outside the program are dropped when one is inside.
+    pub(crate) fn keep_evidence<T>(
+        &self,
+        uri: &str,
+        program: Option<&Program>,
+        definers: &mut Vec<T>,
+        definer: impl Fn(&T) -> &str,
+    ) -> bool {
+        let Some(program) = program else {
+            return true;
+        };
+        let runs_here = |d: &T| self.in_program(program, definer(d));
+        if definers.iter().any(|d| definer(d) != uri && runs_here(d)) {
+            definers.retain(runs_here);
+            return true;
+        }
+        program.is_unstated()
+    }
+
+    /// The files `uri` loads when it runs, in the order they start: `source`
+    /// and `package require` at its load level, in the files these load, and
+    /// in the procedures they call. A package's files are those that provide
+    /// it; `pkgIndex.tcl` itself is left out. See
+    /// [`Program::loads_unplaced`] for whether the list may be incomplete.
+    #[must_use]
+    pub fn loaded_files(&self, uri: &str) -> Vec<&str> {
+        let Some(&entry) = self.slots.get(uri) else {
+            return Vec::new();
+        };
+        let graph = self.load_graph();
+        let uris: HashMap<usize, &str> = self
+            .slots
+            .iter()
+            .map(|(uri, &slot)| (slot, uri.as_str()))
+            .collect();
+        let registrars: HashSet<&str> = self.package_ifneededs().map(|p| p.uri.as_str()).collect();
+        let mut loading_procs = HashMap::new();
+        let mut order = Vec::new();
+        let mut seen = HashSet::from([entry]);
+        let mut called: HashSet<(usize, Span)> = HashSet::new();
+        self.collect_procs(entry, &mut loading_procs);
+        let mut running: Vec<Running> = vec![self.events(&graph, entry, None)];
+        while let Some(script) = running.last_mut() {
+            match script.pop() {
+                None => {
+                    running.pop();
+                }
+                Some(Event::Load(child)) => {
+                    if !registrars.contains(uris[&child]) && seen.insert(child) {
+                        self.collect_procs(child, &mut loading_procs);
+                        running.push(self.events(&graph, child, None));
+                        order.push(uris[&child]);
+                    }
+                }
+                Some(Event::Call(candidates)) => {
+                    let body = candidates
+                        .iter()
+                        .find_map(|c| loading_procs.get(c.as_str()));
+                    if let Some(&(slot, body)) = body
+                        && called.insert((slot, body))
+                    {
+                        running.push(self.events(&graph, slot, Some(body)));
+                    }
+                }
+            }
+        }
+        order
+    }
+
+    /// What one script of `slot` does that matters to
+    /// [`Self::loaded_files`], last first.
+    fn events(&self, graph: &LoadGraph, slot: usize, body: Option<Span>) -> Running {
+        let loads = graph.loads[slot]
+            .iter()
+            .filter(|load| load.enclosing_body == body)
+            .flat_map(|load| load.children.iter().map(|&c| (load.at, Event::Load(c))));
+        let calls = self.docs[slot]
+            .invocations
+            .iter()
+            .filter(|call| call.enclosing_body == body)
+            .map(|call| {
+                (
+                    call.range.start(),
+                    Event::Call(call.resolution_candidates.clone()),
+                )
+            });
+        let mut events: Vec<(u32, Event)> = loads.chain(calls).collect();
+        events.sort_by_key(|&(at, _)| at);
+        events.into_iter().rev().map(|(_, event)| event).collect()
+    }
+
+    /// Add the procedures of `slot` whose bodies load or call something. A
+    /// later definition of a name replaces the earlier one.
+    fn collect_procs<'a>(&'a self, slot: usize, out: &mut HashMap<&'a str, (usize, Span)>) {
+        let doc = &self.docs[slot];
+        let bodies: HashSet<Span> = doc
+            .sources
+            .iter()
+            .filter_map(|source| source.enclosing_body)
+            .chain(doc.package_requires.iter().filter_map(|r| r.enclosing_body))
+            .chain(doc.invocations.iter().filter_map(|i| i.enclosing_body))
+            .collect();
+        // The name a body belongs to is the last one written before it.
+        let mut names: Vec<(u32, Option<&str>)> = doc
+            .procs
+            .iter()
+            .map(|p| (p.name_span.start(), Some(p.qualified_name.as_str())))
+            .chain(doc.classes.iter().flat_map(|class| {
+                class
+                    .methods
+                    .iter()
+                    .map(|m| m.name_span)
+                    .chain(class.constructor_spans.iter().copied())
+                    .chain([class.name_span])
+                    .map(|span| (span.start(), None))
+            }))
+            .collect();
+        names.sort_unstable();
+        let mut bodies: Vec<Span> = bodies.into_iter().collect();
+        bodies.sort_unstable_by_key(|body| body.start());
+        for body in bodies {
+            let before = names.partition_point(|&(at, _)| at < body.start());
+            if let Some((_, Some(name))) = before.checked_sub(1).map(|i| names[i]) {
+                out.insert(name, (slot, body));
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::collections::HashMap;
+
+    use tcl_compiler::auto_path_eval::PathConstantWrite;
+
+    use super::{WorkspaceIndex, written_file_name};
+
+    fn resolve(
+        parent: &str,
+        raw: &str,
+        is_literal: bool,
+        writes: &[PathConstantWrite],
+        imported: &HashMap<String, String>,
+        before: Option<u32>,
+    ) -> Option<String> {
+        crate::source_graph::resolve_analysed_source_target(
+            std::path::Path::new(parent),
+            raw,
+            is_literal,
+            writes,
+            imported,
+            before,
+        )
+        .map(|path| path.display().to_string())
+    }
+
+    fn fold(
+        parent: &str,
+        writes: &[PathConstantWrite],
+        imported: &HashMap<String, String>,
+    ) -> HashMap<String, String> {
+        tcl_compiler::auto_path_eval::fold_constant_assignments_with_imports(
+            writes,
+            Some(parent),
+            imported,
+            None,
+        )
+    }
+
+    fn index(files: &[(&str, &str)]) -> WorkspaceIndex {
+        let mut index = WorkspaceIndex::new();
+        index.set_source_resolver(resolve, fold);
+        for (uri, text) in files {
+            let analysis = tcl_compiler::analyser::Analyser::new()
+                .with_file_path(Some((*uri).to_owned()))
+                .analyse(text, "tcl9.0")
+                .clone();
+            index.add_document(uri, &analysis);
+        }
+        index
+    }
+
+    fn together(index: &WorkspaceIndex, a: &str, b: &str) -> bool {
+        index.in_program(&index.program_of(a).unwrap(), b)
+    }
+
+    #[test]
+    fn two_programs_sharing_a_library_stay_apart_3628() {
+        let index = index(&[
+            ("/w/app.tcl", "source util.tcl\n"),
+            ("/w/other.tcl", "source util.tcl\n"),
+            ("/w/util.tcl", "proc u {} {}\n"),
+            ("/w/alone.tcl", "u\n"),
+        ]);
+        assert!(together(&index, "/w/app.tcl", "/w/util.tcl"));
+        assert!(together(&index, "/w/util.tcl", "/w/app.tcl"));
+        assert!(together(&index, "/w/util.tcl", "/w/other.tcl"));
+        assert!(!together(&index, "/w/app.tcl", "/w/other.tcl"));
+        assert!(!together(&index, "/w/alone.tcl", "/w/util.tcl"));
+        assert!(index.program_of("/w/absent.tcl").is_none());
+    }
+
+    #[test]
+    fn a_computed_source_links_every_file_of_its_name_3628() {
+        let index = index(&[
+            ("/w/a.tcl", "source $env(LIB)/util.tcl\n"),
+            ("/w/b.tcl", "source [file join $env(LIB) util.tcl]\n"),
+            ("/w/one/util.tcl", "proc u {} {}\n"),
+            ("/w/two/util.tcl", "proc u {x} {}\n"),
+            ("/w/c.tcl", "source [lindex $argv 0]\n"),
+        ]);
+        for from in ["/w/a.tcl", "/w/b.tcl"] {
+            assert!(together(&index, from, "/w/one/util.tcl"), "{from}");
+            assert!(together(&index, from, "/w/two/util.tcl"), "{from}");
+            assert!(!index.program_of(from).unwrap().loads_unplaced(), "{from}");
+        }
+        assert!(index.program_of("/w/c.tcl").unwrap().loads_unplaced());
+    }
+
+    #[test]
+    fn a_package_links_its_provider_and_its_index_3628() {
+        let index = index(&[
+            (
+                "/w/app.tcl",
+                "package require Tcl 9\npackage require store\n",
+            ),
+            (
+                "/w/store/pkgIndex.tcl",
+                "package ifneeded store 1.0 {source store.tcl; source more.tcl}\n",
+            ),
+            ("/w/store/store.tcl", "package provide store 1.0\n"),
+            ("/w/store/more.tcl", "proc more {} {}\n"),
+            ("/w/lost.tcl", "package require nowhere\n"),
+        ]);
+        assert!(together(&index, "/w/app.tcl", "/w/store/store.tcl"));
+        assert!(together(&index, "/w/app.tcl", "/w/store/more.tcl"));
+        assert!(!index.program_of("/w/app.tcl").unwrap().loads_unplaced());
+        assert!(index.program_of("/w/lost.tcl").unwrap().loads_unplaced());
+        assert_eq!(index.loaded_files("/w/app.tcl"), ["/w/store/store.tcl"]);
+    }
+
+    #[test]
+    fn loaded_files_follow_the_running_order_3628() {
+        let index = index(&[
+            (
+                "/w/x.test",
+                "proc helpers {} {\n    source [file join [file dirname [info script]] late.tcl]\n}\n\
+                 proc unused {} {source never.tcl}\n\
+                 source first.tcl\nhelpers\nsource last.tcl\n",
+            ),
+            (
+                "/w/first.tcl",
+                "source nested.tcl\nproc f {} {source called.tcl}\nf\n",
+            ),
+            ("/w/nested.tcl", ""),
+            ("/w/called.tcl", "source first.tcl\n"),
+            ("/w/late.tcl", ""),
+            ("/w/last.tcl", ""),
+            ("/w/never.tcl", ""),
+        ]);
+        assert_eq!(
+            index.loaded_files("/w/x.test"),
+            [
+                "/w/first.tcl",
+                "/w/nested.tcl",
+                "/w/called.tcl",
+                "/w/late.tcl",
+                "/w/last.tcl"
+            ]
+        );
+    }
+
+    #[test]
+    fn the_file_name_a_path_ends_in() {
+        for (raw, name) in [
+            ("$dir/util.tcl", Some("util.tcl")),
+            ("[file join $dir util.tcl]", Some("util.tcl")),
+            (
+                "[file join [file dirname [info script]] a b.tcl]",
+                Some("b.tcl"),
+            ),
+            ("[file join $dir $name.tcl]", None),
+            ("$argv", None),
+            ("[lindex $argv 0]", Some("0")),
+        ] {
+            assert_eq!(written_file_name(raw), name, "{raw}");
+        }
+    }
+}

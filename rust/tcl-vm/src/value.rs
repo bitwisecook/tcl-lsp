@@ -30,16 +30,20 @@
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
-use tcl_cmd_core::namespace::TclStringHashOrder;
 use tcl_cmd_core::path::NormalisedPath;
 use tcl_core_types::RecursionLimit;
 use tcl_runtime_api::CommandEvaluation;
 use tcl_syntax::list;
 use tcl_syntax::number::{self, DoubleReadBack, Number, reads::NumberRead};
 use tcl_syntax::text::TclText;
-use tcl_syntax::value::{ValueError, canonical_dict_slots};
+use tcl_syntax::value::ValueError;
 
 use crate::error::TclError;
+
+mod dict;
+
+pub(crate) use dict::DictPathError;
+use dict::DictRep;
 
 /// Depth cap for [`Value::to_str`]'s descent into nested `IntRep::List`
 /// children. A plain `for {set i 0} {$i<N} {incr i} {set v
@@ -137,14 +141,8 @@ enum IntRep {
     /// A list read from the string the value keeps, which need not be the
     /// list's canonical spelling.
     ParsedList(Rc<Vec<Value>>),
-    /// A dictionary with its retained Tcl hash-table growth history.
+    /// A dictionary.
     Dict(Rc<DictRep>),
-}
-
-#[derive(Clone, Debug)]
-struct DictRep {
-    pairs: Vec<(Value, Value)>,
-    hash_order: TclStringHashOrder,
 }
 
 impl Value {
@@ -198,8 +196,12 @@ impl Value {
     /// The concatenation `INST_STR_CONCAT1` makes (`TclStringCat` from 9.0,
     /// which builds a string-typed value).
     pub(crate) fn concatenate(parts: &[Self], release: tcl_dialect::TclVersion) -> Self {
-        let arrays: Option<Vec<Rc<[u8]>>> = parts.iter().map(Self::pure_bytes).collect();
-        if let Some(arrays) = arrays.filter(|arrays| !arrays.is_empty()) {
+        let arrays: Vec<Rc<[u8]>> = parts.iter().filter_map(Self::pure_bytes).collect();
+        let binary = !arrays.is_empty()
+            && parts
+                .iter()
+                .all(|part| part.pure_bytes().is_some() || part.to_text().as_bytes().is_empty());
+        if binary {
             return Self::byte_array(&arrays.concat());
         }
         let mut bytes = Vec::new();
@@ -242,28 +244,6 @@ impl Value {
     #[must_use]
     pub fn list(items: Vec<Value>) -> Self {
         Self::from_parts(None, IntRep::List(Rc::new(items)))
-    }
-
-    /// A native dictionary value from canonical key/value pairs.
-    #[must_use]
-    pub(crate) fn dict(pairs: Vec<(Value, Value)>) -> Self {
-        Self::dict_with_hash_bucket_count(pairs, None)
-    }
-
-    /// A native dictionary retaining the source table's bucket-array size.
-    #[must_use]
-    pub(crate) fn dict_with_hash_bucket_count(
-        pairs: Vec<(Value, Value)>,
-        bucket_count: Option<usize>,
-    ) -> Self {
-        let mut hash_order = TclStringHashOrder::default();
-        if let Some(bucket_count) = bucket_count {
-            hash_order.retain_bucket_count(bucket_count);
-        }
-        for (key, _) in &pairs {
-            hash_order.insert(key.to_text().as_bytes());
-        }
-        Self::from_parts(None, IntRep::Dict(Rc::new(DictRep { pairs, hash_order })))
     }
 
     /// The string representation, generating and caching it from the typed rep
@@ -597,6 +577,26 @@ impl Value {
         Ok(items)
     }
 
+    /// Append `items` in place, as `Tcl_ListObjAppendElement` does to an
+    /// unshared list. `false`, with nothing changed, for a shared value or one
+    /// that does not hold a list.
+    pub(crate) fn extend_list(&mut self, items: &[Self]) -> bool {
+        let Some(obj) = Rc::get_mut(&mut self.0) else {
+            return false;
+        };
+        let intrep = obj.intrep.get_mut();
+        let (IntRep::List(held) | IntRep::ParsedList(held)) = intrep else {
+            return false;
+        };
+        let mut held = std::mem::take(held);
+        Rc::make_mut(&mut held).extend_from_slice(items);
+        *intrep = IntRep::List(held);
+        *obj.string.get_mut() = None;
+        obj.measure.set(UNMEASURED);
+        obj.string_typed.set(false);
+        true
+    }
+
     fn list_rep(&self) -> Result<Rc<Vec<Value>>, TclError> {
         if let IntRep::List(items) | IntRep::ParsedList(items) = &*self.0.intrep.borrow() {
             return Ok(Rc::clone(items));
@@ -757,75 +757,6 @@ impl Value {
         if let IntRep::List(items) = &*intrep {
             *intrep = IntRep::ParsedList(Rc::clone(items));
         }
-    }
-
-    /// Canonical key/value pairs, shimmering a string/list value to a native
-    /// dictionary on first access.
-    pub(crate) fn dict_pairs(&self) -> Result<Vec<(Value, Value)>, TclError> {
-        if let IntRep::Dict(dict) = &*self.0.intrep.borrow() {
-            return Ok(dict.pairs.clone());
-        }
-        let items = self.as_list()?;
-        if items.len() % 2 != 0 {
-            return Err(TclError::new("missing value to go with key"));
-        }
-        let keys: Vec<TclText> = items
-            .as_chunks::<2>()
-            .0
-            .iter()
-            .map(|chunk| chunk[0].to_text())
-            .collect();
-        let pairs: Vec<(Value, Value)> = canonical_dict_slots(keys.iter())
-            .into_iter()
-            .map(|(key_slot, value_slot)| {
-                (
-                    items[key_slot * 2].clone(),
-                    items[value_slot * 2 + 1].clone(),
-                )
-            })
-            .collect();
-        let mut hash_order = TclStringHashOrder::default();
-        for (key, _) in &pairs {
-            hash_order.insert(key.to_text().as_bytes());
-        }
-        *self.0.intrep.borrow_mut() = IntRep::Dict(Rc::new(DictRep {
-            pairs: pairs.clone(),
-            hash_order,
-        }));
-        self.0.string_typed.set(false);
-        Ok(pairs)
-    }
-
-    /// Retained bucket count of the native dictionary representation.
-    pub(crate) fn dict_hash_bucket_count(&self) -> Result<usize, TclError> {
-        self.dict_pairs()?;
-        match &*self.0.intrep.borrow() {
-            IntRep::Dict(dict) => Ok(dict.hash_order.bucket_count()),
-            _ => unreachable!("dict_pairs installs the dictionary representation"),
-        }
-    }
-
-    /// Hash-table capacity to seed a rebuilt dictionary mutation, plus whether
-    /// this object required Tcl copy-on-write.
-    ///
-    /// An unshared update retains the table's growth history. Tcl's
-    /// `DupDictInternalRep`, however, creates a fresh four-bucket table and
-    /// reinserts only live entries. `owned_references` discounts the handles
-    /// which the immutable VM's current traversal necessarily owns; any
-    /// further handle is a Tcl-level alias.
-    pub(crate) fn dict_mutation_hash_state(
-        &self,
-        owned_references: usize,
-        parent_was_copied: bool,
-    ) -> Result<(Option<usize>, bool), TclError> {
-        self.dict_pairs()?;
-        let copied = parent_was_copied || Rc::strong_count(&self.0) > owned_references;
-        let bucket_count = match &*self.0.intrep.borrow() {
-            IntRep::Dict(_) if copied => None,
-            IntRep::Dict(dict) => Some(dict.hash_order.bucket_count()),
-            _ => unreachable!("dict_pairs installs the dictionary representation"),
-        };
-        Ok((bucket_count, copied))
     }
 
     /// The byte length this value has, or would have once rendered, counting

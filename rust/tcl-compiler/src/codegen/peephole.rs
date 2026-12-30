@@ -252,28 +252,20 @@ impl CodegenCtx<'_> {
     /// has already completed. Strip it before layout while labels still name
     /// instruction indices, then shift every label past the removed marker.
     pub fn strip_empty_start_cmd(&mut self) {
-        let mut i = 0;
-        while i < self.instructions.len() {
-            let is_empty = self.instructions[i].op == Op::START_CMD
-                && self.instructions[i]
-                    .operands
-                    .first()
-                    .and_then(|operand| match operand {
-                        Operand::Label(label) => self.label_positions.get(label),
-                        Operand::Imm(_) => None,
-                    })
-                    .is_some_and(|&target| target == i + 1);
-            if is_empty {
-                self.instructions.remove(i);
-                for pos in self.label_positions.values_mut() {
-                    if *pos > i {
-                        *pos -= 1;
-                    }
-                }
-            } else {
-                i += 1;
-            }
-        }
+        let is_empty = |(at, instruction): (usize, &Instruction)| {
+            let target = match instruction.operands.first() {
+                Some(Operand::Label(label)) => self.label_positions.get(label),
+                Some(Operand::Imm(_)) | None => None,
+            };
+            (instruction.op == Op::START_CMD && target == Some(&(at + 1))).then_some(at)
+        };
+        let empty: Vec<usize> = self
+            .instructions
+            .iter()
+            .enumerate()
+            .filter_map(is_empty)
+            .collect();
+        self.remove_instructions(&empty);
     }
 
     /// Compile without `startCommand` markers the script or procedure body
@@ -406,23 +398,38 @@ impl CodegenCtx<'_> {
     /// Remove every `startCommand` `remove` accepts, shifting the labels past
     /// it.
     fn remove_start_cmds(&mut self, remove: impl Fn(&Instruction) -> bool) {
-        let mut i = 0;
-        while i < self.instructions.len() {
-            if self.instructions[i].op == Op::START_CMD && remove(&self.instructions[i]) {
-                let marker = self.instructions.remove(i);
-                if let Some(Operand::Label(end)) = marker.operands.into_iter().next()
-                    && let Some(first) = self.instructions.get_mut(i)
-                {
-                    first.command_end = Some(end);
-                }
-                for pos in self.label_positions.values_mut() {
-                    if *pos > i {
-                        *pos -= 1;
-                    }
-                }
-            } else {
-                i += 1;
+        let removed: Vec<usize> = self
+            .instructions
+            .iter()
+            .enumerate()
+            .filter(|(_, instruction)| instruction.op == Op::START_CMD && remove(instruction))
+            .map(|(at, _)| at)
+            .collect();
+        for &at in &removed {
+            if let Some(Operand::Label(end)) = self.instructions[at].operands.first().cloned()
+                && let Some(first) = self.instructions.get_mut(at + 1)
+            {
+                first.command_end = Some(end);
             }
+        }
+        self.remove_instructions(&removed);
+    }
+
+    /// Remove the instructions at the ascending indices `removed` in one pass,
+    /// and shift the labels past each.
+    fn remove_instructions(&mut self, removed: &[usize]) {
+        if removed.is_empty() {
+            return;
+        }
+        let mut at = 0;
+        let mut next = removed.iter().copied().peekable();
+        self.instructions.retain(|_| {
+            let keep = next.next_if_eq(&at).is_none();
+            at += 1;
+            keep
+        });
+        for pos in self.label_positions.values_mut() {
+            *pos -= removed.partition_point(|at| at < pos);
         }
     }
 

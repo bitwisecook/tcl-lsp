@@ -83,7 +83,8 @@ mod if_;
 mod incr_;
 mod info_;
 pub use info_::{
-    InfoOoEnsembleKind, InfoOoPropertiesOption, InfoOoSubcommands, info_oo_subcommands,
+    InfoOoEnsembleKind, InfoOoMethodScope, InfoOoPropertiesOption, InfoOoSubcommands,
+    info_oo_method_options, info_oo_private_option, info_oo_subcommands, info_oo_unavailable,
     resolve_info_oo_properties_option,
 };
 mod interp;

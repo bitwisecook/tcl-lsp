@@ -155,6 +155,7 @@ pub mod parsing;
 pub mod path_concat;
 pub mod place;
 pub mod place_bridge;
+pub(crate) mod read_scripts;
 pub mod regex_source;
 pub mod registry_invocation;
 pub mod rendered_properties;

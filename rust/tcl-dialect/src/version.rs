@@ -535,6 +535,16 @@ impl TclVersion {
         }
     }
 
+    /// What `::oo::version` and `::oo::patchlevel` hold, from 8.6.
+    #[must_use]
+    pub const fn tcloo_versions(self) -> Option<(&'static str, &'static str)> {
+        match self {
+            Self::V8_4 | Self::V8_5 => None,
+            Self::V8_6 => Some(("1.1.0", "1.1.0")),
+            Self::V9_0 | Self::V9_1 => Some(("1.3", "1.3.1")),
+        }
+    }
+
     /// Whether a bare `tclsh` of this release already provides `package`.
     ///
     /// [`Self::core_provided_packages`] plus the three packages our engines
@@ -583,6 +593,13 @@ impl TclVersion {
     #[must_use]
     pub const fn traces_recover_linked_array_element(self) -> bool {
         matches!(self, Self::V9_0 | Self::V9_1)
+    }
+
+    /// Whether a failed read of an `env` element unsets the element when the
+    /// environment no longer holds it. Only 9.0.5's `EnvTraceProc` does.
+    #[must_use]
+    pub const fn failed_env_read_unsets_element(self) -> bool {
+        matches!(self, Self::V9_0)
     }
 
     /// Whether an ARE accepts `\z` as a synonym for the `\Z` end-of-string
@@ -890,12 +907,22 @@ impl TclVersion {
         !matches!(self, Self::V8_4 | Self::V8_5)
     }
 
-    /// Tcl 9.0.5 gives each leave and leavestep callback the command's
-    /// original result (bugs 2811381 and 1030133). The pinned Tcl 9.1.0
-    /// release predates that patch.
+    /// Tcl 8.4 and 9.0.5 give each leave and leavestep callback the command's
+    /// original result (bugs 2811381 and 1030133), the others what the callback
+    /// before it returned. The pinned Tcl 9.1.0 release predates that patch.
     #[must_use]
     pub const fn leave_traces_keep_command_result(self) -> bool {
-        matches!(self, Self::V9_0)
+        matches!(self, Self::V8_4 | Self::V9_0)
+    }
+
+    /// Whether a script evaluated in a procedure's frame compiles `lappend`
+    /// with one value to the instruction a procedure body gets, which stores
+    /// without firing a read trace (`TclCompileLappendCmd`, 9.1's
+    /// `EnvHasLVT`). Before, only a procedure body does. Measured on tclsh
+    /// 8.4.20, 8.5.19, 8.6.18, 9.0.5 and 9.1.
+    #[must_use]
+    pub const fn evaluated_scripts_compile_lappend(self) -> bool {
+        matches!(self, Self::V9_1)
     }
 
     /// Whether an error from an `enter` or `leave` execution trace adds an
@@ -943,6 +970,24 @@ impl TclVersion {
             },
             Self::V8_6 | Self::V9_0 | Self::V9_1 => true,
         }
+    }
+
+    const fn has_tcloo_delegates(self) -> bool {
+        matches!(self, Self::V9_0 | Self::V9_1)
+    }
+
+    /// The number in the `::oo::ObjN` namespace of the first object a script
+    /// creates: `TclOO`'s own objects take the ones before it.
+    #[must_use]
+    pub const fn first_tcloo_object(self) -> u64 {
+        if self.has_tcloo_delegates() { 20 } else { 11 }
+    }
+
+    /// The `::oo::ObjN` namespaces that creating a class takes: from 9.0 its
+    /// delegate for class methods is an object too.
+    #[must_use]
+    pub const fn tcloo_objects_per_class(self) -> u64 {
+        if self.has_tcloo_delegates() { 2 } else { 1 }
     }
 
     /// Whether a failed lookup of `kind` carries `TCL LOOKUP <kind> …`. 8.5

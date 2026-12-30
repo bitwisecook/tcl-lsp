@@ -1,0 +1,1000 @@
+==== 8.4 file ====
+a 0 960184800 0 18000
+b 0 960188400 0 21600
+c 0 960192000 0 25200
+d 0 960195600 0 28800
+e 0 960199200 0 32400
+f 0 960202800 0 36000
+g 0 960206400 0 39600
+h 0 960210000 0 43200
+i 0 960213600 0 46800
+j 1 {unable to convert date-time string "2000-06-05 5:00 j"} 1 {unable to convert date-time string "5:00 j dst"}
+k 0 960217200 0 50400
+l 0 960220800 0 54000
+m 0 960224400 0 57600
+n 0 960177600 0 10800
+o 0 960174000 0 7200
+p 0 960170400 0 3600
+q 0 960166800 0 0
+r 0 960163200 0 -3600
+t 0 960156000 0 -10800
+u 0 960152400 0 -14400
+v 0 960148800 0 -18000
+w 0 960145200 0 -21600
+x 0 960141600 0 -25200
+y 0 960138000 0 -28800
+z 0 960181200 0 14400
+gmt 0 960181200 0 14400
+ut 0 960181200 0 14400
+utc 0 960181200 0 14400
+uct 0 960181200 0 14400
+wet 0 960181200 0 14400
+bst 0 960177600 1 {unable to convert date-time string "5:00 bst dst"}
+wat 0 960184800 0 18000
+at 0 960188400 0 21600
+nft 0 960193800 0 27000
+nst 0 960193800 0 27000
+ndt 0 960190200 1 {unable to convert date-time string "5:00 ndt dst"}
+ast 0 960195600 0 28800
+edt 0 960195600 1 {unable to convert date-time string "5:00 edt dst"}
+adt 0 960192000 1 {unable to convert date-time string "5:00 adt dst"}
+est 0 960199200 0 32400
+cdt 0 960199200 1 {unable to convert date-time string "5:00 cdt dst"}
+cst 0 960202800 0 36000
+mdt 0 960202800 1 {unable to convert date-time string "5:00 mdt dst"}
+mst 0 960206400 0 39600
+pdt 0 960206400 1 {unable to convert date-time string "5:00 pdt dst"}
+pst 0 960210000 0 43200
+ydt 0 960210000 1 {unable to convert date-time string "5:00 ydt dst"}
+yst 0 960213600 0 46800
+hdt 0 960213600 1 {unable to convert date-time string "5:00 hdt dst"}
+hst 0 960217200 0 50400
+cat 0 960217200 0 50400
+ahst 0 960217200 0 50400
+nt 0 960220800 0 54000
+idlw 0 960224400 0 57600
+cet 0 960177600 0 10800
+met 0 960177600 0 10800
+mewt 0 960177600 0 10800
+mest 0 960174000 1 {unable to convert date-time string "5:00 mest dst"}
+cest 0 960174000 1 {unable to convert date-time string "5:00 cest dst"}
+swt 0 960177600 0 10800
+sst 0 960174000 1 {unable to convert date-time string "5:00 sst dst"}
+fwt 0 960177600 0 10800
+fst 0 960174000 1 {unable to convert date-time string "5:00 fst dst"}
+eet 0 960174000 0 7200
+bt 0 960170400 0 3600
+it 0 960168600 0 1800
+zp4 1 {unable to convert date-time string "2000-06-05 5:00 zp4"} 1 {unable to convert date-time string "5:00 zp4 dst"}
+zp5 1 {unable to convert date-time string "2000-06-05 5:00 zp5"} 1 {unable to convert date-time string "5:00 zp5 dst"}
+ist 0 960161400 0 -5400
+zp6 1 {unable to convert date-time string "2000-06-05 5:00 zp6"} 1 {unable to convert date-time string "5:00 zp6 dst"}
+wast 0 960156000 0 -10800
+wadt 0 960152400 1 {unable to convert date-time string "5:00 wadt dst"}
+jt 0 960154200 0 -12600
+cct 0 960152400 0 -14400
+jst 0 960148800 0 -18000
+kst 0 960148800 0 -18000
+cast 0 960147000 0 -19800
+cadt 0 960143400 1 {unable to convert date-time string "5:00 cadt dst"}
+east 0 960145200 0 -21600
+eadt 0 960141600 1 {unable to convert date-time string "5:00 eadt dst"}
+gst 0 960145200 0 -21600
+nzt 0 960138000 0 -28800
+nzst 0 960138000 0 -28800
+nzdt 0 960134400 1 {unable to convert date-time string "5:00 nzdt dst"}
+idle 0 960138000 0 -28800
+akst 1 {unable to convert date-time string "2000-06-05 5:00 akst"} 1 {unable to convert date-time string "5:00 akst dst"}
+akdt 1 {unable to convert date-time string "2000-06-05 5:00 akdt"} 1 {unable to convert date-time string "5:00 akdt dst"}
+dst 1 {unable to convert date-time string "2000-06-05 5:00 dst"} 1 {unable to convert date-time string "5:00 dst dst"}
+j 1 {unable to convert date-time string "j"}
+foo 1 {unable to convert date-time string "foo"}
+{5:00 foo} 1 {unable to convert date-time string "5:00 foo"}
+{foo 5} 1 {unable to convert date-time string "foo 5"}
+{ foo} 1 {unable to convert date-time string " foo"}
+{  foo  } 1 {unable to convert date-time string "  foo  "}
+{1 foo bar} 1 {unable to convert date-time string "1 foo bar"}
+{qq 5:00 j} 1 {unable to convert date-time string "qq 5:00 j"}
+{5:00 #} 1 {unable to convert date-time string "5:00 #"}
+{# 5} 1 {unable to convert date-time string "# 5"}
+{5:00 ab} 1 {unable to convert date-time string "5:00 ab"}
+==== 8.4 stdin ====
+a 0 960184800 0 18000
+b 0 960188400 0 21600
+c 0 960192000 0 25200
+d 0 960195600 0 28800
+e 0 960199200 0 32400
+f 0 960202800 0 36000
+g 0 960206400 0 39600
+h 0 960210000 0 43200
+i 0 960213600 0 46800
+j 1 {unable to convert date-time string "2000-06-05 5:00 j"} 1 {unable to convert date-time string "5:00 j dst"}
+k 0 960217200 0 50400
+l 0 960220800 0 54000
+m 0 960224400 0 57600
+n 0 960177600 0 10800
+o 0 960174000 0 7200
+p 0 960170400 0 3600
+q 0 960166800 0 0
+r 0 960163200 0 -3600
+t 0 960156000 0 -10800
+u 0 960152400 0 -14400
+v 0 960148800 0 -18000
+w 0 960145200 0 -21600
+x 0 960141600 0 -25200
+y 0 960138000 0 -28800
+z 0 960181200 0 14400
+gmt 0 960181200 0 14400
+ut 0 960181200 0 14400
+utc 0 960181200 0 14400
+uct 0 960181200 0 14400
+wet 0 960181200 0 14400
+bst 0 960177600 1 {unable to convert date-time string "5:00 bst dst"}
+wat 0 960184800 0 18000
+at 0 960188400 0 21600
+nft 0 960193800 0 27000
+nst 0 960193800 0 27000
+ndt 0 960190200 1 {unable to convert date-time string "5:00 ndt dst"}
+ast 0 960195600 0 28800
+edt 0 960195600 1 {unable to convert date-time string "5:00 edt dst"}
+adt 0 960192000 1 {unable to convert date-time string "5:00 adt dst"}
+est 0 960199200 0 32400
+cdt 0 960199200 1 {unable to convert date-time string "5:00 cdt dst"}
+cst 0 960202800 0 36000
+mdt 0 960202800 1 {unable to convert date-time string "5:00 mdt dst"}
+mst 0 960206400 0 39600
+pdt 0 960206400 1 {unable to convert date-time string "5:00 pdt dst"}
+pst 0 960210000 0 43200
+ydt 0 960210000 1 {unable to convert date-time string "5:00 ydt dst"}
+yst 0 960213600 0 46800
+hdt 0 960213600 1 {unable to convert date-time string "5:00 hdt dst"}
+hst 0 960217200 0 50400
+cat 0 960217200 0 50400
+ahst 0 960217200 0 50400
+nt 0 960220800 0 54000
+idlw 0 960224400 0 57600
+cet 0 960177600 0 10800
+met 0 960177600 0 10800
+mewt 0 960177600 0 10800
+mest 0 960174000 1 {unable to convert date-time string "5:00 mest dst"}
+cest 0 960174000 1 {unable to convert date-time string "5:00 cest dst"}
+swt 0 960177600 0 10800
+sst 0 960174000 1 {unable to convert date-time string "5:00 sst dst"}
+fwt 0 960177600 0 10800
+fst 0 960174000 1 {unable to convert date-time string "5:00 fst dst"}
+eet 0 960174000 0 7200
+bt 0 960170400 0 3600
+it 0 960168600 0 1800
+zp4 1 {unable to convert date-time string "2000-06-05 5:00 zp4"} 1 {unable to convert date-time string "5:00 zp4 dst"}
+zp5 1 {unable to convert date-time string "2000-06-05 5:00 zp5"} 1 {unable to convert date-time string "5:00 zp5 dst"}
+ist 0 960161400 0 -5400
+zp6 1 {unable to convert date-time string "2000-06-05 5:00 zp6"} 1 {unable to convert date-time string "5:00 zp6 dst"}
+wast 0 960156000 0 -10800
+wadt 0 960152400 1 {unable to convert date-time string "5:00 wadt dst"}
+jt 0 960154200 0 -12600
+cct 0 960152400 0 -14400
+jst 0 960148800 0 -18000
+kst 0 960148800 0 -18000
+cast 0 960147000 0 -19800
+cadt 0 960143400 1 {unable to convert date-time string "5:00 cadt dst"}
+east 0 960145200 0 -21600
+eadt 0 960141600 1 {unable to convert date-time string "5:00 eadt dst"}
+gst 0 960145200 0 -21600
+nzt 0 960138000 0 -28800
+nzst 0 960138000 0 -28800
+nzdt 0 960134400 1 {unable to convert date-time string "5:00 nzdt dst"}
+idle 0 960138000 0 -28800
+akst 1 {unable to convert date-time string "2000-06-05 5:00 akst"} 1 {unable to convert date-time string "5:00 akst dst"}
+akdt 1 {unable to convert date-time string "2000-06-05 5:00 akdt"} 1 {unable to convert date-time string "5:00 akdt dst"}
+dst 1 {unable to convert date-time string "2000-06-05 5:00 dst"} 1 {unable to convert date-time string "5:00 dst dst"}
+j 1 {unable to convert date-time string "j"}
+foo 1 {unable to convert date-time string "foo"}
+{5:00 foo} 1 {unable to convert date-time string "5:00 foo"}
+{foo 5} 1 {unable to convert date-time string "foo 5"}
+{ foo} 1 {unable to convert date-time string " foo"}
+{  foo  } 1 {unable to convert date-time string "  foo  "}
+{1 foo bar} 1 {unable to convert date-time string "1 foo bar"}
+{qq 5:00 j} 1 {unable to convert date-time string "qq 5:00 j"}
+{5:00 #} 1 {unable to convert date-time string "5:00 #"}
+{# 5} 1 {unable to convert date-time string "# 5"}
+{5:00 ab} 1 {unable to convert date-time string "5:00 ab"}
+==== 8.5 file ====
+a 0 960177600 0 10800
+b 0 960174000 0 7200
+c 0 960170400 0 3600
+d 0 960166800 0 0
+e 0 960163200 0 -3600
+f 0 960159600 0 -7200
+g 0 960156000 0 -10800
+h 0 960152400 0 -14400
+i 0 960148800 0 -18000
+j 1 {unable to convert date-time string "2000-06-05 5:00 j": syntax error (characters 15-16)} 1 {unable to convert date-time string "5:00 j dst": syntax error (characters 4-5)}
+k 0 960145200 0 -21600
+l 0 960141600 0 -25200
+m 0 960138000 0 -28800
+n 0 960184800 0 18000
+o 0 960188400 0 21600
+p 0 960192000 0 25200
+q 0 960195600 0 28800
+r 0 960199200 0 32400
+t 0 960206400 0 39600
+u 0 960210000 0 43200
+v 0 960213600 0 46800
+w 0 960217200 0 50400
+x 0 960220800 0 54000
+y 0 960224400 0 57600
+z 0 960181200 0 14400
+gmt 0 960181200 0 14400
+ut 0 960181200 0 14400
+utc 0 960181200 0 14400
+uct 0 960181200 0 14400
+wet 0 960181200 0 14400
+bst 0 960177600 1 {unable to convert date-time string "5:00 bst dst": syntax error (characters 8-11)}
+wat 0 960184800 0 18000
+at 0 960188400 0 21600
+nft 0 960193800 0 27000
+nst 0 960193800 0 27000
+ndt 0 960190200 1 {unable to convert date-time string "5:00 ndt dst": syntax error (characters 8-11)}
+ast 0 960195600 0 28800
+edt 0 960195600 1 {unable to convert date-time string "5:00 edt dst": syntax error (characters 8-11)}
+adt 0 960192000 1 {unable to convert date-time string "5:00 adt dst": syntax error (characters 8-11)}
+est 0 960199200 0 32400
+cdt 0 960199200 1 {unable to convert date-time string "5:00 cdt dst": syntax error (characters 8-11)}
+cst 0 960202800 0 36000
+mdt 0 960202800 1 {unable to convert date-time string "5:00 mdt dst": syntax error (characters 8-11)}
+mst 0 960206400 0 39600
+pdt 0 960206400 1 {unable to convert date-time string "5:00 pdt dst": syntax error (characters 8-11)}
+pst 0 960210000 0 43200
+ydt 0 960210000 1 {unable to convert date-time string "5:00 ydt dst": syntax error (characters 8-11)}
+yst 0 960213600 0 46800
+hdt 0 960213600 1 {unable to convert date-time string "5:00 hdt dst": syntax error (characters 8-11)}
+hst 0 960217200 0 50400
+cat 0 960217200 0 50400
+ahst 0 960217200 0 50400
+nt 0 960220800 0 54000
+idlw 0 960224400 0 57600
+cet 0 960177600 0 10800
+met 0 960177600 0 10800
+mewt 0 960177600 0 10800
+mest 0 960174000 1 {unable to convert date-time string "5:00 mest dst": syntax error (characters 9-12)}
+cest 0 960174000 1 {unable to convert date-time string "5:00 cest dst": syntax error (characters 9-12)}
+swt 0 960177600 0 10800
+sst 0 960174000 1 {unable to convert date-time string "5:00 sst dst": syntax error (characters 8-11)}
+fwt 0 960177600 0 10800
+fst 0 960174000 1 {unable to convert date-time string "5:00 fst dst": syntax error (characters 8-11)}
+eet 0 960174000 0 7200
+bt 0 960170400 0 3600
+it 0 960168600 0 1800
+zp4 1 {unable to convert date-time string "2000-06-05 5:00 zp4": syntax error (characters 15-17)} 1 {unable to convert date-time string "5:00 zp4 dst": syntax error (characters 4-6)}
+zp5 1 {unable to convert date-time string "2000-06-05 5:00 zp5": syntax error (characters 15-17)} 1 {unable to convert date-time string "5:00 zp5 dst": syntax error (characters 4-6)}
+ist 0 960161400 0 -5400
+zp6 1 {unable to convert date-time string "2000-06-05 5:00 zp6": syntax error (characters 15-17)} 1 {unable to convert date-time string "5:00 zp6 dst": syntax error (characters 4-6)}
+wast 0 960156000 0 -10800
+wadt 0 960152400 1 {unable to convert date-time string "5:00 wadt dst": syntax error (characters 9-12)}
+jt 0 960154200 0 -12600
+cct 0 960152400 0 -14400
+jst 0 960148800 0 -18000
+kst 0 960148800 0 -18000
+cast 0 960147000 0 -19800
+cadt 0 960143400 1 {unable to convert date-time string "5:00 cadt dst": syntax error (characters 9-12)}
+east 0 960145200 0 -21600
+eadt 0 960141600 1 {unable to convert date-time string "5:00 eadt dst": syntax error (characters 9-12)}
+gst 0 960145200 0 -21600
+nzt 0 960138000 0 -28800
+nzst 0 960138000 0 -28800
+nzdt 0 960134400 1 {unable to convert date-time string "5:00 nzdt dst": syntax error (characters 9-12)}
+idle 0 960138000 0 -28800
+akst 1 {unable to convert date-time string "2000-06-05 5:00 akst": syntax error (characters 15-19)} 1 {unable to convert date-time string "5:00 akst dst": syntax error (characters 4-8)}
+akdt 1 {unable to convert date-time string "2000-06-05 5:00 akdt": syntax error (characters 15-19)} 1 {unable to convert date-time string "5:00 akdt dst": syntax error (characters 4-8)}
+dst 1 {unable to convert date-time string "2000-06-05 5:00 dst": syntax error (characters 15-18)} 1 {unable to convert date-time string "5:00 dst dst": syntax error (characters 4-7)}
+j 1 {unable to convert date-time string "j": syntax error (characters 0-0)}
+foo 1 {unable to convert date-time string "foo": syntax error (characters 0-2)}
+{5:00 foo} 1 {unable to convert date-time string "5:00 foo": syntax error (characters 4-7)}
+{foo 5} 1 {unable to convert date-time string "foo 5": syntax error (characters 0-2)}
+{ foo} 1 {unable to convert date-time string " foo": syntax error (characters 0-3)}
+{  foo  } 1 {unable to convert date-time string "  foo  ": syntax error (characters 0-4)}
+{1 foo bar} 1 {unable to convert date-time string "1 foo bar": syntax error (characters 1-4)}
+{qq 5:00 j} 1 {unable to convert date-time string "qq 5:00 j": syntax error (characters 0-1)}
+{5:00 #} 1 {unable to convert date-time string "5:00 #": syntax error (characters 4-5)}
+{# 5} 1 {unable to convert date-time string "# 5": syntax error (characters 0-0)}
+{5:00 ab} 1 {unable to convert date-time string "5:00 ab": syntax error (characters 4-6)}
+==== 8.5 stdin ====
+a 0 960177600 0 10800
+b 0 960174000 0 7200
+c 0 960170400 0 3600
+d 0 960166800 0 0
+e 0 960163200 0 -3600
+f 0 960159600 0 -7200
+g 0 960156000 0 -10800
+h 0 960152400 0 -14400
+i 0 960148800 0 -18000
+j 1 {unable to convert date-time string "2000-06-05 5:00 j": syntax error (characters 15-16)} 1 {unable to convert date-time string "5:00 j dst": syntax error (characters 4-5)}
+k 0 960145200 0 -21600
+l 0 960141600 0 -25200
+m 0 960138000 0 -28800
+n 0 960184800 0 18000
+o 0 960188400 0 21600
+p 0 960192000 0 25200
+q 0 960195600 0 28800
+r 0 960199200 0 32400
+t 0 960206400 0 39600
+u 0 960210000 0 43200
+v 0 960213600 0 46800
+w 0 960217200 0 50400
+x 0 960220800 0 54000
+y 0 960224400 0 57600
+z 0 960181200 0 14400
+gmt 0 960181200 0 14400
+ut 0 960181200 0 14400
+utc 0 960181200 0 14400
+uct 0 960181200 0 14400
+wet 0 960181200 0 14400
+bst 0 960177600 1 {unable to convert date-time string "5:00 bst dst": syntax error (characters 8-11)}
+wat 0 960184800 0 18000
+at 0 960188400 0 21600
+nft 0 960193800 0 27000
+nst 0 960193800 0 27000
+ndt 0 960190200 1 {unable to convert date-time string "5:00 ndt dst": syntax error (characters 8-11)}
+ast 0 960195600 0 28800
+edt 0 960195600 1 {unable to convert date-time string "5:00 edt dst": syntax error (characters 8-11)}
+adt 0 960192000 1 {unable to convert date-time string "5:00 adt dst": syntax error (characters 8-11)}
+est 0 960199200 0 32400
+cdt 0 960199200 1 {unable to convert date-time string "5:00 cdt dst": syntax error (characters 8-11)}
+cst 0 960202800 0 36000
+mdt 0 960202800 1 {unable to convert date-time string "5:00 mdt dst": syntax error (characters 8-11)}
+mst 0 960206400 0 39600
+pdt 0 960206400 1 {unable to convert date-time string "5:00 pdt dst": syntax error (characters 8-11)}
+pst 0 960210000 0 43200
+ydt 0 960210000 1 {unable to convert date-time string "5:00 ydt dst": syntax error (characters 8-11)}
+yst 0 960213600 0 46800
+hdt 0 960213600 1 {unable to convert date-time string "5:00 hdt dst": syntax error (characters 8-11)}
+hst 0 960217200 0 50400
+cat 0 960217200 0 50400
+ahst 0 960217200 0 50400
+nt 0 960220800 0 54000
+idlw 0 960224400 0 57600
+cet 0 960177600 0 10800
+met 0 960177600 0 10800
+mewt 0 960177600 0 10800
+mest 0 960174000 1 {unable to convert date-time string "5:00 mest dst": syntax error (characters 9-12)}
+cest 0 960174000 1 {unable to convert date-time string "5:00 cest dst": syntax error (characters 9-12)}
+swt 0 960177600 0 10800
+sst 0 960174000 1 {unable to convert date-time string "5:00 sst dst": syntax error (characters 8-11)}
+fwt 0 960177600 0 10800
+fst 0 960174000 1 {unable to convert date-time string "5:00 fst dst": syntax error (characters 8-11)}
+eet 0 960174000 0 7200
+bt 0 960170400 0 3600
+it 0 960168600 0 1800
+zp4 1 {unable to convert date-time string "2000-06-05 5:00 zp4": syntax error (characters 15-17)} 1 {unable to convert date-time string "5:00 zp4 dst": syntax error (characters 4-6)}
+zp5 1 {unable to convert date-time string "2000-06-05 5:00 zp5": syntax error (characters 15-17)} 1 {unable to convert date-time string "5:00 zp5 dst": syntax error (characters 4-6)}
+ist 0 960161400 0 -5400
+zp6 1 {unable to convert date-time string "2000-06-05 5:00 zp6": syntax error (characters 15-17)} 1 {unable to convert date-time string "5:00 zp6 dst": syntax error (characters 4-6)}
+wast 0 960156000 0 -10800
+wadt 0 960152400 1 {unable to convert date-time string "5:00 wadt dst": syntax error (characters 9-12)}
+jt 0 960154200 0 -12600
+cct 0 960152400 0 -14400
+jst 0 960148800 0 -18000
+kst 0 960148800 0 -18000
+cast 0 960147000 0 -19800
+cadt 0 960143400 1 {unable to convert date-time string "5:00 cadt dst": syntax error (characters 9-12)}
+east 0 960145200 0 -21600
+eadt 0 960141600 1 {unable to convert date-time string "5:00 eadt dst": syntax error (characters 9-12)}
+gst 0 960145200 0 -21600
+nzt 0 960138000 0 -28800
+nzst 0 960138000 0 -28800
+nzdt 0 960134400 1 {unable to convert date-time string "5:00 nzdt dst": syntax error (characters 9-12)}
+idle 0 960138000 0 -28800
+akst 1 {unable to convert date-time string "2000-06-05 5:00 akst": syntax error (characters 15-19)} 1 {unable to convert date-time string "5:00 akst dst": syntax error (characters 4-8)}
+akdt 1 {unable to convert date-time string "2000-06-05 5:00 akdt": syntax error (characters 15-19)} 1 {unable to convert date-time string "5:00 akdt dst": syntax error (characters 4-8)}
+dst 1 {unable to convert date-time string "2000-06-05 5:00 dst": syntax error (characters 15-18)} 1 {unable to convert date-time string "5:00 dst dst": syntax error (characters 4-7)}
+j 1 {unable to convert date-time string "j": syntax error (characters 0-0)}
+foo 1 {unable to convert date-time string "foo": syntax error (characters 0-2)}
+{5:00 foo} 1 {unable to convert date-time string "5:00 foo": syntax error (characters 4-7)}
+{foo 5} 1 {unable to convert date-time string "foo 5": syntax error (characters 0-2)}
+{ foo} 1 {unable to convert date-time string " foo": syntax error (characters 0-3)}
+{  foo  } 1 {unable to convert date-time string "  foo  ": syntax error (characters 0-4)}
+{1 foo bar} 1 {unable to convert date-time string "1 foo bar": syntax error (characters 1-4)}
+{qq 5:00 j} 1 {unable to convert date-time string "qq 5:00 j": syntax error (characters 0-1)}
+{5:00 #} 1 {unable to convert date-time string "5:00 #": syntax error (characters 4-5)}
+{# 5} 1 {unable to convert date-time string "# 5": syntax error (characters 0-0)}
+{5:00 ab} 1 {unable to convert date-time string "5:00 ab": syntax error (characters 4-6)}
+==== 8.6 file ====
+a 0 960177600 0 10800
+b 0 960174000 0 7200
+c 0 960170400 0 3600
+d 0 960166800 0 0
+e 0 960163200 0 -3600
+f 0 960159600 0 -7200
+g 0 960156000 0 -10800
+h 0 960152400 0 -14400
+i 0 960148800 0 -18000
+j 1 {unable to convert date-time string "2000-06-05 5:00 j": syntax error (characters 15-16)} 1 {unable to convert date-time string "5:00 j dst": syntax error (characters 4-5)}
+k 0 960145200 0 -21600
+l 0 960141600 0 -25200
+m 0 960138000 0 -28800
+n 0 960184800 0 18000
+o 0 960188400 0 21600
+p 0 960192000 0 25200
+q 0 960195600 0 28800
+r 0 960199200 0 32400
+t 0 960206400 0 39600
+u 0 960210000 0 43200
+v 0 960213600 0 46800
+w 0 960217200 0 50400
+x 0 960220800 0 54000
+y 0 960224400 0 57600
+z 0 960181200 0 14400
+gmt 0 960181200 0 14400
+ut 0 960181200 0 14400
+utc 0 960181200 0 14400
+uct 0 960181200 0 14400
+wet 0 960181200 0 14400
+bst 0 960177600 1 {unable to convert date-time string "5:00 bst dst": syntax error (characters 8-11)}
+wat 0 960184800 0 18000
+at 0 960188400 0 21600
+nft 0 960192000 0 25200
+nst 0 960192000 0 25200
+ndt 0 960188400 1 {unable to convert date-time string "5:00 ndt dst": syntax error (characters 8-11)}
+ast 0 960195600 0 28800
+edt 0 960195600 1 {unable to convert date-time string "5:00 edt dst": syntax error (characters 8-11)}
+adt 0 960192000 1 {unable to convert date-time string "5:00 adt dst": syntax error (characters 8-11)}
+est 0 960199200 0 32400
+cdt 0 960199200 1 {unable to convert date-time string "5:00 cdt dst": syntax error (characters 8-11)}
+cst 0 960202800 0 36000
+mdt 0 960202800 1 {unable to convert date-time string "5:00 mdt dst": syntax error (characters 8-11)}
+mst 0 960206400 0 39600
+pdt 0 960206400 1 {unable to convert date-time string "5:00 pdt dst": syntax error (characters 8-11)}
+pst 0 960210000 0 43200
+ydt 0 960210000 1 {unable to convert date-time string "5:00 ydt dst": syntax error (characters 8-11)}
+yst 0 960213600 0 46800
+hdt 0 960213600 1 {unable to convert date-time string "5:00 hdt dst": syntax error (characters 8-11)}
+hst 0 960217200 0 50400
+cat 0 960217200 0 50400
+ahst 0 960217200 0 50400
+nt 0 960220800 0 54000
+idlw 0 960224400 0 57600
+cet 0 960177600 0 10800
+met 0 960177600 0 10800
+mewt 0 960177600 0 10800
+mest 0 960174000 1 {unable to convert date-time string "5:00 mest dst": syntax error (characters 9-12)}
+cest 0 960174000 1 {unable to convert date-time string "5:00 cest dst": syntax error (characters 9-12)}
+swt 0 960177600 0 10800
+sst 0 960174000 1 {unable to convert date-time string "5:00 sst dst": syntax error (characters 8-11)}
+fwt 0 960177600 0 10800
+fst 0 960174000 1 {unable to convert date-time string "5:00 fst dst": syntax error (characters 8-11)}
+eet 0 960174000 0 7200
+bt 0 960170400 0 3600
+it 0 960170400 0 3600
+zp4 1 {unable to convert date-time string "2000-06-05 5:00 zp4": syntax error (characters 15-17)} 1 {unable to convert date-time string "5:00 zp4 dst": syntax error (characters 4-6)}
+zp5 1 {unable to convert date-time string "2000-06-05 5:00 zp5": syntax error (characters 15-17)} 1 {unable to convert date-time string "5:00 zp5 dst": syntax error (characters 4-6)}
+ist 0 960163200 0 -3600
+zp6 1 {unable to convert date-time string "2000-06-05 5:00 zp6": syntax error (characters 15-17)} 1 {unable to convert date-time string "5:00 zp6 dst": syntax error (characters 4-6)}
+wast 0 960156000 0 -10800
+wadt 0 960152400 1 {unable to convert date-time string "5:00 wadt dst": syntax error (characters 9-12)}
+jt 0 960156000 0 -10800
+cct 0 960152400 0 -14400
+jst 0 960148800 0 -18000
+kst 0 960148800 0 -18000
+cast 0 960148800 0 -18000
+cadt 0 960145200 1 {unable to convert date-time string "5:00 cadt dst": syntax error (characters 9-12)}
+east 0 960145200 0 -21600
+eadt 0 960141600 1 {unable to convert date-time string "5:00 eadt dst": syntax error (characters 9-12)}
+gst 0 960145200 0 -21600
+nzt 0 960138000 0 -28800
+nzst 0 960138000 0 -28800
+nzdt 0 960134400 1 {unable to convert date-time string "5:00 nzdt dst": syntax error (characters 9-12)}
+idle 0 960138000 0 -28800
+akst 0 960213600 0 46800
+akdt 0 960210000 1 {unable to convert date-time string "5:00 akdt dst": syntax error (characters 9-12)}
+dst 1 {unable to convert date-time string "2000-06-05 5:00 dst": syntax error (characters 15-18)} 1 {unable to convert date-time string "5:00 dst dst": syntax error (characters 4-7)}
+j 1 {unable to convert date-time string "j": syntax error (characters 0-0)}
+foo 1 {unable to convert date-time string "foo": syntax error (characters 0-2)}
+{5:00 foo} 1 {unable to convert date-time string "5:00 foo": syntax error (characters 4-7)}
+{foo 5} 1 {unable to convert date-time string "foo 5": syntax error (characters 0-2)}
+{ foo} 1 {unable to convert date-time string " foo": syntax error (characters 0-3)}
+{  foo  } 1 {unable to convert date-time string "  foo  ": syntax error (characters 0-4)}
+{1 foo bar} 1 {unable to convert date-time string "1 foo bar": syntax error (characters 1-4)}
+{qq 5:00 j} 1 {unable to convert date-time string "qq 5:00 j": syntax error (characters 0-1)}
+{5:00 #} 1 {unable to convert date-time string "5:00 #": syntax error (characters 4-5)}
+{# 5} 1 {unable to convert date-time string "# 5": syntax error (characters 0-0)}
+{5:00 ab} 1 {unable to convert date-time string "5:00 ab": syntax error (characters 4-6)}
+==== 8.6 stdin ====
+a 0 960177600 0 10800
+b 0 960174000 0 7200
+c 0 960170400 0 3600
+d 0 960166800 0 0
+e 0 960163200 0 -3600
+f 0 960159600 0 -7200
+g 0 960156000 0 -10800
+h 0 960152400 0 -14400
+i 0 960148800 0 -18000
+j 1 {unable to convert date-time string "2000-06-05 5:00 j": syntax error (characters 15-16)} 1 {unable to convert date-time string "5:00 j dst": syntax error (characters 4-5)}
+k 0 960145200 0 -21600
+l 0 960141600 0 -25200
+m 0 960138000 0 -28800
+n 0 960184800 0 18000
+o 0 960188400 0 21600
+p 0 960192000 0 25200
+q 0 960195600 0 28800
+r 0 960199200 0 32400
+t 0 960206400 0 39600
+u 0 960210000 0 43200
+v 0 960213600 0 46800
+w 0 960217200 0 50400
+x 0 960220800 0 54000
+y 0 960224400 0 57600
+z 0 960181200 0 14400
+gmt 0 960181200 0 14400
+ut 0 960181200 0 14400
+utc 0 960181200 0 14400
+uct 0 960181200 0 14400
+wet 0 960181200 0 14400
+bst 0 960177600 1 {unable to convert date-time string "5:00 bst dst": syntax error (characters 8-11)}
+wat 0 960184800 0 18000
+at 0 960188400 0 21600
+nft 0 960192000 0 25200
+nst 0 960192000 0 25200
+ndt 0 960188400 1 {unable to convert date-time string "5:00 ndt dst": syntax error (characters 8-11)}
+ast 0 960195600 0 28800
+edt 0 960195600 1 {unable to convert date-time string "5:00 edt dst": syntax error (characters 8-11)}
+adt 0 960192000 1 {unable to convert date-time string "5:00 adt dst": syntax error (characters 8-11)}
+est 0 960199200 0 32400
+cdt 0 960199200 1 {unable to convert date-time string "5:00 cdt dst": syntax error (characters 8-11)}
+cst 0 960202800 0 36000
+mdt 0 960202800 1 {unable to convert date-time string "5:00 mdt dst": syntax error (characters 8-11)}
+mst 0 960206400 0 39600
+pdt 0 960206400 1 {unable to convert date-time string "5:00 pdt dst": syntax error (characters 8-11)}
+pst 0 960210000 0 43200
+ydt 0 960210000 1 {unable to convert date-time string "5:00 ydt dst": syntax error (characters 8-11)}
+yst 0 960213600 0 46800
+hdt 0 960213600 1 {unable to convert date-time string "5:00 hdt dst": syntax error (characters 8-11)}
+hst 0 960217200 0 50400
+cat 0 960217200 0 50400
+ahst 0 960217200 0 50400
+nt 0 960220800 0 54000
+idlw 0 960224400 0 57600
+cet 0 960177600 0 10800
+met 0 960177600 0 10800
+mewt 0 960177600 0 10800
+mest 0 960174000 1 {unable to convert date-time string "5:00 mest dst": syntax error (characters 9-12)}
+cest 0 960174000 1 {unable to convert date-time string "5:00 cest dst": syntax error (characters 9-12)}
+swt 0 960177600 0 10800
+sst 0 960174000 1 {unable to convert date-time string "5:00 sst dst": syntax error (characters 8-11)}
+fwt 0 960177600 0 10800
+fst 0 960174000 1 {unable to convert date-time string "5:00 fst dst": syntax error (characters 8-11)}
+eet 0 960174000 0 7200
+bt 0 960170400 0 3600
+it 0 960170400 0 3600
+zp4 1 {unable to convert date-time string "2000-06-05 5:00 zp4": syntax error (characters 15-17)} 1 {unable to convert date-time string "5:00 zp4 dst": syntax error (characters 4-6)}
+zp5 1 {unable to convert date-time string "2000-06-05 5:00 zp5": syntax error (characters 15-17)} 1 {unable to convert date-time string "5:00 zp5 dst": syntax error (characters 4-6)}
+ist 0 960163200 0 -3600
+zp6 1 {unable to convert date-time string "2000-06-05 5:00 zp6": syntax error (characters 15-17)} 1 {unable to convert date-time string "5:00 zp6 dst": syntax error (characters 4-6)}
+wast 0 960156000 0 -10800
+wadt 0 960152400 1 {unable to convert date-time string "5:00 wadt dst": syntax error (characters 9-12)}
+jt 0 960156000 0 -10800
+cct 0 960152400 0 -14400
+jst 0 960148800 0 -18000
+kst 0 960148800 0 -18000
+cast 0 960148800 0 -18000
+cadt 0 960145200 1 {unable to convert date-time string "5:00 cadt dst": syntax error (characters 9-12)}
+east 0 960145200 0 -21600
+eadt 0 960141600 1 {unable to convert date-time string "5:00 eadt dst": syntax error (characters 9-12)}
+gst 0 960145200 0 -21600
+nzt 0 960138000 0 -28800
+nzst 0 960138000 0 -28800
+nzdt 0 960134400 1 {unable to convert date-time string "5:00 nzdt dst": syntax error (characters 9-12)}
+idle 0 960138000 0 -28800
+akst 0 960213600 0 46800
+akdt 0 960210000 1 {unable to convert date-time string "5:00 akdt dst": syntax error (characters 9-12)}
+dst 1 {unable to convert date-time string "2000-06-05 5:00 dst": syntax error (characters 15-18)} 1 {unable to convert date-time string "5:00 dst dst": syntax error (characters 4-7)}
+j 1 {unable to convert date-time string "j": syntax error (characters 0-0)}
+foo 1 {unable to convert date-time string "foo": syntax error (characters 0-2)}
+{5:00 foo} 1 {unable to convert date-time string "5:00 foo": syntax error (characters 4-7)}
+{foo 5} 1 {unable to convert date-time string "foo 5": syntax error (characters 0-2)}
+{ foo} 1 {unable to convert date-time string " foo": syntax error (characters 0-3)}
+{  foo  } 1 {unable to convert date-time string "  foo  ": syntax error (characters 0-4)}
+{1 foo bar} 1 {unable to convert date-time string "1 foo bar": syntax error (characters 1-4)}
+{qq 5:00 j} 1 {unable to convert date-time string "qq 5:00 j": syntax error (characters 0-1)}
+{5:00 #} 1 {unable to convert date-time string "5:00 #": syntax error (characters 4-5)}
+{# 5} 1 {unable to convert date-time string "# 5": syntax error (characters 0-0)}
+{5:00 ab} 1 {unable to convert date-time string "5:00 ab": syntax error (characters 4-6)}
+==== 9.0 file ====
+a 0 960177600 0 10800
+b 0 960174000 0 7200
+c 0 960170400 0 3600
+d 0 960166800 0 0
+e 0 960163200 0 -3600
+f 0 960159600 0 -7200
+g 0 960156000 0 -10800
+h 0 960152400 0 -14400
+i 0 960148800 0 -18000
+j 1 {unable to convert date-time string "2000-06-05 5:00 j": syntax error (characters 16-16)} 1 {unable to convert date-time string "5:00 j dst": syntax error (characters 5-5)}
+k 0 960145200 0 -21600
+l 0 960141600 0 -25200
+m 0 960138000 0 -28800
+n 0 960184800 0 18000
+o 0 960188400 0 21600
+p 0 960192000 0 25200
+q 0 960195600 0 28800
+r 0 960199200 0 32400
+t 0 960206400 0 39600
+u 0 960210000 0 43200
+v 0 960213600 0 46800
+w 0 960217200 0 50400
+x 0 960220800 0 54000
+y 0 960224400 0 57600
+z 0 960181200 0 14400
+gmt 0 960181200 0 14400
+ut 0 960181200 0 14400
+utc 0 960181200 0 14400
+uct 0 960181200 0 14400
+wet 0 960181200 0 14400
+bst 0 960177600 1 {unable to convert date-time string "5:00 bst dst": syntax error (characters 9-11)}
+wat 0 960184800 0 18000
+at 0 960188400 0 21600
+nft 0 960193800 0 27000
+nst 0 960193800 0 27000
+ndt 0 960190200 1 {unable to convert date-time string "5:00 ndt dst": syntax error (characters 9-11)}
+ast 0 960195600 0 28800
+edt 0 960195600 1 {unable to convert date-time string "5:00 edt dst": syntax error (characters 9-11)}
+adt 0 960192000 1 {unable to convert date-time string "5:00 adt dst": syntax error (characters 9-11)}
+est 0 960199200 0 32400
+cdt 0 960199200 1 {unable to convert date-time string "5:00 cdt dst": syntax error (characters 9-11)}
+cst 0 960202800 0 36000
+mdt 0 960202800 1 {unable to convert date-time string "5:00 mdt dst": syntax error (characters 9-11)}
+mst 0 960206400 0 39600
+pdt 0 960206400 1 {unable to convert date-time string "5:00 pdt dst": syntax error (characters 9-11)}
+pst 0 960210000 0 43200
+ydt 0 960210000 1 {unable to convert date-time string "5:00 ydt dst": syntax error (characters 9-11)}
+yst 0 960213600 0 46800
+hdt 0 960213600 1 {unable to convert date-time string "5:00 hdt dst": syntax error (characters 9-11)}
+hst 0 960217200 0 50400
+cat 0 960217200 0 50400
+ahst 0 960217200 0 50400
+nt 0 960220800 0 54000
+idlw 0 960224400 0 57600
+cet 0 960177600 0 10800
+met 0 960177600 0 10800
+mewt 0 960177600 0 10800
+mest 0 960174000 1 {unable to convert date-time string "5:00 mest dst": syntax error (characters 10-12)}
+cest 0 960174000 1 {unable to convert date-time string "5:00 cest dst": syntax error (characters 10-12)}
+swt 0 960177600 0 10800
+sst 0 960174000 1 {unable to convert date-time string "5:00 sst dst": syntax error (characters 9-11)}
+fwt 0 960177600 0 10800
+fst 0 960174000 1 {unable to convert date-time string "5:00 fst dst": syntax error (characters 9-11)}
+eet 0 960174000 0 7200
+bt 0 960170400 0 3600
+it 0 960168600 0 1800
+zp4 1 {unable to convert date-time string "2000-06-05 5:00 zp4": syntax error (characters 16-17)} 1 {unable to convert date-time string "5:00 zp4 dst": syntax error (characters 5-6)}
+zp5 1 {unable to convert date-time string "2000-06-05 5:00 zp5": syntax error (characters 16-17)} 1 {unable to convert date-time string "5:00 zp5 dst": syntax error (characters 5-6)}
+ist 0 960161400 0 -5400
+zp6 1 {unable to convert date-time string "2000-06-05 5:00 zp6": syntax error (characters 16-17)} 1 {unable to convert date-time string "5:00 zp6 dst": syntax error (characters 5-6)}
+wast 0 960156000 0 -10800
+wadt 0 960152400 1 {unable to convert date-time string "5:00 wadt dst": syntax error (characters 10-12)}
+jt 0 960154200 0 -12600
+cct 0 960152400 0 -14400
+jst 0 960148800 0 -18000
+kst 0 960148800 0 -18000
+cast 0 960147000 0 -19800
+cadt 0 960143400 1 {unable to convert date-time string "5:00 cadt dst": syntax error (characters 10-12)}
+east 0 960145200 0 -21600
+eadt 0 960141600 1 {unable to convert date-time string "5:00 eadt dst": syntax error (characters 10-12)}
+gst 0 960145200 0 -21600
+nzt 0 960138000 0 -28800
+nzst 0 960138000 0 -28800
+nzdt 0 960134400 1 {unable to convert date-time string "5:00 nzdt dst": syntax error (characters 10-12)}
+idle 0 960138000 0 -28800
+akst 0 960213600 0 46800
+akdt 0 960210000 1 {unable to convert date-time string "5:00 akdt dst": syntax error (characters 10-12)}
+dst 1 {unable to convert date-time string "2000-06-05 5:00 dst": syntax error (characters 16-18)} 1 {unable to convert date-time string "5:00 dst dst": syntax error (characters 5-7)}
+j 1 {unable to convert date-time string "j": syntax error (characters 0-0)}
+foo 1 {unable to convert date-time string "foo": syntax error (characters 0-2)}
+{5:00 foo} 1 {unable to convert date-time string "5:00 foo": syntax error (characters 5-7)}
+{foo 5} 1 {unable to convert date-time string "foo 5": syntax error (characters 0-2)}
+{ foo} 1 {unable to convert date-time string " foo": syntax error (characters 1-3)}
+{  foo  } 1 {unable to convert date-time string "  foo  ": syntax error (characters 2-4)}
+{1 foo bar} 1 {unable to convert date-time string "1 foo bar": syntax error (characters 2-4)}
+{qq 5:00 j} 1 {unable to convert date-time string "qq 5:00 j": syntax error (characters 0-1)}
+{5:00 #} 1 {unable to convert date-time string "5:00 #": syntax error (characters 5-5)}
+{# 5} 1 {unable to convert date-time string "# 5": syntax error (characters 0-0)}
+{5:00 ab} 1 {unable to convert date-time string "5:00 ab": syntax error (characters 5-6)}
+==== 9.0 stdin ====
+a 0 960177600 0 10800
+b 0 960174000 0 7200
+c 0 960170400 0 3600
+d 0 960166800 0 0
+e 0 960163200 0 -3600
+f 0 960159600 0 -7200
+g 0 960156000 0 -10800
+h 0 960152400 0 -14400
+i 0 960148800 0 -18000
+j 1 {unable to convert date-time string "2000-06-05 5:00 j": syntax error (characters 16-16)} 1 {unable to convert date-time string "5:00 j dst": syntax error (characters 5-5)}
+k 0 960145200 0 -21600
+l 0 960141600 0 -25200
+m 0 960138000 0 -28800
+n 0 960184800 0 18000
+o 0 960188400 0 21600
+p 0 960192000 0 25200
+q 0 960195600 0 28800
+r 0 960199200 0 32400
+t 0 960206400 0 39600
+u 0 960210000 0 43200
+v 0 960213600 0 46800
+w 0 960217200 0 50400
+x 0 960220800 0 54000
+y 0 960224400 0 57600
+z 0 960181200 0 14400
+gmt 0 960181200 0 14400
+ut 0 960181200 0 14400
+utc 0 960181200 0 14400
+uct 0 960181200 0 14400
+wet 0 960181200 0 14400
+bst 0 960177600 1 {unable to convert date-time string "5:00 bst dst": syntax error (characters 9-11)}
+wat 0 960184800 0 18000
+at 0 960188400 0 21600
+nft 0 960193800 0 27000
+nst 0 960193800 0 27000
+ndt 0 960190200 1 {unable to convert date-time string "5:00 ndt dst": syntax error (characters 9-11)}
+ast 0 960195600 0 28800
+edt 0 960195600 1 {unable to convert date-time string "5:00 edt dst": syntax error (characters 9-11)}
+adt 0 960192000 1 {unable to convert date-time string "5:00 adt dst": syntax error (characters 9-11)}
+est 0 960199200 0 32400
+cdt 0 960199200 1 {unable to convert date-time string "5:00 cdt dst": syntax error (characters 9-11)}
+cst 0 960202800 0 36000
+mdt 0 960202800 1 {unable to convert date-time string "5:00 mdt dst": syntax error (characters 9-11)}
+mst 0 960206400 0 39600
+pdt 0 960206400 1 {unable to convert date-time string "5:00 pdt dst": syntax error (characters 9-11)}
+pst 0 960210000 0 43200
+ydt 0 960210000 1 {unable to convert date-time string "5:00 ydt dst": syntax error (characters 9-11)}
+yst 0 960213600 0 46800
+hdt 0 960213600 1 {unable to convert date-time string "5:00 hdt dst": syntax error (characters 9-11)}
+hst 0 960217200 0 50400
+cat 0 960217200 0 50400
+ahst 0 960217200 0 50400
+nt 0 960220800 0 54000
+idlw 0 960224400 0 57600
+cet 0 960177600 0 10800
+met 0 960177600 0 10800
+mewt 0 960177600 0 10800
+mest 0 960174000 1 {unable to convert date-time string "5:00 mest dst": syntax error (characters 10-12)}
+cest 0 960174000 1 {unable to convert date-time string "5:00 cest dst": syntax error (characters 10-12)}
+swt 0 960177600 0 10800
+sst 0 960174000 1 {unable to convert date-time string "5:00 sst dst": syntax error (characters 9-11)}
+fwt 0 960177600 0 10800
+fst 0 960174000 1 {unable to convert date-time string "5:00 fst dst": syntax error (characters 9-11)}
+eet 0 960174000 0 7200
+bt 0 960170400 0 3600
+it 0 960168600 0 1800
+zp4 1 {unable to convert date-time string "2000-06-05 5:00 zp4": syntax error (characters 16-17)} 1 {unable to convert date-time string "5:00 zp4 dst": syntax error (characters 5-6)}
+zp5 1 {unable to convert date-time string "2000-06-05 5:00 zp5": syntax error (characters 16-17)} 1 {unable to convert date-time string "5:00 zp5 dst": syntax error (characters 5-6)}
+ist 0 960161400 0 -5400
+zp6 1 {unable to convert date-time string "2000-06-05 5:00 zp6": syntax error (characters 16-17)} 1 {unable to convert date-time string "5:00 zp6 dst": syntax error (characters 5-6)}
+wast 0 960156000 0 -10800
+wadt 0 960152400 1 {unable to convert date-time string "5:00 wadt dst": syntax error (characters 10-12)}
+jt 0 960154200 0 -12600
+cct 0 960152400 0 -14400
+jst 0 960148800 0 -18000
+kst 0 960148800 0 -18000
+cast 0 960147000 0 -19800
+cadt 0 960143400 1 {unable to convert date-time string "5:00 cadt dst": syntax error (characters 10-12)}
+east 0 960145200 0 -21600
+eadt 0 960141600 1 {unable to convert date-time string "5:00 eadt dst": syntax error (characters 10-12)}
+gst 0 960145200 0 -21600
+nzt 0 960138000 0 -28800
+nzst 0 960138000 0 -28800
+nzdt 0 960134400 1 {unable to convert date-time string "5:00 nzdt dst": syntax error (characters 10-12)}
+idle 0 960138000 0 -28800
+akst 0 960213600 0 46800
+akdt 0 960210000 1 {unable to convert date-time string "5:00 akdt dst": syntax error (characters 10-12)}
+dst 1 {unable to convert date-time string "2000-06-05 5:00 dst": syntax error (characters 16-18)} 1 {unable to convert date-time string "5:00 dst dst": syntax error (characters 5-7)}
+j 1 {unable to convert date-time string "j": syntax error (characters 0-0)}
+foo 1 {unable to convert date-time string "foo": syntax error (characters 0-2)}
+{5:00 foo} 1 {unable to convert date-time string "5:00 foo": syntax error (characters 5-7)}
+{foo 5} 1 {unable to convert date-time string "foo 5": syntax error (characters 0-2)}
+{ foo} 1 {unable to convert date-time string " foo": syntax error (characters 1-3)}
+{  foo  } 1 {unable to convert date-time string "  foo  ": syntax error (characters 2-4)}
+{1 foo bar} 1 {unable to convert date-time string "1 foo bar": syntax error (characters 2-4)}
+{qq 5:00 j} 1 {unable to convert date-time string "qq 5:00 j": syntax error (characters 0-1)}
+{5:00 #} 1 {unable to convert date-time string "5:00 #": syntax error (characters 5-5)}
+{# 5} 1 {unable to convert date-time string "# 5": syntax error (characters 0-0)}
+{5:00 ab} 1 {unable to convert date-time string "5:00 ab": syntax error (characters 5-6)}
+==== 9.1 file ====
+a 0 960177600 0 10800
+b 0 960174000 0 7200
+c 0 960170400 0 3600
+d 0 960166800 0 0
+e 0 960163200 0 -3600
+f 0 960159600 0 -7200
+g 0 960156000 0 -10800
+h 0 960152400 0 -14400
+i 0 960148800 0 -18000
+j 1 {unable to convert date-time string "2000-06-05 5:00 j": syntax error (characters 16-16)} 1 {unable to convert date-time string "5:00 j dst": syntax error (characters 5-5)}
+k 0 960145200 0 -21600
+l 0 960141600 0 -25200
+m 0 960138000 0 -28800
+n 0 960184800 0 18000
+o 0 960188400 0 21600
+p 0 960192000 0 25200
+q 0 960195600 0 28800
+r 0 960199200 0 32400
+t 0 960206400 0 39600
+u 0 960210000 0 43200
+v 0 960213600 0 46800
+w 0 960217200 0 50400
+x 0 960220800 0 54000
+y 0 960224400 0 57600
+z 0 960181200 0 14400
+gmt 0 960181200 0 14400
+ut 0 960181200 0 14400
+utc 0 960181200 0 14400
+uct 0 960181200 0 14400
+wet 0 960181200 0 14400
+bst 0 960177600 1 {unable to convert date-time string "5:00 bst dst": syntax error (characters 9-11)}
+wat 0 960184800 0 18000
+at 0 960188400 0 21600
+nft 0 960192000 0 25200
+nst 0 960192000 0 25200
+ndt 0 960188400 1 {unable to convert date-time string "5:00 ndt dst": syntax error (characters 9-11)}
+ast 0 960195600 0 28800
+edt 0 960195600 1 {unable to convert date-time string "5:00 edt dst": syntax error (characters 9-11)}
+adt 0 960192000 1 {unable to convert date-time string "5:00 adt dst": syntax error (characters 9-11)}
+est 0 960199200 0 32400
+cdt 0 960199200 1 {unable to convert date-time string "5:00 cdt dst": syntax error (characters 9-11)}
+cst 0 960202800 0 36000
+mdt 0 960202800 1 {unable to convert date-time string "5:00 mdt dst": syntax error (characters 9-11)}
+mst 0 960206400 0 39600
+pdt 0 960206400 1 {unable to convert date-time string "5:00 pdt dst": syntax error (characters 9-11)}
+pst 0 960210000 0 43200
+ydt 0 960210000 1 {unable to convert date-time string "5:00 ydt dst": syntax error (characters 9-11)}
+yst 0 960213600 0 46800
+hdt 0 960213600 1 {unable to convert date-time string "5:00 hdt dst": syntax error (characters 9-11)}
+hst 0 960217200 0 50400
+cat 0 960217200 0 50400
+ahst 0 960217200 0 50400
+nt 0 960220800 0 54000
+idlw 0 960224400 0 57600
+cet 0 960177600 0 10800
+met 0 960177600 0 10800
+mewt 0 960177600 0 10800
+mest 0 960174000 1 {unable to convert date-time string "5:00 mest dst": syntax error (characters 10-12)}
+cest 0 960174000 1 {unable to convert date-time string "5:00 cest dst": syntax error (characters 10-12)}
+swt 0 960177600 0 10800
+sst 0 960174000 1 {unable to convert date-time string "5:00 sst dst": syntax error (characters 9-11)}
+fwt 0 960177600 0 10800
+fst 0 960174000 1 {unable to convert date-time string "5:00 fst dst": syntax error (characters 9-11)}
+eet 0 960174000 0 7200
+bt 0 960170400 0 3600
+it 0 960170400 0 3600
+zp4 1 {unable to convert date-time string "2000-06-05 5:00 zp4": syntax error (characters 16-17)} 1 {unable to convert date-time string "5:00 zp4 dst": syntax error (characters 5-6)}
+zp5 1 {unable to convert date-time string "2000-06-05 5:00 zp5": syntax error (characters 16-17)} 1 {unable to convert date-time string "5:00 zp5 dst": syntax error (characters 5-6)}
+ist 0 960163200 0 -3600
+zp6 1 {unable to convert date-time string "2000-06-05 5:00 zp6": syntax error (characters 16-17)} 1 {unable to convert date-time string "5:00 zp6 dst": syntax error (characters 5-6)}
+wast 0 960156000 0 -10800
+wadt 0 960152400 1 {unable to convert date-time string "5:00 wadt dst": syntax error (characters 10-12)}
+jt 0 960156000 0 -10800
+cct 0 960152400 0 -14400
+jst 0 960148800 0 -18000
+kst 0 960148800 0 -18000
+cast 0 960148800 0 -18000
+cadt 0 960145200 1 {unable to convert date-time string "5:00 cadt dst": syntax error (characters 10-12)}
+east 0 960145200 0 -21600
+eadt 0 960141600 1 {unable to convert date-time string "5:00 eadt dst": syntax error (characters 10-12)}
+gst 0 960145200 0 -21600
+nzt 0 960138000 0 -28800
+nzst 0 960138000 0 -28800
+nzdt 0 960134400 1 {unable to convert date-time string "5:00 nzdt dst": syntax error (characters 10-12)}
+idle 0 960138000 0 -28800
+akst 0 960213600 0 46800
+akdt 0 960210000 1 {unable to convert date-time string "5:00 akdt dst": syntax error (characters 10-12)}
+dst 1 {unable to convert date-time string "2000-06-05 5:00 dst": syntax error (characters 16-18)} 1 {unable to convert date-time string "5:00 dst dst": syntax error (characters 5-7)}
+j 1 {unable to convert date-time string "j": syntax error (characters 0-0)}
+foo 1 {unable to convert date-time string "foo": syntax error (characters 0-2)}
+{5:00 foo} 1 {unable to convert date-time string "5:00 foo": syntax error (characters 5-7)}
+{foo 5} 1 {unable to convert date-time string "foo 5": syntax error (characters 0-2)}
+{ foo} 1 {unable to convert date-time string " foo": syntax error (characters 1-3)}
+{  foo  } 1 {unable to convert date-time string "  foo  ": syntax error (characters 2-4)}
+{1 foo bar} 1 {unable to convert date-time string "1 foo bar": syntax error (characters 2-4)}
+{qq 5:00 j} 1 {unable to convert date-time string "qq 5:00 j": syntax error (characters 0-1)}
+{5:00 #} 1 {unable to convert date-time string "5:00 #": syntax error (characters 5-5)}
+{# 5} 1 {unable to convert date-time string "# 5": syntax error (characters 0-0)}
+{5:00 ab} 1 {unable to convert date-time string "5:00 ab": syntax error (characters 5-6)}
+==== 9.1 stdin ====
+a 0 960177600 0 10800
+b 0 960174000 0 7200
+c 0 960170400 0 3600
+d 0 960166800 0 0
+e 0 960163200 0 -3600
+f 0 960159600 0 -7200
+g 0 960156000 0 -10800
+h 0 960152400 0 -14400
+i 0 960148800 0 -18000
+j 1 {unable to convert date-time string "2000-06-05 5:00 j": syntax error (characters 16-16)} 1 {unable to convert date-time string "5:00 j dst": syntax error (characters 5-5)}
+k 0 960145200 0 -21600
+l 0 960141600 0 -25200
+m 0 960138000 0 -28800
+n 0 960184800 0 18000
+o 0 960188400 0 21600
+p 0 960192000 0 25200
+q 0 960195600 0 28800
+r 0 960199200 0 32400
+t 0 960206400 0 39600
+u 0 960210000 0 43200
+v 0 960213600 0 46800
+w 0 960217200 0 50400
+x 0 960220800 0 54000
+y 0 960224400 0 57600
+z 0 960181200 0 14400
+gmt 0 960181200 0 14400
+ut 0 960181200 0 14400
+utc 0 960181200 0 14400
+uct 0 960181200 0 14400
+wet 0 960181200 0 14400
+bst 0 960177600 1 {unable to convert date-time string "5:00 bst dst": syntax error (characters 9-11)}
+wat 0 960184800 0 18000
+at 0 960188400 0 21600
+nft 0 960192000 0 25200
+nst 0 960192000 0 25200
+ndt 0 960188400 1 {unable to convert date-time string "5:00 ndt dst": syntax error (characters 9-11)}
+ast 0 960195600 0 28800
+edt 0 960195600 1 {unable to convert date-time string "5:00 edt dst": syntax error (characters 9-11)}
+adt 0 960192000 1 {unable to convert date-time string "5:00 adt dst": syntax error (characters 9-11)}
+est 0 960199200 0 32400
+cdt 0 960199200 1 {unable to convert date-time string "5:00 cdt dst": syntax error (characters 9-11)}
+cst 0 960202800 0 36000
+mdt 0 960202800 1 {unable to convert date-time string "5:00 mdt dst": syntax error (characters 9-11)}
+mst 0 960206400 0 39600
+pdt 0 960206400 1 {unable to convert date-time string "5:00 pdt dst": syntax error (characters 9-11)}
+pst 0 960210000 0 43200
+ydt 0 960210000 1 {unable to convert date-time string "5:00 ydt dst": syntax error (characters 9-11)}
+yst 0 960213600 0 46800
+hdt 0 960213600 1 {unable to convert date-time string "5:00 hdt dst": syntax error (characters 9-11)}
+hst 0 960217200 0 50400
+cat 0 960217200 0 50400
+ahst 0 960217200 0 50400
+nt 0 960220800 0 54000
+idlw 0 960224400 0 57600
+cet 0 960177600 0 10800
+met 0 960177600 0 10800
+mewt 0 960177600 0 10800
+mest 0 960174000 1 {unable to convert date-time string "5:00 mest dst": syntax error (characters 10-12)}
+cest 0 960174000 1 {unable to convert date-time string "5:00 cest dst": syntax error (characters 10-12)}
+swt 0 960177600 0 10800
+sst 0 960174000 1 {unable to convert date-time string "5:00 sst dst": syntax error (characters 9-11)}
+fwt 0 960177600 0 10800
+fst 0 960174000 1 {unable to convert date-time string "5:00 fst dst": syntax error (characters 9-11)}
+eet 0 960174000 0 7200
+bt 0 960170400 0 3600
+it 0 960170400 0 3600
+zp4 1 {unable to convert date-time string "2000-06-05 5:00 zp4": syntax error (characters 16-17)} 1 {unable to convert date-time string "5:00 zp4 dst": syntax error (characters 5-6)}
+zp5 1 {unable to convert date-time string "2000-06-05 5:00 zp5": syntax error (characters 16-17)} 1 {unable to convert date-time string "5:00 zp5 dst": syntax error (characters 5-6)}
+ist 0 960163200 0 -3600
+zp6 1 {unable to convert date-time string "2000-06-05 5:00 zp6": syntax error (characters 16-17)} 1 {unable to convert date-time string "5:00 zp6 dst": syntax error (characters 5-6)}
+wast 0 960156000 0 -10800
+wadt 0 960152400 1 {unable to convert date-time string "5:00 wadt dst": syntax error (characters 10-12)}
+jt 0 960156000 0 -10800
+cct 0 960152400 0 -14400
+jst 0 960148800 0 -18000
+kst 0 960148800 0 -18000
+cast 0 960148800 0 -18000
+cadt 0 960145200 1 {unable to convert date-time string "5:00 cadt dst": syntax error (characters 10-12)}
+east 0 960145200 0 -21600
+eadt 0 960141600 1 {unable to convert date-time string "5:00 eadt dst": syntax error (characters 10-12)}
+gst 0 960145200 0 -21600
+nzt 0 960138000 0 -28800
+nzst 0 960138000 0 -28800
+nzdt 0 960134400 1 {unable to convert date-time string "5:00 nzdt dst": syntax error (characters 10-12)}
+idle 0 960138000 0 -28800
+akst 0 960213600 0 46800
+akdt 0 960210000 1 {unable to convert date-time string "5:00 akdt dst": syntax error (characters 10-12)}
+dst 1 {unable to convert date-time string "2000-06-05 5:00 dst": syntax error (characters 16-18)} 1 {unable to convert date-time string "5:00 dst dst": syntax error (characters 5-7)}
+j 1 {unable to convert date-time string "j": syntax error (characters 0-0)}
+foo 1 {unable to convert date-time string "foo": syntax error (characters 0-2)}
+{5:00 foo} 1 {unable to convert date-time string "5:00 foo": syntax error (characters 5-7)}
+{foo 5} 1 {unable to convert date-time string "foo 5": syntax error (characters 0-2)}
+{ foo} 1 {unable to convert date-time string " foo": syntax error (characters 1-3)}
+{  foo  } 1 {unable to convert date-time string "  foo  ": syntax error (characters 2-4)}
+{1 foo bar} 1 {unable to convert date-time string "1 foo bar": syntax error (characters 2-4)}
+{qq 5:00 j} 1 {unable to convert date-time string "qq 5:00 j": syntax error (characters 0-1)}
+{5:00 #} 1 {unable to convert date-time string "5:00 #": syntax error (characters 5-5)}
+{# 5} 1 {unable to convert date-time string "# 5": syntax error (characters 0-0)}
+{5:00 ab} 1 {unable to convert date-time string "5:00 ab": syntax error (characters 5-6)}

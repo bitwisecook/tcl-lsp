@@ -548,9 +548,8 @@ impl Analyser {
                 has_local_class,
             );
         }
-        // ``oo::objdefine`` adds per-instance methods we can't see at the
-        // class level.
-        found |= objdefined_vars.contains(&site.var_name);
+        found |= objdefined_vars.contains(&site.var_name)
+            && self.redefined_object_may_answer(method_name);
         // Some class systems have open-ended dispatch (for example wildcard
         // delegation).  The registry declares that property, so method
         // validation abstains without recognising the family by name.
@@ -1040,6 +1039,7 @@ impl Analyser {
         // MRO provider entry carries one.
         inherited_fallback
             || unknowable
+            || self.unread_definition_may_add(class_names, method_name, hierarchy)
             || class_names.iter().any(|cls| {
                 hierarchy.is_property_accessor(self.registry.as_deref(), cls, method_name)
                     || self.exports_unlisted_method(cls, method_name, Some(hierarchy))
@@ -2669,6 +2669,9 @@ impl Analyser {
         // reflectively-installed members) ⇒ skip W308.
         self.exports_unlisted_method(class_name, method, hierarchy)
             || self.method_set_unknowable(class_name, hierarchy, reach)
+            || hierarchy.is_some_and(|hierarchy| {
+                self.unread_definition_may_add(std::iter::once(class_name), method, hierarchy)
+            })
     }
 
     /// Whether `method` is one `cd`'s **class system** gives every object,
@@ -2814,6 +2817,102 @@ impl Analyser {
                         && (reach == tcl_registry::definer::MethodReach::SelfDispatch
                             || self.registry_class_methods(ancestor).is_none())
                 }
+            })
+    }
+
+    /// Whether a definition of a class or object that is not known by name may
+    /// give an object of one of `classes` the method `method`. `oo::define
+    /// $cls …` may define any class, and `oo::objdefine [self] …` in a method
+    /// defines an object of the method's class.
+    fn unread_definition_may_add(
+        &self,
+        classes: impl IntoIterator<Item = impl AsRef<str>>,
+        method: &str,
+        hierarchy: &super::class_hierarchy::ClassHierarchy,
+    ) -> bool {
+        let any_class = self.result.all_classes.iter().any(|(name, class)| {
+            crate::naming::key_tail(name).starts_with(super::state::DYNAMIC_CLASS_MARKER)
+                && (class.member_set_incomplete
+                    || class.inheritance_unknown
+                    || !class.superclasses.is_empty()
+                    || !class.mixins.is_empty()
+                    || class.methods.contains_key(method)
+                    || class.class_methods.contains_key(method))
+        });
+        any_class
+            || self.object_definition_adds(method)
+            || classes.into_iter().any(|class| {
+                hierarchy
+                    .mro_or_self(class.as_ref())
+                    .iter()
+                    .any(|ancestor| self.defines_own_objects_unread(ancestor))
+            })
+    }
+
+    /// Whether some `oo::objdefine` may add `method` to an object that this
+    /// document also reaches by another variable: any block that names the
+    /// method, or an unreadable one in a procedure.
+    fn object_definition_adds(&self, method: &str) -> bool {
+        self.object_definition_declares(method)
+            || self
+                .result
+                .object_member_state
+                .iter()
+                .flat_map(|(receiver, states)| states.iter().map(move |state| (receiver, state)))
+                .any(|(receiver, state)| {
+                    state.methods.contains_key(method)
+                        || state.exports.contains(method)
+                        || state.members_unread
+                            && !crate::naming::is_dynamic_word(receiver)
+                            && self.result.all_procs.values().any(|proc| {
+                                proc.body_span.start() <= state.anchor_offset
+                                    && state.anchor_offset <= proc.body_span.end()
+                            })
+                })
+    }
+
+    /// Whether some `oo::objdefine` declares `method`. A later one may delete it
+    /// again, which an object's final state no longer shows.
+    fn object_definition_declares(&self, method: &str) -> bool {
+        self.result
+            .object_methods
+            .values()
+            .flatten()
+            .any(|declared| declared.def.name == method)
+    }
+
+    /// Whether a method of `class` runs an unreadable `oo::objdefine [self] …`.
+    fn defines_own_objects_unread(&self, class: &str) -> bool {
+        self.result
+            .object_member_state
+            .iter()
+            .filter(|(receiver, _)| crate::naming::is_dynamic_word(receiver))
+            .flat_map(|(_, states)| states)
+            .filter(|state| state.members_unread)
+            .any(|state| {
+                self.result.class_body_spans.iter().any(|(owner, body)| {
+                    owner == class
+                        && body.start() <= state.anchor_offset
+                        && state.anchor_offset <= body.end()
+                })
+            })
+    }
+
+    /// Whether an `oo::objdefine` of one of the document's objects may answer
+    /// `method`: by its name, an `unknown` handler or an unreadable block.
+    fn redefined_object_may_answer(&self, method: &str) -> bool {
+        let unknown = self
+            .definition_grammar("oo::objdefine")
+            .and_then(|grammar| grammar.unknown_dispatch_method);
+        self.result
+            .object_member_state
+            .values()
+            .flatten()
+            .any(|state| {
+                state.members_unread
+                    || state.methods.contains_key(method)
+                    || state.exports.contains(method)
+                    || unknown.is_some_and(|name| state.methods.contains_key(name))
             })
     }
 

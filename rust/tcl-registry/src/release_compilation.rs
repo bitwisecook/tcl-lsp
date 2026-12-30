@@ -180,6 +180,77 @@ pub fn may_compile(version: TclVersion, command: &str) -> bool {
         )
 }
 
+/// Whether a release with coroutines compiles `command`, with `args` after it,
+/// to instructions of its own, so that nothing is invoked. From the
+/// `compileProc`s of `builtInCmds[]` and of the ensembles' maps, without those
+/// that compile to an invocation.
+#[must_use]
+pub fn compiles_to_instructions(version: TclVersion, command: &str, args: &[&str]) -> bool {
+    let command = command.strip_prefix("::").unwrap_or(command);
+    let (command, word) = command
+        .strip_prefix("tcl::")
+        .and_then(|member| member.split_once("::"))
+        .map_or_else(
+            || (command, args.first().copied()),
+            |(ensemble, member)| (ensemble, Some(member)),
+        );
+    match command {
+        "append" | "break" | "catch" | "concat" | "const" | "continue" | "error" | "expr"
+        | "for" | "foreach" | "format" | "global" | "if" | "incr" | "lappend" | "lassign"
+        | "lindex" | "linsert" | "list" | "llength" | "lmap" | "lrange" | "lreplace" | "lset"
+        | "next" | "nextto" | "regexp" | "regsub" | "return" | "set" | "subst" | "switch"
+        | "tailcall" | "throw" | "try" | "unset" | "upvar" | "variable" | "while" => true,
+        "ledit" | "lfilter" | "lpop" | "lseq" => version >= TclVersion::V9_1,
+        "self" => word.is_none_or(|word| word == "object"),
+        _ => word.is_some_and(|member| compiles_member(version, command, member)),
+    }
+}
+
+/// [`compiles_to_instructions`] for the `member` of a built-in ensemble.
+fn compiles_member(version: TclVersion, ensemble: &str, member: &str) -> bool {
+    match ensemble {
+        "array" => matches!(member, "exists" | "set" | "unset"),
+        "clock" => matches!(
+            member,
+            "clicks" | "microseconds" | "milliseconds" | "monotonic" | "seconds"
+        ),
+        "dict" => match member {
+            "append" | "create" | "exists" | "for" | "get" | "getdef" | "getwithdefault"
+            | "incr" | "lappend" | "map" | "merge" | "set" | "unset" | "update" | "with" => true,
+            "remove" | "replace" => version >= TclVersion::V9_1,
+            _ => false,
+        },
+        "info" => matches!(member, "commands" | "coroutine" | "exists" | "level"),
+        "namespace" => matches!(
+            member,
+            "code" | "current" | "origin" | "qualifiers" | "tail" | "upvar" | "which"
+        ),
+        "string" => matches!(
+            member,
+            "cat"
+                | "compare"
+                | "equal"
+                | "first"
+                | "index"
+                | "insert"
+                | "is"
+                | "last"
+                | "length"
+                | "map"
+                | "match"
+                | "range"
+                | "replace"
+                | "tolower"
+                | "totitle"
+                | "toupper"
+                | "trim"
+                | "trimleft"
+                | "trimright"
+        ),
+        _ => false,
+    }
+}
+
 /// C's `TclIsLocalScalar`: a name with no namespace qualifier and no array
 /// element.
 fn is_local_scalar(name: &str) -> bool {
@@ -937,6 +1008,24 @@ pub fn compile_procedure(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn some_members_of_an_ensemble_compile_to_instructions() {
+        let compiles =
+            |command, args: &[&str]| compiles_to_instructions(TclVersion::V9_0, command, args);
+        assert!(compiles("::lappend", &["log", "a"]));
+        assert!(compiles("string", &["length", "a"]));
+        assert!(compiles("::tcl::dict::get", &["a 1", "a"]));
+        assert!(!compiles("dict", &["size", "a 1"]));
+        assert!(!compiles("dict", &["replace", "a 1"]));
+        assert!(compiles_to_instructions(
+            TclVersion::V9_1,
+            "dict",
+            &["replace", "a 1"]
+        ));
+        assert!(!compiles("puts", &["a"]));
+        assert!(!compiles("string", &[]));
+    }
 
     fn shaped(command: &str, args: &[&str], literal: &[bool]) -> Option<ReleaseBinding> {
         let shape = InvocationShape::of(TclVersion::V8_4, args, |index| literal[index]);

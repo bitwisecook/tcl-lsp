@@ -1,0 +1,152 @@
+==== 8.4 file ====
+not 9.0
+==== 8.4 stdin ====
+not 9.0
+==== 8.5 file ====
+not 9.0
+==== 8.5 stdin ====
+not 9.0
+==== 8.6 file ====
+not 9.0
+==== 8.6 stdin ====
+not 9.0
+==== 9.0 file ====
+1 can't read "thing": no such variable
+0
+0 4
+0 4
+msg thing
+1 can't read "thing": no such variable
+0
+0 4
+0 4
+msg thing
+1 can't read "thing": no such variable
+0
+0 4
+0 4
+msg thing
+== rename [self] {}
+c 0 1
+e 0 1
+w 0 3
+e2 0 3
+x 1 1
+a 1 can't read "arr(a)": no such variable
+u 0 3
+0: 
+c 0 1
+e 0 1
+e2 0 3
+0: 
+== [self] destroy
+c 0 1
+e 0 1
+w 0 3
+e2 0 3
+x 1 1
+a 1 can't read "arr(a)": no such variable
+u 0 3
+0: 
+c 0 1
+e 0 1
+e2 0 3
+0: 
+== namespace delete [namespace current]
+c 0 1
+e 0 1
+w 0 3
+e2 0 3
+x 1 1
+a 1 can't read "arr(a)": no such variable
+u 0 3
+0: 
+c 0 1
+e 0 1
+e2 0 3
+0: 
+== 
+c 0 1
+e 0 1
+w 0 3
+e2 0 3
+x 1 1
+a 0 1
+u 0 3
+0: 
+c 0 1
+e 0 1
+e2 0 3
+0: 
+==== 9.0 stdin ====
+1 can't read "thing": no such variable
+0
+0 4
+0 4
+msg thing
+1 can't read "thing": no such variable
+0
+0 4
+0 4
+msg thing
+1 can't read "thing": no such variable
+0
+0 4
+0 4
+msg thing
+== rename [self] {}
+c 0 1
+e 0 1
+w 0 3
+e2 0 3
+x 1 1
+a 1 can't read "arr(a)": no such variable
+u 0 3
+0: 
+c 0 1
+e 0 1
+e2 0 3
+0: 
+== [self] destroy
+c 0 1
+e 0 1
+w 0 3
+e2 0 3
+x 1 1
+a 1 can't read "arr(a)": no such variable
+u 0 3
+0: 
+c 0 1
+e 0 1
+e2 0 3
+0: 
+== namespace delete [namespace current]
+c 0 1
+e 0 1
+w 0 3
+e2 0 3
+x 1 1
+a 1 can't read "arr(a)": no such variable
+u 0 3
+0: 
+c 0 1
+e 0 1
+e2 0 3
+0: 
+== 
+c 0 1
+e 0 1
+w 0 3
+e2 0 3
+x 1 1
+a 0 1
+u 0 3
+0: 
+c 0 1
+e 0 1
+e2 0 3
+0: 
+==== 9.1 file ====
+not 9.0
+==== 9.1 stdin ====
+not 9.0

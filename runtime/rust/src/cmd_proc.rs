@@ -96,7 +96,7 @@ pub(crate) fn parse_params(spec: &[u8]) -> Result<Vec<Param>, Vec<u8>> {
 /// `apply {params body ?namespace?} ?arg ...?` — invoke an anonymous procedure.
 /// The lambda runs in `namespace` (default global), via the shared proc-call
 /// protocol (`Interp::run_proc`).
-fn apply_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
+pub(crate) fn apply_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     if argv.len() < 2 {
         return interp.wrong_args(b"apply lambdaExpr ?arg ...?");
     }
@@ -170,7 +170,6 @@ fn apply_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
             body_line_base,
             link_vars: &[],
             keep_loop_codes: false,
-            same_level: false,
             usage_prefix: None,
             level_words: Some(level_words),
             usage_words: UsageWords::Lambda(obj_bytes(argv[0])),

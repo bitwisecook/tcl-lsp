@@ -2083,6 +2083,7 @@ dependencies = [
  "tcl-lsp-db",
  "tcl-registry",
  "tcl-spectcl",
+ "tcl-test-runner",
  "tcl-version",
  "tokio",
  "tower",
@@ -2222,6 +2223,19 @@ dependencies = [
  "num-traits",
  "tcl-dialect",
  "tcl-lexer",
+]
+
+[[package]]
+name = "tcl-test-runner"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "tcl-compiler",
+ "tcl-dialect",
+ "tcl-lexer",
+ "tcl-registry",
+ "tcl-syntax",
 ]
 
 [[package]]

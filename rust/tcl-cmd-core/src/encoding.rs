@@ -31,9 +31,12 @@
 //!
 //! Runtime conversions preserve isolated Tcl 8.6 surrogates as Tcl value text.
 
+use std::cell::RefCell;
+
 use tcl_dialect::{ByteStringEncoding, TclVersion};
 use tcl_platform::SystemEncoding;
 use tcl_syntax::text::TclText;
+use tcl_syntax::value::ValueOps;
 
 use crate::CmdError;
 use crate::channel::{EncodingProfile, resolve_profile};
@@ -203,6 +206,37 @@ pub fn convert_option_names(version: TclVersion) -> &'static [&'static str] {
     } else {
         OPTIONS
     }
+}
+
+thread_local! {
+    /// C's `encodingSearchPath`, which every interpreter of a process shares.
+    static SEARCH_PATH: RefCell<TclText> = RefCell::new(TclText::from(""));
+}
+
+/// `encoding dirs ?dirList?`. No encoding is read from a file here, so the
+/// list is only kept.
+///
+/// # Errors
+/// `dirs` is not a list.
+pub fn directories<O: ValueOps>(
+    ops: &mut O,
+    dirs: Option<&O::Value>,
+    version: TclVersion,
+) -> Result<O::Value, CmdError> {
+    let Some(dirs) = dirs else {
+        return Ok(ops.new_text(SEARCH_PATH.with_borrow(TclText::clone)));
+    };
+    let text = ops.as_text(dirs);
+    if ops.list_elements(dirs).is_err() {
+        let message = format!("expected directory list but got \"{}\"", text.to_unicode());
+        return Err(if version >= TclVersion::V8_6 {
+            CmdError::with_error_code(message, "TCL OPERATION ENCODING BADPATH")
+        } else {
+            CmdError::new(message)
+        });
+    }
+    SEARCH_PATH.set(text);
+    Ok(dirs.clone())
 }
 
 /// Parse the words after `encoding convertfrom` / `encoding convertto`.
@@ -458,7 +492,7 @@ pub fn convert_text_from(
         }
         match decode_step(rest, encoding, version, profile, &mut state) {
             DecodeStep::Char(point, len) => {
-                push_decoded(&mut value, point, version);
+                tcl_syntax::text::push_codepoint(&mut value, point);
                 at += len;
             }
             DecodeStep::Skip(len) => at += len,
@@ -473,21 +507,6 @@ pub fn convert_text_from(
         value: TclText::from_bytes(value),
         failure: failed.then(|| ConversionFailure::byte(bytes, at)),
     }
-}
-
-/// Append a decoded character. Only 8.6 pairs the surrogates it decodes one
-/// at a time, but Tcl text joins adjacent halves, so elsewhere the second of
-/// a pair becomes U+FFFD.
-pub(crate) fn push_decoded(out: &mut Vec<u8>, point: u32, version: TclVersion) {
-    let pairs = version != TclVersion::V8_6
-        && matches!(point, 0xDC00..=0xDFFF)
-        && matches!(out.last_chunk(), Some([0xED, 0xA0..=0xAF, _]));
-    let point = if pairs {
-        u32::from(char::REPLACEMENT_CHARACTER)
-    } else {
-        point
-    };
-    tcl_syntax::text::push_codepoint(out, point);
 }
 
 /// One character of external text.
@@ -914,9 +933,10 @@ mod tests {
     const V90: TclVersion = TclVersion::V9_0;
 
     fn from_utf8(bytes: &[u8], version: TclVersion, profile: EncodingProfile) -> Vec<u32> {
-        let converted = convert_from(bytes, SystemEncoding::Utf8, version, profile);
+        tcl_syntax::number::set_runtime_release(version);
+        let converted = convert_text_from(bytes, SystemEncoding::Utf8, version, profile);
         assert!(converted.failure.is_none(), "{bytes:02x?} failed");
-        converted.value.chars().map(u32::from).collect()
+        converted.value.codepoints().collect()
     }
 
     fn failure(converted: &Converted<String>) -> (usize, &str) {
@@ -950,10 +970,10 @@ mod tests {
             from_utf8(&[0xE0, 0x80, 0x80], V86, tcl8),
             [0xE0, 0x80, 0x80]
         );
-        // 8.6 pairs CESU-8 surrogates; 9.0 `tcl8` reads them as strays.
+        // 8.6 pairs CESU-8 surrogates; 9.0 `tcl8` keeps them apart.
         let cesu = [0xED, 0xA0, 0xBD, 0xED, 0xB8, 0x80];
         assert_eq!(from_utf8(&cesu, V86, tcl8), [0x1F600]);
-        assert_eq!(from_utf8(&cesu, V90, tcl8), [0xFFFD, 0xFFFD]);
+        assert_eq!(from_utf8(&cesu, V90, tcl8), [0xD83D, 0xDE00]);
         // 9.0 `tcl8` reads a stray C1 byte through cp1252, 8.x as Latin-1.
         let stray = [0x41, 0xF0, 0x9D, 0x84, 0x41];
         assert_eq!(from_utf8(&stray, V86, tcl8), [0x41, 0xF0, 0x9D, 0x84, 0x41]);

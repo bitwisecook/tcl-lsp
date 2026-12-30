@@ -953,17 +953,25 @@ impl CodegenCtx<'_> {
 
     /// Emit a generic command substitution as `push cmd; <args>; invokeStk`.
     pub fn emit_generic_cmd_subst(&mut self, cmd: &str, args: &[(String, bool)]) {
-        self.emit_generic_cmd_subst_at(cmd, args, &[]);
+        self.emit_generic_cmd_subst_at((cmd, false), args, &[]);
+    }
+
+    /// [`Self::emit_generic_cmd_subst`] of the words as written: a braced
+    /// command word is a name, whatever `$` or `[` it holds.
+    pub(super) fn emit_generic_cmd_subst_words(&mut self, words: &[(String, bool)]) {
+        if let Some(((cmd, braced), args)) = words.split_first() {
+            self.emit_generic_cmd_subst_at((cmd, *braced), args, &[]);
+        }
     }
 
     fn emit_generic_cmd_subst_at(
         &mut self,
-        cmd: &str,
+        (cmd, braced): (&str, bool),
         args: &[(String, bool)],
         sites: &[Option<Span>],
     ) {
         let entered_binding = self.entered_command_surrogate(cmd, args);
-        self.emit_generic_cmd_subst_with_binding(cmd, args, entered_binding, sites);
+        self.emit_generic_cmd_subst_with_binding((cmd, braced), args, entered_binding, sites);
     }
 
     /// Emit the generic-invoke body with an entered binding already selected
@@ -976,7 +984,7 @@ impl CodegenCtx<'_> {
     /// emitter.
     fn emit_generic_cmd_subst_with_binding(
         &mut self,
-        cmd: &str,
+        (cmd, cmd_braced): (&str, bool),
         args: &[(String, bool)],
         entered_binding: Option<tcl_runtime_api::CommandBindingIdentity>,
         sites: &[Option<Span>],
@@ -991,7 +999,7 @@ impl CodegenCtx<'_> {
         // The command name itself may be a substitution (`$Verify($opt) ...`,
         // `[lookup] ...`), so it is emitted through the same per-word path as
         // the arguments rather than as a bare literal.
-        self.emit_cmd_word(cmd, false);
+        self.emit_cmd_word(cmd, cmd_braced);
         for (arg, braced) in args {
             self.emit_cmd_word(arg, *braced);
         }
@@ -1571,7 +1579,7 @@ impl CodegenCtx<'_> {
             // compatibility path retains no CommandTokens).
             NestedLocalName::Stack | NestedLocalName::Unavailable => {
                 self.used_inline_cmd_subst = false;
-                self.emit_generic_cmd_subst(&parts[0].0, &parts[1..]);
+                self.emit_generic_cmd_subst_words(parts);
                 true
             }
         }
@@ -1971,7 +1979,7 @@ impl CodegenCtx<'_> {
             _ if self.emit_inline_element_unset(cmd, args) => {}
             _ => {
                 self.used_inline_cmd_subst = false;
-                self.emit_generic_cmd_subst_at(cmd, args, &sites);
+                self.emit_generic_cmd_subst_at((cmd, parts[0].1), args, &sites);
             }
         }
     }
@@ -2529,7 +2537,7 @@ impl CodegenCtx<'_> {
         let mut all_args = vec![("is".to_owned(), false)];
         all_args.extend_from_slice(sargs);
         self.emit_generic_cmd_subst_with_binding(
-            entered_command,
+            (entered_command, false),
             &all_args,
             Some(entered_binding.clone()),
             &[],
@@ -2748,7 +2756,7 @@ impl CodegenCtx<'_> {
             return false;
         }
         let glob = if is_literal_word(pattern) {
-            tcl_syntax::glob::re_to_glob(pattern.0.as_bytes())
+            tcl_syntax::glob::compiled_re_glob(pattern.0.as_bytes(), release)
         } else {
             None
         };

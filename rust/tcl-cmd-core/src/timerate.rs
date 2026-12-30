@@ -36,6 +36,30 @@ fn set_measured_overhead(micros: f64) {
     MEASURED_OVERHEAD.store(micros.to_bits(), Ordering::Relaxed);
 }
 
+/// The double nearest to `count`.
+fn double(count: u64) -> f64 {
+    let [a, b, c, d, high @ ..] = count.to_le_bytes();
+    // Both halves are exact, so only the addition rounds.
+    f64::from(u32::from_le_bytes(high)) * 2f64.powi(32)
+        + f64::from(u32::from_le_bytes([a, b, c, d]))
+}
+
+/// The whole part of `value`, held to the range of `u64`; 0 for a NaN.
+fn whole(value: f64) -> u64 {
+    if value.is_nan() || value < 1.0 {
+        return 0;
+    }
+    if value >= 2f64.powi(64) {
+        return u64::MAX;
+    }
+    let bits = value.to_bits();
+    let significand = bits & ((1 << 52) - 1) | 1 << 52;
+    match bits >> 52 {
+        exponent @ ..1075 => significand >> (1075 - exponent),
+        exponent => significand << (exponent - 1075),
+    }
+}
+
 /// What a call asked for. Positions index the words after the command name.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Request {
@@ -189,11 +213,6 @@ struct Sample {
 /// Evaluate the script until `millis` have passed or it has run `max_count`
 /// times. The clock is read only as often as the time an iteration takes asks
 /// for, and a next iteration that would run well past the end is not started.
-#[allow(
-    clippy::cast_precision_loss,
-    clippy::cast_possible_truncation,
-    clippy::cast_sign_loss
-)]
 fn measure<E>(
     millis: i64,
     mut max_count: u64,
@@ -259,22 +278,22 @@ fn measure<E>(
         let block = count - last_count;
         if last != start && block > 0 {
             let recent = elapsed(last, now).saturating_mul(SCALE) / block;
-            estimate = recent as f64 / last_average as f64;
+            estimate = double(recent) / double(last_average);
             last_average = recent.max(average);
         } else {
             last_average = average;
         }
-        estimate *= last_average as f64;
+        estimate *= double(last_average);
         last = now;
         last_count = count;
-        let remaining = elapsed(now, stop).saturating_mul(SCALE) as f64 / estimate;
+        let remaining = double(elapsed(now, stop).saturating_mul(SCALE)) / estimate;
         if remaining < 0.975 {
             return Ok(sample);
         }
         threshold = if count < 10 || factor >= SINGLE_ITERATION {
             1
         } else {
-            (remaining as u64 / factor + 1)
+            (whole(remaining) / factor + 1)
                 .min(100_000)
                 .min(max_count - count)
         };
@@ -283,15 +302,10 @@ fn measure<E>(
 
 impl Sample {
     /// The result of a plain call, with `overhead` taken off each iteration.
-    #[allow(
-        clippy::cast_precision_loss,
-        clippy::cast_possible_truncation,
-        clippy::cast_sign_loss
-    )]
     fn report(self, overhead: f64) -> Vec<String> {
         let micros = if overhead > 0.0 {
             self.micros
-                .saturating_sub((overhead * self.count as f64) as u64)
+                .saturating_sub(whole(overhead * double(self.count)))
         } else {
             self.micros
         };
@@ -300,19 +314,18 @@ impl Sample {
         words.push(if self.count == 0 {
             "0".to_owned()
         } else {
-            format!("{:.3}", micros.max(1) as f64 / 1000.0)
+            format!("{:.3}", double(micros.max(1)) / 1000.0)
         });
         words.push("net-ms".to_owned());
         words
     }
 
     /// The result of a `-calibrate` call, which keeps the lower overhead.
-    #[allow(clippy::cast_precision_loss)]
     fn calibrated(self) -> Vec<String> {
         if self.count == 0 {
             return self.report(0.0);
         }
-        let overhead = measured_overhead().min(self.micros as f64 / self.count as f64);
+        let overhead = measured_overhead().min(double(self.micros) / double(self.count));
         set_measured_overhead(overhead);
         let mut words = vec![
             tcl_syntax::number::print_double(overhead),
@@ -323,7 +336,6 @@ impl Sample {
     }
 
     /// Microseconds an iteration, iterations, and iterations a second.
-    #[allow(clippy::cast_precision_loss)]
     fn rate(self) -> Vec<String> {
         let Self { count, micros } = self;
         let (each, rate) = if let Some(whole) = micros.checked_div(count) {
@@ -337,7 +349,7 @@ impl Sample {
             let each = if whole >= 1_000_000 {
                 whole.to_string()
             } else {
-                format!("{:.digits$}", micros as f64 / count as f64)
+                format!("{:.digits$}", double(micros) / double(count))
             };
             let micros = micros.max(1);
             let rate = if count < i64::MAX as u64 / 1_000_000 {
@@ -350,7 +362,7 @@ impl Sample {
                             100..1000 => 2,
                             _ => 1,
                         };
-                        format!("{:.digits$}", scaled as f64 / micros as f64)
+                        format!("{:.digits$}", double(scaled) / double(micros))
                     }
                 }
             } else {
@@ -369,6 +381,32 @@ impl Sample {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn conversions_round_and_stop_at_the_range() {
+        for (count, text) in [
+            (0, "0"),
+            (u64::from(u32::MAX) + 1, "4294967296"),
+            ((1 << 53) + 1, "9007199254740992"),
+            ((1 << 53) + 3, "9007199254740996"),
+            (u64::MAX, "18446744073709552000"),
+        ] {
+            assert_eq!(double(count).to_string(), text);
+        }
+        for (value, count) in [
+            (f64::NAN, 0),
+            (-7.5, 0),
+            (0.99, 0),
+            (1.0, 1),
+            (1234.9, 1234),
+            (4_503_599_627_370_497.0, 4_503_599_627_370_497),
+            (2f64.powi(63), 1 << 63),
+            (2f64.powi(64), u64::MAX),
+            (f64::INFINITY, u64::MAX),
+        ] {
+            assert_eq!(whole(value), count, "{value}");
+        }
+    }
 
     fn read(words: &[&str]) -> Result<Request, ParseError<String>> {
         let bad = |index: usize| words[index].to_owned();

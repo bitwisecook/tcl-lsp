@@ -1,0 +1,362 @@
+==== 8.4 file ====
+no TclOO
+==== 8.4 stdin ====
+no TclOO
+==== 8.5 file ====
+no TclOO
+==== 8.5 stdin ====
+no TclOO
+==== 8.6 file ====
+oo::copy => 1:wrong # args: should be "oo::copy sourceName ?targetName? ?targetNamespace?" TCL WRONGARGS
+oo::copy nope => 1:nope does not refer to an object TCL LOOKUP OBJECT nope
+oo::copy a b => 0:::b 
+b m => 0:1 {a 2} 12 
+b o => 0:o::b 
+b mx => 0:mx 
+b f abcd => 0:4 
+b set 3 => 1:unknown method "set": must be F, destroy, f, m, mx or o TCL LOOKUP METHOD set
+a m => 0:1 {a 2} 12 
+oo::copy a => 0:::oo::Obj15 
+oo::copy a c nsc => 0:::c 
+info object namespace c => 0:::nsc 
+c m => 0:1 {a 2} 12 
+oo::copy a d nsc => 1:nsc refers to an existing namespace NONE
+oo::copy a b => 1:can't create object "b": command already exists with that name TCL OO OVERWRITE_OBJECT
+oo::copy oo::class k => 1:may not clone the class of classes TCL OO CLONING_CLASS
+oo::copy a e f g => 1:wrong # args: should be "oo::copy sourceName ?targetName? ?targetNamespace?" TCL WRONGARGS
+oo::copy A B => 0:::B 
+B create bb => 0:::bb 
+bb m => 0:1 {a 2} 12 
+lsort [info class methods B] => 0:m set 
+info class superclasses B => 0:::oo::object 
+info class instances B => 0:::bb 
+info object class B => 0:::oo::class 
+cloned ::s2 ::s
+oo::copy s s2 => 0:::s2 
+s2 m => 0:1 {a 2} 12 
+s2 set 9 => 0:9 
+s2 m => 0:9 {a 2} 12 
+s m => 0:1 {a 2} 12 
+oo::copy S S3 => 0:::S3 
+S3 cm => 0:cm 
+[S3 new] m => 0:1 {a 2} 12 
+Edtor
+oo::copy e e2 => 1:bad NONE
+
+bad
+    while executing
+"error bad"
+    (class "::E" method "<cloned>" line 1)
+    (while performing post-copy callback)
+    invoked from within
+"oo::copy e e2"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+oo::copy n n2 => 1:wrong # args: should be "::n2 <cloned> a b" TCL WRONGARGS
+oo::copy ::a => 0:::oo::Obj30 
+::q::loc
+info object call a o => 0:{filter F object method} {method o object method} 
+info object call b o => 0:{filter F object method} {method o object method} 
+info object filters b => 0:F 
+info object mixins b => 0:::Mx 
+bye ::a
+rename a {} => 0: 
+b m => 0:1 {a 2} 12 
+bye ::b
+b destroy => 0: 
+==== 8.6 stdin ====
+oo::copy => 1:wrong # args: should be "oo::copy sourceName ?targetName? ?targetNamespace?" TCL WRONGARGS
+oo::copy nope => 1:nope does not refer to an object TCL LOOKUP OBJECT nope
+oo::copy a b => 0:::b 
+b m => 0:1 {a 2} 12 
+b o => 0:o::b 
+b mx => 0:mx 
+b f abcd => 0:4 
+b set 3 => 1:unknown method "set": must be F, destroy, f, m, mx or o TCL LOOKUP METHOD set
+a m => 0:1 {a 2} 12 
+oo::copy a => 0:::oo::Obj15 
+oo::copy a c nsc => 0:::c 
+info object namespace c => 0:::nsc 
+c m => 0:1 {a 2} 12 
+oo::copy a d nsc => 1:nsc refers to an existing namespace NONE
+oo::copy a b => 1:can't create object "b": command already exists with that name TCL OO OVERWRITE_OBJECT
+oo::copy oo::class k => 1:may not clone the class of classes TCL OO CLONING_CLASS
+oo::copy a e f g => 1:wrong # args: should be "oo::copy sourceName ?targetName? ?targetNamespace?" TCL WRONGARGS
+oo::copy A B => 0:::B 
+B create bb => 0:::bb 
+bb m => 0:1 {a 2} 12 
+lsort [info class methods B] => 0:m set 
+info class superclasses B => 0:::oo::object 
+info class instances B => 0:::bb 
+info object class B => 0:::oo::class 
+cloned ::s2 ::s
+oo::copy s s2 => 0:::s2 
+s2 m => 0:1 {a 2} 12 
+s2 set 9 => 0:9 
+s2 m => 0:9 {a 2} 12 
+s m => 0:1 {a 2} 12 
+oo::copy S S3 => 0:::S3 
+S3 cm => 0:cm 
+[S3 new] m => 0:1 {a 2} 12 
+Edtor
+oo::copy e e2 => 1:bad NONE
+
+bad
+    while executing
+"error bad"
+    (class "::E" method "<cloned>" line 1)
+    (while performing post-copy callback)
+    invoked from within
+"oo::copy e e2"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+oo::copy n n2 => 1:wrong # args: should be "::n2 <cloned> a b" TCL WRONGARGS
+oo::copy ::a => 0:::oo::Obj30 
+::q::loc
+info object call a o => 0:{filter F object method} {method o object method} 
+info object call b o => 0:{filter F object method} {method o object method} 
+info object filters b => 0:F 
+info object mixins b => 0:::Mx 
+bye ::a
+rename a {} => 0: 
+b m => 0:1 {a 2} 12 
+bye ::b
+b destroy => 0: 
+==== 9.0 file ====
+oo::copy => 1:wrong # args: should be "oo::copy sourceName ?targetName? ?targetNamespace?" TCL WRONGARGS
+oo::copy nope => 1:nope does not refer to an object TCL LOOKUP OBJECT nope
+oo::copy a b => 0:::b 
+b m => 0:1 {a 2} 12 
+b o => 0:o::b 
+b mx => 0:mx 
+b f abcd => 0:4 
+b set 3 => 1:unknown method "set": must be F, destroy, f, m, mx or o TCL LOOKUP METHOD set
+a m => 0:1 {a 2} 12 
+oo::copy a => 0:::oo::Obj26 
+oo::copy a c nsc => 0:::c 
+info object namespace c => 0:::nsc 
+c m => 0:1 {a 2} 12 
+oo::copy a d nsc => 1:nsc refers to an existing namespace NONE
+oo::copy a b => 1:can't create object "b": command already exists with that name TCL OO OVERWRITE_OBJECT
+oo::copy oo::class k => 1:may not clone the class of classes TCL OO CLONING_CLASS
+oo::copy a e f g => 1:wrong # args: should be "oo::copy sourceName ?targetName? ?targetNamespace?" TCL WRONGARGS
+oo::copy A B => 0:::B 
+B create bb => 0:::bb 
+bb m => 0:1 {a 2} 12 
+lsort [info class methods B] => 0:m set 
+info class superclasses B => 0:::oo::object 
+info class instances B => 0:::bb 
+info object class B => 0:::oo::class 
+cloned ::s2 ::s
+oo::copy s s2 => 0:::s2 
+s2 m => 0:1 {a 2} 12 
+s2 set 9 => 0:9 
+s2 m => 0:9 {a 2} 12 
+s m => 0:1 {a 2} 12 
+oo::copy S S3 => 0:::S3 
+S3 cm => 0:cm 
+[S3 new] m => 0:1 {a 2} 12 
+Edtor
+oo::copy e e2 => 1:bad NONE
+
+bad
+    while executing
+"error bad"
+    (class "::E" method "<cloned>" line 1)
+    (while performing post-copy callback)
+    invoked from within
+"oo::copy e e2"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+oo::copy n n2 => 1:wrong # args: should be "::n2 <cloned> a b" TCL WRONGARGS
+oo::copy ::a => 0:::oo::Obj46 
+::q::loc
+info object call a o => 0:{filter F object method} {method o object method} 
+info object call b o => 0:{filter F object method} {method o object method} 
+info object filters b => 0:F 
+info object mixins b => 0:::Mx 
+bye ::a
+rename a {} => 0: 
+b m => 0:1 {a 2} 12 
+bye ::b
+b destroy => 0: 
+==== 9.0 stdin ====
+oo::copy => 1:wrong # args: should be "oo::copy sourceName ?targetName? ?targetNamespace?" TCL WRONGARGS
+oo::copy nope => 1:nope does not refer to an object TCL LOOKUP OBJECT nope
+oo::copy a b => 0:::b 
+b m => 0:1 {a 2} 12 
+b o => 0:o::b 
+b mx => 0:mx 
+b f abcd => 0:4 
+b set 3 => 1:unknown method "set": must be F, destroy, f, m, mx or o TCL LOOKUP METHOD set
+a m => 0:1 {a 2} 12 
+oo::copy a => 0:::oo::Obj26 
+oo::copy a c nsc => 0:::c 
+info object namespace c => 0:::nsc 
+c m => 0:1 {a 2} 12 
+oo::copy a d nsc => 1:nsc refers to an existing namespace NONE
+oo::copy a b => 1:can't create object "b": command already exists with that name TCL OO OVERWRITE_OBJECT
+oo::copy oo::class k => 1:may not clone the class of classes TCL OO CLONING_CLASS
+oo::copy a e f g => 1:wrong # args: should be "oo::copy sourceName ?targetName? ?targetNamespace?" TCL WRONGARGS
+oo::copy A B => 0:::B 
+B create bb => 0:::bb 
+bb m => 0:1 {a 2} 12 
+lsort [info class methods B] => 0:m set 
+info class superclasses B => 0:::oo::object 
+info class instances B => 0:::bb 
+info object class B => 0:::oo::class 
+cloned ::s2 ::s
+oo::copy s s2 => 0:::s2 
+s2 m => 0:1 {a 2} 12 
+s2 set 9 => 0:9 
+s2 m => 0:9 {a 2} 12 
+s m => 0:1 {a 2} 12 
+oo::copy S S3 => 0:::S3 
+S3 cm => 0:cm 
+[S3 new] m => 0:1 {a 2} 12 
+Edtor
+oo::copy e e2 => 1:bad NONE
+
+bad
+    while executing
+"error bad"
+    (class "::E" method "<cloned>" line 1)
+    (while performing post-copy callback)
+    invoked from within
+"oo::copy e e2"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+oo::copy n n2 => 1:wrong # args: should be "::n2 <cloned> a b" TCL WRONGARGS
+oo::copy ::a => 0:::oo::Obj46 
+::q::loc
+info object call a o => 0:{filter F object method} {method o object method} 
+info object call b o => 0:{filter F object method} {method o object method} 
+info object filters b => 0:F 
+info object mixins b => 0:::Mx 
+bye ::a
+rename a {} => 0: 
+b m => 0:1 {a 2} 12 
+bye ::b
+b destroy => 0: 
+==== 9.1 file ====
+oo::copy => 1:wrong # args: should be "oo::copy sourceName ?targetName? ?targetNamespace?" TCL WRONGARGS
+oo::copy nope => 1:nope does not refer to an object TCL LOOKUP OBJECT nope
+oo::copy a b => 0:::b 
+b m => 0:1 {a 2} 12 
+b o => 0:o::b 
+b mx => 0:mx 
+b f abcd => 0:4 
+b set 3 => 1:unknown method "set": must be F, destroy, f, m, mx or o TCL LOOKUP METHOD set
+a m => 0:1 {a 2} 12 
+oo::copy a => 0:::oo::Obj26 
+oo::copy a c nsc => 0:::c 
+info object namespace c => 0:::nsc 
+c m => 0:1 {a 2} 12 
+oo::copy a d nsc => 1:nsc refers to an existing namespace NONE
+oo::copy a b => 1:can't create object "b": command already exists with that name TCL OO OVERWRITE_OBJECT
+oo::copy oo::class k => 1:may not clone the class of classes TCL OO CLONING_CLASS
+oo::copy a e f g => 1:wrong # args: should be "oo::copy sourceName ?targetName? ?targetNamespace?" TCL WRONGARGS
+oo::copy A B => 0:::B 
+B create bb => 0:::bb 
+bb m => 0:1 {a 2} 12 
+lsort [info class methods B] => 0:m set 
+info class superclasses B => 0:::oo::object 
+info class instances B => 0:::bb 
+info object class B => 0:::oo::class 
+cloned ::s2 ::s
+oo::copy s s2 => 0:::s2 
+s2 m => 0:1 {a 2} 12 
+s2 set 9 => 0:9 
+s2 m => 0:9 {a 2} 12 
+s m => 0:1 {a 2} 12 
+oo::copy S S3 => 0:::S3 
+S3 cm => 0:cm 
+[S3 new] m => 0:1 {a 2} 12 
+Edtor
+oo::copy e e2 => 1:bad NONE
+
+bad
+    while executing
+"error bad"
+    (class "::E" method "<cloned>" line 1)
+    (while performing post-copy callback)
+    invoked from within
+"oo::copy e e2"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+oo::copy n n2 => 1:wrong # args: should be "::n2 <cloned> a b" TCL WRONGARGS
+oo::copy ::a => 0:::oo::Obj46 
+::q::loc
+info object call a o => 0:{filter F object method} {method o object method} 
+info object call b o => 0:{filter F object method} {method o object method} 
+info object filters b => 0:F 
+info object mixins b => 0:::Mx 
+bye ::a
+rename a {} => 0: 
+b m => 0:1 {a 2} 12 
+bye ::b
+b destroy => 0: 
+==== 9.1 stdin ====
+oo::copy => 1:wrong # args: should be "oo::copy sourceName ?targetName? ?targetNamespace?" TCL WRONGARGS
+oo::copy nope => 1:nope does not refer to an object TCL LOOKUP OBJECT nope
+oo::copy a b => 0:::b 
+b m => 0:1 {a 2} 12 
+b o => 0:o::b 
+b mx => 0:mx 
+b f abcd => 0:4 
+b set 3 => 1:unknown method "set": must be F, destroy, f, m, mx or o TCL LOOKUP METHOD set
+a m => 0:1 {a 2} 12 
+oo::copy a => 0:::oo::Obj26 
+oo::copy a c nsc => 0:::c 
+info object namespace c => 0:::nsc 
+c m => 0:1 {a 2} 12 
+oo::copy a d nsc => 1:nsc refers to an existing namespace NONE
+oo::copy a b => 1:can't create object "b": command already exists with that name TCL OO OVERWRITE_OBJECT
+oo::copy oo::class k => 1:may not clone the class of classes TCL OO CLONING_CLASS
+oo::copy a e f g => 1:wrong # args: should be "oo::copy sourceName ?targetName? ?targetNamespace?" TCL WRONGARGS
+oo::copy A B => 0:::B 
+B create bb => 0:::bb 
+bb m => 0:1 {a 2} 12 
+lsort [info class methods B] => 0:m set 
+info class superclasses B => 0:::oo::object 
+info class instances B => 0:::bb 
+info object class B => 0:::oo::class 
+cloned ::s2 ::s
+oo::copy s s2 => 0:::s2 
+s2 m => 0:1 {a 2} 12 
+s2 set 9 => 0:9 
+s2 m => 0:9 {a 2} 12 
+s m => 0:1 {a 2} 12 
+oo::copy S S3 => 0:::S3 
+S3 cm => 0:cm 
+[S3 new] m => 0:1 {a 2} 12 
+Edtor
+oo::copy e e2 => 1:bad NONE
+
+bad
+    while executing
+"error bad"
+    (class "::E" method "<cloned>" line 1)
+    (while performing post-copy callback)
+    invoked from within
+"oo::copy e e2"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+oo::copy n n2 => 1:wrong # args: should be "::n2 <cloned> a b" TCL WRONGARGS
+oo::copy ::a => 0:::oo::Obj46 
+::q::loc
+info object call a o => 0:{filter F object method} {method o object method} 
+info object call b o => 0:{filter F object method} {method o object method} 
+info object filters b => 0:F 
+info object mixins b => 0:::Mx 
+bye ::a
+rename a {} => 0: 
+b m => 0:1 {a 2} 12 
+bye ::b
+b destroy => 0: 

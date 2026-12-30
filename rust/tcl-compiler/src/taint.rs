@@ -101,6 +101,7 @@
 
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::fmt::Write as _;
+use std::sync::Arc;
 use tcl_core_types::{DiagCode, DiagFamily};
 
 use bitflags::bitflags;
@@ -936,13 +937,38 @@ fn is_sanitiser(registry: &CommandRegistry, command: &str, args: &[&str]) -> boo
 
 // Taint propagation
 
+/// The procedures a call may resolve to: the keys of whichever table the
+/// caller holds, so a solve over one body never copies the module's names.
+#[derive(Clone, Copy)]
+pub(crate) enum KnownProcs<'a> {
+    Names(&'a HashSet<String>),
+    Summaries(&'a HashMap<String, crate::taint_interproc::ProcTaintSummary>),
+    Analysis(&'a InterproceduralAnalysis),
+}
+
+impl KnownProcs<'_> {
+    fn is_empty(self) -> bool {
+        match self {
+            Self::Names(names) => names.is_empty(),
+            Self::Summaries(summaries) => summaries.is_empty(),
+            Self::Analysis(analysis) => analysis.procedures.is_empty(),
+        }
+    }
+
+    fn resolve(self, command: &str, caller: &str) -> Option<String> {
+        crate::interprocedural::resolve_internal_call_with(command, caller, |name| match self {
+            Self::Names(names) => names.contains(name),
+            Self::Summaries(summaries) => summaries.contains_key(name),
+            Self::Analysis(analysis) => analysis.procedures.contains_key(name),
+        })
+    }
+}
+
 /// Shared inputs for the per-statement taint helpers.
 ///
-/// Bundles the registry, optional interprocedural analysis summary
-/// (plus a precomputed set of its known procedure names so call-site
-/// helpers don't rebuild it each invocation), and optional dialect so
-/// helper functions don't need a five-argument signature. The
-/// rendered-properties map is consumed only at the `propagate_taints`
+/// Bundles the registry, optional interprocedural analysis summary,
+/// and optional dialect so helper functions don't need a five-argument
+/// signature. The rendered-properties map is consumed only at the `propagate_taints`
 /// outer level (to colour each SSA def) and is not referenced by the
 /// nested helpers.
 #[derive(Clone, Copy)]
@@ -953,7 +979,7 @@ pub(crate) struct TaintCtx<'a> {
     /// [`Symbol`]-keyed `uses` / `taints` maps.
     pub(crate) ssa: &'a SsaFunction,
     pub(crate) interproc: Option<&'a InterproceduralAnalysis>,
-    pub(crate) known_procs: Option<&'a HashSet<String>>,
+    pub(crate) known_procs: Option<KnownProcs<'a>>,
     pub(crate) caller_qname: Option<&'a str>,
     pub(crate) dialect: Option<&'static tcl_dialect::DialectProfile>,
     /// Colour-aware return summaries from the interprocedural taint
@@ -1292,7 +1318,7 @@ fn interproc_call_taint<S: std::hash::BuildHasher>(
     // always yields a result (untainted when the arity rejects the call),
     // so the bare argument join below is bypassed for internal calls.
     if let Some(summaries) = ctx.taint_summaries {
-        let target = crate::interprocedural::resolve_call_target(command, args, caller, known)?;
+        let target = known.resolve(command, caller)?;
         let summary = summaries.get(&target)?;
         let arg_taints: Vec<TaintLattice> = args
             .iter()
@@ -1306,7 +1332,7 @@ fn interproc_call_taint<S: std::hash::BuildHasher>(
 
     // Conservative single-passthrough rule (no solve summaries available).
     let interproc = ctx.interproc?;
-    let target = crate::interprocedural::resolve_internal_call(command, caller, known)?;
+    let target = known.resolve(command, caller)?;
     let summary = interproc.procedures.get(&target)?;
     let passthrough = summary.return_passthrough_param.as_ref()?;
     let idx = summary.params.iter().position(|p| p == passthrough)?;
@@ -1321,7 +1347,8 @@ fn interproc_call_taints_global(command: &str, defined_name: &str, ctx: TaintCtx
         return false;
     };
     let caller = ctx.caller_qname.unwrap_or("::top");
-    crate::interprocedural::resolve_internal_call(command, caller, known)
+    known
+        .resolve(command, caller)
         .and_then(|target| interproc.tainted_global_writes.get(&target))
         .is_some_and(|writes| writes.contains(defined_name))
 }
@@ -1382,12 +1409,12 @@ struct StatementWords<'a> {
     configured: std::cell::OnceCell<Option<&'a str>>,
     /// The taint its command stores.
     stored: Option<TaintLattice>,
-    nested: Option<NestedWrites>,
+    nested: Option<Arc<NestedWrites>>,
 }
 
 /// The writes of the commands in a statement's words, apart from its own.
 #[derive(Default)]
-struct NestedWrites {
+pub(crate) struct NestedWrites {
     /// The names that `[incr n 64]` and the like leave a number in.
     counted: HashSet<String>,
     /// The other names they write.
@@ -1661,16 +1688,17 @@ fn evaluate_taint_def<'a, S: std::hash::BuildHasher>(
     taints: &HashMap<ValueKey, TaintLattice, S>,
     ctx: TaintCtx<'a>,
     ssa: &SsaFunction,
-    shared: &mut StatementWords<'a>,
+    (at, shared): ((BlockId, usize), &mut StatementWords<'a>),
 ) -> TaintLattice {
     let ctx = ctx.at(stmt.span().start());
     if matches!(
         stmt,
         Statement::AssignValue { .. } | Statement::AssignExpr { .. } | Statement::Call { .. }
     ) {
-        let nested = shared
-            .nested
-            .get_or_insert_with(|| NestedWrites::of(stmt, ctx.registry));
+        let nested = shared.nested.get_or_insert_with(|| {
+            ssa.nested
+                .writes(at, || NestedWrites::of(stmt, ctx.registry))
+        });
         let name = ssa.var_name(defined_var);
         if nested.keep(name) {
             return var_taint(name, uses, taints, ssa);
@@ -2081,20 +2109,15 @@ pub(crate) fn propagate_taints(
         index,
     } = graph;
 
-    // Precompute the set of known procedure names once so per-call
-    // resolution in `interproc_call_taint` is O(1) rather than
-    // O(procedures) per call site. The solve's summaries take
-    // precedence (their key set).
-    let known_procs: Option<HashSet<String>> = match (taint_summaries, interproc) {
-        (Some(s), _) => Some(s.keys().cloned().collect()),
-        (None, Some(ia)) => Some(ia.procedures.keys().cloned().collect()),
-        (None, None) => None,
-    };
+    // The solve's summaries take precedence.
+    let known_procs = taint_summaries
+        .map(KnownProcs::Summaries)
+        .or(interproc.map(KnownProcs::Analysis));
     let ctx = TaintCtx {
         registry,
         ssa,
         interproc,
-        known_procs: known_procs.as_ref(),
+        known_procs,
         caller_qname: Some(ssa.name.as_str()),
         dialect,
         taint_summaries,
@@ -2211,12 +2234,12 @@ fn seed_entry_taints(
     // pack-declared one included. A later local `set env …` writes a higher
     // SSA version, so a read that resolves to the local (version > 0) is
     // unaffected; shadowing falls out of the SSA versioning, not a check here.
-    for spec in registry.special_vars_for_dialect(Some(
-        tcl_registry::special_vars::surface_query_for_profile(dialect),
-    )) {
-        let Some(colour) = spec.read_taint else {
-            continue;
-        };
+    let surface = tcl_registry::special_vars::surface_query_for_profile(dialect);
+    let sources = registry
+        .special_vars()
+        .filter_map(|spec| Some((spec, spec.read_taint?)))
+        .filter(|(spec, _)| spec.available_in(Some(surface)));
+    for (spec, colour) in sources {
         // Per-element SSA: `$env(PATH)` reads its own `env(PATH)` symbol —
         // every constant-keyed element of a tainted special array carries
         // the source colour at version 0 too.
@@ -2266,6 +2289,19 @@ fn propagate_phi_taints(
         let Some(phi_taint) = phi_taint else { continue };
         solve.join((phi.name, phi.version), phi_taint);
     }
+}
+
+/// The taint `var` had before `ssa_stmt`, if it is an opaque `switch` whose arms
+/// may write it: the name keeps that when no arm runs.
+fn taint_without_an_arm(
+    ssa_stmt: &crate::ssa::SsaStatement,
+    var: Symbol,
+    taints: &HashMap<ValueKey, TaintLattice>,
+) -> Option<TaintLattice> {
+    let may_write =
+        crate::ssa::has_arm_may_defs(&ssa_stmt.statement) && ssa_stmt.may_defs.contains(&var);
+    let prior = *ssa_stmt.uses.get(&var).filter(|_| may_write)?;
+    taints.get(&(var, prior)).copied()
 }
 
 /// Apply the per-statement taint transfer for one block's statements,
@@ -2326,8 +2362,10 @@ fn propagate_statement_taints(
                 if is_linked {
                     return TaintLattice::clean();
                 }
-                let mut evaluate =
-                    || evaluate_taint_def(stmt, var, &ssa_stmt.uses, seen, ctx, ssa, &mut shared);
+                let mut evaluate = || {
+                    let shared = ((bn, index), &mut shared);
+                    evaluate_taint_def(stmt, var, &ssa_stmt.uses, seen, ctx, ssa, shared)
+                };
                 let called = calls
                     .as_ref()
                     .and_then(|calls| calls.left(var, solve.taints, ctx, &mut evaluate));
@@ -2345,16 +2383,8 @@ fn propagate_statement_taints(
                 Some((placed, left)) => placed.scripts.after(ssa.var_name(var), left, own),
                 None => own(),
             };
-            // A name an opaque `switch`'s arms may write keeps the taint it had
-            // when no arm runs.
-            if crate::ssa::has_arm_may_defs(stmt)
-                && ssa_stmt.may_defs.contains(&var)
-                && let Some(before) = ssa_stmt
-                    .uses
-                    .get(&var)
-                    .and_then(|&prior| solve.taints.get(&(var, prior)))
-            {
-                inferred = inferred.join(*before);
+            if let Some(before) = taint_without_an_arm(ssa_stmt, var, solve.taints) {
+                inferred = inferred.join(before);
             }
             let is_placed = |shared: SharedTaints<'_>| {
                 let calls = calls.as_ref();

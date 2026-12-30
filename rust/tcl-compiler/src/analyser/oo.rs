@@ -640,6 +640,10 @@ fn member_label(member: &MemberSpec, keyword: &str, args: &[String]) -> String {
     format!("<{keyword}>")
 }
 
+/// The words of one member declaration, their tokens, and whether all words
+/// are known.
+type MemberCall<'a> = (&'a [String], &'a [Token], bool);
+
 impl Analyser {
     /// Walk the body of a ``oo::class create`` / ``oo::define``
     /// block, populating `class_def` from each subcommand.
@@ -822,7 +826,7 @@ impl Analyser {
         let Some(keyword) = texts.first() else {
             return false;
         };
-        let Some(member) = grammar.member(keyword) else {
+        if grammar.member(keyword).is_none() {
             // Not a member word. Unknown to the registry, or script-taking:
             // either way this command can install members out of sight.
             // Roles come from the static table, the per-call resolver *and*
@@ -844,7 +848,7 @@ impl Analyser {
                         })
                 })
             });
-        };
+        }
         // A `{*}` word the splicer would refuse — anything but a single
         // braced literal, whose element list is the only one knowable
         // without running the program.  Tested per word (not "did any
@@ -863,17 +867,11 @@ impl Analyser {
         // dynamic in the sense that matters here (`constructor {x} { set a
         // $x }` is entirely readable); the `{*}` test above is what catches
         // the genuinely reflected signature.
-        member
-            .indices_for_call_in(
-                &texts[1..],
-                Some(self.analysis_context().context().authoring_query()),
-                ArgRole::Name,
-            )
-            .any(|idx| {
-                texts
-                    .get(idx + 1)
-                    .is_some_and(|w| crate::naming::is_dynamic_word(w))
-            })
+        member_name_is_computed(
+            grammar,
+            texts,
+            self.analysis_context().context().authoring_query(),
+        )
     }
 
     /// Record the per-name members a **literal** loop-installer declares,
@@ -1033,6 +1031,16 @@ impl Analyser {
                 return;
             }
             if skip_flags && name.starts_with('-') {
+                return;
+            }
+            // `forward go my speak` runs in the namespace of the object, where
+            // `my` is a command.
+            if grammar.family == tcl_registry::definer::DefinerFamily::TclOo
+                && analyser.registry.as_deref().is_some_and(|registry| {
+                    registry.resolves_only_in_method_context(name)
+                        && !registry.requires_oo_method_frame(name)
+                })
+            {
                 return;
             }
             // A named command reference carries no fixed call arity: a
@@ -1303,23 +1311,14 @@ impl Analyser {
     /// every data word and source token as written.
     pub(super) fn canonical_definition_words<'a>(
         &self,
-        (grammar, mut side): (&DefinitionBodyGrammar, TclOoDefinitionSide),
+        (grammar, side): (&DefinitionBodyGrammar, TclOoDefinitionSide),
         texts: &'a [String],
     ) -> std::borrow::Cow<'a, [String]> {
         let context = self.analysis_context();
         let dialect = context.context().authoring_query();
         let mut words = std::borrow::Cow::Borrowed(texts);
-        for (i, word) in texts.iter().enumerate() {
-            let Some(member) = grammar.tcloo_definition_member(word, side, Some(dialect)) else {
-                break;
-            };
-            if member.keyword != word {
-                member.keyword.clone_into(&mut words.to_mut()[i]);
-            }
-            if member.kind != MemberKind::Wrapper {
-                break;
-            }
-            side = side.wrapped_by(member);
+        for (index, keyword) in grammar.respelled_members(texts, side, Some(dialect)) {
+            keyword.clone_into(&mut words.to_mut()[index]);
         }
         words
     }
@@ -1476,6 +1475,10 @@ impl Analyser {
         {
             return;
         }
+        class_def.member_set_incomplete |= texts
+            .first()
+            .and_then(|word| grammar.member(word))
+            .is_some_and(|member| changes_object_class(member, side));
         if self.member_declaration_is_opaque(grammar, cmd, texts) {
             class_def.member_set_incomplete = true;
             self.record_loop_installed_members(grammar, cmd, class_def);
@@ -1483,7 +1486,7 @@ impl Analyser {
         let expanded =
             expand_wrapper_block_members(&self.source, grammar, texts, argv, self.lexer_config());
         let words_known = !has_unspliceable_expansion(cmd);
-        let member_calls: Vec<(&[String], &[Token], bool)> = expanded.as_ref().map_or_else(
+        let member_calls: Vec<MemberCall<'_>> = expanded.as_ref().map_or_else(
             || vec![(written, argv, words_known)],
             |inner| {
                 inner
@@ -1492,9 +1495,38 @@ impl Analyser {
                     .collect()
             },
         );
-        for (texts, argv, words_known) in member_calls {
+        self.collect_definition_member_calls(
+            (grammar, side),
+            (&member_calls, expanded.is_some()),
+            class_def,
+            scope_path,
+            definer_disabled,
+            bodies,
+        );
+        collect_class_level_bodies(
+            grammar,
+            texts,
+            argv,
+            Some(self.analysis_context().context().authoring_query()),
+            &mut bodies.accessors,
+            &mut bodies.initialisers,
+        );
+    }
+
+    /// The members one definition command declares: itself, or, `from_block`,
+    /// the commands of its wrapper's block.
+    fn collect_definition_member_calls(
+        &mut self,
+        (grammar, side): (&DefinitionBodyGrammar, TclOoDefinitionSide),
+        (calls, from_block): (&[MemberCall<'_>], bool),
+        class_def: &mut ClassDef,
+        scope_path: &[usize],
+        definer_disabled: bool,
+        bodies: &mut CollectedDefinitionBodies,
+    ) {
+        for (texts, argv, words_known) in calls.iter().copied() {
             let canonical = self.canonical_definition_words((grammar, side), texts);
-            if expanded.is_some()
+            if from_block
                 && let Some((index, resolved)) =
                     self.definition_prefix_command((grammar, side), (texts, &canonical), Some(1))
             {
@@ -1529,14 +1561,6 @@ impl Analyser {
                 bodies,
             );
         }
-        collect_class_level_bodies(
-            grammar,
-            texts,
-            argv,
-            Some(self.analysis_context().context().authoring_query()),
-            &mut bodies.accessors,
-            &mut bodies.initialisers,
-        );
     }
 
     fn collect_resolved_definition_member(
@@ -3247,6 +3271,50 @@ struct ExpandedMember {
     argv: Vec<Token>,
     /// No unspliceable `{*}` word: the call's runtime words are these.
     words_known: bool,
+}
+
+/// Whether the member statement `texts` names its member by a computed word
+/// (`method $m …`, `self method $m …`).
+pub(super) fn member_name_is_computed(
+    grammar: &DefinitionBodyGrammar,
+    texts: &[String],
+    dialect: SurfaceQuery<'_>,
+) -> bool {
+    let mut words = texts;
+    while let Some((keyword, args)) = words.split_first() {
+        let Some(member) = grammar.member(keyword) else {
+            // `self {…}` holds a script of members, each read on its own.
+            return crate::naming::is_dynamic_word(keyword)
+                && !keyword.contains(char::is_whitespace);
+        };
+        if member.kind != MemberKind::Wrapper {
+            return member
+                .indices_for_call_in(args, Some(dialect), ArgRole::Name)
+                .any(|index| {
+                    args.get(index)
+                        .is_some_and(|word| crate::naming::is_dynamic_word(word))
+                });
+        }
+        words = args;
+    }
+    false
+}
+
+/// Whether `member` gives the object another class (`oo::objdefine $o class
+/// D`), and with it other methods.
+pub(super) fn changes_object_class(member: &MemberSpec, side: TclOoDefinitionSide) -> bool {
+    side == TclOoDefinitionSide::Object && member.effect == MemberEffect::Configuration
+}
+
+/// Whether the words after a definer's target are a definition the walk
+/// cannot read: `oo::define C $body`, `oo::define C "method …"`, or
+/// `oo::define C {*}$member`.
+pub(super) fn definition_words_are_unread(words: &[String], first: Token) -> bool {
+    let Some(word) = words.first() else {
+        return false;
+    };
+    crate::naming::is_dynamic_word(word) && first.kind != TokenType::Str
+        || words.len() == 1 && first.kind != TokenType::Str && word.contains(char::is_whitespace)
 }
 
 /// Whether `cmd` has a `{*}` word [`splice_static_member_expansions`] would

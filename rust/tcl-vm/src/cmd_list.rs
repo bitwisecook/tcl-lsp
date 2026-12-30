@@ -95,10 +95,22 @@ fn cmd_lappend(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
         return err_wrong_args("lappend varName ?value ...?");
     };
     let n = name.to_str();
+    if !vals.is_empty()
+        && let Some(stored) = vm.extend_held_list(&n, None, vals)
+    {
+        vm.pending.release_compiled.take();
+        return ok(stored);
+    }
     // The dispatched `lappend` is C's `Tcl_LappendObjCmd`, which fetches
     // through `TclPtrGetVarIdx` in both its forms (`tclVar.c` 9.0.4:2895 and
     // :2944), so the read trace fires before the store.
-    let cur = vm.read_for_update(&n);
+    // The instruction a script compiled in a procedure's frame gets does not.
+    let compiled = vm.pending.release_compiled.take().is_some() && vm.in_compiled_frame();
+    let cur = if compiled {
+        vm.var_get(&n)
+    } else {
+        vm.read_for_update(&n)
+    };
     if vals.is_empty() {
         // `lappend var` with no values returns the variable's current value
         // *unchanged*: Tcl shimmer-validates it as a list (so a malformed value
@@ -116,7 +128,7 @@ fn cmd_lappend(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
             },
         };
     }
-    // The COW-aware list append (rebuild on the VM; in place on the WASM runtime)
+    // The COW-aware list append (rebuilds here; in place on the WASM runtime)
     // is shared via `tcl_cmd_core::var::lappend_value`; the single store fires the
     // write trace once.
     let result = match tcl_cmd_core::var::lappend_value(vm, cur, vals) {

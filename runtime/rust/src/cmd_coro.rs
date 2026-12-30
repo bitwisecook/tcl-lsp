@@ -95,18 +95,25 @@ mod imp {
     /// command in the suspended context (`coroprobe`), or queue a command to run
     /// on the next resume (`coroinject`).
     pub(super) enum ToCoro {
-        Resume(Vec<u8>),
+        Resume(Vec<Vec<u8>>),
         Terminate,
         Probe(Vec<Vec<u8>>),
         Inject(Vec<Vec<u8>>),
     }
 
-    /// Worker → main: a `yield` (value), the body finished, or a
-    /// probe did (code + result + its error trace, to transplant into the
+    /// Worker → main: a `yield` (value), a `yieldto` (the command its resumer
+    /// runs), the body finished, or a
+    /// probe did (code + result + its error trace, and a body's `return` options, to transplant into the
     /// caller), or an acknowledgement that an inject was queued.
     pub(super) enum FromCoro {
         Yield(Vec<u8>),
-        Done(Code, Vec<u8>, crate::interp::ErrorSnapshot),
+        YieldTo(Vec<Vec<u8>>),
+        Done(
+            Code,
+            Vec<u8>,
+            crate::interp::ErrorSnapshot,
+            Vec<(Vec<u8>, Vec<u8>)>,
+        ),
         ProbeDone(Code, Vec<u8>, crate::interp::ErrorSnapshot),
         InjectAck,
     }
@@ -121,6 +128,11 @@ mod imp {
         to_coro: Sender<Handover<ToCoro>>,
         from_coro: Option<Receiver<Handover<FromCoro>>>,
         join: Option<JoinHandle<()>>,
+        /// Whether a `yieldto` suspended it, which takes any number of values.
+        pub(super) yielded_to: bool,
+        /// How many coroutines run around it and itself, while it runs. Then
+        /// `context` is its resumer's.
+        pub(crate) running: Option<usize>,
     }
 
     /// A raw pointer carried to the worker thread. `Send` is asserted: the
@@ -230,12 +242,14 @@ mod imp {
                 to_coro: to_tx,
                 from_coro: Some(from_rx),
                 join: Some(join),
+                yielded_to: false,
+                running: None,
             },
         );
         // The coroutine is invoked by name to resume it.
         interp.register_coroutine_command(&name);
         // Run to the first suspension point.
-        resume(interp, &name, Vec::new())
+        resume(interp, &name, &name, Vec::new())
     }
 
     /// A message with the sending thread's numeric state, which the receiving
@@ -297,11 +311,16 @@ mod imp {
             }
             let result = ip.result_bytes();
             let trace = ip.snapshot_error();
+            let options = ip.pending_return_options();
             for &a in &argv {
                 unsafe { obj::decr_ref_count(a) };
             }
-            (code, result, trace)
+            (code, result, trace, options)
         }));
+        if outcome.is_err() {
+            let mut ip = interp.clone_handle();
+            super::without_yield(|| ip.retire_coroutine_frames());
+        }
         // Restore the caller's context, then acknowledge (Done on normal
         // completion, or in response to a terminate). The main thread is blocked
         // in `resume`/`terminate` recv, so this is race-free.
@@ -310,8 +329,8 @@ mod imp {
         // suspended moved the registry key this swap has to address.
         ip.coro_swap_named(&read_name(&name));
         let msg = match outcome {
-            Ok((code, result, trace)) => FromCoro::Done(code, result, trace),
-            Err(_) => FromCoro::Done(Code::Error, Vec::new(), Default::default()),
+            Ok((code, result, trace, options)) => FromCoro::Done(code, result, trace, options),
+            Err(_) => FromCoro::Done(Code::Error, Vec::new(), Default::default(), Vec::new()),
         };
         let _ = send(&from_tx, msg);
         // TLS drops with the thread.
@@ -319,14 +338,14 @@ mod imp {
 
     /// On the worker: block until the next resume. A terminate (or a closed
     /// channel) unwinds the thread via the `CoroTerminate` panic sentinel.
-    fn recv_resume() -> Vec<u8> {
+    fn recv_resume() {
         let msg = TLS.with(|t| {
             let b = t.borrow();
             let tls = b.as_ref().expect("coroutine TLS");
             recv(&tls.to_coro)
         });
         match msg {
-            Some(ToCoro::Resume(v)) => v,
+            Some(ToCoro::Resume(_)) => {}
             _ => std::panic::panic_any(CoroTerminate),
         }
     }
@@ -352,11 +371,13 @@ mod imp {
     /// resumer; the result is whatever value resumes it. While suspended the
     /// worker also services `coroprobe` (run a command here, stay suspended) and
     /// `coroinject` (queue a command for the next resume) requests.
-    pub(super) fn do_yield(interp: &mut Interp, value: Vec<u8>) -> Code {
+    ///
+    /// `yieldto command ?arg ...?` suspends with [`FromCoro::YieldTo`] and
+    /// takes the whole list of values.
+    pub(super) fn do_yield(interp: &mut Interp, verb: &str, mut outgoing: FromCoro) -> Code {
         let name = current_name();
         if name.is_empty() || !interp.coros_mut().contains_key(&name) {
-            return interp
-                .report_cmd_error(tcl_cmd_core::error::CmdError::not_in_coroutine("yield"));
+            return interp.report_cmd_error(tcl_cmd_core::error::CmdError::not_in_coroutine(verb));
         }
         if crate::interp::yield_is_barred() {
             return interp.report_cmd_error(tcl_cmd_core::error::CmdError::cannot_yield());
@@ -364,7 +385,6 @@ mod imp {
         // Restore the caller's context, hand back the yield value, then loop
         // servicing requests until an actual resume (or teardown) arrives.
         interp.coro_swap_named(&name);
-        let mut outgoing = FromCoro::Yield(value);
         let mut pending_inject: Option<Vec<Vec<u8>>> = None;
         loop {
             let to_send = outgoing;
@@ -377,12 +397,17 @@ mod imp {
                 recv(&tls.to_coro)
             });
             match msg {
-                Some(ToCoro::Resume(v)) => {
+                Some(ToCoro::Resume(values)) => {
+                    let v = if verb == "yieldto" {
+                        list_of(&values)
+                    } else {
+                        values.into_iter().next().unwrap_or_default()
+                    };
                     // A queued `coroinject` runs first, in this (now swapped-in)
                     // context, with the yield command + resume value appended; its
                     // result becomes what `yield` returns.
                     if let Some(mut words) = pending_inject.take() {
-                        words.push(b"yield".to_vec());
+                        words.push(verb.as_bytes().to_vec());
                         words.push(v);
                         let (code, _result) = eval_words(interp, &words);
                         return code;
@@ -411,14 +436,29 @@ mod imp {
         }
     }
 
-    /// Resume coroutine `name` with `value`; returns its next yield value, or
-    /// its final result (and tears it down) if the body completed.
-    pub(super) fn resume(interp: &mut Interp, name: &[u8], value: Vec<u8>) -> Code {
+    /// Resume coroutine `name`, called as `written`, with `values`; returns its
+    /// next yield value, or its final result (and tears it down) if the body
+    /// completed.
+    pub(super) fn resume(
+        interp: &mut Interp,
+        name: &[u8],
+        written: &[u8],
+        values: Vec<Vec<u8>>,
+    ) -> Code {
         // Swap the coroutine's context into the interpreter, then hand control
         // to its worker and block until it yields or completes.
         let exists = interp.coros_mut().contains_key(name);
         if !exists {
             return interp.invalid_command(name);
+        }
+        let suspended = interp
+            .coros_mut()
+            .get(name)
+            .map(|entry| entry.from_coro.is_some() && !entry.yielded_to);
+        if suspended == Some(true) && values.len() > 1 {
+            let mut usage = written.to_vec();
+            usage.extend_from_slice(b" ?arg?");
+            return interp.wrong_args(&usage);
         }
         let chans = {
             let mut reg = interp.coros_mut();
@@ -438,7 +478,14 @@ mod imp {
             return interp.set_error(&m);
         };
         interp.coro_swap_named(name);
-        if !send(&to_coro, ToCoro::Resume(value)) {
+        {
+            let mut registry = interp.coros_mut();
+            let around = registry.values().filter_map(|entry| entry.running).max();
+            if let Some(entry) = registry.get_mut(name) {
+                entry.running = Some(around.unwrap_or(0) + 1);
+            }
+        }
+        if !send(&to_coro, ToCoro::Resume(values)) {
             return interp.set_error(b"coroutine is dead");
         }
         let msg = recv(&from_coro);
@@ -449,19 +496,23 @@ mod imp {
         // Put the receiver back for the next resume.
         if let Some(entry) = interp.coros_mut().get_mut(name) {
             entry.from_coro = Some(from_coro);
+            entry.running = None;
+            entry.yielded_to = matches!(msg, Some(FromCoro::YieldTo(_)));
         }
         match msg {
             Some(FromCoro::Yield(v)) => {
                 interp.set_result_bytes(&v);
                 Code::Ok
             }
-            Some(FromCoro::Done(code, result, trace)) => {
+            Some(FromCoro::YieldTo(words)) => run_yielded_command(interp, &words),
+            Some(FromCoro::Done(code, result, trace, options)) => {
                 finish(interp, name);
                 interp.set_result_bytes(&result);
                 if code == Code::Error {
                     interp.restore_error(trace);
                     interp.clear_error_logged();
                 }
+                interp.set_return_options(options);
                 code
             }
             // A resume only ever draws `Yield`/`Done`; a probe/inject reply or a
@@ -471,6 +522,32 @@ mod imp {
                 interp.set_error(b"coroutine is dead")
             }
         }
+    }
+
+    fn list_of(values: &[Vec<u8>]) -> Vec<u8> {
+        let mut list = Vec::new();
+        for (index, value) in values.iter().enumerate() {
+            if index > 0 {
+                list.push(b' ');
+            }
+            tcl_syntax::list::append_list_element(&mut list, value, index == 0);
+        }
+        list
+    }
+
+    /// Run the command a `yieldto` named, in the resumer's context.
+    fn run_yielded_command(interp: &mut Interp, words: &[Vec<u8>]) -> Code {
+        let argv: Vec<obj::Owned> = words
+            .iter()
+            .map(|word| obj::Owned::fresh(obj::new_string_bytes(word)))
+            .collect();
+        let argv: Vec<*mut TclObj> = argv.iter().map(obj::Owned::as_ptr).collect();
+        let code = interp.dispatch(&argv);
+        if code == Code::Error {
+            interp.log_body_command(&argv);
+            interp.clear_error_logged();
+        }
+        code
     }
 
     /// `rename $coro $new` moved a live coroutine's command: move its registry
@@ -496,7 +573,12 @@ mod imp {
                 let _ = j.join();
             }
         }
-        interp.delete_command(name);
+        let token = interp.resolve_cmd_token(name);
+        interp.on_command_replaced(name);
+        // Its delete trace can have put another command there.
+        if interp.resolve_cmd_token(name) == token {
+            interp.delete_command(name);
+        }
     }
 
     /// `coroprobe coroName cmd ?arg ...?` — run `cmd args` in the *suspended*
@@ -658,7 +740,7 @@ fn yield_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         return interp.error_with_code(b"cannot yield: C stack busy", b"TCL COROUTINE CANT_YIELD");
     }
     let value = argv.get(1).map(|&a| obj_bytes(a)).unwrap_or_default();
-    imp::do_yield(interp, value)
+    imp::do_yield(interp, "yield", imp::FromCoro::Yield(value))
 }
 
 #[cfg(not(target_arch = "wasm32"))]
@@ -666,12 +748,14 @@ fn yieldto_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     if argv.len() < 2 {
         return interp.wrong_args(b"yieldto command ?arg ...?");
     }
-    // `yieldto cmd args` yields and arranges for `cmd args` to be invoked on the
-    // next resume. Not yet needed by the OO suites; report rather than misbehave.
     if !imp::in_coroutine() {
         return interp.report_cmd_error(tcl_cmd_core::error::CmdError::not_in_coroutine("yieldto"));
     }
-    interp.set_error(b"yieldto is not yet implemented")
+    if UNSUSPENDABLE.with(std::cell::Cell::get) > 0 {
+        return interp.report_cmd_error(tcl_cmd_core::error::CmdError::cannot_yield());
+    }
+    let words = argv[1..].iter().map(|&word| obj_bytes(word)).collect();
+    imp::do_yield(interp, "yieldto", imp::FromCoro::YieldTo(words))
 }
 
 /// The registry key a written coroutine name addresses: its fully-qualified
@@ -709,8 +793,8 @@ fn coroinject_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
 
 /// `::tcl::unsupported::corotype coroName` — the coroutine's current type: the
 /// currently-running coroutine (e.g. `corotype [info coroutine]`) is `active`;
-/// any other live coroutine is suspended at a `yield` (this runtime has no
-/// `yieldto`, so never reports `yieldto`); anything else is not a coroutine.
+/// any other live coroutine is suspended at a `yield` or `yieldto`; anything
+/// else is not a coroutine.
 #[cfg(not(target_arch = "wasm32"))]
 fn corotype_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     if argv.len() != 2 {
@@ -722,8 +806,9 @@ fn corotype_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         interp.set_result_bytes(b"active");
         return Code::Ok;
     }
-    if interp.coros_mut().contains_key(&name) {
-        interp.set_result_bytes(b"yield");
+    let yielded_to = interp.coros_mut().get(&name).map(|entry| entry.yielded_to);
+    if let Some(yielded_to) = yielded_to {
+        interp.set_result_bytes(if yielded_to { b"yieldto" } else { b"yield" });
         return Code::Ok;
     }
     interp.set_error(b"can only get coroutine type of a coroutine")
@@ -732,9 +817,10 @@ fn corotype_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
 /// Resume the coroutine named by `argv[0]` (its command invocation).
 #[cfg(not(target_arch = "wasm32"))]
 pub(crate) fn coro_resume_command(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
-    let name = coro_key(interp, &obj_bytes(argv[0]));
-    let value = argv.get(1).map(|&a| obj_bytes(a)).unwrap_or_default();
-    imp::resume(interp, &name, value)
+    let written = obj_bytes(argv[0]);
+    let name = coro_key(interp, &written);
+    let values = argv[1..].iter().map(|&a| obj_bytes(a)).collect();
+    imp::resume(interp, &name, &written, values)
 }
 
 /// Hook for command deletion (`rename $coro {}`, `delete_command`): if `name`
@@ -839,6 +925,7 @@ pub fn in_coroutine() -> bool {
 #[cfg(target_arch = "wasm32")]
 pub struct CoroEntry {
     pub(crate) context: crate::interp::CoroContext,
+    pub(crate) running: Option<usize>,
 }
 
 #[cfg(all(test, not(target_arch = "wasm32")))]

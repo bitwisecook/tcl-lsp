@@ -28,6 +28,7 @@
 //! C refs: `tclEvent.c` (`Tcl_DoOneEvent`, `Tcl_AfterObjCmd`, `vwait`),
 //! `tclTimer.c`.
 
+use std::ops::ControlFlow;
 use std::time::Duration;
 
 use tcl_cmd_core::event::{self, EventInfo, TimerResult};
@@ -250,7 +251,7 @@ fn vwait_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         if now != before {
             break;
         }
-        if interp.ready_event_queue().is_empty() {
+        if interp.ready_event_queue().is_empty() && interp.time_until_limit().is_none() {
             // Nothing left to service and the variable hasn't changed: C would
             // report "can't wait … would wait forever"; we return so a missing
             // event source doesn't hang the test runner.
@@ -258,6 +259,11 @@ fn vwait_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         }
         if process_one(interp) == Code::Error {
             return Code::Error;
+        }
+        if let Some(exceeded) = interp.check_time_limit() {
+            report_callback(interp, exceeded, Some(event::WAIT_FRAME));
+            let error = tcl_cmd_core::interp_limit::wait_error(interp.runtime_version());
+            return interp.report_cmd_error(error);
         }
     }
     interp.set_result_bytes(b"");
@@ -315,7 +321,7 @@ fn process_one(interp: &mut Interp) -> Code {
     let wait = interp
         .ready_event_queue()
         .next_wait(host.clock().now_micros());
-    if let Some(wait) = wait {
+    if let Some(wait) = wait.into_iter().chain(interp.time_until_limit()).min() {
         if let Err(error) = event::wait(wait) {
             return interp.report_cmd_error(error);
         }
@@ -338,27 +344,48 @@ fn run_event(
             target.process_bg_errors();
             return;
         };
-        let code = target.eval_event_script(&script);
-        if code != Code::Ok {
-            let message = target.result_bytes();
-            let options = crate::cmd_error::traced_completion_options(
-                target,
-                code,
-                event::AFTER_SCRIPT_FRAME,
-            );
-            target.report_bg_error(&message, &obj_bytes(options));
-            crate::interp::drop_fresh(options);
-            target.end_error_episode();
-        }
+        run_callback(target, &script, Some(event::AFTER_SCRIPT_FRAME));
     });
 }
 
+/// Evaluate a callback's script, reporting a failure as a background error
+/// whose trace ends in `frame`.
+pub(crate) fn run_callback(interp: &mut Interp, script: &[u8], frame: Option<&str>) {
+    let code = interp.eval_event_script(script);
+    if code != Code::Ok {
+        report_callback(interp, code, frame);
+    }
+}
+
+/// Report what no command waits for, which ended in `code`, in the background.
+pub(crate) fn report_failure(interp: &mut Interp, code: Code) {
+    report_callback(interp, code, None);
+}
+
+fn report_callback(interp: &mut Interp, code: Code, frame: Option<&str>) {
+    let message = interp.result_bytes();
+    let options = match frame {
+        Some(frame) => crate::cmd_error::traced_completion_options(interp, code, frame),
+        None => crate::cmd_error::completion_options(interp, code),
+    };
+    interp.report_bg_error(&message, &obj_bytes(options));
+    crate::interp::drop_fresh(options);
+    interp.end_error_episode();
+}
+
 fn delay(interp: &mut Interp, ms: u64) -> Code {
-    match event::wait(Duration::from_millis(ms)) {
-        Ok(()) => {
+    let waited = event::delay(Duration::from_millis(ms), || {
+        match interp.check_time_limit() {
+            Some(exceeded) => ControlFlow::Break(exceeded),
+            None => ControlFlow::Continue(interp.time_until_limit()),
+        }
+    });
+    match waited {
+        Ok(ControlFlow::Continue(())) => {
             interp.set_result_bytes(b"");
             Code::Ok
         }
+        Ok(ControlFlow::Break(exceeded)) => exceeded,
         Err(error) => interp.report_cmd_error(error),
     }
 }

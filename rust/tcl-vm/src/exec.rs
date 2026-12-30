@@ -33,17 +33,20 @@ use tcl_bytecode::{
     ErrorRegion, ErrorRegionFrame, ErrorStackContext, FunctionAsm, INDEX_END, INDEX_END_BAND,
     Instruction, ModuleAsm, Op, Operand,
 };
+use tcl_cmd_core::string::CaseMode;
 use tcl_cmd_core::{CmdError, VarLookup, VarMiss, VarOp};
 use tcl_registry::usage::CompiledCall;
 use tcl_runtime_api::{Code, CommandEvaluation, Completion, FatalTail, ScriptCompileTarget};
 use tcl_syntax::expr::{BinOp, UnaryOp};
 
+use crate::arity::Rewrite;
 use crate::cmd_control::ControlStep;
 use crate::cmd_frames::{CommandFrame, FrameOwner, ScriptFrame};
-use crate::command::{Command, ProcDef, command_lookup_error};
+use crate::command::{Command, ProcDef, command_lookup_error, import_indexed_command};
 use crate::expr;
 use crate::interp::{
-    CmdTraceEntry, CommandSidecarHandle, CommandSidecarKey, IncrDispatch, Vm, err, ok,
+    CmdTraceEntry, CommandSidecarHandle, CommandSidecarKey, DispatchedWords, IncrDispatch, Vm, err,
+    ok,
 };
 use crate::value::Value;
 
@@ -348,10 +351,12 @@ pub(crate) struct Frame {
 }
 
 /// One traced dispatch's leave-side state: the invoked command string, the
+/// text a failing trace's frame names it by, the
 /// still-attached owner eligible for live leave lookup, and how many step
 /// scopes the dispatch pushed (popped before firing).
 pub(crate) struct ExecLeaveCtx {
     cmd_string: String,
+    source: String,
     leave_owner: Option<CommandSidecarHandle>,
     step_scopes: usize,
 }
@@ -385,10 +390,13 @@ pub(crate) struct CatchCtx {
 pub(crate) enum CommandExit {
     Method(crate::cmd_oo::MethodExit),
     Namespace(crate::cmd_namespace::ScriptExit),
+    Definition(crate::cmd_oo::DefinitionExit),
     Source(crate::interp::SourceExit),
     /// Nothing more, but the command is logged for an error.
     Command,
     Expression,
+    /// Words that the command called in its place.
+    Words,
     Switch(crate::cmd_switch::SwitchExit),
     /// A compiled word's command substitution, and the line it starts on.
     Substitution(Option<u32>),
@@ -399,10 +407,11 @@ impl CommandExit {
         match self {
             Self::Method(exit) => exit.settle(vm, c),
             Self::Namespace(exit) => exit.settle(vm, c),
+            Self::Definition(exit) => exit.settle(vm, c),
             Self::Source(exit) => exit.settle(vm, c),
             Self::Switch(exit) => exit.settle(vm, c),
             Self::Command => c,
-            Self::Expression => {
+            Self::Expression | Self::Words => {
                 if c.code == Code::Error {
                     vm.clear_error_logged();
                 }
@@ -459,6 +468,7 @@ pub(crate) struct CatchReq {
     /// The release compiles this `catch` and evaluates its script word inside
     /// the catch range of the code that holds it.
     pub(crate) evaluates_word: bool,
+    pub(crate) location: ScriptFrame,
 }
 
 /// A `subst` deferred to the explicit stack: the template plus its three
@@ -470,6 +480,9 @@ pub(crate) struct SubstReq {
     pub(crate) backslashes: bool,
     pub(crate) commands: bool,
     pub(crate) variables: bool,
+    /// The line the template starts on where the release compiles it with the
+    /// command; `None` where it is code of its own.
+    pub(crate) first_line: Option<u32>,
 }
 
 /// One `foreach`/`lmap` variable-binding group: its loop variable names and
@@ -509,6 +522,8 @@ pub(crate) struct EachLoopReq {
     pub(crate) invocation: Option<(String, u32)>,
     /// Whether the release compiled the loop, which then logs no error frame.
     pub(crate) compiled: bool,
+    /// Where the body is written, for a loop the release runs.
+    pub(crate) location: ScriptFrame,
 }
 
 /// [`EachLoopReq`]'s live iteration state, carried on the activation
@@ -521,6 +536,7 @@ struct EachLoopState {
     body: crate::compiled::CompiledUnit,
     fatal_tail: Option<FatalTail>,
     compiled: bool,
+    location: ScriptFrame,
     /// Line before the in-procedure script word, in its enclosing source.
     body_line_base: u32,
     /// The next iteration to run (`0..iterations`); set to `iterations` early
@@ -560,6 +576,16 @@ struct EnteredCommand {
 }
 
 impl Frame {
+    /// How the method call this activation runs ends.
+    fn method_exit(&mut self) -> Option<&mut crate::cmd_oo::MethodExit> {
+        match self.exit.as_deref_mut()? {
+            CommandExit::Method(exit) => Some(exit),
+            CommandExit::Namespace(exit) => exit.method.as_mut(),
+            CommandExit::Definition(exit) => exit.method.as_mut(),
+            _ => None,
+        }
+    }
+
     pub(crate) fn new(unit: crate::compiled::CompiledUnit, is_proc: bool) -> Self {
         let crate::compiled::CompiledUnit {
             asm,
@@ -710,6 +736,7 @@ impl Frame {
                 .and_then(|frame| frame.asm.instructions.get(frame.pc.saturating_sub(1)))
                 .map_or(0, |invoke| invoke.nested_script_line.saturating_sub(1));
         }
+        f.location = req.location;
         f.catch = Some(Box::new(CatchCtx {
             resvar: req.resvar,
             optvar: req.optvar,
@@ -731,6 +758,7 @@ impl Frame {
             req.backslashes,
             req.commands,
             req.variables,
+            req.first_line,
         )));
         f
     }
@@ -774,6 +802,7 @@ impl Frame {
             body: req.body,
             fatal_tail: req.fatal_tail,
             compiled: req.compiled,
+            location: req.location,
             body_line_base,
             it: 0,
             collected: Vec::new(),
@@ -787,6 +816,7 @@ impl Frame {
     pub(crate) fn new_try(req: crate::cmd_try::TryReq, initial_options: Value) -> Self {
         let mut f = Self::from_compiled_unit(req.script);
         f.last_options = initial_options;
+        f.location = req.location;
         f.try_ctx = Some(Box::new(req.state));
         f
     }
@@ -794,7 +824,7 @@ impl Frame {
     /// The body of a `dict with` or `dict update` ([`Frame::dict_body`]).
     fn new_dict_body(req: crate::cmd_dict::DictBodyReq, caller: Option<&Self>) -> Self {
         let mut f = Self::new_script(req.script, None);
-        f.location = ScriptFrame::Eval;
+        f.location = req.location;
         f.fatal_tail = req.fatal_tail;
         f.script_line_base = caller
             .filter(|_| req.write_back.compiled)
@@ -837,6 +867,16 @@ impl Frame {
         } else {
             self.part_of_procedure
         }
+    }
+
+    /// Whether the scripts this driver activation runs belong to the unit it
+    /// does: a compiled loop's body, and the substitutions of a compiled word.
+    fn hands_on_procedure_body(&self) -> bool {
+        self.each_loop.is_some()
+            || self
+                .control
+                .as_deref()
+                .is_some_and(|(control, _)| matches!(control, crate::cmd_control::Control::Word(_)))
     }
 
     /// Take the innermost literal command token whose substitution region ends
@@ -1123,17 +1163,6 @@ fn pop(f: &mut Frame) -> Value {
     f.stack.pop().unwrap_or_else(Value::empty)
 }
 
-fn dict_from_pairs_with_hash_bucket_count(
-    ps: &[(String, Value)],
-    bucket_count: Option<usize>,
-) -> Value {
-    let mut v = Vec::with_capacity(ps.len());
-    for (k, val) in ps {
-        v.push((Value::string(k.as_str()), val.clone()));
-    }
-    Value::dict_with_hash_bucket_count(v, bucket_count)
-}
-
 /// Re-word a list-parse failure as the **dict** failure C reports, and attach
 /// the matching `-errorcode`.
 ///
@@ -1172,17 +1201,6 @@ pub(crate) fn dict_parse_err(message: &str) -> Completion<Value> {
     crate::command::err_with_code(msg, code)
 }
 
-/// The dict decode/rebuild helpers behind the `dict*` opcodes.
-///
-/// Every one of them starts from [`Vm::dict_pairs`], the VM's binding of the
-/// shared [`ValueOps::dict_pairs`] owner — so the opcodes see the same
-/// **canonical** pair list `dict size`, `dict get` via `dispatch_canon`, and
-/// the WASM runtime see: first-occurrence position, **last value winning** on a
-/// duplicate key (`SetDictFromAny`, tclDictObj.c(9.0.4):589, feeding
-/// `Tcl_DictObjPut`'s hash overwrite). Decoding the list rep straight into
-/// `chunks_exact(2)` pairs instead would leave both values of a duplicate key
-/// in the list, so every `find` would read or rewrite the *first* one instead
-/// of the canonical last.
 /// The innermost activation that has code: a loop's or a control command's own
 /// has none.
 fn code_holder(acts: &[Frame]) -> Option<&Frame> {
@@ -1191,129 +1209,14 @@ fn code_holder(acts: &[Frame]) -> Option<&Frame> {
         .find(|holder| !holder.asm.instructions.is_empty())
 }
 
-impl Vm {
-    /// The dict's canonical ordered `(key-string, value)` pairs.
-    ///
-    /// A parse failure is reported as a **dict**, not a list: C's
-    /// `SetDictFromAny` passes the type strings `dict`/`DICTIONARY` down to
-    /// `FindElement`, so `dict size {a 1 {b}c d}` says `dict element in braces
-    /// …` with `errorCode` `TCL VALUE DICTIONARY JUNK`. The shared codec is
-    /// list-worded (it is the *list* element codec), so the noun is restored
-    /// here — the one place every VM dict path decodes through, so the wording
-    /// only needs to be right in one place.
-    pub(crate) fn dict_pairs(
-        &mut self,
-        v: &Value,
-    ) -> Result<Vec<(String, Value)>, Completion<Value>> {
-        Ok(self
-            .dict_value_pairs(v)?
-            .into_iter()
-            .map(|(k, val)| (k.to_str().to_string(), val))
-            .collect())
-    }
-
-    fn dict_value_pairs(
-        &mut self,
-        value: &Value,
-    ) -> Result<Vec<(Value, Value)>, Completion<Value>> {
-        tcl_syntax::value::ValueOps::dict_pairs(self, value)
-            .map_err(|error| dict_parse_err(&error.message()))
-    }
-
-    /// Set the nested `keys` path of dict `cur` to `value`, creating
-    /// intermediate dicts as needed. Returns the new top-level dict value.
-    fn dict_set_path(
-        &mut self,
-        cur: &Value,
-        keys: &[Value],
-        value: Value,
-    ) -> Result<Value, Completion<Value>> {
-        self.dict_set_path_cow(cur, keys, value, 2, false)
-    }
-
-    fn dict_set_path_cow(
-        &mut self,
-        cur: &Value,
-        keys: &[Value],
-        value: Value,
-        owned_references: usize,
-        parent_was_copied: bool,
-    ) -> Result<Value, Completion<Value>> {
-        let (bucket_count, copied) = cur
-            .dict_mutation_hash_state(owned_references, parent_was_copied)
-            .map_err(|e| dict_parse_err(&e.message))?;
-        let mut ps = self.dict_pairs(cur)?;
-        let k = keys[0].to_str().to_string();
-        let newv = if keys.len() == 1 {
-            value
-        } else {
-            let sub = ps
-                .iter()
-                .find(|(pk, _)| pk == &k)
-                .map_or_else(Value::empty, |(_, v)| v.clone());
-            // The parent representation, its decoded traversal snapshot and
-            // `sub` are the immutable VM's three necessary handles here.
-            self.dict_set_path_cow(&sub, &keys[1..], value, 3, copied)?
-        };
-        if let Some(slot) = ps.iter_mut().find(|(pk, _)| pk == &k) {
-            slot.1 = newv;
-        } else {
-            ps.push((k, newv));
-        }
-        Ok(dict_from_pairs_with_hash_bucket_count(&ps, bucket_count))
-    }
-
-    /// Remove the nested `keys` path from dict `cur`. Returns the new top-level
-    /// dict value; a missing intermediate key is `key "…" not known in
-    /// dictionary`, as in C.
-    fn dict_unset_path(&mut self, cur: &Value, keys: &[Value]) -> Result<Value, Completion<Value>> {
-        self.dict_unset_path_cow(cur, keys, 2, false)
-    }
-
-    fn dict_unset_path_cow(
-        &mut self,
-        cur: &Value,
-        keys: &[Value],
-        owned_references: usize,
-        parent_was_copied: bool,
-    ) -> Result<Value, Completion<Value>> {
-        let (bucket_count, copied) = cur
-            .dict_mutation_hash_state(owned_references, parent_was_copied)
-            .map_err(|e| dict_parse_err(&e.message))?;
-        let mut ps = self.dict_pairs(cur)?;
-        let k = keys[0].to_str().to_string();
-        if keys.len() == 1 {
-            ps.retain(|(pk, _)| pk != &k);
-        } else if let Some(idx) = ps.iter().position(|(pk, _)| pk == &k) {
-            let inner = ps[idx].1.clone();
-            ps[idx].1 = self.dict_unset_path_cow(&inner, &keys[1..], 3, copied)?;
-        } else {
-            return Err(self.cmd_error(tcl_cmd_core::dict::key_not_known(&k)));
-        }
-        Ok(dict_from_pairs_with_hash_bucket_count(&ps, bucket_count))
-    }
-
-    /// Update the single-level `key` of dict `cur` via `f` (given the current
-    /// value if present), returning the new top-level dict value. Shared by the
-    /// `DICT_INCR_IMM` / `DICT_APPEND` / `DICT_LAPPEND` opcodes.
-    fn dict_update_single(
-        &mut self,
-        cur: &Value,
-        key: &str,
-        f: impl FnOnce(Option<&Value>) -> Result<Value, Completion<Value>>,
-    ) -> Result<Value, Completion<Value>> {
-        let (bucket_count, _) = cur
-            .dict_mutation_hash_state(2, false)
-            .map_err(|e| dict_parse_err(&e.message))?;
-        let mut ps = self.dict_pairs(cur)?;
-        let newv = f(ps.iter().find(|(k, _)| k == key).map(|(_, v)| v))?;
-        if let Some(slot) = ps.iter_mut().find(|(k, _)| k == key) {
-            slot.1 = newv;
-        } else {
-            ps.push((key.to_string(), newv));
-        }
-        Ok(dict_from_pairs_with_hash_bucket_count(&ps, bucket_count))
-    }
+/// The list `current`, or an empty one, with `items` appended.
+fn appended_list(current: Option<Value>, items: &[Value]) -> Result<Value, crate::error::TclError> {
+    let mut list = match current {
+        Some(current) => (*current.as_list()?).clone(),
+        None => Vec::new(),
+    };
+    list.extend_from_slice(items);
+    Ok(Value::list(list))
 }
 
 /// Whether `s` can be safely wrapped in `{…}`: braces are balanced (ignoring
@@ -1661,6 +1564,40 @@ fn irule(f: &mut Frame, op: BinOp) -> Result<(), Completion<Value>> {
     }
 }
 
+/// The instructions that run a command.
+fn is_invoke_op(op: Op) -> bool {
+    matches!(
+        op,
+        Op::INVOKE_STK1
+            | Op::INVOKE_STK4
+            | Op::INVOKE_EXPANDED
+            | Op::INVOKE_REPLACE
+            | Op::TCLOO_NEXT
+            | Op::TCLOO_NEXT_CLASS
+    )
+}
+
+/// Whether the command starting at instruction `start` is invoked by name (an
+/// `INVOKE_*` of its own source span), so dispatch charges it to the
+/// `commands` limit, rather than compiled inline.
+fn command_is_dispatched(asm: &FunctionAsm, start: usize) -> bool {
+    let Some(span) = asm
+        .instructions
+        .get(start)
+        .and_then(|instr| instr.source_span)
+    else {
+        return true;
+    };
+    asm.instructions[start..]
+        .iter()
+        .take_while(|instr| {
+            instr
+                .source_span
+                .is_none_or(|inner| span.start() <= inner.start() && inner.end() <= span.end())
+        })
+        .any(|instr| is_invoke_op(instr.op) && instr.source_span == Some(span))
+}
+
 /// The words an `INVOKE_REPLACE` call was written as, its subcommand spelt out
 /// where the script abbreviated it.
 fn invoke_replace_source(words: &[Value], implementation: &Value) -> Vec<String> {
@@ -1832,9 +1769,12 @@ impl Vm {
         if let Some(unit) = self.pending.release_dispatch {
             initial.inherit_release_unit(unit);
         }
-        initial.part_of_procedure = self.pending.procedure_body.dispatch && !initial.is_proc;
+        let procedure_body = std::mem::take(&mut self.pending.procedure_body.dispatch);
+        initial.part_of_procedure = procedure_body && !initial.is_proc;
         let mut acts: Vec<Frame> = vec![initial];
-        match self.drive(&mut acts, DriveMode::Plain) {
+        let exit = self.drive(&mut acts, DriveMode::Plain);
+        self.pending.procedure_body.dispatch = procedure_body;
+        match exit {
             RunExit::Done(c) => c,
             // A `yield` reached at top level (outside a coroutine driver) is
             // rejected by the `yield` builtin before it sets `coro.pending`, so
@@ -1910,7 +1850,7 @@ impl Vm {
         let procedure_body = std::mem::take(&mut self.pending.procedure_body.deferred)
             || acts
                 .last()
-                .is_some_and(|parent| parent.each_loop.is_some() && parent.part_of_procedure);
+                .is_some_and(|parent| parent.hands_on_procedure_body() && parent.part_of_procedure);
         frame.part_of_procedure = procedure_body && !frame.is_proc;
         acts.push(frame);
     }
@@ -1943,6 +1883,32 @@ impl Vm {
             if let Some(replacement) = self.finish_exec_leave(&ctx, &completion) {
                 completion = replacement;
             }
+        }
+        completion
+    }
+
+    /// [`Self::settle_exec_leaves`] as the activation `act` completes. A trace
+    /// failure that is the command's is logged for it.
+    fn settle_frame_exec_leaves(
+        &mut self,
+        act: &mut Frame,
+        acts: &[Frame],
+        mut completion: Completion<Value>,
+    ) -> Completion<Value> {
+        let mut failed = false;
+        for ctx in std::mem::take(&mut act.exec_leave).iter().rev() {
+            if let Some(replacement) = self.finish_exec_leave(ctx, &completion) {
+                failed = replacement.code == Code::Error;
+                completion = replacement;
+            }
+        }
+        if failed
+            && !self.error_logged()
+            && let Some((text, line, enclosing)) = acts.last().and_then(Self::current_command_text)
+        {
+            let message = completion.result.to_str().to_string();
+            let context = Value::string(text.as_str());
+            self.log_command_with_enclosing(&text, context, &enclosing, &message, line);
         }
         completion
     }
@@ -1987,12 +1953,10 @@ impl Vm {
                 match namespace {
                     ScriptNamespace::Inherit => {
                         let parent = acts.last().expect("child script has a parent");
-                        if parent.subst.is_none()
-                            && parent.each_loop.as_ref().is_none_or(|state| state.compiled)
-                        {
-                            frame.location =
-                                self.substitution_location(parent, frame.script_line_base);
-                        }
+                        frame.location = match &parent.subst {
+                            Some(subst) => subst.bracket_location(self.runtime_version()),
+                            None => self.substitution_location(parent, frame.script_line_base),
+                        };
                     }
                     ScriptNamespace::CommandBoundary(namespace) => {
                         match self.enter_replay_namespace(namespace) {
@@ -2354,7 +2318,9 @@ impl Vm {
             }
             match frame.exit.take().map(|exit| *exit) {
                 Some(CommandExit::Method(exit)) => {
-                    let _ = exit.settle(self, err("coroutine deleted"));
+                    self.while_rewinding(|vm| {
+                        let _ = exit.settle(vm, err("coroutine deleted"));
+                    });
                 }
                 Some(CommandExit::Source(exit)) => exit.restore(self),
                 _ => {}
@@ -2454,6 +2420,16 @@ impl Vm {
         let mut fold_failure = false;
         let wide = self.runtime_version().emits_wide_instructions_only();
         let frame = frame.filter(|frame| frame.role != ActivationRole::AliasTarget);
+        // Words that a command left to be called have no instruction.
+        if c.code == Code::Error
+            && !self.error_logged()
+            && let Some(frame) = frame
+            && frame.role == ActivationRole::Plain
+            && frame.asm.instructions.is_empty()
+            && let Some((words, line)) = &frame.body_invocation
+        {
+            self.log_command_info(words, &c.result.to_str(), *line);
+        }
         if c.code == Code::Error
             && let Some((text, line, context, enclosing)) = frame.and_then(|frame| {
                 frame
@@ -2489,6 +2465,17 @@ impl Vm {
                 self.seed_error_info_if_unset(&message);
             }
             self.log_command_with_enclosing(&text, context, &enclosing, &message, line);
+        }
+    }
+
+    /// How the release finds the array `base` of the element `instruction`
+    /// names: by its slot where a script compiled in a procedure's frame names
+    /// a compiled local of it.
+    fn element_lookup(&self, instruction: &Instruction, base: &str) -> VarLookup {
+        if instruction.evaluation == CommandEvaluation::Compiled {
+            self.compiled_variable_lookup(base)
+        } else {
+            VarLookup::Name
         }
     }
 
@@ -2899,7 +2886,7 @@ impl Vm {
             }
             let mut scheduled_tailcall = None;
             if act.is_proc {
-                scheduled_tailcall = self.unwind_proc_frame(&act, acts, &mut c);
+                scheduled_tailcall = self.unwind_proc_frame(&mut act, acts, &mut c);
                 c = self.leave_method(&mut act, acts, scheduled_tailcall.is_some(), c);
             } else if let Some(previous) = act.replay_namespace_restore.take() {
                 self.leave_replay_namespace(previous);
@@ -2913,8 +2900,9 @@ impl Vm {
             // apply-cleanup ordering.
             let defer_exec_leave = act.has_completion_work();
             if !defer_exec_leave && !act.exec_leave.is_empty() {
-                c = self.settle_exec_leaves(&mut act.exec_leave, c);
+                c = self.settle_frame_exec_leaves(&mut act, acts, c);
             }
+            self.pending.leaving_error_info = crate::interp::LeavingErrorInfo::Current;
             // `apply`'s temporary lambda proc is torn down here, once its script
             // activation completes — on every completion code, matching a
             // nested-drive `cmd_apply`'s unconditional `vm.take_command` after
@@ -2955,7 +2943,7 @@ impl Vm {
             // now escapes the completed control command instead of being
             // caught or handled by that same command.
             if defer_exec_leave && !act.exec_leave.is_empty() {
-                c = self.settle_exec_leaves(&mut act.exec_leave, c);
+                c = self.settle_frame_exec_leaves(&mut act, acts, c);
             }
             // Crossing an activation boundary is itself a provenance
             // consumption point. In particular, a freshly compiled computed-
@@ -3140,7 +3128,7 @@ impl Vm {
     /// within "…"` frame. Mutates `c` in place. Split out of [`Vm::unwind`].
     fn unwind_proc_frame(
         &mut self,
-        act: &Frame,
+        act: &mut Frame,
         acts: &[Frame],
         c: &mut Completion<Value>,
     ) -> Option<(String, Vec<Value>)> {
@@ -3213,6 +3201,9 @@ impl Vm {
         }
         self.pop_call_frame();
         self.pop_ns();
+        if let Some(CommandExit::Method(exit)) = act.exit.as_deref_mut() {
+            exit.leave_callee(self);
+        }
         if c.code == Code::Return {
             self.update_return_info(c);
         }
@@ -3351,6 +3342,7 @@ impl Vm {
         call_words: &[Value],
         message: &str,
     ) {
+        self.note_leaving_error_info();
         // A lambda runs through `apply`'s internal call script, which is
         // transparent: the command C logs is the one that ran `apply`, or the
         // `apply` invocation itself when only an internal launcher (a
@@ -3597,7 +3589,7 @@ impl Vm {
                 EachLoopMode::DictMap => crate::cmd_dict::finish_map(&st.collected, options),
             });
         }
-        let (body, fatal_tail, line_base) = {
+        let (body, fatal_tail, line_base, namespace) = {
             let st = f.each_loop.as_mut().expect("each_loop frame carries state");
             for group in &st.groups {
                 for (k, var) in group.vars.iter().enumerate() {
@@ -3607,12 +3599,26 @@ impl Vm {
                         .cloned()
                         .unwrap_or_else(Value::empty);
                     if let Err(c) = self.set_var(var, val) {
-                        return Tick::Return(c);
+                        let store = (st.name, k, var.as_str());
+                        return Tick::Return(self.loop_store_failed(c, store, st.compiled));
                     }
                 }
             }
             st.it += 1;
-            (st.body.clone(), st.fatal_tail.clone(), st.body_line_base)
+            let namespace = if st.compiled {
+                ScriptNamespace::Inherit
+            } else {
+                ScriptNamespace::CommandBody {
+                    target: None,
+                    location: st.location.clone(),
+                }
+            };
+            (
+                st.body.clone(),
+                st.fatal_tail.clone(),
+                st.body_line_base,
+                namespace,
+            )
         };
         self.pending.script_line_base = line_base;
         Tick::PushScript {
@@ -3620,7 +3626,7 @@ impl Vm {
             label: None,
             cleanup_proc: None,
             fatal_tail,
-            namespace: ScriptNamespace::Inherit,
+            namespace,
         }
     }
 
@@ -3784,6 +3790,22 @@ impl Vm {
         })
     }
 
+    /// Count the command starting at the frame's instruction when it was
+    /// compiled inline, as C does at `INST_START_CMD`. Dispatch counts one it
+    /// invokes. Only a script's `interp limit` needs the count, to bound a loop
+    /// of compiled commands that never dispatches: an embedder's limit is on
+    /// dispatched commands ([`Vm::set_command_limit`]).
+    fn charge_inline_command(&mut self, f: &Frame) -> Option<Completion<Value>> {
+        let armed = self.script_limits_commands();
+        if !armed
+            || !f.asm.instructions[f.pc].source_command_boundary.is_start()
+            || command_is_dispatched(&f.asm, f.pc)
+        {
+            return None;
+        }
+        self.charge_command()
+    }
+
     /// Execute a single instruction of the top activation.
     #[allow(clippy::too_many_lines)] // One match over every opcode; the VM's central dispatch is clearer whole.
     fn tick(&mut self, f: &mut Frame) -> Tick {
@@ -3896,6 +3918,9 @@ impl Vm {
             .is_some_and(tcl_runtime_api::completion_options::ActivationOptionScope::begins_fresh)
         {
             f.last_options = Value::empty();
+        }
+        if let Some(exceeded) = self.charge_inline_command(f) {
+            return Tick::Return(exceeded);
         }
         f.pc += 1;
         // Line-watch seam: keep the embedder's cell on the dispatching
@@ -4024,12 +4049,18 @@ impl Vm {
                     f.stack.push(Value::string(raw));
                 } else {
                     let word_line = Some(instr.nested_script_line).filter(|line| *line != 0);
+                    // A substitution in a compiled word is compiled with it.
+                    let procedure_body = instr.evaluation == CommandEvaluation::Compiled
+                        && (f.is_proc || f.part_of_procedure);
                     if instr.evaluation == CommandEvaluation::Compiled
                         && let Some(script) = crate::subst::lone_command(raw, self)
                     {
                         let started = self.enter_command_substitution(script, word_line);
                         return match self.pending.activation.take() {
-                            Some(frame) => Tick::PushActivation(frame),
+                            Some(frame) => {
+                                self.pending.procedure_body.deferred = procedure_body;
+                                Tick::PushActivation(frame)
+                            }
                             None => Tick::Return(started),
                         };
                     }
@@ -4038,9 +4069,16 @@ impl Vm {
                         && let Some(word) = crate::subst::Word::new(raw, self, word_line)
                     {
                         let word = crate::cmd_control::Control::Word(word);
+                        self.pending.procedure_body.deferred = procedure_body;
                         return Tick::PushActivation(Box::new(self.control_frame(word)));
                     }
-                    match crate::subst::subst_word(raw, self, instr.evaluation, word_line) {
+                    match crate::subst::subst_word(
+                        raw,
+                        self,
+                        instr.evaluation,
+                        word_line,
+                        procedure_body,
+                    ) {
                         Ok(v) => f.stack.push(v),
                         // A `break`/`continue`/`return` carried out of a `[…]`
                         // substitution propagates with its own code (an enclosing
@@ -4182,7 +4220,9 @@ impl Vm {
                 let name = pop(f).to_str();
                 match try_op!(self.read_var_traced_or_miss(&name)) {
                     Ok(v) => f.stack.push(v),
-                    Err(miss) => return Tick::Return(self.traced_read_miss(&name, miss)),
+                    Err(miss) => {
+                        return Tick::Return(self.traced_read_miss(&name, miss, VarLookup::Name));
+                    }
                 }
             }
             Op::STORE_STK | Op::STORE_SCALAR_STK => {
@@ -4309,7 +4349,7 @@ impl Vm {
                             &name,
                             Some(&key),
                             miss,
-                            VarLookup::Name,
+                            self.element_lookup(instr, &name),
                         );
                         return Tick::Return(crate::command::completion_from_cmd_error(error));
                     }
@@ -4506,7 +4546,8 @@ impl Vm {
                 let complain = imm0(instr) != 0;
                 let key = pop(f).to_str();
                 let name = pop(f).to_str();
-                try_op!(self.unset_array_elem_checked(&name, &key, complain, VarLookup::Name));
+                let lookup = self.element_lookup(instr, &name);
+                try_op!(self.unset_array_elem_checked(&name, &key, complain, lookup));
             }
 
             // Append / lappend (LVT scalar + array forms)
@@ -4531,16 +4572,18 @@ impl Vm {
             Op::LAPPEND_SCALAR1 | Op::LAPPEND_SCALAR4 => {
                 let name = lvt_name(imm0(instr));
                 let v = pop(f);
-                let mut items = match self.get_var(&name) {
-                    Some(cur) => match cur.as_list() {
-                        Ok(l) => (*l).clone(),
+                let stored = if let Some(stored) =
+                    self.extend_held_list(&name, None, std::slice::from_ref(&v))
+                {
+                    stored
+                } else {
+                    let cur = self.get_var(&name);
+                    let nv = match appended_list(cur, std::slice::from_ref(&v)) {
+                        Ok(list) => list,
                         Err(e) => return Tick::Return(err(e.message)),
-                    },
-                    None => Vec::new(),
+                    };
+                    try_op!(self.store_var_result(&name, nv))
                 };
-                items.push(v);
-                let nv = Value::list(items);
-                let stored = try_op!(self.store_var_result(&name, nv));
                 f.stack.push(stored);
             }
             Op::LAPPEND_ARRAY1 | Op::LAPPEND_ARRAY4 => {
@@ -4548,16 +4591,18 @@ impl Vm {
                 let v = pop(f);
                 let key = pop(f).to_str();
                 try_op!(self.slot_element_lookup(&name, &key, VarOp::Set));
-                let mut items = match self.get_array_elem(&name, &key) {
-                    Some(cur) => match cur.as_list() {
-                        Ok(l) => (*l).clone(),
+                let stored = if let Some(stored) =
+                    self.extend_held_list(&name, Some(&key), std::slice::from_ref(&v))
+                {
+                    stored
+                } else {
+                    let cur = self.get_array_elem(&name, &key);
+                    let nv = match appended_list(cur, std::slice::from_ref(&v)) {
+                        Ok(list) => list,
                         Err(e) => return Tick::Return(err(e.message)),
-                    },
-                    None => Vec::new(),
+                    };
+                    try_op!(self.store_elem_result(&name, &key, nv))
                 };
-                items.push(v);
-                let nv = Value::list(items);
-                let stored = try_op!(self.store_elem_result(&name, &key, nv));
                 f.stack.push(stored);
             }
             Op::LAPPEND_LIST => {
@@ -4571,16 +4616,16 @@ impl Vm {
                     Ok(l) => l,
                     Err(e) => return Tick::Return(err(e.message)),
                 };
-                let mut items = match self.read_for_update(&name) {
-                    Some(cur) => match cur.as_list() {
-                        Ok(l) => (*l).clone(),
+                let stored = if let Some(stored) = self.extend_held_list(&name, None, &add_items) {
+                    stored
+                } else {
+                    let cur = self.read_for_update(&name);
+                    let nv = match appended_list(cur, &add_items) {
+                        Ok(list) => list,
                         Err(e) => return Tick::Return(err(e.message)),
-                    },
-                    None => Vec::new(),
+                    };
+                    try_op!(self.store_var_result(&name, nv))
                 };
-                items.extend(add_items.iter().cloned());
-                let nv = Value::list(items);
-                let stored = try_op!(self.store_var_result(&name, nv));
                 f.stack.push(stored);
             }
 
@@ -4598,16 +4643,18 @@ impl Vm {
             Op::LAPPEND_STK => {
                 let v = pop(f);
                 let name = pop(f).to_str();
-                let mut items = match self.get_var(&name) {
-                    Some(cur) => match cur.as_list() {
-                        Ok(l) => (*l).clone(),
+                let stored = if let Some(stored) =
+                    self.extend_held_list(&name, None, std::slice::from_ref(&v))
+                {
+                    stored
+                } else {
+                    let cur = self.get_var(&name);
+                    let nv = match appended_list(cur, std::slice::from_ref(&v)) {
+                        Ok(list) => list,
                         Err(e) => return Tick::Return(err(e.message)),
-                    },
-                    None => Vec::new(),
+                    };
+                    try_cmd!(self.store_var_result(&name, nv))
                 };
-                items.push(v);
-                let nv = Value::list(items);
-                let stored = try_cmd!(self.store_var_result(&name, nv));
                 f.stack.push(stored);
             }
             Op::APPEND_ARRAY_STK => {
@@ -4623,16 +4670,18 @@ impl Vm {
                 let v = pop(f);
                 let key = pop(f).to_str();
                 let name = pop(f).to_str();
-                let mut items = match self.get_array_elem(&name, &key) {
-                    Some(cur) => match cur.as_list() {
-                        Ok(l) => (*l).clone(),
+                let stored = if let Some(stored) =
+                    self.extend_held_list(&name, Some(&key), std::slice::from_ref(&v))
+                {
+                    stored
+                } else {
+                    let cur = self.get_array_elem(&name, &key);
+                    let nv = match appended_list(cur, std::slice::from_ref(&v)) {
+                        Ok(list) => list,
                         Err(e) => return Tick::Return(err(e.message)),
-                    },
-                    None => Vec::new(),
+                    };
+                    try_op!(self.store_elem_result(&name, &key, nv))
                 };
-                items.push(v);
-                let nv = Value::list(items);
-                let stored = try_op!(self.store_elem_result(&name, &key, nv));
                 f.stack.push(stored);
             }
             // The `lappendList*` family appends *each* element of the popped list
@@ -4644,16 +4693,16 @@ impl Vm {
                     Ok(l) => l,
                     Err(e) => return Tick::Return(err(e.message)),
                 };
-                let mut items = match self.read_for_update(&name) {
-                    Some(cur) => match cur.as_list() {
-                        Ok(l) => (*l).clone(),
+                let stored = if let Some(stored) = self.extend_held_list(&name, None, &add_items) {
+                    stored
+                } else {
+                    let cur = self.read_for_update(&name);
+                    let nv = match appended_list(cur, &add_items) {
+                        Ok(list) => list,
                         Err(e) => return Tick::Return(err(e.message)),
-                    },
-                    None => Vec::new(),
+                    };
+                    try_cmd!(self.store_var_result(&name, nv))
                 };
-                items.extend(add_items.iter().cloned());
-                let nv = Value::list(items);
-                let stored = try_cmd!(self.store_var_result(&name, nv));
                 f.stack.push(stored);
             }
             Op::LAPPEND_LIST_ARRAY => {
@@ -4664,16 +4713,17 @@ impl Vm {
                     Ok(l) => l,
                     Err(e) => return Tick::Return(err(e.message)),
                 };
-                let mut items = match self.read_elem_for_update(&name, &key) {
-                    Some(cur) => match cur.as_list() {
-                        Ok(l) => (*l).clone(),
-                        Err(e) => return Tick::Return(err(e.message)),
-                    },
-                    None => Vec::new(),
-                };
-                items.extend(add_items.iter().cloned());
-                let nv = Value::list(items);
-                let stored = try_op!(self.store_elem_result(&name, &key, nv));
+                let stored =
+                    if let Some(stored) = self.extend_held_list(&name, Some(&key), &add_items) {
+                        stored
+                    } else {
+                        let cur = self.read_elem_for_update(&name, &key);
+                        let nv = match appended_list(cur, &add_items) {
+                            Ok(list) => list,
+                            Err(e) => return Tick::Return(err(e.message)),
+                        };
+                        try_op!(self.store_elem_result(&name, &key, nv))
+                    };
                 f.stack.push(stored);
             }
             Op::LAPPEND_LIST_ARRAY_STK => {
@@ -4684,16 +4734,17 @@ impl Vm {
                     Ok(l) => l,
                     Err(e) => return Tick::Return(err(e.message)),
                 };
-                let mut items = match self.read_elem_for_update(&name, &key) {
-                    Some(cur) => match cur.as_list() {
-                        Ok(l) => (*l).clone(),
-                        Err(e) => return Tick::Return(err(e.message)),
-                    },
-                    None => Vec::new(),
-                };
-                items.extend(add_items.iter().cloned());
-                let nv = Value::list(items);
-                let stored = try_op!(self.store_elem_result(&name, &key, nv));
+                let stored =
+                    if let Some(stored) = self.extend_held_list(&name, Some(&key), &add_items) {
+                        stored
+                    } else {
+                        let cur = self.read_elem_for_update(&name, &key);
+                        let nv = match appended_list(cur, &add_items) {
+                            Ok(list) => list,
+                            Err(e) => return Tick::Return(err(e.message)),
+                        };
+                        try_op!(self.store_elem_result(&name, &key, nv))
+                    };
                 f.stack.push(stored);
             }
 
@@ -4912,6 +4963,7 @@ impl Vm {
                 }
             }
             Op::FOREACH_STEP => {
+                let collect = f.foreach_stack.last().is_some_and(|loop_| loop_.collect);
                 let next = f
                     .foreach_stack
                     .last_mut()
@@ -4919,7 +4971,16 @@ impl Vm {
                 if let Some((binds, body)) = next {
                     f.last_options = Value::empty();
                     for (name, v) in binds {
-                        try_op!(self.set_var(&name, v));
+                        let stored = self.set_var(&name, v).map_err(|failed| {
+                            // The releases compile the loop in a procedure
+                            // only, over local scalars only.
+                            let compiled = self.in_proc_frame()
+                                && !name.contains("::")
+                                && !name.ends_with(')');
+                            let command = if collect { "lmap" } else { "foreach" };
+                            self.loop_store_failed(failed, (command, 0, &name), compiled)
+                        });
+                        try_op!(stored);
                     }
                     f.pc = body;
                 }
@@ -4984,12 +5045,9 @@ impl Vm {
             Op::DICT_FIRST => {
                 let slot = imm0(instr);
                 let dict = pop(f);
-                let ps = match self.dict_pairs(&dict) {
-                    Ok(p) => p
-                        .into_iter()
-                        .map(|(k, v)| (Value::string(k), v))
-                        .collect::<Vec<(Value, Value)>>(),
-                    Err(c) => return Tick::Return(c),
+                let ps = match dict.dict_pairs() {
+                    Ok(p) => p,
+                    Err(e) => return Tick::Return(dict_parse_err(&e.message)),
                 };
                 let (k, v) = ps
                     .first()
@@ -5037,25 +5095,24 @@ impl Vm {
                 // the paired `dictUpdateEnd`.
                 let dict_name = lvt_name(imm0(instr));
                 let vars = instr.dict_vars.clone().unwrap_or_default();
-                let keys: Vec<String> = match f.stack.last() {
+                let keys: Vec<_> = match f.stack.last() {
                     Some(v) => match v.as_list() {
-                        Ok(l) => l.iter().map(|e| e.to_str().to_string()).collect(),
+                        Ok(l) => l.iter().map(Value::to_text).collect(),
                         Err(e) => return Tick::Return(err(e.message)),
                     },
                     None => return Tick::Return(err("dictUpdateStart: stack underflow")),
                 };
-                let Some(dict) = self.get_var(&dict_name) else {
+                let Some(dict) = try_op!(self.read_var_traced(&dict_name)) else {
                     let miss = self.variable_error(VarOp::Read, &dict_name, None, VarLookup::Slot);
                     return Tick::Return(crate::command::completion_from_cmd_error(miss));
                 };
-                let ps = match self.dict_pairs(&dict) {
-                    Ok(p) => p,
-                    Err(c) => return Tick::Return(c),
-                };
+                if let Err(e) = dict.dict_len() {
+                    return Tick::Return(dict_parse_err(&e.message));
+                }
                 for (i, key) in keys.iter().enumerate() {
                     let Some(var) = vars.get(i) else { break };
-                    match ps.iter().find(|(k, _)| k == key) {
-                        Some((_, val)) => try_op!(self.set_var(var, val.clone())),
+                    match dict.dict_lookup(key).ok().flatten() {
+                        Some(val) => try_op!(self.set_var(var, val)),
                         // A missing variable is no error here; a confined
                         // removal is.
                         None => try_op!(self.unset_one(var, false)),
@@ -5078,7 +5135,8 @@ impl Vm {
                     &dict_name,
                     &[],
                     &bindings,
-                    None
+                    None,
+                    true,
                 ));
             }
             Op::DICT_EXPAND => {
@@ -5088,7 +5146,7 @@ impl Vm {
                 // pushing the snapshot dict as the recombine state.
                 let _path = pop(f);
                 let dict = pop(f);
-                let ps = match self.dict_pairs(&dict) {
+                let ps = match crate::cmd_dict::pairs(&dict) {
                     Ok(p) => p,
                     Err(c) => return Tick::Return(c),
                 };
@@ -5110,7 +5168,7 @@ impl Vm {
                 } else {
                     lvt_name(imm0(instr))
                 };
-                let bindings: Vec<_> = match self.dict_pairs(&state) {
+                let bindings: Vec<_> = match crate::cmd_dict::pairs(&state) {
                     Ok(p) => p.into_iter().map(|(k, _)| (k.clone(), k)).collect(),
                     Err(c) => return Tick::Return(c),
                 };
@@ -5120,6 +5178,7 @@ impl Vm {
                     &[],
                     &bindings,
                     Some(&state),
+                    false,
                 ));
             }
 
@@ -5127,7 +5186,7 @@ impl Vm {
             Op::VERIFY_DICT => {
                 // C's `Tcl_DictObjSize`: the value (the literal `dup` shares
                 // with the stored result) becomes a dict, not a list.
-                if let Err(e) = pop(f).dict_pairs() {
+                if let Err(e) = pop(f).dict_len() {
                     return Tick::Return(err(e.message));
                 }
             }
@@ -5227,7 +5286,7 @@ impl Vm {
                         .ok()
                         .and_then(|i| text.unit_at(model, i))
                         .map_or_else(Value::empty, |point| {
-                            Value::text(tcl_syntax::text::TclText::from_codepoints([point]))
+                            tcl_cmd_core::string::unit_value(self, &string, point)
                         }),
                 );
             }
@@ -5297,34 +5356,18 @@ impl Vm {
             }
             // C `INST_STR_UPPER`/`INST_STR_LOWER`/`INST_STR_TITLE`
             // (`tclExecute.c:5284-5334`) call `Tcl_UtfToUpper`/`ToLower`/`ToTitle`,
-            // which map **one code point to one code point** through Tcl's own
-            // tables (`Tcl_UniCharToUpper` &co, `tclUtf.c:1777-1858`) and so never
-            // change the character count. Rust's `str::to_uppercase()` implements
-            // *full* Unicode mapping and expands (`ß` → `SS`, `İ` → `i` + U+0307),
-            // which changed `string length` of the result; the shared
-            // `simple_*` helpers restrict it to the 1:1 mapping and are the same
-            // ones the `string toupper`/`tolower`/`totitle` commands use.
-            Op::STR_UPPER | Op::STR_LOWER => {
-                let s = pop(f).to_str();
-                let map = if instr.op == Op::STR_UPPER {
-                    tcl_cmd_core::string::simple_upper
-                } else {
-                    tcl_cmd_core::string::simple_lower
+            // as `string toupper`/`tolower`/`totitle` do.
+            Op::STR_UPPER | Op::STR_LOWER | Op::STR_TITLE => {
+                let mode = match instr.op {
+                    Op::STR_UPPER => CaseMode::Upper,
+                    Op::STR_LOWER => CaseMode::Lower,
+                    _ => CaseMode::Title,
                 };
-                f.stack
-                    .push(Value::string(s.chars().map(map).collect::<String>()));
-            }
-            Op::STR_TITLE => {
-                let s = pop(f).to_str();
-                let mut out = String::with_capacity(s.len());
-                for (i, c) in s.chars().enumerate() {
-                    out.push(if i == 0 {
-                        tcl_cmd_core::string::simple_title(c)
-                    } else {
-                        tcl_cmd_core::string::simple_title_rest(c)
-                    });
-                }
-                f.stack.push(Value::string(out));
+                let model = self.runtime_version().string_character_model();
+                let text = pop(f).to_text();
+                f.stack.push(Value::text(tcl_cmd_core::string::convert_text(
+                    &text, model, mode,
+                )));
             }
             Op::STR_REVERSE => {
                 let s = pop(f);
@@ -5362,21 +5405,16 @@ impl Vm {
             // `INST_STR_TRIM` and its one-sided forms leave the value itself
             // where nothing is trimmed.
             Op::STR_TRIM | Op::STR_TRIM_LEFT | Op::STR_TRIM_RIGHT => {
-                let chars = pop(f).to_str();
+                let chars = pop(f);
                 let value = pop(f);
-                let s = value.to_str();
-                let set: Vec<char> = chars.chars().collect();
-                let pred = |c: char| set.contains(&c);
-                let out = match instr.op {
-                    Op::STR_TRIM => s.trim_matches(pred),
-                    Op::STR_TRIM_LEFT => s.trim_start_matches(pred),
-                    _ => s.trim_end_matches(pred),
+                let (left, right) = match instr.op {
+                    Op::STR_TRIM => (true, true),
+                    Op::STR_TRIM_LEFT => (true, false),
+                    _ => (false, true),
                 };
-                if out.len() == s.len() {
-                    f.stack.push(value);
-                } else {
-                    f.stack.push(Value::string(out));
-                }
+                let out = tcl_cmd_core::string::trim(self, &value, Some(&chars), left, right);
+                let trims = out.to_text() != value.to_text();
+                f.stack.push(if trims { out } else { value });
             }
 
             // Numeric/boolean coercion checks (expr result validation)
@@ -5602,6 +5640,7 @@ impl Vm {
                 let procedure_body = in_procedure_body && release_compiled.is_some();
                 let outer_body =
                     std::mem::replace(&mut self.pending.procedure_body.dispatch, procedure_body);
+                self.pending.dispatched_words = DispatchedWords::Source;
                 let dispatched = self.dispatch_words_in_unit(f, &words, entered.as_ref(), unit);
                 self.pending.procedure_body.dispatch = outer_body;
                 if matches!(dispatched, Ok(Some(_))) {
@@ -5685,6 +5724,7 @@ impl Vm {
                 } else {
                     let entered = f.take_entered_command();
                     self.pending.release_compiled = None;
+                    self.pending.dispatched_words = DispatchedWords::Source;
                     match self.dispatch_words_in_unit(f, &words, entered.as_ref(), None) {
                         Ok(Some(call)) => return call,
                         Ok(None) => {}
@@ -5738,9 +5778,12 @@ impl Vm {
                 let removed = opnd.min(words.len());
                 rewritten.extend_from_slice(&words[removed..]);
                 self.pending.release_compiled = None;
-                let source = invoke_replace_source(&words[..removed], &rewritten[0]);
+                let rewrite = Rewrite {
+                    source: invoke_replace_source(&words[..removed], &rewritten[0]),
+                    inserted: 1,
+                };
                 let outer = std::mem::take(&mut self.pending.release_dispatch);
-                let outcome = self.dispatch_rewritten(f, &rewritten, None, source, 1);
+                let outcome = self.dispatch_rewritten(f, &rewritten, None, vec![rewrite]);
                 self.pending.release_dispatch = outer;
                 if matches!(outcome, Ok(Some(_))) {
                     self.pending.release_unit = None;
@@ -5799,14 +5842,8 @@ impl Vm {
                     return Tick::Return(err("dictSet: stack underflow"));
                 }
                 let keys = f.stack.split_off(f.stack.len() - nkeys);
-                let cur = self.get_var(&name).unwrap_or_else(Value::empty);
-                match self.dict_set_path(&cur, &keys, value) {
-                    Ok(result) => {
-                        try_op!(self.set_var(&name, result.clone()));
-                        f.stack.push(result);
-                    }
-                    Err(c) => return Tick::Return(c),
-                }
+                let result = try_op!(crate::cmd_dict::set_path(self, &name, &keys, value));
+                f.stack.push(result);
             }
             // `dict unset var k1 ?k2 …?` — operands [Imm(N), Imm(slot)]; stack
             // holds the N keys.
@@ -5817,80 +5854,39 @@ impl Vm {
                     return Tick::Return(err("dictUnset: stack underflow"));
                 }
                 let keys = f.stack.split_off(f.stack.len() - nkeys);
-                let cur = self.get_var(&name).unwrap_or_else(Value::empty);
-                match self.dict_unset_path(&cur, &keys) {
-                    Ok(result) => {
-                        try_op!(self.set_var(&name, result.clone()));
-                        f.stack.push(result);
-                    }
-                    Err(c) => return Tick::Return(c),
-                }
+                let result = try_op!(crate::cmd_dict::unset_path(self, &name, &keys));
+                f.stack.push(result);
             }
             // `dict incr var key ?amount?` — operands [Imm(amount), Imm(slot)];
             // stack holds the key.
             Op::DICT_INCR_IMM => {
-                let amount = i64::from(imm0(instr));
+                let inc = Value::int(i64::from(imm0(instr)));
                 let name = lvt_name(imm_at(instr, 1));
-                let key = pop(f).to_str().to_string();
-                let cur = self.get_var(&name).unwrap_or_else(Value::empty);
-                let inc = Value::int(amount);
-                let updated = self.dict_update_single(&cur, &key, |old| {
-                    // The same tower addition `incr` uses (`value_ops::int_add`):
-                    // a sum past `i64` promotes to `i128` and past that to an
-                    // arbitrary-precision bignum rather than erroring, matching
-                    // tclsh.
-                    crate::cmd_dict::dict_incr(old, &inc)
+                let key = pop(f);
+                let result = crate::cmd_dict::update_key(self, &name, &key, |_, old| {
+                    crate::cmd_dict::dict_incr(old.as_ref(), &inc)
                 });
-                match updated {
-                    Ok(result) => {
-                        try_op!(self.set_var(&name, result.clone()));
-                        f.stack.push(result);
-                    }
-                    Err(c) => return Tick::Return(c),
-                }
+                f.stack.push(try_op!(result));
             }
             // `dict append var key value` — operand [Imm(slot)]; stack holds the
             // key then the value.
             Op::DICT_APPEND => {
                 let name = lvt_name(imm0(instr));
                 let value = pop(f);
-                let key = pop(f).to_str().to_string();
-                let cur = self.get_var(&name).unwrap_or_else(Value::empty);
-                let updated = self.dict_update_single(&cur, &key, |old| {
-                    let mut s = old.map_or_default(|v| v.to_str().to_string());
-                    s.push_str(&value.to_str());
-                    Ok(Value::string(s))
-                });
-                match updated {
-                    Ok(result) => {
-                        try_op!(self.set_var(&name, result.clone()));
-                        f.stack.push(result);
-                    }
-                    Err(c) => return Tick::Return(c),
-                }
+                let key = pop(f);
+                let items = std::slice::from_ref(&value);
+                let result = crate::cmd_dict::append_to_key(self, &name, &key, items);
+                f.stack.push(try_op!(result));
             }
             // `dict lappend var key value` — operand [Imm(slot)]; stack holds the
             // key then the value.
             Op::DICT_LAPPEND => {
                 let name = lvt_name(imm0(instr));
                 let value = pop(f);
-                let key = pop(f).to_str().to_string();
-                let cur = self.get_var(&name).unwrap_or_else(Value::empty);
-                let updated = self.dict_update_single(&cur, &key, |old| {
-                    let mut items = match old {
-                        Some(v) => (*v.as_list().map_err(|e| err(e.message))?).clone(),
-                        None => Vec::new(),
-                    };
-                    items.push(value.clone());
-                    Ok(Value::list(items))
-                });
-                match updated {
-                    Ok(result) => {
-                        try_op!(self.set_var(&name, result.clone()));
-                        f.stack.push(result);
-                    }
-                    Err(c) => return Tick::Return(c),
-                }
+                let key = pop(f);
+                let items = std::slice::from_ref(&value);
+                let result = crate::cmd_dict::extend_key(self, &name, &key, items);
+                f.stack.push(try_op!(result));
             }
             // `dict get $d k1 ?k2 …?` — operand [Imm(N)]; stack holds the dict
             // then the N keys. Leaves the looked-up value on the stack.
@@ -5902,18 +5898,14 @@ impl Vm {
                 let keys = f.stack.split_off(f.stack.len() - nkeys);
                 let mut cur = pop(f);
                 for k in &keys {
-                    let ps = match self.dict_value_pairs(&cur) {
-                        Ok(p) => p,
-                        Err(c) => return Tick::Return(c),
-                    };
-                    let ks = k.to_text();
-                    match ps.iter().find(|(pk, _)| pk.to_text() == ks) {
-                        Some((_, v)) => cur = v.clone(),
-                        None => {
-                            return Tick::Return(
-                                self.cmd_error(tcl_cmd_core::dict::key_not_known(&ks.to_unicode())),
-                            );
+                    let key = k.to_text();
+                    match cur.dict_lookup(&key) {
+                        Ok(Some(v)) => cur = v,
+                        Ok(None) => {
+                            let unknown = tcl_cmd_core::dict::key_not_known(&key.to_unicode());
+                            return Tick::Return(self.cmd_error(unknown));
                         }
+                        Err(e) => return Tick::Return(dict_parse_err(&e.message)),
                     }
                 }
                 f.stack.push(cur);
@@ -5933,16 +5925,13 @@ impl Vm {
                 let mut cur = pop(f);
                 let mut found = true;
                 for k in &keys {
-                    let ps = match self.dict_value_pairs(&cur) {
-                        Ok(p) => p,
-                        Err(c) => return Tick::Return(c),
-                    };
-                    let ks = k.to_text();
-                    if let Some((_, v)) = ps.iter().find(|(pk, _)| pk.to_text() == ks) {
-                        cur = v.clone();
-                    } else {
-                        found = false;
-                        break;
+                    match cur.dict_lookup(&k.to_text()) {
+                        Ok(Some(v)) => cur = v,
+                        Ok(None) => {
+                            found = false;
+                            break;
+                        }
+                        Err(e) => return Tick::Return(dict_parse_err(&e.message)),
                     }
                 }
                 f.stack.push(if found { cur } else { default });
@@ -5958,13 +5947,8 @@ impl Vm {
                 let mut cur = pop(f);
                 let mut found = true;
                 for k in &keys {
-                    let Ok(ps) = self.dict_value_pairs(&cur) else {
-                        found = false;
-                        break;
-                    };
-                    let ks = k.to_text();
-                    if let Some((_, v)) = ps.iter().find(|(pk, _)| pk.to_text() == ks) {
-                        cur = v.clone();
+                    if let Ok(Some(v)) = cur.dict_lookup(&k.to_text()) {
+                        cur = v;
                     } else {
                         found = false;
                         break;
@@ -5986,10 +5970,10 @@ impl Vm {
             Op::DICT_PUT => {
                 let value = pop(f);
                 let key = pop(f);
-                let dict = pop(f);
-                match self.dict_set_path(&dict, &[key], value) {
-                    Ok(result) => f.stack.push(result),
-                    Err(c) => return Tick::Return(c),
+                let mut dict = pop(f);
+                match dict.dict_put(&[key], value, 1) {
+                    Ok(()) => f.stack.push(dict),
+                    Err(e) => return Tick::Return(dict_parse_err(&e.message)),
                 }
             }
             // C `INST_ERROR_PREFIX_EQ`: a list that ends early compares its
@@ -6374,7 +6358,7 @@ impl Vm {
             Op::TCLOO_SELF => match crate::cmd_oo::current_object_name(self) {
                 Some(name) => f.stack.push(name),
                 None => {
-                    return Tick::Return(err("self may only be called from inside a method"));
+                    return Tick::Return(crate::cmd_oo::context_required("self"));
                 }
             },
             Op::TCLOO_IS_OBJECT => {
@@ -6434,9 +6418,7 @@ impl Vm {
         };
         let words = take_words(f, instr, mnemonic)?;
         if !crate::cmd_oo::in_method(self) {
-            return Err(err(format!(
-                "{verb} may only be called from inside a method"
-            )));
+            return Err(crate::cmd_oo::context_required(verb));
         }
         let args = &words[1..];
         let res = if nextto {
@@ -6487,10 +6469,15 @@ impl Vm {
         words: &[Value],
         entered: Option<&EnteredCommand>,
     ) -> Result<Option<Tick>, Completion<Value>> {
+        let dispatched_words = std::mem::take(&mut self.pending.dispatched_words);
         // Every dispatched command is charged against the `commands` limit
         // before anything runs, so an armed budget bounds the work exactly.
-        if let Some(exceeded) = self.charge_command() {
-            return Err(exceeded);
+        if let Some(stopped) = self
+            .charge_command()
+            .or_else(|| self.rewinding_stops(&words[0].to_str(), &words[1..]))
+        {
+            self.rewrites.clear();
+            return Err(stopped);
         }
         // M16.3 fast path: nothing registered that could fire — dispatch
         // untraced (the common case pays one empty check).  Being inside a
@@ -6499,7 +6486,12 @@ impl Vm {
         if !self.exec_traces_can_fire() {
             return self.dispatch_words_inner(f, words, None, entered);
         }
-        self.dispatch_words_traced(f, words, entered)
+        let source = (dispatched_words == DispatchedWords::Source)
+            .then(|| Self::current_command_text(f))
+            .flatten()
+            .map(|(text, ..)| text)
+            .filter(|text| !text.is_empty());
+        self.dispatch_words_traced(f, words, entered, source)
     }
 
     /// Resolve the trace owner and take the own-trace snapshot for one invoke.
@@ -6583,7 +6575,15 @@ impl Vm {
             if !self.exec_trace_entry_live(sidecar, entry) {
                 continue;
             }
-            if entry.has_op("enterstep") || entry.has_op("leavestep") {
+            // A recursive call finds the trace stepping already.
+            let stepping = self
+                .exec_step_scopes
+                .iter()
+                .any(|scope| Rc::ptr_eq(&scope.entry, entry));
+            if !stepping && (entry.has_op("enterstep") || entry.has_op("leavestep")) {
+                if self.exec_step_scopes.is_empty() {
+                    self.bump_trace_deopt_epoch();
+                }
                 self.exec_step_scopes.push(ExecStepScope {
                     entry: Rc::clone(entry),
                     key: sidecar.clone(),
@@ -6600,7 +6600,7 @@ impl Vm {
     /// callback is running, so the callback's own commands are never
     /// step-observed. Scopes are still *pushed* while one runs, as C still
     /// installs its interp trace; only the firing is gated.
-    fn step_scopes_can_fire(&self) -> bool {
+    pub(crate) fn step_scopes_can_fire(&self) -> bool {
         !self.exec_step_scopes.is_empty() && !self.trace_in_progress.get()
     }
 
@@ -6624,6 +6624,61 @@ impl Vm {
         !self.exec_traces.is_empty() || self.step_scopes_can_fire()
     }
 
+    /// Fire `enterstep` for every active step scope.
+    fn fire_enter_steps(
+        &mut self,
+        cmd_string: &str,
+        source: &str,
+    ) -> Result<(), Completion<Value>> {
+        for scope in self.step_scopes_to_fire() {
+            if scope.active_for("enterstep") && self.exec_trace_entry_live(&scope.key, &scope.entry)
+            {
+                self.fire_enter(&scope.entry, "enterstep", cmd_string, source)?;
+            }
+        }
+        Ok(())
+    }
+
+    /// Fire the command's own `enter` traces, newest first.
+    fn fire_enter_traces(
+        &mut self,
+        sidecar: &CommandSidecarHandle,
+        own: &[Rc<CmdTraceEntry>],
+        cmd_string: &str,
+        source: &str,
+    ) -> Result<(), Completion<Value>> {
+        for entry in own.iter().rev() {
+            if !sidecar.is_attached() {
+                break;
+            }
+            if entry.has_op("enter") && self.exec_trace_entry_live(sidecar, entry) {
+                self.fire_enter(entry, "enter", cmd_string, source)?;
+            }
+        }
+        Ok(())
+    }
+
+    /// Run one callback before a command, which a failure keeps from running.
+    /// The callback's own commands make C forget which words the command
+    /// stands for (`TclResetRewriteEnsemble`).
+    fn fire_enter(
+        &mut self,
+        entry: &CmdTraceEntry,
+        op: &str,
+        cmd_string: &str,
+        source: &str,
+    ) -> Result<(), Completion<Value>> {
+        if entry.firing() {
+            return Ok(());
+        }
+        self.rewrites.clear();
+        let c = self.run_cmd_trace_callback(entry, &[Value::string(cmd_string), Value::string(op)]);
+        if c.code.is_ok() {
+            return Ok(());
+        }
+        Err(self.exec_trace_failed("enter", source, false, c))
+    }
+
     /// The traced dispatch path (M16.3): fire `enterstep` for every active
     /// step scope and `enter` for the command's own execution traces (a trace
     /// error aborts the command with that error — tclsh-pinned), push the
@@ -6635,26 +6690,18 @@ impl Vm {
         f: &mut Frame,
         words: &[Value],
         entered: Option<&EnteredCommand>,
+        source: Option<String>,
     ) -> Result<Option<Tick>, Completion<Value>> {
         let name = words[0].to_str();
+        // C looks for the handler of an unknown command before any trace.
+        if entered.is_none() && self.lookup_command(&name).is_none() {
+            return self.dispatch_words_inner(f, words, None, None);
+        }
         // The complete current command, list-merged (tclsh-pinned shape:
         // `p one {t w o}`).
         let cmd_string = Value::list(words.to_vec()).to_str().to_string();
-        for scope in self.step_scopes_to_fire() {
-            if scope.active_for("enterstep") && self.exec_trace_entry_live(&scope.key, &scope.entry)
-            {
-                let r = self.run_cmd_trace_callback(
-                    &scope.entry,
-                    &[
-                        Value::string(cmd_string.clone()),
-                        Value::string("enterstep"),
-                    ],
-                );
-                if !r.code.is_ok() {
-                    return Err(r);
-                }
-            }
-        }
+        let source = source.unwrap_or_else(|| cmd_string.clone());
+        self.fire_enter_steps(&cmd_string, &source)?;
         // A retained entry represents a command that was specialised while it
         // had no execution trace. A trace installed by one of its argument
         // substitutions applies only to later invocations in C Tcl; consulting
@@ -6664,24 +6711,7 @@ impl Vm {
         // resolver also follows an open rename window to the command's moved
         // trace list while leaving `cmd_string` in the caller's spelling.
         let (sidecar, own_at_entry) = self.dispatch_trace_owner(&name, entered);
-        for entry in own_at_entry.iter().rev() {
-            if !sidecar.is_attached() {
-                break;
-            }
-            if !self.exec_trace_entry_live(&sidecar, entry) {
-                continue;
-            }
-            if entry.has_op("enter") {
-                let r = self.run_cmd_trace_callback(
-                    entry,
-                    &[Value::string(cmd_string.clone()), Value::string("enter")],
-                );
-                if !r.code.is_ok() {
-                    self.exec_trace_failed("enter", &cmd_string, &r);
-                    return Err(r);
-                }
-            }
-        }
+        self.fire_enter_traces(&sidecar, &own_at_entry, &cmd_string, &source)?;
         let post_enter = self.post_enter_trace_snapshot(Some(&name), &sidecar, entered.is_some());
         let leave_owner =
             (!own_at_entry.is_empty() && post_enter.is_some()).then(|| sidecar.clone());
@@ -6689,6 +6719,7 @@ impl Vm {
             self.push_exec_step_scopes(&sidecar, post_enter.as_deref().unwrap_or_default());
         let ctx = ExecLeaveCtx {
             cmd_string,
+            source,
             leave_owner,
             step_scopes: pushed,
         };
@@ -6739,39 +6770,51 @@ impl Vm {
         }
     }
 
+    /// An execution trace called before (`enter`) or after (`leave`) the
+    /// command `source` spells completed with `c`. From 8.6 C names a failed
+    /// one in a frame of its own and the command is not logged again; before,
+    /// the failure is the command's, which logs it as any other. 8.4 then
+    /// drops the trace's own frames and `errorCode`, unless the command had failed already.
+    fn exec_trace_failed(
+        &mut self,
+        op: &str,
+        source: &str,
+        command_failed: bool,
+        mut c: Completion<Value>,
+    ) -> Completion<Value> {
+        if c.code != Code::Error {
+            return c;
+        }
+        let version = self.runtime_version();
+        if version.has_execution_trace_error_frames() {
+            const LIMIT: usize = 55;
+            let mut end = source.len().min(LIMIT);
+            while !source.is_char_boundary(end) {
+                end -= 1;
+            }
+            let marker = if end < source.len() { "..." } else { "" };
+            let message = c.result.to_str().to_string();
+            self.seed_error_info_frame(
+                &message,
+                &format!("\n    ({op} trace on \"{}{marker}\")", &source[..end]),
+            );
+            self.mark_error_logged();
+            return c;
+        }
+        self.clear_error_logged();
+        if !command_failed && !version.has_return_options_dictionary() {
+            self.drop_error_info();
+            c.options = crate::command::options_dict(Code::Error, 0, &[]);
+        }
+        c
+    }
+
     /// Settle the leave side of one traced dispatch: pop the step scopes it
     /// pushed, fire its own `leave` traces, then the still-active outer
     /// scopes' `leavestep` — each as `callback cmd-string code result op`
     /// (tclsh-pinned shapes).  Returns `Some(error)` when a trace errored —
     /// the error REPLACES the command's completion (tclsh-pinned) — else
     /// `None`.
-    /// An `enter` or `leave` execution trace on `command` failed with `c`.
-    /// From 8.6 C names the trace in a frame of its own and the command is
-    /// not logged again; before, the failure is the command's, which a leave
-    /// trace's caller logs as the error leaves it.
-    fn exec_trace_failed(&mut self, op: &str, command: &str, c: &Completion<Value>) {
-        if c.code != Code::Error {
-            return;
-        }
-        if self.runtime_version().has_execution_trace_error_frames() {
-            const LIMIT: usize = 55;
-            let mut end = command.len().min(LIMIT);
-            while !command.is_char_boundary(end) {
-                end -= 1;
-            }
-            let marker = if end < command.len() { "..." } else { "" };
-            let message = c.result.to_str().to_string();
-            self.seed_error_info_frame(
-                &message,
-                &format!("\n    ({op} trace on \"{}{marker}\")", &command[..end]),
-            );
-            self.mark_error_logged();
-        } else if op == "leave" {
-            self.clear_error_logged();
-            self.log_command_info(command, &c.result.to_str(), 0);
-        }
-    }
-
     pub(crate) fn finish_exec_leave(
         &mut self,
         ctx: &ExecLeaveCtx,
@@ -6780,9 +6823,13 @@ impl Vm {
         for _ in 0..ctx.step_scopes {
             self.exec_step_scopes.pop();
         }
+        if ctx.step_scopes > 0 && self.exec_step_scopes.is_empty() {
+            self.bump_trace_deopt_epoch();
+        }
         if self.exec_traces.is_empty() && self.exec_step_scopes.is_empty() {
             return None;
         }
+        self.publish_unwinding_error(c);
         let args = |result: Value, op: &str| {
             [
                 Value::string(ctx.cmd_string.clone()),
@@ -6812,7 +6859,8 @@ impl Vm {
                     let r =
                         self.run_cmd_trace_callback(&entry, &args(trace_result.clone(), "leave"));
                     if !r.code.is_ok() {
-                        self.exec_trace_failed("leave", &ctx.cmd_string, &r);
+                        let r =
+                            self.exec_trace_failed("leave", &ctx.source, c.code == Code::Error, r);
                         return Some(r);
                     }
                     if !keep_result {
@@ -6831,6 +6879,7 @@ impl Vm {
                 let r = self
                     .run_cmd_trace_callback(&scope.entry, &args(trace_result.clone(), "leavestep"));
                 if !r.code.is_ok() {
+                    let r = self.exec_trace_failed("leave", &ctx.source, c.code == Code::Error, r);
                     return Some(r);
                 }
                 if !keep_result {
@@ -6956,6 +7005,37 @@ impl Vm {
         Self::deliver_sync(f, res)
     }
 
+    /// [`Self::builtin_answer`] for a call that the script `f` runs made.
+    fn dispatched_answer(
+        &mut self,
+        f: &Frame,
+        name: &str,
+        args: &[Value],
+        res: Completion<Value>,
+    ) -> Completion<Value> {
+        let call = Self::compiled_call(f, name, &res);
+        let member = call != CompiledCall::No
+            && args
+                .first()
+                .is_some_and(|word| Self::wrote_word(f, 1, &word.to_str()));
+        let res = self.builtin_answer(name, args, call, res);
+        if member {
+            self.compiled_member_answer(name, args, res)
+        } else {
+            res
+        }
+    }
+
+    /// Whether the script `f` runs wrote word `index` of its command as
+    /// `value`, not as a substitution.
+    fn wrote_word(f: &Frame, index: usize, value: &str) -> bool {
+        Self::current_command_text(f).is_some_and(|(text, ..)| {
+            tcl_syntax::list::split_list_raw_lenient(&text)
+                .get(index)
+                .is_some_and(|word| *word == value)
+        })
+    }
+
     /// How the script `f` runs wrote `name`, the command that answered `res`.
     /// Only an argument-count error asks.
     fn compiled_call(f: &Frame, name: &str, res: &Completion<Value>) -> CompiledCall {
@@ -6963,11 +7043,7 @@ impl Vm {
         let compiled = res.code == Code::Error
             && res.result.to_str().starts_with("wrong # args")
             && instruction.is_some_and(|at| at.evaluation == CommandEvaluation::Compiled)
-            && Self::current_command_text(f).is_some_and(|(text, ..)| {
-                text.split_ascii_whitespace()
-                    .next()
-                    .is_some_and(|word| word.trim_matches(['{', '}', '"']) == name)
-            });
+            && Self::wrote_word(f, 0, name);
         if !compiled {
             CompiledCall::No
         } else if f.is_proc || f.part_of_procedure {
@@ -6985,6 +7061,7 @@ impl Vm {
         sidecar_handle: Option<&CommandSidecarHandle>,
         entered: Option<&EnteredCommand>,
     ) -> Result<Option<Tick>, Completion<Value>> {
+        let rewrites = std::mem::take(&mut self.rewrites);
         let name = entered.map_or_else(
             || words[0].to_str().to_string(),
             |entered| entered.name.clone(),
@@ -6992,6 +7069,55 @@ impl Vm {
         let command = entered
             .map(|entered| entered.command.clone())
             .or_else(|| self.lookup_command(&name));
+        let dispatched = match command {
+            Some(Command::Alias(target)) => {
+                return self.dispatch_alias(f, &target, words, rewrites);
+            }
+            Some(Command::Builtin(_))
+                if let Some(ensemble) = self.dispatched_ensemble(&name, &words[1..]) =>
+            {
+                return self.dispatch_ensemble_words(f, &name, &ensemble, words, rewrites);
+            }
+            Some(Command::Ensemble(ensemble)) => {
+                return self.dispatch_ensemble_words(f, &name, &ensemble, words, rewrites);
+            }
+            command => self.dispatch_target(f, words, &name, command, sidecar_handle, entered),
+        };
+        self.rewritten_dispatch(rewrites, dispatched)
+    }
+
+    /// Dispatch the member command of an ensemble invoked as `words`.
+    fn dispatch_ensemble_words(
+        &mut self,
+        f: &mut Frame,
+        name: &str,
+        ensemble: &crate::cmd_ensemble::Token,
+        words: &[Value],
+        mut rewrites: Vec<Rewrite>,
+    ) -> Result<Option<Tick>, Completion<Value>> {
+        let call = match self.resolve_ensemble(name, ensemble, &words[1..]) {
+            Ok(call) => call,
+            Err(c) => return Err(self.rewritten_answer(rewrites, c)),
+        };
+        if call.missing.is_some() {
+            let res = self.run_ensemble_call(call, rewrites);
+            return Self::deliver_sync(f, res);
+        }
+        crate::arity::spell_member(&mut rewrites, &call.rewrite);
+        rewrites.push(call.rewrite);
+        self.dispatch_rewritten(f, &call.words, None, rewrites)
+    }
+
+    /// Dispatch a command that is neither an alias nor an ensemble.
+    fn dispatch_target(
+        &mut self,
+        f: &mut Frame,
+        words: &[Value],
+        name: &str,
+        command: Option<Command>,
+        sidecar_handle: Option<&CommandSidecarHandle>,
+        entered: Option<&EnteredCommand>,
+    ) -> Result<Option<Tick>, Completion<Value>> {
         match command {
             Some(Command::Proc(p)) => {
                 let p = if let Some(entered) = entered {
@@ -7006,7 +7132,7 @@ impl Vm {
                     }
                 } else {
                     let sidecar = self
-                        .resolve_command_fqn(self.current_ns(), &name)
+                        .resolve_command_fqn(self.current_ns(), name)
                         .map(CommandSidecarKey::visible);
                     // A traced dispatch re-resolves after its callbacks. Keep the
                     // handle only when it still identifies that resolved binding;
@@ -7023,20 +7149,17 @@ impl Vm {
                 }))
             }
             Some(Command::Builtin(bf)) => {
-                self.set_invoked_name(&name);
+                self.set_invoked_name(name);
                 let res = bf(self, &words[1..]);
-                let compiled = Self::compiled_call(f, &name, &res);
-                let res = self.builtin_answer(&name, &words[1..], compiled, res);
+                let res = self.dispatched_answer(f, name, &words[1..], res);
                 self.settle_native_dispatch(f, res)
             }
             Some(Command::Native(cmd)) => {
-                self.set_invoked_name(&name);
+                self.set_invoked_name(name);
                 let res = cmd.invoke(self, &words[1..]);
-                let compiled = Self::compiled_call(f, &name, &res);
-                let res = self.builtin_answer(&name, &words[1..], compiled, res);
+                let res = self.dispatched_answer(f, name, &words[1..], res);
                 self.settle_native_dispatch(f, res)
             }
-            Some(Command::Alias(target)) => self.dispatch_alias(f, &target, words),
             Some(Command::CrossAlias {
                 target: target_interp,
                 words: target,
@@ -7051,24 +7174,19 @@ impl Vm {
                 // the stack: there is no shared C stack to be busy.
                 let mut argv: Vec<Value> = (*target).clone();
                 argv.extend_from_slice(&words[1..]);
-                let res = self.invoke_cross_alias_words(target_interp, &name, target.len(), &argv);
+                let res = self.invoke_cross_alias_words(target_interp, name, target.len(), &argv);
                 Self::deliver_sync(f, res)
             }
             Some(Command::ChildInterp(child)) => {
-                let res = self.dispatch_child(&name, child, &words[1..]);
+                let res = self.dispatch_child(name, child, &words[1..]);
                 Self::deliver_sync(f, res)
             }
-            Some(Command::Ensemble(e)) => {
-                let call = self.resolve_ensemble(&name, &e, &words[1..])?;
-                if call.missing.is_some() {
-                    let res = self.run_ensemble_call(call);
-                    return Self::deliver_sync(f, res);
-                }
-                self.dispatch_rewritten(f, &call.words, None, call.source, call.inserted)
-            }
             Some(Command::Object(key)) => {
-                let res = crate::cmd_oo::oo_dispatch(self, key, &name, &words[1..]);
+                let res = crate::cmd_oo::oo_dispatch(self, key, name, &words[1..]);
                 self.settle_native_dispatch(f, res)
+            }
+            Some(Command::Alias(_) | Command::Ensemble(_)) => {
+                unreachable!("`dispatch_words_inner` dispatches these")
             }
             // Resolution miss fallback chain: a `namespace unknown` handler
             // (current namespace's own, else the global namespace's — TIP
@@ -7079,11 +7197,9 @@ impl Vm {
             // ensembles, and the iRule command mocks); else a hard error.
             None => {
                 let (dispatched, added) = if let Some(handler) = self.ns_unknown_handler() {
-                    let Some(head) = handler.first() else {
-                        return Err(command_lookup_error(&name));
-                    };
-                    if self.lookup_command(&head.to_str()).is_none() {
-                        return Err(command_lookup_error(&name));
+                    let head = handler.first().map(Value::to_str);
+                    if head.is_none_or(|head| self.lookup_command(&head).is_none()) {
+                        return Err(command_lookup_error(name));
                     }
                     let added = handler.len();
                     let mut handler_words = handler;
@@ -7096,8 +7212,10 @@ impl Vm {
                     unknown_words.push(Value::string("::unknown"));
                     unknown_words.extend_from_slice(words);
                     (self.dispatch_words(f, &unknown_words), 1)
+                } else if import_indexed_command(self, name) {
+                    return self.dispatch_words(f, words);
                 } else {
-                    return Err(command_lookup_error(&name));
+                    return Err(command_lookup_error(name));
                 };
                 if matches!(dispatched, Ok(Some(Tick::Call { .. }))) {
                     self.pending.handler_words = added;
@@ -7107,19 +7225,39 @@ impl Vm {
         }
     }
 
-    /// Dispatch `words`, whose first `inserted` words stand for the words
-    /// `source` of an invocation (C's `TclInitRewriteEnsemble`), which an
-    /// argument-count error then names. A procedure is entered after the
-    /// dispatch, so the error of its call is left for that.
+    /// Dispatch `words`, whose first words stand for those of an invocation as
+    /// `rewrites` tell (C's `TclInitRewriteEnsemble`), which an argument-count
+    /// error then names.
     fn dispatch_rewritten(
         &mut self,
         f: &mut Frame,
         words: &[Value],
         entered: Option<&EnteredCommand>,
-        source: Vec<String>,
-        inserted: usize,
+        rewrites: Vec<Rewrite>,
     ) -> Result<Option<Tick>, Completion<Value>> {
-        let dispatched = self.dispatch_words_with_entered(f, words, entered);
+        self.rewrites = rewrites;
+        self.dispatch_words_with_entered(f, words, entered)
+    }
+
+    /// Name the words of the invocation that `rewrites` tell of in what its
+    /// command's dispatch answered. A procedure is entered after the dispatch,
+    /// so the error of its call is left for that.
+    fn rewritten_dispatch(
+        &mut self,
+        rewrites: Vec<Rewrite>,
+        mut dispatched: Result<Option<Tick>, Completion<Value>>,
+    ) -> Result<Option<Tick>, Completion<Value>> {
+        if rewrites.is_empty() {
+            return dispatched;
+        }
+        if let Ok(Some(Tick::PushActivation(activation))) = &mut dispatched
+            && let Some(exit) = activation.method_exit()
+        {
+            for rewrite in rewrites.into_iter().rev() {
+                exit.redirect(rewrite);
+            }
+            return dispatched;
+        }
         if let Ok(Some(Tick::Call {
             proc,
             invoked,
@@ -7131,11 +7269,10 @@ impl Vm {
                 .call_error
                 .take()
                 .or_else(|| self.procedure_arity_error(proc, &invoked.to_str(), argv.len()));
-            self.pending.call_error =
-                error.map(|error| self.redirected_answer(source, inserted, error));
+            self.pending.call_error = error.map(|error| self.rewritten_answer(rewrites, error));
             return dispatched;
         }
-        dispatched.map_err(|error| self.redirected_answer(source, inserted, error))
+        dispatched.map_err(|error| self.rewritten_answer(rewrites, error))
     }
 
     /// Dispatch the target of a same-interpreter alias invoked as `words`.
@@ -7146,21 +7283,21 @@ impl Vm {
         f: &mut Frame,
         target: &[Value],
         words: &[Value],
+        mut rewrites: Vec<Rewrite>,
     ) -> Result<Option<Tick>, Completion<Value>> {
         let mut full = target.to_vec();
         full.extend_from_slice(&words[1..]);
         let entered = self.tailcall_entered("", &full[0]);
         if entered.is_none() && !self.qualify_alias_target(&mut full[0]) {
-            let res = self.invoke_alias(&words[0].to_str(), target, &words[1..]);
+            let res = self.invoke_alias(&words[0].to_str(), target, &words[1..], rewrites);
             return Self::deliver_sync(f, res);
         }
         // The alias starts a fresh option scope, which the target replaces.
         f.last_options = crate::command::options_dict(Code::Ok, 0, &[]);
-        if !self.runtime_version().alias_usage_names_alias() {
-            return self.dispatch_words_with_entered(f, &full, entered.as_ref());
+        if self.runtime_version().alias_usage_names_alias() {
+            rewrites.push(Rewrite::of_alias(&words[0].to_str(), target.len()));
         }
-        let source = vec![words[0].to_str().to_string()];
-        self.dispatch_rewritten(f, &full, entered.as_ref(), source, target.len())
+        self.dispatch_rewritten(f, &full, entered.as_ref(), rewrites)
     }
 
     /// Make `head` name from the current namespace the command it names in
@@ -7187,16 +7324,18 @@ impl Vm {
     /// to completion in a nested `is_proc` activation (so its call-frame and
     /// `return` are handled), and an alias re-evaluates its target prefix.
     pub fn invoke_command(&mut self, name: &str, argv: &[Value]) -> Completion<Value> {
-        if let Some(completion) = self.poll_cancellation() {
+        if let Some(completion) = self
+            .poll_cancellation()
+            .or_else(|| self.charge_command())
+            .or_else(|| self.rewinding_stops(name, argv))
+        {
+            self.rewrites.clear();
             return completion;
-        }
-        if let Some(exceeded) = self.charge_command() {
-            return exceeded;
         }
         // M16.3: mirror `dispatch_words`' trace wrapper on this native path —
         // enter/enterstep before, leave/leavestep after (synchronously: the
         // completion is known when the inner call returns).
-        if !self.exec_traces_can_fire() {
+        if !self.exec_traces_can_fire() || self.lookup_command(name).is_none() {
             return self.invoke_command_inner(name, argv, None);
         }
         let key = self
@@ -7206,20 +7345,9 @@ impl Vm {
         words.push(Value::string(name));
         words.extend_from_slice(argv);
         let cmd_string = Value::list(words).to_str().to_string();
-        for scope in self.step_scopes_to_fire() {
-            if scope.active_for("enterstep") && self.exec_trace_entry_live(&scope.key, &scope.entry)
-            {
-                let r = self.run_cmd_trace_callback(
-                    &scope.entry,
-                    &[
-                        Value::string(cmd_string.clone()),
-                        Value::string("enterstep"),
-                    ],
-                );
-                if !r.code.is_ok() {
-                    return r;
-                }
-            }
+        let source = cmd_string.clone();
+        if let Err(c) = self.fire_enter_steps(&cmd_string, &source) {
+            return c;
         }
         // Inside a rename's callbacks the vacating name still resolves, but the
         // one command's trace list has already moved to the destination key —
@@ -7230,22 +7358,8 @@ impl Vm {
         let key = self.renamed_command_key(CommandSidecarKey::visible(key));
         let sidecar = self.active_sidecar(key.clone());
         let own_at_entry = self.exec_traces.get(&key).cloned().unwrap_or_default();
-        for entry in own_at_entry.iter().rev() {
-            if !sidecar.is_attached() {
-                break;
-            }
-            if !self.exec_trace_entry_live(&sidecar, entry) {
-                continue;
-            }
-            if entry.has_op("enter") {
-                let r = self.run_cmd_trace_callback(
-                    entry,
-                    &[Value::string(cmd_string.clone()), Value::string("enter")],
-                );
-                if !r.code.is_ok() {
-                    return r;
-                }
-            }
+        if let Err(c) = self.fire_enter_traces(&sidecar, &own_at_entry, &cmd_string, &source) {
+            return c;
         }
         let post_enter = self.post_enter_trace_snapshot(Some(name), &sidecar, false);
         let leave_owner =
@@ -7254,6 +7368,7 @@ impl Vm {
             self.push_exec_step_scopes(&sidecar, post_enter.as_deref().unwrap_or_default());
         let ctx = ExecLeaveCtx {
             cmd_string,
+            source,
             leave_owner,
             step_scopes: pushed,
         };
@@ -7274,8 +7389,11 @@ impl Vm {
         command: Command,
         argv: &[Value],
     ) -> Completion<Value> {
-        if let Some(exceeded) = self.charge_command() {
-            return exceeded;
+        if let Some(stopped) = self
+            .charge_command()
+            .or_else(|| self.rewinding_stops(display_name, argv))
+        {
+            return stopped;
         }
         if !self.exec_traces_can_fire() {
             return self.invoke_resolved_command_inner(
@@ -7290,23 +7408,12 @@ impl Vm {
         words.push(Value::string(display_name));
         words.extend_from_slice(argv);
         let cmd_string = Value::list(words).to_str().to_string();
+        let source = cmd_string.clone();
         // As in `dispatch_words_traced`: a rename window moved the trace list
         // to the destination key, and both names reach it.
         let trace_key = self.renamed_command_key(trace_key);
-        for scope in self.step_scopes_to_fire() {
-            if scope.active_for("enterstep") && self.exec_trace_entry_live(&scope.key, &scope.entry)
-            {
-                let r = self.run_cmd_trace_callback(
-                    &scope.entry,
-                    &[
-                        Value::string(cmd_string.clone()),
-                        Value::string("enterstep"),
-                    ],
-                );
-                if !r.code.is_ok() {
-                    return r;
-                }
-            }
+        if let Err(c) = self.fire_enter_steps(&cmd_string, &source) {
+            return c;
         }
         let sidecar = self.active_sidecar(trace_key.clone());
         let own_at_entry = self
@@ -7314,22 +7421,8 @@ impl Vm {
             .get(&trace_key)
             .cloned()
             .unwrap_or_default();
-        for entry in own_at_entry.iter().rev() {
-            if !sidecar.is_attached() {
-                break;
-            }
-            if !self.exec_trace_entry_live(&sidecar, entry) {
-                continue;
-            }
-            if entry.has_op("enter") {
-                let r = self.run_cmd_trace_callback(
-                    entry,
-                    &[Value::string(cmd_string.clone()), Value::string("enter")],
-                );
-                if !r.code.is_ok() {
-                    return r;
-                }
-            }
+        if let Err(c) = self.fire_enter_traces(&sidecar, &own_at_entry, &cmd_string, &source) {
+            return c;
         }
         let post_enter = self.post_enter_trace_snapshot(None, &sidecar, false);
         let leave_owner =
@@ -7338,6 +7431,7 @@ impl Vm {
             self.push_exec_step_scopes(&sidecar, post_enter.as_deref().unwrap_or_default());
         let ctx = ExecLeaveCtx {
             cmd_string,
+            source,
             leave_owner,
             step_scopes: pushed,
         };
@@ -7391,7 +7485,9 @@ impl Vm {
         // inside cannot cross this native re-entry), then absorb its
         // completion with the catch epilogue.
         if let Some(req) = self.pending.catch.take() {
-            let mut comp = self.run_activation(Frame::new_script(req.script, None));
+            let mut body = Frame::new_script(req.script, None);
+            body.location = req.location;
+            let mut comp = self.run_activation(body);
             if comp.code == Code::Ok
                 && let Some(tail) = req.fatal_tail
             {
@@ -7454,34 +7550,46 @@ impl Vm {
         argv: &[Value],
         sidecar_handle: Option<&CommandSidecarHandle>,
     ) -> Completion<Value> {
-        match self.lookup_command(name) {
-            Some(command) => {
-                let sidecar = self
-                    .resolve_command_fqn(self.current_ns(), name)
-                    .map(CommandSidecarKey::visible);
-                let sidecar_handle =
-                    sidecar_handle.filter(|handle| handle.key().as_ref() == sidecar.as_ref());
-                self.invoke_resolved_command_inner(name, command, argv, sidecar, sidecar_handle)
+        if let Some(command) = self.lookup_command(name) {
+            let sidecar = self
+                .resolve_command_fqn(self.current_ns(), name)
+                .map(CommandSidecarKey::visible);
+            let sidecar_handle =
+                sidecar_handle.filter(|handle| handle.key().as_ref() == sidecar.as_ref());
+            return self.invoke_resolved_command_inner(
+                name,
+                command,
+                argv,
+                sidecar,
+                sidecar_handle,
+            );
+        }
+        let rewrites = std::mem::take(&mut self.rewrites);
+        let completion = self.invoke_unknown(name, argv);
+        self.rewritten_answer(rewrites, completion)
+    }
+
+    /// Offer the command `name`, which there is not, to the handlers of
+    /// unknown commands.
+    fn invoke_unknown(&mut self, name: &str, argv: &[Value]) -> Completion<Value> {
+        if let Some(handler) = self.ns_unknown_handler() {
+            let mut handler_words = handler;
+            handler_words.push(Value::string(name));
+            handler_words.extend_from_slice(argv);
+            let head = handler_words[0].to_str();
+            if self.lookup_command(&head).is_none() {
+                return command_lookup_error(name);
             }
-            None => {
-                if let Some(handler) = self.ns_unknown_handler() {
-                    let mut handler_words = handler;
-                    handler_words.push(Value::string(name));
-                    handler_words.extend_from_slice(argv);
-                    let head = handler_words[0].to_str();
-                    if self.lookup_command(&head).is_none() {
-                        return command_lookup_error(name);
-                    }
-                    self.with_ns_unknown_guard(|vm| vm.invoke_command(&head, &handler_words[1..]))
-                } else if self.lookup_command("::unknown").is_some() {
-                    let mut full = Vec::with_capacity(argv.len() + 1);
-                    full.push(Value::string(name));
-                    full.extend_from_slice(argv);
-                    self.invoke_command("::unknown", &full)
-                } else {
-                    command_lookup_error(name)
-                }
-            }
+            self.with_ns_unknown_guard(|vm| vm.invoke_command(&head, &handler_words[1..]))
+        } else if self.lookup_command("::unknown").is_some() {
+            let mut full = Vec::with_capacity(argv.len() + 1);
+            full.push(Value::string(name));
+            full.extend_from_slice(argv);
+            self.invoke_command("::unknown", &full)
+        } else if import_indexed_command(self, name) {
+            self.invoke_command(name, argv)
+        } else {
+            command_lookup_error(name)
         }
     }
 
@@ -7493,7 +7601,15 @@ impl Vm {
         sidecar: Option<CommandSidecarKey>,
         sidecar_handle: Option<&CommandSidecarHandle>,
     ) -> Completion<Value> {
-        match command {
+        let rewrites = std::mem::take(&mut self.rewrites);
+        let completion = match command {
+            Command::Alias(target) => return self.invoke_alias(name, &target, argv, rewrites),
+            Command::Builtin(_) if let Some(ensemble) = self.dispatched_ensemble(name, argv) => {
+                return self.dispatch_ensemble(name, &ensemble, argv, rewrites);
+            }
+            Command::Ensemble(ensemble) => {
+                return self.dispatch_ensemble(name, &ensemble, argv, rewrites);
+            }
             Command::Builtin(bf) => {
                 self.set_invoked_name(name);
                 let saved = std::mem::replace(&mut self.invoked_sidecar, sidecar);
@@ -7520,7 +7636,6 @@ impl Vm {
                     Err(c) => c,
                 }
             }
-            Command::Alias(target) => self.invoke_alias(name, &target, argv),
             // Cross-interp alias: switch to the target interp and run the words
             // there.  Identical to the bytecode path — a cross-interp alias
             // works from a native re-entry (coroutine resume, `lsort
@@ -7536,13 +7651,12 @@ impl Vm {
                 self.invoke_cross_alias_words(target_interp, name, target.len(), &full)
             }
             Command::ChildInterp(child) => self.dispatch_child(name, child, argv),
-            Command::Ensemble(e) => self.dispatch_ensemble(name, &e, argv),
             Command::Object(key) => {
                 let res = crate::cmd_oo::oo_dispatch(self, key, name, argv);
                 self.settle_native_invoke(res)
-            } // Miss fallback chain (see `dispatch_words`): `namespace unknown`
-              // handler first, then the global `::unknown` proc, then a hard error.
-        }
+            }
+        };
+        self.rewritten_answer(rewrites, completion)
     }
 
     /// Step an `if`, `while` or `for` run as a command until it pushes a
@@ -7559,9 +7673,9 @@ impl Vm {
                     f.control = None;
                     return Tick::Return(c);
                 }
-                ControlStep::Body(body) => {
+                ControlStep::Body(body, location) => {
                     let evaluation = self.script_evaluation(std::slice::from_ref(&body));
-                    match self.body_activation(&body.to_str(), evaluation) {
+                    match self.body_activation(&body.to_str(), evaluation, location) {
                         Ok(activation) => return Tick::PushActivation(activation),
                         Err(c) => {
                             self.clear_error_logged();
@@ -7643,7 +7757,7 @@ impl Vm {
         proc: &ProcDef,
         argv: &[Value],
         link_vars: &[(String, String)],
-        frame: crate::cmd_oo::OoFrame,
+        mut frame: crate::cmd_oo::OoFrame,
     ) -> Completion<Value> {
         let simple = crate::interp::key_holder_and_tail_unrooted(&proc.name).1;
         if let Err(c) = self.enter_proc(proc, &Value::string(simple), argv) {
@@ -7661,6 +7775,7 @@ impl Vm {
             }
         }
         let owner = frame.command_frame_owner();
+        frame.frame_id = self.current_frame_id();
         self.oo.call_stack.push(frame);
         let mut activation = Frame::new_procedure(proc, Some(owner));
         activation.exit = Some(Box::new(CommandExit::Method(
@@ -7684,13 +7799,19 @@ impl Vm {
         self.pending.activation = Some(Box::new(activation));
     }
 
+    /// Leave `words` for the command running now to push as a call of its own,
+    /// which is logged for an error.
+    pub(crate) fn defer_words(&mut self, words: Vec<Value>) {
+        let namespace = self.current_ns().to_owned();
+        let mut activation = self.scheduled_tailcall_frame(namespace, words);
+        activation.role = ActivationRole::Plain;
+        self.defer_activation(activation, None, CommandExit::Words);
+    }
+
     /// The method call just prepared, whose completion its caller still has
     /// work for.
     pub(crate) fn pending_method_exit(&mut self) -> Option<&mut crate::cmd_oo::MethodExit> {
-        match self.pending.activation.as_mut()?.exit.as_deref_mut()? {
-            CommandExit::Method(exit) => Some(exit),
-            _ => None,
-        }
+        self.pending.activation.as_mut()?.method_exit()
     }
 
     /// Settle a prepared activation that is not going to run with `c`.
@@ -8001,12 +8122,6 @@ impl Vm {
             return None;
         }
         let sidecar = self.active_sidecar(sidecar_key);
-        // `my` belongs to the object whose method issued the tailcall, which
-        // has ended by the time it runs.
-        let command = match crate::cmd_oo::my_in_namespace(self, namespace, &command) {
-            Some(my) => Command::Native(my),
-            None => command,
-        };
         Some(EnteredCommand {
             resume: 0,
             continuation: 0,
@@ -8043,18 +8158,6 @@ mod tests {
     use crate::interp::Vm;
     use crate::value::Value;
     use tcl_bytecode::INDEX_END;
-
-    /// A dict `Value`'s top-level `(key, value-string)` pairs, mirroring the
-    /// production `dict_pairs` decode.
-    fn top_pairs(v: &Value) -> Vec<(String, String)> {
-        v.as_list()
-            .expect("dict value is a valid list")
-            .as_chunks::<2>()
-            .0
-            .iter()
-            .map(|c| (c[0].to_str().to_string(), c[1].to_str().to_string()))
-            .collect()
-    }
 
     #[test]
     fn brace_safe_tracks_balance_and_escapes() {
@@ -8115,67 +8218,6 @@ mod tests {
         assert_eq!(char_find("hello", "", false), -1);
         assert_eq!(char_find("hello", "", true), -1);
         assert_eq!(char_find("", "", false), -1);
-    }
-
-    #[test]
-    fn dict_set_path_creates_updates_and_autovivifies() {
-        let mut vm = Vm::new();
-        let s = Value::string;
-        // `dict set {} a 1` → {a 1}.
-        let d = vm
-            .dict_set_path(&Value::list(vec![]), &[s("a")], s("1"))
-            .unwrap();
-        assert_eq!(top_pairs(&d), [("a".into(), "1".into())]);
-
-        // Updating an existing key keeps its position (order-preserving).
-        let base = Value::list(vec![s("a"), s("1"), s("b"), s("2")]);
-        let updated = vm.dict_set_path(&base, &[s("a")], s("9")).unwrap();
-        assert_eq!(
-            top_pairs(&updated),
-            [("a".into(), "9".into()), ("b".into(), "2".into())]
-        );
-
-        // A new key appends at the end.
-        let appended = vm.dict_set_path(&base, &[s("c")], s("3")).unwrap();
-        assert_eq!(
-            top_pairs(&appended),
-            [
-                ("a".into(), "1".into()),
-                ("b".into(), "2".into()),
-                ("c".into(), "3".into())
-            ]
-        );
-
-        // A multi-key path auto-vivifies intermediate dicts: the inner dict's
-        // list string-rep is "b 1".
-        let nested = vm
-            .dict_set_path(&Value::list(vec![]), &[s("a"), s("b")], s("1"))
-            .unwrap();
-        assert_eq!(top_pairs(&nested), [("a".into(), "b 1".into())]);
-    }
-
-    #[test]
-    fn dict_unset_path_removes_and_is_a_noop_when_absent() {
-        let mut vm = Vm::new();
-        let s = Value::string;
-        let base = Value::list(vec![s("a"), s("1"), s("b"), s("2")]);
-
-        // Removing a present key drops just that pair.
-        let removed = vm.dict_unset_path(&base, &[s("a")]).unwrap();
-        assert_eq!(top_pairs(&removed), [("b".into(), "2".into())]);
-
-        // Removing an absent key leaves the dict unchanged (matching Tcl).
-        let untouched = vm.dict_unset_path(&base, &[s("z")]).unwrap();
-        assert_eq!(
-            top_pairs(&untouched),
-            [("a".into(), "1".into()), ("b".into(), "2".into())]
-        );
-
-        // A nested unset rewrites only the inner dict: {a {b 1 c 2}} → {a {c 2}}.
-        let inner = Value::list(vec![s("b"), s("1"), s("c"), s("2")]);
-        let outer = Value::list(vec![s("a"), inner]);
-        let nested = vm.dict_unset_path(&outer, &[s("a"), s("b")]).unwrap();
-        assert_eq!(top_pairs(&nested), [("a".into(), "c 2".into())]);
     }
 
     /// The shared `lset` core backs the compiled `INST_LSET_LIST`/`INST_LSET_FLAT`

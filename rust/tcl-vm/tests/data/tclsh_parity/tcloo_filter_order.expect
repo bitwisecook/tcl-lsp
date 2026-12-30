@@ -1,0 +1,518 @@
+==== 8.4 file ====
+none
+==== 8.4 stdin ====
+none
+==== 8.5 file ====
+none
+==== 8.5 stdin ====
+none
+==== 8.6 file ====
+info object call o1 x
+   0:{filter fb ::Q method} {filter fb ::P method} {filter fa ::Q method} {filter fa object method} {filter fa ::P method} {method x ::Q method} {method x ::P method}
+set l {}; catch {o1 x}; set l
+   0:Q.fb P.fb Q.fa o.fa P.fa Q.x P.x
+info class call P x
+   0:{filter fb ::Q method} {filter fb ::P method} {filter fa ::Q method} {filter fa ::P method} {method x ::Q method} {method x ::P method}
+info class call P nosuch
+   0:{filter fb ::Q method} {filter fb ::P method} {filter fa ::Q method} {filter fa ::P method} {unknown unknown ::oo::object {core method: "unknown"}}
+info object call o2 x
+   0:{filter fa ::R method} {filter fa object method} {filter fa ::T method} {filter fa ::S method} {filter fb ::R method} {filter fb ::T method} {filter fb ::S method} {method x ::R method} {method x ::T method} {method x ::S method}
+set l {}; catch {o2 x}; set l
+   0:R.fa o.fa T.fa S.fa R.fb T.fb S.fb R.x T.x S.x
+info class call T x
+   0:{filter fa ::R method} {filter fa ::T method} {filter fa ::S method} {filter fb ::R method} {filter fb ::T method} {filter fb ::S method} {method x ::R method} {method x ::T method} {method x ::S method}
+info class call T nosuch
+   0:{filter fa ::R method} {filter fa ::T method} {filter fa ::S method} {filter fb ::R method} {filter fb ::T method} {filter fb ::S method} {unknown unknown ::oo::object {core method: "unknown"}}
+info object call o3 x
+   0:{filter fb ::Q method} {filter fb ::P method} {filter fb ::R method} {filter fb ::T method} {filter fb ::S method} {filter fa ::Q method} {filter fa ::P method} {filter fa ::R method} {filter fa object method} {filter fa ::T method} {filter fa ::S method} {method x ::Q method} {method x ::P method} {method x ::R method} {method x ::T method} {method x ::S method}
+set l {}; catch {o3 x}; set l
+   0:Q.fb P.fb R.fb T.fb S.fb Q.fa P.fa R.fa o.fa T.fa S.fa Q.x P.x R.x T.x S.x
+info class call T x
+   0:{filter fa ::R method} {filter fa ::T method} {filter fa ::S method} {filter fb ::R method} {filter fb ::T method} {filter fb ::S method} {method x ::R method} {method x ::T method} {method x ::S method}
+info class call T nosuch
+   0:{filter fa ::R method} {filter fa ::T method} {filter fa ::S method} {filter fb ::R method} {filter fb ::T method} {filter fb ::S method} {unknown unknown ::oo::object {core method: "unknown"}}
+info object call o4 x
+   0:{filter fa ::R method} {filter fa ::T method} {filter fa ::S method} {filter fa ::Q method} {filter fa object method} {filter fa ::P method} {filter fb ::R method} {filter fb ::T method} {filter fb ::S method} {filter fb ::Q method} {filter fb ::P method} {method x ::R method} {method x ::T method} {method x ::S method} {method x ::Q method} {method x ::P method}
+set l {}; catch {o4 x}; set l
+   0:R.fa T.fa S.fa Q.fa o.fa P.fa R.fb T.fb S.fb Q.fb P.fb R.x T.x S.x Q.x P.x
+info class call P x
+   0:{filter fb ::Q method} {filter fb ::P method} {filter fa ::Q method} {filter fa ::P method} {method x ::Q method} {method x ::P method}
+info class call P nosuch
+   0:{filter fb ::Q method} {filter fb ::P method} {filter fa ::Q method} {filter fa ::P method} {unknown unknown ::oo::object {core method: "unknown"}}
+info object call o5 x
+   0:{filter fb ::P method} {filter fb ::Q method} {filter fb ::R method} {filter fb ::T method} {filter fb ::S method} {filter fa ::P method} {filter fa ::Q method} {filter fa ::R method} {filter fa object method} {filter fa ::T method} {filter fa ::S method} {method x ::P method} {method x ::Q method} {method x ::R method} {method x ::T method} {method x ::S method}
+set l {}; catch {o5 x}; set l
+   0:P.fb Q.fb R.fb T.fb S.fb P.fa Q.fa R.fa o.fa T.fa S.fa P.x Q.x R.x T.x S.x
+info class call T x
+   0:{filter fa ::R method} {filter fa ::T method} {filter fa ::S method} {filter fb ::R method} {filter fb ::T method} {filter fb ::S method} {method x ::R method} {method x ::T method} {method x ::S method}
+info class call T nosuch
+   0:{filter fa ::R method} {filter fa ::T method} {filter fa ::S method} {filter fb ::R method} {filter fb ::T method} {filter fb ::S method} {unknown unknown ::oo::object {core method: "unknown"}}
+info object call o6 x
+   0:{filter fa ::R method} {filter fa object method} {filter fa ::S method} {filter fb ::R method} {filter fb ::S method} {method x ::R method} {method x ::S method}
+set l {}; catch {o6 x}; set l
+   0:R.fa o.fa S.fa R.fb S.fb R.x S.x
+info class call S x
+   0:{filter fa ::S method} {filter fb ::S method} {method x ::S method}
+info class call S nosuch
+   0:{filter fa ::S method} {filter fb ::S method} {unknown unknown ::oo::object {core method: "unknown"}}
+info object call o7 x
+   0:{filter fa object method} {filter fa ::Q method} {filter fb ::Q method} {method x ::Q method}
+set l {}; catch {o7 x}; set l
+   0:o.fa Q.fa Q.fb Q.x
+info class call Q x
+   0:{filter fb ::Q method} {method x ::Q method}
+info class call Q nosuch
+   0:{filter fb ::Q method} {unknown unknown ::oo::object {core method: "unknown"}}
+info object call o8 x
+   0:{filter fb ::Q method} {filter fb ::R method} {filter fb ::T method} {filter fb ::S method} {filter fa ::Q method} {filter fa ::R method} {filter fa object method} {filter fa ::T method} {filter fa ::S method} {method x ::Q method} {method x ::R method} {method x ::T method} {method x ::S method}
+set l {}; catch {o8 x}; set l
+   0:Q.fb R.fb T.fb S.fb Q.fa R.fa o.fa T.fa S.fa Q.x R.x T.x S.x
+info class call T x
+   0:{filter fa ::R method} {filter fa ::T method} {filter fa ::S method} {filter fb ::R method} {filter fb ::T method} {filter fb ::S method} {method x ::R method} {method x ::T method} {method x ::S method}
+info class call T nosuch
+   0:{filter fa ::R method} {filter fa ::T method} {filter fa ::S method} {filter fb ::R method} {filter fb ::T method} {filter fb ::S method} {unknown unknown ::oo::object {core method: "unknown"}}
+set l {}; [V new] x; set l
+   0:{::V class fg} {::U x} fg {::U fg} {::V class fg} {::U x} fg
+set l {}; vv x; set l
+   0:{::vv object fg} {::U x} fg {::U fg} {::vv object fg} {::U x} fg
+info class call vv x
+   1:"vv" is not a class
+info class call nosuch x
+   1:nosuch does not refer to an object
+info object call vv unknown
+   0:{filter fg ::V method} {filter fg ::U method} {unknown unknown ::oo::object {core method: "unknown"}}
+set l {}; u go; u foo; set l
+   0:{{{method unknown ::UN method} {method unknown ::oo::object {core method: "unknown"}}} 0} {{{unknown unknown ::UN method} {unknown unknown ::oo::object {core method: "unknown"}}} 0}
+u unknown b
+   0:b
+info object call u foo
+   0:{unknown unknown ::UN method} {unknown unknown ::oo::object {core method: "unknown"}}
+info object call u unknown
+   0:{method unknown ::UN method} {method unknown ::oo::object {core method: "unknown"}}
+my x
+   1:invalid command name "my"
+==== 8.6 stdin ====
+info object call o1 x
+   0:{filter fb ::Q method} {filter fb ::P method} {filter fa ::Q method} {filter fa object method} {filter fa ::P method} {method x ::Q method} {method x ::P method}
+set l {}; catch {o1 x}; set l
+   0:Q.fb P.fb Q.fa o.fa P.fa Q.x P.x
+info class call P x
+   0:{filter fb ::Q method} {filter fb ::P method} {filter fa ::Q method} {filter fa ::P method} {method x ::Q method} {method x ::P method}
+info class call P nosuch
+   0:{filter fb ::Q method} {filter fb ::P method} {filter fa ::Q method} {filter fa ::P method} {unknown unknown ::oo::object {core method: "unknown"}}
+info object call o2 x
+   0:{filter fa ::R method} {filter fa object method} {filter fa ::T method} {filter fa ::S method} {filter fb ::R method} {filter fb ::T method} {filter fb ::S method} {method x ::R method} {method x ::T method} {method x ::S method}
+set l {}; catch {o2 x}; set l
+   0:R.fa o.fa T.fa S.fa R.fb T.fb S.fb R.x T.x S.x
+info class call T x
+   0:{filter fa ::R method} {filter fa ::T method} {filter fa ::S method} {filter fb ::R method} {filter fb ::T method} {filter fb ::S method} {method x ::R method} {method x ::T method} {method x ::S method}
+info class call T nosuch
+   0:{filter fa ::R method} {filter fa ::T method} {filter fa ::S method} {filter fb ::R method} {filter fb ::T method} {filter fb ::S method} {unknown unknown ::oo::object {core method: "unknown"}}
+info object call o3 x
+   0:{filter fb ::Q method} {filter fb ::P method} {filter fb ::R method} {filter fb ::T method} {filter fb ::S method} {filter fa ::Q method} {filter fa ::P method} {filter fa ::R method} {filter fa object method} {filter fa ::T method} {filter fa ::S method} {method x ::Q method} {method x ::P method} {method x ::R method} {method x ::T method} {method x ::S method}
+set l {}; catch {o3 x}; set l
+   0:Q.fb P.fb R.fb T.fb S.fb Q.fa P.fa R.fa o.fa T.fa S.fa Q.x P.x R.x T.x S.x
+info class call T x
+   0:{filter fa ::R method} {filter fa ::T method} {filter fa ::S method} {filter fb ::R method} {filter fb ::T method} {filter fb ::S method} {method x ::R method} {method x ::T method} {method x ::S method}
+info class call T nosuch
+   0:{filter fa ::R method} {filter fa ::T method} {filter fa ::S method} {filter fb ::R method} {filter fb ::T method} {filter fb ::S method} {unknown unknown ::oo::object {core method: "unknown"}}
+info object call o4 x
+   0:{filter fa ::R method} {filter fa ::T method} {filter fa ::S method} {filter fa ::Q method} {filter fa object method} {filter fa ::P method} {filter fb ::R method} {filter fb ::T method} {filter fb ::S method} {filter fb ::Q method} {filter fb ::P method} {method x ::R method} {method x ::T method} {method x ::S method} {method x ::Q method} {method x ::P method}
+set l {}; catch {o4 x}; set l
+   0:R.fa T.fa S.fa Q.fa o.fa P.fa R.fb T.fb S.fb Q.fb P.fb R.x T.x S.x Q.x P.x
+info class call P x
+   0:{filter fb ::Q method} {filter fb ::P method} {filter fa ::Q method} {filter fa ::P method} {method x ::Q method} {method x ::P method}
+info class call P nosuch
+   0:{filter fb ::Q method} {filter fb ::P method} {filter fa ::Q method} {filter fa ::P method} {unknown unknown ::oo::object {core method: "unknown"}}
+info object call o5 x
+   0:{filter fb ::P method} {filter fb ::Q method} {filter fb ::R method} {filter fb ::T method} {filter fb ::S method} {filter fa ::P method} {filter fa ::Q method} {filter fa ::R method} {filter fa object method} {filter fa ::T method} {filter fa ::S method} {method x ::P method} {method x ::Q method} {method x ::R method} {method x ::T method} {method x ::S method}
+set l {}; catch {o5 x}; set l
+   0:P.fb Q.fb R.fb T.fb S.fb P.fa Q.fa R.fa o.fa T.fa S.fa P.x Q.x R.x T.x S.x
+info class call T x
+   0:{filter fa ::R method} {filter fa ::T method} {filter fa ::S method} {filter fb ::R method} {filter fb ::T method} {filter fb ::S method} {method x ::R method} {method x ::T method} {method x ::S method}
+info class call T nosuch
+   0:{filter fa ::R method} {filter fa ::T method} {filter fa ::S method} {filter fb ::R method} {filter fb ::T method} {filter fb ::S method} {unknown unknown ::oo::object {core method: "unknown"}}
+info object call o6 x
+   0:{filter fa ::R method} {filter fa object method} {filter fa ::S method} {filter fb ::R method} {filter fb ::S method} {method x ::R method} {method x ::S method}
+set l {}; catch {o6 x}; set l
+   0:R.fa o.fa S.fa R.fb S.fb R.x S.x
+info class call S x
+   0:{filter fa ::S method} {filter fb ::S method} {method x ::S method}
+info class call S nosuch
+   0:{filter fa ::S method} {filter fb ::S method} {unknown unknown ::oo::object {core method: "unknown"}}
+info object call o7 x
+   0:{filter fa object method} {filter fa ::Q method} {filter fb ::Q method} {method x ::Q method}
+set l {}; catch {o7 x}; set l
+   0:o.fa Q.fa Q.fb Q.x
+info class call Q x
+   0:{filter fb ::Q method} {method x ::Q method}
+info class call Q nosuch
+   0:{filter fb ::Q method} {unknown unknown ::oo::object {core method: "unknown"}}
+info object call o8 x
+   0:{filter fb ::Q method} {filter fb ::R method} {filter fb ::T method} {filter fb ::S method} {filter fa ::Q method} {filter fa ::R method} {filter fa object method} {filter fa ::T method} {filter fa ::S method} {method x ::Q method} {method x ::R method} {method x ::T method} {method x ::S method}
+set l {}; catch {o8 x}; set l
+   0:Q.fb R.fb T.fb S.fb Q.fa R.fa o.fa T.fa S.fa Q.x R.x T.x S.x
+info class call T x
+   0:{filter fa ::R method} {filter fa ::T method} {filter fa ::S method} {filter fb ::R method} {filter fb ::T method} {filter fb ::S method} {method x ::R method} {method x ::T method} {method x ::S method}
+info class call T nosuch
+   0:{filter fa ::R method} {filter fa ::T method} {filter fa ::S method} {filter fb ::R method} {filter fb ::T method} {filter fb ::S method} {unknown unknown ::oo::object {core method: "unknown"}}
+set l {}; [V new] x; set l
+   0:{::V class fg} {::U x} fg {::U fg} {::V class fg} {::U x} fg
+set l {}; vv x; set l
+   0:{::vv object fg} {::U x} fg {::U fg} {::vv object fg} {::U x} fg
+info class call vv x
+   1:"vv" is not a class
+info class call nosuch x
+   1:nosuch does not refer to an object
+info object call vv unknown
+   0:{filter fg ::V method} {filter fg ::U method} {unknown unknown ::oo::object {core method: "unknown"}}
+set l {}; u go; u foo; set l
+   0:{{{method unknown ::UN method} {method unknown ::oo::object {core method: "unknown"}}} 0} {{{unknown unknown ::UN method} {unknown unknown ::oo::object {core method: "unknown"}}} 0}
+u unknown b
+   0:b
+info object call u foo
+   0:{unknown unknown ::UN method} {unknown unknown ::oo::object {core method: "unknown"}}
+info object call u unknown
+   0:{method unknown ::UN method} {method unknown ::oo::object {core method: "unknown"}}
+my x
+   1:invalid command name "my"
+==== 9.0 file ====
+info object call o1 x
+   0:{filter fb ::Q method} {filter fb ::P method} {filter fa ::Q method} {filter fa object method} {filter fa ::P method} {method x ::Q method} {method x ::P method}
+set l {}; catch {o1 x}; set l
+   0:Q.fb P.fb Q.fa o.fa P.fa Q.x P.x
+info class call P x
+   0:{filter fb ::Q method} {filter fb ::P method} {filter fa ::Q method} {filter fa ::P method} {method x ::Q method} {method x ::P method}
+info class call P nosuch
+   0:{filter fb ::Q method} {filter fb ::P method} {filter fa ::Q method} {filter fa ::P method} {unknown unknown ::oo::object {core method: "unknown"}}
+info object call o2 x
+   0:{filter fa ::R method} {filter fa object method} {filter fa ::T method} {filter fa ::S method} {filter fb ::R method} {filter fb ::T method} {filter fb ::S method} {method x ::R method} {method x ::T method} {method x ::S method}
+set l {}; catch {o2 x}; set l
+   0:R.fa o.fa T.fa S.fa R.fb T.fb S.fb R.x T.x S.x
+info class call T x
+   0:{filter fa ::R method} {filter fa ::T method} {filter fa ::S method} {filter fb ::R method} {filter fb ::T method} {filter fb ::S method} {method x ::R method} {method x ::T method} {method x ::S method}
+info class call T nosuch
+   0:{filter fa ::R method} {filter fa ::T method} {filter fa ::S method} {filter fb ::R method} {filter fb ::T method} {filter fb ::S method} {unknown unknown ::oo::object {core method: "unknown"}}
+info object call o3 x
+   0:{filter fb ::Q method} {filter fb ::P method} {filter fb ::R method} {filter fb ::T method} {filter fb ::S method} {filter fa ::Q method} {filter fa ::P method} {filter fa ::R method} {filter fa object method} {filter fa ::T method} {filter fa ::S method} {method x ::Q method} {method x ::P method} {method x ::R method} {method x ::T method} {method x ::S method}
+set l {}; catch {o3 x}; set l
+   0:Q.fb P.fb R.fb T.fb S.fb Q.fa P.fa R.fa o.fa T.fa S.fa Q.x P.x R.x T.x S.x
+info class call T x
+   0:{filter fa ::R method} {filter fa ::T method} {filter fa ::S method} {filter fb ::R method} {filter fb ::T method} {filter fb ::S method} {method x ::R method} {method x ::T method} {method x ::S method}
+info class call T nosuch
+   0:{filter fa ::R method} {filter fa ::T method} {filter fa ::S method} {filter fb ::R method} {filter fb ::T method} {filter fb ::S method} {unknown unknown ::oo::object {core method: "unknown"}}
+info object call o4 x
+   0:{filter fa ::R method} {filter fa ::T method} {filter fa ::S method} {filter fa ::Q method} {filter fa object method} {filter fa ::P method} {filter fb ::R method} {filter fb ::T method} {filter fb ::S method} {filter fb ::Q method} {filter fb ::P method} {method x ::R method} {method x ::T method} {method x ::S method} {method x ::Q method} {method x ::P method}
+set l {}; catch {o4 x}; set l
+   0:R.fa T.fa S.fa Q.fa o.fa P.fa R.fb T.fb S.fb Q.fb P.fb R.x T.x S.x Q.x P.x
+info class call P x
+   0:{filter fb ::Q method} {filter fb ::P method} {filter fa ::Q method} {filter fa ::P method} {method x ::Q method} {method x ::P method}
+info class call P nosuch
+   0:{filter fb ::Q method} {filter fb ::P method} {filter fa ::Q method} {filter fa ::P method} {unknown unknown ::oo::object {core method: "unknown"}}
+info object call o5 x
+   0:{filter fb ::P method} {filter fb ::Q method} {filter fb ::R method} {filter fb ::T method} {filter fb ::S method} {filter fa ::P method} {filter fa ::Q method} {filter fa ::R method} {filter fa object method} {filter fa ::T method} {filter fa ::S method} {method x ::P method} {method x ::Q method} {method x ::R method} {method x ::T method} {method x ::S method}
+set l {}; catch {o5 x}; set l
+   0:P.fb Q.fb R.fb T.fb S.fb P.fa Q.fa R.fa o.fa T.fa S.fa P.x Q.x R.x T.x S.x
+info class call T x
+   0:{filter fa ::R method} {filter fa ::T method} {filter fa ::S method} {filter fb ::R method} {filter fb ::T method} {filter fb ::S method} {method x ::R method} {method x ::T method} {method x ::S method}
+info class call T nosuch
+   0:{filter fa ::R method} {filter fa ::T method} {filter fa ::S method} {filter fb ::R method} {filter fb ::T method} {filter fb ::S method} {unknown unknown ::oo::object {core method: "unknown"}}
+info object call o6 x
+   0:{filter fa ::R method} {filter fa object method} {filter fa ::S method} {filter fb ::R method} {filter fb ::S method} {method x ::R method} {method x ::S method}
+set l {}; catch {o6 x}; set l
+   0:R.fa o.fa S.fa R.fb S.fb R.x S.x
+info class call S x
+   0:{filter fa ::S method} {filter fb ::S method} {method x ::S method}
+info class call S nosuch
+   0:{filter fa ::S method} {filter fb ::S method} {unknown unknown ::oo::object {core method: "unknown"}}
+info object call o7 x
+   0:{filter fa object method} {filter fa ::Q method} {filter fb ::Q method} {method x ::Q method}
+set l {}; catch {o7 x}; set l
+   0:o.fa Q.fa Q.fb Q.x
+info class call Q x
+   0:{filter fb ::Q method} {method x ::Q method}
+info class call Q nosuch
+   0:{filter fb ::Q method} {unknown unknown ::oo::object {core method: "unknown"}}
+info object call o8 x
+   0:{filter fb ::Q method} {filter fb ::R method} {filter fb ::T method} {filter fb ::S method} {filter fa ::Q method} {filter fa ::R method} {filter fa object method} {filter fa ::T method} {filter fa ::S method} {method x ::Q method} {method x ::R method} {method x ::T method} {method x ::S method}
+set l {}; catch {o8 x}; set l
+   0:Q.fb R.fb T.fb S.fb Q.fa R.fa o.fa T.fa S.fa Q.x R.x T.x S.x
+info class call T x
+   0:{filter fa ::R method} {filter fa ::T method} {filter fa ::S method} {filter fb ::R method} {filter fb ::T method} {filter fb ::S method} {method x ::R method} {method x ::T method} {method x ::S method}
+info class call T nosuch
+   0:{filter fa ::R method} {filter fa ::T method} {filter fa ::S method} {filter fb ::R method} {filter fb ::T method} {filter fb ::S method} {unknown unknown ::oo::object {core method: "unknown"}}
+set l {}; [V new] x; set l
+   0:{::V class fg} {::U x} fg {::U fg} {::V class fg} {::U x} fg
+set l {}; vv x; set l
+   0:{::vv object fg} {::U x} fg {::U fg} {::vv object fg} {::U x} fg
+info class call vv x
+   1:"vv" is not a class
+info class call nosuch x
+   1:nosuch does not refer to an object
+info object call vv unknown
+   0:{filter fg ::V method} {filter fg ::U method} {unknown unknown ::oo::object {core method: "unknown"}}
+set l {}; u go; u foo; set l
+   0:{{{method unknown ::UN method} {method unknown ::oo::object {core method: "unknown"}}} 0} {{{unknown unknown ::UN method} {unknown unknown ::oo::object {core method: "unknown"}}} 0}
+u unknown b
+   0:b
+info object call u foo
+   0:{unknown unknown ::UN method} {unknown unknown ::oo::object {core method: "unknown"}}
+info object call u unknown
+   0:{method unknown ::UN method} {method unknown ::oo::object {core method: "unknown"}}
+my x
+   1:invalid command name "my"
+==== 9.0 stdin ====
+info object call o1 x
+   0:{filter fb ::Q method} {filter fb ::P method} {filter fa ::Q method} {filter fa object method} {filter fa ::P method} {method x ::Q method} {method x ::P method}
+set l {}; catch {o1 x}; set l
+   0:Q.fb P.fb Q.fa o.fa P.fa Q.x P.x
+info class call P x
+   0:{filter fb ::Q method} {filter fb ::P method} {filter fa ::Q method} {filter fa ::P method} {method x ::Q method} {method x ::P method}
+info class call P nosuch
+   0:{filter fb ::Q method} {filter fb ::P method} {filter fa ::Q method} {filter fa ::P method} {unknown unknown ::oo::object {core method: "unknown"}}
+info object call o2 x
+   0:{filter fa ::R method} {filter fa object method} {filter fa ::T method} {filter fa ::S method} {filter fb ::R method} {filter fb ::T method} {filter fb ::S method} {method x ::R method} {method x ::T method} {method x ::S method}
+set l {}; catch {o2 x}; set l
+   0:R.fa o.fa T.fa S.fa R.fb T.fb S.fb R.x T.x S.x
+info class call T x
+   0:{filter fa ::R method} {filter fa ::T method} {filter fa ::S method} {filter fb ::R method} {filter fb ::T method} {filter fb ::S method} {method x ::R method} {method x ::T method} {method x ::S method}
+info class call T nosuch
+   0:{filter fa ::R method} {filter fa ::T method} {filter fa ::S method} {filter fb ::R method} {filter fb ::T method} {filter fb ::S method} {unknown unknown ::oo::object {core method: "unknown"}}
+info object call o3 x
+   0:{filter fb ::Q method} {filter fb ::P method} {filter fb ::R method} {filter fb ::T method} {filter fb ::S method} {filter fa ::Q method} {filter fa ::P method} {filter fa ::R method} {filter fa object method} {filter fa ::T method} {filter fa ::S method} {method x ::Q method} {method x ::P method} {method x ::R method} {method x ::T method} {method x ::S method}
+set l {}; catch {o3 x}; set l
+   0:Q.fb P.fb R.fb T.fb S.fb Q.fa P.fa R.fa o.fa T.fa S.fa Q.x P.x R.x T.x S.x
+info class call T x
+   0:{filter fa ::R method} {filter fa ::T method} {filter fa ::S method} {filter fb ::R method} {filter fb ::T method} {filter fb ::S method} {method x ::R method} {method x ::T method} {method x ::S method}
+info class call T nosuch
+   0:{filter fa ::R method} {filter fa ::T method} {filter fa ::S method} {filter fb ::R method} {filter fb ::T method} {filter fb ::S method} {unknown unknown ::oo::object {core method: "unknown"}}
+info object call o4 x
+   0:{filter fa ::R method} {filter fa ::T method} {filter fa ::S method} {filter fa ::Q method} {filter fa object method} {filter fa ::P method} {filter fb ::R method} {filter fb ::T method} {filter fb ::S method} {filter fb ::Q method} {filter fb ::P method} {method x ::R method} {method x ::T method} {method x ::S method} {method x ::Q method} {method x ::P method}
+set l {}; catch {o4 x}; set l
+   0:R.fa T.fa S.fa Q.fa o.fa P.fa R.fb T.fb S.fb Q.fb P.fb R.x T.x S.x Q.x P.x
+info class call P x
+   0:{filter fb ::Q method} {filter fb ::P method} {filter fa ::Q method} {filter fa ::P method} {method x ::Q method} {method x ::P method}
+info class call P nosuch
+   0:{filter fb ::Q method} {filter fb ::P method} {filter fa ::Q method} {filter fa ::P method} {unknown unknown ::oo::object {core method: "unknown"}}
+info object call o5 x
+   0:{filter fb ::P method} {filter fb ::Q method} {filter fb ::R method} {filter fb ::T method} {filter fb ::S method} {filter fa ::P method} {filter fa ::Q method} {filter fa ::R method} {filter fa object method} {filter fa ::T method} {filter fa ::S method} {method x ::P method} {method x ::Q method} {method x ::R method} {method x ::T method} {method x ::S method}
+set l {}; catch {o5 x}; set l
+   0:P.fb Q.fb R.fb T.fb S.fb P.fa Q.fa R.fa o.fa T.fa S.fa P.x Q.x R.x T.x S.x
+info class call T x
+   0:{filter fa ::R method} {filter fa ::T method} {filter fa ::S method} {filter fb ::R method} {filter fb ::T method} {filter fb ::S method} {method x ::R method} {method x ::T method} {method x ::S method}
+info class call T nosuch
+   0:{filter fa ::R method} {filter fa ::T method} {filter fa ::S method} {filter fb ::R method} {filter fb ::T method} {filter fb ::S method} {unknown unknown ::oo::object {core method: "unknown"}}
+info object call o6 x
+   0:{filter fa ::R method} {filter fa object method} {filter fa ::S method} {filter fb ::R method} {filter fb ::S method} {method x ::R method} {method x ::S method}
+set l {}; catch {o6 x}; set l
+   0:R.fa o.fa S.fa R.fb S.fb R.x S.x
+info class call S x
+   0:{filter fa ::S method} {filter fb ::S method} {method x ::S method}
+info class call S nosuch
+   0:{filter fa ::S method} {filter fb ::S method} {unknown unknown ::oo::object {core method: "unknown"}}
+info object call o7 x
+   0:{filter fa object method} {filter fa ::Q method} {filter fb ::Q method} {method x ::Q method}
+set l {}; catch {o7 x}; set l
+   0:o.fa Q.fa Q.fb Q.x
+info class call Q x
+   0:{filter fb ::Q method} {method x ::Q method}
+info class call Q nosuch
+   0:{filter fb ::Q method} {unknown unknown ::oo::object {core method: "unknown"}}
+info object call o8 x
+   0:{filter fb ::Q method} {filter fb ::R method} {filter fb ::T method} {filter fb ::S method} {filter fa ::Q method} {filter fa ::R method} {filter fa object method} {filter fa ::T method} {filter fa ::S method} {method x ::Q method} {method x ::R method} {method x ::T method} {method x ::S method}
+set l {}; catch {o8 x}; set l
+   0:Q.fb R.fb T.fb S.fb Q.fa R.fa o.fa T.fa S.fa Q.x R.x T.x S.x
+info class call T x
+   0:{filter fa ::R method} {filter fa ::T method} {filter fa ::S method} {filter fb ::R method} {filter fb ::T method} {filter fb ::S method} {method x ::R method} {method x ::T method} {method x ::S method}
+info class call T nosuch
+   0:{filter fa ::R method} {filter fa ::T method} {filter fa ::S method} {filter fb ::R method} {filter fb ::T method} {filter fb ::S method} {unknown unknown ::oo::object {core method: "unknown"}}
+set l {}; [V new] x; set l
+   0:{::V class fg} {::U x} fg {::U fg} {::V class fg} {::U x} fg
+set l {}; vv x; set l
+   0:{::vv object fg} {::U x} fg {::U fg} {::vv object fg} {::U x} fg
+info class call vv x
+   1:"vv" is not a class
+info class call nosuch x
+   1:nosuch does not refer to an object
+info object call vv unknown
+   0:{filter fg ::V method} {filter fg ::U method} {unknown unknown ::oo::object {core method: "unknown"}}
+set l {}; u go; u foo; set l
+   0:{{{method unknown ::UN method} {method unknown ::oo::object {core method: "unknown"}}} 0} {{{unknown unknown ::UN method} {unknown unknown ::oo::object {core method: "unknown"}}} 0}
+u unknown b
+   0:b
+info object call u foo
+   0:{unknown unknown ::UN method} {unknown unknown ::oo::object {core method: "unknown"}}
+info object call u unknown
+   0:{method unknown ::UN method} {method unknown ::oo::object {core method: "unknown"}}
+my x
+   1:invalid command name "my"
+==== 9.1 file ====
+info object call o1 x
+   0:{filter fb ::Q method} {filter fb ::P method} {filter fa ::Q method} {filter fa object method} {filter fa ::P method} {method x ::Q method} {method x ::P method}
+set l {}; catch {o1 x}; set l
+   0:Q.fb P.fb Q.fa o.fa P.fa Q.x P.x
+info class call P x
+   0:{filter fb ::Q method} {filter fb ::P method} {filter fa ::Q method} {filter fa ::P method} {method x ::Q method} {method x ::P method}
+info class call P nosuch
+   0:{filter fb ::Q method} {filter fb ::P method} {filter fa ::Q method} {filter fa ::P method} {unknown unknown ::oo::object {core method: "unknown"}}
+info object call o2 x
+   0:{filter fa ::R method} {filter fa object method} {filter fa ::T method} {filter fa ::S method} {filter fb ::R method} {filter fb ::T method} {filter fb ::S method} {method x ::R method} {method x ::T method} {method x ::S method}
+set l {}; catch {o2 x}; set l
+   0:R.fa o.fa T.fa S.fa R.fb T.fb S.fb R.x T.x S.x
+info class call T x
+   0:{filter fa ::R method} {filter fa ::T method} {filter fa ::S method} {filter fb ::R method} {filter fb ::T method} {filter fb ::S method} {method x ::R method} {method x ::T method} {method x ::S method}
+info class call T nosuch
+   0:{filter fa ::R method} {filter fa ::T method} {filter fa ::S method} {filter fb ::R method} {filter fb ::T method} {filter fb ::S method} {unknown unknown ::oo::object {core method: "unknown"}}
+info object call o3 x
+   0:{filter fb ::Q method} {filter fb ::P method} {filter fb ::R method} {filter fb ::T method} {filter fb ::S method} {filter fa ::Q method} {filter fa ::P method} {filter fa ::R method} {filter fa object method} {filter fa ::T method} {filter fa ::S method} {method x ::Q method} {method x ::P method} {method x ::R method} {method x ::T method} {method x ::S method}
+set l {}; catch {o3 x}; set l
+   0:Q.fb P.fb R.fb T.fb S.fb Q.fa P.fa R.fa o.fa T.fa S.fa Q.x P.x R.x T.x S.x
+info class call T x
+   0:{filter fa ::R method} {filter fa ::T method} {filter fa ::S method} {filter fb ::R method} {filter fb ::T method} {filter fb ::S method} {method x ::R method} {method x ::T method} {method x ::S method}
+info class call T nosuch
+   0:{filter fa ::R method} {filter fa ::T method} {filter fa ::S method} {filter fb ::R method} {filter fb ::T method} {filter fb ::S method} {unknown unknown ::oo::object {core method: "unknown"}}
+info object call o4 x
+   0:{filter fa ::R method} {filter fa ::T method} {filter fa ::S method} {filter fa ::Q method} {filter fa object method} {filter fa ::P method} {filter fb ::R method} {filter fb ::T method} {filter fb ::S method} {filter fb ::Q method} {filter fb ::P method} {method x ::R method} {method x ::T method} {method x ::S method} {method x ::Q method} {method x ::P method}
+set l {}; catch {o4 x}; set l
+   0:R.fa T.fa S.fa Q.fa o.fa P.fa R.fb T.fb S.fb Q.fb P.fb R.x T.x S.x Q.x P.x
+info class call P x
+   0:{filter fb ::Q method} {filter fb ::P method} {filter fa ::Q method} {filter fa ::P method} {method x ::Q method} {method x ::P method}
+info class call P nosuch
+   0:{filter fb ::Q method} {filter fb ::P method} {filter fa ::Q method} {filter fa ::P method} {unknown unknown ::oo::object {core method: "unknown"}}
+info object call o5 x
+   0:{filter fb ::P method} {filter fb ::Q method} {filter fb ::R method} {filter fb ::T method} {filter fb ::S method} {filter fa ::P method} {filter fa ::Q method} {filter fa ::R method} {filter fa object method} {filter fa ::T method} {filter fa ::S method} {method x ::P method} {method x ::Q method} {method x ::R method} {method x ::T method} {method x ::S method}
+set l {}; catch {o5 x}; set l
+   0:P.fb Q.fb R.fb T.fb S.fb P.fa Q.fa R.fa o.fa T.fa S.fa P.x Q.x R.x T.x S.x
+info class call T x
+   0:{filter fa ::R method} {filter fa ::T method} {filter fa ::S method} {filter fb ::R method} {filter fb ::T method} {filter fb ::S method} {method x ::R method} {method x ::T method} {method x ::S method}
+info class call T nosuch
+   0:{filter fa ::R method} {filter fa ::T method} {filter fa ::S method} {filter fb ::R method} {filter fb ::T method} {filter fb ::S method} {unknown unknown ::oo::object {core method: "unknown"}}
+info object call o6 x
+   0:{filter fa ::R method} {filter fa object method} {filter fa ::S method} {filter fb ::R method} {filter fb ::S method} {method x ::R method} {method x ::S method}
+set l {}; catch {o6 x}; set l
+   0:R.fa o.fa S.fa R.fb S.fb R.x S.x
+info class call S x
+   0:{filter fa ::S method} {filter fb ::S method} {method x ::S method}
+info class call S nosuch
+   0:{filter fa ::S method} {filter fb ::S method} {unknown unknown ::oo::object {core method: "unknown"}}
+info object call o7 x
+   0:{filter fa object method} {filter fa ::Q method} {filter fb ::Q method} {method x ::Q method}
+set l {}; catch {o7 x}; set l
+   0:o.fa Q.fa Q.fb Q.x
+info class call Q x
+   0:{filter fb ::Q method} {method x ::Q method}
+info class call Q nosuch
+   0:{filter fb ::Q method} {unknown unknown ::oo::object {core method: "unknown"}}
+info object call o8 x
+   0:{filter fb ::Q method} {filter fb ::R method} {filter fb ::T method} {filter fb ::S method} {filter fa ::Q method} {filter fa ::R method} {filter fa object method} {filter fa ::T method} {filter fa ::S method} {method x ::Q method} {method x ::R method} {method x ::T method} {method x ::S method}
+set l {}; catch {o8 x}; set l
+   0:Q.fb R.fb T.fb S.fb Q.fa R.fa o.fa T.fa S.fa Q.x R.x T.x S.x
+info class call T x
+   0:{filter fa ::R method} {filter fa ::T method} {filter fa ::S method} {filter fb ::R method} {filter fb ::T method} {filter fb ::S method} {method x ::R method} {method x ::T method} {method x ::S method}
+info class call T nosuch
+   0:{filter fa ::R method} {filter fa ::T method} {filter fa ::S method} {filter fb ::R method} {filter fb ::T method} {filter fb ::S method} {unknown unknown ::oo::object {core method: "unknown"}}
+set l {}; [V new] x; set l
+   0:{::V class fg} {::U x} fg {::U fg} {::V class fg} {::U x} fg
+set l {}; vv x; set l
+   0:{::vv object fg} {::U x} fg {::U fg} {::vv object fg} {::U x} fg
+info class call vv x
+   1:"vv" is not a class
+info class call nosuch x
+   1:nosuch does not refer to an object
+info object call vv unknown
+   0:{filter fg ::V method} {filter fg ::U method} {unknown unknown ::oo::object {core method: "unknown"}}
+set l {}; u go; u foo; set l
+   0:{{{method unknown ::UN method} {method unknown ::oo::object {core method: "unknown"}}} 0} {{{unknown unknown ::UN method} {unknown unknown ::oo::object {core method: "unknown"}}} 0}
+u unknown b
+   0:b
+info object call u foo
+   0:{unknown unknown ::UN method} {unknown unknown ::oo::object {core method: "unknown"}}
+info object call u unknown
+   0:{method unknown ::UN method} {method unknown ::oo::object {core method: "unknown"}}
+my x
+   1:invalid command name "my"
+==== 9.1 stdin ====
+info object call o1 x
+   0:{filter fb ::Q method} {filter fb ::P method} {filter fa ::Q method} {filter fa object method} {filter fa ::P method} {method x ::Q method} {method x ::P method}
+set l {}; catch {o1 x}; set l
+   0:Q.fb P.fb Q.fa o.fa P.fa Q.x P.x
+info class call P x
+   0:{filter fb ::Q method} {filter fb ::P method} {filter fa ::Q method} {filter fa ::P method} {method x ::Q method} {method x ::P method}
+info class call P nosuch
+   0:{filter fb ::Q method} {filter fb ::P method} {filter fa ::Q method} {filter fa ::P method} {unknown unknown ::oo::object {core method: "unknown"}}
+info object call o2 x
+   0:{filter fa ::R method} {filter fa object method} {filter fa ::T method} {filter fa ::S method} {filter fb ::R method} {filter fb ::T method} {filter fb ::S method} {method x ::R method} {method x ::T method} {method x ::S method}
+set l {}; catch {o2 x}; set l
+   0:R.fa o.fa T.fa S.fa R.fb T.fb S.fb R.x T.x S.x
+info class call T x
+   0:{filter fa ::R method} {filter fa ::T method} {filter fa ::S method} {filter fb ::R method} {filter fb ::T method} {filter fb ::S method} {method x ::R method} {method x ::T method} {method x ::S method}
+info class call T nosuch
+   0:{filter fa ::R method} {filter fa ::T method} {filter fa ::S method} {filter fb ::R method} {filter fb ::T method} {filter fb ::S method} {unknown unknown ::oo::object {core method: "unknown"}}
+info object call o3 x
+   0:{filter fb ::Q method} {filter fb ::P method} {filter fb ::R method} {filter fb ::T method} {filter fb ::S method} {filter fa ::Q method} {filter fa ::P method} {filter fa ::R method} {filter fa object method} {filter fa ::T method} {filter fa ::S method} {method x ::Q method} {method x ::P method} {method x ::R method} {method x ::T method} {method x ::S method}
+set l {}; catch {o3 x}; set l
+   0:Q.fb P.fb R.fb T.fb S.fb Q.fa P.fa R.fa o.fa T.fa S.fa Q.x P.x R.x T.x S.x
+info class call T x
+   0:{filter fa ::R method} {filter fa ::T method} {filter fa ::S method} {filter fb ::R method} {filter fb ::T method} {filter fb ::S method} {method x ::R method} {method x ::T method} {method x ::S method}
+info class call T nosuch
+   0:{filter fa ::R method} {filter fa ::T method} {filter fa ::S method} {filter fb ::R method} {filter fb ::T method} {filter fb ::S method} {unknown unknown ::oo::object {core method: "unknown"}}
+info object call o4 x
+   0:{filter fa ::R method} {filter fa ::T method} {filter fa ::S method} {filter fa ::Q method} {filter fa object method} {filter fa ::P method} {filter fb ::R method} {filter fb ::T method} {filter fb ::S method} {filter fb ::Q method} {filter fb ::P method} {method x ::R method} {method x ::T method} {method x ::S method} {method x ::Q method} {method x ::P method}
+set l {}; catch {o4 x}; set l
+   0:R.fa T.fa S.fa Q.fa o.fa P.fa R.fb T.fb S.fb Q.fb P.fb R.x T.x S.x Q.x P.x
+info class call P x
+   0:{filter fb ::Q method} {filter fb ::P method} {filter fa ::Q method} {filter fa ::P method} {method x ::Q method} {method x ::P method}
+info class call P nosuch
+   0:{filter fb ::Q method} {filter fb ::P method} {filter fa ::Q method} {filter fa ::P method} {unknown unknown ::oo::object {core method: "unknown"}}
+info object call o5 x
+   0:{filter fb ::P method} {filter fb ::Q method} {filter fb ::R method} {filter fb ::T method} {filter fb ::S method} {filter fa ::P method} {filter fa ::Q method} {filter fa ::R method} {filter fa object method} {filter fa ::T method} {filter fa ::S method} {method x ::P method} {method x ::Q method} {method x ::R method} {method x ::T method} {method x ::S method}
+set l {}; catch {o5 x}; set l
+   0:P.fb Q.fb R.fb T.fb S.fb P.fa Q.fa R.fa o.fa T.fa S.fa P.x Q.x R.x T.x S.x
+info class call T x
+   0:{filter fa ::R method} {filter fa ::T method} {filter fa ::S method} {filter fb ::R method} {filter fb ::T method} {filter fb ::S method} {method x ::R method} {method x ::T method} {method x ::S method}
+info class call T nosuch
+   0:{filter fa ::R method} {filter fa ::T method} {filter fa ::S method} {filter fb ::R method} {filter fb ::T method} {filter fb ::S method} {unknown unknown ::oo::object {core method: "unknown"}}
+info object call o6 x
+   0:{filter fa ::R method} {filter fa object method} {filter fa ::S method} {filter fb ::R method} {filter fb ::S method} {method x ::R method} {method x ::S method}
+set l {}; catch {o6 x}; set l
+   0:R.fa o.fa S.fa R.fb S.fb R.x S.x
+info class call S x
+   0:{filter fa ::S method} {filter fb ::S method} {method x ::S method}
+info class call S nosuch
+   0:{filter fa ::S method} {filter fb ::S method} {unknown unknown ::oo::object {core method: "unknown"}}
+info object call o7 x
+   0:{filter fa object method} {filter fa ::Q method} {filter fb ::Q method} {method x ::Q method}
+set l {}; catch {o7 x}; set l
+   0:o.fa Q.fa Q.fb Q.x
+info class call Q x
+   0:{filter fb ::Q method} {method x ::Q method}
+info class call Q nosuch
+   0:{filter fb ::Q method} {unknown unknown ::oo::object {core method: "unknown"}}
+info object call o8 x
+   0:{filter fb ::Q method} {filter fb ::R method} {filter fb ::T method} {filter fb ::S method} {filter fa ::Q method} {filter fa ::R method} {filter fa object method} {filter fa ::T method} {filter fa ::S method} {method x ::Q method} {method x ::R method} {method x ::T method} {method x ::S method}
+set l {}; catch {o8 x}; set l
+   0:Q.fb R.fb T.fb S.fb Q.fa R.fa o.fa T.fa S.fa Q.x R.x T.x S.x
+info class call T x
+   0:{filter fa ::R method} {filter fa ::T method} {filter fa ::S method} {filter fb ::R method} {filter fb ::T method} {filter fb ::S method} {method x ::R method} {method x ::T method} {method x ::S method}
+info class call T nosuch
+   0:{filter fa ::R method} {filter fa ::T method} {filter fa ::S method} {filter fb ::R method} {filter fb ::T method} {filter fb ::S method} {unknown unknown ::oo::object {core method: "unknown"}}
+set l {}; [V new] x; set l
+   0:{::V class fg} {::U x} fg {::U fg} {::V class fg} {::U x} fg
+set l {}; vv x; set l
+   0:{::vv object fg} {::U x} fg {::U fg} {::vv object fg} {::U x} fg
+info class call vv x
+   1:"vv" is not a class
+info class call nosuch x
+   1:nosuch does not refer to an object
+info object call vv unknown
+   0:{filter fg ::V method} {filter fg ::U method} {unknown unknown ::oo::object {core method: "unknown"}}
+set l {}; u go; u foo; set l
+   0:{{{method unknown ::UN method} {method unknown ::oo::object {core method: "unknown"}}} 0} {{{unknown unknown ::UN method} {unknown unknown ::oo::object {core method: "unknown"}}} 0}
+u unknown b
+   0:b
+info object call u foo
+   0:{unknown unknown ::UN method} {unknown unknown ::oo::object {core method: "unknown"}}
+info object call u unknown
+   0:{method unknown ::UN method} {method unknown ::oo::object {core method: "unknown"}}
+my x
+   1:invalid command name "my"

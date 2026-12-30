@@ -1,0 +1,1862 @@
+==== 8.4 file ====
+none
+==== 8.4 stdin ====
+none
+==== 8.5 file ====
+none
+==== 8.5 stdin ====
+none
+==== 8.6 file ====
+info class constructor A: 0:{a {b 2} args} {set x 1} 
+info class destructor A: 0:puts -nonewline {} 
+info class filters A: 0:flt 
+info class mixins A: 0: 
+info class superclasses A: 0:::oo::object 
+info class subclasses A: 0:::B ::B 
+info class variables A: 0:v1 v2 
+info class instances A: 0:::a 
+info class definition A m1: 0:{a {b {c d}}} { return 1 } 
+info class definition A f1: 1:definition not available for this kind of method TCL LOOKUP METHOD f1
+info class definition A nosuch: 1:unknown method "nosuch" TCL LOOKUP METHOD nosuch
+info class methodtype A m1: 0:method 
+info class methodtype A f1: 0:forward 
+info class methodtype A nosuch: 1:unknown method "nosuch" TCL LOOKUP METHOD nosuch
+info class forward A m1: 1:prefix argument list not available for this kind of method TCL LOOKUP METHOD m1
+info class forward A f1: 0:string range abc 
+info class forward A nosuch: 1:unknown method "nosuch" TCL LOOKUP METHOD nosuch
+info class call A m1: 0:{filter flt ::A method} {unknown unknown ::oo::object {core method: "unknown"}} 
+info class call A f1: 0:{filter flt ::A method} {method f1 ::A forward} 
+info class call A nosuch: 0:{filter flt ::A method} {unknown unknown ::oo::object {core method: "unknown"}} 
+lsort [info class methods A]: 0:Priv f1 flt 
+lsort [info class methods A -private]: 0:Priv f1 flt m1 
+lsort [info class methods A -all]: 0:Priv destroy f1 flt 
+lsort [info class methods A -all -private]: 0:<cloned> Priv destroy eval f1 flt m1 unknown variable varname 
+info class constructor B: 0: 
+info class destructor B: 0: 
+info class filters B: 0: 
+info class mixins B: 0:::A 
+info class superclasses B: 0:::A 
+info class subclasses B: 0: 
+info class variables B: 0: 
+info class instances B: 0:::b ::a 
+info class definition B m1: 1:unknown method "m1" TCL LOOKUP METHOD m1
+info class definition B f1: 1:unknown method "f1" TCL LOOKUP METHOD f1
+info class definition B nosuch: 1:unknown method "nosuch" TCL LOOKUP METHOD nosuch
+info class methodtype B m1: 1:unknown method "m1" TCL LOOKUP METHOD m1
+info class methodtype B f1: 1:unknown method "f1" TCL LOOKUP METHOD f1
+info class methodtype B nosuch: 1:unknown method "nosuch" TCL LOOKUP METHOD nosuch
+info class forward B m1: 1:unknown method "m1" TCL LOOKUP METHOD m1
+info class forward B f1: 1:unknown method "f1" TCL LOOKUP METHOD f1
+info class forward B nosuch: 1:unknown method "nosuch" TCL LOOKUP METHOD nosuch
+info class call B m1: 0:{filter flt ::A method} {unknown unknown ::oo::object {core method: "unknown"}} 
+info class call B f1: 0:{filter flt ::A method} {method f1 ::A forward} 
+info class call B nosuch: 0:{filter flt ::A method} {unknown unknown ::oo::object {core method: "unknown"}} 
+lsort [info class methods B]: 0:m2 
+lsort [info class methods B -private]: 0:m2 
+lsort [info class methods B -all]: 0:Priv destroy f1 flt m2 
+lsort [info class methods B -all -private]: 0:<cloned> Priv destroy eval f1 flt m1 m2 unknown variable varname 
+info class constructor nosuch: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info class destructor nosuch: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info class filters nosuch: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info class mixins nosuch: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info class superclasses nosuch: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info class subclasses nosuch: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info class variables nosuch: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info class instances nosuch: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info class definition nosuch m1: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info class definition nosuch f1: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info class definition nosuch nosuch: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info class methodtype nosuch m1: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info class methodtype nosuch f1: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info class methodtype nosuch nosuch: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info class forward nosuch m1: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info class forward nosuch f1: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info class forward nosuch nosuch: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info class call nosuch m1: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info class call nosuch f1: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info class call nosuch nosuch: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+lsort [info class methods nosuch]: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+lsort [info class methods nosuch -private]: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+lsort [info class methods nosuch -all]: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+lsort [info class methods nosuch -all -private]: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info class constructor a: 1:"a" is not a class TCL LOOKUP CLASS a
+info class destructor a: 1:"a" is not a class TCL LOOKUP CLASS a
+info class filters a: 1:"a" is not a class TCL LOOKUP CLASS a
+info class mixins a: 1:"a" is not a class TCL LOOKUP CLASS a
+info class superclasses a: 1:"a" is not a class TCL LOOKUP CLASS a
+info class subclasses a: 1:"a" is not a class TCL LOOKUP CLASS a
+info class variables a: 1:"a" is not a class TCL LOOKUP CLASS a
+info class instances a: 1:"a" is not a class TCL LOOKUP CLASS a
+info class definition a m1: 1:"a" is not a class TCL LOOKUP CLASS a
+info class definition a f1: 1:"a" is not a class TCL LOOKUP CLASS a
+info class definition a nosuch: 1:"a" is not a class TCL LOOKUP CLASS a
+info class methodtype a m1: 1:"a" is not a class TCL LOOKUP CLASS a
+info class methodtype a f1: 1:"a" is not a class TCL LOOKUP CLASS a
+info class methodtype a nosuch: 1:"a" is not a class TCL LOOKUP CLASS a
+info class forward a m1: 1:"a" is not a class TCL LOOKUP CLASS a
+info class forward a f1: 1:"a" is not a class TCL LOOKUP CLASS a
+info class forward a nosuch: 1:"a" is not a class TCL LOOKUP CLASS a
+info class call a m1: 1:"a" is not a class TCL LOOKUP CLASS a
+info class call a f1: 1:"a" is not a class TCL LOOKUP CLASS a
+info class call a nosuch: 1:"a" is not a class TCL LOOKUP CLASS a
+lsort [info class methods a]: 1:"a" is not a class TCL LOOKUP CLASS a
+lsort [info class methods a -private]: 1:"a" is not a class TCL LOOKUP CLASS a
+lsort [info class methods a -all]: 1:"a" is not a class TCL LOOKUP CLASS a
+lsort [info class methods a -all -private]: 1:"a" is not a class TCL LOOKUP CLASS a
+info object class a: 0:::A 
+info object filters a: 0:om 
+info object variables a: 0:ov 
+info object vars a: 0: 
+info object mixins a: 0:::B 
+lsort [info object methods a]: 0:of 
+lsort [info object methods a -private]: 0:of om 
+lsort [info object methods a -all]: 0:Priv destroy f1 flt m2 of 
+lsort [info object methods a -all -private]: 0:<cloned> Priv destroy eval f1 flt m1 m2 of om unknown variable varname 
+info object definition a om: 0:x {foo $x} 
+info object forward a om: 1:prefix argument list not available for this kind of method TCL LOOKUP METHOD om
+info object methodtype a om: 0:method 
+info object call a om: 0:{filter flt ::A method} {filter om object method} {unknown unknown ::oo::object {core method: "unknown"}} 
+info object definition a of: 1:definition not available for this kind of method TCL LOOKUP METHOD of
+info object forward a of: 0:lindex {a b} 
+info object methodtype a of: 0:forward 
+info object call a of: 0:{filter flt ::A method} {filter om object method} {method of object forward} 
+info object definition a nosuch: 1:unknown method "nosuch" TCL LOOKUP METHOD nosuch
+info object forward a nosuch: 1:unknown method "nosuch" TCL LOOKUP METHOD nosuch
+info object methodtype a nosuch: 1:unknown method "nosuch" TCL LOOKUP METHOD nosuch
+info object call a nosuch: 0:{filter flt ::A method} {filter om object method} {unknown unknown ::oo::object {core method: "unknown"}} 
+info object isa object a: 0:1 
+info object isa class a: 0:0 
+info object isa metaclass a: 0:0 
+info object isa mixin a A: 0:1 
+info object isa mixin a B: 0:1 
+info object isa mixin a nosuch: 0:0 
+info object isa typeof a A: 0:1 
+info object isa typeof a B: 0:0 
+info object isa typeof a nosuch: 0:0 
+info object isa x a: 1:bad category "x": must be class, metaclass, mixin, object, or typeof TCL LOOKUP INDEX category x
+info object class a A: 0:1 
+info object class a B: 0:1 
+info object class a nosuch: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info object class a a: 1:"a" is not a class TCL LOOKUP CLASS a
+info object class a oo::object: 0:1 
+info object class b: 0:::B 
+info object filters b: 0: 
+info object variables b: 0: 
+info object vars b: 0: 
+info object mixins b: 0: 
+lsort [info object methods b]: 0: 
+lsort [info object methods b -private]: 0: 
+lsort [info object methods b -all]: 0:Priv destroy f1 flt m2 
+lsort [info object methods b -all -private]: 0:<cloned> Priv destroy eval f1 flt m1 m2 unknown variable varname 
+info object definition b om: 1:unknown method "om" TCL LOOKUP METHOD om
+info object forward b om: 1:unknown method "om" TCL LOOKUP METHOD om
+info object methodtype b om: 1:unknown method "om" TCL LOOKUP METHOD om
+info object call b om: 0:{filter flt ::A method} {unknown unknown ::oo::object {core method: "unknown"}} 
+info object definition b of: 1:unknown method "of" TCL LOOKUP METHOD of
+info object forward b of: 1:unknown method "of" TCL LOOKUP METHOD of
+info object methodtype b of: 1:unknown method "of" TCL LOOKUP METHOD of
+info object call b of: 0:{filter flt ::A method} {unknown unknown ::oo::object {core method: "unknown"}} 
+info object definition b nosuch: 1:unknown method "nosuch" TCL LOOKUP METHOD nosuch
+info object forward b nosuch: 1:unknown method "nosuch" TCL LOOKUP METHOD nosuch
+info object methodtype b nosuch: 1:unknown method "nosuch" TCL LOOKUP METHOD nosuch
+info object call b nosuch: 0:{filter flt ::A method} {unknown unknown ::oo::object {core method: "unknown"}} 
+info object isa object b: 0:1 
+info object isa class b: 0:0 
+info object isa metaclass b: 0:0 
+info object isa mixin b A: 0:0 
+info object isa mixin b B: 0:0 
+info object isa mixin b nosuch: 0:0 
+info object isa typeof b A: 0:1 
+info object isa typeof b B: 0:1 
+info object isa typeof b nosuch: 0:0 
+info object isa x b: 1:bad category "x": must be class, metaclass, mixin, object, or typeof TCL LOOKUP INDEX category x
+info object class b A: 0:1 
+info object class b B: 0:1 
+info object class b nosuch: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info object class b a: 1:"a" is not a class TCL LOOKUP CLASS a
+info object class b oo::object: 0:1 
+info object class A: 0:::oo::class 
+info object filters A: 0: 
+info object variables A: 0: 
+info object vars A: 0: 
+lsort [info object methods A]: 0: 
+lsort [info object methods A -private]: 0: 
+lsort [info object methods A -all]: 0:create destroy new 
+lsort [info object methods A -all -private]: 0:<cloned> create createWithNamespace destroy eval new unknown variable varname 
+info object definition A om: 1:unknown method "om" TCL LOOKUP METHOD om
+info object forward A om: 1:unknown method "om" TCL LOOKUP METHOD om
+info object methodtype A om: 1:unknown method "om" TCL LOOKUP METHOD om
+info object call A om: 0:{unknown unknown ::oo::object {core method: "unknown"}} 
+info object definition A of: 1:unknown method "of" TCL LOOKUP METHOD of
+info object forward A of: 1:unknown method "of" TCL LOOKUP METHOD of
+info object methodtype A of: 1:unknown method "of" TCL LOOKUP METHOD of
+info object call A of: 0:{unknown unknown ::oo::object {core method: "unknown"}} 
+info object definition A nosuch: 1:unknown method "nosuch" TCL LOOKUP METHOD nosuch
+info object forward A nosuch: 1:unknown method "nosuch" TCL LOOKUP METHOD nosuch
+info object methodtype A nosuch: 1:unknown method "nosuch" TCL LOOKUP METHOD nosuch
+info object call A nosuch: 0:{unknown unknown ::oo::object {core method: "unknown"}} 
+info object isa object A: 0:1 
+info object isa class A: 0:1 
+info object isa metaclass A: 0:0 
+info object isa mixin A A: 0:0 
+info object isa mixin A B: 0:0 
+info object isa mixin A nosuch: 0:0 
+info object isa typeof A A: 0:0 
+info object isa typeof A B: 0:0 
+info object isa typeof A nosuch: 0:0 
+info object isa x A: 1:bad category "x": must be class, metaclass, mixin, object, or typeof TCL LOOKUP INDEX category x
+info object class A A: 0:0 
+info object class A B: 0:0 
+info object class A nosuch: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info object class A a: 1:"a" is not a class TCL LOOKUP CLASS a
+info object class A oo::object: 0:1 
+info object class nosuch: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info object filters nosuch: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info object variables nosuch: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info object vars nosuch: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info object mixins nosuch: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+lsort [info object methods nosuch]: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+lsort [info object methods nosuch -private]: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+lsort [info object methods nosuch -all]: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+lsort [info object methods nosuch -all -private]: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info object definition nosuch om: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info object forward nosuch om: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info object methodtype nosuch om: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info object call nosuch om: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info object definition nosuch of: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info object forward nosuch of: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info object methodtype nosuch of: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info object call nosuch of: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info object definition nosuch nosuch: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info object forward nosuch nosuch: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info object methodtype nosuch nosuch: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info object call nosuch nosuch: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info object isa object nosuch: 0:0 
+info object isa class nosuch: 0:0 
+info object isa metaclass nosuch: 0:0 
+info object isa mixin nosuch A: 0:0 
+info object isa mixin nosuch B: 0:0 
+info object isa mixin nosuch nosuch: 0:0 
+info object isa typeof nosuch A: 0:0 
+info object isa typeof nosuch B: 0:0 
+info object isa typeof nosuch nosuch: 0:0 
+info object isa x nosuch: 1:bad category "x": must be class, metaclass, mixin, object, or typeof TCL LOOKUP INDEX category x
+info object class nosuch A: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info object class nosuch B: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info object class nosuch nosuch: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info object class nosuch a: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info object class nosuch oo::object: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info object: 1:wrong # args: should be "info object subcommand ?arg ...?" TCL WRONGARGS
+info class: 1:wrong # args: should be "info class subcommand ?arg ...?" TCL WRONGARGS
+info object foo: 1:unknown or ambiguous subcommand "foo": must be call, class, definition, filters, forward, isa, methods, methodtype, mixins, namespace, variables, or vars TCL LOOKUP SUBCOMMAND foo
+info class foo a: 1:unknown or ambiguous subcommand "foo": must be call, constructor, definition, destructor, filters, forward, instances, methods, methodtype, mixins, subclasses, superclasses, or variables TCL LOOKUP SUBCOMMAND foo
+info object isa: 1:wrong # args: should be "info object isa category objName ?arg ...?" TCL WRONGARGS
+info object isa object: 1:wrong # args: should be "info object isa category objName ?arg ...?" TCL WRONGARGS
+info object class: 1:wrong # args: should be "info object class objName ?className?" TCL WRONGARGS
+info object methods: 1:wrong # args: should be "info object methods objName ?-option value ...?" TCL WRONGARGS
+info object methods a -foo: 1:bad option "-foo": must be -all, -localprivate, or -private TCL LOOKUP INDEX option -foo
+info object methods a -all -foo: 1:bad option "-foo": must be -all, -localprivate, or -private TCL LOOKUP INDEX option -foo
+info class methods A -foo: 1:bad option "-foo": must be -all, -localprivate, or -private TCL LOOKUP INDEX option -foo
+info class instances: 1:wrong # args: should be "info class instances className ?pattern?" TCL WRONGARGS
+info class instances A a b c: 1:wrong # args: should be "info class instances className ?pattern?" TCL WRONGARGS
+info class instances A ::a: 0:::a 
+info class instances A *b: 0: 
+info class call A: 1:wrong # args: should be "info class call className methodName" TCL WRONGARGS
+info object call a: 1:wrong # args: should be "info object call objName methodName" TCL WRONGARGS
+info object call a m x: 1:wrong # args: should be "info object call objName methodName" TCL WRONGARGS
+info object namespace a x: 1:wrong # args: should be "info object namespace objName" TCL WRONGARGS
+info object vars a x y z: 1:wrong # args: should be "info object vars objName ?pattern?" TCL WRONGARGS
+info object variables a -foo: 1:wrong # args: should be "info object variables objName" TCL WRONGARGS
+info class variables A -private: 1:wrong # args: should be "info class variables className" TCL WRONGARGS
+info class variables A x y: 1:wrong # args: should be "info class variables className" TCL WRONGARGS
+info class superclasses: 1:wrong # args: should be "info class superclasses className" TCL WRONGARGS
+info class superclasses A x: 1:wrong # args: should be "info class superclasses className" TCL WRONGARGS
+info class definition A: 1:wrong # args: should be "info class definition className methodName" TCL WRONGARGS
+info class constructor A x: 1:wrong # args: should be "info class constructor className" TCL WRONGARGS
+info object definition a: 1:wrong # args: should be "info object definition objName methodName" TCL WRONGARGS
+info object forward a: 1:wrong # args: should be "info object forward objName methodName" TCL WRONGARGS
+info object methodtype a: 1:wrong # args: should be "info object methodtype objName methodName" TCL WRONGARGS
+info class methodtype A: 1:wrong # args: should be "info class methodtype className methodName" TCL WRONGARGS
+info class forward A: 1:wrong # args: should be "info class forward className methodName" TCL WRONGARGS
+info class subclasses A *B: 0:::B ::B 
+info class subclasses A x y: 1:wrong # args: should be "info class subclasses className ?pattern?" TCL WRONGARGS
+info object creationid: 1:unknown or ambiguous subcommand "creationid": must be call, class, definition, filters, forward, isa, methods, methodtype, mixins, namespace, variables, or vars TCL LOOKUP SUBCOMMAND creationid
+info class properties A: 1:unknown or ambiguous subcommand "properties": must be call, constructor, definition, destructor, filters, forward, instances, methods, methodtype, mixins, subclasses, superclasses, or variables TCL LOOKUP SUBCOMMAND properties
+info object properties a: 1:unknown or ambiguous subcommand "properties": must be call, class, definition, filters, forward, isa, methods, methodtype, mixins, namespace, variables, or vars TCL LOOKUP SUBCOMMAND properties
+a: 1:wrong # args: should be "a method ?arg ...?" TCL WRONGARGS
+a nosuch: 1:invalid command name "foo" TCL LOOKUP COMMAND foo
+a m1: 1:invalid command name "foo" TCL LOOKUP COMMAND foo
+a Nosuch: 1:invalid command name "foo" TCL LOOKUP COMMAND foo
+b nosuch: 1:unknown method "nosuch": must be Priv, destroy, f1, flt or m2 TCL LOOKUP METHOD nosuch
+a om: 1:invalid command name "foo" TCL LOOKUP COMMAND foo
+A: 1:wrong # args: should be "A method ?arg ...?" TCL WRONGARGS
+A nosuch: 1:unknown method "nosuch": must be create, destroy or new TCL LOOKUP METHOD nosuch
+A cm: 1:unknown method "cm": must be create, destroy or new TCL LOOKUP METHOD cm
+B cm: 0: 
+A create: 1:wrong # args: should be "A create objectName ?arg ...?" TCL WRONGARGS
+A create x: 1:wrong # args: should be "A create x a ?b? ?arg ...?" TCL WRONGARGS
+A create {} 1: 1:object name must not be empty TCL OO EMPTY_NAME
+A new: 1:wrong # args: should be "A new a ?b? ?arg ...?" TCL WRONGARGS
+oo::class: 1:wrong # args: should be "oo::class method ?arg ...?" TCL WRONGARGS
+oo::class new: 1:unknown method "new": must be create or destroy TCL LOOKUP METHOD new
+oo::object foo: 1:unknown method "foo": must be create, destroy or new TCL LOOKUP METHOD foo
+oo::object create a: 1:can't create object "a": command already exists with that name TCL OO OVERWRITE_OBJECT
+a f1: 1:wrong # args: should be "next x" TCL WRONGARGS
+a f1 1: 1:invalid command name "foo" TCL LOOKUP COMMAND foo
+a f1 1 2: 1:wrong # args: should be "next x" TCL WRONGARGS
+self: 1:invalid command name "self" TCL LOOKUP COMMAND self
+next: 1:invalid command name "next" TCL LOOKUP COMMAND next
+nextto A: 1:invalid command name "nextto" TCL LOOKUP COMMAND nextto
+my: 1:invalid command name "my" TCL LOOKUP COMMAND my
+A destroy x: 1:wrong # args: should be "A destroy" TCL WRONGARGS
+info class constructor oo::object: 0: 
+info class destructor oo::object: 0: 
+info class superclasses oo::object: 0: 
+info class constructor oo::class: 1:definition not available for this kind of method TCL OO METHOD_TYPE
+info class destructor oo::class: 0: 
+info class superclasses oo::class: 0:::oo::object 
+==== 8.6 stdin ====
+info class constructor A: 0:{a {b 2} args} {set x 1} 
+info class destructor A: 0:puts -nonewline {} 
+info class filters A: 0:flt 
+info class mixins A: 0: 
+info class superclasses A: 0:::oo::object 
+info class subclasses A: 0:::B ::B 
+info class variables A: 0:v1 v2 
+info class instances A: 0:::a 
+info class definition A m1: 0:{a {b {c d}}} { return 1 } 
+info class definition A f1: 1:definition not available for this kind of method TCL LOOKUP METHOD f1
+info class definition A nosuch: 1:unknown method "nosuch" TCL LOOKUP METHOD nosuch
+info class methodtype A m1: 0:method 
+info class methodtype A f1: 0:forward 
+info class methodtype A nosuch: 1:unknown method "nosuch" TCL LOOKUP METHOD nosuch
+info class forward A m1: 1:prefix argument list not available for this kind of method TCL LOOKUP METHOD m1
+info class forward A f1: 0:string range abc 
+info class forward A nosuch: 1:unknown method "nosuch" TCL LOOKUP METHOD nosuch
+info class call A m1: 0:{filter flt ::A method} {unknown unknown ::oo::object {core method: "unknown"}} 
+info class call A f1: 0:{filter flt ::A method} {method f1 ::A forward} 
+info class call A nosuch: 0:{filter flt ::A method} {unknown unknown ::oo::object {core method: "unknown"}} 
+lsort [info class methods A]: 0:Priv f1 flt 
+lsort [info class methods A -private]: 0:Priv f1 flt m1 
+lsort [info class methods A -all]: 0:Priv destroy f1 flt 
+lsort [info class methods A -all -private]: 0:<cloned> Priv destroy eval f1 flt m1 unknown variable varname 
+info class constructor B: 0: 
+info class destructor B: 0: 
+info class filters B: 0: 
+info class mixins B: 0:::A 
+info class superclasses B: 0:::A 
+info class subclasses B: 0: 
+info class variables B: 0: 
+info class instances B: 0:::b ::a 
+info class definition B m1: 1:unknown method "m1" TCL LOOKUP METHOD m1
+info class definition B f1: 1:unknown method "f1" TCL LOOKUP METHOD f1
+info class definition B nosuch: 1:unknown method "nosuch" TCL LOOKUP METHOD nosuch
+info class methodtype B m1: 1:unknown method "m1" TCL LOOKUP METHOD m1
+info class methodtype B f1: 1:unknown method "f1" TCL LOOKUP METHOD f1
+info class methodtype B nosuch: 1:unknown method "nosuch" TCL LOOKUP METHOD nosuch
+info class forward B m1: 1:unknown method "m1" TCL LOOKUP METHOD m1
+info class forward B f1: 1:unknown method "f1" TCL LOOKUP METHOD f1
+info class forward B nosuch: 1:unknown method "nosuch" TCL LOOKUP METHOD nosuch
+info class call B m1: 0:{filter flt ::A method} {unknown unknown ::oo::object {core method: "unknown"}} 
+info class call B f1: 0:{filter flt ::A method} {method f1 ::A forward} 
+info class call B nosuch: 0:{filter flt ::A method} {unknown unknown ::oo::object {core method: "unknown"}} 
+lsort [info class methods B]: 0:m2 
+lsort [info class methods B -private]: 0:m2 
+lsort [info class methods B -all]: 0:Priv destroy f1 flt m2 
+lsort [info class methods B -all -private]: 0:<cloned> Priv destroy eval f1 flt m1 m2 unknown variable varname 
+info class constructor nosuch: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info class destructor nosuch: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info class filters nosuch: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info class mixins nosuch: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info class superclasses nosuch: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info class subclasses nosuch: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info class variables nosuch: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info class instances nosuch: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info class definition nosuch m1: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info class definition nosuch f1: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info class definition nosuch nosuch: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info class methodtype nosuch m1: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info class methodtype nosuch f1: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info class methodtype nosuch nosuch: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info class forward nosuch m1: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info class forward nosuch f1: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info class forward nosuch nosuch: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info class call nosuch m1: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info class call nosuch f1: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info class call nosuch nosuch: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+lsort [info class methods nosuch]: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+lsort [info class methods nosuch -private]: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+lsort [info class methods nosuch -all]: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+lsort [info class methods nosuch -all -private]: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info class constructor a: 1:"a" is not a class TCL LOOKUP CLASS a
+info class destructor a: 1:"a" is not a class TCL LOOKUP CLASS a
+info class filters a: 1:"a" is not a class TCL LOOKUP CLASS a
+info class mixins a: 1:"a" is not a class TCL LOOKUP CLASS a
+info class superclasses a: 1:"a" is not a class TCL LOOKUP CLASS a
+info class subclasses a: 1:"a" is not a class TCL LOOKUP CLASS a
+info class variables a: 1:"a" is not a class TCL LOOKUP CLASS a
+info class instances a: 1:"a" is not a class TCL LOOKUP CLASS a
+info class definition a m1: 1:"a" is not a class TCL LOOKUP CLASS a
+info class definition a f1: 1:"a" is not a class TCL LOOKUP CLASS a
+info class definition a nosuch: 1:"a" is not a class TCL LOOKUP CLASS a
+info class methodtype a m1: 1:"a" is not a class TCL LOOKUP CLASS a
+info class methodtype a f1: 1:"a" is not a class TCL LOOKUP CLASS a
+info class methodtype a nosuch: 1:"a" is not a class TCL LOOKUP CLASS a
+info class forward a m1: 1:"a" is not a class TCL LOOKUP CLASS a
+info class forward a f1: 1:"a" is not a class TCL LOOKUP CLASS a
+info class forward a nosuch: 1:"a" is not a class TCL LOOKUP CLASS a
+info class call a m1: 1:"a" is not a class TCL LOOKUP CLASS a
+info class call a f1: 1:"a" is not a class TCL LOOKUP CLASS a
+info class call a nosuch: 1:"a" is not a class TCL LOOKUP CLASS a
+lsort [info class methods a]: 1:"a" is not a class TCL LOOKUP CLASS a
+lsort [info class methods a -private]: 1:"a" is not a class TCL LOOKUP CLASS a
+lsort [info class methods a -all]: 1:"a" is not a class TCL LOOKUP CLASS a
+lsort [info class methods a -all -private]: 1:"a" is not a class TCL LOOKUP CLASS a
+info object class a: 0:::A 
+info object filters a: 0:om 
+info object variables a: 0:ov 
+info object vars a: 0: 
+info object mixins a: 0:::B 
+lsort [info object methods a]: 0:of 
+lsort [info object methods a -private]: 0:of om 
+lsort [info object methods a -all]: 0:Priv destroy f1 flt m2 of 
+lsort [info object methods a -all -private]: 0:<cloned> Priv destroy eval f1 flt m1 m2 of om unknown variable varname 
+info object definition a om: 0:x {foo $x} 
+info object forward a om: 1:prefix argument list not available for this kind of method TCL LOOKUP METHOD om
+info object methodtype a om: 0:method 
+info object call a om: 0:{filter flt ::A method} {filter om object method} {unknown unknown ::oo::object {core method: "unknown"}} 
+info object definition a of: 1:definition not available for this kind of method TCL LOOKUP METHOD of
+info object forward a of: 0:lindex {a b} 
+info object methodtype a of: 0:forward 
+info object call a of: 0:{filter flt ::A method} {filter om object method} {method of object forward} 
+info object definition a nosuch: 1:unknown method "nosuch" TCL LOOKUP METHOD nosuch
+info object forward a nosuch: 1:unknown method "nosuch" TCL LOOKUP METHOD nosuch
+info object methodtype a nosuch: 1:unknown method "nosuch" TCL LOOKUP METHOD nosuch
+info object call a nosuch: 0:{filter flt ::A method} {filter om object method} {unknown unknown ::oo::object {core method: "unknown"}} 
+info object isa object a: 0:1 
+info object isa class a: 0:0 
+info object isa metaclass a: 0:0 
+info object isa mixin a A: 0:1 
+info object isa mixin a B: 0:1 
+info object isa mixin a nosuch: 0:0 
+info object isa typeof a A: 0:1 
+info object isa typeof a B: 0:0 
+info object isa typeof a nosuch: 0:0 
+info object isa x a: 1:bad category "x": must be class, metaclass, mixin, object, or typeof TCL LOOKUP INDEX category x
+info object class a A: 0:1 
+info object class a B: 0:1 
+info object class a nosuch: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info object class a a: 1:"a" is not a class TCL LOOKUP CLASS a
+info object class a oo::object: 0:1 
+info object class b: 0:::B 
+info object filters b: 0: 
+info object variables b: 0: 
+info object vars b: 0: 
+info object mixins b: 0: 
+lsort [info object methods b]: 0: 
+lsort [info object methods b -private]: 0: 
+lsort [info object methods b -all]: 0:Priv destroy f1 flt m2 
+lsort [info object methods b -all -private]: 0:<cloned> Priv destroy eval f1 flt m1 m2 unknown variable varname 
+info object definition b om: 1:unknown method "om" TCL LOOKUP METHOD om
+info object forward b om: 1:unknown method "om" TCL LOOKUP METHOD om
+info object methodtype b om: 1:unknown method "om" TCL LOOKUP METHOD om
+info object call b om: 0:{filter flt ::A method} {unknown unknown ::oo::object {core method: "unknown"}} 
+info object definition b of: 1:unknown method "of" TCL LOOKUP METHOD of
+info object forward b of: 1:unknown method "of" TCL LOOKUP METHOD of
+info object methodtype b of: 1:unknown method "of" TCL LOOKUP METHOD of
+info object call b of: 0:{filter flt ::A method} {unknown unknown ::oo::object {core method: "unknown"}} 
+info object definition b nosuch: 1:unknown method "nosuch" TCL LOOKUP METHOD nosuch
+info object forward b nosuch: 1:unknown method "nosuch" TCL LOOKUP METHOD nosuch
+info object methodtype b nosuch: 1:unknown method "nosuch" TCL LOOKUP METHOD nosuch
+info object call b nosuch: 0:{filter flt ::A method} {unknown unknown ::oo::object {core method: "unknown"}} 
+info object isa object b: 0:1 
+info object isa class b: 0:0 
+info object isa metaclass b: 0:0 
+info object isa mixin b A: 0:0 
+info object isa mixin b B: 0:0 
+info object isa mixin b nosuch: 0:0 
+info object isa typeof b A: 0:1 
+info object isa typeof b B: 0:1 
+info object isa typeof b nosuch: 0:0 
+info object isa x b: 1:bad category "x": must be class, metaclass, mixin, object, or typeof TCL LOOKUP INDEX category x
+info object class b A: 0:1 
+info object class b B: 0:1 
+info object class b nosuch: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info object class b a: 1:"a" is not a class TCL LOOKUP CLASS a
+info object class b oo::object: 0:1 
+info object class A: 0:::oo::class 
+info object filters A: 0: 
+info object variables A: 0: 
+info object vars A: 0: 
+lsort [info object methods A]: 0: 
+lsort [info object methods A -private]: 0: 
+lsort [info object methods A -all]: 0:create destroy new 
+lsort [info object methods A -all -private]: 0:<cloned> create createWithNamespace destroy eval new unknown variable varname 
+info object definition A om: 1:unknown method "om" TCL LOOKUP METHOD om
+info object forward A om: 1:unknown method "om" TCL LOOKUP METHOD om
+info object methodtype A om: 1:unknown method "om" TCL LOOKUP METHOD om
+info object call A om: 0:{unknown unknown ::oo::object {core method: "unknown"}} 
+info object definition A of: 1:unknown method "of" TCL LOOKUP METHOD of
+info object forward A of: 1:unknown method "of" TCL LOOKUP METHOD of
+info object methodtype A of: 1:unknown method "of" TCL LOOKUP METHOD of
+info object call A of: 0:{unknown unknown ::oo::object {core method: "unknown"}} 
+info object definition A nosuch: 1:unknown method "nosuch" TCL LOOKUP METHOD nosuch
+info object forward A nosuch: 1:unknown method "nosuch" TCL LOOKUP METHOD nosuch
+info object methodtype A nosuch: 1:unknown method "nosuch" TCL LOOKUP METHOD nosuch
+info object call A nosuch: 0:{unknown unknown ::oo::object {core method: "unknown"}} 
+info object isa object A: 0:1 
+info object isa class A: 0:1 
+info object isa metaclass A: 0:0 
+info object isa mixin A A: 0:0 
+info object isa mixin A B: 0:0 
+info object isa mixin A nosuch: 0:0 
+info object isa typeof A A: 0:0 
+info object isa typeof A B: 0:0 
+info object isa typeof A nosuch: 0:0 
+info object isa x A: 1:bad category "x": must be class, metaclass, mixin, object, or typeof TCL LOOKUP INDEX category x
+info object class A A: 0:0 
+info object class A B: 0:0 
+info object class A nosuch: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info object class A a: 1:"a" is not a class TCL LOOKUP CLASS a
+info object class A oo::object: 0:1 
+info object class nosuch: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info object filters nosuch: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info object variables nosuch: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info object vars nosuch: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info object mixins nosuch: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+lsort [info object methods nosuch]: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+lsort [info object methods nosuch -private]: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+lsort [info object methods nosuch -all]: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+lsort [info object methods nosuch -all -private]: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info object definition nosuch om: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info object forward nosuch om: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info object methodtype nosuch om: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info object call nosuch om: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info object definition nosuch of: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info object forward nosuch of: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info object methodtype nosuch of: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info object call nosuch of: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info object definition nosuch nosuch: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info object forward nosuch nosuch: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info object methodtype nosuch nosuch: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info object call nosuch nosuch: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info object isa object nosuch: 0:0 
+info object isa class nosuch: 0:0 
+info object isa metaclass nosuch: 0:0 
+info object isa mixin nosuch A: 0:0 
+info object isa mixin nosuch B: 0:0 
+info object isa mixin nosuch nosuch: 0:0 
+info object isa typeof nosuch A: 0:0 
+info object isa typeof nosuch B: 0:0 
+info object isa typeof nosuch nosuch: 0:0 
+info object isa x nosuch: 1:bad category "x": must be class, metaclass, mixin, object, or typeof TCL LOOKUP INDEX category x
+info object class nosuch A: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info object class nosuch B: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info object class nosuch nosuch: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info object class nosuch a: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info object class nosuch oo::object: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info object: 1:wrong # args: should be "info object subcommand ?arg ...?" TCL WRONGARGS
+info class: 1:wrong # args: should be "info class subcommand ?arg ...?" TCL WRONGARGS
+info object foo: 1:unknown or ambiguous subcommand "foo": must be call, class, definition, filters, forward, isa, methods, methodtype, mixins, namespace, variables, or vars TCL LOOKUP SUBCOMMAND foo
+info class foo a: 1:unknown or ambiguous subcommand "foo": must be call, constructor, definition, destructor, filters, forward, instances, methods, methodtype, mixins, subclasses, superclasses, or variables TCL LOOKUP SUBCOMMAND foo
+info object isa: 1:wrong # args: should be "info object isa category objName ?arg ...?" TCL WRONGARGS
+info object isa object: 1:wrong # args: should be "info object isa category objName ?arg ...?" TCL WRONGARGS
+info object class: 1:wrong # args: should be "info object class objName ?className?" TCL WRONGARGS
+info object methods: 1:wrong # args: should be "info object methods objName ?-option value ...?" TCL WRONGARGS
+info object methods a -foo: 1:bad option "-foo": must be -all, -localprivate, or -private TCL LOOKUP INDEX option -foo
+info object methods a -all -foo: 1:bad option "-foo": must be -all, -localprivate, or -private TCL LOOKUP INDEX option -foo
+info class methods A -foo: 1:bad option "-foo": must be -all, -localprivate, or -private TCL LOOKUP INDEX option -foo
+info class instances: 1:wrong # args: should be "info class instances className ?pattern?" TCL WRONGARGS
+info class instances A a b c: 1:wrong # args: should be "info class instances className ?pattern?" TCL WRONGARGS
+info class instances A ::a: 0:::a 
+info class instances A *b: 0: 
+info class call A: 1:wrong # args: should be "info class call className methodName" TCL WRONGARGS
+info object call a: 1:wrong # args: should be "info object call objName methodName" TCL WRONGARGS
+info object call a m x: 1:wrong # args: should be "info object call objName methodName" TCL WRONGARGS
+info object namespace a x: 1:wrong # args: should be "info object namespace objName" TCL WRONGARGS
+info object vars a x y z: 1:wrong # args: should be "info object vars objName ?pattern?" TCL WRONGARGS
+info object variables a -foo: 1:wrong # args: should be "info object variables objName" TCL WRONGARGS
+info class variables A -private: 1:wrong # args: should be "info class variables className" TCL WRONGARGS
+info class variables A x y: 1:wrong # args: should be "info class variables className" TCL WRONGARGS
+info class superclasses: 1:wrong # args: should be "info class superclasses className" TCL WRONGARGS
+info class superclasses A x: 1:wrong # args: should be "info class superclasses className" TCL WRONGARGS
+info class definition A: 1:wrong # args: should be "info class definition className methodName" TCL WRONGARGS
+info class constructor A x: 1:wrong # args: should be "info class constructor className" TCL WRONGARGS
+info object definition a: 1:wrong # args: should be "info object definition objName methodName" TCL WRONGARGS
+info object forward a: 1:wrong # args: should be "info object forward objName methodName" TCL WRONGARGS
+info object methodtype a: 1:wrong # args: should be "info object methodtype objName methodName" TCL WRONGARGS
+info class methodtype A: 1:wrong # args: should be "info class methodtype className methodName" TCL WRONGARGS
+info class forward A: 1:wrong # args: should be "info class forward className methodName" TCL WRONGARGS
+info class subclasses A *B: 0:::B ::B 
+info class subclasses A x y: 1:wrong # args: should be "info class subclasses className ?pattern?" TCL WRONGARGS
+info object creationid: 1:unknown or ambiguous subcommand "creationid": must be call, class, definition, filters, forward, isa, methods, methodtype, mixins, namespace, variables, or vars TCL LOOKUP SUBCOMMAND creationid
+info class properties A: 1:unknown or ambiguous subcommand "properties": must be call, constructor, definition, destructor, filters, forward, instances, methods, methodtype, mixins, subclasses, superclasses, or variables TCL LOOKUP SUBCOMMAND properties
+info object properties a: 1:unknown or ambiguous subcommand "properties": must be call, class, definition, filters, forward, isa, methods, methodtype, mixins, namespace, variables, or vars TCL LOOKUP SUBCOMMAND properties
+a: 1:wrong # args: should be "a method ?arg ...?" TCL WRONGARGS
+a nosuch: 1:invalid command name "foo" TCL LOOKUP COMMAND foo
+a m1: 1:invalid command name "foo" TCL LOOKUP COMMAND foo
+a Nosuch: 1:invalid command name "foo" TCL LOOKUP COMMAND foo
+b nosuch: 1:unknown method "nosuch": must be Priv, destroy, f1, flt or m2 TCL LOOKUP METHOD nosuch
+a om: 1:invalid command name "foo" TCL LOOKUP COMMAND foo
+A: 1:wrong # args: should be "A method ?arg ...?" TCL WRONGARGS
+A nosuch: 1:unknown method "nosuch": must be create, destroy or new TCL LOOKUP METHOD nosuch
+A cm: 1:unknown method "cm": must be create, destroy or new TCL LOOKUP METHOD cm
+B cm: 0: 
+A create: 1:wrong # args: should be "A create objectName ?arg ...?" TCL WRONGARGS
+A create x: 1:wrong # args: should be "A create x a ?b? ?arg ...?" TCL WRONGARGS
+A create {} 1: 1:object name must not be empty TCL OO EMPTY_NAME
+A new: 1:wrong # args: should be "A new a ?b? ?arg ...?" TCL WRONGARGS
+oo::class: 1:wrong # args: should be "oo::class method ?arg ...?" TCL WRONGARGS
+oo::class new: 1:unknown method "new": must be create or destroy TCL LOOKUP METHOD new
+oo::object foo: 1:unknown method "foo": must be create, destroy or new TCL LOOKUP METHOD foo
+oo::object create a: 1:can't create object "a": command already exists with that name TCL OO OVERWRITE_OBJECT
+a f1: 1:wrong # args: should be "next x" TCL WRONGARGS
+a f1 1: 1:invalid command name "foo" TCL LOOKUP COMMAND foo
+a f1 1 2: 1:wrong # args: should be "next x" TCL WRONGARGS
+self: 1:invalid command name "self" TCL LOOKUP COMMAND self
+next: 1:invalid command name "next" TCL LOOKUP COMMAND next
+nextto A: 1:invalid command name "nextto" TCL LOOKUP COMMAND nextto
+my: 1:invalid command name "my" TCL LOOKUP COMMAND my
+A destroy x: 1:wrong # args: should be "A destroy" TCL WRONGARGS
+info class constructor oo::object: 0: 
+info class destructor oo::object: 0: 
+info class superclasses oo::object: 0: 
+info class constructor oo::class: 1:definition not available for this kind of method TCL OO METHOD_TYPE
+info class destructor oo::class: 0: 
+info class superclasses oo::class: 0:::oo::object 
+==== 9.0 file ====
+info class constructor A: 0:{a {b 2} args} {set x 1} 
+info class destructor A: 0:puts -nonewline {} 
+info class filters A: 0:flt 
+info class mixins A: 0: 
+info class superclasses A: 0:::oo::object 
+info class subclasses A: 0:::B ::B 
+info class variables A: 0:v1 v2 
+info class instances A: 0:::a 
+info class definition A m1: 0:{a {b {c d}}} { return 1 } 
+info class definition A f1: 1:definition not available for this kind of method TCL LOOKUP METHOD f1
+info class definition A nosuch: 1:unknown method "nosuch" TCL LOOKUP METHOD nosuch
+info class methodtype A m1: 0:method 
+info class methodtype A f1: 0:forward 
+info class methodtype A nosuch: 1:unknown method "nosuch" TCL LOOKUP METHOD nosuch
+info class forward A m1: 1:prefix argument list not available for this kind of method TCL LOOKUP METHOD m1
+info class forward A f1: 0:string range abc 
+info class forward A nosuch: 1:unknown method "nosuch" TCL LOOKUP METHOD nosuch
+info class call A m1: 0:{filter flt ::A method} {unknown unknown ::oo::object {core method: "unknown"}} 
+info class call A f1: 0:{filter flt ::A method} {method f1 ::A forward} 
+info class call A nosuch: 0:{filter flt ::A method} {unknown unknown ::oo::object {core method: "unknown"}} 
+lsort [info class methods A]: 0:Priv f1 flt 
+lsort [info class methods A -private]: 0:Priv f1 flt m1 
+lsort [info class methods A -all]: 0:Priv destroy f1 flt 
+lsort [info class methods A -all -private]: 0:<cloned> Priv destroy eval f1 flt m1 unknown variable varname 
+info class constructor B: 0: 
+info class destructor B: 0: 
+info class filters B: 0: 
+info class mixins B: 0:::A 
+info class superclasses B: 0:::A 
+info class subclasses B: 0: 
+info class variables B: 0: 
+info class instances B: 0:::b ::a 
+info class definition B m1: 1:unknown method "m1" TCL LOOKUP METHOD m1
+info class definition B f1: 1:unknown method "f1" TCL LOOKUP METHOD f1
+info class definition B nosuch: 1:unknown method "nosuch" TCL LOOKUP METHOD nosuch
+info class methodtype B m1: 1:unknown method "m1" TCL LOOKUP METHOD m1
+info class methodtype B f1: 1:unknown method "f1" TCL LOOKUP METHOD f1
+info class methodtype B nosuch: 1:unknown method "nosuch" TCL LOOKUP METHOD nosuch
+info class forward B m1: 1:unknown method "m1" TCL LOOKUP METHOD m1
+info class forward B f1: 1:unknown method "f1" TCL LOOKUP METHOD f1
+info class forward B nosuch: 1:unknown method "nosuch" TCL LOOKUP METHOD nosuch
+info class call B m1: 0:{filter flt ::A method} {unknown unknown ::oo::object {core method: "unknown"}} 
+info class call B f1: 0:{filter flt ::A method} {method f1 ::A forward} 
+info class call B nosuch: 0:{filter flt ::A method} {unknown unknown ::oo::object {core method: "unknown"}} 
+lsort [info class methods B]: 0:m2 
+lsort [info class methods B -private]: 0:m2 
+lsort [info class methods B -all]: 0:Priv destroy f1 flt m2 
+lsort [info class methods B -all -private]: 0:<cloned> Priv destroy eval f1 flt m1 m2 unknown variable varname 
+info class constructor nosuch: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info class destructor nosuch: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info class filters nosuch: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info class mixins nosuch: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info class superclasses nosuch: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info class subclasses nosuch: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info class variables nosuch: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info class instances nosuch: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info class definition nosuch m1: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info class definition nosuch f1: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info class definition nosuch nosuch: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info class methodtype nosuch m1: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info class methodtype nosuch f1: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info class methodtype nosuch nosuch: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info class forward nosuch m1: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info class forward nosuch f1: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info class forward nosuch nosuch: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info class call nosuch m1: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info class call nosuch f1: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info class call nosuch nosuch: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+lsort [info class methods nosuch]: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+lsort [info class methods nosuch -private]: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+lsort [info class methods nosuch -all]: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+lsort [info class methods nosuch -all -private]: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info class constructor a: 1:"a" is not a class TCL LOOKUP CLASS a
+info class destructor a: 1:"a" is not a class TCL LOOKUP CLASS a
+info class filters a: 1:"a" is not a class TCL LOOKUP CLASS a
+info class mixins a: 1:"a" is not a class TCL LOOKUP CLASS a
+info class superclasses a: 1:"a" is not a class TCL LOOKUP CLASS a
+info class subclasses a: 1:"a" is not a class TCL LOOKUP CLASS a
+info class variables a: 1:"a" is not a class TCL LOOKUP CLASS a
+info class instances a: 1:"a" is not a class TCL LOOKUP CLASS a
+info class definition a m1: 1:"a" is not a class TCL LOOKUP CLASS a
+info class definition a f1: 1:"a" is not a class TCL LOOKUP CLASS a
+info class definition a nosuch: 1:"a" is not a class TCL LOOKUP CLASS a
+info class methodtype a m1: 1:"a" is not a class TCL LOOKUP CLASS a
+info class methodtype a f1: 1:"a" is not a class TCL LOOKUP CLASS a
+info class methodtype a nosuch: 1:"a" is not a class TCL LOOKUP CLASS a
+info class forward a m1: 1:"a" is not a class TCL LOOKUP CLASS a
+info class forward a f1: 1:"a" is not a class TCL LOOKUP CLASS a
+info class forward a nosuch: 1:"a" is not a class TCL LOOKUP CLASS a
+info class call a m1: 1:"a" is not a class TCL LOOKUP CLASS a
+info class call a f1: 1:"a" is not a class TCL LOOKUP CLASS a
+info class call a nosuch: 1:"a" is not a class TCL LOOKUP CLASS a
+lsort [info class methods a]: 1:"a" is not a class TCL LOOKUP CLASS a
+lsort [info class methods a -private]: 1:"a" is not a class TCL LOOKUP CLASS a
+lsort [info class methods a -all]: 1:"a" is not a class TCL LOOKUP CLASS a
+lsort [info class methods a -all -private]: 1:"a" is not a class TCL LOOKUP CLASS a
+info object class a: 0:::A 
+info object filters a: 0:om 
+info object variables a: 0:ov 
+info object vars a: 0: 
+info object mixins a: 0:::B 
+lsort [info object methods a]: 0:of 
+lsort [info object methods a -private]: 0:of om 
+lsort [info object methods a -all]: 0:Priv destroy f1 flt m2 of 
+lsort [info object methods a -all -private]: 0:<cloned> Priv destroy eval f1 flt m1 m2 of om unknown variable varname 
+info object definition a om: 0:x {foo $x} 
+info object forward a om: 1:prefix argument list not available for this kind of method TCL LOOKUP METHOD om
+info object methodtype a om: 0:method 
+info object call a om: 0:{filter flt ::A method} {filter om object method} {unknown unknown ::oo::object {core method: "unknown"}} 
+info object definition a of: 1:definition not available for this kind of method TCL LOOKUP METHOD of
+info object forward a of: 0:lindex {a b} 
+info object methodtype a of: 0:forward 
+info object call a of: 0:{filter flt ::A method} {filter om object method} {method of object forward} 
+info object definition a nosuch: 1:unknown method "nosuch" TCL LOOKUP METHOD nosuch
+info object forward a nosuch: 1:unknown method "nosuch" TCL LOOKUP METHOD nosuch
+info object methodtype a nosuch: 1:unknown method "nosuch" TCL LOOKUP METHOD nosuch
+info object call a nosuch: 0:{filter flt ::A method} {filter om object method} {unknown unknown ::oo::object {core method: "unknown"}} 
+info object isa object a: 0:1 
+info object isa class a: 0:0 
+info object isa metaclass a: 0:0 
+info object isa mixin a A: 0:1 
+info object isa mixin a B: 0:1 
+info object isa mixin a nosuch: 0:0 
+info object isa typeof a A: 0:1 
+info object isa typeof a B: 0:0 
+info object isa typeof a nosuch: 0:0 
+info object isa x a: 1:bad category "x": must be class, metaclass, mixin, object, or typeof TCL LOOKUP INDEX category x
+info object class a A: 0:1 
+info object class a B: 0:1 
+info object class a nosuch: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info object class a a: 1:"a" is not a class TCL LOOKUP CLASS a
+info object class a oo::object: 0:1 
+info object class b: 0:::B 
+info object filters b: 0: 
+info object variables b: 0: 
+info object vars b: 0: 
+info object mixins b: 0: 
+lsort [info object methods b]: 0: 
+lsort [info object methods b -private]: 0: 
+lsort [info object methods b -all]: 0:Priv destroy f1 flt m2 
+lsort [info object methods b -all -private]: 0:<cloned> Priv destroy eval f1 flt m1 m2 unknown variable varname 
+info object definition b om: 1:unknown method "om" TCL LOOKUP METHOD om
+info object forward b om: 1:unknown method "om" TCL LOOKUP METHOD om
+info object methodtype b om: 1:unknown method "om" TCL LOOKUP METHOD om
+info object call b om: 0:{filter flt ::A method} {unknown unknown ::oo::object {core method: "unknown"}} 
+info object definition b of: 1:unknown method "of" TCL LOOKUP METHOD of
+info object forward b of: 1:unknown method "of" TCL LOOKUP METHOD of
+info object methodtype b of: 1:unknown method "of" TCL LOOKUP METHOD of
+info object call b of: 0:{filter flt ::A method} {unknown unknown ::oo::object {core method: "unknown"}} 
+info object definition b nosuch: 1:unknown method "nosuch" TCL LOOKUP METHOD nosuch
+info object forward b nosuch: 1:unknown method "nosuch" TCL LOOKUP METHOD nosuch
+info object methodtype b nosuch: 1:unknown method "nosuch" TCL LOOKUP METHOD nosuch
+info object call b nosuch: 0:{filter flt ::A method} {unknown unknown ::oo::object {core method: "unknown"}} 
+info object isa object b: 0:1 
+info object isa class b: 0:0 
+info object isa metaclass b: 0:0 
+info object isa mixin b A: 0:0 
+info object isa mixin b B: 0:0 
+info object isa mixin b nosuch: 0:0 
+info object isa typeof b A: 0:1 
+info object isa typeof b B: 0:1 
+info object isa typeof b nosuch: 0:0 
+info object isa x b: 1:bad category "x": must be class, metaclass, mixin, object, or typeof TCL LOOKUP INDEX category x
+info object class b A: 0:1 
+info object class b B: 0:1 
+info object class b nosuch: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info object class b a: 1:"a" is not a class TCL LOOKUP CLASS a
+info object class b oo::object: 0:1 
+info object class A: 0:::oo::class 
+info object filters A: 0: 
+info object variables A: 0: 
+info object vars A: 0: 
+lsort [info object methods A]: 0: 
+lsort [info object methods A -private]: 0: 
+lsort [info object methods A -all]: 0:create destroy new 
+lsort [info object methods A -all -private]: 0:<cloned> create createWithNamespace destroy eval new unknown variable varname 
+info object definition A om: 1:unknown method "om" TCL LOOKUP METHOD om
+info object forward A om: 1:unknown method "om" TCL LOOKUP METHOD om
+info object methodtype A om: 1:unknown method "om" TCL LOOKUP METHOD om
+info object call A om: 0:{unknown unknown ::oo::object {core method: "unknown"}} 
+info object definition A of: 1:unknown method "of" TCL LOOKUP METHOD of
+info object forward A of: 1:unknown method "of" TCL LOOKUP METHOD of
+info object methodtype A of: 1:unknown method "of" TCL LOOKUP METHOD of
+info object call A of: 0:{unknown unknown ::oo::object {core method: "unknown"}} 
+info object definition A nosuch: 1:unknown method "nosuch" TCL LOOKUP METHOD nosuch
+info object forward A nosuch: 1:unknown method "nosuch" TCL LOOKUP METHOD nosuch
+info object methodtype A nosuch: 1:unknown method "nosuch" TCL LOOKUP METHOD nosuch
+info object call A nosuch: 0:{unknown unknown ::oo::object {core method: "unknown"}} 
+info object isa object A: 0:1 
+info object isa class A: 0:1 
+info object isa metaclass A: 0:0 
+info object isa mixin A A: 0:0 
+info object isa mixin A B: 0:0 
+info object isa mixin A nosuch: 0:0 
+info object isa typeof A A: 0:0 
+info object isa typeof A B: 0:0 
+info object isa typeof A nosuch: 0:0 
+info object isa x A: 1:bad category "x": must be class, metaclass, mixin, object, or typeof TCL LOOKUP INDEX category x
+info object class A A: 0:0 
+info object class A B: 0:0 
+info object class A nosuch: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info object class A a: 1:"a" is not a class TCL LOOKUP CLASS a
+info object class A oo::object: 0:1 
+info object class nosuch: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info object filters nosuch: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info object variables nosuch: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info object vars nosuch: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info object mixins nosuch: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+lsort [info object methods nosuch]: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+lsort [info object methods nosuch -private]: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+lsort [info object methods nosuch -all]: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+lsort [info object methods nosuch -all -private]: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info object definition nosuch om: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info object forward nosuch om: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info object methodtype nosuch om: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info object call nosuch om: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info object definition nosuch of: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info object forward nosuch of: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info object methodtype nosuch of: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info object call nosuch of: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info object definition nosuch nosuch: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info object forward nosuch nosuch: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info object methodtype nosuch nosuch: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info object call nosuch nosuch: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info object isa object nosuch: 0:0 
+info object isa class nosuch: 0:0 
+info object isa metaclass nosuch: 0:0 
+info object isa mixin nosuch A: 0:0 
+info object isa mixin nosuch B: 0:0 
+info object isa mixin nosuch nosuch: 0:0 
+info object isa typeof nosuch A: 0:0 
+info object isa typeof nosuch B: 0:0 
+info object isa typeof nosuch nosuch: 0:0 
+info object isa x nosuch: 1:bad category "x": must be class, metaclass, mixin, object, or typeof TCL LOOKUP INDEX category x
+info object class nosuch A: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info object class nosuch B: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info object class nosuch nosuch: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info object class nosuch a: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info object class nosuch oo::object: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info object: 1:wrong # args: should be "info object subcommand ?arg ...?" TCL WRONGARGS
+info class: 1:wrong # args: should be "info class subcommand ?arg ...?" TCL WRONGARGS
+info object foo: 1:unknown or ambiguous subcommand "foo": must be call, class, creationid, definition, filters, forward, isa, methods, methodtype, mixins, namespace, properties, variables, or vars TCL LOOKUP SUBCOMMAND foo
+info class foo a: 1:unknown or ambiguous subcommand "foo": must be call, constructor, definition, definitionnamespace, destructor, filters, forward, instances, methods, methodtype, mixins, properties, subclasses, superclasses, or variables TCL LOOKUP SUBCOMMAND foo
+info object isa: 1:wrong # args: should be "info object isa category objName ?arg ...?" TCL WRONGARGS
+info object isa object: 1:wrong # args: should be "info object isa category objName ?arg ...?" TCL WRONGARGS
+info object class: 1:wrong # args: should be "info object class objName ?className?" TCL WRONGARGS
+info object methods: 1:wrong # args: should be "info object methods objName ?-option value ...?" TCL WRONGARGS
+info object methods a -foo: 1:bad option "-foo": must be -all, -localprivate, -private, or -scope TCL LOOKUP INDEX option -foo
+info object methods a -all -foo: 1:bad option "-foo": must be -all, -localprivate, -private, or -scope TCL LOOKUP INDEX option -foo
+info class methods A -foo: 1:bad option "-foo": must be -all, -localprivate, -private, or -scope TCL LOOKUP INDEX option -foo
+info class instances: 1:wrong # args: should be "info class instances className ?pattern?" TCL WRONGARGS
+info class instances A a b c: 1:wrong # args: should be "info class instances className ?pattern?" TCL WRONGARGS
+info class instances A ::a: 0:::a 
+info class instances A *b: 0: 
+info class call A: 1:wrong # args: should be "info class call className methodName" TCL WRONGARGS
+info object call a: 1:wrong # args: should be "info object call objName methodName" TCL WRONGARGS
+info object call a m x: 1:wrong # args: should be "info object call objName methodName" TCL WRONGARGS
+info object namespace a x: 1:wrong # args: should be "info object namespace objName" TCL WRONGARGS
+info object vars a x y z: 1:wrong # args: should be "info object vars objName ?pattern?" TCL WRONGARGS
+info object variables a -foo: 1:option "-foo" is not exactly "-private" TCL OO BAD_ARG
+info class variables A -private: 0: 
+info class variables A x y: 1:wrong # args: should be "info class variables className ?-private?" TCL WRONGARGS
+info class superclasses: 1:wrong # args: should be "info class superclasses className" TCL WRONGARGS
+info class superclasses A x: 1:wrong # args: should be "info class superclasses className" TCL WRONGARGS
+info class definition A: 1:wrong # args: should be "info class definition className methodName" TCL WRONGARGS
+info class constructor A x: 1:wrong # args: should be "info class constructor className" TCL WRONGARGS
+info object definition a: 1:wrong # args: should be "info object definition objName methodName" TCL WRONGARGS
+info object forward a: 1:wrong # args: should be "info object forward objName methodName" TCL WRONGARGS
+info object methodtype a: 1:wrong # args: should be "info object methodtype objName methodName" TCL WRONGARGS
+info class methodtype A: 1:wrong # args: should be "info class methodtype className methodName" TCL WRONGARGS
+info class forward A: 1:wrong # args: should be "info class forward className methodName" TCL WRONGARGS
+info class subclasses A *B: 0:::B ::B 
+info class subclasses A x y: 1:wrong # args: should be "info class subclasses className ?pattern?" TCL WRONGARGS
+info object creationid: 1:wrong # args: should be "info object creationid objName" TCL WRONGARGS
+info class properties A: 0: 
+info object properties a: 0: 
+a: 1:wrong # args: should be "a method ?arg ...?" TCL WRONGARGS
+a nosuch: 1:invalid command name "foo" TCL LOOKUP COMMAND foo
+a m1: 1:invalid command name "foo" TCL LOOKUP COMMAND foo
+a Nosuch: 1:invalid command name "foo" TCL LOOKUP COMMAND foo
+b nosuch: 1:unknown method "nosuch": must be Priv, destroy, f1, flt or m2 TCL LOOKUP METHOD nosuch
+a om: 1:invalid command name "foo" TCL LOOKUP COMMAND foo
+A: 1:wrong # args: should be "A method ?arg ...?" TCL WRONGARGS
+A nosuch: 1:unknown method "nosuch": must be create, destroy or new TCL LOOKUP METHOD nosuch
+A cm: 1:unknown method "cm": must be create, destroy or new TCL LOOKUP METHOD cm
+B cm: 0: 
+A create: 1:wrong # args: should be "A create objectName ?arg ...?" TCL WRONGARGS
+A create x: 1:wrong # args: should be "A create x a ?b? ?arg ...?" TCL WRONGARGS
+A create {} 1: 1:object name must not be empty TCL OO EMPTY_NAME
+A new: 1:wrong # args: should be "A new a ?b? ?arg ...?" TCL WRONGARGS
+oo::class: 1:wrong # args: should be "oo::class method ?arg ...?" TCL WRONGARGS
+oo::class new: 1:unknown method "new": must be create or destroy TCL LOOKUP METHOD new
+oo::object foo: 1:unknown method "foo": must be create, destroy or new TCL LOOKUP METHOD foo
+oo::object create a: 1:can't create object "a": command already exists with that name TCL OO OVERWRITE_OBJECT
+a f1: 1:wrong # args: should be "next x" TCL WRONGARGS
+a f1 1: 1:invalid command name "foo" TCL LOOKUP COMMAND foo
+a f1 1 2: 1:wrong # args: should be "next x" TCL WRONGARGS
+self: 1:invalid command name "self" TCL LOOKUP COMMAND self
+next: 1:invalid command name "next" TCL LOOKUP COMMAND next
+nextto A: 1:invalid command name "nextto" TCL LOOKUP COMMAND nextto
+my: 1:invalid command name "my" TCL LOOKUP COMMAND my
+A destroy x: 1:wrong # args: should be "A destroy" TCL WRONGARGS
+info class constructor oo::object: 0: 
+info class destructor oo::object: 0: 
+info class superclasses oo::object: 0: 
+info class constructor oo::class: 1:definition not available for this kind of method TCL OO METHOD_TYPE
+info class destructor oo::class: 0: 
+info class superclasses oo::class: 0:::oo::object 
+==== 9.0 stdin ====
+info class constructor A: 0:{a {b 2} args} {set x 1} 
+info class destructor A: 0:puts -nonewline {} 
+info class filters A: 0:flt 
+info class mixins A: 0: 
+info class superclasses A: 0:::oo::object 
+info class subclasses A: 0:::B ::B 
+info class variables A: 0:v1 v2 
+info class instances A: 0:::a 
+info class definition A m1: 0:{a {b {c d}}} { return 1 } 
+info class definition A f1: 1:definition not available for this kind of method TCL LOOKUP METHOD f1
+info class definition A nosuch: 1:unknown method "nosuch" TCL LOOKUP METHOD nosuch
+info class methodtype A m1: 0:method 
+info class methodtype A f1: 0:forward 
+info class methodtype A nosuch: 1:unknown method "nosuch" TCL LOOKUP METHOD nosuch
+info class forward A m1: 1:prefix argument list not available for this kind of method TCL LOOKUP METHOD m1
+info class forward A f1: 0:string range abc 
+info class forward A nosuch: 1:unknown method "nosuch" TCL LOOKUP METHOD nosuch
+info class call A m1: 0:{filter flt ::A method} {unknown unknown ::oo::object {core method: "unknown"}} 
+info class call A f1: 0:{filter flt ::A method} {method f1 ::A forward} 
+info class call A nosuch: 0:{filter flt ::A method} {unknown unknown ::oo::object {core method: "unknown"}} 
+lsort [info class methods A]: 0:Priv f1 flt 
+lsort [info class methods A -private]: 0:Priv f1 flt m1 
+lsort [info class methods A -all]: 0:Priv destroy f1 flt 
+lsort [info class methods A -all -private]: 0:<cloned> Priv destroy eval f1 flt m1 unknown variable varname 
+info class constructor B: 0: 
+info class destructor B: 0: 
+info class filters B: 0: 
+info class mixins B: 0:::A 
+info class superclasses B: 0:::A 
+info class subclasses B: 0: 
+info class variables B: 0: 
+info class instances B: 0:::b ::a 
+info class definition B m1: 1:unknown method "m1" TCL LOOKUP METHOD m1
+info class definition B f1: 1:unknown method "f1" TCL LOOKUP METHOD f1
+info class definition B nosuch: 1:unknown method "nosuch" TCL LOOKUP METHOD nosuch
+info class methodtype B m1: 1:unknown method "m1" TCL LOOKUP METHOD m1
+info class methodtype B f1: 1:unknown method "f1" TCL LOOKUP METHOD f1
+info class methodtype B nosuch: 1:unknown method "nosuch" TCL LOOKUP METHOD nosuch
+info class forward B m1: 1:unknown method "m1" TCL LOOKUP METHOD m1
+info class forward B f1: 1:unknown method "f1" TCL LOOKUP METHOD f1
+info class forward B nosuch: 1:unknown method "nosuch" TCL LOOKUP METHOD nosuch
+info class call B m1: 0:{filter flt ::A method} {unknown unknown ::oo::object {core method: "unknown"}} 
+info class call B f1: 0:{filter flt ::A method} {method f1 ::A forward} 
+info class call B nosuch: 0:{filter flt ::A method} {unknown unknown ::oo::object {core method: "unknown"}} 
+lsort [info class methods B]: 0:m2 
+lsort [info class methods B -private]: 0:m2 
+lsort [info class methods B -all]: 0:Priv destroy f1 flt m2 
+lsort [info class methods B -all -private]: 0:<cloned> Priv destroy eval f1 flt m1 m2 unknown variable varname 
+info class constructor nosuch: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info class destructor nosuch: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info class filters nosuch: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info class mixins nosuch: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info class superclasses nosuch: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info class subclasses nosuch: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info class variables nosuch: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info class instances nosuch: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info class definition nosuch m1: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info class definition nosuch f1: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info class definition nosuch nosuch: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info class methodtype nosuch m1: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info class methodtype nosuch f1: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info class methodtype nosuch nosuch: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info class forward nosuch m1: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info class forward nosuch f1: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info class forward nosuch nosuch: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info class call nosuch m1: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info class call nosuch f1: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info class call nosuch nosuch: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+lsort [info class methods nosuch]: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+lsort [info class methods nosuch -private]: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+lsort [info class methods nosuch -all]: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+lsort [info class methods nosuch -all -private]: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info class constructor a: 1:"a" is not a class TCL LOOKUP CLASS a
+info class destructor a: 1:"a" is not a class TCL LOOKUP CLASS a
+info class filters a: 1:"a" is not a class TCL LOOKUP CLASS a
+info class mixins a: 1:"a" is not a class TCL LOOKUP CLASS a
+info class superclasses a: 1:"a" is not a class TCL LOOKUP CLASS a
+info class subclasses a: 1:"a" is not a class TCL LOOKUP CLASS a
+info class variables a: 1:"a" is not a class TCL LOOKUP CLASS a
+info class instances a: 1:"a" is not a class TCL LOOKUP CLASS a
+info class definition a m1: 1:"a" is not a class TCL LOOKUP CLASS a
+info class definition a f1: 1:"a" is not a class TCL LOOKUP CLASS a
+info class definition a nosuch: 1:"a" is not a class TCL LOOKUP CLASS a
+info class methodtype a m1: 1:"a" is not a class TCL LOOKUP CLASS a
+info class methodtype a f1: 1:"a" is not a class TCL LOOKUP CLASS a
+info class methodtype a nosuch: 1:"a" is not a class TCL LOOKUP CLASS a
+info class forward a m1: 1:"a" is not a class TCL LOOKUP CLASS a
+info class forward a f1: 1:"a" is not a class TCL LOOKUP CLASS a
+info class forward a nosuch: 1:"a" is not a class TCL LOOKUP CLASS a
+info class call a m1: 1:"a" is not a class TCL LOOKUP CLASS a
+info class call a f1: 1:"a" is not a class TCL LOOKUP CLASS a
+info class call a nosuch: 1:"a" is not a class TCL LOOKUP CLASS a
+lsort [info class methods a]: 1:"a" is not a class TCL LOOKUP CLASS a
+lsort [info class methods a -private]: 1:"a" is not a class TCL LOOKUP CLASS a
+lsort [info class methods a -all]: 1:"a" is not a class TCL LOOKUP CLASS a
+lsort [info class methods a -all -private]: 1:"a" is not a class TCL LOOKUP CLASS a
+info object class a: 0:::A 
+info object filters a: 0:om 
+info object variables a: 0:ov 
+info object vars a: 0: 
+info object mixins a: 0:::B 
+lsort [info object methods a]: 0:of 
+lsort [info object methods a -private]: 0:of om 
+lsort [info object methods a -all]: 0:Priv destroy f1 flt m2 of 
+lsort [info object methods a -all -private]: 0:<cloned> Priv destroy eval f1 flt m1 m2 of om unknown variable varname 
+info object definition a om: 0:x {foo $x} 
+info object forward a om: 1:prefix argument list not available for this kind of method TCL LOOKUP METHOD om
+info object methodtype a om: 0:method 
+info object call a om: 0:{filter flt ::A method} {filter om object method} {unknown unknown ::oo::object {core method: "unknown"}} 
+info object definition a of: 1:definition not available for this kind of method TCL LOOKUP METHOD of
+info object forward a of: 0:lindex {a b} 
+info object methodtype a of: 0:forward 
+info object call a of: 0:{filter flt ::A method} {filter om object method} {method of object forward} 
+info object definition a nosuch: 1:unknown method "nosuch" TCL LOOKUP METHOD nosuch
+info object forward a nosuch: 1:unknown method "nosuch" TCL LOOKUP METHOD nosuch
+info object methodtype a nosuch: 1:unknown method "nosuch" TCL LOOKUP METHOD nosuch
+info object call a nosuch: 0:{filter flt ::A method} {filter om object method} {unknown unknown ::oo::object {core method: "unknown"}} 
+info object isa object a: 0:1 
+info object isa class a: 0:0 
+info object isa metaclass a: 0:0 
+info object isa mixin a A: 0:1 
+info object isa mixin a B: 0:1 
+info object isa mixin a nosuch: 0:0 
+info object isa typeof a A: 0:1 
+info object isa typeof a B: 0:0 
+info object isa typeof a nosuch: 0:0 
+info object isa x a: 1:bad category "x": must be class, metaclass, mixin, object, or typeof TCL LOOKUP INDEX category x
+info object class a A: 0:1 
+info object class a B: 0:1 
+info object class a nosuch: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info object class a a: 1:"a" is not a class TCL LOOKUP CLASS a
+info object class a oo::object: 0:1 
+info object class b: 0:::B 
+info object filters b: 0: 
+info object variables b: 0: 
+info object vars b: 0: 
+info object mixins b: 0: 
+lsort [info object methods b]: 0: 
+lsort [info object methods b -private]: 0: 
+lsort [info object methods b -all]: 0:Priv destroy f1 flt m2 
+lsort [info object methods b -all -private]: 0:<cloned> Priv destroy eval f1 flt m1 m2 unknown variable varname 
+info object definition b om: 1:unknown method "om" TCL LOOKUP METHOD om
+info object forward b om: 1:unknown method "om" TCL LOOKUP METHOD om
+info object methodtype b om: 1:unknown method "om" TCL LOOKUP METHOD om
+info object call b om: 0:{filter flt ::A method} {unknown unknown ::oo::object {core method: "unknown"}} 
+info object definition b of: 1:unknown method "of" TCL LOOKUP METHOD of
+info object forward b of: 1:unknown method "of" TCL LOOKUP METHOD of
+info object methodtype b of: 1:unknown method "of" TCL LOOKUP METHOD of
+info object call b of: 0:{filter flt ::A method} {unknown unknown ::oo::object {core method: "unknown"}} 
+info object definition b nosuch: 1:unknown method "nosuch" TCL LOOKUP METHOD nosuch
+info object forward b nosuch: 1:unknown method "nosuch" TCL LOOKUP METHOD nosuch
+info object methodtype b nosuch: 1:unknown method "nosuch" TCL LOOKUP METHOD nosuch
+info object call b nosuch: 0:{filter flt ::A method} {unknown unknown ::oo::object {core method: "unknown"}} 
+info object isa object b: 0:1 
+info object isa class b: 0:0 
+info object isa metaclass b: 0:0 
+info object isa mixin b A: 0:0 
+info object isa mixin b B: 0:0 
+info object isa mixin b nosuch: 0:0 
+info object isa typeof b A: 0:1 
+info object isa typeof b B: 0:1 
+info object isa typeof b nosuch: 0:0 
+info object isa x b: 1:bad category "x": must be class, metaclass, mixin, object, or typeof TCL LOOKUP INDEX category x
+info object class b A: 0:1 
+info object class b B: 0:1 
+info object class b nosuch: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info object class b a: 1:"a" is not a class TCL LOOKUP CLASS a
+info object class b oo::object: 0:1 
+info object class A: 0:::oo::class 
+info object filters A: 0: 
+info object variables A: 0: 
+info object vars A: 0: 
+lsort [info object methods A]: 0: 
+lsort [info object methods A -private]: 0: 
+lsort [info object methods A -all]: 0:create destroy new 
+lsort [info object methods A -all -private]: 0:<cloned> create createWithNamespace destroy eval new unknown variable varname 
+info object definition A om: 1:unknown method "om" TCL LOOKUP METHOD om
+info object forward A om: 1:unknown method "om" TCL LOOKUP METHOD om
+info object methodtype A om: 1:unknown method "om" TCL LOOKUP METHOD om
+info object call A om: 0:{unknown unknown ::oo::object {core method: "unknown"}} 
+info object definition A of: 1:unknown method "of" TCL LOOKUP METHOD of
+info object forward A of: 1:unknown method "of" TCL LOOKUP METHOD of
+info object methodtype A of: 1:unknown method "of" TCL LOOKUP METHOD of
+info object call A of: 0:{unknown unknown ::oo::object {core method: "unknown"}} 
+info object definition A nosuch: 1:unknown method "nosuch" TCL LOOKUP METHOD nosuch
+info object forward A nosuch: 1:unknown method "nosuch" TCL LOOKUP METHOD nosuch
+info object methodtype A nosuch: 1:unknown method "nosuch" TCL LOOKUP METHOD nosuch
+info object call A nosuch: 0:{unknown unknown ::oo::object {core method: "unknown"}} 
+info object isa object A: 0:1 
+info object isa class A: 0:1 
+info object isa metaclass A: 0:0 
+info object isa mixin A A: 0:0 
+info object isa mixin A B: 0:0 
+info object isa mixin A nosuch: 0:0 
+info object isa typeof A A: 0:0 
+info object isa typeof A B: 0:0 
+info object isa typeof A nosuch: 0:0 
+info object isa x A: 1:bad category "x": must be class, metaclass, mixin, object, or typeof TCL LOOKUP INDEX category x
+info object class A A: 0:0 
+info object class A B: 0:0 
+info object class A nosuch: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info object class A a: 1:"a" is not a class TCL LOOKUP CLASS a
+info object class A oo::object: 0:1 
+info object class nosuch: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info object filters nosuch: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info object variables nosuch: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info object vars nosuch: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info object mixins nosuch: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+lsort [info object methods nosuch]: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+lsort [info object methods nosuch -private]: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+lsort [info object methods nosuch -all]: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+lsort [info object methods nosuch -all -private]: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info object definition nosuch om: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info object forward nosuch om: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info object methodtype nosuch om: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info object call nosuch om: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info object definition nosuch of: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info object forward nosuch of: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info object methodtype nosuch of: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info object call nosuch of: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info object definition nosuch nosuch: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info object forward nosuch nosuch: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info object methodtype nosuch nosuch: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info object call nosuch nosuch: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info object isa object nosuch: 0:0 
+info object isa class nosuch: 0:0 
+info object isa metaclass nosuch: 0:0 
+info object isa mixin nosuch A: 0:0 
+info object isa mixin nosuch B: 0:0 
+info object isa mixin nosuch nosuch: 0:0 
+info object isa typeof nosuch A: 0:0 
+info object isa typeof nosuch B: 0:0 
+info object isa typeof nosuch nosuch: 0:0 
+info object isa x nosuch: 1:bad category "x": must be class, metaclass, mixin, object, or typeof TCL LOOKUP INDEX category x
+info object class nosuch A: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info object class nosuch B: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info object class nosuch nosuch: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info object class nosuch a: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info object class nosuch oo::object: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info object: 1:wrong # args: should be "info object subcommand ?arg ...?" TCL WRONGARGS
+info class: 1:wrong # args: should be "info class subcommand ?arg ...?" TCL WRONGARGS
+info object foo: 1:unknown or ambiguous subcommand "foo": must be call, class, creationid, definition, filters, forward, isa, methods, methodtype, mixins, namespace, properties, variables, or vars TCL LOOKUP SUBCOMMAND foo
+info class foo a: 1:unknown or ambiguous subcommand "foo": must be call, constructor, definition, definitionnamespace, destructor, filters, forward, instances, methods, methodtype, mixins, properties, subclasses, superclasses, or variables TCL LOOKUP SUBCOMMAND foo
+info object isa: 1:wrong # args: should be "info object isa category objName ?arg ...?" TCL WRONGARGS
+info object isa object: 1:wrong # args: should be "info object isa category objName ?arg ...?" TCL WRONGARGS
+info object class: 1:wrong # args: should be "info object class objName ?className?" TCL WRONGARGS
+info object methods: 1:wrong # args: should be "info object methods objName ?-option value ...?" TCL WRONGARGS
+info object methods a -foo: 1:bad option "-foo": must be -all, -localprivate, -private, or -scope TCL LOOKUP INDEX option -foo
+info object methods a -all -foo: 1:bad option "-foo": must be -all, -localprivate, -private, or -scope TCL LOOKUP INDEX option -foo
+info class methods A -foo: 1:bad option "-foo": must be -all, -localprivate, -private, or -scope TCL LOOKUP INDEX option -foo
+info class instances: 1:wrong # args: should be "info class instances className ?pattern?" TCL WRONGARGS
+info class instances A a b c: 1:wrong # args: should be "info class instances className ?pattern?" TCL WRONGARGS
+info class instances A ::a: 0:::a 
+info class instances A *b: 0: 
+info class call A: 1:wrong # args: should be "info class call className methodName" TCL WRONGARGS
+info object call a: 1:wrong # args: should be "info object call objName methodName" TCL WRONGARGS
+info object call a m x: 1:wrong # args: should be "info object call objName methodName" TCL WRONGARGS
+info object namespace a x: 1:wrong # args: should be "info object namespace objName" TCL WRONGARGS
+info object vars a x y z: 1:wrong # args: should be "info object vars objName ?pattern?" TCL WRONGARGS
+info object variables a -foo: 1:option "-foo" is not exactly "-private" TCL OO BAD_ARG
+info class variables A -private: 0: 
+info class variables A x y: 1:wrong # args: should be "info class variables className ?-private?" TCL WRONGARGS
+info class superclasses: 1:wrong # args: should be "info class superclasses className" TCL WRONGARGS
+info class superclasses A x: 1:wrong # args: should be "info class superclasses className" TCL WRONGARGS
+info class definition A: 1:wrong # args: should be "info class definition className methodName" TCL WRONGARGS
+info class constructor A x: 1:wrong # args: should be "info class constructor className" TCL WRONGARGS
+info object definition a: 1:wrong # args: should be "info object definition objName methodName" TCL WRONGARGS
+info object forward a: 1:wrong # args: should be "info object forward objName methodName" TCL WRONGARGS
+info object methodtype a: 1:wrong # args: should be "info object methodtype objName methodName" TCL WRONGARGS
+info class methodtype A: 1:wrong # args: should be "info class methodtype className methodName" TCL WRONGARGS
+info class forward A: 1:wrong # args: should be "info class forward className methodName" TCL WRONGARGS
+info class subclasses A *B: 0:::B ::B 
+info class subclasses A x y: 1:wrong # args: should be "info class subclasses className ?pattern?" TCL WRONGARGS
+info object creationid: 1:wrong # args: should be "info object creationid objName" TCL WRONGARGS
+info class properties A: 0: 
+info object properties a: 0: 
+a: 1:wrong # args: should be "a method ?arg ...?" TCL WRONGARGS
+a nosuch: 1:invalid command name "foo" TCL LOOKUP COMMAND foo
+a m1: 1:invalid command name "foo" TCL LOOKUP COMMAND foo
+a Nosuch: 1:invalid command name "foo" TCL LOOKUP COMMAND foo
+b nosuch: 1:unknown method "nosuch": must be Priv, destroy, f1, flt or m2 TCL LOOKUP METHOD nosuch
+a om: 1:invalid command name "foo" TCL LOOKUP COMMAND foo
+A: 1:wrong # args: should be "A method ?arg ...?" TCL WRONGARGS
+A nosuch: 1:unknown method "nosuch": must be create, destroy or new TCL LOOKUP METHOD nosuch
+A cm: 1:unknown method "cm": must be create, destroy or new TCL LOOKUP METHOD cm
+B cm: 0: 
+A create: 1:wrong # args: should be "A create objectName ?arg ...?" TCL WRONGARGS
+A create x: 1:wrong # args: should be "A create x a ?b? ?arg ...?" TCL WRONGARGS
+A create {} 1: 1:object name must not be empty TCL OO EMPTY_NAME
+A new: 1:wrong # args: should be "A new a ?b? ?arg ...?" TCL WRONGARGS
+oo::class: 1:wrong # args: should be "oo::class method ?arg ...?" TCL WRONGARGS
+oo::class new: 1:unknown method "new": must be create or destroy TCL LOOKUP METHOD new
+oo::object foo: 1:unknown method "foo": must be create, destroy or new TCL LOOKUP METHOD foo
+oo::object create a: 1:can't create object "a": command already exists with that name TCL OO OVERWRITE_OBJECT
+a f1: 1:wrong # args: should be "next x" TCL WRONGARGS
+a f1 1: 1:invalid command name "foo" TCL LOOKUP COMMAND foo
+a f1 1 2: 1:wrong # args: should be "next x" TCL WRONGARGS
+self: 1:invalid command name "self" TCL LOOKUP COMMAND self
+next: 1:invalid command name "next" TCL LOOKUP COMMAND next
+nextto A: 1:invalid command name "nextto" TCL LOOKUP COMMAND nextto
+my: 1:invalid command name "my" TCL LOOKUP COMMAND my
+A destroy x: 1:wrong # args: should be "A destroy" TCL WRONGARGS
+info class constructor oo::object: 0: 
+info class destructor oo::object: 0: 
+info class superclasses oo::object: 0: 
+info class constructor oo::class: 1:definition not available for this kind of method TCL OO METHOD_TYPE
+info class destructor oo::class: 0: 
+info class superclasses oo::class: 0:::oo::object 
+==== 9.1 file ====
+info class constructor A: 0:{a {b 2} args} {set x 1} 
+info class destructor A: 0:puts -nonewline {} 
+info class filters A: 0:flt 
+info class mixins A: 0: 
+info class superclasses A: 0:::oo::object 
+info class subclasses A: 0:::B ::B 
+info class variables A: 0:v1 v2 
+info class instances A: 0:::a 
+info class definition A m1: 0:{a {b {c d}}} { return 1 } 
+info class definition A f1: 1:definition not available for this kind of method TCL OO METHOD_TYPE
+info class definition A nosuch: 1:unknown method "nosuch" TCL LOOKUP METHOD nosuch
+info class methodtype A m1: 0:method 
+info class methodtype A f1: 0:forward 
+info class methodtype A nosuch: 1:unknown method "nosuch" TCL LOOKUP METHOD nosuch
+info class forward A m1: 1:prefix argument list not available for this kind of method TCL OO METHOD_TYPE
+info class forward A f1: 0:string range abc 
+info class forward A nosuch: 1:unknown method "nosuch" TCL LOOKUP METHOD nosuch
+info class call A m1: 0:{filter flt ::A method} {unknown unknown ::oo::object {core method: "unknown"}} 
+info class call A f1: 0:{filter flt ::A method} {method f1 ::A forward} 
+info class call A nosuch: 0:{filter flt ::A method} {unknown unknown ::oo::object {core method: "unknown"}} 
+lsort [info class methods A]: 0:Priv f1 flt 
+lsort [info class methods A -private]: 0:Priv f1 flt m1 
+lsort [info class methods A -all]: 0:Priv destroy f1 flt 
+lsort [info class methods A -all -private]: 0:<cloned> Priv destroy eval f1 flt m1 unknown variable varname 
+info class constructor B: 0: 
+info class destructor B: 0: 
+info class filters B: 0: 
+info class mixins B: 0:::A 
+info class superclasses B: 0:::A 
+info class subclasses B: 0: 
+info class variables B: 0: 
+info class instances B: 0:::b ::a 
+info class definition B m1: 1:unknown method "m1" TCL LOOKUP METHOD m1
+info class definition B f1: 1:unknown method "f1" TCL LOOKUP METHOD f1
+info class definition B nosuch: 1:unknown method "nosuch" TCL LOOKUP METHOD nosuch
+info class methodtype B m1: 1:unknown method "m1" TCL LOOKUP METHOD m1
+info class methodtype B f1: 1:unknown method "f1" TCL LOOKUP METHOD f1
+info class methodtype B nosuch: 1:unknown method "nosuch" TCL LOOKUP METHOD nosuch
+info class forward B m1: 1:unknown method "m1" TCL LOOKUP METHOD m1
+info class forward B f1: 1:unknown method "f1" TCL LOOKUP METHOD f1
+info class forward B nosuch: 1:unknown method "nosuch" TCL LOOKUP METHOD nosuch
+info class call B m1: 0:{filter flt ::A method} {unknown unknown ::oo::object {core method: "unknown"}} 
+info class call B f1: 0:{filter flt ::A method} {method f1 ::A forward} 
+info class call B nosuch: 0:{filter flt ::A method} {unknown unknown ::oo::object {core method: "unknown"}} 
+lsort [info class methods B]: 0:m2 
+lsort [info class methods B -private]: 0:m2 
+lsort [info class methods B -all]: 0:Priv destroy f1 flt m2 
+lsort [info class methods B -all -private]: 0:<cloned> Priv destroy eval f1 flt m1 m2 unknown variable varname 
+info class constructor nosuch: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info class destructor nosuch: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info class filters nosuch: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info class mixins nosuch: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info class superclasses nosuch: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info class subclasses nosuch: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info class variables nosuch: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info class instances nosuch: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info class definition nosuch m1: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info class definition nosuch f1: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info class definition nosuch nosuch: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info class methodtype nosuch m1: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info class methodtype nosuch f1: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info class methodtype nosuch nosuch: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info class forward nosuch m1: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info class forward nosuch f1: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info class forward nosuch nosuch: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info class call nosuch m1: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info class call nosuch f1: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info class call nosuch nosuch: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+lsort [info class methods nosuch]: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+lsort [info class methods nosuch -private]: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+lsort [info class methods nosuch -all]: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+lsort [info class methods nosuch -all -private]: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info class constructor a: 1:"a" is not a class TCL LOOKUP CLASS a
+info class destructor a: 1:"a" is not a class TCL LOOKUP CLASS a
+info class filters a: 1:"a" is not a class TCL LOOKUP CLASS a
+info class mixins a: 1:"a" is not a class TCL LOOKUP CLASS a
+info class superclasses a: 1:"a" is not a class TCL LOOKUP CLASS a
+info class subclasses a: 1:"a" is not a class TCL LOOKUP CLASS a
+info class variables a: 1:"a" is not a class TCL LOOKUP CLASS a
+info class instances a: 1:"a" is not a class TCL LOOKUP CLASS a
+info class definition a m1: 1:"a" is not a class TCL LOOKUP CLASS a
+info class definition a f1: 1:"a" is not a class TCL LOOKUP CLASS a
+info class definition a nosuch: 1:"a" is not a class TCL LOOKUP CLASS a
+info class methodtype a m1: 1:"a" is not a class TCL LOOKUP CLASS a
+info class methodtype a f1: 1:"a" is not a class TCL LOOKUP CLASS a
+info class methodtype a nosuch: 1:"a" is not a class TCL LOOKUP CLASS a
+info class forward a m1: 1:"a" is not a class TCL LOOKUP CLASS a
+info class forward a f1: 1:"a" is not a class TCL LOOKUP CLASS a
+info class forward a nosuch: 1:"a" is not a class TCL LOOKUP CLASS a
+info class call a m1: 1:"a" is not a class TCL LOOKUP CLASS a
+info class call a f1: 1:"a" is not a class TCL LOOKUP CLASS a
+info class call a nosuch: 1:"a" is not a class TCL LOOKUP CLASS a
+lsort [info class methods a]: 1:"a" is not a class TCL LOOKUP CLASS a
+lsort [info class methods a -private]: 1:"a" is not a class TCL LOOKUP CLASS a
+lsort [info class methods a -all]: 1:"a" is not a class TCL LOOKUP CLASS a
+lsort [info class methods a -all -private]: 1:"a" is not a class TCL LOOKUP CLASS a
+info object class a: 0:::A 
+info object filters a: 0:om 
+info object variables a: 0:ov 
+info object vars a: 0: 
+info object mixins a: 0:::B 
+lsort [info object methods a]: 0:of 
+lsort [info object methods a -private]: 0:of om 
+lsort [info object methods a -all]: 0:Priv destroy f1 flt m2 of 
+lsort [info object methods a -all -private]: 0:<cloned> Priv destroy eval f1 flt m1 m2 of om unknown variable varname 
+info object definition a om: 0:x {foo $x} 
+info object forward a om: 1:prefix argument list not available for this kind of method TCL OO METHOD_TYPE
+info object methodtype a om: 0:method 
+info object call a om: 0:{filter flt ::A method} {filter om object method} {unknown unknown ::oo::object {core method: "unknown"}} 
+info object definition a of: 1:definition not available for this kind of method TCL OO METHOD_TYPE
+info object forward a of: 0:lindex {a b} 
+info object methodtype a of: 0:forward 
+info object call a of: 0:{filter flt ::A method} {filter om object method} {method of object forward} 
+info object definition a nosuch: 1:unknown method "nosuch" TCL LOOKUP METHOD nosuch
+info object forward a nosuch: 1:unknown method "nosuch" TCL LOOKUP METHOD nosuch
+info object methodtype a nosuch: 1:unknown method "nosuch" TCL LOOKUP METHOD nosuch
+info object call a nosuch: 0:{filter flt ::A method} {filter om object method} {unknown unknown ::oo::object {core method: "unknown"}} 
+info object isa object a: 0:1 
+info object isa class a: 0:0 
+info object isa metaclass a: 0:0 
+info object isa mixin a A: 0:1 
+info object isa mixin a B: 0:1 
+info object isa mixin a nosuch: 0:0 
+info object isa typeof a A: 0:1 
+info object isa typeof a B: 0:0 
+info object isa typeof a nosuch: 0:0 
+info object isa x a: 1:bad category "x": must be class, metaclass, mixin, object, or typeof TCL LOOKUP INDEX category x
+info object class a A: 0:1 
+info object class a B: 0:1 
+info object class a nosuch: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info object class a a: 1:"a" is not a class TCL LOOKUP CLASS a
+info object class a oo::object: 0:1 
+info object class b: 0:::B 
+info object filters b: 0: 
+info object variables b: 0: 
+info object vars b: 0: 
+info object mixins b: 0: 
+lsort [info object methods b]: 0: 
+lsort [info object methods b -private]: 0: 
+lsort [info object methods b -all]: 0:Priv destroy f1 flt m2 
+lsort [info object methods b -all -private]: 0:<cloned> Priv destroy eval f1 flt m1 m2 unknown variable varname 
+info object definition b om: 1:unknown method "om" TCL LOOKUP METHOD om
+info object forward b om: 1:unknown method "om" TCL LOOKUP METHOD om
+info object methodtype b om: 1:unknown method "om" TCL LOOKUP METHOD om
+info object call b om: 0:{filter flt ::A method} {unknown unknown ::oo::object {core method: "unknown"}} 
+info object definition b of: 1:unknown method "of" TCL LOOKUP METHOD of
+info object forward b of: 1:unknown method "of" TCL LOOKUP METHOD of
+info object methodtype b of: 1:unknown method "of" TCL LOOKUP METHOD of
+info object call b of: 0:{filter flt ::A method} {unknown unknown ::oo::object {core method: "unknown"}} 
+info object definition b nosuch: 1:unknown method "nosuch" TCL LOOKUP METHOD nosuch
+info object forward b nosuch: 1:unknown method "nosuch" TCL LOOKUP METHOD nosuch
+info object methodtype b nosuch: 1:unknown method "nosuch" TCL LOOKUP METHOD nosuch
+info object call b nosuch: 0:{filter flt ::A method} {unknown unknown ::oo::object {core method: "unknown"}} 
+info object isa object b: 0:1 
+info object isa class b: 0:0 
+info object isa metaclass b: 0:0 
+info object isa mixin b A: 0:0 
+info object isa mixin b B: 0:0 
+info object isa mixin b nosuch: 0:0 
+info object isa typeof b A: 0:1 
+info object isa typeof b B: 0:1 
+info object isa typeof b nosuch: 0:0 
+info object isa x b: 1:bad category "x": must be class, metaclass, mixin, object, or typeof TCL LOOKUP INDEX category x
+info object class b A: 0:1 
+info object class b B: 0:1 
+info object class b nosuch: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info object class b a: 1:"a" is not a class TCL LOOKUP CLASS a
+info object class b oo::object: 0:1 
+info object class A: 0:::oo::class 
+info object filters A: 0: 
+info object variables A: 0: 
+info object vars A: 0: 
+lsort [info object methods A]: 0: 
+lsort [info object methods A -private]: 0: 
+lsort [info object methods A -all]: 0:create destroy new 
+lsort [info object methods A -all -private]: 0:<cloned> create createWithNamespace destroy eval new unknown variable varname 
+info object definition A om: 1:unknown method "om" TCL LOOKUP METHOD om
+info object forward A om: 1:unknown method "om" TCL LOOKUP METHOD om
+info object methodtype A om: 1:unknown method "om" TCL LOOKUP METHOD om
+info object call A om: 0:{unknown unknown ::oo::object {core method: "unknown"}} 
+info object definition A of: 1:unknown method "of" TCL LOOKUP METHOD of
+info object forward A of: 1:unknown method "of" TCL LOOKUP METHOD of
+info object methodtype A of: 1:unknown method "of" TCL LOOKUP METHOD of
+info object call A of: 0:{unknown unknown ::oo::object {core method: "unknown"}} 
+info object definition A nosuch: 1:unknown method "nosuch" TCL LOOKUP METHOD nosuch
+info object forward A nosuch: 1:unknown method "nosuch" TCL LOOKUP METHOD nosuch
+info object methodtype A nosuch: 1:unknown method "nosuch" TCL LOOKUP METHOD nosuch
+info object call A nosuch: 0:{unknown unknown ::oo::object {core method: "unknown"}} 
+info object isa object A: 0:1 
+info object isa class A: 0:1 
+info object isa metaclass A: 0:0 
+info object isa mixin A A: 0:0 
+info object isa mixin A B: 0:0 
+info object isa mixin A nosuch: 0:0 
+info object isa typeof A A: 0:0 
+info object isa typeof A B: 0:0 
+info object isa typeof A nosuch: 0:0 
+info object isa x A: 1:bad category "x": must be class, metaclass, mixin, object, or typeof TCL LOOKUP INDEX category x
+info object class A A: 0:0 
+info object class A B: 0:0 
+info object class A nosuch: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info object class A a: 1:"a" is not a class TCL LOOKUP CLASS a
+info object class A oo::object: 0:1 
+info object class nosuch: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info object filters nosuch: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info object variables nosuch: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info object vars nosuch: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info object mixins nosuch: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+lsort [info object methods nosuch]: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+lsort [info object methods nosuch -private]: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+lsort [info object methods nosuch -all]: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+lsort [info object methods nosuch -all -private]: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info object definition nosuch om: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info object forward nosuch om: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info object methodtype nosuch om: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info object call nosuch om: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info object definition nosuch of: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info object forward nosuch of: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info object methodtype nosuch of: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info object call nosuch of: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info object definition nosuch nosuch: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info object forward nosuch nosuch: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info object methodtype nosuch nosuch: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info object call nosuch nosuch: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info object isa object nosuch: 0:0 
+info object isa class nosuch: 0:0 
+info object isa metaclass nosuch: 0:0 
+info object isa mixin nosuch A: 0:0 
+info object isa mixin nosuch B: 0:0 
+info object isa mixin nosuch nosuch: 0:0 
+info object isa typeof nosuch A: 0:0 
+info object isa typeof nosuch B: 0:0 
+info object isa typeof nosuch nosuch: 0:0 
+info object isa x nosuch: 1:bad category "x": must be class, metaclass, mixin, object, or typeof TCL LOOKUP INDEX category x
+info object class nosuch A: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info object class nosuch B: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info object class nosuch nosuch: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info object class nosuch a: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info object class nosuch oo::object: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info object: 1:wrong # args: should be "info object subcommand ?arg ...?" TCL WRONGARGS
+info class: 1:wrong # args: should be "info class subcommand ?arg ...?" TCL WRONGARGS
+info object foo: 1:unknown or ambiguous subcommand "foo": must be call, class, creationid, definition, filters, forward, isa, methods, methodtype, mixins, namespace, properties, variables, or vars TCL LOOKUP SUBCOMMAND foo
+info class foo a: 1:unknown or ambiguous subcommand "foo": must be call, constructor, definition, definitionnamespace, destructor, filters, forward, instances, methods, methodtype, mixins, properties, subclasses, superclasses, or variables TCL LOOKUP SUBCOMMAND foo
+info object isa: 1:wrong # args: should be "info object isa category objName ?arg ...?" TCL WRONGARGS
+info object isa object: 1:wrong # args: should be "info object isa category objName ?arg ...?" TCL WRONGARGS
+info object class: 1:wrong # args: should be "info object class objName ?className?" TCL WRONGARGS
+info object methods: 1:wrong # args: should be "info object methods objName ?-option value ...?" TCL WRONGARGS
+info object methods a -foo: 1:bad option "-foo": must be -all, -localprivate, -private, or -scope TCL LOOKUP INDEX option -foo
+info object methods a -all -foo: 1:bad option "-foo": must be -all, -localprivate, -private, or -scope TCL LOOKUP INDEX option -foo
+info class methods A -foo: 1:bad option "-foo": must be -all, -localprivate, -private, or -scope TCL LOOKUP INDEX option -foo
+info class instances: 1:wrong # args: should be "info class instances className ?pattern?" TCL WRONGARGS
+info class instances A a b c: 1:wrong # args: should be "info class instances className ?pattern?" TCL WRONGARGS
+info class instances A ::a: 0:::a 
+info class instances A *b: 0: 
+info class call A: 1:wrong # args: should be "info class call className methodName" TCL WRONGARGS
+info object call a: 1:wrong # args: should be "info object call objName methodName" TCL WRONGARGS
+info object call a m x: 1:wrong # args: should be "info object call objName methodName" TCL WRONGARGS
+info object namespace a x: 1:wrong # args: should be "info object namespace objName" TCL WRONGARGS
+info object vars a x y z: 1:wrong # args: should be "info object vars objName ?pattern?" TCL WRONGARGS
+info object variables a -foo: 1:option "-foo" is not exactly "-private" TCL OO BAD_ARG
+info class variables A -private: 0: 
+info class variables A x y: 1:wrong # args: should be "info class variables className ?-private?" TCL WRONGARGS
+info class superclasses: 1:wrong # args: should be "info class superclasses className" TCL WRONGARGS
+info class superclasses A x: 1:wrong # args: should be "info class superclasses className" TCL WRONGARGS
+info class definition A: 1:wrong # args: should be "info class definition className methodName" TCL WRONGARGS
+info class constructor A x: 1:wrong # args: should be "info class constructor className" TCL WRONGARGS
+info object definition a: 1:wrong # args: should be "info object definition objName methodName" TCL WRONGARGS
+info object forward a: 1:wrong # args: should be "info object forward objName methodName" TCL WRONGARGS
+info object methodtype a: 1:wrong # args: should be "info object methodtype objName methodName" TCL WRONGARGS
+info class methodtype A: 1:wrong # args: should be "info class methodtype className methodName" TCL WRONGARGS
+info class forward A: 1:wrong # args: should be "info class forward className methodName" TCL WRONGARGS
+info class subclasses A *B: 0:::B ::B 
+info class subclasses A x y: 1:wrong # args: should be "info class subclasses className ?pattern?" TCL WRONGARGS
+info object creationid: 1:wrong # args: should be "info object creationid objName" TCL WRONGARGS
+info class properties A: 0: 
+info object properties a: 0: 
+a: 1:wrong # args: should be "a method ?arg ...?" TCL WRONGARGS
+a nosuch: 1:invalid command name "foo" TCL LOOKUP COMMAND foo
+a m1: 1:invalid command name "foo" TCL LOOKUP COMMAND foo
+a Nosuch: 1:invalid command name "foo" TCL LOOKUP COMMAND foo
+b nosuch: 1:unknown method "nosuch": must be Priv, destroy, f1, flt or m2 TCL LOOKUP METHOD nosuch
+a om: 1:invalid command name "foo" TCL LOOKUP COMMAND foo
+A: 1:wrong # args: should be "A method ?arg ...?" TCL WRONGARGS
+A nosuch: 1:unknown method "nosuch": must be create, destroy or new TCL LOOKUP METHOD nosuch
+A cm: 1:unknown method "cm": must be create, destroy or new TCL LOOKUP METHOD cm
+B cm: 0: 
+A create: 1:wrong # args: should be "A create objectName ?arg ...?" TCL WRONGARGS
+A create x: 1:wrong # args: should be "A create x a ?b? ?arg ...?" TCL WRONGARGS
+A create {} 1: 1:object name must not be empty TCL OO EMPTY_NAME
+A new: 1:wrong # args: should be "A new a ?b? ?arg ...?" TCL WRONGARGS
+oo::class: 1:wrong # args: should be "oo::class method ?arg ...?" TCL WRONGARGS
+oo::class new: 1:unknown method "new": must be create or destroy TCL LOOKUP METHOD new
+oo::object foo: 1:unknown method "foo": must be create, destroy or new TCL LOOKUP METHOD foo
+oo::object create a: 1:can't create object "a": command already exists with that name TCL OO OVERWRITE_OBJECT
+a f1: 1:wrong # args: should be "next x" TCL WRONGARGS
+a f1 1: 1:invalid command name "foo" TCL LOOKUP COMMAND foo
+a f1 1 2: 1:wrong # args: should be "next x" TCL WRONGARGS
+self: 1:invalid command name "self" TCL LOOKUP COMMAND self
+next: 1:invalid command name "next" TCL LOOKUP COMMAND next
+nextto A: 1:invalid command name "nextto" TCL LOOKUP COMMAND nextto
+my: 1:invalid command name "my" TCL LOOKUP COMMAND my
+A destroy x: 1:wrong # args: should be "A destroy" TCL WRONGARGS
+info class constructor oo::object: 0: 
+info class destructor oo::object: 0: 
+info class superclasses oo::object: 0: 
+info class constructor oo::class: 1:definition not available for this kind of method TCL OO METHOD_TYPE
+info class destructor oo::class: 0: 
+info class superclasses oo::class: 0:::oo::object 
+==== 9.1 stdin ====
+info class constructor A: 0:{a {b 2} args} {set x 1} 
+info class destructor A: 0:puts -nonewline {} 
+info class filters A: 0:flt 
+info class mixins A: 0: 
+info class superclasses A: 0:::oo::object 
+info class subclasses A: 0:::B ::B 
+info class variables A: 0:v1 v2 
+info class instances A: 0:::a 
+info class definition A m1: 0:{a {b {c d}}} { return 1 } 
+info class definition A f1: 1:definition not available for this kind of method TCL OO METHOD_TYPE
+info class definition A nosuch: 1:unknown method "nosuch" TCL LOOKUP METHOD nosuch
+info class methodtype A m1: 0:method 
+info class methodtype A f1: 0:forward 
+info class methodtype A nosuch: 1:unknown method "nosuch" TCL LOOKUP METHOD nosuch
+info class forward A m1: 1:prefix argument list not available for this kind of method TCL OO METHOD_TYPE
+info class forward A f1: 0:string range abc 
+info class forward A nosuch: 1:unknown method "nosuch" TCL LOOKUP METHOD nosuch
+info class call A m1: 0:{filter flt ::A method} {unknown unknown ::oo::object {core method: "unknown"}} 
+info class call A f1: 0:{filter flt ::A method} {method f1 ::A forward} 
+info class call A nosuch: 0:{filter flt ::A method} {unknown unknown ::oo::object {core method: "unknown"}} 
+lsort [info class methods A]: 0:Priv f1 flt 
+lsort [info class methods A -private]: 0:Priv f1 flt m1 
+lsort [info class methods A -all]: 0:Priv destroy f1 flt 
+lsort [info class methods A -all -private]: 0:<cloned> Priv destroy eval f1 flt m1 unknown variable varname 
+info class constructor B: 0: 
+info class destructor B: 0: 
+info class filters B: 0: 
+info class mixins B: 0:::A 
+info class superclasses B: 0:::A 
+info class subclasses B: 0: 
+info class variables B: 0: 
+info class instances B: 0:::b ::a 
+info class definition B m1: 1:unknown method "m1" TCL LOOKUP METHOD m1
+info class definition B f1: 1:unknown method "f1" TCL LOOKUP METHOD f1
+info class definition B nosuch: 1:unknown method "nosuch" TCL LOOKUP METHOD nosuch
+info class methodtype B m1: 1:unknown method "m1" TCL LOOKUP METHOD m1
+info class methodtype B f1: 1:unknown method "f1" TCL LOOKUP METHOD f1
+info class methodtype B nosuch: 1:unknown method "nosuch" TCL LOOKUP METHOD nosuch
+info class forward B m1: 1:unknown method "m1" TCL LOOKUP METHOD m1
+info class forward B f1: 1:unknown method "f1" TCL LOOKUP METHOD f1
+info class forward B nosuch: 1:unknown method "nosuch" TCL LOOKUP METHOD nosuch
+info class call B m1: 0:{filter flt ::A method} {unknown unknown ::oo::object {core method: "unknown"}} 
+info class call B f1: 0:{filter flt ::A method} {method f1 ::A forward} 
+info class call B nosuch: 0:{filter flt ::A method} {unknown unknown ::oo::object {core method: "unknown"}} 
+lsort [info class methods B]: 0:m2 
+lsort [info class methods B -private]: 0:m2 
+lsort [info class methods B -all]: 0:Priv destroy f1 flt m2 
+lsort [info class methods B -all -private]: 0:<cloned> Priv destroy eval f1 flt m1 m2 unknown variable varname 
+info class constructor nosuch: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info class destructor nosuch: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info class filters nosuch: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info class mixins nosuch: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info class superclasses nosuch: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info class subclasses nosuch: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info class variables nosuch: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info class instances nosuch: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info class definition nosuch m1: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info class definition nosuch f1: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info class definition nosuch nosuch: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info class methodtype nosuch m1: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info class methodtype nosuch f1: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info class methodtype nosuch nosuch: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info class forward nosuch m1: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info class forward nosuch f1: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info class forward nosuch nosuch: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info class call nosuch m1: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info class call nosuch f1: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info class call nosuch nosuch: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+lsort [info class methods nosuch]: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+lsort [info class methods nosuch -private]: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+lsort [info class methods nosuch -all]: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+lsort [info class methods nosuch -all -private]: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info class constructor a: 1:"a" is not a class TCL LOOKUP CLASS a
+info class destructor a: 1:"a" is not a class TCL LOOKUP CLASS a
+info class filters a: 1:"a" is not a class TCL LOOKUP CLASS a
+info class mixins a: 1:"a" is not a class TCL LOOKUP CLASS a
+info class superclasses a: 1:"a" is not a class TCL LOOKUP CLASS a
+info class subclasses a: 1:"a" is not a class TCL LOOKUP CLASS a
+info class variables a: 1:"a" is not a class TCL LOOKUP CLASS a
+info class instances a: 1:"a" is not a class TCL LOOKUP CLASS a
+info class definition a m1: 1:"a" is not a class TCL LOOKUP CLASS a
+info class definition a f1: 1:"a" is not a class TCL LOOKUP CLASS a
+info class definition a nosuch: 1:"a" is not a class TCL LOOKUP CLASS a
+info class methodtype a m1: 1:"a" is not a class TCL LOOKUP CLASS a
+info class methodtype a f1: 1:"a" is not a class TCL LOOKUP CLASS a
+info class methodtype a nosuch: 1:"a" is not a class TCL LOOKUP CLASS a
+info class forward a m1: 1:"a" is not a class TCL LOOKUP CLASS a
+info class forward a f1: 1:"a" is not a class TCL LOOKUP CLASS a
+info class forward a nosuch: 1:"a" is not a class TCL LOOKUP CLASS a
+info class call a m1: 1:"a" is not a class TCL LOOKUP CLASS a
+info class call a f1: 1:"a" is not a class TCL LOOKUP CLASS a
+info class call a nosuch: 1:"a" is not a class TCL LOOKUP CLASS a
+lsort [info class methods a]: 1:"a" is not a class TCL LOOKUP CLASS a
+lsort [info class methods a -private]: 1:"a" is not a class TCL LOOKUP CLASS a
+lsort [info class methods a -all]: 1:"a" is not a class TCL LOOKUP CLASS a
+lsort [info class methods a -all -private]: 1:"a" is not a class TCL LOOKUP CLASS a
+info object class a: 0:::A 
+info object filters a: 0:om 
+info object variables a: 0:ov 
+info object vars a: 0: 
+info object mixins a: 0:::B 
+lsort [info object methods a]: 0:of 
+lsort [info object methods a -private]: 0:of om 
+lsort [info object methods a -all]: 0:Priv destroy f1 flt m2 of 
+lsort [info object methods a -all -private]: 0:<cloned> Priv destroy eval f1 flt m1 m2 of om unknown variable varname 
+info object definition a om: 0:x {foo $x} 
+info object forward a om: 1:prefix argument list not available for this kind of method TCL OO METHOD_TYPE
+info object methodtype a om: 0:method 
+info object call a om: 0:{filter flt ::A method} {filter om object method} {unknown unknown ::oo::object {core method: "unknown"}} 
+info object definition a of: 1:definition not available for this kind of method TCL OO METHOD_TYPE
+info object forward a of: 0:lindex {a b} 
+info object methodtype a of: 0:forward 
+info object call a of: 0:{filter flt ::A method} {filter om object method} {method of object forward} 
+info object definition a nosuch: 1:unknown method "nosuch" TCL LOOKUP METHOD nosuch
+info object forward a nosuch: 1:unknown method "nosuch" TCL LOOKUP METHOD nosuch
+info object methodtype a nosuch: 1:unknown method "nosuch" TCL LOOKUP METHOD nosuch
+info object call a nosuch: 0:{filter flt ::A method} {filter om object method} {unknown unknown ::oo::object {core method: "unknown"}} 
+info object isa object a: 0:1 
+info object isa class a: 0:0 
+info object isa metaclass a: 0:0 
+info object isa mixin a A: 0:1 
+info object isa mixin a B: 0:1 
+info object isa mixin a nosuch: 0:0 
+info object isa typeof a A: 0:1 
+info object isa typeof a B: 0:0 
+info object isa typeof a nosuch: 0:0 
+info object isa x a: 1:bad category "x": must be class, metaclass, mixin, object, or typeof TCL LOOKUP INDEX category x
+info object class a A: 0:1 
+info object class a B: 0:1 
+info object class a nosuch: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info object class a a: 1:"a" is not a class TCL LOOKUP CLASS a
+info object class a oo::object: 0:1 
+info object class b: 0:::B 
+info object filters b: 0: 
+info object variables b: 0: 
+info object vars b: 0: 
+info object mixins b: 0: 
+lsort [info object methods b]: 0: 
+lsort [info object methods b -private]: 0: 
+lsort [info object methods b -all]: 0:Priv destroy f1 flt m2 
+lsort [info object methods b -all -private]: 0:<cloned> Priv destroy eval f1 flt m1 m2 unknown variable varname 
+info object definition b om: 1:unknown method "om" TCL LOOKUP METHOD om
+info object forward b om: 1:unknown method "om" TCL LOOKUP METHOD om
+info object methodtype b om: 1:unknown method "om" TCL LOOKUP METHOD om
+info object call b om: 0:{filter flt ::A method} {unknown unknown ::oo::object {core method: "unknown"}} 
+info object definition b of: 1:unknown method "of" TCL LOOKUP METHOD of
+info object forward b of: 1:unknown method "of" TCL LOOKUP METHOD of
+info object methodtype b of: 1:unknown method "of" TCL LOOKUP METHOD of
+info object call b of: 0:{filter flt ::A method} {unknown unknown ::oo::object {core method: "unknown"}} 
+info object definition b nosuch: 1:unknown method "nosuch" TCL LOOKUP METHOD nosuch
+info object forward b nosuch: 1:unknown method "nosuch" TCL LOOKUP METHOD nosuch
+info object methodtype b nosuch: 1:unknown method "nosuch" TCL LOOKUP METHOD nosuch
+info object call b nosuch: 0:{filter flt ::A method} {unknown unknown ::oo::object {core method: "unknown"}} 
+info object isa object b: 0:1 
+info object isa class b: 0:0 
+info object isa metaclass b: 0:0 
+info object isa mixin b A: 0:0 
+info object isa mixin b B: 0:0 
+info object isa mixin b nosuch: 0:0 
+info object isa typeof b A: 0:1 
+info object isa typeof b B: 0:1 
+info object isa typeof b nosuch: 0:0 
+info object isa x b: 1:bad category "x": must be class, metaclass, mixin, object, or typeof TCL LOOKUP INDEX category x
+info object class b A: 0:1 
+info object class b B: 0:1 
+info object class b nosuch: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info object class b a: 1:"a" is not a class TCL LOOKUP CLASS a
+info object class b oo::object: 0:1 
+info object class A: 0:::oo::class 
+info object filters A: 0: 
+info object variables A: 0: 
+info object vars A: 0: 
+lsort [info object methods A]: 0: 
+lsort [info object methods A -private]: 0: 
+lsort [info object methods A -all]: 0:create destroy new 
+lsort [info object methods A -all -private]: 0:<cloned> create createWithNamespace destroy eval new unknown variable varname 
+info object definition A om: 1:unknown method "om" TCL LOOKUP METHOD om
+info object forward A om: 1:unknown method "om" TCL LOOKUP METHOD om
+info object methodtype A om: 1:unknown method "om" TCL LOOKUP METHOD om
+info object call A om: 0:{unknown unknown ::oo::object {core method: "unknown"}} 
+info object definition A of: 1:unknown method "of" TCL LOOKUP METHOD of
+info object forward A of: 1:unknown method "of" TCL LOOKUP METHOD of
+info object methodtype A of: 1:unknown method "of" TCL LOOKUP METHOD of
+info object call A of: 0:{unknown unknown ::oo::object {core method: "unknown"}} 
+info object definition A nosuch: 1:unknown method "nosuch" TCL LOOKUP METHOD nosuch
+info object forward A nosuch: 1:unknown method "nosuch" TCL LOOKUP METHOD nosuch
+info object methodtype A nosuch: 1:unknown method "nosuch" TCL LOOKUP METHOD nosuch
+info object call A nosuch: 0:{unknown unknown ::oo::object {core method: "unknown"}} 
+info object isa object A: 0:1 
+info object isa class A: 0:1 
+info object isa metaclass A: 0:0 
+info object isa mixin A A: 0:0 
+info object isa mixin A B: 0:0 
+info object isa mixin A nosuch: 0:0 
+info object isa typeof A A: 0:0 
+info object isa typeof A B: 0:0 
+info object isa typeof A nosuch: 0:0 
+info object isa x A: 1:bad category "x": must be class, metaclass, mixin, object, or typeof TCL LOOKUP INDEX category x
+info object class A A: 0:0 
+info object class A B: 0:0 
+info object class A nosuch: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info object class A a: 1:"a" is not a class TCL LOOKUP CLASS a
+info object class A oo::object: 0:1 
+info object class nosuch: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info object filters nosuch: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info object variables nosuch: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info object vars nosuch: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info object mixins nosuch: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+lsort [info object methods nosuch]: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+lsort [info object methods nosuch -private]: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+lsort [info object methods nosuch -all]: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+lsort [info object methods nosuch -all -private]: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info object definition nosuch om: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info object forward nosuch om: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info object methodtype nosuch om: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info object call nosuch om: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info object definition nosuch of: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info object forward nosuch of: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info object methodtype nosuch of: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info object call nosuch of: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info object definition nosuch nosuch: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info object forward nosuch nosuch: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info object methodtype nosuch nosuch: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info object call nosuch nosuch: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info object isa object nosuch: 0:0 
+info object isa class nosuch: 0:0 
+info object isa metaclass nosuch: 0:0 
+info object isa mixin nosuch A: 0:0 
+info object isa mixin nosuch B: 0:0 
+info object isa mixin nosuch nosuch: 0:0 
+info object isa typeof nosuch A: 0:0 
+info object isa typeof nosuch B: 0:0 
+info object isa typeof nosuch nosuch: 0:0 
+info object isa x nosuch: 1:bad category "x": must be class, metaclass, mixin, object, or typeof TCL LOOKUP INDEX category x
+info object class nosuch A: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info object class nosuch B: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info object class nosuch nosuch: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info object class nosuch a: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info object class nosuch oo::object: 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+info object: 1:wrong # args: should be "info object subcommand ?arg ...?" TCL WRONGARGS
+info class: 1:wrong # args: should be "info class subcommand ?arg ...?" TCL WRONGARGS
+info object foo: 1:unknown or ambiguous subcommand "foo": must be call, class, creationid, definition, filters, forward, isa, methods, methodtype, mixins, namespace, properties, variables, or vars TCL LOOKUP SUBCOMMAND foo
+info class foo a: 1:unknown or ambiguous subcommand "foo": must be call, constructor, definition, definitionnamespace, destructor, filters, forward, instances, methods, methodtype, mixins, properties, subclasses, superclasses, or variables TCL LOOKUP SUBCOMMAND foo
+info object isa: 1:wrong # args: should be "info object isa category objName ?arg ...?" TCL WRONGARGS
+info object isa object: 1:wrong # args: should be "info object isa category objName ?arg ...?" TCL WRONGARGS
+info object class: 1:wrong # args: should be "info object class objName ?className?" TCL WRONGARGS
+info object methods: 1:wrong # args: should be "info object methods objName ?-option value ...?" TCL WRONGARGS
+info object methods a -foo: 1:bad option "-foo": must be -all, -localprivate, -private, or -scope TCL LOOKUP INDEX option -foo
+info object methods a -all -foo: 1:bad option "-foo": must be -all, -localprivate, -private, or -scope TCL LOOKUP INDEX option -foo
+info class methods A -foo: 1:bad option "-foo": must be -all, -localprivate, -private, or -scope TCL LOOKUP INDEX option -foo
+info class instances: 1:wrong # args: should be "info class instances className ?pattern?" TCL WRONGARGS
+info class instances A a b c: 1:wrong # args: should be "info class instances className ?pattern?" TCL WRONGARGS
+info class instances A ::a: 0:::a 
+info class instances A *b: 0: 
+info class call A: 1:wrong # args: should be "info class call className methodName" TCL WRONGARGS
+info object call a: 1:wrong # args: should be "info object call objName methodName" TCL WRONGARGS
+info object call a m x: 1:wrong # args: should be "info object call objName methodName" TCL WRONGARGS
+info object namespace a x: 1:wrong # args: should be "info object namespace objName" TCL WRONGARGS
+info object vars a x y z: 1:wrong # args: should be "info object vars objName ?pattern?" TCL WRONGARGS
+info object variables a -foo: 1:option "-foo" is not exactly "-private" TCL OO BAD_ARG
+info class variables A -private: 0: 
+info class variables A x y: 1:wrong # args: should be "info class variables className ?-private?" TCL WRONGARGS
+info class superclasses: 1:wrong # args: should be "info class superclasses className" TCL WRONGARGS
+info class superclasses A x: 1:wrong # args: should be "info class superclasses className" TCL WRONGARGS
+info class definition A: 1:wrong # args: should be "info class definition className methodName" TCL WRONGARGS
+info class constructor A x: 1:wrong # args: should be "info class constructor className" TCL WRONGARGS
+info object definition a: 1:wrong # args: should be "info object definition objName methodName" TCL WRONGARGS
+info object forward a: 1:wrong # args: should be "info object forward objName methodName" TCL WRONGARGS
+info object methodtype a: 1:wrong # args: should be "info object methodtype objName methodName" TCL WRONGARGS
+info class methodtype A: 1:wrong # args: should be "info class methodtype className methodName" TCL WRONGARGS
+info class forward A: 1:wrong # args: should be "info class forward className methodName" TCL WRONGARGS
+info class subclasses A *B: 0:::B ::B 
+info class subclasses A x y: 1:wrong # args: should be "info class subclasses className ?pattern?" TCL WRONGARGS
+info object creationid: 1:wrong # args: should be "info object creationid objName" TCL WRONGARGS
+info class properties A: 0: 
+info object properties a: 0: 
+a: 1:wrong # args: should be "a method ?arg ...?" TCL WRONGARGS
+a nosuch: 1:invalid command name "foo" TCL LOOKUP COMMAND foo
+a m1: 1:invalid command name "foo" TCL LOOKUP COMMAND foo
+a Nosuch: 1:invalid command name "foo" TCL LOOKUP COMMAND foo
+b nosuch: 1:unknown method "nosuch": must be Priv, destroy, f1, flt or m2 TCL LOOKUP METHOD nosuch
+a om: 1:invalid command name "foo" TCL LOOKUP COMMAND foo
+A: 1:wrong # args: should be "A method ?arg ...?" TCL WRONGARGS
+A nosuch: 1:unknown method "nosuch": must be create, destroy or new TCL LOOKUP METHOD nosuch
+A cm: 1:unknown method "cm": must be create, destroy or new TCL LOOKUP METHOD cm
+B cm: 0: 
+A create: 1:wrong # args: should be "A create objectName ?arg ...?" TCL WRONGARGS
+A create x: 1:wrong # args: should be "A create x a ?b? ?arg ...?" TCL WRONGARGS
+A create {} 1: 1:object name must not be empty TCL OO EMPTY_NAME
+A new: 1:wrong # args: should be "A new a ?b? ?arg ...?" TCL WRONGARGS
+oo::class: 1:wrong # args: should be "oo::class method ?arg ...?" TCL WRONGARGS
+oo::class new: 1:unknown method "new": must be create or destroy TCL LOOKUP METHOD new
+oo::object foo: 1:unknown method "foo": must be create, destroy or new TCL LOOKUP METHOD foo
+oo::object create a: 1:can't create object "a": command already exists with that name TCL OO OVERWRITE_OBJECT
+a f1: 1:wrong # args: should be "next x" TCL WRONGARGS
+a f1 1: 1:invalid command name "foo" TCL LOOKUP COMMAND foo
+a f1 1 2: 1:wrong # args: should be "next x" TCL WRONGARGS
+self: 1:invalid command name "self" TCL LOOKUP COMMAND self
+next: 1:invalid command name "next" TCL LOOKUP COMMAND next
+nextto A: 1:invalid command name "nextto" TCL LOOKUP COMMAND nextto
+my: 1:invalid command name "my" TCL LOOKUP COMMAND my
+A destroy x: 1:wrong # args: should be "A destroy" TCL WRONGARGS
+info class constructor oo::object: 0: 
+info class destructor oo::object: 0: 
+info class superclasses oo::object: 0: 
+info class constructor oo::class: 1:definition not available for this kind of method TCL OO METHOD_TYPE
+info class destructor oo::class: 0: 
+info class superclasses oo::class: 0:::oo::object 

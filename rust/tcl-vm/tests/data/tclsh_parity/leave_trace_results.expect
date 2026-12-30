@@ -1,0 +1,710 @@
+==== 8.4 file ====
+T {split 5} 0 5 leavestep
+U {split 5} 0 5 leavestep
+V {split 5} 0 5 leavestep
+T {set x 5} 0 5 leavestep
+U {set x 5} 0 5 leavestep
+V {set x 5} 0 5 leavestep
+T {expr {$x+1}} 0 6 leavestep
+U {expr {$x+1}} 0 6 leavestep
+V {expr {$x+1}} 0 6 leavestep
+T {set x 6} 0 6 leavestep
+U {set x 6} 0 6 leavestep
+V {set x 6} 0 6 leavestep
+T {eval {set x 6}} 0 6 leavestep
+U {eval {set x 6}} 0 6 leavestep
+V {eval {set x 6}} 0 6 leavestep
+T {list 1 2} 0 {1 2} leavestep
+U {list 1 2} 0 {1 2} leavestep
+V {list 1 2} 0 {1 2} leavestep
+T {return bb} 2 bb leavestep
+U {return bb} 2 bb leavestep
+V {return bb} 2 bb leavestep
+T b 0 bb leavestep
+U b 0 bb leavestep
+V b 0 bb leavestep
+T {return 9} 2 9 leavestep
+U {return 9} 2 9 leavestep
+V {return 9} 2 9 leavestep
+T b 0 bb leave
+U b 0 bb leave
+V b 0 bb leave
+T {split 4} 0 4 leave
+U {split 4} 0 4 leave
+V {split 4} 0 4 leave
+T {split 4} 0 4 leave
+U {split 4} 0 4 leave
+V {split 4} 0 4 leave
+4
+T {split 5} 0 5 leave
+U {split 5} 0 5 leave
+V {split 5} 0 5 leave
+T {split 5} 0 5 leavestep
+U {split 5} 0 5 leavestep
+V {split 5} 0 5 leavestep
+T {set x 5} 0 5 leavestep
+U {set x 5} 0 5 leavestep
+V {set x 5} 0 5 leavestep
+T {expr {$x+1}} 0 6 leavestep
+U {expr {$x+1}} 0 6 leavestep
+V {expr {$x+1}} 0 6 leavestep
+T {set x 6} 0 6 leavestep
+U {set x 6} 0 6 leavestep
+V {set x 6} 0 6 leavestep
+T {eval {set x 6}} 0 6 leavestep
+U {eval {set x 6}} 0 6 leavestep
+V {eval {set x 6}} 0 6 leavestep
+T {list 1 2} 0 {1 2} leavestep
+U {list 1 2} 0 {1 2} leavestep
+V {list 1 2} 0 {1 2} leavestep
+T {return bb} 2 bb leavestep
+U {return bb} 2 bb leavestep
+V {return bb} 2 bb leavestep
+T b 0 bb leave
+U b 0 bb leave
+V b 0 bb leave
+T b 0 bb leavestep
+U b 0 bb leavestep
+V b 0 bb leavestep
+T {return 9} 2 9 leavestep
+U {return 9} 2 9 leavestep
+V {return 9} 2 9 leavestep
+==== 8.4 stdin ====
+T {split 5} 0 5 leavestep
+U {split 5} 0 5 leavestep
+V {split 5} 0 5 leavestep
+T {set x 5} 0 5 leavestep
+U {set x 5} 0 5 leavestep
+V {set x 5} 0 5 leavestep
+T {expr {$x+1}} 0 6 leavestep
+U {expr {$x+1}} 0 6 leavestep
+V {expr {$x+1}} 0 6 leavestep
+T {set x 6} 0 6 leavestep
+U {set x 6} 0 6 leavestep
+V {set x 6} 0 6 leavestep
+T {eval {set x 6}} 0 6 leavestep
+U {eval {set x 6}} 0 6 leavestep
+V {eval {set x 6}} 0 6 leavestep
+T {list 1 2} 0 {1 2} leavestep
+U {list 1 2} 0 {1 2} leavestep
+V {list 1 2} 0 {1 2} leavestep
+T {return bb} 2 bb leavestep
+U {return bb} 2 bb leavestep
+V {return bb} 2 bb leavestep
+T b 0 bb leavestep
+U b 0 bb leavestep
+V b 0 bb leavestep
+T {return 9} 2 9 leavestep
+U {return 9} 2 9 leavestep
+V {return 9} 2 9 leavestep
+T b 0 bb leave
+U b 0 bb leave
+V b 0 bb leave
+T {split 4} 0 4 leave
+U {split 4} 0 4 leave
+V {split 4} 0 4 leave
+T {split 4} 0 4 leave
+U {split 4} 0 4 leave
+V {split 4} 0 4 leave
+4
+T {split 5} 0 5 leave
+U {split 5} 0 5 leave
+V {split 5} 0 5 leave
+T {split 5} 0 5 leavestep
+U {split 5} 0 5 leavestep
+V {split 5} 0 5 leavestep
+T {set x 5} 0 5 leavestep
+U {set x 5} 0 5 leavestep
+V {set x 5} 0 5 leavestep
+T {expr {$x+1}} 0 6 leavestep
+U {expr {$x+1}} 0 6 leavestep
+V {expr {$x+1}} 0 6 leavestep
+T {set x 6} 0 6 leavestep
+U {set x 6} 0 6 leavestep
+V {set x 6} 0 6 leavestep
+T {eval {set x 6}} 0 6 leavestep
+U {eval {set x 6}} 0 6 leavestep
+V {eval {set x 6}} 0 6 leavestep
+T {list 1 2} 0 {1 2} leavestep
+U {list 1 2} 0 {1 2} leavestep
+V {list 1 2} 0 {1 2} leavestep
+T {return bb} 2 bb leavestep
+U {return bb} 2 bb leavestep
+V {return bb} 2 bb leavestep
+T b 0 bb leave
+U b 0 bb leave
+V b 0 bb leave
+T b 0 bb leavestep
+U b 0 bb leavestep
+V b 0 bb leavestep
+T {return 9} 2 9 leavestep
+U {return 9} 2 9 leavestep
+V {return 9} 2 9 leavestep
+==== 8.5 file ====
+T {split 5} 0 5 leavestep
+U {split 5} 0 t leavestep
+V {split 5} 0 u leavestep
+T {set x 5} 0 5 leavestep
+U {set x 5} 0 t leavestep
+V {set x 5} 0 u leavestep
+T {expr {$x+1}} 0 6 leavestep
+U {expr {$x+1}} 0 t leavestep
+V {expr {$x+1}} 0 u leavestep
+T {set x 6} 0 6 leavestep
+U {set x 6} 0 t leavestep
+V {set x 6} 0 u leavestep
+T {eval {set x 6}} 0 6 leavestep
+U {eval {set x 6}} 0 t leavestep
+V {eval {set x 6}} 0 u leavestep
+T {list 1 2} 0 {1 2} leavestep
+U {list 1 2} 0 t leavestep
+V {list 1 2} 0 u leavestep
+T {return bb} 2 bb leavestep
+U {return bb} 2 t leavestep
+V {return bb} 2 u leavestep
+T b 0 bb leavestep
+U b 0 t leavestep
+V b 0 u leavestep
+T {return 9} 2 9 leavestep
+U {return 9} 2 t leavestep
+V {return 9} 2 u leavestep
+T b 0 bb leave
+U b 0 t leave
+V b 0 u leave
+T {split 4} 0 4 leave
+U {split 4} 0 t leave
+V {split 4} 0 u leave
+T {split 4} 0 4 leave
+U {split 4} 0 t leave
+V {split 4} 0 u leave
+4
+T {split 5} 0 5 leave
+U {split 5} 0 t leave
+V {split 5} 0 u leave
+T {split 5} 0 5 leavestep
+U {split 5} 0 t leavestep
+V {split 5} 0 u leavestep
+T {set x 5} 0 5 leavestep
+U {set x 5} 0 t leavestep
+V {set x 5} 0 u leavestep
+T {expr {$x+1}} 0 6 leavestep
+U {expr {$x+1}} 0 t leavestep
+V {expr {$x+1}} 0 u leavestep
+T {set x 6} 0 6 leavestep
+U {set x 6} 0 t leavestep
+V {set x 6} 0 u leavestep
+T {eval {set x 6}} 0 6 leavestep
+U {eval {set x 6}} 0 t leavestep
+V {eval {set x 6}} 0 u leavestep
+T {list 1 2} 0 {1 2} leavestep
+U {list 1 2} 0 t leavestep
+V {list 1 2} 0 u leavestep
+T {return bb} 2 bb leavestep
+U {return bb} 2 t leavestep
+V {return bb} 2 u leavestep
+T b 0 bb leave
+U b 0 t leave
+V b 0 u leave
+T b 0 bb leavestep
+U b 0 t leavestep
+V b 0 u leavestep
+T {return 9} 2 9 leavestep
+U {return 9} 2 t leavestep
+V {return 9} 2 u leavestep
+==== 8.5 stdin ====
+T {split 5} 0 5 leavestep
+U {split 5} 0 t leavestep
+V {split 5} 0 u leavestep
+T {set x 5} 0 5 leavestep
+U {set x 5} 0 t leavestep
+V {set x 5} 0 u leavestep
+T {expr {$x+1}} 0 6 leavestep
+U {expr {$x+1}} 0 t leavestep
+V {expr {$x+1}} 0 u leavestep
+T {set x 6} 0 6 leavestep
+U {set x 6} 0 t leavestep
+V {set x 6} 0 u leavestep
+T {eval {set x 6}} 0 6 leavestep
+U {eval {set x 6}} 0 t leavestep
+V {eval {set x 6}} 0 u leavestep
+T {list 1 2} 0 {1 2} leavestep
+U {list 1 2} 0 t leavestep
+V {list 1 2} 0 u leavestep
+T {return bb} 2 bb leavestep
+U {return bb} 2 t leavestep
+V {return bb} 2 u leavestep
+T b 0 bb leavestep
+U b 0 t leavestep
+V b 0 u leavestep
+T {return 9} 2 9 leavestep
+U {return 9} 2 t leavestep
+V {return 9} 2 u leavestep
+T b 0 bb leave
+U b 0 t leave
+V b 0 u leave
+T {split 4} 0 4 leave
+U {split 4} 0 t leave
+V {split 4} 0 u leave
+T {split 4} 0 4 leave
+U {split 4} 0 t leave
+V {split 4} 0 u leave
+4
+T {split 5} 0 5 leave
+U {split 5} 0 t leave
+V {split 5} 0 u leave
+T {split 5} 0 5 leavestep
+U {split 5} 0 t leavestep
+V {split 5} 0 u leavestep
+T {set x 5} 0 5 leavestep
+U {set x 5} 0 t leavestep
+V {set x 5} 0 u leavestep
+T {expr {$x+1}} 0 6 leavestep
+U {expr {$x+1}} 0 t leavestep
+V {expr {$x+1}} 0 u leavestep
+T {set x 6} 0 6 leavestep
+U {set x 6} 0 t leavestep
+V {set x 6} 0 u leavestep
+T {eval {set x 6}} 0 6 leavestep
+U {eval {set x 6}} 0 t leavestep
+V {eval {set x 6}} 0 u leavestep
+T {list 1 2} 0 {1 2} leavestep
+U {list 1 2} 0 t leavestep
+V {list 1 2} 0 u leavestep
+T {return bb} 2 bb leavestep
+U {return bb} 2 t leavestep
+V {return bb} 2 u leavestep
+T b 0 bb leave
+U b 0 t leave
+V b 0 u leave
+T b 0 bb leavestep
+U b 0 t leavestep
+V b 0 u leavestep
+T {return 9} 2 9 leavestep
+U {return 9} 2 t leavestep
+V {return 9} 2 u leavestep
+==== 8.6 file ====
+T {split 5} 0 5 leavestep
+U {split 5} 0 t leavestep
+V {split 5} 0 u leavestep
+T {set x 5} 0 5 leavestep
+U {set x 5} 0 t leavestep
+V {set x 5} 0 u leavestep
+T {expr {$x+1}} 0 6 leavestep
+U {expr {$x+1}} 0 t leavestep
+V {expr {$x+1}} 0 u leavestep
+T {set x 6} 0 6 leavestep
+U {set x 6} 0 t leavestep
+V {set x 6} 0 u leavestep
+T {eval {set x 6}} 0 6 leavestep
+U {eval {set x 6}} 0 t leavestep
+V {eval {set x 6}} 0 u leavestep
+T {list 1 2} 0 {1 2} leavestep
+U {list 1 2} 0 t leavestep
+V {list 1 2} 0 u leavestep
+T {return bb} 2 bb leavestep
+U {return bb} 2 t leavestep
+V {return bb} 2 u leavestep
+T b 0 bb leavestep
+U b 0 t leavestep
+V b 0 u leavestep
+T {return 9} 2 9 leavestep
+U {return 9} 2 t leavestep
+V {return 9} 2 u leavestep
+T b 0 bb leave
+U b 0 t leave
+V b 0 u leave
+T {split 4} 0 4 leave
+U {split 4} 0 t leave
+V {split 4} 0 u leave
+T {split 4} 0 4 leave
+U {split 4} 0 t leave
+V {split 4} 0 u leave
+4
+T {split 5} 0 5 leave
+U {split 5} 0 t leave
+V {split 5} 0 u leave
+T {split 5} 0 5 leavestep
+U {split 5} 0 t leavestep
+V {split 5} 0 u leavestep
+T {set x 5} 0 5 leavestep
+U {set x 5} 0 t leavestep
+V {set x 5} 0 u leavestep
+T {expr {$x+1}} 0 6 leavestep
+U {expr {$x+1}} 0 t leavestep
+V {expr {$x+1}} 0 u leavestep
+T {set x 6} 0 6 leavestep
+U {set x 6} 0 t leavestep
+V {set x 6} 0 u leavestep
+T {eval {set x 6}} 0 6 leavestep
+U {eval {set x 6}} 0 t leavestep
+V {eval {set x 6}} 0 u leavestep
+T {list 1 2} 0 {1 2} leavestep
+U {list 1 2} 0 t leavestep
+V {list 1 2} 0 u leavestep
+T {return bb} 2 bb leavestep
+U {return bb} 2 t leavestep
+V {return bb} 2 u leavestep
+T b 0 bb leave
+U b 0 t leave
+V b 0 u leave
+T b 0 bb leavestep
+U b 0 t leavestep
+V b 0 u leavestep
+T {return 9} 2 9 leavestep
+U {return 9} 2 t leavestep
+V {return 9} 2 u leavestep
+==== 8.6 stdin ====
+T {split 5} 0 5 leavestep
+U {split 5} 0 t leavestep
+V {split 5} 0 u leavestep
+T {set x 5} 0 5 leavestep
+U {set x 5} 0 t leavestep
+V {set x 5} 0 u leavestep
+T {expr {$x+1}} 0 6 leavestep
+U {expr {$x+1}} 0 t leavestep
+V {expr {$x+1}} 0 u leavestep
+T {set x 6} 0 6 leavestep
+U {set x 6} 0 t leavestep
+V {set x 6} 0 u leavestep
+T {eval {set x 6}} 0 6 leavestep
+U {eval {set x 6}} 0 t leavestep
+V {eval {set x 6}} 0 u leavestep
+T {list 1 2} 0 {1 2} leavestep
+U {list 1 2} 0 t leavestep
+V {list 1 2} 0 u leavestep
+T {return bb} 2 bb leavestep
+U {return bb} 2 t leavestep
+V {return bb} 2 u leavestep
+T b 0 bb leavestep
+U b 0 t leavestep
+V b 0 u leavestep
+T {return 9} 2 9 leavestep
+U {return 9} 2 t leavestep
+V {return 9} 2 u leavestep
+T b 0 bb leave
+U b 0 t leave
+V b 0 u leave
+T {split 4} 0 4 leave
+U {split 4} 0 t leave
+V {split 4} 0 u leave
+T {split 4} 0 4 leave
+U {split 4} 0 t leave
+V {split 4} 0 u leave
+4
+T {split 5} 0 5 leave
+U {split 5} 0 t leave
+V {split 5} 0 u leave
+T {split 5} 0 5 leavestep
+U {split 5} 0 t leavestep
+V {split 5} 0 u leavestep
+T {set x 5} 0 5 leavestep
+U {set x 5} 0 t leavestep
+V {set x 5} 0 u leavestep
+T {expr {$x+1}} 0 6 leavestep
+U {expr {$x+1}} 0 t leavestep
+V {expr {$x+1}} 0 u leavestep
+T {set x 6} 0 6 leavestep
+U {set x 6} 0 t leavestep
+V {set x 6} 0 u leavestep
+T {eval {set x 6}} 0 6 leavestep
+U {eval {set x 6}} 0 t leavestep
+V {eval {set x 6}} 0 u leavestep
+T {list 1 2} 0 {1 2} leavestep
+U {list 1 2} 0 t leavestep
+V {list 1 2} 0 u leavestep
+T {return bb} 2 bb leavestep
+U {return bb} 2 t leavestep
+V {return bb} 2 u leavestep
+T b 0 bb leave
+U b 0 t leave
+V b 0 u leave
+T b 0 bb leavestep
+U b 0 t leavestep
+V b 0 u leavestep
+T {return 9} 2 9 leavestep
+U {return 9} 2 t leavestep
+V {return 9} 2 u leavestep
+==== 9.0 file ====
+T {split 5} 0 5 leavestep
+U {split 5} 0 5 leavestep
+V {split 5} 0 5 leavestep
+T {set x 5} 0 5 leavestep
+U {set x 5} 0 5 leavestep
+V {set x 5} 0 5 leavestep
+T {expr {$x+1}} 0 6 leavestep
+U {expr {$x+1}} 0 6 leavestep
+V {expr {$x+1}} 0 6 leavestep
+T {set x 6} 0 6 leavestep
+U {set x 6} 0 6 leavestep
+V {set x 6} 0 6 leavestep
+T {eval {set x 6}} 0 6 leavestep
+U {eval {set x 6}} 0 6 leavestep
+V {eval {set x 6}} 0 6 leavestep
+T {list 1 2} 0 {1 2} leavestep
+U {list 1 2} 0 {1 2} leavestep
+V {list 1 2} 0 {1 2} leavestep
+T {return bb} 2 bb leavestep
+U {return bb} 2 bb leavestep
+V {return bb} 2 bb leavestep
+T b 0 bb leavestep
+U b 0 bb leavestep
+V b 0 bb leavestep
+T {return 9} 2 9 leavestep
+U {return 9} 2 9 leavestep
+V {return 9} 2 9 leavestep
+T b 0 bb leave
+U b 0 bb leave
+V b 0 bb leave
+T {split 4} 0 4 leave
+U {split 4} 0 4 leave
+V {split 4} 0 4 leave
+T {split 4} 0 4 leave
+U {split 4} 0 4 leave
+V {split 4} 0 4 leave
+4
+T {split 5} 0 5 leave
+U {split 5} 0 5 leave
+V {split 5} 0 5 leave
+T {split 5} 0 5 leavestep
+U {split 5} 0 5 leavestep
+V {split 5} 0 5 leavestep
+T {set x 5} 0 5 leavestep
+U {set x 5} 0 5 leavestep
+V {set x 5} 0 5 leavestep
+T {expr {$x+1}} 0 6 leavestep
+U {expr {$x+1}} 0 6 leavestep
+V {expr {$x+1}} 0 6 leavestep
+T {set x 6} 0 6 leavestep
+U {set x 6} 0 6 leavestep
+V {set x 6} 0 6 leavestep
+T {eval {set x 6}} 0 6 leavestep
+U {eval {set x 6}} 0 6 leavestep
+V {eval {set x 6}} 0 6 leavestep
+T {list 1 2} 0 {1 2} leavestep
+U {list 1 2} 0 {1 2} leavestep
+V {list 1 2} 0 {1 2} leavestep
+T {return bb} 2 bb leavestep
+U {return bb} 2 bb leavestep
+V {return bb} 2 bb leavestep
+T b 0 bb leave
+U b 0 bb leave
+V b 0 bb leave
+T b 0 bb leavestep
+U b 0 bb leavestep
+V b 0 bb leavestep
+T {return 9} 2 9 leavestep
+U {return 9} 2 9 leavestep
+V {return 9} 2 9 leavestep
+==== 9.0 stdin ====
+T {split 5} 0 5 leavestep
+U {split 5} 0 5 leavestep
+V {split 5} 0 5 leavestep
+T {set x 5} 0 5 leavestep
+U {set x 5} 0 5 leavestep
+V {set x 5} 0 5 leavestep
+T {expr {$x+1}} 0 6 leavestep
+U {expr {$x+1}} 0 6 leavestep
+V {expr {$x+1}} 0 6 leavestep
+T {set x 6} 0 6 leavestep
+U {set x 6} 0 6 leavestep
+V {set x 6} 0 6 leavestep
+T {eval {set x 6}} 0 6 leavestep
+U {eval {set x 6}} 0 6 leavestep
+V {eval {set x 6}} 0 6 leavestep
+T {list 1 2} 0 {1 2} leavestep
+U {list 1 2} 0 {1 2} leavestep
+V {list 1 2} 0 {1 2} leavestep
+T {return bb} 2 bb leavestep
+U {return bb} 2 bb leavestep
+V {return bb} 2 bb leavestep
+T b 0 bb leavestep
+U b 0 bb leavestep
+V b 0 bb leavestep
+T {return 9} 2 9 leavestep
+U {return 9} 2 9 leavestep
+V {return 9} 2 9 leavestep
+T b 0 bb leave
+U b 0 bb leave
+V b 0 bb leave
+T {split 4} 0 4 leave
+U {split 4} 0 4 leave
+V {split 4} 0 4 leave
+T {split 4} 0 4 leave
+U {split 4} 0 4 leave
+V {split 4} 0 4 leave
+4
+T {split 5} 0 5 leave
+U {split 5} 0 5 leave
+V {split 5} 0 5 leave
+T {split 5} 0 5 leavestep
+U {split 5} 0 5 leavestep
+V {split 5} 0 5 leavestep
+T {set x 5} 0 5 leavestep
+U {set x 5} 0 5 leavestep
+V {set x 5} 0 5 leavestep
+T {expr {$x+1}} 0 6 leavestep
+U {expr {$x+1}} 0 6 leavestep
+V {expr {$x+1}} 0 6 leavestep
+T {set x 6} 0 6 leavestep
+U {set x 6} 0 6 leavestep
+V {set x 6} 0 6 leavestep
+T {eval {set x 6}} 0 6 leavestep
+U {eval {set x 6}} 0 6 leavestep
+V {eval {set x 6}} 0 6 leavestep
+T {list 1 2} 0 {1 2} leavestep
+U {list 1 2} 0 {1 2} leavestep
+V {list 1 2} 0 {1 2} leavestep
+T {return bb} 2 bb leavestep
+U {return bb} 2 bb leavestep
+V {return bb} 2 bb leavestep
+T b 0 bb leave
+U b 0 bb leave
+V b 0 bb leave
+T b 0 bb leavestep
+U b 0 bb leavestep
+V b 0 bb leavestep
+T {return 9} 2 9 leavestep
+U {return 9} 2 9 leavestep
+V {return 9} 2 9 leavestep
+==== 9.1 file ====
+T {split 5} 0 5 leavestep
+U {split 5} 0 t leavestep
+V {split 5} 0 u leavestep
+T {set x 5} 0 5 leavestep
+U {set x 5} 0 t leavestep
+V {set x 5} 0 u leavestep
+T {expr {$x+1}} 0 6 leavestep
+U {expr {$x+1}} 0 t leavestep
+V {expr {$x+1}} 0 u leavestep
+T {set x 6} 0 6 leavestep
+U {set x 6} 0 t leavestep
+V {set x 6} 0 u leavestep
+T {eval {set x 6}} 0 6 leavestep
+U {eval {set x 6}} 0 t leavestep
+V {eval {set x 6}} 0 u leavestep
+T {list 1 2} 0 {1 2} leavestep
+U {list 1 2} 0 t leavestep
+V {list 1 2} 0 u leavestep
+T {return bb} 2 bb leavestep
+U {return bb} 2 t leavestep
+V {return bb} 2 u leavestep
+T b 0 bb leavestep
+U b 0 t leavestep
+V b 0 u leavestep
+T {return 9} 2 9 leavestep
+U {return 9} 2 t leavestep
+V {return 9} 2 u leavestep
+T b 0 bb leave
+U b 0 t leave
+V b 0 u leave
+T {split 4} 0 4 leave
+U {split 4} 0 t leave
+V {split 4} 0 u leave
+T {split 4} 0 4 leave
+U {split 4} 0 t leave
+V {split 4} 0 u leave
+4
+T {split 5} 0 5 leave
+U {split 5} 0 t leave
+V {split 5} 0 u leave
+T {split 5} 0 5 leavestep
+U {split 5} 0 t leavestep
+V {split 5} 0 u leavestep
+T {set x 5} 0 5 leavestep
+U {set x 5} 0 t leavestep
+V {set x 5} 0 u leavestep
+T {expr {$x+1}} 0 6 leavestep
+U {expr {$x+1}} 0 t leavestep
+V {expr {$x+1}} 0 u leavestep
+T {set x 6} 0 6 leavestep
+U {set x 6} 0 t leavestep
+V {set x 6} 0 u leavestep
+T {eval {set x 6}} 0 6 leavestep
+U {eval {set x 6}} 0 t leavestep
+V {eval {set x 6}} 0 u leavestep
+T {list 1 2} 0 {1 2} leavestep
+U {list 1 2} 0 t leavestep
+V {list 1 2} 0 u leavestep
+T {return bb} 2 bb leavestep
+U {return bb} 2 t leavestep
+V {return bb} 2 u leavestep
+T b 0 bb leave
+U b 0 t leave
+V b 0 u leave
+T b 0 bb leavestep
+U b 0 t leavestep
+V b 0 u leavestep
+T {return 9} 2 9 leavestep
+U {return 9} 2 t leavestep
+V {return 9} 2 u leavestep
+==== 9.1 stdin ====
+T {split 5} 0 5 leavestep
+U {split 5} 0 t leavestep
+V {split 5} 0 u leavestep
+T {set x 5} 0 5 leavestep
+U {set x 5} 0 t leavestep
+V {set x 5} 0 u leavestep
+T {expr {$x+1}} 0 6 leavestep
+U {expr {$x+1}} 0 t leavestep
+V {expr {$x+1}} 0 u leavestep
+T {set x 6} 0 6 leavestep
+U {set x 6} 0 t leavestep
+V {set x 6} 0 u leavestep
+T {eval {set x 6}} 0 6 leavestep
+U {eval {set x 6}} 0 t leavestep
+V {eval {set x 6}} 0 u leavestep
+T {list 1 2} 0 {1 2} leavestep
+U {list 1 2} 0 t leavestep
+V {list 1 2} 0 u leavestep
+T {return bb} 2 bb leavestep
+U {return bb} 2 t leavestep
+V {return bb} 2 u leavestep
+T b 0 bb leavestep
+U b 0 t leavestep
+V b 0 u leavestep
+T {return 9} 2 9 leavestep
+U {return 9} 2 t leavestep
+V {return 9} 2 u leavestep
+T b 0 bb leave
+U b 0 t leave
+V b 0 u leave
+T {split 4} 0 4 leave
+U {split 4} 0 t leave
+V {split 4} 0 u leave
+T {split 4} 0 4 leave
+U {split 4} 0 t leave
+V {split 4} 0 u leave
+4
+T {split 5} 0 5 leave
+U {split 5} 0 t leave
+V {split 5} 0 u leave
+T {split 5} 0 5 leavestep
+U {split 5} 0 t leavestep
+V {split 5} 0 u leavestep
+T {set x 5} 0 5 leavestep
+U {set x 5} 0 t leavestep
+V {set x 5} 0 u leavestep
+T {expr {$x+1}} 0 6 leavestep
+U {expr {$x+1}} 0 t leavestep
+V {expr {$x+1}} 0 u leavestep
+T {set x 6} 0 6 leavestep
+U {set x 6} 0 t leavestep
+V {set x 6} 0 u leavestep
+T {eval {set x 6}} 0 6 leavestep
+U {eval {set x 6}} 0 t leavestep
+V {eval {set x 6}} 0 u leavestep
+T {list 1 2} 0 {1 2} leavestep
+U {list 1 2} 0 t leavestep
+V {list 1 2} 0 u leavestep
+T {return bb} 2 bb leavestep
+U {return bb} 2 t leavestep
+V {return bb} 2 u leavestep
+T b 0 bb leave
+U b 0 t leave
+V b 0 u leave
+T b 0 bb leavestep
+U b 0 t leavestep
+V b 0 u leavestep
+T {return 9} 2 9 leavestep
+U {return 9} 2 t leavestep
+V {return 9} 2 u leavestep

@@ -119,6 +119,20 @@ const OPERANDS: &[(&str, &[(TclVersion, &str)])] = &[
         ],
     ),
     (
+        "chan pending",
+        &[
+            (TclVersion::V8_5, "mode channelId"),
+            (TclVersion::V9_0, "mode channel"),
+        ],
+    ),
+    (
+        "chan truncate",
+        &[
+            (TclVersion::V8_5, "channelId ?length?"),
+            (TclVersion::V9_0, "channel ?length?"),
+        ],
+    ),
+    (
         "clock",
         &[
             (TclVersion::V8_4, "option ?arg ...?"),
@@ -744,12 +758,13 @@ const CHANNEL_COMMANDS: &[(&str, &str)] = &[
 fn operands_at(command: &str, release: TclVersion) -> Option<Vec<String>> {
     let command = command
         .strip_prefix("chan ")
-        .map_or(Some(command), |member| {
+        .and_then(|member| {
             CHANNEL_COMMANDS
                 .iter()
                 .find(|(name, _)| *name == member)
                 .map(|(_, plain)| *plain)
-        })?;
+        })
+        .unwrap_or(command);
     let (_, wordings) = OPERANDS.iter().find(|(name, _)| *name == command)?;
     let (_, operands) = wordings.iter().rev().find(|(since, _)| release >= *since)?;
     Some(operands.split(ALTERNATIVE).map(str::to_owned).collect())
@@ -883,6 +898,14 @@ impl ArityError {
         self
     }
 
+    /// The call as made by the member's own command name, where its ensemble
+    /// was compiled away.
+    #[must_use]
+    pub fn of_member_itself(mut self) -> Self {
+        self.rewrite = None;
+        self
+    }
+
     /// The message as `release` words it.
     #[must_use]
     pub fn message(&self, release: TclVersion) -> String {
@@ -952,6 +975,24 @@ pub fn names_itself_compiled(canonical: &str, call: CompiledCall, release: TclVe
         }
 }
 
+/// Whether an argument-count error of `ensemble`, called with the `words` words
+/// `member …` in a script Tcl compiles, comes from its member's command under
+/// that command's own name. `TclCompileEnsemble` leaves only `array default` to
+/// run with a count the member refuses, as its option decides between two and
+/// three.
+#[must_use]
+pub fn runs_member_compiled(
+    ensemble: &str,
+    (member, words): (&str, usize),
+    release: TclVersion,
+) -> bool {
+    release >= TclVersion::V9_0
+        && ensemble.trim_start_matches("::") == "array"
+        && member.len() > 1
+        && "default".starts_with(member)
+        && matches!(words, 3 | 4)
+}
+
 /// The operands of a command with subcommands, called without one.
 #[must_use]
 pub const fn subcommand_operands(release: TclVersion) -> &'static str {
@@ -1007,7 +1048,7 @@ fn shared_subcommand<'a>(forms: &[&'a str], argument: &str) -> Option<&'a str> {
 /// Whether `word` is a fixed word of `command`'s syntax rather than the name
 /// of an operand.
 fn is_subcommand(command: &str, depth: usize, word: &str) -> bool {
-    let Some(spec) = crate::default_registry().get(command) else {
+    let Some(spec) = crate::registry::core_spec(command) else {
         return false;
     };
     if depth == 0 {

@@ -232,7 +232,7 @@ fn cmd_coroutine(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     let is_apply = matches!(&*args[1].to_str(), "apply" | "::apply");
     let mut temp_proc = None;
     let words: Vec<Value> = if args.len() >= 3 && is_apply {
-        match crate::command::build_lambda_proc(vm, &args[2], args[1..].to_vec()) {
+        match crate::command::build_lambda_proc(vm, &args[2], args[1..].to_vec(), None) {
             Ok(lambda_name) => {
                 let mut w = Vec::with_capacity(args.len() - 2);
                 w.push(Value::string(lambda_name.as_str()));
@@ -265,7 +265,11 @@ fn cmd_coroutine(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     // top-level activation, not through a call frame of its own. Carry the
     // compiler/profile/namespace provenance with it because the coroutine may
     // not enter that activation until after command-table mutation.
-    let Ok(body) = vm.compile_script_cached_in_namespace(&body_src, "") else {
+    let Ok(body) = vm.compile_script_cached_in_namespace_as(
+        &body_src,
+        "",
+        tcl_runtime_api::CommandEvaluation::Direct,
+    ) else {
         if let Some(p) = &temp_proc {
             vm.take_command_unchecked(p);
         }
@@ -433,7 +437,12 @@ fn resume(
                 // in the (restored) resumer context and return its result.
                 YieldReq::YieldTo(words) => {
                     let name = words[0].to_str().to_string();
-                    vm.invoke_command(&name, &words[1..])
+                    let c = vm.invoke_command(&name, &words[1..]);
+                    if c.code == Code::Error {
+                        vm.log_callback_command(&words, &c.result.to_str());
+                        vm.clear_error_logged();
+                    }
+                    c
                 }
             }
         }

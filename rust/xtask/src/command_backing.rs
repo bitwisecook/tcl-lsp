@@ -62,28 +62,11 @@ const REPORT_PATH: &str = "docs/generated/wasm-command-backing.md";
 /// The one list the gate keeps: core commands declared a shipped builtin that
 /// the WASM runtime does not yet back — real gaps, each with its reason.
 /// An entry becomes invalid once its commands gain a handler. Names are
-/// canonical (no leading `::`), kept sorted. An entry ending
-/// in `::` is a namespace prefix and covers every core command under it.
+/// canonical (no leading `::`), kept sorted.
 const KNOWN_UNBACKED: &[(&str, &str)] = &[
-    (
-        "callback",
-        "TclOO oo::Helpers::callback (issue #923 idx 51) — builds a command prefix that re-enters a method of the current object; needs a live method frame, no runtime handler (same situation as `link`)",
-    ),
     (
         "fpclassify",
         "Tcl 9.0 floating-point classifier (TIP 521); not yet implemented in runtime/rust",
-    ),
-    (
-        "link",
-        "TclOO oo::Helpers::link (issue #923 idx 113) — installs a per-object-namespace alias to a method via the object's own command table, not a standalone dispatchable command; no runtime handler",
-    ),
-    (
-        "mymethod",
-        "TclOO oo::Helpers::mymethod (issue #923 idx 51) — `callback` under its Tcllib-compatibility name; same missing runtime handler",
-    ),
-    (
-        "oo::Helpers::",
-        "qualified `::oo::Helpers::*` spelling (issue #1026): runtime/rust registers only the bare, method-context name its dispatch installs, so a direct qualified call is `invalid command name`",
     ),
     (
         "tcl::zipfs",
@@ -103,20 +86,28 @@ fn canon(name: &str) -> &str {
     name.strip_prefix("::").unwrap_or(name)
 }
 
-/// The reason [`KNOWN_UNBACKED`] gives for the core command `name`, exactly or
-/// through a namespace prefix.
+/// The reason [`KNOWN_UNBACKED`] gives for the core command `name`.
 fn waiver(name: &str) -> Option<&'static str> {
     let name = canon(name);
     KNOWN_UNBACKED
         .iter()
-        .find(|(entry, _)| {
-            if entry.ends_with("::") {
-                name.starts_with(entry) && name.len() > entry.len()
-            } else {
-                *entry == name
-            }
-        })
+        .find(|(entry, _)| *entry == name)
         .map(|(_, reason)| *reason)
+}
+
+/// What `report` says of the core command `name`. A bare `TclOO` helper such as
+/// `next` is the command of that name in `::oo::Helpers`, which a method body
+/// finds through its object's namespace path.
+fn backing_of(
+    core: &BTreeMap<&'static str, CoreCommand>,
+    report: &BackingReport,
+    name: &str,
+) -> RegisteredBacking {
+    let helper = format!("oo::Helpers::{}", canon(name));
+    match report.of(name) {
+        RegisteredBacking::Absent if core.contains_key(helper.as_str()) => report.of(&helper),
+        reported => reported,
+    }
 }
 
 /// One core command: its name as the registry spells it, and the backing its
@@ -272,49 +263,24 @@ fn stand(command: &CoreCommand, wasm: RegisteredBacking) -> Standing {
     }
 }
 
-/// Waivers that no longer apply: an exact entry that names no core command or
-/// a command the runtime now backs, and a prefix entry under which every core
-/// command is backed or which covers none.
+/// Waivers that no longer apply: an entry that names no core command, or a
+/// command the runtime now backs.
 fn stale_waivers(core: &BTreeMap<&'static str, CoreCommand>, wasm: &BackingReport) -> Vec<String> {
     let mut stale = Vec::new();
     for (entry, _) in KNOWN_UNBACKED {
-        let covered: Vec<&CoreCommand> = core
-            .values()
-            .filter(|command| {
-                let name = canon(command.name);
-                if entry.ends_with("::") {
-                    name.starts_with(entry) && name.len() > entry.len()
-                } else {
-                    name == *entry
-                }
-            })
-            .collect();
-        if covered.is_empty() {
+        let Some(command) = core.values().find(|command| canon(command.name) == *entry) else {
             stale.push(format!(
                 "`{entry}` — waived but not a core registry command"
             ));
             continue;
-        }
-        let gaps = covered
-            .iter()
-            .filter(|command| {
-                !matches!(
-                    wasm.of(command.name),
-                    RegisteredBacking::Builtin
-                        | RegisteredBacking::Object
-                        | RegisteredBacking::NeedsNumericTower
-                )
-            })
-            .count();
-        if gaps == 0 {
-            stale.push(format!(
-                "`{entry}` — waived but the runtime now backs {}",
-                if entry.ends_with("::") {
-                    "every command under it"
-                } else {
-                    "it"
-                }
-            ));
+        };
+        if matches!(
+            backing_of(core, wasm, command.name),
+            RegisteredBacking::Builtin
+                | RegisteredBacking::Object
+                | RegisteredBacking::NeedsNumericTower
+        ) {
+            stale.push(format!("`{entry}` — waived but the runtime now backs it"));
         }
     }
     stale
@@ -326,8 +292,8 @@ fn render_report(core: &BTreeMap<&'static str, CoreCommand>, reports: &Reports) 
     let mut tally: BTreeMap<(String, String), usize> = BTreeMap::new();
     let mut rows = String::new();
     for command in core.values() {
-        let wasm = reports.wasm.of(command.name);
-        let vm = reports.vm.of(command.name);
+        let wasm = backing_of(core, &reports.wasm, command.name);
+        let vm = backing_of(core, &reports.vm, command.name);
         let standing = stand(command, wasm);
         let (status, note) = match (&standing, command.declared, wasm) {
             (Standing::KnownGap(reason), _, _) => (
@@ -472,12 +438,12 @@ pub fn run(check: bool) -> Result<ExitCode> {
 
     let drift: Vec<String> = core
         .values()
-        .filter_map(
-            |command| match stand(command, reports.wasm.of(command.name)) {
+        .filter_map(|command| {
+            match stand(command, backing_of(&core, &reports.wasm, command.name)) {
                 Standing::Drift(why) => Some(why),
                 Standing::Backed | Standing::KnownGap(_) => None,
-            },
-        )
+            }
+        })
         .collect();
     let stale = stale_waivers(&core, &reports.wasm);
     let report = render_report(&core, &reports);
@@ -549,9 +515,9 @@ pub fn run(check: bool) -> Result<ExitCode> {
 #[cfg(test)]
 mod tests {
     use super::{
-        CoreCommand, KNOWN_UNBACKED, Reports, Standing, canon, compare_file_surface, core_commands,
-        file_fidelity_errors, render_report, reported_label, scan_file_surface, stale_waivers,
-        stand, waiver,
+        CoreCommand, KNOWN_UNBACKED, Reports, Standing, backing_of, canon, compare_file_surface,
+        core_commands, file_fidelity_errors, render_report, reported_label, scan_file_surface,
+        stale_waivers, stand,
     };
     use crate::util::repo_root;
     use std::collections::{BTreeMap, BTreeSet};
@@ -601,8 +567,7 @@ mod tests {
     }
 
     /// A command declared a shipped builtin that the runtime does not register
-    /// is drift unless a waiver covers it, exactly or through a namespace
-    /// prefix; a waiver covers the command only while the runtime lacks it.
+    /// is drift unless a waiver covers it; a waiver covers the command only while the runtime lacks it.
     #[test]
     fn a_declared_builtin_the_runtime_lacks_is_drift_unless_waived() {
         let unwaived = shipped("no_such_core_command");
@@ -624,7 +589,7 @@ mod tests {
             assert_eq!(stand(&unwaived, backed), Standing::Backed, "{backed:?}");
         }
 
-        for name in ["fpclassify", "::oo::Helpers::callback", "oo::Helpers::link"] {
+        for name in ["fpclassify", "::tcl::zipfs"] {
             let gap = shipped(name);
             assert!(
                 matches!(
@@ -639,10 +604,6 @@ mod tests {
                 "{name}: backed, the waiver no longer matters to the command"
             );
         }
-        assert!(
-            waiver("oo::Helpers::").is_none(),
-            "a prefix covers what is under it"
-        );
     }
 
     /// A command declared as backed by nothing is drift when the runtime
@@ -696,48 +657,48 @@ mod tests {
         }
     }
 
-    /// A waiver stops applying when its command is backed, when nothing under
-    /// its prefix is left unbacked, and when it names no core command.
+    fn reported(backed: &[&str]) -> BackingReport {
+        BackingReport::from_entries(
+            backed
+                .iter()
+                .map(|name| ((*name).to_owned(), RegisteredBacking::Builtin)),
+        )
+    }
+
+    /// A waiver stops applying when its command is backed, and when it names no
+    /// core command.
     #[test]
     fn a_waiver_that_no_longer_applies_is_stale() {
-        let mut core: BTreeMap<&'static str, CoreCommand> = BTreeMap::new();
-        for name in ["fpclassify", "::oo::Helpers::callback", "oo::Helpers::link"] {
-            core.insert(name, shipped(name));
-        }
-        let report = |backed: &[&str]| {
-            BackingReport::from_entries(
-                backed
-                    .iter()
-                    .map(|name| ((*name).to_owned(), RegisteredBacking::Builtin)),
-            )
-        };
-        let names = |stale: &[String]| stale.join("\n");
-
-        let none_backed = names(&stale_waivers(&core, &report(&[])));
+        let core = BTreeMap::from([("fpclassify", shipped("fpclassify"))]);
+        let none_backed = stale_waivers(&core, &reported(&[])).join("\n");
         assert!(!none_backed.contains("`fpclassify` —"), "{none_backed}");
-        assert!(!none_backed.contains("`oo::Helpers::` —"), "{none_backed}");
         assert!(
-            none_backed.contains("`callback` — waived but not a core"),
+            none_backed.contains("`zipfs` — waived but not a core"),
             "{none_backed}"
         );
-
-        let closed = names(&stale_waivers(&core, &report(&["fpclassify"])));
+        let closed = stale_waivers(&core, &reported(&["fpclassify"])).join("\n");
         assert!(
             closed.contains("`fpclassify` — waived but the runtime now backs it"),
             "{closed}"
         );
+    }
 
-        let one_of_two = names(&stale_waivers(&core, &report(&["::oo::Helpers::callback"])));
-        assert!(!one_of_two.contains("`oo::Helpers::` —"), "{one_of_two}");
-        let both = names(&stale_waivers(
-            &core,
-            &report(&["::oo::Helpers::callback", "oo::Helpers::link"]),
-        ));
-        assert!(
-            both.contains(
-                "`oo::Helpers::` — waived but the runtime now backs every command under it"
-            ),
-            "{both}"
+    /// A bare helper name is backed by the command in `::oo::Helpers`; any
+    /// other bare name is not.
+    #[test]
+    fn a_bare_helper_is_the_command_in_the_helper_namespace() {
+        let core: BTreeMap<&'static str, CoreCommand> = ["next", "oo::Helpers::next", "other"]
+            .into_iter()
+            .map(|name| (name, shipped(name)))
+            .collect();
+        let report = reported(&["::oo::Helpers::next", "::oo::Helpers::other"]);
+        assert_eq!(
+            backing_of(&core, &report, "next"),
+            RegisteredBacking::Builtin
+        );
+        assert_eq!(
+            backing_of(&core, &report, "other"),
+            RegisteredBacking::Absent
         );
     }
 
@@ -797,12 +758,12 @@ mod tests {
         let reports = Reports::ask();
         let drift: Vec<String> = core
             .values()
-            .filter_map(
-                |command| match stand(command, reports.wasm.of(command.name)) {
+            .filter_map(|command| {
+                match stand(command, backing_of(&core, &reports.wasm, command.name)) {
                     Standing::Drift(why) => Some(why),
                     Standing::Backed | Standing::KnownGap(_) => None,
-                },
-            )
+                }
+            })
             .collect();
         assert!(drift.is_empty(), "drift: {drift:#?}");
         let stale = stale_waivers(&core, &reports.wasm);

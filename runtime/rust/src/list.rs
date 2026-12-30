@@ -271,6 +271,15 @@ pub fn list_elements(obj: *mut TclObj) -> Result<Vec<*mut TclObj>, ListError> {
     Ok(unsafe { list_ref(obj) }.elems.clone())
 }
 
+/// [`list_elements`], each held: a script run meanwhile may free the list's
+/// own by reading the value as something else.
+pub(crate) fn held_elements(obj: *mut TclObj) -> Result<Vec<obj::Owned>, ListError> {
+    Ok(list_elements(obj)?
+        .into_iter()
+        .map(obj::Owned::share)
+        .collect())
+}
+
 /// `Tcl_ListObjGetElements`'s view: the list's own element array and its
 /// length, after shimmering a string to a list. The array belongs to the list
 /// and is good until the list changes or is freed.

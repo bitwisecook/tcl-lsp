@@ -43,7 +43,7 @@ macro_rules! members {
         &[$($(Member {
             ensemble: $ensemble,
             name: $name,
-            run: |interp, argv| run_member(interp, argv, $handler, $name),
+            run: |interp, argv| run_member(interp, argv, $handler, $ensemble, $name),
             refuse: |interp, _| {
                 interp.report_cmd_error(CmdError::unsafe_ensemble_member($ensemble, $name))
             },
@@ -57,10 +57,6 @@ const MEMBERS: &[Member] = members! {
         "set" "size" "startsearch" "statistics" "unset";
     "binary" crate::cmd_binary::binary_cmd:
         "format" "scan" "encode" "decode";
-    "chan" crate::cmd_chan::chan_cmd:
-        "blocked" "close" "copy" "create" "eof" "event" "flush" "gets" "isbinary"
-        "names" "pending" "pipe" "pop" "postevent" "push" "puts" "read" "seek" "tell"
-        "truncate";
     "clock" crate::cmd_clock::clock_cmd:
         "add" "clicks" "format" "microseconds" "milliseconds" "monotonic" "scan"
         "seconds";
@@ -77,6 +73,13 @@ const MEMBERS: &[Member] = members! {
         "coroutine" "default" "errorstack" "exists" "frame" "functions" "globals"
         "hostname" "level" "library" "loaded" "locals" "nameofexecutable" "patchlevel"
         "procs" "script" "sharedlibextension" "tclversion" "vars";
+    "info object" crate::cmd_oo::info_object:
+        "call" "class" "creationid" "definition" "filters" "forward" "isa" "methods"
+        "methodtype" "mixins" "namespace" "properties" "variables" "vars";
+    "info class" crate::cmd_oo::info_class:
+        "call" "constructor" "definition" "definitionnamespace" "destructor" "filters"
+        "forward" "instances" "methods" "methodtype" "mixins" "properties" "subclasses"
+        "superclasses" "variables";
     "namespace" crate::cmd_namespace::namespace_cmd:
         "children" "code" "current" "delete" "ensemble" "eval" "exists" "export"
         "forget" "import" "inscope" "origin" "parent" "path" "qualifiers" "tail"
@@ -90,14 +93,32 @@ const MEMBERS: &[Member] = members! {
         "push" "stream";
 };
 
-/// Run the ensemble's builtin with the member's word put back.
-fn run_member(interp: &mut Interp, argv: &[*mut TclObj], ensemble: BuiltinFn, name: &str) -> Code {
-    let word = Owned::fresh(new_string(name.as_bytes()));
-    let mut words = Vec::with_capacity(argv.len() + 1);
+/// The ensembles C keeps inside `info`, in the namespaces they are named after.
+const NESTED: [(&str, &str); 2] = [
+    ("info object", "::oo::InfoObject"),
+    ("info class", "::oo::InfoClass"),
+];
+
+/// Run the ensemble's builtin with the member's word put back, after that of
+/// the ensemble inside another it belongs to.
+fn run_member(
+    interp: &mut Interp,
+    argv: &[*mut TclObj],
+    run: BuiltinFn,
+    ensemble: &str,
+    name: &str,
+) -> Code {
+    let inner = ensemble.split_once(' ').map(|(_, inner)| inner);
+    let inserted: Vec<_> = inner
+        .into_iter()
+        .chain([name])
+        .map(|word| Owned::fresh(new_string(word.as_bytes())))
+        .collect();
+    let mut words = Vec::with_capacity(argv.len() + inserted.len());
     words.push(argv[0]);
-    words.push(word.as_ptr());
+    words.extend(inserted.iter().map(Owned::as_ptr));
     words.extend_from_slice(&argv[1..]);
-    ensemble(interp, &words)
+    run(interp, &words)
 }
 
 /// Register the member commands no command module registered itself.
@@ -107,6 +128,17 @@ pub fn install(interp: &mut Interp) {
         if !interp.command_exists(&name) {
             interp.register_builtin(&name, member.run);
         }
+    }
+    for (name, namespace) in NESTED {
+        let config = EnsembleConfig {
+            ns: interp.ensure_global_namespace(namespace.as_bytes()),
+            map: None,
+            subcommands: None,
+            prefixes: true,
+            parameters: Vec::new(),
+            unknown: Vec::new(),
+        };
+        interp.register_shipped_ensemble(namespace.as_bytes(), config, name);
     }
 }
 
@@ -144,7 +176,14 @@ pub(crate) fn set_shipped_map(
 
 impl Member {
     fn command(&self) -> Vec<u8> {
-        format!("::tcl::{}::{}", self.ensemble, self.name).into_bytes()
+        let namespace = NESTED
+            .iter()
+            .find(|(ensemble, _)| *ensemble == self.ensemble)
+            .map_or_else(
+                || format!("::tcl::{}", self.ensemble),
+                |(_, namespace)| (*namespace).to_owned(),
+            );
+        format!("{namespace}::{}", self.name).into_bytes()
     }
 }
 
@@ -157,11 +196,12 @@ mod tests {
         for ensemble in [
             "array",
             "binary",
-            "chan",
             "clock",
             "encoding",
             "file",
             "info",
+            "info object",
+            "info class",
             "namespace",
             "string",
             "zlib",

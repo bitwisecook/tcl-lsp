@@ -222,7 +222,11 @@ pub fn lrepeat<O: ValueOps>(
     values: &[O::Value],
     release: TclVersion,
 ) -> Result<O::Value, CmdError> {
-    let n = ops.as_int(count).map_err(ValueError::of_int_read)?;
+    let n = if release < TclVersion::V9_0 {
+        i64::from(index::read_c_int(ops, count, release)?)
+    } else {
+        ops.as_int(count).map_err(ValueError::of_int_read)?
+    };
     if release < TclVersion::V8_6 && n < 1 {
         return Err(CmdError::new("must have a count of at least 1"));
     }
@@ -242,11 +246,42 @@ pub fn lrepeat<O: ValueOps>(
             .saturating_mul(n as u64)
             .saturating_sub(1)
     })?;
-    let mut out = Vec::with_capacity(n.saturating_mul(values.len()));
+    let most = list_length_limit(release);
+    if n > most / values.len() {
+        let message = if release < TclVersion::V9_1 {
+            format!("max length of a Tcl list ({most} elements) exceeded")
+        } else {
+            format!("max length ({most}) of a Tcl list exceeded")
+        };
+        return Err(if release < TclVersion::V8_6 {
+            CmdError::new(message)
+        } else {
+            CmdError::with_error_code(message, "TCL MEMORY")
+        });
+    }
+    // C panics where its allocator refuses the list.
+    let length = n * values.len();
+    let mut out = Vec::new();
+    out.try_reserve_exact(length).map_err(|_| {
+        let bytes = length as u128 * 8 + 40;
+        CmdError::with_error_code(
+            format!("list creation failed: unable to alloc {bytes} bytes"),
+            "TCL MEMORY",
+        )
+    })?;
     for _ in 0..n {
         out.extend(values.iter().cloned());
     }
     Ok(ops.new_list(out))
+}
+
+/// The most elements a list of `release` holds (`LIST_MAX`) on a 64-bit host.
+fn list_length_limit(release: TclVersion) -> usize {
+    if release >= TclVersion::V9_0 {
+        (usize::MAX >> 1) / 8 - 5
+    } else {
+        536_870_909
+    }
 }
 
 /// `linsert list index ?element ...?` — insert `elements` before `index`.
@@ -636,15 +671,32 @@ pub fn split_with_model<O: ValueOps>(
                 .collect()
         }
         set => {
+            // The string and the set are both read in the model's characters, so
+            // a wide character of the set splits once for each part of it.
             let set: Vec<u32> = set.map_or_else(
                 || SPLIT_WS.iter().copied().map(u32::from).collect(),
-                |text| text.codepoints().collect(),
+                |text| text.index_units(model),
             );
-            let points: Vec<u32> = string.codepoints().collect();
-            points
-                .split(|c| set.contains(c))
-                .map(|part| TclText::from_codepoints(part.iter().copied()))
-                .collect()
+            let mut pieces = vec![Vec::new()];
+            for point in string.codepoints() {
+                let parts = if point > 0xFFFF {
+                    TclText::from_codepoints([point]).index_units(model)
+                } else {
+                    vec![point]
+                };
+                if !parts.iter().any(|part| set.contains(part)) {
+                    pieces.last_mut().expect("never empty").push(point);
+                    continue;
+                }
+                for part in parts {
+                    if set.contains(&part) {
+                        pieces.push(Vec::new());
+                    } else {
+                        pieces.last_mut().expect("never empty").push(part);
+                    }
+                }
+            }
+            pieces.into_iter().map(TclText::from_codepoints).collect()
         }
     };
     let values = pieces

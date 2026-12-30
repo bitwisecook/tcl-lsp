@@ -24,8 +24,9 @@
 //! - an element write sets the host variable to the element's new value;
 //! - an element unset removes the host variable;
 //! - an element read refreshes the element from the host. When the host
-//!   variable is absent, it removes any cached value and fails with
-//!   `no such variable`, following Tcl 9.0.5;
+//!   variable is absent, it fails with `no such variable`, and 9.0 then
+//!   removes the element. C stores through the name the access used, so a
+//!   read through a link to the element changes nothing;
 //! - an `array` command first re-syncs the whole array from the host;
 //! - unsetting the whole array leaves the host alone, and the trace dies with
 //!   the variable.
@@ -35,8 +36,7 @@
 //! and is invisible to `trace info` and `trace remove`. Its own stores into
 //! the array are raw: they fire no traces and never write back.
 //!
-//! Not modelled: 9.x's `encoding error` for a value the system encoding cannot
-//! represent, the element write traces C 8.6+ fires as a re-sync stores each
+//! Not modelled: the element write traces C 8.6+ fires as a re-sync stores each
 //! host variable, 8.4/8.5 deleting and re-creating the variable on every
 //! re-sync, and a name containing `=` splitting at the first `=` when
 //! re-synced.
@@ -45,7 +45,9 @@
 
 use std::collections::HashSet;
 
+use tcl_cmd_core::environ::Environ;
 use tcl_runtime_api::guard::GuardDomain;
+use tcl_syntax::text::TclText;
 
 use crate::interp::{drop_fresh, new_string, obj_bytes, Interp};
 use crate::namespace::GLOBAL;
@@ -69,16 +71,6 @@ fn tail_is_native(name: &[u8]) -> bool {
 
 fn is_native(name: &[u8]) -> bool {
     name == ENV || name == crate::precision_trace::PRECISION
-}
-
-/// A Tcl string as the host environment takes it: the host sees a C string,
-/// so a value stops at its first NUL, as `environ` does in C.
-fn host_text(bytes: &[u8]) -> String {
-    let end = bytes
-        .iter()
-        .position(|&byte| byte == 0)
-        .unwrap_or(bytes.len());
-    String::from_utf8_lossy(&bytes[..end]).into_owned()
 }
 
 impl Interp {
@@ -116,16 +108,19 @@ impl Interp {
         self.env_trace_reaches(home) || self.precision_trace_reaches(home)
     }
 
-    /// Run the native trace `home` carries for `op`. Returns the message an
+    /// Run the native trace `home` carries for `op` on the variable the access
+    /// spells `reported`. Returns the message an
     /// access it refuses fails with.
     pub(crate) fn run_native_trace(
         &mut self,
         home: &TraceHome,
+        reported: &[u8],
         elem: Option<&[u8]>,
         op: &[u8],
+        by_name: bool,
     ) -> Option<&'static str> {
         if self.env_trace_reaches(home) {
-            return self.run_env_trace(elem, op).then_some("no such variable");
+            return self.run_env_trace(reported, elem, op, by_name).err();
         }
         if elem.is_none() && self.precision_trace_reaches(home) {
             return self.run_precision_trace(op);
@@ -157,37 +152,56 @@ impl Interp {
     }
 
     /// Run the `env` trace for `op` on element `elem` (`None` for the array
-    /// itself). Returns `true` when a read finds no such host variable, which
-    /// fails the read as the trace's error.
-    fn run_env_trace(&mut self, elem: Option<&[u8]>, op: &[u8]) -> bool {
+    /// itself). An error is the message the access fails with.
+    fn run_env_trace(
+        &mut self,
+        reported: &[u8],
+        elem: Option<&[u8]>,
+        op: &[u8],
+        by_name: bool,
+    ) -> Result<(), &'static str> {
         if op == b"array" {
             self.sync_env_array();
-            return false;
+            return Ok(());
         }
         // Unsetting the whole array leaves the host environment alone.
         let Some(elem) = elem else {
-            return false;
+            return Ok(());
         };
         let host = self.host();
-        let name = host_text(elem);
+        let env = self.environ(&*host);
+        let name = TclText::from_bytes(elem.to_vec());
         match op {
             b"write" => {
                 if let Some(value) = self.env_element(elem) {
-                    host.env().set(&name, &host_text(&value));
+                    env.set(&name, &TclText::from_bytes(value))?;
                 }
             }
-            b"unset" => host.env().unset(&name),
-            _ => match host.env().get(&name) {
-                Some(value) => self.store_env_element(elem, value.as_bytes()),
+            b"unset" => env.unset(&name),
+            _ => match env.get(&name) {
+                Some(value) if by_name => self.store_env_element(elem, value.as_bytes()),
+                Some(_) => {}
                 None => {
-                    if self.env_element(elem).is_some() {
-                        self.var_unset_elem_reported(GLOBAL_ENV, Some(b"env"), elem);
+                    if by_name
+                        && self.runtime_version().failed_env_read_unsets_element()
+                        && self.env_element(elem).is_some()
+                    {
+                        self.var_unset_elem_reported(GLOBAL_ENV, Some(reported), elem);
                     }
-                    return true;
+                    return Err("no such variable");
                 }
             },
         }
-        false
+        Ok(())
+    }
+
+    /// The host's environment, converted as this interpreter reads it.
+    fn environ<'a>(&self, host: &'a dyn tcl_platform::Host) -> Environ<'a> {
+        Environ {
+            env: host.env(),
+            encoding: self.system_encoding(),
+            release: self.runtime_version(),
+        }
     }
 
     /// Re-sync the whole array from the host: every host variable stored, and
@@ -195,8 +209,9 @@ impl Interp {
     /// trace, a removal fires the element's unset traces but not the
     /// array's, as C's `Tcl_UnsetVar2` from `TclSetupEnv` does.
     fn sync_env_array(&mut self) {
-        let mut vars = self.host().env().vars();
-        vars.sort_unstable();
+        let host = self.host();
+        let mut vars = self.environ(&*host).vars();
+        vars.sort_unstable_by(|a, b| a.0.as_bytes().cmp(b.0.as_bytes()));
         let live: HashSet<&[u8]> = vars.iter().map(|(name, _)| name.as_bytes()).collect();
         let stale: Vec<Vec<u8>> = self
             .array_names(GLOBAL_ENV)

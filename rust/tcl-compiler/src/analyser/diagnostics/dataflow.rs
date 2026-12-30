@@ -43,8 +43,11 @@ use crate::analyser::utils::param_name_spans;
 use crate::compilation_unit::ExistencePoint;
 use crate::depth_guard::MAX_EXPR_NODE_DEPTH;
 use crate::expr_ast::ExprNode;
+use crate::realm::HeadVerdict;
 use crate::unseen_effects::Policy;
 
+mod body_writes;
+mod caught_scripts;
 mod ordered_guards;
 mod ordered_links;
 mod ordered_scripts;
@@ -1338,9 +1341,38 @@ file; this call falls through to the 'unknown' handler."
     ) {
         use std::fmt::Write as _;
 
+        let mut first = self.first_absent_reads(fu, frame);
+        if frame.initial_global {
+            self.judge_caught_scripts(fu, frame, &mut first);
+        }
+
+        let mut entries: Vec<(String, tcl_lexer::Span)> = first.into_iter().collect();
+        entries.sort_by_key(|(_, span)| span.start());
+        for (var, span) in entries {
+            let mut message = format!("Variable '{var}' is read before it is set");
+            if let Some(similar) = undefined_var_suggestion(&var, frame.defined_vars) {
+                let _ = write!(message, "; did you mean '{similar}'?");
+            }
+            self.result
+                .diagnostics
+                .push(crate::analyser::types::Diagnostic::new(
+                    DiagCode::W210,
+                    span,
+                    message,
+                    Severity::Warning,
+                ));
+        }
+    }
+
+    /// The first read of each name that the verdict reports. Reports W213 on the
+    /// way.
+    fn first_absent_reads(
+        &mut self,
+        fu: &crate::compilation_unit::FunctionUnit,
+        frame: &ReadFrame<'_>,
+    ) -> std::collections::HashMap<String, tcl_lexer::Span> {
         let mut state = self.read_state(fu, frame);
-        let mut first: std::collections::HashMap<String, tcl_lexer::Span> =
-            std::collections::HashMap::new();
+        let mut first = std::collections::HashMap::new();
         let replays = ordered_scripts::collect(self, fu, frame, &state.links, &mut first);
         for chain in fu.def_use.chains.values() {
             for site in &chain.uses {
@@ -1386,23 +1418,7 @@ file; this call falls through to the 'unknown' handler."
         }
         self.first_return_reads(fu, frame, &mut state, &replays, &mut first);
         self.first_other_frame_reads(fu, frame, &mut state, &mut first);
-
-        let mut entries: Vec<(String, tcl_lexer::Span)> = first.into_iter().collect();
-        entries.sort_by_key(|(_, span)| span.start());
-        for (var, span) in entries {
-            let mut message = format!("Variable '{var}' is read before it is set");
-            if let Some(similar) = undefined_var_suggestion(&var, frame.defined_vars) {
-                let _ = write!(message, "; did you mean '{similar}'?");
-            }
-            self.result
-                .diagnostics
-                .push(crate::analyser::types::Diagnostic::new(
-                    DiagCode::W210,
-                    span,
-                    message,
-                    Severity::Warning,
-                ));
-        }
+        first
     }
 
     /// The first `return` read of each name the verdict reports and the
@@ -1539,7 +1555,8 @@ file; this call falls through to the 'unknown' handler."
     }
 
     /// An absent-tolerant name argument still counts as a read for liveness.
-    /// Exempt its W210 only if every read of the same name here is tolerant.
+    /// Exempt its W210 only if every read of the same name here is tolerant,
+    /// or a word for a command that the file put in the reader's place (#3651).
     fn tolerates_absent_read(
         &self,
         stmt: Option<&crate::ir::Statement>,
@@ -1559,14 +1576,18 @@ file; this call falls through to the 'unknown' handler."
             .chain(bodies.all_commands())
             .filter_map(|words| {
                 let (command, args) = words.split_first()?;
-                let command = self
-                    .head_identities
-                    .resolve(command.literal()?, span.start());
+                let head = command.literal()?;
+                let command = self.head_identities.resolve(head, span.start());
+                let rebound = matches!(
+                    self.head_identities.verdict_at(head, span.start()),
+                    HeadVerdict::Rebound { .. }
+                );
                 Some((
-                    command.spec_name(),
+                    if rebound { head } else { command.spec_name() },
                     args.iter()
                         .map(crate::ir_helpers::CommandWord::invocation_word)
                         .collect::<Vec<_>>(),
+                    rebound,
                 ))
             });
         let config = self.lexer_config();
@@ -1590,13 +1611,14 @@ file; this call falls through to the 'unknown' handler."
                 args.iter()
                     .map(crate::registry_invocation::EffectiveInvocationWord::as_registry_word)
                     .collect(),
+                false,
             )
         }));
         let mut tolerant = false;
-        for (command, args) in reads {
+        for (command, args, rebound) in reads {
             match absent_read_policy(command, &args, name, registry) {
-                Some(false) => return false,
-                Some(true) => tolerant = true,
+                Some(false) if !rebound => return false,
+                Some(_) => tolerant = true,
                 None => {}
             }
         }
@@ -3133,11 +3155,13 @@ fn arrays_with_possible_defaults(
     Some(defaults)
 }
 
-/// A whole-array read fans out to known elements for liveness. An explicit
+/// A whole-array read fans out to known elements for liveness, and so does a
+/// write to some element (`writes_some_element`: `set a($k) 1`). An explicit
 /// element reference in the same statement is still a read of that element.
 fn reads_only_array_base(
     stmt: Option<&crate::ir::Statement>,
     element: &str,
+    writes_some_element: bool,
     registry: Option<&tcl_registry::CommandRegistry>,
     config: tcl_lexer::LexerConfig,
 ) -> bool {
@@ -3154,7 +3178,8 @@ fn reads_only_array_base(
         config,
     );
     let reads = crate::ssa::uses_of_classified(stmt, &mut scanner, registry);
-    reads.iter().any(|(name, _)| name == base) && !reads.iter().any(|(name, _)| name == element)
+    (writes_some_element || reads.iter().any(|(name, _)| name == base))
+        && !reads.iter().any(|(name, _)| name == element)
 }
 
 /// The expression a terminator evaluates, as the `expr` it is.

@@ -35,14 +35,16 @@
 #![allow(clippy::not_unsafe_ptr_arg_deref)]
 
 use tcl_cmd_core::interp::UnsafeOperation;
+use tcl_cmd_core::interp_limit::{self, LimitRequest, LimitType};
 use tcl_cmd_core::prefix::OptionTable;
 use tcl_cmd_core::CmdError;
 use tcl_registry::commands::tcl::interp_invokehidden_option_names;
+use tcl_registry::usage::ArityError;
 
 use crate::interp::{drop_fresh, obj_bytes, Code, CommandVisibilityOp, Interp};
 use crate::list;
 use crate::namespace::RenameOutcome;
-use crate::obj::{self, TclObj};
+use crate::obj::{self, Owned, TclObj};
 
 /// Register `rename` and `interp`.
 pub fn install(interp: &mut Interp) {
@@ -559,28 +561,37 @@ pub(crate) fn limit_in(
     invoked: &[*mut TclObj],
     words: &[*mut TclObj],
 ) -> Code {
-    let ltype = String::from_utf8_lossy(&obj_bytes(words[0])).into_owned();
-    if let Err(error) = crate::interp::LIMIT_TYPES.index_of_str(&ltype) {
-        return interp.report_cmd_error(error);
-    }
+    let ltype = obj_bytes(words[0]);
+    let limit = match LimitType::from_word(&ltype) {
+        Ok(limit) => limit,
+        Err(error) => return interp.report_cmd_error(error),
+    };
     if path.is_empty() {
         return interp.report_cmd_error(tcl_cmd_core::interp::limits_inaccessible());
     }
-    let invoked: Vec<Vec<u8>> = invoked.iter().map(|&word| obj_bytes(word)).collect();
-    let invoked = tcl_syntax::list::join_list(
-        invoked
-            .iter()
-            .map(|word| String::from_utf8_lossy(word))
-            .chain([ltype.as_str().into()]),
-    );
-    match interp.with_child_path(path, |c| c.limit_apply(&invoked, &ltype, &words[1..])) {
-        Some(Ok(o)) => {
-            interp.set_result(o);
-            Code::Ok
+    let caller = interp.event_owner();
+    let Some(view) = interp.with_child_path(path, |c| c.limit_view(&caller, limit)) else {
+        return not_found_path(interp, path);
+    };
+    let release = interp.runtime_version();
+    let view = view.map_command(Owned::as_ptr);
+    match interp_limit::read_request(interp, release, limit, &view, &words[1..]) {
+        Ok(LimitRequest::Answer(value)) => interp.set_result(value),
+        Ok(LimitRequest::Change(change)) => {
+            interp.with_child_path(path, |c| c.adopt_limits(&caller, limit, change));
+            interp.set_result_bytes(b"");
         }
-        Some(Err(e)) => interp.report_cmd_error(e),
-        None => not_found_path(interp, path),
+        Ok(LimitRequest::MissingValue) => {
+            let called = invoked.iter().map(|&word| obj_bytes(word)).chain([ltype]);
+            let called = called.map(|word| String::from_utf8_lossy(&word).into_owned());
+            return interp.raise_arity_error(ArityError::new(
+                called.collect(),
+                tcl_cmd_core::interp::limit_option_operands(release),
+            ));
+        }
+        Err(error) => return interp.report_cmd_error(error),
     }
+    Code::Ok
 }
 
 /// `interp marktrusted path` and `$child marktrusted`.
@@ -870,14 +881,8 @@ fn interp_eval(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         Ok(path) => path,
         Err(code) => return code,
     };
-    let mut script = Vec::new();
-    for (k, &a) in argv[3..].iter().enumerate() {
-        if k > 0 {
-            script.push(b' ');
-        }
-        script.extend_from_slice(&obj_bytes(a));
-    }
-    let code = crate::cmd_coro::without_yield(|| interp.eval_in_child(&path, &script));
+    let script = interp.child_script(&argv[3..]);
+    let code = crate::cmd_coro::without_yield(|| interp.eval_in_child(&path, script));
     interp.clear_error_logged();
     code
 }

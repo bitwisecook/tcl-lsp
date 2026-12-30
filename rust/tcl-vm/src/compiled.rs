@@ -34,12 +34,16 @@ use tcl_runtime_api::{ArtefactIdentityManifest, FatalTail};
 pub(crate) enum CompilerProvenance {
     CurrentService(u64),
     AdmittedForeign(u64),
+    /// Nothing compiled the unit yet: a procedure no call has reached.
+    Deferred(u64),
 }
 
 impl CompilerProvenance {
     pub(crate) fn generation(self) -> u64 {
         match self {
-            Self::CurrentService(generation) | Self::AdmittedForeign(generation) => generation,
+            Self::CurrentService(generation)
+            | Self::AdmittedForeign(generation)
+            | Self::Deferred(generation) => generation,
         }
     }
 

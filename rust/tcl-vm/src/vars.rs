@@ -64,12 +64,29 @@ impl VarCell {
         &self.state
     }
 
+    /// The value of a scalar, for a change that keeps the variable's identity.
+    pub(crate) const fn scalar_mut(&mut self) -> Option<&mut Value> {
+        match &mut self.state {
+            VarState::Scalar(value) => Some(value),
+            _ => None,
+        }
+    }
+
     pub(crate) const fn link_origin(&self) -> FrameLinkOrigin {
         self.link_origin
     }
 
     pub(crate) const fn is_listed(&self) -> bool {
         self.namespace_declared || !matches!(self.state, VarState::Undefined)
+    }
+
+    /// Whether `variable` declared the cell.
+    pub(crate) const fn is_declared(&self) -> bool {
+        self.namespace_declared
+    }
+
+    pub(crate) const fn is_set(&self) -> bool {
+        !matches!(self.state, VarState::Undefined)
     }
 
     pub(crate) fn array_state(&self) -> Option<&ArrayState> {
@@ -174,6 +191,10 @@ impl VarArena {
 
     pub(crate) fn get(&self, id: VarId) -> Option<&VarCell> {
         self.cells.get(&id)
+    }
+
+    pub(crate) fn get_mut(&mut self, id: VarId) -> Option<&mut VarCell> {
+        self.cells.get_mut(&id)
     }
 
     pub(crate) fn array_insert(&mut self, id: VarId, key: String, element: VarId) -> bool {

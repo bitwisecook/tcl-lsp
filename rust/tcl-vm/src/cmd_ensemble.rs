@@ -87,6 +87,30 @@ pub(crate) fn register(vm: &mut Vm) {
             }
         }
     }
+    register_nested(
+        vm,
+        "info object",
+        "oo::InfoObject",
+        crate::cmd_oo::info_object,
+    );
+    register_nested(vm, "info class", "oo::InfoClass", crate::cmd_oo::info_class);
+}
+
+/// Register `ensemble`, C's `::oo::InfoObject` or `::oo::InfoClass`, which
+/// `info` runs for its member `run` handles.
+fn register_nested(vm: &mut Vm, ensemble: &'static str, namespace: &str, run: BuiltinFn) {
+    vm.declare_namespace(&format!("::{namespace}"));
+    for (member, target) in shipped_ensemble_members(ensemble) {
+        let command = Rc::new(Member {
+            ensemble: run,
+            word: Value::string(member),
+        });
+        vm.register_native_command(target.trim_start_matches("::"), command);
+    }
+    let Some(token) = token_in(vm, ensemble, namespace, format!("::{namespace}")) else {
+        return;
+    };
+    vm.register_namespace_ensemble(namespace, &Rc::new(token));
 }
 
 /// The ensemble `written` names. A builtin C ships as an ensemble answers with
@@ -108,9 +132,13 @@ pub(crate) fn find(vm: &Vm, written: &str) -> Option<Rc<Token>> {
     }
 }
 
-fn shipped_token(vm: &Vm, name: &'static str, key: &str) -> Option<Token> {
+pub(crate) fn shipped_token(vm: &Vm, name: &'static str, key: &str) -> Option<Token> {
+    token_in(vm, name, &format!("tcl::{name}"), format!("::{key}"))
+}
+
+fn token_in(vm: &Vm, name: &'static str, namespace: &str, command: String) -> Option<Token> {
     let def = EnsembleDef {
-        namespace: vm.namespace_token_for_written(&format!("::tcl::{name}"))?,
+        namespace: vm.namespace_token_for_written(&format!("::{namespace}"))?,
         map: Vec::new(),
         subcommands: None,
         prefixes: true,
@@ -119,7 +147,7 @@ fn shipped_token(vm: &Vm, name: &'static str, key: &str) -> Option<Token> {
     };
     Some(EnsembleToken::new_shipped(
         def,
-        format!("::{key}"),
+        command,
         name,
         set_shipped_map,
     ))

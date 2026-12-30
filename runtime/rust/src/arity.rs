@@ -42,9 +42,42 @@ fn text(word: &[u8]) -> String {
     String::from_utf8_lossy(word).into_owned()
 }
 
+/// Words put in place of those a caller wrote (C's `TclInitRewriteEnsemble`).
+pub(crate) struct Rewrite {
+    source: Vec<String>,
+    inserted: usize,
+}
+
+impl Rewrite {
+    /// `inserted` words of a command that stand for the caller's words `source`.
+    pub(crate) fn new<T: AsRef<[u8]>>(source: &[T], inserted: usize) -> Self {
+        Self {
+            source: source.iter().map(|word| text(word.as_ref())).collect(),
+            inserted,
+        }
+    }
+}
+
+/// Give the member that the ensemble call `last` found its full name where the
+/// callers in `rewrites` wrote it.
+pub(crate) fn spell_member(rewrites: &mut [Rewrite], last: &Rewrite) {
+    let Some(member) = last.source.last().filter(|_| last.source.len() > 1) else {
+        return;
+    };
+    let mut places = Vec::new();
+    tcl_cmd_core::ensemble::trace_written_word(
+        rewrites.iter().map(|it| (it.source.len(), it.inserted)),
+        last.source.len() - 1,
+        |rewrite, word| places.push((rewrite, word)),
+    );
+    for (rewrite, word) in places {
+        rewrites[rewrite].source[word].clone_from(member);
+    }
+}
+
 impl Interp {
     /// Raise `error`, which the commands the call went through may reword.
-    fn raise_arity_error(&mut self, error: ArityError) -> Code {
+    pub(crate) fn raise_arity_error(&mut self, error: ArityError) -> Code {
         let message = error.message(self.runtime_version());
         let code = self.set_error(message.as_bytes());
         self.keep_arity_error(error);
@@ -85,33 +118,19 @@ impl Interp {
         code
     }
 
-    /// What a call answered that a command made by putting `inserted` words in
-    /// place of its caller's words `removed`.
-    pub(crate) fn redirected_answer(
-        &mut self,
-        removed: &[Vec<u8>],
-        inserted: usize,
-        code: Code,
-    ) -> Code {
-        if code != Code::Error {
+    /// What the command that `rewrites`, outermost first, made answered.
+    pub(crate) fn rewritten_answer(&mut self, rewrites: Vec<Rewrite>, code: Code) -> Code {
+        if rewrites.is_empty() || code != Code::Error {
             return code;
         }
         if let Some(error) = self.take_arity_error() {
-            let removed = removed.iter().map(|word| text(word)).collect();
-            let error = error.redirected(removed, inserted);
+            let error = rewrites.into_iter().rev().fold(*error, |error, rewrite| {
+                error.redirected(rewrite.source, rewrite.inserted)
+            });
             self.set_result_bytes(error.message(self.runtime_version()).as_bytes());
             self.keep_arity_error(error);
         }
         code
-    }
-
-    /// What the target of the alias `alias` answered, `inserted` words of the
-    /// call being the alias's own.
-    pub(crate) fn alias_answer(&mut self, alias: *mut TclObj, inserted: usize, code: Code) -> Code {
-        if self.runtime_version() == TclVersion::V8_4 {
-            return code;
-        }
-        self.redirected_answer(&[obj_bytes(alias)], inserted, code)
     }
 
     /// An ensemble called without a subcommand.

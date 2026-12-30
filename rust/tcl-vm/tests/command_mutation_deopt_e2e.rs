@@ -294,6 +294,14 @@ impl CompileService for ScriptOnlyCompilerSvc {
         self.0.compile_for_profile(src, profile)
     }
 
+    fn compile_script_for_profile(
+        &self,
+        target: ScriptCompileTarget<'_>,
+        profile: &'static DialectProfile,
+    ) -> Result<Self::Module, CompileError> {
+        self.0.compile_script_for_profile(target, profile)
+    }
+
     fn compile_traced_for_profile(
         &self,
         src: &str,
@@ -401,6 +409,15 @@ impl CompileService for CountingCompilerSvc {
         }
         self.inner
             .compile_procedure_for_profile(target, profile, dispatch)
+    }
+
+    fn compile_plain_script_for_profile(
+        &self,
+        target: ScriptCompileTarget<'_>,
+        profile: &'static DialectProfile,
+    ) -> Result<Self::Module, CompileError> {
+        self.plain_calls.set(self.plain_calls.get() + 1);
+        self.inner.compile_plain_script_for_profile(target, profile)
     }
 }
 
@@ -3073,7 +3090,7 @@ fn tcloo_method_reoptimises_after_running_plain_under_a_removed_step_trace() {
     eval_ok(
         &mut vm,
         "oo::class create C {method m {} {expr {1+2}}}; \
-         C create o; proc traced {} {}; proc step_callback args {}",
+         C create o; proc traced {} {o m}; proc step_callback args {}",
     );
     assert_eq!(
         vm.dispatch("o", &[Value::string("m")])
@@ -3094,13 +3111,7 @@ fn tcloo_method_reoptimises_after_running_plain_under_a_removed_step_trace() {
         fast_calls: Rc::clone(&fast_calls),
         plain_calls: Rc::clone(&plain_calls),
     }));
-    assert_eq!(
-        vm.dispatch("o", &[Value::string("m")])
-            .result
-            .to_str()
-            .as_ref(),
-        "3"
-    );
+    assert_eq!(vm.dispatch("traced", &[]).result.to_str().as_ref(), "3");
     assert!(
         plain_calls.get() > 0,
         "the active step trace must deopt the cached method"
@@ -3269,7 +3280,7 @@ fn procedure_consumers_preserve_a_missing_typed_compiler_capability() {
     assert_eq!(host_error.message, format!("procedure \"host_p\": {CAUSE}"));
 
     for source in [
-        "set body {return PROC}; proc p {} $body",
+        "set body {return PROC}; proc p {} $body; p",
         "set lambda [list {} {return APPLY}]; apply $lambda",
         "oo::class create C {method m {} {return METHOD}}; set o [C new]; $o m",
     ] {

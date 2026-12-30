@@ -425,7 +425,7 @@ fn return_ctx<'a>(
         registry,
         ssa: &fu.ssa,
         interproc,
-        known_procs: Some(known),
+        known_procs: Some(crate::taint::KnownProcs::Names(known)),
         caller_qname: Some(fu.ssa.name.as_str()),
         dialect,
         taint_summaries: Some(summaries),
@@ -1107,7 +1107,7 @@ fn solve_interprocedural_taints_with_seed_option(
     // interpreter-global receiver facts in that mode: a top-level `ttk::entry
     // .user` remains the same command inside a later callback procedure
     // without retroactively typing a procedure invoked before construction.
-    let fallback_interproc = || {
+    let fallback_interproc = cu.interproc.is_none().then(|| {
         let global_instance_classes =
             crate::interprocedural::global_instance_classes(&cu.ir_module, registry);
         crate::interprocedural::InterproceduralAnalysis {
@@ -1119,14 +1119,8 @@ fn solve_interprocedural_taints_with_seed_option(
             global_instance_classes,
             ..crate::interprocedural::InterproceduralAnalysis::default()
         }
-    };
-    let fallback;
-    let interproc = if let Some(known) = &cu.interproc {
-        Some(known)
-    } else {
-        fallback = fallback_interproc();
-        Some(&fallback)
-    };
+    });
+    let interproc = cu.interproc.as_ref().or(fallback_interproc.as_ref());
     let mut infer = |qname: &str,
                      params: &[String],
                      fu: &FunctionUnit,

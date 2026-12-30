@@ -1,0 +1,539 @@
+#### ctor_dtor
+oo::class create C {
+    variable x
+    constructor {{a 1}} {set x $a}
+    destructor {puts "bye $x"}
+    method get {} {return $x}
+}
+set c [C new 5]; puts [$c get]; $c destroy
+C create d; puts [d get]; rename d {}
+#### varlink
+oo::class create C {
+    constructor {} {my variable n; set n 0; variable k; set k 2}
+    method inc {} {my variable n k; incr n $k}
+    method v {} {variable n; return $n}
+}
+set c [C new]; $c inc; puts [$c v]
+#### define_forms
+oo::class create C
+oo::define C method a {} {return a}
+oo::define C {method b {} {return b}}
+oo::define C variable x y
+oo::define C constructor {q} {set x $q; set y 2}
+oo::define C method c {} {return $x$y}
+oo::define C export a
+oo::define C destructor {puts gone}
+set o [C new 3]; puts [$o a][$o b][$o c]; $o destroy
+#### renamemethod_deletemethod
+oo::class create C {method a {} {return a}; method z {} {}}
+oo::define C renamemethod a b
+oo::define C deletemethod z
+puts [[C new] b]
+#### objdefine
+oo::class create C {method a {} {return a}}
+set o [C new]
+oo::objdefine $o method e {x} {return e$x}
+oo::objdefine $o {
+    variable q
+    method f {} {set q 7; return [my a]$q}
+    forward g my e
+    export f
+}
+puts [$o e 1][$o f][$o g 2]
+oo::objdefine $o deletemethod e
+#### objdefine_class
+oo::class create A {method hi {} {return A}}
+oo::class create B {method lo {} {return B}}
+set o [A new]
+oo::objdefine $o class B
+puts [$o lo]
+#### objdefine_mixin
+oo::class create A {method hi {} {return A}}
+oo::class create M {method hi {} {return M[next]}; method extra {} {return x}}
+set o [A new]
+oo::objdefine $o mixin M
+puts [$o hi][$o extra]
+#### next_nextto
+oo::class create A {constructor {a} {puts A$a}; method m {x} {return A$x}}
+oo::class create B {superclass A; constructor {a b} {next $a; puts B$b}; method m {x} {return B[next $x]}}
+oo::class create D {superclass B; constructor {} {nextto A 1}; method m {x y} {return D[nextto A $x]$y}}
+puts [[B new 1 2] m 3]; puts [[D new] m 3 4]
+#### next_diff_args
+oo::class create A {method m {} {return A}}
+oo::class create B {superclass A; method m {x} {next}}
+puts [[B new] m 1]
+#### filter
+oo::class create L {
+    method Log args {puts "call [self target] [self filter]"; next {*}$args}
+}
+oo::class create C {mixin L; filter Log; method m {x} {return $x}}
+puts [[C new] m 5]
+#### forward
+oo::class create C {
+    forward up string toupper
+    forward add ::tcl::mathop::+ 1
+    forward me my priv
+    method Priv {} {return p}
+    method priv {x} {return $x[my Priv]}
+}
+set o [C new]
+puts [$o up abc][$o add 2][$o me 9]
+#### unexported
+oo::class create C {method Hidden {} {return h}; export Hidden; method open {} {return o}; unexport open; method t {} {my open}}
+set o [C new]; puts [$o Hidden][$o t]
+#### metaclass
+oo::class create Meta {
+    superclass oo::class
+    variable reg
+    constructor {args} {next {*}$args; set reg {}}
+    method mk {args} {set o [my new {*}$args]; lappend reg $o; return $o}
+    method count {} {llength $reg}
+}
+Meta create Thing {method hi {} {return hi}}
+set t [Thing mk]; puts [$t hi][Thing count]
+#### self_method
+oo::class create C {
+    self method make {args} {my new {*}$args}
+    self {
+        method two {} {list [my new] [my new]}
+        export two
+    }
+    method q {} {return q}
+}
+set o [C make]; puts [$o q]; puts [llength [C two]]
+#### singleton86
+oo::class create Single {
+    superclass oo::class
+    variable inst
+    method create args {if {![info exists inst]} {set inst [next {*}$args]}; return $inst}
+    method new args {if {![info exists inst]} {set inst [next {*}$args]}; return $inst}
+}
+Single create S {method x {} {return 1}}
+puts [[S new] x]
+#### copy
+oo::class create C {variable v; constructor {} {set v 1}; method g {} {return $v}; method <cloned> {src} {next $src; set v 2}}
+set a [C new]; set b [oo::copy $a]; oo::copy $a named
+puts [$a g][$b g][named g]
+#### copy_class
+oo::class create C {method g {} {return g}}
+oo::copy C D
+puts [[D new] g]
+#### introspect
+oo::class create A {method m {a {b 2}} {return $a}; forward f string length; variable v; constructor {z} {}; destructor {}}
+oo::class create B {superclass A; mixin -append; filter m}
+puts [info class superclasses B][info class methods A][info class definition A m][info class constructor A][info class destructor A][info class variables A][info class forward A f][info class subclasses A][info class filters B][info class mixins B][info class methodtype A m][info class call A m]
+puts [info class methods A -all -private]
+A create o 1
+puts [info object class o][info object isa object o][info object isa class A][info object isa typeof o A][info object methods o -all][info object vars o][info object namespace o][info object isa mixin o A][info object isa metaclass A]
+puts [info object class o A][info object call o m][info object variables o][info object mixins o][info object filters o]
+#### self_all
+oo::class create A {method m {} {return [list [self] [self object] [self class] [self method] [self namespace]]}; method c {} {self call}; method d {} {my e}; method e {} {self caller}}
+oo::class create B {superclass A; method m {} {list [self next] [next]}}
+puts [llength [[B new] m]]; [B new] d
+#### varname
+oo::class create C {method w {} {my variable t; set t 1; trace add variable [my varname t] write {apply {{args} {puts w}}}; set t 2}; method arr {} {my variable a; array set a {x 1}; return $a(x)}}
+[C new] w; puts [[C new] arr]
+#### callback
+oo::class create C {
+    variable n
+    constructor {} {set n 0; after 0 [list [self] tick]; after 0 [namespace code {my Priv 2}]; after 1 [namespace code [list my Priv 3]]}
+    method tick {} {incr n}
+    method Priv {x} {incr n $x; if {$n >= 6} {set ::done $n}}
+}
+C new; vwait done; puts $done
+#### eval_unknown
+oo::class create C {method unknown {m args} {if {$m eq "zap"} {return z$args}; next $m {*}$args}}
+set o [C new]; puts [$o zap 1 2]; puts [catch {$o other}]
+oo::objdefine $o export eval
+$o eval {set k 1; puts $k}
+#### object_plain
+oo::object create p
+oo::objdefine p {method hi {} {return hi}}
+puts [p hi]; p destroy
+#### ns_class
+namespace eval ::app {
+    oo::class create Base {method who {} {namespace current}; method h {} {nsHelper}}
+    oo::class create Kid {superclass Base; method k {} {return k}}
+    proc nsHelper {} {return H}
+    set o [Kid new]; puts [$o k]
+}
+::app::Kid create ::app::kk
+puts [::app::kk k]
+#### ns_path
+oo::class create C {constructor {} {namespace path [list {*}[namespace path] ::hh]}; method m {} {hello}}
+namespace eval hh {proc hello {} {return hello}}
+puts [[C new] m]
+#### coroutine_method
+oo::class create G {method run {} {yield [info coroutine]; yield 1; yield 2}; method start {} {coroutine ::cc my run}}
+[G new] start; puts [cc][cc]
+#### loops_define
+oo::class create C
+foreach n {red green} {oo::define C method $n {} [list return $n]}
+puts [[C new] red]
+#### loops_define2
+oo::class create C {
+    foreach n {red green} {method $n {} [list return $n]}
+}
+puts [[C new] red]
+#### proc_factory
+proc mkclass {name body} {oo::class create $name $body}
+mkclass Factored {method a {} {return a}}
+puts [[Factored new] a]
+#### class_create_word
+oo::class create ::N1
+oo::class create N2 {superclass ::oo::object ::N1}
+puts [info class superclasses N2]
+#### create_with_ns
+oo::class create C {method n {} {namespace current}}
+oo::objdefine C export createWithNamespace
+C createWithNamespace foo ::foons; puts [foo n]
+#### varslots
+oo::class create P; oo::class create Q; oo::class create C {variable a; variable b c; variable -set a b; mixin -append P; mixin -append Q; superclass -set oo::object; filter -clear; variable -append d; mixin -clear}
+puts [info class variables C]
+#### tmp_method_args
+oo::class create C {method m {a args} {llength $args}; method n {{o 3} args} {return $o}; method o {args} {return $args}}
+set c [C new]; $c m 1 2 3; $c n; $c o; $c o 1 2 3 4; puts ok
+#### dict_obj
+oo::class create C {method m {} {return 1}}
+set d [dict create a [C new]]; puts [[dict get $d a] m]
+#### ctor_try
+oo::class create C {constructor {f} {if {$f} {return -code error bad}}}
+puts [catch {C new 1}]; C new 0
+#### uplevel_method
+oo::class create C {method with {vn body} {upvar 1 $vn v; set v 5; uplevel 1 $body}}
+proc t {} {[C new] with q {incr q}; return $q}
+puts [t]
+#### class_unknown
+oo::class create C {self method unknown {args} {my new}}
+puts [catch {C foo bar baz}]
+#### chain
+oo::class create S {variable l; constructor {} {set l {}}; method p {x} {lappend l $x; return [self]}; method g {} {return $l}}
+puts [[[[S new] p 1] p 2] g]
+#### private_ns_proc
+oo::class create C {constructor {} {proc hlp {} {return pp}}; method m {} {hlp}}
+puts [[C new] m]
+#### destroy_self
+oo::class create C {method bye {} {my destroy}}
+set o [C new]; $o bye; puts [info object isa object $o]
+#### info_guard
+proc f {x} {if {[info object isa object $x] && [info object isa typeof $x C]} {return [$x m]}; return no}
+oo::class create C {method m {} {return m}}
+puts [f [C new]][f zz]
+#### switch_method_var
+oo::class create C {variable s; constructor {} {set s idle}; method go {e} {switch -- $s:$e {idle:start {set s run} run:stop {set s idle}}; return $s}}
+puts [[C new] go start]
+#### shadow_method_names
+oo::class create C {method set {k v} {my variable d; dict set d $k $v}; method get {k} {my variable d; dict get $d $k}; method list {} {my variable d; dict keys $d}; method puts {} {puts hi}}
+set o [C new]; $o set a 1; puts [$o get a][$o list]; $o puts
+#### redefine_class
+oo::class create C {method a {} {return 1}}
+C destroy
+oo::class create C {method b {x} {return $x}}
+puts [[C new] b 2]
+#### array_ivar
+oo::class create C {variable opt; constructor {args} {array set opt {-a 1 -b 2}; array set opt $args}; method cget {k} {return $opt($k)}; method configure {args} {foreach {k v} $args {set opt($k) $v}}}
+set o [C new -a 5]; $o configure -b 3; puts [$o cget -a][$o cget -b]
+#### inherit_var
+oo::class create A {variable v; constructor {} {set v 1}}
+oo::class create B {superclass A; variable v; method g {} {return $v}}
+puts [[B new] g]
+#### subst_name
+set nm Foo
+oo::class create $nm {method a {} {return a}}
+puts [[$nm new] a]; puts [[Foo new] a]
+#### string_body
+oo::class create C "method a {} {return a}\nmethod b {} {return b}"
+puts [[C new] b]
+#### abbrev86
+oo::define [oo::class create C] meth b {} {return b}
+puts [[C new] b]
+#### qualified_def
+oo::class create C {::oo::define::method m {x} {return $x}}
+puts [[C new] m 1]
+#### namespace_code_tail
+oo::class create C {method m {} {tailcall my n 1}; method n {x} {return $x}}
+puts [[C new] m]
+#### x_ctor_none_args
+oo::class create C {}
+C new 1 2
+#### x_ctor_none_args_inherit
+oo::class create A {constructor {a} {}}
+oo::class create B {superclass A}
+B new
+#### x_ctor_wrong_args
+oo::class create C {constructor {a b} {}}
+C new 1
+#### x_ctor_wrong_args_create
+oo::class create C {constructor {a b} {}}
+C create foo 1
+#### x_mixin_filter_unknown
+oo::class create B {filter nofilt; method m {} {return 1}}
+[B new] m
+#### prop_basic
+oo::configurable create C {property a b; property c -kind readable -get {return 3}; property d -set {my variable d; set d [string toupper $value]}; constructor {args} {my configure -a 1 {*}$args}}
+set o [C new -b 2]; $o configure -d x
+puts [$o configure -a][$o configure -b][$o configure -c][$o configure -d]; puts [$o configure]
+#### prop_inherit
+oo::configurable create A {property x}
+oo::class create B {superclass A; method s {} {my configure -x 1; my configure -x}}
+puts [[B new] s]
+#### prop_var
+oo::configurable create P {property x; variable x; constructor {} {set x 4}; method m {} {return $x}}
+puts [[P new] configure -x]
+#### prop_info
+oo::configurable create P {property x y -kind readable z -kind writable}
+puts [info class properties P][info class properties P -all -writable]; puts [info object properties [P new] -all]
+#### abstract
+oo::abstract create Sh {method area {} {error abstract}; method d {} {return [my area]}}
+oo::class create Sq {superclass Sh; variable s; constructor {x} {set s $x}; method area {} {expr {$s*$s}}}
+puts [[Sq new 3] d]; puts [catch {Sh new}]
+#### singleton
+oo::singleton create S {variable n; constructor {} {set n 0}; method i {} {incr n}}
+[S new] i; puts [[S new] i]
+#### classmethod
+oo::class create C {classmethod find {x} {return [self]$x}; method z {} {return [my find 2]}; method y {} {myclass find 3}}
+oo::class create D {superclass C}
+puts [C find 1][D find 1][[D new] z][[C new] y]
+#### classvariable
+oo::class create C {initialise {variable count 0}; constructor {} {classvariable count; incr count}; method n {} {classvariable count; return $count}}
+C new; puts [[C new] n]
+#### initialize
+oo::class create C {initialize {proc h {} {return H}; variable cv 3}; method m {} {classvariable cv; return $cv}}
+puts [[C new] m]
+#### link
+oo::class create C {constructor {} {link m {q n}}; method m {} {return m}; method n {} {return n}; method t {} {return [m][q]}}
+puts [[C new] t]
+#### callback9
+oo::class create C {method go {} {after 0 [callback Tick 1]; after 1 [mymethod Tick 2]}; method Tick {x} {if {$x==2} {set ::d 1}}}
+[C new] go; vwait d; puts ok
+#### private
+oo::class create C {private variable x; private method p {} {return p}; private {method q {} {return q}; variable y}; constructor {} {set x 1; set y 2}; method t {o} {return [my p][my q]$x$y[$o p]}}
+puts [[C new] t [C new]]
+#### private_flag
+oo::class create C {method a -private {} {return a}; method B -export {} {return B}; method c -unexport {} {return c}; method t {} {return [my a][my c]}}
+set o [C new]; puts [$o B][$o t]
+#### definitionns
+namespace eval defs {proc say x {puts $x}; namespace path ::oo::define}
+oo::class create M {superclass oo::class; definitionnamespace ::defs}
+M create N {say hello; method z {} {return z}}
+puts [[N new] z]
+#### oo_define_ctx
+namespace eval oo::define {proc accessor args {foreach a $args {uplevel 1 [list method $a {} "my variable $a; return \$$a"]}}}
+oo::class create C {accessor p q; constructor {} {my variable p; set p 1}}
+puts [[C new] p]
+#### objdefine_prop
+oo::configurable create P {property x}
+set o [P new]; $o configure -x 1
+oo::objdefine $o {property k; self; method s {} {return s}}
+puts [$o s]
+#### slots9
+oo::class create P; oo::class create Q
+oo::class create C {mixin P; mixin -appendifnew P Q; mixin -remove P; variable a b; variable -remove a; variable -prepend z}
+puts [info class mixins C][info class variables C]
+#### delegate_ns
+oo::class create C {superclass oo::object; self {method f {} {return f}; variable cc}; self}
+puts [C f]
+#### info_creationid
+oo::class create C; puts [string is integer [info object creationid [C new]]]; puts [info class definitionnamespace oo::class]
+#### prop_err_opts
+oo::configurable create P {property a -get {return [my G]} -set {my S $value}; method G {} {return g}; method S {v} {}}
+puts [[P new] configure -a]
+#### prop_abbrev
+oo::configurable create P {property alpha}
+set o [P new]; $o configure -al 3; puts [$o configure -alp]
+#### self_objdefine_ctor
+oo::class create Q {
+    constructor {k} {
+        if {$k} {oo::objdefine [self] {forward next my PlainNext; method vol {x} {return $x}}}
+    }
+    method PlainNext {} {return pn}
+    method use {} {return [my next][my vol 2]}
+}
+Q create s 1; puts [s use]; puts [s next]; puts [s vol 1]
+#### self_objdefine_mixin
+oo::class create Ext {method extra {} {return ex}}
+oo::class create Q {constructor {} {oo::objdefine [self] mixin Ext}; method use {} {my extra}}
+set q [Q new]; puts [$q use]; puts [$q extra]
+#### self_objdefine_method_inline
+oo::class create Q {constructor {} {oo::objdefine [self] method late {a} {return $a}}}
+set q [Q new]; puts [$q late 1]
+#### if_in_body
+set f 1
+oo::class create C {
+    if {$::f} {method a {} {return 1}} else {method a {} {return 2}}
+}
+puts [[C new] a]
+#### eval_in_body
+set body {method a {} {return 1}}
+oo::class create C {eval $::body}
+puts [[C new] a]
+#### body_var
+set body {method a {} {return 1}}
+oo::class create C $body
+puts [[C new] a]
+#### define_expand
+oo::class create C
+set args {method a {} {return 1}}
+oo::define C {*}$args
+puts [[C new] a]
+#### define_self_class
+oo::class create C {method add {n} {oo::define [self class] method $n {} {return dyn}; return [my $n]}}
+set c [C new]; puts [$c add zip]; puts [$c zip]
+#### define_info_class
+oo::class create C {method grow {} {oo::define [info object class [self]] method fresh {} {return fr}; my fresh}}
+puts [[C new] grow]
+#### proc_adds_method
+proc accessor {cls n} {oo::define $cls method $n {} {return acc}}
+oo::class create C
+accessor C foo
+puts [[C new] foo]
+#### dispatch_loop
+oo::class create C {method a {} {return a}; method b {} {return b}}
+set c [C new]
+foreach m [info class methods C] {puts [$c $m]}
+#### conditional_class
+if {[info commands ::X] eq ""} {oo::class create ::X {method a {} {return 1}}}
+puts [[X new] a]
+#### class_in_catch
+catch {oo::class create Foo {method m {x} {return [my n $x]}; method n {x} {return $x}}}
+puts [[Foo new] m 1]
+#### class_in_proc
+proc init {} {oo::class create ::K {variable v; constructor {} {set v 1}; method g {} {return $v}}}
+init; puts [[K new] g]
+#### setself
+oo::class create C {method a {} {set self [self]; return [$self b]}; method b {} {return b}}
+puts [[C new] a]
+#### ns_my
+oo::class create C {method P {} {return p}; export P}
+set c [C new]; puts [[info object namespace $c]::my P]
+#### trace_var
+oo::class create C {variable v; constructor {} {trace add variable [my varname v] write [namespace code {my Ch}]; set v 1}; method Ch {args} {puts ch}}
+C new
+#### lambda
+oo::class create C {method m {} {return [lmap x {1 2} {my dbl $x}]}; method dbl {x} {expr {$x*2}}; method ap {} {apply {{o x} {$o dbl $x}} [self] 4}}
+set c [C new]; puts [$c m][$c ap]
+#### class_ns_vars
+oo::class create C {
+    constructor {} {namespace upvar [info object namespace [self class]] cnt cnt; if {![info exists cnt]} {set cnt 0}; incr cnt}
+    method n {} {namespace upvar [info object namespace [self class]] cnt cnt; return $cnt}
+}
+C new; puts [[C new] n]
+#### array_method_var
+oo::class create C {variable data; method put {k v} {set data($k) $v}; method keys {} {lsort [array names data]}; method has {k} {info exists data($k)}; method del {k} {unset data($k)}}
+set c [C new]; $c put a 1; $c put b 2; $c del a; puts [$c keys][$c has a]
+#### unknown_forward
+oo::class create Proxy {variable t; constructor {o} {set t $o}; method unknown {m args} {if {$m in {hi}} {return [$t $m {*}$args]}; next $m {*}$args}}
+oo::class create T {method hi {x} {return $x}}
+puts [[Proxy new [T new]] hi 3]
+#### self_mixin_static
+oo::class create Static {method inst {} {return [my new]}}
+oo::class create C {self mixin Static; method z {} {return z}}
+puts [[C inst] z]
+#### metaclass_define_ext
+oo::class create M {superclass oo::class; constructor {{b {}}} {next; oo::define [self] {method common {} {return cm}}; oo::define [self] $b}}
+M create K {method own {} {return [my common]}}
+puts [[K new] own][[K new] common]
+#### relative_super
+namespace eval a {oo::class create Base {method m {} {return ab}}; namespace eval b {oo::class create Kid {superclass ::a::Base; method k {} {my m}}}}
+puts [[a::b::Kid new] k]
+#### same_tail
+namespace eval a {oo::class create N {method x {} {return ax}}}
+namespace eval b {oo::class create N {method y {} {return by}}}
+puts [[a::N new] x][[b::N new] y]
+#### proc_returning_obj
+oo::class create C {method m {{z 1}} {return $z}}
+proc get {} {if {![info exists ::inst]} {set ::inst [C new]}; return $::inst}
+puts [[get] m][[get] m 3]
+#### objlist
+oo::class create C {method m {} {return 1}}
+foreach o [list [C new] [C new]] {puts [$o m]; $o destroy}
+#### obj_in_array
+oo::class create C {method m {} {return 1}}
+set a(x) [C new]; puts [$a(x) m]
+#### factory_method_named
+oo::class create C {constructor {n} {}; method m {} {return 1}}
+C create ::objs::one 1
+puts [::objs::one m]
+#### create_auto
+oo::class create C {method m {} {return 1}}
+set o [C create obj[incr n]]; puts [obj1 m][$o m]
+#### define_after_instance
+oo::class create C
+set o [C new]
+oo::define C method later {} {return l}
+puts [$o later]
+#### unset_ivar
+oo::class create C {variable v; method s {} {set v 1}; method u {} {unset -nocomplain v}; method e {} {info exists v}}
+set c [C new]; $c s; $c u; puts [$c e]
+#### dictvar
+oo::class create C {variable d; constructor {} {set d [dict create]}; method s {k v} {dict set d $k $v}; method w {} {dict with d {return $a}}}
+set c [C new]; $c s a 5; puts [$c w]
+#### ctor_args_opts
+oo::class create C {variable opts; constructor args {set opts [dict merge {-x 1} $args]}; method o {k} {dict get $opts $k}}
+puts [[C new -x 4] o -x]
+#### info_object_methods_guard
+proc hasm {o m} {expr {$m in [info object methods $o -all]}}
+oo::class create C {method m {} {}}
+puts [hasm [C new] m]
+#### wm_method_named_like_builtin
+oo::class create Stack {variable s; constructor {} {set s {}}; method push {x} {lappend s $x}; method size {} {llength $s}; method puts {x} {puts $x}; method set {x} {set s $x}; method unset {} {unset s}}
+set k [Stack new]; $k push 1; puts [$k size]; $k puts 4; $k set {}; $k unset
+#### next_in_mixin
+oo::class create Log {method m args {return "L[next {*}$args]"}}
+oo::class create C {mixin Log; method m {a b} {return $a$b}}
+puts [[C new] m 1 2]
+#### try_finally_destroy
+oo::class create C {method m {} {return 1}}
+proc p {} {set o [C new]; try {return [$o m]} finally {$o destroy}}
+puts [p]
+#### method_upvar_out
+oo::class create C {method get {vn} {upvar 1 $vn v; set v 3; return 1}}
+set c [C new]
+if {[$c get val]} {puts $val}
+proc p {c} {if {[$c get val]} {return $val}}
+puts [p $c]
+#### my_eval
+oo::class create C {variable z; method m {} {my eval {set z 3}; return $z}}
+puts [[C new] m]
+#### inst_ns_eval
+oo::class create C {variable z; method g {} {return $z}}
+set c [C new]; namespace eval [info object namespace $c] {variable z 3}; puts [$c g]
+#### destructor_next
+oo::class create A {destructor {puts A}}
+oo::class create B {superclass A; destructor {puts B; next}}
+[B new] destroy
+#### cfg_plain_class_use
+oo::configurable create P {property x; constructor args {my configure -x 0 {*}$args}; method show {} {my variable x; return $x}}
+P create p -x 3; puts [p show]; puts [p configure -x]
+#### cfg_varlink
+oo::configurable create P {property w h; variable w h; method area {} {expr {$w*$h}}}
+set p [P new]; $p configure -w 2 -h 3; puts [$p area]
+#### log_nspath
+namespace eval sup {proc log {l m} {return $l$m}; namespace export log}
+oo::class create C {constructor {} {namespace path [concat [namespace path] ::sup]}; method m {} {log a b}}
+puts [[C new] m]
+#### classns_proc
+oo::class create C {initialise {proc helper {x} {return h$x}}; method m {} {helper 1}}
+puts [catch {[C new] m}]
+#### myclass_use
+oo::class create C {self method mk {} {return mk}; method m {} {return [myclass mk]}; self export mk}
+puts [[C new] m]
+#### callback_args
+oo::class create C {method go {} {return [{*}[callback Add 1] 2]}; method Add {a b} {expr {$a+$b}}}
+puts [[C new] go]
+#### objdef_private
+oo::class create C {method m {} {return 1}}
+set o [C new]; oo::objdefine $o {private method p {} {return p}; method q {} {my p}}; puts [$o q]
+#### link_ctor
+oo::class create C {constructor {} {link foo {bar foo}}; method foo {{x 1}} {return $x}; method m {} {return [foo][bar 3]}}
+puts [[C new] m]
+#### classvar_multi
+oo::class create C {initialise {variable a 1 b 2}; method m {} {classvariable a b; return $a$b}}
+puts [[C new] m]
+#### sing_ctor_args
+oo::singleton create S {variable v; constructor {{x 2}} {set v $x}; method g {} {return $v}}
+puts [[S new] g]
+#### abstract_sub
+oo::abstract create A {constructor {x} {puts $x}; method go {} {return [my impl]}}
+oo::class create B {superclass A; method impl {} {return i}}
+puts [[B new 1] go]

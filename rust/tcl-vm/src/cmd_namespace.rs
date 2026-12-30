@@ -25,15 +25,16 @@
 //! `exists`) operate on canonical names; `export`/`import` are accepted as
 //! no-ops (the codegen already records export/import metadata).
 
+use tcl_dialect::TclVersion;
 use tcl_dialect::model::SurfaceQuery;
 use tcl_runtime_api::completion_options::ControlOptionPolicy;
 use tcl_runtime_api::{Code, CommandEvaluation, Completion};
 
 use crate::command::{
-    completion_from_cmd_error, completion_from_tcl_error, err_with_code, lookup_error,
+    Command, completion_from_cmd_error, completion_from_tcl_error, err_with_code, lookup_error,
     settle_control_options,
 };
-use crate::interp::{Vm, err, err_wrong_args, ok};
+use crate::interp::{CommandSidecarKey, Vm, err, err_wrong_args, ok};
 use crate::value::Value;
 use tcl_dialect::model::surface_admits;
 
@@ -45,11 +46,11 @@ use tcl_dialect::model::surface_admits;
 /// variables). `call_argv` is the invoking command (e.g. `namespace eval ::ns
 /// {…}`) for `info level N`.
 /// The `errorInfo` frame a script evaluated in a namespace reports: a
-/// `namespace` subcommand's (naming the namespace), or a fixed label.
-#[derive(Clone, Copy)]
+/// `namespace` subcommand's (naming the namespace), or that of a `TclOO`
+/// `eval` method, whose context is left with it.
 pub(crate) enum ScriptLabel {
     Namespace(&'static str),
-    Fixed(&'static str),
+    Method(String),
 }
 
 /// How a script evaluated in a namespace ends: its frame and namespace are
@@ -57,6 +58,7 @@ pub(crate) enum ScriptLabel {
 pub(crate) struct ScriptExit {
     label: ScriptLabel,
     namespace: String,
+    pub(crate) method: Option<crate::cmd_oo::MethodExit>,
 }
 
 impl ScriptExit {
@@ -75,12 +77,16 @@ impl ScriptExit {
                     ))
                     .into_owned()
                 }
-                ScriptLabel::Fixed(text) => text.to_owned(),
+                ScriptLabel::Method(text) => text,
             };
-            vm.clear_error_logged();
+            vm.pass_error_frame();
             vm.append_frame_line(&text);
         }
-        settle_control_options(completion, ControlOptionPolicy::FRESH_FORWARDED)
+        let completion = settle_control_options(completion, ControlOptionPolicy::FRESH_FORWARDED);
+        match self.method {
+            Some(exit) => exit.settle(vm, completion),
+            None => completion,
+        }
     }
 }
 
@@ -129,6 +135,7 @@ pub(crate) fn eval_in_ns(
     }
     vm.enter_ns_script();
     let exit = ScriptExit {
+        method: matches!(label, ScriptLabel::Method(_)).then(Default::default),
         label,
         namespace: frame_ns,
     };
@@ -227,21 +234,14 @@ fn cmd_namespace(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
         // `info commands`; this lifecycle-aware predicate distinguishes the
         // namespace-existence query.
         "exists" => {
-            let written = first(rest);
-            let exists = vm
-                .namespace_token_for_written(&written)
-                .is_some_and(|id| tcl_runtime_api::Namespaces::namespace_is_live(vm, id));
+            let exists = vm.live_namespace_for_written(&first(rest)).is_some();
             ok(Value::bool(exists))
         }
         "parent" => {
             let name = rest.first().map(|v| v.to_str().to_string());
             match tcl_cmd_core::namespace::parent(vm, name.as_deref()) {
                 Ok(v) => ok(v),
-                Err(_) => lookup_error(
-                    ns_not_found(vm, name.as_deref().unwrap_or_default()),
-                    "NAMESPACE",
-                    name.as_deref().unwrap_or_default(),
-                ),
+                Err(_) => missing_namespace(vm, "parent", name.as_deref().unwrap_or_default()),
             }
         }
         "children" => {
@@ -249,17 +249,17 @@ fn cmd_namespace(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
             let pattern = rest.get(1).map(|v| v.to_str().to_string());
             match tcl_cmd_core::namespace::children(vm, name.as_deref(), pattern.as_deref()) {
                 Ok(v) => ok(v),
-                Err(_) => lookup_error(
-                    ns_not_found(vm, name.as_deref().unwrap_or_default()),
-                    "NAMESPACE",
-                    name.as_deref().unwrap_or_default(),
-                ),
+                Err(_) => missing_namespace(vm, "children", name.as_deref().unwrap_or_default()),
             }
         }
         // `namespace code script` captures the current namespace as a callback
         // command prefix: `::namespace inscope <ns> <script>`.
         "code" => {
             let script = first(rest);
+            if tcl_cmd_core::namespace::is_captured_script(script.as_bytes(), vm.runtime_version())
+            {
+                return ok(rest[0].clone());
+            }
             let ns = display_ns(vm.current_ns());
             ok(Value::list(vec![
                 Value::string("::namespace"),
@@ -314,15 +314,18 @@ fn cmd_namespace(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
         "export" => ns_export(vm, rest),
         "import" => ns_import(vm, rest),
         // `namespace delete ?ns ...?` — destroy each namespace (and its
-        // descendants, commands, and variables). An unknown namespace errors,
-        // after deleting any that preceded it (matching tclsh).
+        // descendants, commands, and variables). An unknown namespace errors
+        // before any goes.
         "delete" => {
-            for n in rest {
-                if !vm.delete_namespace_written(&n.to_str()) {
-                    return err(format!(
-                        "unknown namespace \"{}\" in namespace delete command",
-                        n.to_str()
-                    ));
+            if let Some(missing) = rest
+                .iter()
+                .find(|name| vm.linked_namespace_for_written(&name.to_str()).is_none())
+            {
+                return missing_namespace(vm, "delete", &missing.to_str());
+            }
+            for name in rest {
+                if vm.linked_namespace_for_written(&name.to_str()).is_some() {
+                    vm.delete_namespace_written(&name.to_str());
                 }
             }
             ok(Value::empty())
@@ -349,7 +352,7 @@ fn cmd_namespace(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
                 let mut path = Vec::with_capacity(elems.len());
                 for e in elems.iter() {
                     let written = e.to_str().to_string();
-                    let Some(namespace) = vm.namespace_token_for_written(&written) else {
+                    let Some(namespace) = vm.live_namespace_for_written(&written) else {
                         return err(ns_not_found(vm, &written));
                     };
                     path.push(namespace);
@@ -424,12 +427,19 @@ fn ns_upvar(
             && form.arity.accepts(argc)
     });
     if !valid_arity {
-        return err("wrong # args: should be \"namespace upvar ns ?otherVar myVar ...?\"");
+        let pairs = if vm.runtime_version() < tcl_dialect::TclVersion::V8_6 {
+            "otherVar myVar ?otherVar myVar ...?"
+        } else {
+            "?otherVar myVar ...?"
+        };
+        return err(format!(
+            "wrong # args: should be \"namespace upvar ns {pairs}\""
+        ));
     }
 
     let namespace_word = rest[0].to_str();
-    let Some(namespace) = vm.namespace_token_for_written(&namespace_word) else {
-        return err(format!("namespace \"{namespace_word}\" not found"));
+    let Some(namespace) = vm.live_namespace_for_written(&namespace_word) else {
+        return namespace_not_found(vm, &namespace_word);
     };
 
     for pair in rest[1..].as_chunks::<2>().0 {
@@ -454,6 +464,23 @@ fn ns_not_found(vm: &Vm, written: &str) -> String {
             display_ns(vm.current_ns())
         )
     }
+}
+
+/// The error of `namespace <subcommand> written` for a missing namespace.
+fn missing_namespace(vm: &Vm, subcommand: &str, written: &str) -> Completion<Value> {
+    let release = vm.runtime_version();
+    let message = tcl_cmd_core::namespace::NamespaceLookupError::new(written.as_bytes())
+        .message_of(subcommand, display_ns(vm.current_ns()).as_bytes(), release);
+    let message = String::from_utf8_lossy(&message).into_owned();
+    if release == tcl_dialect::TclVersion::V8_4 {
+        return err(message);
+    }
+    lookup_error(message, "NAMESPACE", written)
+}
+
+/// The error of a command that needs the namespace `written`.
+pub(crate) fn namespace_not_found(vm: &Vm, written: &str) -> Completion<Value> {
+    crate::command::lookup_error(ns_not_found(vm, written), "NAMESPACE", written)
 }
 
 /// `namespace export ?-clear? ?pattern ...?` (`NamespaceExportCmd` /
@@ -503,8 +530,9 @@ fn ns_export(vm: &mut Vm, rest: &[Value]) -> Completion<Value> {
 /// and every later word is a pattern — including a trailing `-force`, which
 /// then fails the "the pattern must name a source namespace" check.
 fn ns_import(vm: &mut Vm, rest: &[Value]) -> Completion<Value> {
-    if rest.is_empty() {
+    if rest.is_empty() && vm.runtime_version() >= TclVersion::V8_5 {
         // The introspection form: the current namespace's imported commands.
+        // 8.4 has no such form.
         return ok(Value::list(
             vm.imported_command_tails()
                 .into_iter()
@@ -519,6 +547,10 @@ fn ns_import(vm: &mut Vm, rest: &[Value]) -> Completion<Value> {
         first_word = words.next();
     }
     for pattern in first_word.into_iter().chain(words) {
+        let loaded = auto_import(vm, &pattern);
+        if !loaded.is_ok() {
+            return loaded;
+        }
         let destination = tcl_runtime_api::Namespaces::current(vm);
         if let Err(problem) =
             tcl_cmd_core::namespace::import_pattern(vm, destination, pattern.as_bytes())
@@ -530,6 +562,30 @@ fn ns_import(vm: &mut Vm, rest: &[Value]) -> Completion<Value> {
         }
     }
     ok(Value::empty())
+}
+
+/// Have the library's `auto_import` load the commands `pattern` names, as
+/// `Tcl_Import` does first. 8.4 calls the procedure itself, so its trace
+/// lacks the call.
+fn auto_import(vm: &mut Vm, pattern: &str) -> Completion<Value> {
+    let name = "auto_import";
+    let command = match vm.lookup_command("::auto_import") {
+        None | Some(Command::Builtin(_)) => return ok(Value::empty()),
+        Some(command) => command.clone(),
+    };
+    let key = CommandSidecarKey::visible(name.to_owned());
+    let completion = vm.invoke_resolved_command(name, key, command, &[Value::string(pattern)]);
+    if completion.code == Code::Error && vm.runtime_version() >= TclVersion::V8_5 {
+        let call = tcl_syntax::list::list_element(pattern);
+        let message = completion.result.to_str().to_string();
+        vm.log_command_info(&format!("auto_import {call}"), &message, 1);
+        vm.pass_error_frame();
+    }
+    if matches!(completion.code, Code::Ok | Code::Error) {
+        completion
+    } else {
+        Completion::new(Code::Error, completion.result, Value::empty())
+    }
 }
 
 fn first(rest: &[Value]) -> String {
@@ -603,7 +659,7 @@ fn apply_shared_option(
     use tcl_cmd_core::ensemble::SharedOption;
     match which {
         SharedOption::Map => {
-            let pairs = vm.dict_pairs(val)?;
+            let pairs = crate::cmd_dict::pairs(val)?;
             let mut map = Vec::with_capacity(pairs.len());
             for (key, value) in pairs {
                 let mut prefix = value.as_list().map_err(completion_from_tcl_error)?.to_vec();
@@ -860,6 +916,9 @@ fn ns_inscope(vm: &mut Vm, rest: &[Value]) -> Completion<Value> {
         return err("wrong # args: should be \"namespace inscope name arg ?arg...?\"");
     };
     let written = ns.to_str().to_string();
+    if vm.live_namespace_for_written(&written).is_none() {
+        return missing_namespace(vm, "inscope", &written);
+    }
     let body = match inscope_script(vm, script, extra) {
         Ok(body) => body,
         Err(error) => return vm.cmd_error(error),
@@ -929,6 +988,9 @@ fn ns_eval(vm: &mut Vm, rest: &[Value]) -> Completion<Value> {
         return err("wrong # args: should be \"namespace eval name arg ?arg...?\"");
     }
     let written = ns.to_str().to_string();
+    if vm.is_misplaced_empty_name(&written) {
+        return err(tcl_cmd_core::namespace::EMPTY_NAME_MESSAGE);
+    }
     // Multiple body args are concatenated (`Tcl_ConcatObj`), as a script.
     let body = if let [single] = body_parts {
         single.to_str().to_string()

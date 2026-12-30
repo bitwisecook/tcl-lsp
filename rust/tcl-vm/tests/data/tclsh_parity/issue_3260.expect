@@ -1,0 +1,68 @@
+==== 8.4 file ====
+bad option "ensemble": must be children, code, current, delete, eval, exists, export, forget, import, inscope, origin, parent, qualifiers, tail, or which
+    while executing
+"namespace ensemble exists $c"
+    ("foreach" body line 1)
+    invoked from within
+"foreach c {array dict string info namespace} {puts "$c [namespace ensemble exists $c]"}"
+    (file "parity.tcl" line 2)
+==== 8.4 stdin ====
+1
+--- stderr
+bad option "ensemble": must be children, code, current, delete, eval, exists, export, forget, import, inscope, origin, parent, qualifiers, tail, or which
+==== 8.5 file ====
+array 0
+dict 1
+string 1
+info 1
+namespace 0
+1
+==== 8.5 stdin ====
+array 0
+dict 1
+string 1
+info 1
+namespace 0
+1
+==== 8.6 file ====
+array 1
+dict 1
+string 1
+info 1
+namespace 1
+0
+==== 8.6 stdin ====
+array 1
+dict 1
+string 1
+info 1
+namespace 1
+0
+==== 9.0 file ====
+array 1
+dict 1
+string 1
+info 1
+namespace 1
+0
+==== 9.0 stdin ====
+array 1
+dict 1
+string 1
+info 1
+namespace 1
+0
+==== 9.1 file ====
+array 1
+dict 1
+string 1
+info 1
+namespace 1
+0
+==== 9.1 stdin ====
+array 1
+dict 1
+string 1
+info 1
+namespace 1
+0

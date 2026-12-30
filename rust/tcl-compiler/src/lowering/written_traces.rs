@@ -25,7 +25,7 @@
 //! it. Reading a spelling that never runs only costs a rewrite.
 
 use tcl_lexer::{LexerConfig, TokenType};
-use tcl_registry::{CommandRegistry, CommandSpec, TraceTransition, Traits};
+use tcl_registry::{CommandRegistry, CommandSpec, TraceTransition};
 
 use super::{
     MAX_LOWER_NEST_DEPTH, populate_execution_trace_facts, populate_variable_trace_facts,
@@ -44,7 +44,7 @@ const INSTALLATION_WORDS: usize = 5;
 pub(super) fn scan(module: &mut Module, registry: &CommandRegistry) {
     let source = std::mem::take(&mut module.source);
     Scan {
-        tracers: registry.commands_with_subcommand_trait(Traits::ESTABLISHES_VARIABLE_TRACE),
+        tracers: registry.variable_tracers(),
         config: crate::dynamic_names::lexer_config_for(registry),
         module,
         registry,
@@ -54,7 +54,7 @@ pub(super) fn scan(module: &mut Module, registry: &CommandRegistry) {
 }
 
 struct Scan<'m, 'r> {
-    tracers: Vec<&'r CommandSpec>,
+    tracers: &'r [&'static CommandSpec],
     config: LexerConfig,
     module: &'m mut Module,
     registry: &'r CommandRegistry,

@@ -305,6 +305,106 @@ define show $text {puts $text}",
     ]);
 }
 
+/// A braced word a procedure only stores is no script of this frame.
+#[test]
+fn a_braced_word_that_is_only_stored_3593() {
+    check(&[
+        right(
+            r"proc pass {n name params body} {
+    global Passes
+    lappend Passes($n) $name $params $body
+}
+proc install n {
+    global Passes
+    foreach {name params body} $Passes($n) {proc $name $params $body}
+}
+global Passes
+pass 1 show {text} {set line $text; puts $line}",
+            &[],
+        ),
+        right(
+            r"proc keep body {variable saved; set saved ${body}}
+keep {puts $x}",
+            &[],
+        ),
+        right(
+            r"proc keep body {set ::saved $body}
+keep {puts $x}",
+            &[],
+        ),
+        right(
+            r"proc keep {n body} {proc $n {} $body; lappend ::bodies $body}
+keep show {puts $x}",
+            &[],
+        ),
+    ]);
+}
+
+/// Code that mentions the variable may evaluate what it holds.
+#[test]
+fn a_stored_word_that_something_may_evaluate_3593() {
+    check(&[
+        right(
+            r"proc keep body {global G; set G $body}
+keep {puts $x}
+interp eval {} $G",
+            &["x"],
+        ),
+        right(
+            r"proc keep body {global G; set G $body}
+keep {puts $x}
+namespace eval :: $::G",
+            &["x"],
+        ),
+        right(
+            r"proc keep body {global G; set G $body}
+keep {puts $x}
+proc f {} {global G; uplevel #0 $G}
+f",
+            &["x"],
+        ),
+        right(
+            r"proc keep body {global G; set G $body}
+keep {puts $x}
+proc get {} {global G; return $G}
+interp eval {} [get]",
+            &["x"],
+        ),
+        right(
+            r"proc keep body {global G; set G $body}
+keep {puts $x}
+proc copy {} {global G; set ::H $G}
+copy
+interp eval {} $H",
+            &["x"],
+        ),
+        right(
+            r"proc keep body {global G; set G $body}
+keep {puts $x}
+if {[interp eval {} $G] eq {}} {}",
+            &["x"],
+        ),
+        right(
+            r"proc keep body {global G H; set G $body; set H $G}
+keep {puts $x}
+interp eval {} $H",
+            &["x"],
+        ),
+        missed(
+            r"proc keep body {global G; set G $body}
+keep {puts $x}
+eval $G",
+            &["x"],
+        ),
+        missed(
+            r"proc keep {name body} {upvar 1 $name v; set v $body}
+keep s {puts $x}
+eval $s",
+            &["x"],
+        ),
+    ]);
+}
+
 const CASES_3250: &[Case] = &[
     right(
         r"package require tcltest
@@ -2194,53 +2294,6 @@ proc plain {} {return 1}
     ]);
 }
 
-/// The scripts of a test get the checks and rewrites of a procedure's body.
-#[test]
-fn a_test_body_is_checked_for_taint_3548() {
-    let script = "package require tcltest
-namespace import ::tcltest::*
-proc p {} {
-    set x [gets stdin]
-    eval $x
-}
-test t d -setup {set x [gets stdin]} -body {
-    eval $x
-} -cleanup {unset x}
-";
-    let args = [
-        "diag",
-        "--json",
-        "--fail-on",
-        "none",
-        "--dialect",
-        "tcl9.0",
-        "--source",
-        script,
-    ];
-    let reports: serde_json::Value = serde_json::from_str(&run_tcl(&args)).expect("diag JSON");
-    let lines: Vec<u64> = reports[0]["diagnostics"]
-        .as_array()
-        .expect("diagnostics")
-        .iter()
-        .filter(|diagnostic| diagnostic["code"] == "T100")
-        .filter_map(|diagnostic| diagnostic["line"].as_u64())
-        .collect();
-    assert_eq!(lines, [5, 8]);
-}
-
-#[test]
-fn a_test_body_is_optimised_3548() {
-    let script = "package require tcltest
-proc p {} {set x [expr {1 + 2}]; return $x}
-::tcltest::test t d -body {
-    set x [expr {1 + 2}]
-    return $x
-} -result 3
-";
-    let text = run_tcl(&["opt", "--dialect", "tcl9.0", "--source", script]);
-    assert_eq!(text.matches("return 3").count(), 2, "{text}");
-}
-
 /// A substitution whose script writes the name of a variable here in another
 /// frame may change that variable, but need not create it (#3347).
 const CASES_3347: &[Case] = &[
@@ -2309,6 +2362,53 @@ puts $a",
 #[test]
 fn a_name_that_code_in_another_frame_touches_3347() {
     check(CASES_3347);
+}
+
+/// The scripts of a test get the checks and rewrites of a procedure's body.
+#[test]
+fn a_test_body_is_checked_for_taint_3548() {
+    let script = "package require tcltest
+namespace import ::tcltest::*
+proc p {} {
+    set x [gets stdin]
+    eval $x
+}
+test t d -setup {set x [gets stdin]} -body {
+    eval $x
+} -cleanup {unset x}
+";
+    let args = [
+        "diag",
+        "--json",
+        "--fail-on",
+        "none",
+        "--dialect",
+        "tcl9.0",
+        "--source",
+        script,
+    ];
+    let reports: serde_json::Value = serde_json::from_str(&run_tcl(&args)).expect("diag JSON");
+    let lines: Vec<u64> = reports[0]["diagnostics"]
+        .as_array()
+        .expect("diagnostics")
+        .iter()
+        .filter(|diagnostic| diagnostic["code"] == "T100")
+        .filter_map(|diagnostic| diagnostic["line"].as_u64())
+        .collect();
+    assert_eq!(lines, [5, 8]);
+}
+
+#[test]
+fn a_test_body_is_optimised_3548() {
+    let script = "package require tcltest
+proc p {} {set x [expr {1 + 2}]; return $x}
+::tcltest::test t d -body {
+    set x [expr {1 + 2}]
+    return $x
+} -result 3
+";
+    let text = run_tcl(&["opt", "--dialect", "tcl9.0", "--source", script]);
+    assert_eq!(text.matches("return 3").count(), 2, "{text}");
 }
 
 /// The body of a test, and the variable it fails to read.

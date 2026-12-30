@@ -28,6 +28,7 @@
 
 use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
+use std::rc::Rc;
 
 use tcl_registry::hooks::LoweringHookId;
 use tcl_registry::side_effects::SideEffectTarget;
@@ -37,12 +38,12 @@ use tcl_registry::{
 };
 use tcl_syntax::expr::ast::ExprNode;
 
-use super::CfgBuilder;
 use super::called_bodies::ProcedureBody;
 use super::global_write_info::{
     GlobalWriteInfo, TextEvaluator, settle_evaluated_text, template_running_commands,
 };
 use super::upvar_info::ComputedCommand;
+use super::{CalledProcedures, CfgBuilder};
 use crate::ir::{Script, Statement};
 use crate::ir_helpers::{CommandWord, statement_command_words};
 use crate::naming::normalise_var_name;
@@ -140,13 +141,13 @@ impl CfgBuilder<'_> {
             ..Values::default()
         };
         for key in super::qualified_lookup_keys(qname) {
-            let names = self.proc_params.get(&key).into_iter().flatten();
+            let names = self.called.proc_params.get(&key).into_iter().flatten();
             match parameters {
                 Parameters::Unknown => values.lose(names),
                 Parameters::Inert => names.for_each(|name| values.give(name, Value::Number)),
             }
         }
-        let mut readable = !self.is_proc_body || self.proc_params.contains_key(qname);
+        let mut readable = !self.is_proc_body || self.called.proc_params.contains_key(qname);
         crate::ir::for_each_statement(script, &mut |stmt| {
             readable = readable && self.read_values(stmt, &mut values);
         });
@@ -254,6 +255,30 @@ impl CfgBuilder<'_> {
         found
     }
 
+    /// Whether the command `words`, in a frame whose variables nothing is known
+    /// of, evaluates an expression or a template that a value gives.
+    pub(super) fn evaluates_text_in_another_frame(&self, words: &[CommandWord]) -> bool {
+        let template = || {
+            let (head, args) = words.split_first()?;
+            let spellings: Vec<&str> = args
+                .iter()
+                .map(|word| word.literal().unwrap_or_default())
+                .collect();
+            args.get(template_running_commands(
+                self.registry,
+                head.literal()?,
+                &spellings,
+            )?)
+            .cloned()
+        };
+        self.expression_words(words)
+            .into_iter()
+            .chain(template())
+            .any(|word| {
+                word.expanded || word.substituted && !self.word_is_inert(&word.text, &|_| false)
+            })
+    }
+
     fn expression_words_of(&self, head: &str, args: &[CommandWord]) -> Vec<CommandWord> {
         if self.concatenates_an_expression(head) {
             return args.to_vec();
@@ -283,7 +308,8 @@ impl CfgBuilder<'_> {
 
     /// Whether the module defines a math function of its own.
     fn defines_math_functions(&self) -> bool {
-        self.proc_params
+        self.called
+            .proc_params
             .keys()
             .any(|name| name.contains("mathfunc::"))
     }
@@ -646,7 +672,7 @@ impl CfgBuilder<'_> {
     /// Whether `head` is a command of the registry or a procedure of the
     /// module.
     fn is_known_head(&self, head: &str) -> bool {
-        self.registry.get(head).is_some() || self.proc_params.contains_key(head)
+        self.registry.get(head).is_some() || self.called.proc_params.contains_key(head)
     }
 
     /// Whether the word `text` substitutes only values `inert` accepts, and
@@ -734,7 +760,7 @@ impl CfgBuilder<'_> {
     /// Whether `head` may run anything but the registry's command of that name.
     fn is_redefined(&self, head: &str) -> bool {
         let own = tcl_syntax::naming::normalise_qualified_name(head);
-        self.proc_params.contains_key(head)
+        self.called.proc_params.contains_key(head)
             || self
                 .invocation_namespace
                 .for_head(head)
@@ -790,7 +816,7 @@ pub(super) fn settle_summaries(
     registry: &CommandRegistry,
     command_classes: &super::CfgCommandClasses,
 ) -> super::CfgContext {
-    let (upvar_procs, proc_params, mut global_write_procs, command_bindings) = context;
+    let (upvar_procs, proc_params, global_write_procs, command_bindings) = context;
     let evaluating: HashSet<TextEvaluator> = global_write_procs
         .values()
         .flat_map(|info| info.evaluated_in.iter().cloned())
@@ -805,9 +831,7 @@ pub(super) fn settle_summaries(
     }
     let mut builder = CfgBuilder::new_with_upvars_and_classes(
         true,
-        upvar_procs,
-        proc_params,
-        std::mem::take(&mut global_write_procs),
+        CalledProcedures::new(upvar_procs, proc_params, global_write_procs),
         command_bindings,
         registry,
         command_classes.clone(),
@@ -832,12 +856,16 @@ pub(super) fn settle_summaries(
         }
     }
     let CfgBuilder {
-        mut upvar_procs,
-        proc_params,
-        mut global_write_procs,
+        called,
         command_bindings,
         ..
     } = builder;
+    let CalledProcedures {
+        mut upvar_procs,
+        proc_params,
+        mut global_write_procs,
+        ..
+    } = Rc::unwrap_or_clone(called);
     let is_unread = |evaluator: &TextEvaluator| match evaluator {
         TextEvaluator::Procedure(name) => unread.contains(&**name),
         TextEvaluator::Lambda => true,

@@ -512,6 +512,12 @@ impl Lowerer<'_> {
         let arg_tokens = seg.arg_tokens();
         let arg_single = seg.arg_single_token();
 
+        // `TclCompileIfCmd` compiles only an `if` whose words are all simple.
+        if self.target.is_bytecode()
+            && !(1..=args.len()).all(|word| super::seg_word_is_simple(seg, word))
+        {
+            return self.barrier(seg, "if with a substituted word");
+        }
         if !self.conditions_run_when_reached(seg, &plan) {
             return self.barrier(seg, "if with a substituted later condition");
         }

@@ -407,7 +407,8 @@ impl Frames for Interp {
             name: target_name.as_bytes().to_vec(),
             elem: None,
         };
-        self.make_upvar(target, local.as_bytes());
+        // The trait has no way to report a refused link.
+        let _ = self.make_upvar(target, local.as_bytes());
     }
 
     fn in_proc(&self) -> bool {
@@ -505,6 +506,14 @@ impl Namespaces for Interp {
         self.visible_command_names_in(ns.0 as usize)
             .iter()
             .map(|s| String::from_utf8_lossy(s).into_owned())
+            .collect()
+    }
+
+    fn path_of(&self, ns: NsId) -> Vec<NsId> {
+        self.namespaces()
+            .path(ns.0 as usize)
+            .iter()
+            .map(|&id| NsId(id as u32))
             .collect()
     }
 

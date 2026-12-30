@@ -35,10 +35,10 @@
 use tcl_runtime_api::guard::NamespaceEvent;
 
 use crate::ensemble::{EnsembleConfig, EnsembleMap};
-use crate::interp::{error_code_list, obj_bytes, Code, Command, Interp};
+use crate::interp::{error_code_list, new_string, obj_bytes, Code, Command, Interp};
 use crate::list;
 use crate::namespace::NsId;
-use crate::obj::{self, TclObj};
+use crate::obj::{self, Owned, TclObj};
 
 /// Register the `namespace` command.
 pub fn install(interp: &mut Interp) {
@@ -162,23 +162,26 @@ fn ns_current(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
 }
 
 /// `namespace delete ?name name ...?` — delete each named namespace (with its
-/// children, commands, and variables). A missing namespace is an error; with no
-/// names it is a no-op. Mirrors C's `NamespaceDeleteCmd` (`tclNamesp.c`).
+/// children, commands, and variables). A missing namespace is an error before
+/// any goes; with no names it is a no-op. Mirrors C's `NamespaceDeleteCmd`
+/// (`tclNamesp.c`).
 fn ns_delete(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
-    for &a in &argv[2..] {
-        let name = obj_bytes(a);
-        // An object lives in its own namespace: deleting that namespace destroys
-        // the object (running its destructor while the namespace is still
-        // intact), matching C's `ObjectNamespaceDeleted`.
-        let Some(ns_id) = interp.find_namespace_id(&name) else {
-            let mut m = b"unknown namespace \"".to_vec();
-            m.extend_from_slice(&name);
-            m.extend_from_slice(b"\" in namespace delete command");
-            return interp.set_error(&m);
-        };
-        // Delete by id so variable unset traces in the namespace fire as it is
-        // torn down (the named `delete_namespace` path does not).
-        interp.delete_namespace_by_id(ns_id);
+    let find = |interp: &Interp, name: &[u8]| {
+        interp
+            .namespaces()
+            .find_linked_namespace(interp.current_ns(), name)
+    };
+    let names: Vec<_> = argv[2..].iter().map(|&word| obj_bytes(word)).collect();
+    if let Some(name) = names.iter().find(|name| find(interp, name).is_none()) {
+        return missing_namespace(interp, "delete", name);
+    }
+    for name in names {
+        // One namespace may take another with it. Delete by id so variable
+        // unset traces in the namespace fire as it is torn down (the named
+        // `delete_namespace` path does not).
+        if let Some(ns_id) = find(interp, &name) {
+            interp.delete_namespace_by_id(ns_id);
+        }
     }
     interp.set_result_bytes(b"");
     Code::Ok
@@ -191,14 +194,17 @@ fn ns_eval(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         return interp.wrong_args(b"namespace eval name arg ?arg...?");
     }
     let name = obj_bytes(argv[2]);
+    if name.is_empty() && interp.current_ns() != crate::namespace::GLOBAL {
+        return interp.set_error(tcl_cmd_core::namespace::EMPTY_NAME_MESSAGE.as_bytes());
+    }
     interp.with_script_evaluation("namespace eval", argv.len() - 3, |interp| {
         // A single body argument keeps its `Tcl_Obj` so a located literal runs
         // as `type source` (TIP 280); multiple args concatenate into a dynamic
         // body.
         if argv.len() == 4 {
-            return interp.ns_eval_obj(&name, argv[3]);
+            return interp.ns_eval_obj(&name, argv[3], argv);
         }
-        interp.ns_eval(&name, &crate::cmd_eval::join_body(&argv[3..]))
+        interp.ns_eval(&name, &crate::cmd_eval::join_body(&argv[3..]), argv)
     })
 }
 
@@ -225,7 +231,7 @@ fn ns_parent(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
             interp.set_result(v);
             Code::Ok
         }
-        Err(error) => ns_not_found(interp, error.name()),
+        Err(error) => missing_namespace(interp, "parent", error.name()),
     }
 }
 
@@ -242,7 +248,7 @@ fn ns_children(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
             interp.set_result(v);
             Code::Ok
         }
-        Err(error) => ns_not_found(interp, error.name()),
+        Err(error) => missing_namespace(interp, "children", error.name()),
     }
 }
 
@@ -342,6 +348,25 @@ fn ns_export(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     Code::Ok
 }
 
+/// Have the library's `auto_import` load the commands `pattern` names, as
+/// `Tcl_Import` does first. 8.4 calls the procedure itself, so its trace
+/// lacks the call.
+fn auto_import(interp: &mut Interp, pattern: &[u8]) -> Code {
+    if interp.resolve_cmd_fqn(b"::auto_import").is_none() {
+        return Code::Ok;
+    }
+    let words = [b"auto_import".as_slice(), pattern].map(|word| Owned::fresh(new_string(word)));
+    let argv = words.each_ref().map(Owned::as_ptr);
+    match interp.dispatch_as(b"::auto_import", &argv) {
+        Code::Ok => return Code::Ok,
+        Code::Error if interp.runtime_version() >= tcl_dialect::TclVersion::V8_5 => {
+            interp.log_body_command(&argv);
+        }
+        _ => {}
+    }
+    Code::Error
+}
+
 /// `namespace import ?-force? pattern ?pattern ...?` — install transparent
 /// redirects in the current ns for the exported commands matching each pattern.
 fn ns_import(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
@@ -350,7 +375,8 @@ fn ns_import(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     // `import` — and C tests it *before* looking at `-force`. So a bare
     // `namespace import -force` is NOT a query: it takes the flag, imports
     // nothing, and yields "".
-    if argv.len() == 2 {
+    // 8.4 has no such form.
+    if argv.len() == 2 && interp.runtime_version() >= tcl_dialect::TclVersion::V8_5 {
         let names = interp.imported_command_tails(dest);
         set_list_bytes(interp, &names);
         return Code::Ok;
@@ -370,6 +396,10 @@ fn ns_import(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         return Code::Ok;
     }
     for pat in &patterns {
+        let loaded = auto_import(interp, pat);
+        if loaded != Code::Ok {
+            return loaded;
+        }
         let destination = tcl_runtime_api::Namespaces::current(interp);
         let validated = match tcl_cmd_core::namespace::import_pattern(interp, destination, pat) {
             Ok(validated) => validated,
@@ -477,37 +507,47 @@ fn ns_import(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     Code::Ok
 }
 
-/// `namespace forget ?pattern ...?` — remove imported redirects in the current
-/// ns whose source FQN matches each (resolved) pattern.
+/// `namespace forget ?pattern ...?` — remove imported commands of the current
+/// namespace. A simple pattern matches the name an import has here. A qualified
+/// one matches the original command, or the first link of an import chain when
+/// the original lives in another namespace (C's `Tcl_ForgetImport`).
 fn ns_forget(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
+    use tcl_cmd_core::namespace::{origin_bytes, qualifier, tail, Qualifier};
+
     let dest = interp.current_ns();
     for &a in &argv[2..] {
         let pat = obj_bytes(a);
-        // Resolve the pattern's namespace to an absolute FQN so we match against
-        // the redirect's stored source FQN.
-        let q = match tcl_cmd_core::namespace::qualifier(&pat) {
-            tcl_cmd_core::namespace::Qualifier::Absolute(q)
-            | tcl_cmd_core::namespace::Qualifier::Relative(q) => q,
-            tcl_cmd_core::namespace::Qualifier::Unqualified => b"",
+        let simple_pat = tail(&pat);
+        let imports = interp.namespaces().imported_in(dest);
+        let victims: Vec<Vec<u8>> = match qualifier(&pat) {
+            Qualifier::Unqualified => imports
+                .into_iter()
+                .map(|(simple, _)| simple)
+                .filter(|simple| glob_match_bytes(simple_pat, simple))
+                .collect(),
+            Qualifier::Absolute(q) | Qualifier::Relative(q) => {
+                let Some(source) = interp.namespaces().find_namespace(dest, q) else {
+                    let mut m = b"unknown namespace in namespace forget pattern \"".to_vec();
+                    m.extend_from_slice(&pat);
+                    m.push(b'"');
+                    return interp.set_error(&m);
+                };
+                let mut victims = Vec::new();
+                for (simple, first_link) in imports {
+                    let origin = origin_bytes(interp, &first_link);
+                    let namespaces = interp.namespaces();
+                    let matched = origin
+                        .into_iter()
+                        .chain([first_link])
+                        .find(|fqn| namespaces.command_fqn_at(source, tail(fqn)) == *fqn)
+                        .is_some_and(|fqn| glob_match_bytes(simple_pat, tail(&fqn)));
+                    if matched {
+                        victims.push(simple);
+                    }
+                }
+                victims
+            }
         };
-        let tail_pat = tcl_cmd_core::namespace::tail(&pat);
-        let Some(src_ns) = interp.namespaces().find_namespace(dest, q) else {
-            // C's `Tcl_ForgetImport` errors if the pattern's namespace qualifier
-            // names a namespace that does not exist (an unqualified pattern
-            // resolves to the current namespace, which always exists).
-            let mut m = b"unknown namespace in namespace forget pattern \"".to_vec();
-            m.extend_from_slice(&pat);
-            m.push(b'"');
-            return interp.set_error(&m);
-        };
-        let src_fqn = interp.namespaces().command_fqn_at(src_ns, tail_pat);
-        let victims: Vec<Vec<u8>> = interp
-            .namespaces()
-            .imported_in(dest)
-            .into_iter()
-            .filter(|(_, source)| glob_match_bytes(&src_fqn, source))
-            .map(|(simple, _)| simple)
-            .collect();
         for simple in victims {
             interp
                 .namespaces_mut(NamespaceEvent::Forgotten)
@@ -558,10 +598,23 @@ fn ns_path(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
 
 // helpers
 
+/// The error of `namespace <subcommand> name` for a missing namespace.
+fn missing_namespace(interp: &mut Interp, subcommand: &str, name: &[u8]) -> Code {
+    let release = interp.runtime_version();
+    let current = interp.namespaces().qualified_name(interp.current_ns());
+    let message = tcl_cmd_core::namespace::NamespaceLookupError::new(name)
+        .message_of(subcommand, &current, release);
+    if release == tcl_dialect::TclVersion::V8_4 {
+        return interp.set_error(&message);
+    }
+    let code = error_code_list(&[b"TCL", b"LOOKUP", b"NAMESPACE", name]);
+    interp.error_with_code(&message, &code)
+}
+
 /// The `TclGetNamespaceFromObj` not-found error: a *relative* name names the
 /// current namespace context (`… not found in "::ns"`), an absolute one does not
 /// (`… not found`). Sets `-errorcode TCL LOOKUP NAMESPACE <name>`.
-fn ns_not_found(interp: &mut Interp, name: &[u8]) -> Code {
+pub(crate) fn ns_not_found(interp: &mut Interp, name: &[u8]) -> Code {
     let mut m = b"namespace \"".to_vec();
     m.extend_from_slice(name);
     if name.starts_with(b"::") {
@@ -644,8 +697,11 @@ fn ns_inscope(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         return interp.wrong_args(b"namespace inscope name arg ?arg...?");
     }
     let name = obj_bytes(argv[2]);
+    if interp.find_namespace_id(&name).is_none() {
+        return missing_namespace(interp, "inscope", &name);
+    }
     let script = inscope_script(argv[3], &argv[4..]);
-    interp.ns_inscope(&name, &script)
+    interp.ns_inscope(&name, &script, argv)
 }
 
 /// Build the script `ns_inscope` evaluates: `Tcl_ConcatObj(script, list(tail))`.
@@ -715,8 +771,7 @@ fn ns_code(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         return interp.wrong_args(b"namespace code arg");
     }
     let script = obj_bytes(argv[2]);
-    // Idempotent for an existing capture (matches C's leading-token check).
-    if script.starts_with(b"::namespace inscope ") || script.starts_with(b"namespace inscope ") {
+    if tcl_cmd_core::namespace::is_captured_script(&script, interp.runtime_version()) {
         interp.set_result(argv[2]);
         return Code::Ok;
     }
@@ -737,7 +792,12 @@ fn ns_code(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
 /// `NamespaceUpvarCmd`: the other-var is looked up with the var frame's
 /// namespace temporarily set to `ns`).
 fn ns_upvar(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
-    // objc<2 || objc&1 in C (argv[0] is "namespace"): need ns + even #pairs.
+    // Pairs may be absent from 8.6 on.
+    if interp.runtime_version() < tcl_dialect::TclVersion::V8_6
+        && (argv.len() < 5 || argv.len() % 2 == 0)
+    {
+        return interp.wrong_args(b"namespace upvar ns otherVar myVar ?otherVar myVar ...?");
+    }
     if argv.len() < 3 || argv.len() % 2 == 0 {
         return interp.wrong_args(b"namespace upvar ns ?otherVar myVar ...?");
     }
@@ -757,18 +817,15 @@ fn ns_upvar(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         // The other-var resolves in `ns` (a qualified `base` resolves relative to
         // it, an unqualified one names a var of `ns` directly).
         let Some((home_ns, simple)) = interp.resolve_var_target(ns, &base) else {
-            let mut m = b"can't access \"".to_vec();
-            m.extend_from_slice(&other);
-            m.extend_from_slice(b"\": parent namespace doesn't exist");
-            return interp.set_error(&m);
+            return crate::cmd_var::no_namespace(interp, b"access", &other);
         };
         let link = crate::frame::Link {
             home: crate::frame::VarHome::Namespace(home_ns),
             name: simple,
             elem,
         };
-        if !interp.make_upvar(link, &local) {
-            return crate::cmd_var::self_upvar_error(interp);
+        if let Err(code) = crate::cmd_var::link_local(interp, link, &local) {
+            return code;
         }
         i += 2;
     }
@@ -2046,8 +2103,9 @@ join $seen \n
                     }
                     p
                 }]
-                list $r [info commands ::N::o::my] [::N::o n]"#,
-            b"OLD ::N::o::my NEW",
+                set my [info object namespace ::N::o]::my
+                list $r [string equal [info commands $my] $my] [::N::o n]"#,
+            b"OLD 1 NEW",
         );
     }
 

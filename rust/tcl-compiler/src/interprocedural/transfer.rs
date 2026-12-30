@@ -52,6 +52,7 @@ use crate::cfg::{Function as CfgFunction, Terminator};
 use crate::cfg_builder::global_write_info::GlobalWriteInfo;
 use crate::cfg_builder::upvar_info::{FrameReach, SpelledCallerWrites, UpvarInfo};
 use crate::command_binding::{ModuleCommandMutations, ProcBindingTrustProjection};
+use crate::expr_ast::expr_text;
 use crate::ir::{Script, Statement, SyntheticMarker};
 use crate::sccp::{
     BuiltinFoldInputs, CallerPlaces, ExistenceEntry, FoldTrust, ModuleLevel, ModuleRun, SccpResult,
@@ -469,15 +470,18 @@ impl<'a> ModuleProcedures<'a> {
     }
 
     /// [`Self::resolve`], of a `head` a `proc` is known to have taken over
-    /// where it is called, whatever else the module imports.
+    /// where it is called, whatever else the module imports. A `rename test {}`
+    /// before it leaves the name with this procedure alone.
     pub(crate) fn resolve_taken_over(&self, head: &str, function: &str) -> Option<String> {
         let qname = super::resolve_internal_call_with(head, function, |qname| {
             self.procedures.contains_key(qname)
         })?;
-        (!self.redefined.contains(&qname)
-            && self.projection.trusts_proc_binding(&qname)
-            && !self.mutations.moves_binding(&qname))
-        .then_some(qname)
+        let several = self.mutations.moves_binding(&qname)
+            && self.mutations.denotes_several_unregistered(&qname);
+        let uncertain = self.redefined.contains(&qname)
+            || self.projection.has_dynamic_binding_transition()
+            || several;
+        (!uncertain).then_some(qname)
     }
 
     /// [`Self::resolve`], where a definition of a computed name is taken to be of
@@ -710,8 +714,8 @@ impl<'a> ModuleProcedures<'a> {
     }
 
     /// Which of the `count` arguments `caller` gives the procedure `head` names
-    /// it never looks at, or only makes the body of a definition; `taken_over`
-    /// says a `proc` is known to have taken the name over there.
+    /// it never looks at, or only makes the body of a definition or stores;
+    /// `taken_over` says a `proc` is known to have taken the name over there.
     pub(crate) fn unread_arguments(
         &self,
         head: &str,
@@ -721,14 +725,29 @@ impl<'a> ModuleProcedures<'a> {
     ) -> Option<Vec<bool>> {
         let procedure = if taken_over {
             self.resolve_taken_over(head, caller)?
+        } else if let Some(procedure) = self.resolve_named(head, caller) {
+            procedure
         } else {
-            self.resolve_named(head, caller)?
+            return self.unread_by_unknown(head, count);
         };
         self.unread_by(&procedure, count)
     }
 
+    /// Which arguments the module's own `unknown` never looks at in a call of
+    /// `head`, a name that neither the registry nor the module gives a command.
+    fn unread_by_unknown(&self, head: &str, count: usize) -> Option<Vec<bool>> {
+        let tail = |name: &str| name.rsplit("::").next().map(str::to_owned);
+        if self.registry.get(head).is_some()
+            || self.procedures.keys().any(|name| tail(name) == tail(head))
+        {
+            return None;
+        }
+        let unread = self.unread_by("::unknown", count + 1)?;
+        Some(unread.into_iter().skip(1).collect())
+    }
+
     /// Which of a call's `count` arguments `callee` never looks at, or only
-    /// makes the body of a definition, where it takes that many. A body may
+    /// makes the body of a definition or stores, where it takes that many. A body may
     /// ask for them without naming them, so the callee needs a summary or a body
     /// that plainly does not.
     fn unread_by(&self, callee: &str, count: usize) -> Option<Vec<bool>> {
@@ -736,7 +755,10 @@ impl<'a> ModuleProcedures<'a> {
         if !accepts(&formals, count) {
             return None;
         }
-        if !self.summaries.borrow().contains_key(callee) && !self.asks_for_no_arguments(callee) {
+        if !self.summaries.borrow().contains_key(callee)
+            && !self.asks_for_no_arguments(callee)
+            && self.variables_kept_by(callee).is_none()
+        {
             return None;
         }
         let declared = self.procedures.get(callee)?;
@@ -750,14 +772,15 @@ impl<'a> ModuleProcedures<'a> {
                     index
                 };
                 let unused = *roles.get(formal)? == ParamRole::Unused;
-                Some(unused || self.only_defines_with(callee, &declared.params[formal]))
+                Some(unused || self.only_defines_or_stores(callee, &declared.params[formal]))
             })
             .collect()
     }
 
     /// Whether every mention of `param` in `callee` is the body of a definition,
-    /// which runs in a frame of its own (#3593).
-    fn only_defines_with(&self, callee: &str, param: &str) -> bool {
+    /// which runs in a frame of its own, or a value it stores and nothing seen
+    /// evaluates (#3593).
+    fn only_defines_or_stores(&self, callee: &str, param: &str) -> bool {
         let Some(body) = self
             .procedures
             .get(callee)
@@ -765,24 +788,186 @@ impl<'a> ModuleProcedures<'a> {
         else {
             return false;
         };
-        let read = [format!("${param}"), format!("${{{param}}}")];
-        let bodies = |statement: &Statement| {
-            let (Statement::Call { args, .. } | Statement::Barrier { args, .. }) = statement else {
-                return 0;
-            };
-            self.bodies_of_definition(callee, statement)
-                .into_iter()
-                .filter(|index| args.get(*index).is_some_and(|word| read.contains(word)))
-                .count()
+        let Some(cfg) = self.cfg.procedures.get(callee) else {
+            return false;
         };
-        let defined: usize = self.cfg.procedures.get(callee).map_or(0, |cfg| {
-            cfg.blocks
-                .values()
-                .flat_map(|block| &block.statements)
-                .map(bodies)
-                .sum()
+        let read = [format!("${param}"), format!("${{{param}}}")];
+        let (mut defined, mut stored) = (0, 0);
+        for statement in cfg.blocks.values().flat_map(|block| &block.statements) {
+            stored += self.stored_words(callee, statement, &read);
+            if let Statement::Call { args, .. } | Statement::Barrier { args, .. } = statement {
+                defined += self
+                    .bodies_of_definition(callee, statement)
+                    .into_iter()
+                    .filter(|index| args.get(*index).is_some_and(|word| read.contains(word)))
+                    .count();
+            }
+        }
+        defined + stored > 0
+            && defined + stored == mention_count(body, param)
+            && (stored == 0
+                || self.variables_kept_by(callee).is_some_and(|names| {
+                    names.iter().all(|name| self.never_evaluated(callee, name))
+                }))
+    }
+
+    /// How many words of `statement` are one of `read` and only become part of a
+    /// variable's value.
+    fn stored_words(&self, callee: &str, statement: &Statement, read: &[String]) -> usize {
+        match statement {
+            Statement::AssignValue { value, .. } => usize::from(read.contains(value)),
+            Statement::Call { args, .. } if !self.written_by(statement).is_empty() => {
+                let head = statement.canonical_command_or_source();
+                let words: Vec<&str> = args.iter().map(String::as_str).collect();
+                if self.redefines(callee, head)
+                    || !self
+                        .registry
+                        .arg_indices_for_role(head, &words, tcl_registry::ArgRole::Body)
+                        .is_empty()
+                {
+                    return 0;
+                }
+                args.iter().filter(|word| read.contains(word)).count()
+            }
+            _ => 0,
+        }
+    }
+
+    /// The names of the variables a call of a command the registry has writes.
+    fn written_by<'s>(&self, statement: &'s Statement) -> Vec<&'s str> {
+        let Statement::Call { args, defs, .. } = statement else {
+            return Vec::new();
+        };
+        let head = statement.canonical_command_or_source();
+        if self.registry.get(head).is_none() || !defs.is_empty() {
+            return defs.iter().map(String::as_str).collect();
+        }
+        let words: Vec<&str> = args.iter().map(String::as_str).collect();
+        self.registry
+            .arg_indices_for_role(head, &words, tcl_registry::ArgRole::VarWrite)
+            .into_iter()
+            .filter_map(|index| args.get(index).map(String::as_str))
+            .collect()
+    }
+
+    /// The variables `qname` writes, where it does nothing but link, write and
+    /// loop over variables and define procedures: it evaluates and returns nothing
+    /// it holds.
+    fn variables_kept_by(&self, qname: &str) -> Option<Vec<&'a str>> {
+        let quiet = tcl_registry::Traits::LOOP_LIST_HEADER | tcl_registry::Traits::PURE;
+        let body = self.procedures.get(qname)?.body_source.as_deref()?;
+        if body.contains('[') {
+            return None;
+        }
+        let mut written = Vec::new();
+        let cfg = self.cfg.procedures.get(qname)?;
+        let answers = cfg.blocks.values().any(|block| {
+            matches!(&block.terminator, Some(Terminator::Return { value: Some(value), .. }) if value.contains('$'))
         });
-        defined > 0 && defined == mention_count(body, param)
+        if answers {
+            return None;
+        }
+        for statement in cfg.blocks.values().flat_map(|block| &block.statements) {
+            match statement {
+                _ if statement.synthetic_marker().is_some() || self.links_variables(statement) => {}
+                Statement::AssignValue { name, .. } => written.push(name.as_str()),
+                Statement::Call { args, .. } => {
+                    let head = statement.canonical_command_or_source();
+                    let words: Vec<&str> = args.iter().map(String::as_str).collect();
+                    let names = self.written_by(statement);
+                    let known = self.registry.get(head).is_some()
+                        && self.registry.frame_effect(head).is_none()
+                        && !self.redefines(qname, head);
+                    let quiet = self
+                        .registry
+                        .invocation_traits(head, &words, self.registry.own_surface_query())
+                        .intersects(quiet);
+                    if !known || (!quiet && names.is_empty()) {
+                        return None;
+                    }
+                    if !quiet {
+                        written.extend(names);
+                    }
+                }
+                Statement::Barrier { .. }
+                    if !self.bodies_of_definition(qname, statement).is_empty() => {}
+                Statement::AssignConst { .. } | Statement::Incr { .. } => {}
+                _ => return None,
+            }
+        }
+        Some(written)
+    }
+
+    /// Whether no code of the module that mentions the variable `name` may
+    /// evaluate a script or copy the value, `writer`'s own aside.
+    fn never_evaluated(&self, writer: &str, name: &str) -> bool {
+        let base = name.split('(').next().unwrap_or(name);
+        let base = base.rsplit("::").next().unwrap_or(base);
+        if base.is_empty() || base.contains(['$', '[']) {
+            return false;
+        }
+        let in_procedures = self.procedures.iter().all(|(qname, declared)| {
+            let body = declared.body_source.as_deref();
+            qname == writer
+                || body.is_some_and(|body| !names_variable(body, base))
+                || self
+                    .variables_kept_by(qname)
+                    .is_some_and(|names| names.is_empty())
+        });
+        let top = &self.cfg.top_level;
+        in_procedures
+            && !top.blocks.values().any(|block| {
+                let tested = match &block.terminator {
+                    Some(Terminator::Branch { condition, .. }) => {
+                        names_variable(&expr_text(condition), base)
+                    }
+                    _ => false,
+                };
+                tested || block.statements.iter().any(|it| self.uses(it, base))
+            })
+    }
+
+    /// Whether the top-level `statement` mentions `name` other than to link or
+    /// set it, or in a definition, whose body is looked at on its own.
+    fn uses(&self, statement: &Statement, name: &str) -> bool {
+        match statement {
+            Statement::AssignConst { .. } | Statement::Incr { .. } => false,
+            Statement::AssignValue { value, .. } => names_variable(value, name),
+            Statement::AssignExpr { expr, .. } | Statement::ExprEval { expr, .. } => {
+                names_variable(&expr_text(expr), name)
+            }
+            Statement::Call { args, .. } | Statement::Barrier { args, .. } => {
+                let top = crate::cfg::TOP_LEVEL_NAME;
+                let known = |name: &String| self.resolve_any(name, top).is_some();
+                let defines = args.first().is_some_and(known)
+                    && !self.bodies_of_definition(top, statement).is_empty();
+                !self.links_variables(statement)
+                    && !defines
+                    && args.iter().any(|word| names_variable(word, name))
+            }
+            _ => true,
+        }
+    }
+
+    /// Whether `statement` only links variables of another scope, none of them
+    /// a caller's.
+    fn links_variables(&self, statement: &Statement) -> bool {
+        let (Statement::Call { args, .. } | Statement::Barrier { args, .. }) = statement else {
+            return false;
+        };
+        let head = statement.canonical_command_or_source();
+        !self.mutations.moves_binding(head)
+            && self.registry.frame_effect(head).is_none()
+            && crate::var_scoping::is_scope_alias_call(self.registry, head, args)
+    }
+
+    /// Whether the module gives `head`, called in `caller`, another meaning.
+    fn redefines(&self, caller: &str, head: &str) -> bool {
+        self.mutations.moves_binding(head)
+            || super::resolve_internal_call_with(head, caller, |it| {
+                self.procedures.contains_key(it)
+            })
+            .is_some()
     }
 
     /// The body words of `statement` in `callee` where it defines a procedure, whose body
@@ -795,12 +980,7 @@ impl<'a> ModuleProcedures<'a> {
         let words: Vec<&str> = args.iter().map(String::as_str).collect();
         let own_frame =
             tcl_registry::Traits::DEFERS_BODY | tcl_registry::Traits::BODY_RUNS_IN_OWN_FRAME;
-        let redefined = self.mutations.moves_binding(head)
-            || super::resolve_internal_call_with(head, callee, |it| {
-                self.procedures.contains_key(it)
-            })
-            .is_some();
-        if redefined
+        if self.redefines(callee, head)
             || !self
                 .registry
                 .invocation_traits(head, &words, self.registry.own_surface_query())
@@ -2340,6 +2520,13 @@ fn mention_count(text: &str, name: &str) -> usize {
             !text[..*at].ends_with(word) && !text[at + name.len()..].starts_with(word)
         })
         .count()
+}
+
+/// Whether `text` mentions a variable `name`, of whatever namespace.
+fn names_variable(text: &str, name: &str) -> bool {
+    let word = |c: char| c.is_alphanumeric() || c == '_';
+    text.match_indices(name)
+        .any(|(at, _)| !text[..at].ends_with(word) && !text[at + name.len()..].starts_with(word))
 }
 
 /// The blocks a run reaches whose end completes the procedure normally: a

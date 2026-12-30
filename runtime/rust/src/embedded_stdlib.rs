@@ -188,4 +188,30 @@ mod tests {
         }
         std::fs::remove_dir_all(&library).expect("remove the library directory");
     }
+
+    /// A child reads `TCL_LIBRARY` itself, and only when it names a library.
+    #[test]
+    fn a_child_reads_the_library_the_variable_names_now() {
+        let root = std::env::temp_dir().join(format!("tclrt_child_{}", std::process::id()));
+        for which in ["parent", "other"] {
+            let library = root.join(which);
+            std::fs::create_dir_all(&library).expect("a library directory");
+            std::fs::write(library.join("init.tcl"), format!("set which {which}"))
+                .expect("init.tcl");
+        }
+        let host = Rc::new(NativeHost::new());
+        let mut interp = Interp::with_host(host.clone());
+        let parent = root.join("parent").to_string_lossy().into_owned();
+        assert!(interp.init_library_from(parent).is_ok());
+        for (named, expected) in [("other", "other"), ("missing", "parent")] {
+            host.env()
+                .set("TCL_LIBRARY", &root.join(named).to_string_lossy());
+            assert_eq!(
+                run(&mut interp, "[interp create] eval {set which}"),
+                (Code::Ok, expected.to_owned()),
+                "{named}"
+            );
+        }
+        std::fs::remove_dir_all(&root).expect("remove the library directories");
+    }
 }

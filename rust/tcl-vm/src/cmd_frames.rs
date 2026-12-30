@@ -41,9 +41,12 @@ pub(crate) struct FrameOrigin {
 }
 
 impl FrameOrigin {
-    pub(crate) fn list_body(mut self, text: &str) -> Option<Self> {
-        let first = tcl_syntax::list::find_element(text, 0).ok()??;
-        let body = tcl_syntax::list::find_element(text, first.next).ok()??;
+    /// Where the element `index` of the list `text`, which starts here, does.
+    pub(crate) fn list_element(mut self, text: &str, index: usize) -> Option<Self> {
+        let mut body = tcl_syntax::list::find_element(text, 0).ok()??;
+        for _ in 0..index {
+            body = tcl_syntax::list::find_element(text, body.next).ok()??;
+        }
         if !body.literal {
             return None;
         }
@@ -55,7 +58,7 @@ impl FrameOrigin {
     }
 }
 
-#[derive(Default)]
+#[derive(Clone, Default)]
 pub(crate) enum ScriptFrame {
     #[default]
     Eval,
@@ -74,6 +77,15 @@ pub(crate) enum ScriptFrame {
     /// A substitution in an expression evaluated apart from its command, with
     /// its line in the expression.
     Expression(u32),
+    /// A substitution in an expression evaluated apart from its command, whose
+    /// place it takes.
+    ReplacingExpression,
+}
+
+impl From<Option<FrameOrigin>> for ScriptFrame {
+    fn from(origin: Option<FrameOrigin>) -> Self {
+        origin.map_or(Self::Eval, Self::Source)
+    }
 }
 
 impl ScriptFrame {
@@ -92,6 +104,7 @@ impl ScriptFrame {
         };
         match self {
             Self::Eval => {}
+            Self::ReplacingExpression => context.shared = true,
             Self::Expression(line) => {
                 context.origin.line_base = line.saturating_sub(1);
             }
@@ -192,6 +205,10 @@ pub(crate) fn separate_evaluations<'asm>(
     covering
 }
 
+fn is_eval_region(region: &ErrorRegion) -> bool {
+    matches!(&region.frame, ErrorRegionFrame::Body(label) if label == "eval")
+}
+
 /// Inlined literal `eval` may still be a separate evaluation in C Tcl.
 pub(crate) fn inlined_eval_region<'asm>(
     asm: &'asm FunctionAsm,
@@ -201,9 +218,7 @@ pub(crate) fn inlined_eval_region<'asm>(
     asm.error_regions
         .iter()
         .filter(|region| {
-            matches!(&region.frame, ErrorRegionFrame::Body(label) if label == "eval")
-                && region.start <= span.start()
-                && span.end() <= region.end
+            is_eval_region(region) && region.start <= span.start() && span.end() <= region.end
         })
         .max_by_key(|region| region.start)
 }
@@ -369,12 +384,14 @@ impl CommandFrame {
         self.asm.instructions.get(self.pc.get())
     }
 
-    pub(crate) fn in_inlined_eval(&self) -> bool {
+    /// Whether the current command belongs to an inlined body that the release
+    /// compiles apart from the script holding it (`if`, a loop, `eval` unless
+    /// `eval_runs_directly`).
+    pub(crate) fn in_compiled_body(&self, eval_runs_directly: bool) -> bool {
         let in_region = |frame: &Self| {
-            frame
-                .instruction()
-                .and_then(|instruction| inlined_eval_region(&frame.asm, instruction))
-                .is_some()
+            separate_evaluations(&frame.asm, frame.instruction(), false)
+                .iter()
+                .any(|region| !(eval_runs_directly && is_eval_region(region)))
         };
         let shared_caller = |frame: &Self| {
             frame
@@ -383,7 +400,7 @@ impl CommandFrame {
                 .then(|| frame.caller.borrow().upgrade())
                 .flatten()
         };
-        // A substitution can use a separate activation inside an inlined eval.
+        // A substitution can use a separate activation inside an inlined body.
         in_region(self)
             || std::iter::successors(shared_caller(self), |frame| shared_caller(frame))
                 .any(|frame| in_region(&frame))
@@ -414,6 +431,25 @@ impl CommandFrame {
         body_line(&self.asm, line)
     }
 
+    /// Whether the release runs the frame's current command as code compiled
+    /// with the script holding it.
+    pub(crate) fn runs_compiled_command(&self) -> bool {
+        self.instruction()
+            .is_some_and(|at| at.evaluation == tcl_runtime_api::CommandEvaluation::Compiled)
+    }
+
+    /// The line of the last of the current command's `argc` words, as
+    /// [`Self::argument_line`] counts, where they all are literal.
+    pub(crate) fn last_literal_line(
+        &self,
+        config: tcl_lexer::LexerConfig,
+        argc: usize,
+    ) -> Option<u32> {
+        (1..argc)
+            .try_fold(0, |_, index| self.literal_word_line(config, index, argc))
+            .map(|line| self.body_line(line))
+    }
+
     pub(crate) fn literal_argument_at_index(
         &self,
         config: tcl_lexer::LexerConfig,
@@ -433,6 +469,16 @@ impl CommandFrame {
         value: &Value,
     ) -> Option<FrameOrigin> {
         self.literal_word_location(config, CommandWord::FromEnd(from_end), Some(value))
+    }
+
+    /// Where the current command starts.
+    pub(crate) fn command_origin(&self) -> Option<FrameOrigin> {
+        let file = self.effective_file()?;
+        let (_, line) = self.position();
+        Some(FrameOrigin {
+            line_base: line.saturating_sub(1),
+            file: Some(file),
+        })
     }
 
     fn literal_word_location(
@@ -459,11 +505,25 @@ impl CommandFrame {
         index: usize,
         argc: usize,
     ) -> u32 {
-        let line = self
-            .instruction()
-            .map_or(1, |instruction| instruction.error_info_text().1.max(1));
+        self.literal_word_line(config, index, argc)
+            .unwrap_or_else(|| self.command_line())
+    }
+
+    /// [`Self::argument_line`] for a word that is a literal.
+    pub(crate) fn literal_word_line(
+        &self,
+        config: tcl_lexer::LexerConfig,
+        index: usize,
+        argc: usize,
+    ) -> Option<u32> {
         let word = CommandWord::Index { index, argc };
-        line.saturating_add(self.literal_word_lines(config, word, None).unwrap_or(0))
+        let lines = self.literal_word_lines(config, word, None)?;
+        Some(self.command_line().saturating_add(lines))
+    }
+
+    fn command_line(&self) -> u32 {
+        self.instruction()
+            .map_or(1, |instruction| instruction.error_info_text().1.max(1))
     }
 
     /// The lines of the current command ahead of a literal word of it.
@@ -577,7 +637,7 @@ impl CommandFrame {
                     Value::string("method"),
                     Value::string(name.as_str()),
                     Value::string(*declaring_key),
-                    Value::string(crate::cmd_oo::live_display_name(vm, *declaring)),
+                    Value::string(crate::cmd_oo::display_oo(vm, *declaring)),
                 ]);
             }
             None => {}

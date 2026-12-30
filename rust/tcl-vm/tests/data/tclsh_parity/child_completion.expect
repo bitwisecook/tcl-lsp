@@ -1,0 +1,862 @@
+==== 8.4 file ====
+command: 1 {plain}
+plain
+    while executing
+"error plain"
+    invoked from within
+"c eval {error plain}"
+NONE
+word: 1 {plain}
+info
+    invoked from within
+"c eval $s"
+A B
+path: 1 {plain}
+info
+    invoked from within
+"interp eval c $s"
+A B
+nested: 1 {plain}
+info
+    invoked from within
+"interp eval {c d} $s"
+A B
+self: 1 {plain}
+info
+    invoked from within
+"interp eval {} $s"
+A B
+return: 0 {5}
+info
+    invoked from within
+"interp eval {} $s"
+A B
+code: 7 {x}
+info
+    invoked from within
+"interp eval {} $s"
+A B
+error-return: 1 {x}
+x
+    invoked from within
+"interp eval c {return -code error -errorcode Q x}"
+Q
+procedure: 1 {inner}
+inner
+    while executing
+"error inner"
+    invoked from within
+"interp eval c {error inner}"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+NONE
+line: 1 {deep}
+deep
+    while executing
+"error deep"
+    (procedure "z" line 1)
+    invoked from within
+"z"
+    invoked from within
+"c eval {
+        proc z {} {error deep}
+        z
+    }"
+    (procedure "q" line 2)
+    invoked from within
+"q"
+NONE
+reentered-return: 0 {2}
+deep
+    while executing
+"error deep"
+    (procedure "z" line 1)
+    invoked from within
+"z"
+    invoked from within
+"c eval {
+        proc z {} {error deep}
+        z
+    }"
+    (procedure "q" line 2)
+    invoked from within
+"q"
+NONE
+==== 8.4 stdin ====
+command: 1 {plain}
+plain
+    while executing
+"error plain"
+    invoked from within
+"c eval {error plain}"
+NONE
+word: 1 {plain}
+info
+    invoked from within
+"c eval $s"
+A B
+path: 1 {plain}
+info
+    invoked from within
+"interp eval c $s"
+A B
+nested: 1 {plain}
+info
+    invoked from within
+"interp eval {c d} $s"
+A B
+self: 1 {plain}
+info
+    invoked from within
+"interp eval {} $s"
+A B
+return: 0 {5}
+info
+    invoked from within
+"interp eval {} $s"
+A B
+code: 7 {x}
+info
+    invoked from within
+"interp eval {} $s"
+A B
+error-return: 1 {x}
+x
+    invoked from within
+"interp eval c {return -code error -errorcode Q x}"
+Q
+procedure: 1 {inner}
+inner
+    while executing
+"error inner"
+    invoked from within
+"interp eval c {error inner}"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+NONE
+line: 1 {deep}
+deep
+    while executing
+"error deep"
+    (procedure "z" line 1)
+    invoked from within
+"z"
+    invoked from within
+"c eval {
+        proc z {} {error deep}
+        z
+    }"
+    (procedure "q" line 2)
+    invoked from within
+"q"
+NONE
+reentered-return: 0 {2}
+deep
+    while executing
+"error deep"
+    (procedure "z" line 1)
+    invoked from within
+"z"
+    invoked from within
+"c eval {
+        proc z {} {error deep}
+        z
+    }"
+    (procedure "q" line 2)
+    invoked from within
+"q"
+NONE
+==== 8.5 file ====
+command: 1 {plain}
+plain
+    while executing
+"error plain"
+    invoked from within
+"c eval {error plain}"
+NONE
+word: 1 {plain}
+info
+    invoked from within
+"c eval $s"
+A B
+path: 1 {plain}
+info
+    invoked from within
+"interp eval c $s"
+A B
+nested: 1 {plain}
+info
+    invoked from within
+"interp eval {c d} $s"
+A B
+self: 1 {plain}
+info
+    invoked from within
+"interp eval {} $s"
+A B
+return: 0 {5}
+info
+    invoked from within
+"interp eval {} $s"
+A B
+code: 7 {x}
+info
+    invoked from within
+"interp eval {} $s"
+A B
+error-return: 1 {x}
+x
+    invoked from within
+"interp eval c {return -code error -errorcode Q x}"
+Q
+procedure: 1 {inner}
+inner
+    while executing
+"error inner"
+    invoked from within
+"interp eval c {error inner}"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+NONE
+line: 1 {deep}
+deep
+    while executing
+"error deep"
+    (procedure "z" line 1)
+    invoked from within
+"z"
+    invoked from within
+"c eval {
+        proc z {} {error deep}
+        z
+    }"
+    (procedure "q" line 2)
+    invoked from within
+"q"
+NONE
+reentered-return: 0 {2}
+deep
+    while executing
+"error deep"
+    (procedure "z" line 1)
+    invoked from within
+"z"
+    invoked from within
+"c eval {
+        proc z {} {error deep}
+        z
+    }"
+    (procedure "q" line 2)
+    invoked from within
+"q"
+NONE
+==== 8.5 stdin ====
+command: 1 {plain}
+plain
+    while executing
+"error plain"
+    invoked from within
+"c eval {error plain}"
+NONE
+word: 1 {plain}
+info
+    invoked from within
+"c eval $s"
+A B
+path: 1 {plain}
+info
+    invoked from within
+"interp eval c $s"
+A B
+nested: 1 {plain}
+info
+    invoked from within
+"interp eval {c d} $s"
+A B
+self: 1 {plain}
+info
+    invoked from within
+"interp eval {} $s"
+A B
+return: 0 {5}
+info
+    invoked from within
+"interp eval {} $s"
+A B
+code: 7 {x}
+info
+    invoked from within
+"interp eval {} $s"
+A B
+error-return: 1 {x}
+x
+    invoked from within
+"interp eval c {return -code error -errorcode Q x}"
+Q
+procedure: 1 {inner}
+inner
+    while executing
+"error inner"
+    invoked from within
+"interp eval c {error inner}"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+NONE
+line: 1 {deep}
+deep
+    while executing
+"error deep"
+    (procedure "z" line 1)
+    invoked from within
+"z"
+    invoked from within
+"c eval {
+        proc z {} {error deep}
+        z
+    }"
+    (procedure "q" line 2)
+    invoked from within
+"q"
+NONE
+reentered-return: 0 {2}
+deep
+    while executing
+"error deep"
+    (procedure "z" line 1)
+    invoked from within
+"z"
+    invoked from within
+"c eval {
+        proc z {} {error deep}
+        z
+    }"
+    (procedure "q" line 2)
+    invoked from within
+"q"
+NONE
+==== 8.6 file ====
+command: 1 {plain}
+plain
+    while executing
+"error plain"
+    invoked from within
+"c eval {error plain}"
+NONE
+word: 1 {plain}
+info
+    invoked from within
+"c eval $s"
+A B
+path: 1 {plain}
+info
+    invoked from within
+"interp eval c $s"
+A B
+nested: 1 {plain}
+info
+    invoked from within
+"interp eval {c d} $s"
+A B
+self: 1 {plain}
+info
+    invoked from within
+"interp eval {} $s"
+A B
+return: 0 {5}
+info
+    invoked from within
+"interp eval {} $s"
+A B
+code: 7 {x}
+info
+    invoked from within
+"interp eval {} $s"
+A B
+error-return: 1 {x}
+x
+    invoked from within
+"interp eval c {return -code error -errorcode Q x}"
+Q
+procedure: 1 {inner}
+inner
+    while executing
+"error inner"
+    invoked from within
+"interp eval c {error inner}"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+NONE
+line: 1 {deep}
+deep
+    while executing
+"error deep"
+    (procedure "z" line 1)
+    invoked from within
+"z"
+    ("interp eval" body line 3)
+    invoked from within
+"c eval {
+        proc z {} {error deep}
+        z
+    }"
+    (procedure "q" line 2)
+    invoked from within
+"q"
+NONE
+reentered-return: 0 {2}
+deep
+    while executing
+"error deep"
+    (procedure "z" line 1)
+    invoked from within
+"z"
+    ("interp eval" body line 3)
+    invoked from within
+"c eval {
+        proc z {} {error deep}
+        z
+    }"
+    (procedure "q" line 2)
+    invoked from within
+"q"
+NONE
+==== 8.6 stdin ====
+command: 1 {plain}
+plain
+    while executing
+"error plain"
+    invoked from within
+"c eval {error plain}"
+NONE
+word: 1 {plain}
+info
+    invoked from within
+"c eval $s"
+A B
+path: 1 {plain}
+info
+    invoked from within
+"interp eval c $s"
+A B
+nested: 1 {plain}
+info
+    invoked from within
+"interp eval {c d} $s"
+A B
+self: 1 {plain}
+info
+    invoked from within
+"interp eval {} $s"
+A B
+return: 0 {5}
+info
+    invoked from within
+"interp eval {} $s"
+A B
+code: 7 {x}
+info
+    invoked from within
+"interp eval {} $s"
+A B
+error-return: 1 {x}
+x
+    invoked from within
+"interp eval c {return -code error -errorcode Q x}"
+Q
+procedure: 1 {inner}
+inner
+    while executing
+"error inner"
+    invoked from within
+"interp eval c {error inner}"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+NONE
+line: 1 {deep}
+deep
+    while executing
+"error deep"
+    (procedure "z" line 1)
+    invoked from within
+"z"
+    ("interp eval" body line 3)
+    invoked from within
+"c eval {
+        proc z {} {error deep}
+        z
+    }"
+    (procedure "q" line 2)
+    invoked from within
+"q"
+NONE
+reentered-return: 0 {2}
+deep
+    while executing
+"error deep"
+    (procedure "z" line 1)
+    invoked from within
+"z"
+    ("interp eval" body line 3)
+    invoked from within
+"c eval {
+        proc z {} {error deep}
+        z
+    }"
+    (procedure "q" line 2)
+    invoked from within
+"q"
+NONE
+==== 9.0 file ====
+command: 1 {plain}
+plain
+    while executing
+"error plain"
+    invoked from within
+"c eval {error plain}"
+NONE
+word: 1 {plain}
+info
+    invoked from within
+"c eval $s"
+A B
+path: 1 {plain}
+info
+    invoked from within
+"interp eval c $s"
+A B
+nested: 1 {plain}
+info
+    invoked from within
+"interp eval {c d} $s"
+A B
+self: 1 {plain}
+info
+    invoked from within
+"interp eval {} $s"
+A B
+return: 0 {5}
+info
+    invoked from within
+"interp eval {} $s"
+A B
+code: 7 {x}
+info
+    invoked from within
+"interp eval {} $s"
+A B
+error-return: 1 {x}
+x
+    invoked from within
+"interp eval c {return -code error -errorcode Q x}"
+Q
+procedure: 1 {inner}
+inner
+    while executing
+"error inner"
+    invoked from within
+"interp eval c {error inner}"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+NONE
+line: 1 {deep}
+deep
+    while executing
+"error deep"
+    (procedure "z" line 1)
+    invoked from within
+"z"
+    ("interp eval" body line 3)
+    invoked from within
+"c eval {
+        proc z {} {error deep}
+        z
+    }"
+    (procedure "q" line 2)
+    invoked from within
+"q"
+NONE
+reentered-return: 0 {2}
+deep
+    while executing
+"error deep"
+    (procedure "z" line 1)
+    invoked from within
+"z"
+    ("interp eval" body line 3)
+    invoked from within
+"c eval {
+        proc z {} {error deep}
+        z
+    }"
+    (procedure "q" line 2)
+    invoked from within
+"q"
+NONE
+==== 9.0 stdin ====
+command: 1 {plain}
+plain
+    while executing
+"error plain"
+    invoked from within
+"c eval {error plain}"
+NONE
+word: 1 {plain}
+info
+    invoked from within
+"c eval $s"
+A B
+path: 1 {plain}
+info
+    invoked from within
+"interp eval c $s"
+A B
+nested: 1 {plain}
+info
+    invoked from within
+"interp eval {c d} $s"
+A B
+self: 1 {plain}
+info
+    invoked from within
+"interp eval {} $s"
+A B
+return: 0 {5}
+info
+    invoked from within
+"interp eval {} $s"
+A B
+code: 7 {x}
+info
+    invoked from within
+"interp eval {} $s"
+A B
+error-return: 1 {x}
+x
+    invoked from within
+"interp eval c {return -code error -errorcode Q x}"
+Q
+procedure: 1 {inner}
+inner
+    while executing
+"error inner"
+    invoked from within
+"interp eval c {error inner}"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+NONE
+line: 1 {deep}
+deep
+    while executing
+"error deep"
+    (procedure "z" line 1)
+    invoked from within
+"z"
+    ("interp eval" body line 3)
+    invoked from within
+"c eval {
+        proc z {} {error deep}
+        z
+    }"
+    (procedure "q" line 2)
+    invoked from within
+"q"
+NONE
+reentered-return: 0 {2}
+deep
+    while executing
+"error deep"
+    (procedure "z" line 1)
+    invoked from within
+"z"
+    ("interp eval" body line 3)
+    invoked from within
+"c eval {
+        proc z {} {error deep}
+        z
+    }"
+    (procedure "q" line 2)
+    invoked from within
+"q"
+NONE
+==== 9.1 file ====
+command: 1 {plain}
+plain
+    while executing
+"error plain"
+    invoked from within
+"c eval {error plain}"
+NONE
+word: 1 {plain}
+info
+    invoked from within
+"c eval $s"
+A B
+path: 1 {plain}
+info
+    invoked from within
+"interp eval c $s"
+A B
+nested: 1 {plain}
+info
+    invoked from within
+"interp eval {c d} $s"
+A B
+self: 1 {plain}
+info
+    invoked from within
+"interp eval {} $s"
+A B
+return: 0 {5}
+info
+    invoked from within
+"interp eval {} $s"
+A B
+code: 7 {x}
+info
+    invoked from within
+"interp eval {} $s"
+A B
+error-return: 1 {x}
+x
+    invoked from within
+"interp eval c {return -code error -errorcode Q x}"
+Q
+procedure: 1 {inner}
+inner
+    while executing
+"error inner"
+    invoked from within
+"interp eval c {error inner}"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+NONE
+line: 1 {deep}
+deep
+    while executing
+"error deep"
+    (procedure "z" line 1)
+    invoked from within
+"z"
+    ("interp eval" body line 3)
+    invoked from within
+"c eval {
+        proc z {} {error deep}
+        z
+    }"
+    (procedure "q" line 2)
+    invoked from within
+"q"
+NONE
+reentered-return: 0 {2}
+deep
+    while executing
+"error deep"
+    (procedure "z" line 1)
+    invoked from within
+"z"
+    ("interp eval" body line 3)
+    invoked from within
+"c eval {
+        proc z {} {error deep}
+        z
+    }"
+    (procedure "q" line 2)
+    invoked from within
+"q"
+NONE
+==== 9.1 stdin ====
+command: 1 {plain}
+plain
+    while executing
+"error plain"
+    invoked from within
+"c eval {error plain}"
+NONE
+word: 1 {plain}
+info
+    invoked from within
+"c eval $s"
+A B
+path: 1 {plain}
+info
+    invoked from within
+"interp eval c $s"
+A B
+nested: 1 {plain}
+info
+    invoked from within
+"interp eval {c d} $s"
+A B
+self: 1 {plain}
+info
+    invoked from within
+"interp eval {} $s"
+A B
+return: 0 {5}
+info
+    invoked from within
+"interp eval {} $s"
+A B
+code: 7 {x}
+info
+    invoked from within
+"interp eval {} $s"
+A B
+error-return: 1 {x}
+x
+    invoked from within
+"interp eval c {return -code error -errorcode Q x}"
+Q
+procedure: 1 {inner}
+inner
+    while executing
+"error inner"
+    invoked from within
+"interp eval c {error inner}"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+NONE
+line: 1 {deep}
+deep
+    while executing
+"error deep"
+    (procedure "z" line 1)
+    invoked from within
+"z"
+    ("interp eval" body line 3)
+    invoked from within
+"c eval {
+        proc z {} {error deep}
+        z
+    }"
+    (procedure "q" line 2)
+    invoked from within
+"q"
+NONE
+reentered-return: 0 {2}
+deep
+    while executing
+"error deep"
+    (procedure "z" line 1)
+    invoked from within
+"z"
+    ("interp eval" body line 3)
+    invoked from within
+"c eval {
+        proc z {} {error deep}
+        z
+    }"
+    (procedure "q" line 2)
+    invoked from within
+"q"
+NONE

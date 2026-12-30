@@ -174,15 +174,32 @@ pub(crate) fn mathfunc(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         return Code::Ok;
     }
 
-    // Operands → Num (object-preserving: a bignum/double keeps its rep).
-    let nums: Option<Vec<NumValue<crate::bignum::TowerMp>>> = argv[1..]
-        .iter()
-        .map(|&o| crate::bignum::as_math_num(o))
-        .collect();
+    if interp.runtime_version() == tcl_dialect::TclVersion::V8_4
+        && argv[1..]
+            .iter()
+            .any(|&operand| crate::bignum::is_nan_operand(operand))
+    {
+        return interp.error_with_code(
+            tcl_syntax::expr::errors::DOMAIN_MESSAGE.as_bytes(),
+            tcl_syntax::expr::errors::DOMAIN_CODE.as_bytes(),
+        );
+    }
+
+    // Operands → Num (object-preserving: a bignum/double keeps its rep). The
+    // dispatch says which functions take a NaN; `min` and `max` before 9.0
+    // refuse it as text.
+    let reads_nan = !matches!(lname.as_str(), "min" | "max");
+    let read = |o: *mut TclObj| {
+        crate::bignum::as_math_num(o).or_else(|| {
+            (reads_nan && crate::bignum::is_nan_operand(o)).then_some(NumValue::Float(f64::NAN))
+        })
+    };
+    let nums: Option<Vec<NumValue<crate::bignum::TowerMp>>> =
+        argv[1..].iter().map(|&o| read(o)).collect();
     let Some(nums) = nums else {
         let unread = argv[1..]
             .iter()
-            .find(|&&o| crate::bignum::as_math_num(o).is_none())
+            .find(|&&o| read(o).is_none())
             .map_or_else(Vec::new, |&o| obj::bytes_of(o));
         let (message, code) = tcl_syntax::expr::mathfunc::non_numeric_argument_error(
             &lname,
@@ -293,7 +310,7 @@ mod tests {
             // A script can create an ordinary command with the same spelling,
             // but it changes neither the fixed builtin nor `expr`'s target.
             assert_eq!(
-                i.eval_str(b"proc ::tcl::mathfunc::sqrt {x} { return 99 }"),
+                i.eval_str(b"namespace eval ::tcl::mathfunc {proc sqrt x {return 99}}"),
                 Code::Ok
             );
             assert_eq!(i.eval_str(b"::tcl::mathfunc::sqrt 4"), Code::Ok);

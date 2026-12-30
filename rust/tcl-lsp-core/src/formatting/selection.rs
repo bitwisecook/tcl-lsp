@@ -24,7 +24,7 @@
 
 use std::ops::RangeInclusive;
 
-use tcl_lexer::{Lexer, LineIndex, SourceMap, TokenType};
+use tcl_lexer::{LineIndex, SourceMap, TokenType};
 use tcl_registry::CommandRegistry;
 
 use super::config::FormatterConfig;
@@ -32,6 +32,7 @@ use super::engine::{
     ArgKind, MAX_FORMAT_DEPTH, ParsedCommand, case_list_body_index, identify_body_args,
     parse_commands,
 };
+use super::script_layout::closed_tokens;
 
 /// Whole commands of one script, on lines of their own.
 #[derive(Debug, PartialEq, Eq)]
@@ -98,9 +99,7 @@ impl Document<'_> {
         }
         let text = &self.source[script.start as usize..script.end as usize];
         let sm = SourceMap::new(text);
-        let tokens = Lexer::with_source_map(SourceMap::new(text), self.config.lexer_config())
-            .tokenise_all()
-            .ok()?;
+        let tokens = closed_tokens(text, self.config.lexer_config())?;
         let place =
             |start: u32, end: u32| self.line(script.start + start)..=self.line(script.start + end);
         let mut units: Vec<_> = tokens

@@ -1,0 +1,172 @@
+==== 8.4 file ====
+no TIP 478
+==== 8.4 stdin ====
+no TIP 478
+==== 8.5 file ====
+no TIP 478
+==== 8.5 stdin ====
+no TIP 478
+==== 8.6 file ====
+no TIP 478
+==== 8.6 stdin ====
+no TIP 478
+==== 9.0 file ====
+o a: 0|pub x y|
+o b: 0|1|
+o b2: 0|2 {NS::C : x}|
+o c: 0|NS::C : x|
+o d ::o: 0|NS::C : x|
+o d ::C: 1|unknown method "varname": must be create, destroy or new|TCL LOOKUP METHOD varname
+o e: 0|0|
+o f: 1|can't upvar from variable to itself|TCL UPVAR SELF
+o g: 0|NS::x|
+o h: 0|NS::x(a) NS::y(a)|
+o i: 0||
+o j: 0|1|
+o k: 1|invalid command name "my"|TCL LOOKUP COMMAND my
+o l: 0|{NS::C : x}|
+o m: 0|NS::zz|
+o dd: 1|can't set "x": variable is array|TCL WRITE VARNAME
+lsort [info object vars o]: 0|{C : x} pub x zz|
+info object vars o x: 0|x|
+info object variables o: 0||
+info class variables C: 0|pub|
+info class variables C -private: 0|x y|
+info class variables C -foo: 1|option "-foo" is not exactly "-private"|TCL OO BAD_ARG
+info class variables C -private z: 1|wrong # args: should be "info class variables className ?-private?"|TCL WRONGARGS
+o z: 0|{NS::o : x} NS::y|
+lsort [info object vars o]: 0|{C : x} {o : x} pub x y zz|
+info object variables o -private: 0|x|
+oo::define C {private variable a::b}: 1|invalid declared variable name "a::b": must not contain namespace separators|TCL OO BAD_DECLVAR
+oo::define C {private variable a(b)}: 1|invalid declared variable name "a(b)": must not refer to an array element|TCL OO BAD_DECLVAR
+oo::define C {private variable -clear}: 0||
+info class variables C -private: 0||
+oo::define C {private variable -set p q p; variable x}: 0||
+info class variables C -private: 0|p q|
+info class variables C: 0|pub x|
+oo::define C {private variable -append p r; private variable -remove q}: 0||
+info class variables C -private: 0|p r|
+oo::define C {private variable}: 0||
+o varname s; set [o varname s] 1; o varname s(b): 1|can't refer to "NS::s(b)": variable isn't array|TCL LOOKUP VARIABLE s(b)
+o3 c: 1|invalid command name "o3"|TCL LOOKUP COMMAND o3
+oo::copy o o3; lsort [info object vars o3]: 0|{C : x} {o : x} pub s x y zz|
+==== 9.0 stdin ====
+o a: 0|pub x y|
+o b: 0|1|
+o b2: 0|2 {NS::C : x}|
+o c: 0|NS::C : x|
+o d ::o: 0|NS::C : x|
+o d ::C: 1|unknown method "varname": must be create, destroy or new|TCL LOOKUP METHOD varname
+o e: 0|0|
+o f: 1|can't upvar from variable to itself|TCL UPVAR SELF
+o g: 0|NS::x|
+o h: 0|NS::x(a) NS::y(a)|
+o i: 0||
+o j: 0|1|
+o k: 1|invalid command name "my"|TCL LOOKUP COMMAND my
+o l: 0|{NS::C : x}|
+o m: 0|NS::zz|
+o dd: 1|can't set "x": variable is array|TCL WRITE VARNAME
+lsort [info object vars o]: 0|{C : x} pub x zz|
+info object vars o x: 0|x|
+info object variables o: 0||
+info class variables C: 0|pub|
+info class variables C -private: 0|x y|
+info class variables C -foo: 1|option "-foo" is not exactly "-private"|TCL OO BAD_ARG
+info class variables C -private z: 1|wrong # args: should be "info class variables className ?-private?"|TCL WRONGARGS
+o z: 0|{NS::o : x} NS::y|
+lsort [info object vars o]: 0|{C : x} {o : x} pub x y zz|
+info object variables o -private: 0|x|
+oo::define C {private variable a::b}: 1|invalid declared variable name "a::b": must not contain namespace separators|TCL OO BAD_DECLVAR
+oo::define C {private variable a(b)}: 1|invalid declared variable name "a(b)": must not refer to an array element|TCL OO BAD_DECLVAR
+oo::define C {private variable -clear}: 0||
+info class variables C -private: 0||
+oo::define C {private variable -set p q p; variable x}: 0||
+info class variables C -private: 0|p q|
+info class variables C: 0|pub x|
+oo::define C {private variable -append p r; private variable -remove q}: 0||
+info class variables C -private: 0|p r|
+oo::define C {private variable}: 0||
+o varname s; set [o varname s] 1; o varname s(b): 1|can't refer to "NS::s(b)": variable isn't array|TCL LOOKUP VARIABLE s(b)
+o3 c: 1|invalid command name "o3"|TCL LOOKUP COMMAND o3
+oo::copy o o3; lsort [info object vars o3]: 0|{C : x} {o : x} pub s x y zz|
+==== 9.1 file ====
+o a: 0|pub x y|
+o b: 0|1|
+o b2: 0|2 {NS::C : x}|
+o c: 0|NS::C : x|
+o d ::o: 0|NS::C : x|
+o d ::C: 1|unknown method "varname": must be create, destroy or new|TCL LOOKUP METHOD varname
+o e: 0|0|
+o f: 1|can't upvar from variable to itself|TCL UPVAR SELF
+o g: 0|NS::x|
+o h: 0|NS::x(a) NS::y(a)|
+o i: 0||
+o j: 0|1|
+o k: 1|invalid command name "my"|TCL LOOKUP COMMAND my
+o l: 0|{NS::C : x}|
+o m: 0|NS::zz|
+o dd: 1|can't set "x": variable is array|TCL WRITE VARNAME
+lsort [info object vars o]: 0|{C : x} pub x zz|
+info object vars o x: 0|x|
+info object variables o: 0||
+info class variables C: 0|pub|
+info class variables C -private: 0|x y|
+info class variables C -foo: 1|option "-foo" is not exactly "-private"|TCL OO BAD_ARG
+info class variables C -private z: 1|wrong # args: should be "info class variables className ?-private?"|TCL WRONGARGS
+o z: 0|{NS::o : x} NS::y|
+lsort [info object vars o]: 0|{C : x} {o : x} pub x y zz|
+info object variables o -private: 0|x|
+oo::define C {private variable a::b}: 1|invalid declared variable name "a::b": must not contain namespace separators|TCL OO BAD_DECLVAR
+oo::define C {private variable a(b)}: 1|invalid declared variable name "a(b)": must not refer to an array element|TCL OO BAD_DECLVAR
+oo::define C {private variable -clear}: 0||
+info class variables C -private: 0||
+oo::define C {private variable -set p q p; variable x}: 0||
+info class variables C -private: 0|p q|
+info class variables C: 0|pub x|
+oo::define C {private variable -append p r; private variable -remove q}: 0||
+info class variables C -private: 0|p r|
+oo::define C {private variable}: 0||
+o varname s; set [o varname s] 1; o varname s(b): 1|can't refer to "NS::s(b)": variable isn't array|TCL LOOKUP VARIABLE s(b)
+o3 c: 1|invalid command name "o3"|TCL LOOKUP COMMAND o3
+oo::copy o o3; lsort [info object vars o3]: 0|{C : x} {o : x} pub s x y zz|
+==== 9.1 stdin ====
+o a: 0|pub x y|
+o b: 0|1|
+o b2: 0|2 {NS::C : x}|
+o c: 0|NS::C : x|
+o d ::o: 0|NS::C : x|
+o d ::C: 1|unknown method "varname": must be create, destroy or new|TCL LOOKUP METHOD varname
+o e: 0|0|
+o f: 1|can't upvar from variable to itself|TCL UPVAR SELF
+o g: 0|NS::x|
+o h: 0|NS::x(a) NS::y(a)|
+o i: 0||
+o j: 0|1|
+o k: 1|invalid command name "my"|TCL LOOKUP COMMAND my
+o l: 0|{NS::C : x}|
+o m: 0|NS::zz|
+o dd: 1|can't set "x": variable is array|TCL WRITE VARNAME
+lsort [info object vars o]: 0|{C : x} pub x zz|
+info object vars o x: 0|x|
+info object variables o: 0||
+info class variables C: 0|pub|
+info class variables C -private: 0|x y|
+info class variables C -foo: 1|option "-foo" is not exactly "-private"|TCL OO BAD_ARG
+info class variables C -private z: 1|wrong # args: should be "info class variables className ?-private?"|TCL WRONGARGS
+o z: 0|{NS::o : x} NS::y|
+lsort [info object vars o]: 0|{C : x} {o : x} pub x y zz|
+info object variables o -private: 0|x|
+oo::define C {private variable a::b}: 1|invalid declared variable name "a::b": must not contain namespace separators|TCL OO BAD_DECLVAR
+oo::define C {private variable a(b)}: 1|invalid declared variable name "a(b)": must not refer to an array element|TCL OO BAD_DECLVAR
+oo::define C {private variable -clear}: 0||
+info class variables C -private: 0||
+oo::define C {private variable -set p q p; variable x}: 0||
+info class variables C -private: 0|p q|
+info class variables C: 0|pub x|
+oo::define C {private variable -append p r; private variable -remove q}: 0||
+info class variables C -private: 0|p r|
+oo::define C {private variable}: 0||
+o varname s; set [o varname s] 1; o varname s(b): 1|can't refer to "NS::s(b)": variable isn't array|TCL LOOKUP VARIABLE s(b)
+o3 c: 1|invalid command name "o3"|TCL LOOKUP COMMAND o3
+oo::copy o o3; lsort [info object vars o3]: 0|{C : x} {o : x} pub s x y zz|

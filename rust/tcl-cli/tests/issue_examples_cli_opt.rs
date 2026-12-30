@@ -17,8 +17,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 //! The programs of the issues on what a command inside `[…]` does to the frame
-//! around it (#3343, #3344, #3345, #3346, #3347, #3371, #3667, #3668, #3670, #3672),
-//! as filed: `tcl opt` changes no output on the oldest or the newest `tclsh`.
+//! around it (#3343, #3344, #3345, #3346, #3347, #3371, #3667, #3668, #3670, #3672,
+//! #3681), as filed: `tcl opt` changes no output on the oldest or the newest `tclsh`.
 
 mod common;
 #[path = "common/reports.rs"]
@@ -390,7 +390,19 @@ fn a_double_complement_keeps_its_error_3655() {
 /// Arithmetic on a boolean word raises (#3682).
 #[test]
 fn arithmetic_on_a_boolean_word_keeps_its_error_3682() {
-    let programs: Vec<String> = ["+$b", "$b + 0", "$b * 1", "$b - 0", "0 + $b", "$b ** 1"]
+    let sums = [
+        "+$b",
+        "$b + 0",
+        "$b * 1",
+        "1 * $b",
+        "$b - 0",
+        "0 + $b",
+        "$b / 1",
+        "+true && $b",
+        "+(true) ? $b : 2",
+        "true * 1 == $b",
+    ];
+    let programs: Vec<String> = sums
         .iter()
         .map(|sum| {
             format!(
@@ -401,6 +413,32 @@ fn arithmetic_on_a_boolean_word_keeps_its_error_3682() {
             )
         })
         .collect();
+    let programs: Vec<&str> = programs.iter().map(String::as_str).collect();
+    assert_alike(&programs);
+}
+
+/// `&&`, `||` and `!!` give `0` or `1`, never the word they test (#3691).
+#[test]
+fn a_logical_operator_on_a_boolean_word_gives_a_number() {
+    let mut programs: Vec<String> = Vec::new();
+    for word in ["true", "yes", "on", "false", "no", "off", "tru", "Yes"] {
+        for form in [
+            "@ && 1",
+            "1 && @",
+            "@ || 0",
+            "0 || @",
+            "!!@",
+            "!(!@)",
+            "(@ && 1) + 1",
+        ] {
+            let form = form.replace('@', word);
+            programs.push(format!(
+                "proc p {{x}} {{return [expr {{{form}}}]}}\nputs [catch {{p a}} m]:$m\n\
+                 proc q {{x}} {{set c [expr {{{form}}}]; append c $x; return $c}}\n\
+                 puts [catch {{q a}} m]:$m\n"
+            ));
+        }
+    }
     let programs: Vec<&str> = programs.iter().map(String::as_str).collect();
     assert_alike(&programs);
 }
@@ -431,6 +469,50 @@ fn a_known_inner_condition_leaves_the_other_result_converted_3678() {
         )
     })
     .collect();
+    let programs: Vec<&str> = programs.iter().map(String::as_str).collect();
+    assert_alike(&programs);
+}
+
+/// An expression that chooses between values and has a number in parentheses
+/// is left as it is written: which results Tcl converts depends on all of it.
+#[test]
+fn a_choice_with_a_grouped_number_is_left_as_written_3691() {
+    let mut choices: Vec<String> = Vec::new();
+    for number in [
+        "1e3", "\"1e3\"", "\"010\"", "\"0x1F\"", "{0x1F}", "\"\\$y\"",
+    ] {
+        for condition in ["0x1F", "1.5", "(1.50)", "$b"] {
+            for other in ["$b > 1", "1 - 3", "$b", "7"] {
+                choices.push(format!("$x ? {condition} ? ({number}) : {other} : (1.0)"));
+                choices.push(format!(
+                    "{condition} ? ( {number} ) : (({{}})) ? $b : {other}"
+                ));
+            }
+        }
+    }
+    choices.push("$x ? 0x1F ? (7) : $b > 1 : 1e3".to_owned());
+    choices.push("$x ? (7) : $h".to_owned());
+    choices.push(
+        "$x ? (1e3) : (\"#\") - $b - (1.50) ^ (\"1.0\") ? (-0.0) : ( 7 ) ? ((\"\\$y\")) : $x > $b"
+            .to_owned(),
+    );
+    let programs: Vec<String> = choices
+        .chunks(16)
+        .map(|choices| {
+            let mut program = String::new();
+            for (i, choice) in choices.iter().enumerate() {
+                use std::fmt::Write as _;
+                writeln!(
+                    program,
+                    "proc p{i} {{x}} {{set b 7; set h 0x10; set c [expr {{{choice}}}]; append c z; return $c}}\n\
+                     proc q{i} {{x}} {{set b 7; set h 0x10; return [expr {{{choice}}}]}}\n\
+                     foreach x {{0 1}} {{puts [catch {{p{i} $x}} m]:$m; puts [catch {{q{i} $x}} m]:$m}}"
+                )
+                .unwrap();
+            }
+            program
+        })
+        .collect();
     let programs: Vec<&str> = programs.iter().map(String::as_str).collect();
     assert_alike(&programs);
 }
@@ -652,6 +734,32 @@ proc k {} {set l 1; while {$l < 9} {run; incr l}}
     );
 }
 
+/// The text that an applied lambda evaluates reads the frame that applies it.
+#[test]
+fn text_an_applied_lambda_evaluates_reads_the_frame_3684() {
+    let programs: Vec<String> = [
+        "expr $c",
+        "if $c {}",
+        "while $c break",
+        "subst $c",
+        "set q [expr $c]",
+        "set d $c; expr $d",
+        "catch {expr $c}",
+        "q $c",
+    ]
+    .iter()
+    .map(|body| {
+        format!(
+            "proc q {{c}} {{uplevel 1 [list expr $c]}}\nproc p {{}} {{\nset c 1\nset x 5\n\
+             apply {{{{c}} {{{body}}}}} {{[uplevel 1 {{set ::seen $x}}]}}\nset x 6\n\
+             puts $x$::seen\n}}\np\n"
+        )
+    })
+    .collect();
+    let programs: Vec<&str> = programs.iter().map(String::as_str).collect();
+    assert_alike_from("8.5", &programs);
+}
+
 /// A call of a procedure that evaluates its argument changes no report on what
 /// follows it.
 #[test]
@@ -759,4 +867,38 @@ fn a_word_that_trace_appends_names_a_written_variable_3672() {
     .collect();
     let programs: Vec<&str> = programs.iter().map(String::as_str).collect();
     assert_alike(&programs);
+}
+
+/// A trace may call a procedure that evaluates the text it is given.
+#[test]
+fn a_procedure_that_a_trace_calls_evaluates_text_3681() {
+    let programs: Vec<String> = [
+        "proc run {c a b op} {expr $c}",
+        "proc run {c a b op} {if $c {}}",
+        "proc run {c a b op} {subst $c}",
+        "proc run {c a b op} {inner $c}; proc inner {c} {expr $c}",
+        "interp alias {} run {} apply {{c a b op} {expr $c}}",
+    ]
+    .iter()
+    .flat_map(|run| {
+        [
+            format!(
+                "{run}\nset x 5\ntrace add variable ::t write {{run {{[set ::x 9]}}}}\n\
+                 set ::t 1\nif {{$x == 5}} {{puts still}} else {{puts changed}}\n"
+            ),
+            format!(
+                "{run}\nproc main {{}} {{\nset x 5\n\
+                 trace add variable ::t write {{run {{[uplevel #1 {{set x 9}}]}}}}\n\
+                 set ::t 1\nif {{$x == 5}} {{puts still}} else {{puts changed}}\n}}\nmain\n"
+            ),
+        ]
+    })
+    .chain([
+        "set x 5\ntrace add variable t write {apply {{c a b op} {expr $c}} {[set ::x 9]}}\n\
+         set t 1\nif {$x == 5} {puts still} else {puts changed}\n"
+            .to_owned(),
+    ])
+    .collect();
+    let programs: Vec<&str> = programs.iter().map(String::as_str).collect();
+    assert_alike_from("8.5", &programs);
 }

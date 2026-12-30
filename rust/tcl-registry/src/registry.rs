@@ -543,6 +543,8 @@ pub struct CommandRegistry {
     object_surface_specs: OnceLock<Vec<&'static CommandSpec>>,
     /// See [`Self::rebinding_commands`].
     rebinding_commands: OnceLock<Vec<(&'static str, &'static CommandSpec)>>,
+    /// See [`Self::variable_tracers`].
+    variable_tracers: OnceLock<Vec<&'static CommandSpec>>,
     availability_windows: tcl_dialect::model::AvailabilityWindows,
     /// The workspace pack overlay this registry was built with
     /// ([`crate::registry_for_profile_with_overlay`]), when it was one.
@@ -618,6 +620,7 @@ pub struct EffectiveRegistrySemantics {
     unresolved_command_handlers: BTreeSet<String>,
     autoloaded_library_commands: BTreeSet<String>,
     procedure_invokers: BTreeSet<String>,
+    namespace_exports: BTreeSet<String>,
     /// The namespaces and ensemble implementation namespaces a fresh
     /// interpreter holds, seeded together so the two agree.
     topology: NamespaceTopology,
@@ -752,6 +755,14 @@ impl EffectiveRegistrySemantics {
     #[must_use]
     pub const fn procedure_invokers(&self) -> &BTreeSet<String> {
         &self.procedure_invokers
+    }
+
+    /// Rooted spellings of the commands their namespace exports
+    /// ([`CommandSpec::is_namespace_exported`]), which `namespace import`
+    /// binds.
+    #[must_use]
+    pub const fn namespace_exports(&self) -> &BTreeSet<String> {
+        &self.namespace_exports
     }
 
     /// Canonical namespaces other than `::` that exist before a script runs:
@@ -1556,6 +1567,29 @@ macro_rules! shared_group {
 }
 
 shared_group!(tcl_specs, crate::commands::tcl::tcl_command_specs);
+
+/// The shipped spec of the core Tcl command `name`, the one
+/// [`CommandRegistry::get`] finds, without assembling a registry.
+pub(crate) fn core_spec(name: &str) -> Option<&'static CommandSpec> {
+    tcl_specs().iter().rev().find(|spec| spec.name == name)
+}
+
+/// Whether the plain Tcl `release` has the subcommand `sub` of the core
+/// command `spec`. An engine asks this while it runs a script, so it reads the
+/// release's profile and leaves the document contexts, which place every
+/// Tcllib module, unassembled.
+pub(crate) fn release_has_subcommand(
+    release: tcl_dialect::TclVersion,
+    spec: &CommandSpec,
+    sub: &SubCommand,
+) -> bool {
+    sub.surface.or(spec.surface).is_none_or(|gate| {
+        let profile = tcl_dialect::DialectProfile::find(release.dialect_profile_name())
+            .expect("every Tcl release has a catalogue profile");
+        surface_admits(gate, Some(&profile.surface_query()))
+    })
+}
+
 shared_group!(stdlib_specs, crate::commands::stdlib::stdlib_command_specs);
 shared_group!(tcllib_specs, crate::commands::tcllib::tcllib_command_specs);
 shared_group!(
@@ -1721,6 +1755,7 @@ impl CommandRegistry {
             construction_specs: OnceLock::new(),
             object_surface_specs: OnceLock::new(),
             rebinding_commands: OnceLock::new(),
+            variable_tracers: OnceLock::new(),
             availability_windows: tcl_dialect::model::AvailabilityWindows::default(),
             overlay: None,
             pack_origins: FxHashMap::default(),
@@ -2065,6 +2100,7 @@ impl CommandRegistry {
             construction_specs: OnceLock::new(),
             object_surface_specs: OnceLock::new(),
             rebinding_commands: OnceLock::new(),
+            variable_tracers: OnceLock::new(),
             availability_windows: tcl_dialect::model::AvailabilityWindows::default(),
             overlay: overlaid.overlay,
             pack_origins: overlaid.pack_origins.clone(),
@@ -2323,6 +2359,15 @@ impl CommandRegistry {
             .is_some_and(|spec| spec.runtime_written)
     }
 
+    /// Whether a command that fails gives the special variable `name` a value,
+    /// caught or not ([`crate::special_vars::SpecialVarSpec::records_errors`]).
+    #[must_use]
+    pub fn records_errors(&self, name: &str) -> bool {
+        let dialect = crate::special_vars::surface_query_for_profile(self.profile());
+        self.special_var_in_dialect(name, Some(dialect))
+            .is_some_and(crate::special_vars::SpecialVarSpec::records_errors)
+    }
+
     /// Whether the runtime observes a write to `name` in `dialect` — the
     /// registry face of [`crate::special_vars::is_externally_read`], pack
     /// rows included.
@@ -2534,9 +2579,12 @@ impl CommandRegistry {
     ) -> bool {
         let (visible, declared) = self.lookup_for_surface(name, dialect);
         if declared || visible.is_some() {
-            // A command the library loads on first use is not built in.
-            return visible
-                .is_some_and(|spec| !spec.traits.contains(Traits::AUTOLOADED_LIBRARY_PROC));
+            // A command the library loads on first use is not built in, nor is
+            // Tcllib's stand-in for a command of a later release.
+            return visible.is_some_and(|spec| {
+                !spec.traits.contains(Traits::AUTOLOADED_LIBRARY_PROC)
+                    && (spec.tcllib_package.is_none() || !self.has_core_spec(name))
+            });
         }
         let Some((ensemble, member, member_surface)) =
             crate::commands::tcl::release_gated_runtime_member(name)
@@ -2549,6 +2597,16 @@ impl CommandRegistry {
         self.get_for_surface(ensemble, dialect)
             .and_then(|spec| spec.resolve_subcommand_for_dialect(member, dialect))
             .is_some_and(|sub| sub.name == member)
+    }
+
+    /// Whether Tcl itself has `name` in any release.
+    fn has_core_spec(&self, name: &str) -> bool {
+        let bare = name.strip_prefix("::").unwrap_or(name);
+        let mut specs = [name, bare]
+            .into_iter()
+            .filter_map(|name| self.by_name.get(name))
+            .flatten();
+        specs.any(|spec| spec.tcllib_package.is_none())
     }
 
     /// Resolve the visible spec and distinguish a hidden declaration from an unknown name.
@@ -3168,6 +3226,7 @@ impl CommandRegistry {
             let mut unresolved_command_handlers = BTreeSet::new();
             let mut autoloaded_library_commands = BTreeSet::new();
             let mut procedure_invokers = BTreeSet::new();
+            let mut namespace_exports = BTreeSet::new();
             let mut topology = NamespaceTopology::default();
             for (&name, specs) in &self.by_name {
                 let canonical = tcl_syntax::naming::normalise_qualified_name(name);
@@ -3197,6 +3256,9 @@ impl CommandRegistry {
                 }
                 if spec.traits.contains(Traits::INVOKES_USER_PROC) {
                     procedure_invokers.insert(canonical.clone());
+                }
+                if spec.is_namespace_exported {
+                    namespace_exports.insert(canonical.clone());
                 }
                 if shipped {
                     topology.add_namespace(tcl_syntax::naming::key_holder_and_tail(&canonical).0);
@@ -3228,12 +3290,14 @@ impl CommandRegistry {
             unresolved_command_handlers.hash(&mut hasher);
             autoloaded_library_commands.hash(&mut hasher);
             procedure_invokers.hash(&mut hasher);
+            namespace_exports.hash(&mut hasher);
             Arc::new(EffectiveRegistrySemantics {
                 commands,
                 binding_names,
                 unresolved_command_handlers,
                 autoloaded_library_commands,
                 procedure_invokers,
+                namespace_exports,
                 topology,
                 binding_fingerprint: hasher.finish(),
             })
@@ -3283,6 +3347,7 @@ impl CommandRegistry {
         self.construction_specs = OnceLock::new();
         self.object_surface_specs = OnceLock::new();
         self.rebinding_commands = OnceLock::new();
+        self.variable_tracers = OnceLock::new();
         self.generation = next_registry_generation();
     }
 
@@ -3979,12 +4044,19 @@ impl CommandRegistry {
 
     /// Every command with a subcommand whose traits include `t`.
     #[must_use]
-    pub fn commands_with_subcommand_trait(&self, t: Traits) -> Vec<&CommandSpec> {
+    pub fn commands_with_subcommand_trait(&self, t: Traits) -> Vec<&'static CommandSpec> {
         self.by_name
             .values()
             .filter_map(|specs| specs.last().copied())
             .filter(|spec| spec.subcommands.iter().any(|sub| sub.traits.contains(t)))
             .collect()
+    }
+
+    /// Every command with a subcommand that installs a variable trace. Each
+    /// lowering asks, so the walk over the registry happens once.
+    pub fn variable_tracers(&self) -> &[&'static CommandSpec] {
+        self.variable_tracers
+            .get_or_init(|| self.commands_with_subcommand_trait(Traits::ESTABLISHES_VARIABLE_TRACE))
     }
 
     /// Every instance method some registered metaclass **generates** from a
@@ -7416,6 +7488,10 @@ impl std::fmt::Debug for CommandRegistry {
                 "rebinding_commands_cached",
                 &self.rebinding_commands.get().is_some(),
             )
+            .field(
+                "variable_tracers_cached",
+                &self.variable_tracers.get().is_some(),
+            )
             .field("availability_windows", &self.availability_windows)
             .field("overlay", &self.overlay)
             .field("pack_origins", &self.pack_origins.len())
@@ -8087,6 +8163,31 @@ mod tests {
     }
 
     use super::*;
+
+    #[test]
+    fn a_command_added_later_is_among_the_variable_tracers() {
+        const SUBCOMMANDS: &[crate::SubCommand] = &[crate::SubCommand {
+            name: "watch",
+            traits: Traits::ESTABLISHES_VARIABLE_TRACE,
+            ..crate::SubCommand::DEFAULT
+        }];
+        let names = |reg: &CommandRegistry| -> Vec<&'static str> {
+            reg.variable_tracers()
+                .iter()
+                .map(|spec| spec.name)
+                .collect()
+        };
+        let mut reg = CommandRegistry::build_default();
+        assert_eq!(names(&reg), ["trace"]);
+        reg.insert(CommandSpec {
+            name: "observer",
+            subcommands: SUBCOMMANDS,
+            ..CommandSpec::DEFAULT
+        });
+        let mut found = names(&reg);
+        found.sort_unstable();
+        assert_eq!(found, ["observer", "trace"]);
+    }
 
     #[test]
     fn get_for_dialect_picks_the_most_specific_visible_spec() {
@@ -8961,6 +9062,45 @@ mod tests {
             .is_some(),
             "both registry-declared availability axes admit the method"
         );
+    }
+
+    /// The two unassembled answers are the ones each release's own context
+    /// gives, for every core command that has subcommands.
+    #[test]
+    fn a_plain_release_needs_no_context_for_its_subcommands() {
+        let mut asked = 0;
+        for release in tcl_dialect::TclVersion::ALL {
+            let context = crate::model::static_context_for(release.dialect_profile_name());
+            let profile = tcl_dialect::DialectProfile::find(release.dialect_profile_name())
+                .expect("a catalogue profile");
+            for spec in tcl_specs()
+                .iter()
+                .filter(|spec| !spec.subcommands.is_empty())
+            {
+                let found = core_spec(spec.name).expect("a shipped spec");
+                assert!(
+                    std::ptr::eq(found, context.commands().get(spec.name).expect("a command")),
+                    "{} in {release:?}",
+                    spec.name
+                );
+                let (plain, point) =
+                    crate::model::runtime_context::plain_command(profile, spec.name)
+                        .expect("a plain release");
+                assert!(std::ptr::eq(plain, found), "{}", spec.name);
+                assert_eq!(point.core, context.context().authoring_query().core);
+                for sub in found.subcommands {
+                    asked += 1;
+                    assert_eq!(
+                        release_has_subcommand(release, found, sub),
+                        context.context().subcommand_available(found, sub),
+                        "{} {} in {release:?}",
+                        spec.name,
+                        sub.name
+                    );
+                }
+            }
+        }
+        assert!(asked > 1000, "{asked}");
     }
 
     #[test]

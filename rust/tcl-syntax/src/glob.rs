@@ -442,6 +442,47 @@ fn do_match<U: GlobUnit>(p: &[U], mut pi: usize, s: &[U], mut si: usize, nocase:
     }
 }
 
+/// The glob pattern `release` compiles the literal regular expression `re`
+/// into, with whether matching it is an exact comparison, or `None` where it
+/// compiles no such pattern: [`re_to_glob`] from 8.5, and in 8.4 only plain
+/// text with anchors or `.*` at its ends.
+#[must_use]
+pub fn compiled_re_glob(re: &[u8], release: tcl_dialect::TclVersion) -> Option<(Vec<u8>, bool)> {
+    if release > tcl_dialect::TclVersion::V8_4 {
+        return re_to_glob(re);
+    }
+    if re.is_empty() {
+        return Some((b"*".to_vec(), false));
+    }
+    let mut text = re;
+    let mut anchor_left = false;
+    if let Some(rest) = text.strip_prefix(b"^") {
+        (text, anchor_left) = (rest, true);
+    }
+    let mut anchor_right = false;
+    if let Some(rest) = text
+        .strip_suffix(b"$")
+        .filter(|rest| !rest.ends_with(b"\\"))
+    {
+        (text, anchor_right) = (rest, true);
+    }
+    if let Some(rest) = text.strip_prefix(b".*") {
+        (text, anchor_left) = (rest, false);
+    }
+    if let Some(rest) = text
+        .strip_suffix(b".*")
+        .filter(|rest| !rest.is_empty() && !rest.ends_with(b"\\"))
+    {
+        (text, anchor_right) = (rest, false);
+    }
+    if text.iter().any(|c| b"*+?{}()[].\\|^$".contains(c)) {
+        return None;
+    }
+    let star = |anchored: bool| if anchored { &b""[..] } else { b"*" };
+    let glob = [star(anchor_left), text, star(anchor_right)].concat();
+    Some((glob, anchor_left && anchor_right))
+}
+
 /// A regular expression as the glob pattern `TclReToGlob` turns it into, with
 /// whether matching it is an exact comparison (both anchors and nothing
 /// else special), or `None` where it is no simple glob: the conversion

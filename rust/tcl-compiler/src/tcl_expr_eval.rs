@@ -2291,7 +2291,7 @@ fn unanimous_answer(
 /// `expr {0x10}` is `16`. The result of an `expr` command has it as a word
 /// ([`tcl_syntax::expr::parser::keep_grouped_spellings`]); any other tree has
 /// no parentheses, but the number does not start the text.
-fn may_keep_its_spelling(node: &ExprNode) -> bool {
+pub(crate) fn may_keep_its_spelling(node: &ExprNode) -> bool {
     if keeps_a_grouped_spelling(node) {
         return true;
     }

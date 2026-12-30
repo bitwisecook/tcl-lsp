@@ -1,0 +1,20 @@
+==== 8.4 file ====
+1:invalid command name "dict"
+==== 8.4 stdin ====
+1:invalid command name "dict"
+==== 8.5 file ====
+1:invalid command name "tailcall"
+==== 8.5 stdin ====
+1:invalid command name "tailcall"
+==== 8.6 file ====
+0:a
+==== 8.6 stdin ====
+0:a
+==== 9.0 file ====
+0:a
+==== 9.0 stdin ====
+0:a
+==== 9.1 file ====
+0:a
+==== 9.1 stdin ====
+0:a

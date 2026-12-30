@@ -38,6 +38,7 @@ use super::super::statements::StoreTarget;
 use super::super::values::{is_qualified, split_array_ref};
 use super::super::{CodegenCtx, SiteBinding};
 use super::super::{INDEX_END, bytecode_imm};
+use tcl_syntax::naming::names_namespace_variable;
 
 /// Try to emit specialised bytecode for `cmd args...` via a typed registry
 /// hook. Returns `true` if the hook handled the command;
@@ -603,7 +604,8 @@ fn dict_ensemble(ctx: &mut CodegenCtx, sub: &str, sub_args: &[String]) {
 /// name, then `invokeReplace objc 2` replaces the two-word `namespace eval`
 /// prefix with `::tcl::namespace::eval` at runtime. The body is pushed as an
 /// unparsed literal (it is not compiled). Mirrors [`dict_ensemble`]. Other
-/// `namespace` subcommands fall through to the generic invoke.
+/// `namespace` subcommands fall through to the generic invoke, as does `eval`
+/// before 8.6, where `namespace` is no ensemble.
 fn namespace_cmd(ctx: &mut CodegenCtx, args: &[String], used_generic_invoke: &mut bool) -> bool {
     // `namespace eval ns body ...` → args = [eval, ns, body, ...]. C Tcl uses
     // the ensemble-rewrite form for the `eval` subcommand with a namespace and
@@ -732,7 +734,18 @@ fn invoke_array_implementation(ctx: &mut CodegenCtx, sub: &str, rest: &[String])
     if !ctx.vm_release().has_array_ensemble() || rest.is_empty() {
         return false;
     }
-    ctx.push_lit(&format!("::tcl::array::{sub}"));
+    let implementation = format!("::tcl::array::{sub}");
+    let words: Vec<(&str, bool)> = rest
+        .iter()
+        .enumerate()
+        .map(|(i, word)| {
+            let braced = ctx.cmd_arg_braced.get(i + 1).copied().unwrap_or(false);
+            (word.as_str(), braced)
+        })
+        .collect();
+    // The script may be a substitution the release compiles in a procedure.
+    let release_compiled = ctx.release_compiled(&implementation, &words);
+    ctx.push_lit(&implementation);
     for (i, a) in rest.iter().enumerate() {
         ctx.emit_word_arg(i + 1, a);
     }
@@ -742,7 +755,8 @@ fn invoke_array_implementation(ctx: &mut CodegenCtx, sub: &str, rest: &[String])
     } else {
         Op::INVOKE_STK4
     };
-    ctx.emit(op, vec![Operand::Imm(n_args)]);
+    let invoke = ctx.emit(op, vec![Operand::Imm(n_args)]);
+    ctx.instructions[invoke].release_compiled = release_compiled;
     ctx.emit(Op::POP, vec![]);
     ctx.seen_generic_invoke = true;
     true
@@ -836,13 +850,14 @@ fn local_target(ctx: &CodegenCtx, index: usize, word: &str) -> Option<StoreTarge
 /// the link is the *point* at which C reports `bad variable name "…": can't
 /// create a scalar variable that looks like an array element`, and that report
 /// lives in the commands. Compiling these names to `nsupvar`/`upvar` would
-/// silently create the mislinked variable instead.
+/// silently create the mislinked variable instead. A relative qualified name
+/// (`ns::x`) is not a local either.
 /// `append`/`lappend`/`unset` take [`local_target`] — they have real element
 /// opcodes.
 fn scalar_target(ctx: &CodegenCtx, index: usize, word: &str) -> Option<String> {
     local_target(ctx, index, word)
         .map(|target| target.name)
-        .filter(|name| split_array_ref(name).is_none())
+        .filter(|name| split_array_ref(name).is_none() && !names_namespace_variable(name))
 }
 
 /// True when `var` names a variable codegen can resolve to a compiled
@@ -1979,6 +1994,12 @@ mod tests {
             &mut proc_ctx,
             "global",
             &["::g::x".into()],
+            &mut used
+        ));
+        assert!(!try_bytecoded(
+            &mut proc_ctx,
+            "global",
+            &["g::x".into()],
             &mut used
         ));
         // `global` scans `::` even inside an array-looking index. The generic

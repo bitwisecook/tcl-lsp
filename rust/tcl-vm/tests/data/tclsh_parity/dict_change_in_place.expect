@@ -1,0 +1,414 @@
+==== 8.4 file ====
+invalid command name "dict"
+    while executing
+"dict set d k$i $i"
+    (procedure "filled" line 3)
+    invoked from within
+"filled 3"
+    (procedure "aliases" line 2)
+    invoked from within
+"aliases"
+    (file "parity.tcl" line 27)
+==== 8.4 stdin ====
+refused: 1 invalid command name "dict"
+refused: 1 invalid command name "dict"
+refused: 1 invalid command name "dict"
+kept: < a  {1  2}   b {x y z} >
+refused: 1 invalid command name "dict"
+after: < a  {1  2}   b {x y z} >
+refused: 1 invalid command name "dict"
+refused: 1 invalid command name "dict"
+kept: <a \{ b 1>
+global: a 1 | a 1
+namespace: q 1
+--- stderr
+invalid command name "dict"
+invalid command name "dict"
+invalid command name "dict"
+invalid command name "dict"
+invalid command name "dict"
+invalid command name "dict"
+invalid command name "dict"
+invalid command name "dict"
+invalid command name "dict"
+invalid command name "dict"
+invalid command name "dict"
+invalid command name "dict"
+invalid command name "dict"
+==== 8.5 file ====
+alias: k0 0 k1 1 k2 2 | k0 0 k1 changed k2 2
+inside: {k0 0 k1 changed k2 2} {k0 0 k1 changed k2 2} | k1 changed k2 2
+nested: b 1 c 2 | a {b 9 c 2 new {x 1}} z 0
+nested: b 1 c 2 | a {b 9 new {x 1}} z 0
+order: k1 1 k2 2 k4 4 k5 same k6 6 k8 8 k9 9 k10 10 k11 11 k12 12 k3 back
+k3: 1
+k0: 0
+k5: 1
+emptied: 0 <>
+grown: 16
+shrunk: 16
+copied: 16 4
+refused: 1 missing value to go with key
+refused: 1 missing value to go with key
+refused: 1 key "7" not known in dictionary
+kept: < a  {1  2}   b {x y z} >
+refused: 0 a {1  2} b {x y z \{}
+after: <a {1  2} b {x y z \{}>
+refused: 1 missing value to go with key
+refused: 1 unmatched open brace in list
+kept: <a \{ b 1>
+updates: n 42 s abcd empty {} l {1 {2 3}} none {}
+held: 1 {2 3} | n 42 s abcdef empty {} l {1 {2 3} 4} none {}
+refused: 1 expected integer but got "abcdef"
+kept: n 42 s abcdef empty {} l {1 {2 3} 4} none {}
+with: a 1 b 2 c 3 | a 10 c 3
+update: a 10 c 4 q 5
+update: c 4 q 5
+path: x {p 7} y 0
+unset: 0
+traced: write {a 1 b 2} write {a 2 b 2} write {a 2 b 2 c 3} write {a 2 c 3}
+accesses: read write read write read write read write read write
+accesses: read write read write read write read write read write
+rewritten: z 0 | z 0
+unread: 0 q 1
+unread: q 1
+unwritten: 1 can't set "d": no
+unwritten: q 1 w 1
+global: a 1 b 2 | a 1 b 2 l {x y}
+namespace: r 2
+1 1 1 1 1 1 1 1 1 0 9
+key: 1 0
+unknown or ambiguous subcommand "map": must be append, create, exists, filter, for, get, incr, info, keys, lappend, merge, remove, replace, set, size, unset, update, values, or with
+    while executing
+"dict map {k v} {a 1 b 2 c 3} {if {$k eq "c"} {set k a}; incr v}"
+    (procedure "mapped" line 2)
+    invoked from within
+"mapped"
+    (file "parity.tcl" line 173)
+==== 8.5 stdin ====
+alias: k0 0 k1 1 k2 2 | k0 0 k1 changed k2 2
+inside: {k0 0 k1 changed k2 2} {k0 0 k1 changed k2 2} | k1 changed k2 2
+nested: b 1 c 2 | a {b 9 c 2 new {x 1}} z 0
+nested: b 1 c 2 | a {b 9 new {x 1}} z 0
+order: k1 1 k2 2 k4 4 k5 same k6 6 k8 8 k9 9 k10 10 k11 11 k12 12 k3 back
+k3: 1
+k0: 0
+k5: 1
+emptied: 0 <>
+grown: 16
+shrunk: 16
+copied: 16 4
+refused: 1 missing value to go with key
+refused: 1 missing value to go with key
+refused: 1 key "7" not known in dictionary
+kept: < a  {1  2}   b {x y z} >
+refused: 0 a {1  2} b {x y z \{}
+after: <a {1  2} b {x y z \{}>
+refused: 1 missing value to go with key
+refused: 1 unmatched open brace in list
+kept: <a \{ b 1>
+updates: n 42 s abcd empty {} l {1 {2 3}} none {}
+held: 1 {2 3} | n 42 s abcdef empty {} l {1 {2 3} 4} none {}
+refused: 1 expected integer but got "abcdef"
+kept: n 42 s abcdef empty {} l {1 {2 3} 4} none {}
+with: a 1 b 2 c 3 | a 10 c 3
+update: a 10 c 4 q 5
+update: c 4 q 5
+path: x {p 7} y 0
+unset: 0
+traced: write {a 1 b 2} write {a 2 b 2} write {a 2 b 2 c 3} write {a 2 c 3}
+accesses: read write read write read write read write read write
+accesses: read write read write read write read write read write
+rewritten: z 0 | z 0
+unread: 0 q 1
+unread: q 1
+unwritten: 1 can't set "d": no
+unwritten: q 1 w 1
+global: a 1 b 2 | a 1 b 2 l {x y}
+namespace: r 2
+1 1 1 1 1 1 1 1 1 0 9
+key: 1 0
+--- stderr
+unknown or ambiguous subcommand "map": must be append, create, exists, filter, for, get, incr, info, keys, lappend, merge, remove, replace, set, size, unset, update, values, or with
+==== 8.6 file ====
+alias: k0 0 k1 1 k2 2 | k0 0 k1 changed k2 2
+inside: {k0 0 k1 changed k2 2} {k0 0 k1 changed k2 2} | k1 changed k2 2
+nested: b 1 c 2 | a {b 9 c 2 new {x 1}} z 0
+nested: b 1 c 2 | a {b 9 new {x 1}} z 0
+order: k1 1 k2 2 k4 4 k5 same k6 6 k8 8 k9 9 k10 10 k11 11 k12 12 k3 back
+k3: 1
+k0: 0
+k5: 1
+emptied: 0 <>
+grown: 16
+shrunk: 16
+copied: 16 4
+refused: 1 missing value to go with key
+refused: 1 missing value to go with key
+refused: 1 key "7" not known in dictionary
+kept: < a  {1  2}   b {x y z} >
+refused: 0 a {1  2} b {x y z \{}
+after: <a {1  2} b {x y z \{}>
+refused: 1 missing value to go with key
+refused: 1 unmatched open brace in list
+kept: <a \{ b 1>
+updates: n 42 s abcd empty {} l {1 {2 3}} none {}
+held: 1 {2 3} | n 42 s abcdef empty {} l {1 {2 3} 4} none {}
+refused: 1 expected integer but got "abcdef"
+kept: n 42 s abcdef empty {} l {1 {2 3} 4} none {}
+with: a 1 b 2 c 3 | a 10 c 3
+update: a 10 c 4 q 5
+update: c 4 q 5
+path: x {p 7} y 0
+unset: 0
+traced: write {a 1 b 2} write {a 2 b 2} write {a 2 b 2 c 3} write {a 2 c 3}
+accesses: read write read write read write read write read write
+accesses: read write read write read write read write read write
+rewritten: z 0 | z 0
+unread: 0 q 1
+unread: q 1
+unwritten: 1 can't set "d": no
+unwritten: q 1 w 1
+global: a 1 b 2 | a 1 b 2 l {x y}
+namespace: r 2
+1 1 1 1 1 1 1 1 1 0 9
+key: 1 0
+map: a 4 b 3
+filter: a 1 c 3
+remove: a 4 c 3
+getdef: 1unknown or ambiguous subcommand "getdef": must be append, create, exists, filter, for, get, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with
+==== 8.6 stdin ====
+alias: k0 0 k1 1 k2 2 | k0 0 k1 changed k2 2
+inside: {k0 0 k1 changed k2 2} {k0 0 k1 changed k2 2} | k1 changed k2 2
+nested: b 1 c 2 | a {b 9 c 2 new {x 1}} z 0
+nested: b 1 c 2 | a {b 9 new {x 1}} z 0
+order: k1 1 k2 2 k4 4 k5 same k6 6 k8 8 k9 9 k10 10 k11 11 k12 12 k3 back
+k3: 1
+k0: 0
+k5: 1
+emptied: 0 <>
+grown: 16
+shrunk: 16
+copied: 16 4
+refused: 1 missing value to go with key
+refused: 1 missing value to go with key
+refused: 1 key "7" not known in dictionary
+kept: < a  {1  2}   b {x y z} >
+refused: 0 a {1  2} b {x y z \{}
+after: <a {1  2} b {x y z \{}>
+refused: 1 missing value to go with key
+refused: 1 unmatched open brace in list
+kept: <a \{ b 1>
+updates: n 42 s abcd empty {} l {1 {2 3}} none {}
+held: 1 {2 3} | n 42 s abcdef empty {} l {1 {2 3} 4} none {}
+refused: 1 expected integer but got "abcdef"
+kept: n 42 s abcdef empty {} l {1 {2 3} 4} none {}
+with: a 1 b 2 c 3 | a 10 c 3
+update: a 10 c 4 q 5
+update: c 4 q 5
+path: x {p 7} y 0
+unset: 0
+traced: write {a 1 b 2} write {a 2 b 2} write {a 2 b 2 c 3} write {a 2 c 3}
+accesses: read write read write read write read write read write
+accesses: read write read write read write read write read write
+rewritten: z 0 | z 0
+unread: 0 q 1
+unread: q 1
+unwritten: 1 can't set "d": no
+unwritten: q 1 w 1
+global: a 1 b 2 | a 1 b 2 l {x y}
+namespace: r 2
+1 1 1 1 1 1 1 1 1 0 9
+key: 1 0
+map: a 4 b 3
+filter: a 1 c 3
+remove: a 4 c 3
+getdef: 1unknown or ambiguous subcommand "getdef": must be append, create, exists, filter, for, get, incr, info, keys, lappend, map, merge, remove, replace, set, size, unset, update, values, or with
+==== 9.0 file ====
+alias: k0 0 k1 1 k2 2 | k0 0 k1 changed k2 2
+inside: {k0 0 k1 changed k2 2} {k0 0 k1 changed k2 2} | k1 changed k2 2
+nested: b 1 c 2 | a {b 9 c 2 new {x 1}} z 0
+nested: b 1 c 2 | a {b 9 new {x 1}} z 0
+order: k1 1 k2 2 k4 4 k5 same k6 6 k8 8 k9 9 k10 10 k11 11 k12 12 k3 back
+k3: 1
+k0: 0
+k5: 1
+emptied: 0 <>
+grown: 16
+shrunk: 16
+copied: 16 4
+refused: 1 missing value to go with key
+refused: 1 missing value to go with key
+refused: 1 key "7" not known in dictionary
+kept: < a  {1  2}   b {x y z} >
+refused: 0 a {1  2} b {x y z \{}
+after: <a {1  2} b {x y z \{}>
+refused: 1 missing value to go with key
+refused: 1 unmatched open brace in list
+kept: <a \{ b 1>
+updates: n 42 s abcd empty {} l {1 {2 3}} none {}
+held: 1 {2 3} | n 42 s abcdef empty {} l {1 {2 3} 4} none {}
+refused: 1 expected integer but got "abcdef"
+kept: n 42 s abcdef empty {} l {1 {2 3} 4} none {}
+with: a 1 b 2 c 3 | a 10 c 3
+update: a 10 c 4 q 5
+update: c 4 q 5
+path: x {p 7} y 0
+unset: 0
+traced: write {a 1 b 2} write {a 2 b 2} write {a 2 b 2 c 3} write {a 2 c 3}
+accesses: read write read write read write read write read write
+accesses: read write read write read write read write read write
+rewritten: z 0 | z 0
+unread: 0 q 1
+unread: q 1
+unwritten: 1 can't set "d": no
+unwritten: q 1 w 1
+global: a 1 b 2 | a 1 b 2 l {x y}
+namespace: r 2
+1 1 1 1 1 1 1 1 1 0 9
+key: 1 0
+map: a 4 b 3
+filter: a 1 c 3
+remove: a 4 c 3
+getdef: 0none
+==== 9.0 stdin ====
+alias: k0 0 k1 1 k2 2 | k0 0 k1 changed k2 2
+inside: {k0 0 k1 changed k2 2} {k0 0 k1 changed k2 2} | k1 changed k2 2
+nested: b 1 c 2 | a {b 9 c 2 new {x 1}} z 0
+nested: b 1 c 2 | a {b 9 new {x 1}} z 0
+order: k1 1 k2 2 k4 4 k5 same k6 6 k8 8 k9 9 k10 10 k11 11 k12 12 k3 back
+k3: 1
+k0: 0
+k5: 1
+emptied: 0 <>
+grown: 16
+shrunk: 16
+copied: 16 4
+refused: 1 missing value to go with key
+refused: 1 missing value to go with key
+refused: 1 key "7" not known in dictionary
+kept: < a  {1  2}   b {x y z} >
+refused: 0 a {1  2} b {x y z \{}
+after: <a {1  2} b {x y z \{}>
+refused: 1 missing value to go with key
+refused: 1 unmatched open brace in list
+kept: <a \{ b 1>
+updates: n 42 s abcd empty {} l {1 {2 3}} none {}
+held: 1 {2 3} | n 42 s abcdef empty {} l {1 {2 3} 4} none {}
+refused: 1 expected integer but got "abcdef"
+kept: n 42 s abcdef empty {} l {1 {2 3} 4} none {}
+with: a 1 b 2 c 3 | a 10 c 3
+update: a 10 c 4 q 5
+update: c 4 q 5
+path: x {p 7} y 0
+unset: 0
+traced: write {a 1 b 2} write {a 2 b 2} write {a 2 b 2 c 3} write {a 2 c 3}
+accesses: read write read write read write read write read write
+accesses: read write read write read write read write read write
+rewritten: z 0 | z 0
+unread: 0 q 1
+unread: q 1
+unwritten: 1 can't set "d": no
+unwritten: q 1 w 1
+global: a 1 b 2 | a 1 b 2 l {x y}
+namespace: r 2
+1 1 1 1 1 1 1 1 1 0 9
+key: 1 0
+map: a 4 b 3
+filter: a 1 c 3
+remove: a 4 c 3
+getdef: 0none
+==== 9.1 file ====
+alias: k0 0 k1 1 k2 2 | k0 0 k1 changed k2 2
+inside: {k0 0 k1 changed k2 2} {k0 0 k1 changed k2 2} | k1 changed k2 2
+nested: b 1 c 2 | a {b 9 c 2 new {x 1}} z 0
+nested: b 1 c 2 | a {b 9 new {x 1}} z 0
+order: k1 1 k2 2 k4 4 k5 same k6 6 k8 8 k9 9 k10 10 k11 11 k12 12 k3 back
+k3: 1
+k0: 0
+k5: 1
+emptied: 0 <>
+grown: 16
+shrunk: 16
+copied: 16 4
+refused: 1 missing value to go with key
+refused: 1 missing value to go with key
+refused: 1 key "7" not known in dictionary
+kept: < a  {1  2}   b {x y z} >
+refused: 0 a {1  2} b {x y z \{}
+after: <a {1  2} b {x y z \{}>
+refused: 1 missing value to go with key
+refused: 1 unmatched open brace in list
+kept: <a \{ b 1>
+updates: n 42 s abcd empty {} l {1 {2 3}} none {}
+held: 1 {2 3} | n 42 s abcdef empty {} l {1 {2 3} 4} none {}
+refused: 1 expected integer but got "abcdef"
+kept: n 42 s abcdef empty {} l {1 {2 3} 4} none {}
+with: a 1 b 2 c 3 | a 10 c 3
+update: a 10 c 4 q 5
+update: c 4 q 5
+path: x {p 7} y 0
+unset: 0
+traced: write {a 1 b 2} write {a 2 b 2} write {a 2 b 2 c 3} write {a 2 c 3}
+accesses: read write read write read write read write read write
+accesses: read write read write read write read write read write
+rewritten: z 0 | z 0
+unread: 0 q 1
+unread: q 1
+unwritten: 1 can't set "d": no
+unwritten: q 1 w 1
+global: a 1 b 2 | a 1 b 2 l {x y}
+namespace: r 2
+1 1 1 1 1 1 1 1 1 0 9
+key: 1 0
+map: a 4 b 3
+filter: a 1 c 3
+remove: a 4 c 3
+getdef: 0none
+==== 9.1 stdin ====
+alias: k0 0 k1 1 k2 2 | k0 0 k1 changed k2 2
+inside: {k0 0 k1 changed k2 2} {k0 0 k1 changed k2 2} | k1 changed k2 2
+nested: b 1 c 2 | a {b 9 c 2 new {x 1}} z 0
+nested: b 1 c 2 | a {b 9 new {x 1}} z 0
+order: k1 1 k2 2 k4 4 k5 same k6 6 k8 8 k9 9 k10 10 k11 11 k12 12 k3 back
+k3: 1
+k0: 0
+k5: 1
+emptied: 0 <>
+grown: 16
+shrunk: 16
+copied: 16 4
+refused: 1 missing value to go with key
+refused: 1 missing value to go with key
+refused: 1 key "7" not known in dictionary
+kept: < a  {1  2}   b {x y z} >
+refused: 0 a {1  2} b {x y z \{}
+after: <a {1  2} b {x y z \{}>
+refused: 1 missing value to go with key
+refused: 1 unmatched open brace in list
+kept: <a \{ b 1>
+updates: n 42 s abcd empty {} l {1 {2 3}} none {}
+held: 1 {2 3} | n 42 s abcdef empty {} l {1 {2 3} 4} none {}
+refused: 1 expected integer but got "abcdef"
+kept: n 42 s abcdef empty {} l {1 {2 3} 4} none {}
+with: a 1 b 2 c 3 | a 10 c 3
+update: a 10 c 4 q 5
+update: c 4 q 5
+path: x {p 7} y 0
+unset: 0
+traced: write {a 1 b 2} write {a 2 b 2} write {a 2 b 2 c 3} write {a 2 c 3}
+accesses: read write read write read write read write read write
+accesses: read write read write read write read write read write
+rewritten: z 0 | z 0
+unread: 0 q 1
+unread: q 1
+unwritten: 1 can't set "d": no
+unwritten: q 1 w 1
+global: a 1 b 2 | a 1 b 2 l {x y}
+namespace: r 2
+1 1 1 1 1 1 1 1 1 0 9
+key: 1 0
+map: a 4 b 3
+filter: a 1 c 3
+remove: a 4 c 3
+getdef: 0none

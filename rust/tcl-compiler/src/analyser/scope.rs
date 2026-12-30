@@ -119,6 +119,7 @@ pub(super) fn scope_at_mut<'a>(root: &'a mut Scope, path: &[usize]) -> Option<&'
 ///   `TclOO` method scope ([`Scope::oo_global_resolution`]) resets to
 ///   global — the body runs in the object's namespace, and the class's
 ///   defining namespace is never searched (tclsh-pinned).
+/// * [`ScopeKind::ProcScript`] resets like the procedure it is named for.
 /// * [`ScopeKind::Uplevel`] (`uplevel #0`) resets to global — the body
 ///   runs in the global frame.
 /// * [`ScopeKind::Global`] is a no-op.
@@ -138,7 +139,7 @@ fn advance_command_resolution_namespace(ns: &str, child: &Scope) -> String {
         // `Scope::oo_global_resolution`). snit / itcl methods fall through
         // to the defining-namespace rule below.
         ScopeKind::Method if child.oo_global_resolution => "::".to_string(),
-        ScopeKind::Proc | ScopeKind::Method => {
+        ScopeKind::Proc | ScopeKind::Method | ScopeKind::ProcScript => {
             // The defining namespace is the qualified name's *holder* — via
             // the command-name join and the construction-inverse split, so a
             // lone-colon or trailing-separator proc name derives the right
@@ -412,7 +413,7 @@ fn innermost_member_frame(root: &Scope, byte_offset: u32) -> Option<&Scope> {
         frame = match child.kind {
             ScopeKind::Namespace | ScopeKind::Global => frame,
             ScopeKind::Method => Some(child),
-            ScopeKind::Proc | ScopeKind::Uplevel => None,
+            ScopeKind::Proc | ScopeKind::Uplevel | ScopeKind::ProcScript => None,
         };
         cursor = child;
     }
@@ -1854,7 +1855,7 @@ impl Analyser {
                         .rsplit_once("::")
                         .map(|(cls, method)| (cls.to_string(), method.to_string()));
                 }
-                ScopeKind::Proc => found = None,
+                ScopeKind::Proc | ScopeKind::ProcScript => found = None,
                 ScopeKind::Global | ScopeKind::Namespace | ScopeKind::Uplevel => {}
             }
             cursor = child;

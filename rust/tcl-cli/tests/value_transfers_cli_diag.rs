@@ -3919,6 +3919,38 @@ fn w210_a_script_run_in_a_loop_may_set_a_variable_3724() {
     }
 }
 
+/// Where nothing before the write in a caught script of the global frame can
+/// fail, a nested `catch` included, the write happens (#3673).
+#[test]
+fn w210_a_nested_catch_does_not_stop_a_caught_global_script() {
+    let bodies = [
+        ("catch {open /no/such}; set a 1", false),
+        ("catch {error e} m; append a 1", false),
+        ("set zz [catch {error e}]; incr a 2", false),
+        ("catch {return}; lappend a 1", false),
+        ("catch {set a 1; error e}", false),
+        ("open /no/such; set a 1", true),
+        ("catch {open /no/such}; incr a x", true),
+        ("catch {open /no/such}; set a [open /no/such]", true),
+        ("catch {open /no/such}; error e; set a 1", true),
+        ("catch {error e; set a 1}", true),
+        ("catch {open /no/such}; set a 1; unset a", true),
+    ];
+    for (body, unset) in bodies {
+        for host in ["namespace eval ::", "uplevel #0"] {
+            let source = format!("catch {{{host} {{{body}}}}}\nputs $a\n");
+            let found = w210_positions(&source, "tcl8.6");
+            assert_eq!(!found.is_empty(), unset, "{source}");
+            for (series, tclsh) in tclshs_from("8.6") {
+                let run = common::run_tclsh_file(std::path::Path::new(&tclsh), &source)
+                    .expect("run the control");
+                let missing = String::from_utf8_lossy(&run.stderr).contains("can't read");
+                assert_eq!(missing, unset, "tclsh{series}: {source}");
+            }
+        }
+    }
+}
+
 /// #3228: a helper binds the name it is given where its other path raises, or
 /// where only a loop that makes no pass leaves it unset.
 #[test]
@@ -4398,8 +4430,8 @@ fn a_computed_definition_keeps_an_existence_guard_3644() {
                 "set m 1",
                 &[4, 9, 13],
             ),
-            // The call on line 8 reads `m`; one report for each name.
-            ("proc info {args} {return 1}", "set m 1", &[4, 8, 13]),
+            // The call on line 8 runs that procedure, which reads no `m`.
+            ("proc info {args} {return 1}", "set m 1", &[4, 9, 13]),
         ] {
             let found = diagnostics_at(
                 &format!("{definer}\n{}", readers(write)),
@@ -4412,6 +4444,100 @@ fn a_computed_definition_keeps_an_existence_guard_3644() {
                 .map(|(line, _, _)| *line)
                 .collect();
             assert_eq!(lines, expected, "{dialect}: {definer}: {found:?}");
+        }
+    }
+}
+
+/// A caught error gives `errorInfo` and `errorCode` a value (#3663). Each
+/// reported read stops with `no such variable` in Tcl 8.5 to 9.1, and none of
+/// the others does. Tcl 8.4 sets both at startup.
+#[test]
+fn a_caught_error_sets_the_error_variables_3663() {
+    let read = "puts $errorInfo";
+    let set = [
+        "catch {error boom} msg; puts $errorCode",
+        "if {[catch {error boom} msg]} {puts $errorInfo}",
+        "set failed [catch {expr {1/0}}]; puts $errorInfo",
+        "catch {catch {error a}}; puts $errorInfo",
+        "catch {catch {error a}; puts $errorInfo}",
+        "eval {catch {error a}}; puts $errorInfo",
+        "namespace eval n {catch {error a}}; puts $errorInfo",
+        "set s {error a}; catch $s; puts $errorInfo",
+        "proc p {} {catch {error a}}; proc q {} {p}; q; puts $errorInfo",
+        "foreach a {1 2} {catch {error a}; puts $errorInfo}",
+        "unset -nocomplain errorInfo; catch {error a}; puts $errorInfo",
+        "catch {string nosuch x}; puts $errorInfo",
+        "package require tcltest\n\
+         tcltest::test t {} {list [catch {expr 2/0}] $errorCode} {}",
+    ];
+    let absent = [
+        "puts $errorInfo; catch {error a}",
+        "catch {set y 1}; puts $errorInfo",
+        "catch {return -code error a}; puts $errorInfo",
+        "catch {string length a}; puts $errorInfo",
+        "catch {expr {1 + 1}}; puts $errorInfo",
+        "catch {error a}; unset errorInfo; puts $errorInfo",
+        "if 0 {catch {error a}}; puts $errorInfo",
+        "set a 0; if {$a} {catch {error a}}; puts $errorInfo",
+        "set a 0; if {$a && [catch {error a}]} {}; puts $errorInfo",
+        "proc p {} {catch {error a}}; puts $errorInfo",
+        "after 1 {catch {error a}}; puts $errorInfo",
+        "package require tcltest\n\
+         tcltest::test t {} -body {catch {set y 1}; puts $errorCode}",
+    ];
+    let count = |source: &str, dialect: &str| {
+        let found = diagnostics_at(source, dialect, &["W210"]);
+        found.iter().filter(|(_, _, code)| code == "W210").count()
+    };
+    for release in RELEASES {
+        let dialect = format!("tcl{release}");
+        for source in set {
+            assert_eq!(count(source, &dialect), 0, "{dialect}: {source}");
+        }
+        for source in absent {
+            let unset = source.contains("unset errorInfo");
+            let expected = usize::from(release != "8.4" || unset);
+            assert_eq!(count(source, &dialect), expected, "{dialect}: {source}");
+        }
+        if release != "8.4" && release != "8.5" {
+            for (script, expected) in [
+                (format!("try {{error a}} on error {{}} {{{read}}}"), 0),
+                (format!("try {{error a}} finally {{{read}}}"), 0),
+                (format!("try {{set y 1}} finally {{{read}}}"), 1),
+            ] {
+                assert_eq!(count(&script, &dialect), expected, "{dialect}: {script}");
+            }
+        }
+    }
+}
+
+/// A command without effects in a bracket of `test` leaves the test's scripts
+/// readable in the order they run (Tk's `winMsgbox.test`).
+#[test]
+fn a_bracket_without_effects_in_a_test_keeps_its_scripts_in_order_3663() {
+    let test = |name: &str, body: &str, result: &str| {
+        format!(
+            "test {name} d -constraints win -setup {{unset -nocomplain info}} \
+             -body {{{body}}} -result {result}\n"
+        )
+    };
+    let count = |tests: &str| {
+        let source = format!(
+            "package require tcltest\nnamespace import ::tcltest::*\nset w [gets stdin]\n{tests}"
+        );
+        let found = diagnostics_at(&source, "tcl8.6", &["W210"]);
+        found.iter().filter(|(_, _, code)| code == "W210").count()
+    };
+    let set = "array set info $w; puts $info(k)";
+    for result in [
+        "ok",
+        "[list ok [string repeat a 80]]",
+        "[string repeat a 80]",
+    ] {
+        let both = test("a", set, "x") + &test("b", set, result);
+        assert_eq!(count(&both), 0, "{result}");
+        for absent in ["puts $info(k)", "puts $info(k); array set info $w"] {
+            assert_eq!(count(&test("a", absent, result)), 1, "{result}: {absent}");
         }
     }
 }

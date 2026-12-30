@@ -1,0 +1,540 @@
+==== 8.4 file ====
+{clock format 1.5 -gmt 1} 1 {expected integer but got "1.5"} NONE
+{clock scan 0 -base 1.5 -gmt 1} 1 {expected integer but got "1.5"} NONE
+{clock scan 2000 -format %Y -base 1.5 -gmt 1} 1 {wrong # args: should be "clock scan dateString ?-base clockValue? ?-gmt boolean?"} NONE
+{clock add 1.5 1 day -gmt 1} 1 {bad option "add": must be clicks, format, scan, or seconds} NONE
+{clock format x -gmt 1} 1 {expected integer but got "x"} NONE
+{clock scan 0 -base x -gmt 1} 1 {expected integer but got "x"} NONE
+{clock scan 2000 -format %Y -base x -gmt 1} 1 {wrong # args: should be "clock scan dateString ?-base clockValue? ?-gmt boolean?"} NONE
+{clock add x 1 day -gmt 1} 1 {bad option "add": must be clicks, format, scan, or seconds} NONE
+{clock format {} -gmt 1} 1 {expected integer but got ""} NONE
+{clock scan 0 -base {} -gmt 1} 1 {expected integer but got ""} NONE
+{clock scan 2000 -format %Y -base {} -gmt 1} 1 {wrong # args: should be "clock scan dateString ?-base clockValue? ?-gmt boolean?"} NONE
+{clock add {} 1 day -gmt 1} 1 {bad option "add": must be clicks, format, scan, or seconds} NONE
+{clock format 1e3 -gmt 1} 1 {expected integer but got "1e3"} NONE
+{clock scan 0 -base 1e3 -gmt 1} 1 {expected integer but got "1e3"} NONE
+{clock scan 2000 -format %Y -base 1e3 -gmt 1} 1 {wrong # args: should be "clock scan dateString ?-base clockValue? ?-gmt boolean?"} NONE
+{clock add 1e3 1 day -gmt 1} 1 {bad option "add": must be clicks, format, scan, or seconds} NONE
+{clock format { 5 } -gmt 1} 0 {Thu Jan 01 00:00:05 GMT 1970} NONE
+{clock scan 0 -base { 5 } -gmt 1} 0 0 NONE
+{clock scan 2000 -format %Y -base { 5 } -gmt 1} 1 {wrong # args: should be "clock scan dateString ?-base clockValue? ?-gmt boolean?"} NONE
+{clock add { 5 } 1 day -gmt 1} 1 {bad option "add": must be clicks, format, scan, or seconds} NONE
+{clock format 0x10 -gmt 1} 0 {Thu Jan 01 00:00:16 GMT 1970} NONE
+{clock scan 0 -base 0x10 -gmt 1} 0 0 NONE
+{clock scan 2000 -format %Y -base 0x10 -gmt 1} 1 {wrong # args: should be "clock scan dateString ?-base clockValue? ?-gmt boolean?"} NONE
+{clock add 0x10 1 day -gmt 1} 1 {bad option "add": must be clicks, format, scan, or seconds} NONE
+{clock format true -gmt 1} 1 {expected integer but got "true"} NONE
+{clock scan 0 -base true -gmt 1} 1 {expected integer but got "true"} NONE
+{clock scan 2000 -format %Y -base true -gmt 1} 1 {wrong # args: should be "clock scan dateString ?-base clockValue? ?-gmt boolean?"} NONE
+{clock add true 1 day -gmt 1} 1 {bad option "add": must be clicks, format, scan, or seconds} NONE
+{clock format 0 -gmt 0 -gmt 1} 0 {Thu Jan 01 00:00:00 GMT 1970} NONE
+{clock add 0 1 day -gmt 0 -gmt 1} 1 {bad option "add": must be clicks, format, scan, or seconds} NONE
+{clock scan 1970-01-02 -gmt 0 -gmt 1} 0 86400 NONE
+{clock format 0 -format %Y -format %m -gmt 1} 1 {wrong # args: should be "clock format clockval ?-format string? ?-gmt boolean?"} NONE
+{clock add 0 1 day -format %Y -format %m -gmt 1} 1 {bad option "add": must be clicks, format, scan, or seconds} NONE
+{clock scan 1970-01-02 -format %Y -format %m -gmt 1} 1 {wrong # args: should be "clock scan dateString ?-base clockValue? ?-gmt boolean?"} NONE
+{clock format 0 -g 0 -gmt 1} 0 {Thu Jan 01 00:00:00 GMT 1970} NONE
+{clock add 0 1 day -g 0 -gmt 1} 1 {bad option "add": must be clicks, format, scan, or seconds} NONE
+{clock scan 1970-01-02 -g 0 -gmt 1} 0 86400 NONE
+{clock format 0 -gmt 1 -timezone :UTC} 1 {bad switch "-timezone": must be -format or -gmt} NONE
+{clock add 0 1 day -gmt 1 -timezone :UTC} 1 {bad option "add": must be clicks, format, scan, or seconds} NONE
+{clock scan 1970-01-02 -gmt 1 -timezone :UTC} 1 {bad switch "-timezone": must be -base or -gmt} NONE
+{clock format 0 -timezone :EST5EDT -timezone :UTC} 1 {bad switch "-timezone": must be -format or -gmt} NONE
+{clock add 0 1 day -timezone :EST5EDT -timezone :UTC} 1 {bad option "add": must be clicks, format, scan, or seconds} NONE
+{clock scan 1970-01-02 -timezone :EST5EDT -timezone :UTC} 1 {bad switch "-timezone": must be -base or -gmt} NONE
+{clock format 0 -gmt 1 -gmt 0 -gmt 1} 1 {wrong # args: should be "clock format clockval ?-format string? ?-gmt boolean?"} NONE
+{clock format 0 -gmt 1 -format} 1 {wrong # args: should be "clock format clockval ?-format string? ?-gmt boolean?"} NONE
+{clock format 0 -gmt} 1 {wrong # args: should be "clock format clockval ?-format string? ?-gmt boolean?"} NONE
+{clock format} 1 {wrong # args: should be "clock format clockval ?-format string? ?-gmt boolean?"} NONE
+{clock format 0 -format x -gmt x} 1 {expected boolean value but got "x"} NONE
+{clock scan 0 -gmt 1 -base} 1 {wrong # args: should be "clock scan dateString ?-base clockValue? ?-gmt boolean?"} NONE
+{clock scan x -gm x -base} 1 {expected boolean value but got "x"} NONE
+{clock scan x y z} 1 {bad switch "y": must be -base or -gmt} NONE
+{clock scan} 1 {wrong # args: should be "clock scan dateString ?-base clockValue? ?-gmt boolean?"} NONE
+{clock scan {} -base 5 -gmt 1} 0 0 NONE
+==== 8.4 stdin ====
+{clock format 1.5 -gmt 1} 1 {expected integer but got "1.5"} NONE
+{clock scan 0 -base 1.5 -gmt 1} 1 {expected integer but got "1.5"} NONE
+{clock scan 2000 -format %Y -base 1.5 -gmt 1} 1 {wrong # args: should be "clock scan dateString ?-base clockValue? ?-gmt boolean?"} NONE
+{clock add 1.5 1 day -gmt 1} 1 {bad option "add": must be clicks, format, scan, or seconds} NONE
+{clock format x -gmt 1} 1 {expected integer but got "x"} NONE
+{clock scan 0 -base x -gmt 1} 1 {expected integer but got "x"} NONE
+{clock scan 2000 -format %Y -base x -gmt 1} 1 {wrong # args: should be "clock scan dateString ?-base clockValue? ?-gmt boolean?"} NONE
+{clock add x 1 day -gmt 1} 1 {bad option "add": must be clicks, format, scan, or seconds} NONE
+{clock format {} -gmt 1} 1 {expected integer but got ""} NONE
+{clock scan 0 -base {} -gmt 1} 1 {expected integer but got ""} NONE
+{clock scan 2000 -format %Y -base {} -gmt 1} 1 {wrong # args: should be "clock scan dateString ?-base clockValue? ?-gmt boolean?"} NONE
+{clock add {} 1 day -gmt 1} 1 {bad option "add": must be clicks, format, scan, or seconds} NONE
+{clock format 1e3 -gmt 1} 1 {expected integer but got "1e3"} NONE
+{clock scan 0 -base 1e3 -gmt 1} 1 {expected integer but got "1e3"} NONE
+{clock scan 2000 -format %Y -base 1e3 -gmt 1} 1 {wrong # args: should be "clock scan dateString ?-base clockValue? ?-gmt boolean?"} NONE
+{clock add 1e3 1 day -gmt 1} 1 {bad option "add": must be clicks, format, scan, or seconds} NONE
+{clock format { 5 } -gmt 1} 0 {Thu Jan 01 00:00:05 GMT 1970} NONE
+{clock scan 0 -base { 5 } -gmt 1} 0 0 NONE
+{clock scan 2000 -format %Y -base { 5 } -gmt 1} 1 {wrong # args: should be "clock scan dateString ?-base clockValue? ?-gmt boolean?"} NONE
+{clock add { 5 } 1 day -gmt 1} 1 {bad option "add": must be clicks, format, scan, or seconds} NONE
+{clock format 0x10 -gmt 1} 0 {Thu Jan 01 00:00:16 GMT 1970} NONE
+{clock scan 0 -base 0x10 -gmt 1} 0 0 NONE
+{clock scan 2000 -format %Y -base 0x10 -gmt 1} 1 {wrong # args: should be "clock scan dateString ?-base clockValue? ?-gmt boolean?"} NONE
+{clock add 0x10 1 day -gmt 1} 1 {bad option "add": must be clicks, format, scan, or seconds} NONE
+{clock format true -gmt 1} 1 {expected integer but got "true"} NONE
+{clock scan 0 -base true -gmt 1} 1 {expected integer but got "true"} NONE
+{clock scan 2000 -format %Y -base true -gmt 1} 1 {wrong # args: should be "clock scan dateString ?-base clockValue? ?-gmt boolean?"} NONE
+{clock add true 1 day -gmt 1} 1 {bad option "add": must be clicks, format, scan, or seconds} NONE
+{clock format 0 -gmt 0 -gmt 1} 0 {Thu Jan 01 00:00:00 GMT 1970} NONE
+{clock add 0 1 day -gmt 0 -gmt 1} 1 {bad option "add": must be clicks, format, scan, or seconds} NONE
+{clock scan 1970-01-02 -gmt 0 -gmt 1} 0 86400 NONE
+{clock format 0 -format %Y -format %m -gmt 1} 1 {wrong # args: should be "clock format clockval ?-format string? ?-gmt boolean?"} NONE
+{clock add 0 1 day -format %Y -format %m -gmt 1} 1 {bad option "add": must be clicks, format, scan, or seconds} NONE
+{clock scan 1970-01-02 -format %Y -format %m -gmt 1} 1 {wrong # args: should be "clock scan dateString ?-base clockValue? ?-gmt boolean?"} NONE
+{clock format 0 -g 0 -gmt 1} 0 {Thu Jan 01 00:00:00 GMT 1970} NONE
+{clock add 0 1 day -g 0 -gmt 1} 1 {bad option "add": must be clicks, format, scan, or seconds} NONE
+{clock scan 1970-01-02 -g 0 -gmt 1} 0 86400 NONE
+{clock format 0 -gmt 1 -timezone :UTC} 1 {bad switch "-timezone": must be -format or -gmt} NONE
+{clock add 0 1 day -gmt 1 -timezone :UTC} 1 {bad option "add": must be clicks, format, scan, or seconds} NONE
+{clock scan 1970-01-02 -gmt 1 -timezone :UTC} 1 {bad switch "-timezone": must be -base or -gmt} NONE
+{clock format 0 -timezone :EST5EDT -timezone :UTC} 1 {bad switch "-timezone": must be -format or -gmt} NONE
+{clock add 0 1 day -timezone :EST5EDT -timezone :UTC} 1 {bad option "add": must be clicks, format, scan, or seconds} NONE
+{clock scan 1970-01-02 -timezone :EST5EDT -timezone :UTC} 1 {bad switch "-timezone": must be -base or -gmt} NONE
+{clock format 0 -gmt 1 -gmt 0 -gmt 1} 1 {wrong # args: should be "clock format clockval ?-format string? ?-gmt boolean?"} NONE
+{clock format 0 -gmt 1 -format} 1 {wrong # args: should be "clock format clockval ?-format string? ?-gmt boolean?"} NONE
+{clock format 0 -gmt} 1 {wrong # args: should be "clock format clockval ?-format string? ?-gmt boolean?"} NONE
+{clock format} 1 {wrong # args: should be "clock format clockval ?-format string? ?-gmt boolean?"} NONE
+{clock format 0 -format x -gmt x} 1 {expected boolean value but got "x"} NONE
+{clock scan 0 -gmt 1 -base} 1 {wrong # args: should be "clock scan dateString ?-base clockValue? ?-gmt boolean?"} NONE
+{clock scan x -gm x -base} 1 {expected boolean value but got "x"} NONE
+{clock scan x y z} 1 {bad switch "y": must be -base or -gmt} NONE
+{clock scan} 1 {wrong # args: should be "clock scan dateString ?-base clockValue? ?-gmt boolean?"} NONE
+{clock scan {} -base 5 -gmt 1} 0 0 NONE
+==== 8.5 file ====
+{clock format 1.5 -gmt 1} 1 {expected integer but got "1.5"} {TCL VALUE NUMBER}
+{clock scan 0 -base 1.5 -gmt 1} 1 {expected integer but got "1.5"} NONE
+{clock scan 2000 -format %Y -base 1.5 -gmt 1} 1 {expected integer but got "1.5"} NONE
+{clock add 1.5 1 day -gmt 1} 1 {expected integer but got "1.5"} NONE
+{clock format x -gmt 1} 1 {expected integer but got "x"} {TCL VALUE NUMBER}
+{clock scan 0 -base x -gmt 1} 1 {expected integer but got "x"} NONE
+{clock scan 2000 -format %Y -base x -gmt 1} 1 {expected integer but got "x"} NONE
+{clock add x 1 day -gmt 1} 1 {expected number but got "x"} NONE
+{clock format {} -gmt 1} 1 {expected integer but got ""} {TCL VALUE NUMBER}
+{clock scan 0 -base {} -gmt 1} 1 {expected integer but got ""} NONE
+{clock scan 2000 -format %Y -base {} -gmt 1} 1 {expected integer but got ""} NONE
+{clock add {} 1 day -gmt 1} 1 {expected number but got ""} NONE
+{clock format 1e3 -gmt 1} 1 {expected integer but got "1e3"} {TCL VALUE NUMBER}
+{clock scan 0 -base 1e3 -gmt 1} 1 {expected integer but got "1e3"} NONE
+{clock scan 2000 -format %Y -base 1e3 -gmt 1} 1 {expected integer but got "1e3"} NONE
+{clock add 1e3 1 day -gmt 1} 1 {expected integer but got "1e3"} NONE
+{clock format { 5 } -gmt 1} 0 {Thu Jan 01 00:00:05 GMT 1970} NONE
+{clock scan 0 -base { 5 } -gmt 1} 0 0 NONE
+{clock scan 2000 -format %Y -base { 5 } -gmt 1} 0 0 NONE
+{clock add { 5 } 1 day -gmt 1} 0 86405 NONE
+{clock format 0x10 -gmt 1} 0 {Thu Jan 01 00:00:16 GMT 1970} NONE
+{clock scan 0 -base 0x10 -gmt 1} 0 0 NONE
+{clock scan 2000 -format %Y -base 0x10 -gmt 1} 0 0 NONE
+{clock add 0x10 1 day -gmt 1} 0 86416 NONE
+{clock format true -gmt 1} 1 {expected integer but got "true"} {TCL VALUE NUMBER}
+{clock scan 0 -base true -gmt 1} 1 {expected integer but got "true"} NONE
+{clock scan 2000 -format %Y -base true -gmt 1} 1 {expected integer but got "true"} NONE
+{clock add true 1 day -gmt 1} 1 {expected number but got "true"} NONE
+{clock format 0 -gmt 0 -gmt 1} 0 {Thu Jan 01 00:00:00 GMT 1970} NONE
+{clock add 0 1 day -gmt 0 -gmt 1} 0 86400 NONE
+{clock scan 1970-01-02 -gmt 0 -gmt 1} 0 86400 NONE
+{clock format 0 -format %Y -format %m -gmt 1} 0 01 NONE
+{clock add 0 1 day -format %Y -format %m -gmt 1} 1 {bad switch "-format", must be -gmt, -locale or -timezone} {CLOCK badSwitch -format}
+{clock scan 1970-01-02 -format %Y -format %m -gmt 1} 1 {input string does not match supplied format} {CLOCK badInputString}
+{clock format 0 -g 0 -gmt 1} 0 {Thu Jan 01 00:00:00 GMT 1970} NONE
+{clock add 0 1 day -g 0 -gmt 1} 0 86400 NONE
+{clock scan 1970-01-02 -g 0 -gmt 1} 0 86400 NONE
+{clock format 0 -gmt 1 -timezone :UTC} 1 {cannot use -gmt and -timezone in same call} {CLOCK gmtWithTimezone}
+{clock add 0 1 day -gmt 1 -timezone :UTC} 0 86400 NONE
+{clock scan 1970-01-02 -gmt 1 -timezone :UTC} 1 {cannot use -gmt and -timezone in same call} {CLOCK gmtWithTimezone}
+{clock format 0 -timezone :EST5EDT -timezone :UTC} 0 {Thu Jan 01 00:00:00 UTC 1970} NONE
+{clock add 0 1 day -timezone :EST5EDT -timezone :UTC} 0 86400 NONE
+{clock scan 1970-01-02 -timezone :EST5EDT -timezone :UTC} 0 86400 NONE
+{clock format 0 -gmt 1 -gmt 0 -gmt 1} 0 {Thu Jan 01 00:00:00 GMT 1970} NONE
+{clock format 0 -gmt 1 -format} 1 {wrong # args: should be "clock format clockval ?-format string? ?-gmt boolean? ?-locale LOCALE? ?-timezone ZONE?"} {CLOCK wrongNumArgs}
+{clock format 0 -gmt} 1 {wrong # args: should be "clock format clockval ?-format string? ?-gmt boolean? ?-locale LOCALE? ?-timezone ZONE?"} {CLOCK wrongNumArgs}
+{clock format} 1 {wrong # args: should be "clock format clockval ?-format string? ?-gmt boolean? ?-locale LOCALE? ?-timezone ZONE?"} {CLOCK wrongNumArgs}
+{clock format 0 -format x -gmt x} 1 {expected boolean value but got "x"} {TCL VALUE NUMBER}
+{clock scan 0 -gmt 1 -base} 1 {wrong # args: should be "clock scan string ?-base seconds? ?-format string? ?-gmt boolean? ?-locale LOCALE? ?-timezone ZONE?"} {CLOCK wrongNumArgs}
+{clock scan x -gm x -base} 1 {wrong # args: should be "clock scan string ?-base seconds? ?-format string? ?-gmt boolean? ?-locale LOCALE? ?-timezone ZONE?"} {CLOCK wrongNumArgs}
+{clock scan x y z} 1 {bad switch "y", must be -base, -format, -gmt, -locale or -timezone} {CLOCK badSwitch y}
+{clock scan} 1 {wrong # args: should be "clock scan string ?-base seconds? ?-format string? ?-gmt boolean? ?-locale LOCALE? ?-timezone ZONE?"} {CLOCK wrongNumArgs}
+{clock scan {} -base 5 -gmt 1} 0 5 NONE
+==== 8.5 stdin ====
+{clock format 1.5 -gmt 1} 1 {expected integer but got "1.5"} {TCL VALUE NUMBER}
+{clock scan 0 -base 1.5 -gmt 1} 1 {expected integer but got "1.5"} NONE
+{clock scan 2000 -format %Y -base 1.5 -gmt 1} 1 {expected integer but got "1.5"} NONE
+{clock add 1.5 1 day -gmt 1} 1 {expected integer but got "1.5"} NONE
+{clock format x -gmt 1} 1 {expected integer but got "x"} {TCL VALUE NUMBER}
+{clock scan 0 -base x -gmt 1} 1 {expected integer but got "x"} NONE
+{clock scan 2000 -format %Y -base x -gmt 1} 1 {expected integer but got "x"} NONE
+{clock add x 1 day -gmt 1} 1 {expected number but got "x"} NONE
+{clock format {} -gmt 1} 1 {expected integer but got ""} {TCL VALUE NUMBER}
+{clock scan 0 -base {} -gmt 1} 1 {expected integer but got ""} NONE
+{clock scan 2000 -format %Y -base {} -gmt 1} 1 {expected integer but got ""} NONE
+{clock add {} 1 day -gmt 1} 1 {expected number but got ""} NONE
+{clock format 1e3 -gmt 1} 1 {expected integer but got "1e3"} {TCL VALUE NUMBER}
+{clock scan 0 -base 1e3 -gmt 1} 1 {expected integer but got "1e3"} NONE
+{clock scan 2000 -format %Y -base 1e3 -gmt 1} 1 {expected integer but got "1e3"} NONE
+{clock add 1e3 1 day -gmt 1} 1 {expected integer but got "1e3"} NONE
+{clock format { 5 } -gmt 1} 0 {Thu Jan 01 00:00:05 GMT 1970} NONE
+{clock scan 0 -base { 5 } -gmt 1} 0 0 NONE
+{clock scan 2000 -format %Y -base { 5 } -gmt 1} 0 0 NONE
+{clock add { 5 } 1 day -gmt 1} 0 86405 NONE
+{clock format 0x10 -gmt 1} 0 {Thu Jan 01 00:00:16 GMT 1970} NONE
+{clock scan 0 -base 0x10 -gmt 1} 0 0 NONE
+{clock scan 2000 -format %Y -base 0x10 -gmt 1} 0 0 NONE
+{clock add 0x10 1 day -gmt 1} 0 86416 NONE
+{clock format true -gmt 1} 1 {expected integer but got "true"} {TCL VALUE NUMBER}
+{clock scan 0 -base true -gmt 1} 1 {expected integer but got "true"} NONE
+{clock scan 2000 -format %Y -base true -gmt 1} 1 {expected integer but got "true"} NONE
+{clock add true 1 day -gmt 1} 1 {expected number but got "true"} NONE
+{clock format 0 -gmt 0 -gmt 1} 0 {Thu Jan 01 00:00:00 GMT 1970} NONE
+{clock add 0 1 day -gmt 0 -gmt 1} 0 86400 NONE
+{clock scan 1970-01-02 -gmt 0 -gmt 1} 0 86400 NONE
+{clock format 0 -format %Y -format %m -gmt 1} 0 01 NONE
+{clock add 0 1 day -format %Y -format %m -gmt 1} 1 {bad switch "-format", must be -gmt, -locale or -timezone} {CLOCK badSwitch -format}
+{clock scan 1970-01-02 -format %Y -format %m -gmt 1} 1 {input string does not match supplied format} {CLOCK badInputString}
+{clock format 0 -g 0 -gmt 1} 0 {Thu Jan 01 00:00:00 GMT 1970} NONE
+{clock add 0 1 day -g 0 -gmt 1} 0 86400 NONE
+{clock scan 1970-01-02 -g 0 -gmt 1} 0 86400 NONE
+{clock format 0 -gmt 1 -timezone :UTC} 1 {cannot use -gmt and -timezone in same call} {CLOCK gmtWithTimezone}
+{clock add 0 1 day -gmt 1 -timezone :UTC} 0 86400 NONE
+{clock scan 1970-01-02 -gmt 1 -timezone :UTC} 1 {cannot use -gmt and -timezone in same call} {CLOCK gmtWithTimezone}
+{clock format 0 -timezone :EST5EDT -timezone :UTC} 0 {Thu Jan 01 00:00:00 UTC 1970} NONE
+{clock add 0 1 day -timezone :EST5EDT -timezone :UTC} 0 86400 NONE
+{clock scan 1970-01-02 -timezone :EST5EDT -timezone :UTC} 0 86400 NONE
+{clock format 0 -gmt 1 -gmt 0 -gmt 1} 0 {Thu Jan 01 00:00:00 GMT 1970} NONE
+{clock format 0 -gmt 1 -format} 1 {wrong # args: should be "clock format clockval ?-format string? ?-gmt boolean? ?-locale LOCALE? ?-timezone ZONE?"} {CLOCK wrongNumArgs}
+{clock format 0 -gmt} 1 {wrong # args: should be "clock format clockval ?-format string? ?-gmt boolean? ?-locale LOCALE? ?-timezone ZONE?"} {CLOCK wrongNumArgs}
+{clock format} 1 {wrong # args: should be "clock format clockval ?-format string? ?-gmt boolean? ?-locale LOCALE? ?-timezone ZONE?"} {CLOCK wrongNumArgs}
+{clock format 0 -format x -gmt x} 1 {expected boolean value but got "x"} {TCL VALUE NUMBER}
+{clock scan 0 -gmt 1 -base} 1 {wrong # args: should be "clock scan string ?-base seconds? ?-format string? ?-gmt boolean? ?-locale LOCALE? ?-timezone ZONE?"} {CLOCK wrongNumArgs}
+{clock scan x -gm x -base} 1 {wrong # args: should be "clock scan string ?-base seconds? ?-format string? ?-gmt boolean? ?-locale LOCALE? ?-timezone ZONE?"} {CLOCK wrongNumArgs}
+{clock scan x y z} 1 {bad switch "y", must be -base, -format, -gmt, -locale or -timezone} {CLOCK badSwitch y}
+{clock scan} 1 {wrong # args: should be "clock scan string ?-base seconds? ?-format string? ?-gmt boolean? ?-locale LOCALE? ?-timezone ZONE?"} {CLOCK wrongNumArgs}
+{clock scan {} -base 5 -gmt 1} 0 5 NONE
+==== 8.6 file ====
+{clock format 1.5 -gmt 1} 1 {expected integer but got "1.5"} {TCL VALUE NUMBER}
+{clock scan 0 -base 1.5 -gmt 1} 1 {expected integer but got "1.5"} {TCL VALUE INTEGER}
+{clock scan 2000 -format %Y -base 1.5 -gmt 1} 1 {expected integer but got "1.5"} {TCL VALUE INTEGER}
+{clock add 1.5 1 day -gmt 1} 1 {expected integer but got "1.5"} {TCL VALUE INTEGER}
+{clock format x -gmt 1} 1 {expected integer but got "x"} {TCL VALUE NUMBER}
+{clock scan 0 -base x -gmt 1} 1 {expected integer but got "x"} NONE
+{clock scan 2000 -format %Y -base x -gmt 1} 1 {expected integer but got "x"} NONE
+{clock add x 1 day -gmt 1} 1 {expected number but got "x"} NONE
+{clock format {} -gmt 1} 1 {expected integer but got ""} {TCL VALUE NUMBER}
+{clock scan 0 -base {} -gmt 1} 1 {expected integer but got ""} NONE
+{clock scan 2000 -format %Y -base {} -gmt 1} 1 {expected integer but got ""} NONE
+{clock add {} 1 day -gmt 1} 1 {expected number but got ""} NONE
+{clock format 1e3 -gmt 1} 1 {expected integer but got "1e3"} {TCL VALUE NUMBER}
+{clock scan 0 -base 1e3 -gmt 1} 1 {expected integer but got "1e3"} {TCL VALUE INTEGER}
+{clock scan 2000 -format %Y -base 1e3 -gmt 1} 1 {expected integer but got "1e3"} {TCL VALUE INTEGER}
+{clock add 1e3 1 day -gmt 1} 1 {expected integer but got "1e3"} {TCL VALUE INTEGER}
+{clock format { 5 } -gmt 1} 0 {Thu Jan 01 00:00:05 GMT 1970} NONE
+{clock scan 0 -base { 5 } -gmt 1} 0 0 NONE
+{clock scan 2000 -format %Y -base { 5 } -gmt 1} 0 0 NONE
+{clock add { 5 } 1 day -gmt 1} 0 86405 NONE
+{clock format 0x10 -gmt 1} 0 {Thu Jan 01 00:00:16 GMT 1970} NONE
+{clock scan 0 -base 0x10 -gmt 1} 0 0 NONE
+{clock scan 2000 -format %Y -base 0x10 -gmt 1} 0 0 NONE
+{clock add 0x10 1 day -gmt 1} 0 86416 NONE
+{clock format true -gmt 1} 1 {expected integer but got "true"} {TCL VALUE NUMBER}
+{clock scan 0 -base true -gmt 1} 1 {expected integer but got "true"} NONE
+{clock scan 2000 -format %Y -base true -gmt 1} 1 {expected integer but got "true"} NONE
+{clock add true 1 day -gmt 1} 1 {expected number but got "true"} NONE
+{clock format 0 -gmt 0 -gmt 1} 0 {Thu Jan 01 00:00:00 GMT 1970} NONE
+{clock add 0 1 day -gmt 0 -gmt 1} 0 86400 NONE
+{clock scan 1970-01-02 -gmt 0 -gmt 1} 0 86400 NONE
+{clock format 0 -format %Y -format %m -gmt 1} 0 01 NONE
+{clock add 0 1 day -format %Y -format %m -gmt 1} 1 {bad option "-format", must be -gmt, -locale or -timezone} {CLOCK badOption -format}
+{clock scan 1970-01-02 -format %Y -format %m -gmt 1} 1 {input string does not match supplied format} {CLOCK badInputString}
+{clock format 0 -g 0 -gmt 1} 0 {Thu Jan 01 00:00:00 GMT 1970} NONE
+{clock add 0 1 day -g 0 -gmt 1} 0 86400 NONE
+{clock scan 1970-01-02 -g 0 -gmt 1} 0 86400 NONE
+{clock format 0 -gmt 1 -timezone :UTC} 1 {cannot use -gmt and -timezone in same call} {CLOCK gmtWithTimezone}
+{clock add 0 1 day -gmt 1 -timezone :UTC} 1 {cannot use -gmt and -timezone in same call} {CLOCK gmtWithTimezone}
+{clock scan 1970-01-02 -gmt 1 -timezone :UTC} 1 {cannot use -gmt and -timezone in same call} {CLOCK gmtWithTimezone}
+{clock format 0 -timezone :EST5EDT -timezone :UTC} 0 {Thu Jan 01 00:00:00 UTC 1970} NONE
+{clock add 0 1 day -timezone :EST5EDT -timezone :UTC} 0 86400 NONE
+{clock scan 1970-01-02 -timezone :EST5EDT -timezone :UTC} 0 86400 NONE
+{clock format 0 -gmt 1 -gmt 0 -gmt 1} 0 {Thu Jan 01 00:00:00 GMT 1970} NONE
+{clock format 0 -gmt 1 -format} 1 {wrong # args: should be "clock format clockval ?-format string? ?-gmt boolean? ?-locale LOCALE? ?-timezone ZONE?"} {CLOCK wrongNumArgs}
+{clock format 0 -gmt} 1 {wrong # args: should be "clock format clockval ?-format string? ?-gmt boolean? ?-locale LOCALE? ?-timezone ZONE?"} {CLOCK wrongNumArgs}
+{clock format} 1 {wrong # args: should be "clock format clockval ?-format string? ?-gmt boolean? ?-locale LOCALE? ?-timezone ZONE?"} {CLOCK wrongNumArgs}
+{clock format 0 -format x -gmt x} 1 {expected boolean value but got "x"} {TCL VALUE NUMBER}
+{clock scan 0 -gmt 1 -base} 1 {wrong # args: should be "clock scan string ?-base seconds? ?-format string? ?-gmt boolean? ?-locale LOCALE? ?-timezone ZONE?"} {CLOCK wrongNumArgs}
+{clock scan x -gm x -base} 1 {wrong # args: should be "clock scan string ?-base seconds? ?-format string? ?-gmt boolean? ?-locale LOCALE? ?-timezone ZONE?"} {CLOCK wrongNumArgs}
+{clock scan x y z} 1 {bad option "y", must be -base, -format, -gmt, -locale or -timezone} {CLOCK badOption y}
+{clock scan} 1 {wrong # args: should be "clock scan string ?-base seconds? ?-format string? ?-gmt boolean? ?-locale LOCALE? ?-timezone ZONE?"} {CLOCK wrongNumArgs}
+{clock scan {} -base 5 -gmt 1} 0 5 NONE
+==== 8.6 stdin ====
+{clock format 1.5 -gmt 1} 1 {expected integer but got "1.5"} {TCL VALUE NUMBER}
+{clock scan 0 -base 1.5 -gmt 1} 1 {expected integer but got "1.5"} {TCL VALUE INTEGER}
+{clock scan 2000 -format %Y -base 1.5 -gmt 1} 1 {expected integer but got "1.5"} {TCL VALUE INTEGER}
+{clock add 1.5 1 day -gmt 1} 1 {expected integer but got "1.5"} {TCL VALUE INTEGER}
+{clock format x -gmt 1} 1 {expected integer but got "x"} {TCL VALUE NUMBER}
+{clock scan 0 -base x -gmt 1} 1 {expected integer but got "x"} NONE
+{clock scan 2000 -format %Y -base x -gmt 1} 1 {expected integer but got "x"} NONE
+{clock add x 1 day -gmt 1} 1 {expected number but got "x"} NONE
+{clock format {} -gmt 1} 1 {expected integer but got ""} {TCL VALUE NUMBER}
+{clock scan 0 -base {} -gmt 1} 1 {expected integer but got ""} NONE
+{clock scan 2000 -format %Y -base {} -gmt 1} 1 {expected integer but got ""} NONE
+{clock add {} 1 day -gmt 1} 1 {expected number but got ""} NONE
+{clock format 1e3 -gmt 1} 1 {expected integer but got "1e3"} {TCL VALUE NUMBER}
+{clock scan 0 -base 1e3 -gmt 1} 1 {expected integer but got "1e3"} {TCL VALUE INTEGER}
+{clock scan 2000 -format %Y -base 1e3 -gmt 1} 1 {expected integer but got "1e3"} {TCL VALUE INTEGER}
+{clock add 1e3 1 day -gmt 1} 1 {expected integer but got "1e3"} {TCL VALUE INTEGER}
+{clock format { 5 } -gmt 1} 0 {Thu Jan 01 00:00:05 GMT 1970} NONE
+{clock scan 0 -base { 5 } -gmt 1} 0 0 NONE
+{clock scan 2000 -format %Y -base { 5 } -gmt 1} 0 0 NONE
+{clock add { 5 } 1 day -gmt 1} 0 86405 NONE
+{clock format 0x10 -gmt 1} 0 {Thu Jan 01 00:00:16 GMT 1970} NONE
+{clock scan 0 -base 0x10 -gmt 1} 0 0 NONE
+{clock scan 2000 -format %Y -base 0x10 -gmt 1} 0 0 NONE
+{clock add 0x10 1 day -gmt 1} 0 86416 NONE
+{clock format true -gmt 1} 1 {expected integer but got "true"} {TCL VALUE NUMBER}
+{clock scan 0 -base true -gmt 1} 1 {expected integer but got "true"} NONE
+{clock scan 2000 -format %Y -base true -gmt 1} 1 {expected integer but got "true"} NONE
+{clock add true 1 day -gmt 1} 1 {expected number but got "true"} NONE
+{clock format 0 -gmt 0 -gmt 1} 0 {Thu Jan 01 00:00:00 GMT 1970} NONE
+{clock add 0 1 day -gmt 0 -gmt 1} 0 86400 NONE
+{clock scan 1970-01-02 -gmt 0 -gmt 1} 0 86400 NONE
+{clock format 0 -format %Y -format %m -gmt 1} 0 01 NONE
+{clock add 0 1 day -format %Y -format %m -gmt 1} 1 {bad option "-format", must be -gmt, -locale or -timezone} {CLOCK badOption -format}
+{clock scan 1970-01-02 -format %Y -format %m -gmt 1} 1 {input string does not match supplied format} {CLOCK badInputString}
+{clock format 0 -g 0 -gmt 1} 0 {Thu Jan 01 00:00:00 GMT 1970} NONE
+{clock add 0 1 day -g 0 -gmt 1} 0 86400 NONE
+{clock scan 1970-01-02 -g 0 -gmt 1} 0 86400 NONE
+{clock format 0 -gmt 1 -timezone :UTC} 1 {cannot use -gmt and -timezone in same call} {CLOCK gmtWithTimezone}
+{clock add 0 1 day -gmt 1 -timezone :UTC} 1 {cannot use -gmt and -timezone in same call} {CLOCK gmtWithTimezone}
+{clock scan 1970-01-02 -gmt 1 -timezone :UTC} 1 {cannot use -gmt and -timezone in same call} {CLOCK gmtWithTimezone}
+{clock format 0 -timezone :EST5EDT -timezone :UTC} 0 {Thu Jan 01 00:00:00 UTC 1970} NONE
+{clock add 0 1 day -timezone :EST5EDT -timezone :UTC} 0 86400 NONE
+{clock scan 1970-01-02 -timezone :EST5EDT -timezone :UTC} 0 86400 NONE
+{clock format 0 -gmt 1 -gmt 0 -gmt 1} 0 {Thu Jan 01 00:00:00 GMT 1970} NONE
+{clock format 0 -gmt 1 -format} 1 {wrong # args: should be "clock format clockval ?-format string? ?-gmt boolean? ?-locale LOCALE? ?-timezone ZONE?"} {CLOCK wrongNumArgs}
+{clock format 0 -gmt} 1 {wrong # args: should be "clock format clockval ?-format string? ?-gmt boolean? ?-locale LOCALE? ?-timezone ZONE?"} {CLOCK wrongNumArgs}
+{clock format} 1 {wrong # args: should be "clock format clockval ?-format string? ?-gmt boolean? ?-locale LOCALE? ?-timezone ZONE?"} {CLOCK wrongNumArgs}
+{clock format 0 -format x -gmt x} 1 {expected boolean value but got "x"} {TCL VALUE NUMBER}
+{clock scan 0 -gmt 1 -base} 1 {wrong # args: should be "clock scan string ?-base seconds? ?-format string? ?-gmt boolean? ?-locale LOCALE? ?-timezone ZONE?"} {CLOCK wrongNumArgs}
+{clock scan x -gm x -base} 1 {wrong # args: should be "clock scan string ?-base seconds? ?-format string? ?-gmt boolean? ?-locale LOCALE? ?-timezone ZONE?"} {CLOCK wrongNumArgs}
+{clock scan x y z} 1 {bad option "y", must be -base, -format, -gmt, -locale or -timezone} {CLOCK badOption y}
+{clock scan} 1 {wrong # args: should be "clock scan string ?-base seconds? ?-format string? ?-gmt boolean? ?-locale LOCALE? ?-timezone ZONE?"} {CLOCK wrongNumArgs}
+{clock scan {} -base 5 -gmt 1} 0 5 NONE
+==== 9.0 file ====
+{clock format 1.5 -gmt 1} 1 {bad seconds "1.5": must be now or integer} {CLOCK badOption 1.5}
+{clock scan 0 -base 1.5 -gmt 1} 1 {bad seconds "1.5": must be now or integer} {CLOCK badOption 1.5}
+{clock scan 2000 -format %Y -base 1.5 -gmt 1} 1 {bad seconds "1.5": must be now or integer} {CLOCK badOption 1.5}
+{clock add 1.5 1 day -gmt 1} 1 {bad seconds "1.5": must be now or integer} {CLOCK badOption 1.5}
+{clock format x -gmt 1} 1 {bad seconds "x": must be now or integer} {CLOCK badOption x}
+{clock scan 0 -base x -gmt 1} 1 {bad seconds "x": must be now or integer} {CLOCK badOption x}
+{clock scan 2000 -format %Y -base x -gmt 1} 1 {bad seconds "x": must be now or integer} {CLOCK badOption x}
+{clock add x 1 day -gmt 1} 1 {bad seconds "x": must be now or integer} {CLOCK badOption x}
+{clock format {} -gmt 1} 1 {bad seconds "": must be now or integer} {CLOCK badOption {}}
+{clock scan 0 -base {} -gmt 1} 1 {bad seconds "": must be now or integer} {CLOCK badOption {}}
+{clock scan 2000 -format %Y -base {} -gmt 1} 1 {bad seconds "": must be now or integer} {CLOCK badOption {}}
+{clock add {} 1 day -gmt 1} 1 {bad seconds "": must be now or integer} {CLOCK badOption {}}
+{clock format 1e3 -gmt 1} 1 {bad seconds "1e3": must be now or integer} {CLOCK badOption 1e3}
+{clock scan 0 -base 1e3 -gmt 1} 1 {bad seconds "1e3": must be now or integer} {CLOCK badOption 1e3}
+{clock scan 2000 -format %Y -base 1e3 -gmt 1} 1 {bad seconds "1e3": must be now or integer} {CLOCK badOption 1e3}
+{clock add 1e3 1 day -gmt 1} 1 {bad seconds "1e3": must be now or integer} {CLOCK badOption 1e3}
+{clock format { 5 } -gmt 1} 0 {Thu Jan 01 00:00:05 GMT 1970} NONE
+{clock scan 0 -base { 5 } -gmt 1} 0 0 NONE
+{clock scan 2000 -format %Y -base { 5 } -gmt 1} 0 946684800 NONE
+{clock add { 5 } 1 day -gmt 1} 0 86405 NONE
+{clock format 0x10 -gmt 1} 0 {Thu Jan 01 00:00:16 GMT 1970} NONE
+{clock scan 0 -base 0x10 -gmt 1} 0 0 NONE
+{clock scan 2000 -format %Y -base 0x10 -gmt 1} 0 946684800 NONE
+{clock add 0x10 1 day -gmt 1} 0 86416 NONE
+{clock format true -gmt 1} 1 {bad seconds "true": must be now or integer} {CLOCK badOption true}
+{clock scan 0 -base true -gmt 1} 1 {bad seconds "true": must be now or integer} {CLOCK badOption true}
+{clock scan 2000 -format %Y -base true -gmt 1} 1 {bad seconds "true": must be now or integer} {CLOCK badOption true}
+{clock add true 1 day -gmt 1} 1 {bad seconds "true": must be now or integer} {CLOCK badOption true}
+{clock format 0 -gmt 0 -gmt 1} 1 {bad option "-gmt": doubly present} {CLOCK badOption -gmt}
+{clock add 0 1 day -gmt 0 -gmt 1} 1 {bad option "-gmt": doubly present} {CLOCK badOption -gmt}
+{clock scan 1970-01-02 -gmt 0 -gmt 1} 1 {bad option "-gmt": doubly present} {CLOCK badOption -gmt}
+{clock format 0 -format %Y -format %m -gmt 1} 1 {bad option "-format": doubly present} {CLOCK badOption -format}
+{clock add 0 1 day -format %Y -format %m -gmt 1} 1 {bad option "-format": must be -gmt, -locale, or -timezone} {CLOCK badOption -format}
+{clock scan 1970-01-02 -format %Y -format %m -gmt 1} 1 {bad option "-format": doubly present} {CLOCK badOption -format}
+{clock format 0 -g 0 -gmt 1} 1 {bad option "-gmt": doubly present} {CLOCK badOption -gmt}
+{clock add 0 1 day -g 0 -gmt 1} 1 {bad option "-gmt": doubly present} {CLOCK badOption -gmt}
+{clock scan 1970-01-02 -g 0 -gmt 1} 1 {bad option "-gmt": doubly present} {CLOCK badOption -gmt}
+{clock format 0 -gmt 1 -timezone :UTC} 1 {cannot use -gmt and -timezone in same call} {CLOCK gmtWithTimezone}
+{clock add 0 1 day -gmt 1 -timezone :UTC} 1 {cannot use -gmt and -timezone in same call} {CLOCK gmtWithTimezone}
+{clock scan 1970-01-02 -gmt 1 -timezone :UTC} 1 {cannot use -gmt and -timezone in same call} {CLOCK gmtWithTimezone}
+{clock format 0 -timezone :EST5EDT -timezone :UTC} 1 {bad option "-timezone": doubly present} {CLOCK badOption -timezone}
+{clock add 0 1 day -timezone :EST5EDT -timezone :UTC} 1 {bad option "-timezone": doubly present} {CLOCK badOption -timezone}
+{clock scan 1970-01-02 -timezone :EST5EDT -timezone :UTC} 1 {bad option "-timezone": doubly present} {CLOCK badOption -timezone}
+{clock format 0 -gmt 1 -gmt 0 -gmt 1} 1 {bad option "-gmt": doubly present} {CLOCK badOption -gmt}
+{clock format 0 -gmt 1 -format} 1 {wrong # args: should be "clock format clockval|now ?-format string? ?-gmt boolean? ?-locale LOCALE? ?-timezone ZONE?"} {CLOCK wrongNumArgs}
+{clock format 0 -gmt} 1 {wrong # args: should be "clock format clockval|now ?-format string? ?-gmt boolean? ?-locale LOCALE? ?-timezone ZONE?"} {CLOCK wrongNumArgs}
+{clock format} 1 {wrong # args: should be "clock format clockval|now ?-format string? ?-gmt boolean? ?-locale LOCALE? ?-timezone ZONE?"} {CLOCK wrongNumArgs}
+{clock format 0 -format x -gmt x} 1 {expected boolean value but got "x"} {TCL VALUE NUMBER}
+{clock scan 0 -gmt 1 -base} 1 {wrong # args: should be "clock scan string ?-base seconds? ?-format string? ?-gmt boolean? ?-locale LOCALE? ?-timezone ZONE? ?-validate boolean?"} {CLOCK wrongNumArgs}
+{clock scan x -gm x -base} 1 {wrong # args: should be "clock scan string ?-base seconds? ?-format string? ?-gmt boolean? ?-locale LOCALE? ?-timezone ZONE? ?-validate boolean?"} {CLOCK wrongNumArgs}
+{clock scan x y z} 1 {bad option "y": must be -base, -format, -gmt, -locale, -timezone or -validate} {CLOCK badOption y}
+{clock scan} 1 {wrong # args: should be "clock scan string ?-base seconds? ?-format string? ?-gmt boolean? ?-locale LOCALE? ?-timezone ZONE? ?-validate boolean?"} {CLOCK wrongNumArgs}
+{clock scan {} -base 5 -gmt 1} 0 5 NONE
+==== 9.0 stdin ====
+{clock format 1.5 -gmt 1} 1 {bad seconds "1.5": must be now or integer} {CLOCK badOption 1.5}
+{clock scan 0 -base 1.5 -gmt 1} 1 {bad seconds "1.5": must be now or integer} {CLOCK badOption 1.5}
+{clock scan 2000 -format %Y -base 1.5 -gmt 1} 1 {bad seconds "1.5": must be now or integer} {CLOCK badOption 1.5}
+{clock add 1.5 1 day -gmt 1} 1 {bad seconds "1.5": must be now or integer} {CLOCK badOption 1.5}
+{clock format x -gmt 1} 1 {bad seconds "x": must be now or integer} {CLOCK badOption x}
+{clock scan 0 -base x -gmt 1} 1 {bad seconds "x": must be now or integer} {CLOCK badOption x}
+{clock scan 2000 -format %Y -base x -gmt 1} 1 {bad seconds "x": must be now or integer} {CLOCK badOption x}
+{clock add x 1 day -gmt 1} 1 {bad seconds "x": must be now or integer} {CLOCK badOption x}
+{clock format {} -gmt 1} 1 {bad seconds "": must be now or integer} {CLOCK badOption {}}
+{clock scan 0 -base {} -gmt 1} 1 {bad seconds "": must be now or integer} {CLOCK badOption {}}
+{clock scan 2000 -format %Y -base {} -gmt 1} 1 {bad seconds "": must be now or integer} {CLOCK badOption {}}
+{clock add {} 1 day -gmt 1} 1 {bad seconds "": must be now or integer} {CLOCK badOption {}}
+{clock format 1e3 -gmt 1} 1 {bad seconds "1e3": must be now or integer} {CLOCK badOption 1e3}
+{clock scan 0 -base 1e3 -gmt 1} 1 {bad seconds "1e3": must be now or integer} {CLOCK badOption 1e3}
+{clock scan 2000 -format %Y -base 1e3 -gmt 1} 1 {bad seconds "1e3": must be now or integer} {CLOCK badOption 1e3}
+{clock add 1e3 1 day -gmt 1} 1 {bad seconds "1e3": must be now or integer} {CLOCK badOption 1e3}
+{clock format { 5 } -gmt 1} 0 {Thu Jan 01 00:00:05 GMT 1970} NONE
+{clock scan 0 -base { 5 } -gmt 1} 0 0 NONE
+{clock scan 2000 -format %Y -base { 5 } -gmt 1} 0 946684800 NONE
+{clock add { 5 } 1 day -gmt 1} 0 86405 NONE
+{clock format 0x10 -gmt 1} 0 {Thu Jan 01 00:00:16 GMT 1970} NONE
+{clock scan 0 -base 0x10 -gmt 1} 0 0 NONE
+{clock scan 2000 -format %Y -base 0x10 -gmt 1} 0 946684800 NONE
+{clock add 0x10 1 day -gmt 1} 0 86416 NONE
+{clock format true -gmt 1} 1 {bad seconds "true": must be now or integer} {CLOCK badOption true}
+{clock scan 0 -base true -gmt 1} 1 {bad seconds "true": must be now or integer} {CLOCK badOption true}
+{clock scan 2000 -format %Y -base true -gmt 1} 1 {bad seconds "true": must be now or integer} {CLOCK badOption true}
+{clock add true 1 day -gmt 1} 1 {bad seconds "true": must be now or integer} {CLOCK badOption true}
+{clock format 0 -gmt 0 -gmt 1} 1 {bad option "-gmt": doubly present} {CLOCK badOption -gmt}
+{clock add 0 1 day -gmt 0 -gmt 1} 1 {bad option "-gmt": doubly present} {CLOCK badOption -gmt}
+{clock scan 1970-01-02 -gmt 0 -gmt 1} 1 {bad option "-gmt": doubly present} {CLOCK badOption -gmt}
+{clock format 0 -format %Y -format %m -gmt 1} 1 {bad option "-format": doubly present} {CLOCK badOption -format}
+{clock add 0 1 day -format %Y -format %m -gmt 1} 1 {bad option "-format": must be -gmt, -locale, or -timezone} {CLOCK badOption -format}
+{clock scan 1970-01-02 -format %Y -format %m -gmt 1} 1 {bad option "-format": doubly present} {CLOCK badOption -format}
+{clock format 0 -g 0 -gmt 1} 1 {bad option "-gmt": doubly present} {CLOCK badOption -gmt}
+{clock add 0 1 day -g 0 -gmt 1} 1 {bad option "-gmt": doubly present} {CLOCK badOption -gmt}
+{clock scan 1970-01-02 -g 0 -gmt 1} 1 {bad option "-gmt": doubly present} {CLOCK badOption -gmt}
+{clock format 0 -gmt 1 -timezone :UTC} 1 {cannot use -gmt and -timezone in same call} {CLOCK gmtWithTimezone}
+{clock add 0 1 day -gmt 1 -timezone :UTC} 1 {cannot use -gmt and -timezone in same call} {CLOCK gmtWithTimezone}
+{clock scan 1970-01-02 -gmt 1 -timezone :UTC} 1 {cannot use -gmt and -timezone in same call} {CLOCK gmtWithTimezone}
+{clock format 0 -timezone :EST5EDT -timezone :UTC} 1 {bad option "-timezone": doubly present} {CLOCK badOption -timezone}
+{clock add 0 1 day -timezone :EST5EDT -timezone :UTC} 1 {bad option "-timezone": doubly present} {CLOCK badOption -timezone}
+{clock scan 1970-01-02 -timezone :EST5EDT -timezone :UTC} 1 {bad option "-timezone": doubly present} {CLOCK badOption -timezone}
+{clock format 0 -gmt 1 -gmt 0 -gmt 1} 1 {bad option "-gmt": doubly present} {CLOCK badOption -gmt}
+{clock format 0 -gmt 1 -format} 1 {wrong # args: should be "clock format clockval|now ?-format string? ?-gmt boolean? ?-locale LOCALE? ?-timezone ZONE?"} {CLOCK wrongNumArgs}
+{clock format 0 -gmt} 1 {wrong # args: should be "clock format clockval|now ?-format string? ?-gmt boolean? ?-locale LOCALE? ?-timezone ZONE?"} {CLOCK wrongNumArgs}
+{clock format} 1 {wrong # args: should be "clock format clockval|now ?-format string? ?-gmt boolean? ?-locale LOCALE? ?-timezone ZONE?"} {CLOCK wrongNumArgs}
+{clock format 0 -format x -gmt x} 1 {expected boolean value but got "x"} {TCL VALUE NUMBER}
+{clock scan 0 -gmt 1 -base} 1 {wrong # args: should be "clock scan string ?-base seconds? ?-format string? ?-gmt boolean? ?-locale LOCALE? ?-timezone ZONE? ?-validate boolean?"} {CLOCK wrongNumArgs}
+{clock scan x -gm x -base} 1 {wrong # args: should be "clock scan string ?-base seconds? ?-format string? ?-gmt boolean? ?-locale LOCALE? ?-timezone ZONE? ?-validate boolean?"} {CLOCK wrongNumArgs}
+{clock scan x y z} 1 {bad option "y": must be -base, -format, -gmt, -locale, -timezone or -validate} {CLOCK badOption y}
+{clock scan} 1 {wrong # args: should be "clock scan string ?-base seconds? ?-format string? ?-gmt boolean? ?-locale LOCALE? ?-timezone ZONE? ?-validate boolean?"} {CLOCK wrongNumArgs}
+{clock scan {} -base 5 -gmt 1} 0 5 NONE
+==== 9.1 file ====
+{clock format 1.5 -gmt 1} 1 {bad seconds "1.5": must be now or integer} {CLOCK badOption 1.5}
+{clock scan 0 -base 1.5 -gmt 1} 1 {bad seconds "1.5": must be now or integer} {CLOCK badOption 1.5}
+{clock scan 2000 -format %Y -base 1.5 -gmt 1} 1 {bad seconds "1.5": must be now or integer} {CLOCK badOption 1.5}
+{clock add 1.5 1 day -gmt 1} 1 {bad seconds "1.5": must be now or integer} {CLOCK badOption 1.5}
+{clock format x -gmt 1} 1 {bad seconds "x": must be now or integer} {CLOCK badOption x}
+{clock scan 0 -base x -gmt 1} 1 {bad seconds "x": must be now or integer} {CLOCK badOption x}
+{clock scan 2000 -format %Y -base x -gmt 1} 1 {bad seconds "x": must be now or integer} {CLOCK badOption x}
+{clock add x 1 day -gmt 1} 1 {bad seconds "x": must be now or integer} {CLOCK badOption x}
+{clock format {} -gmt 1} 1 {bad seconds "": must be now or integer} {CLOCK badOption {}}
+{clock scan 0 -base {} -gmt 1} 1 {bad seconds "": must be now or integer} {CLOCK badOption {}}
+{clock scan 2000 -format %Y -base {} -gmt 1} 1 {bad seconds "": must be now or integer} {CLOCK badOption {}}
+{clock add {} 1 day -gmt 1} 1 {bad seconds "": must be now or integer} {CLOCK badOption {}}
+{clock format 1e3 -gmt 1} 1 {bad seconds "1e3": must be now or integer} {CLOCK badOption 1e3}
+{clock scan 0 -base 1e3 -gmt 1} 1 {bad seconds "1e3": must be now or integer} {CLOCK badOption 1e3}
+{clock scan 2000 -format %Y -base 1e3 -gmt 1} 1 {bad seconds "1e3": must be now or integer} {CLOCK badOption 1e3}
+{clock add 1e3 1 day -gmt 1} 1 {bad seconds "1e3": must be now or integer} {CLOCK badOption 1e3}
+{clock format { 5 } -gmt 1} 0 {Thu Jan 01 00:00:05 GMT 1970} NONE
+{clock scan 0 -base { 5 } -gmt 1} 0 0 NONE
+{clock scan 2000 -format %Y -base { 5 } -gmt 1} 0 946684800 NONE
+{clock add { 5 } 1 day -gmt 1} 0 86405 NONE
+{clock format 0x10 -gmt 1} 0 {Thu Jan 01 00:00:16 GMT 1970} NONE
+{clock scan 0 -base 0x10 -gmt 1} 0 0 NONE
+{clock scan 2000 -format %Y -base 0x10 -gmt 1} 0 946684800 NONE
+{clock add 0x10 1 day -gmt 1} 0 86416 NONE
+{clock format true -gmt 1} 1 {bad seconds "true": must be now or integer} {CLOCK badOption true}
+{clock scan 0 -base true -gmt 1} 1 {bad seconds "true": must be now or integer} {CLOCK badOption true}
+{clock scan 2000 -format %Y -base true -gmt 1} 1 {bad seconds "true": must be now or integer} {CLOCK badOption true}
+{clock add true 1 day -gmt 1} 1 {bad seconds "true": must be now or integer} {CLOCK badOption true}
+{clock format 0 -gmt 0 -gmt 1} 1 {bad option "-gmt": doubly present} {CLOCK badOption -gmt}
+{clock add 0 1 day -gmt 0 -gmt 1} 1 {bad option "-gmt": doubly present} {CLOCK badOption -gmt}
+{clock scan 1970-01-02 -gmt 0 -gmt 1} 1 {bad option "-gmt": doubly present} {CLOCK badOption -gmt}
+{clock format 0 -format %Y -format %m -gmt 1} 1 {bad option "-format": doubly present} {CLOCK badOption -format}
+{clock add 0 1 day -format %Y -format %m -gmt 1} 1 {bad option "-format": must be -gmt, -locale, or -timezone} {CLOCK badOption -format}
+{clock scan 1970-01-02 -format %Y -format %m -gmt 1} 1 {bad option "-format": doubly present} {CLOCK badOption -format}
+{clock format 0 -g 0 -gmt 1} 1 {bad option "-gmt": doubly present} {CLOCK badOption -gmt}
+{clock add 0 1 day -g 0 -gmt 1} 1 {bad option "-gmt": doubly present} {CLOCK badOption -gmt}
+{clock scan 1970-01-02 -g 0 -gmt 1} 1 {bad option "-gmt": doubly present} {CLOCK badOption -gmt}
+{clock format 0 -gmt 1 -timezone :UTC} 1 {cannot use -gmt and -timezone in same call} {CLOCK gmtWithTimezone}
+{clock add 0 1 day -gmt 1 -timezone :UTC} 1 {cannot use -gmt and -timezone in same call} {CLOCK gmtWithTimezone}
+{clock scan 1970-01-02 -gmt 1 -timezone :UTC} 1 {cannot use -gmt and -timezone in same call} {CLOCK gmtWithTimezone}
+{clock format 0 -timezone :EST5EDT -timezone :UTC} 1 {bad option "-timezone": doubly present} {CLOCK badOption -timezone}
+{clock add 0 1 day -timezone :EST5EDT -timezone :UTC} 1 {bad option "-timezone": doubly present} {CLOCK badOption -timezone}
+{clock scan 1970-01-02 -timezone :EST5EDT -timezone :UTC} 1 {bad option "-timezone": doubly present} {CLOCK badOption -timezone}
+{clock format 0 -gmt 1 -gmt 0 -gmt 1} 1 {bad option "-gmt": doubly present} {CLOCK badOption -gmt}
+{clock format 0 -gmt 1 -format} 1 {wrong # args: should be "clock format clockval|now ?-format string? ?-gmt boolean? ?-locale LOCALE? ?-timezone ZONE?"} {CLOCK wrongNumArgs}
+{clock format 0 -gmt} 1 {wrong # args: should be "clock format clockval|now ?-format string? ?-gmt boolean? ?-locale LOCALE? ?-timezone ZONE?"} {CLOCK wrongNumArgs}
+{clock format} 1 {wrong # args: should be "clock format clockval|now ?-format string? ?-gmt boolean? ?-locale LOCALE? ?-timezone ZONE?"} {CLOCK wrongNumArgs}
+{clock format 0 -format x -gmt x} 1 {expected boolean value but got "x"} {TCL VALUE NUMBER}
+{clock scan 0 -gmt 1 -base} 1 {wrong # args: should be "clock scan string ?-base seconds? ?-format string? ?-gmt boolean? ?-locale LOCALE? ?-timezone ZONE? ?-validate boolean?"} {CLOCK wrongNumArgs}
+{clock scan x -gm x -base} 1 {wrong # args: should be "clock scan string ?-base seconds? ?-format string? ?-gmt boolean? ?-locale LOCALE? ?-timezone ZONE? ?-validate boolean?"} {CLOCK wrongNumArgs}
+{clock scan x y z} 1 {bad option "y": must be -base, -format, -gmt, -locale, -timezone or -validate} {CLOCK badOption y}
+{clock scan} 1 {wrong # args: should be "clock scan string ?-base seconds? ?-format string? ?-gmt boolean? ?-locale LOCALE? ?-timezone ZONE? ?-validate boolean?"} {CLOCK wrongNumArgs}
+{clock scan {} -base 5 -gmt 1} 0 5 NONE
+==== 9.1 stdin ====
+{clock format 1.5 -gmt 1} 1 {bad seconds "1.5": must be now or integer} {CLOCK badOption 1.5}
+{clock scan 0 -base 1.5 -gmt 1} 1 {bad seconds "1.5": must be now or integer} {CLOCK badOption 1.5}
+{clock scan 2000 -format %Y -base 1.5 -gmt 1} 1 {bad seconds "1.5": must be now or integer} {CLOCK badOption 1.5}
+{clock add 1.5 1 day -gmt 1} 1 {bad seconds "1.5": must be now or integer} {CLOCK badOption 1.5}
+{clock format x -gmt 1} 1 {bad seconds "x": must be now or integer} {CLOCK badOption x}
+{clock scan 0 -base x -gmt 1} 1 {bad seconds "x": must be now or integer} {CLOCK badOption x}
+{clock scan 2000 -format %Y -base x -gmt 1} 1 {bad seconds "x": must be now or integer} {CLOCK badOption x}
+{clock add x 1 day -gmt 1} 1 {bad seconds "x": must be now or integer} {CLOCK badOption x}
+{clock format {} -gmt 1} 1 {bad seconds "": must be now or integer} {CLOCK badOption {}}
+{clock scan 0 -base {} -gmt 1} 1 {bad seconds "": must be now or integer} {CLOCK badOption {}}
+{clock scan 2000 -format %Y -base {} -gmt 1} 1 {bad seconds "": must be now or integer} {CLOCK badOption {}}
+{clock add {} 1 day -gmt 1} 1 {bad seconds "": must be now or integer} {CLOCK badOption {}}
+{clock format 1e3 -gmt 1} 1 {bad seconds "1e3": must be now or integer} {CLOCK badOption 1e3}
+{clock scan 0 -base 1e3 -gmt 1} 1 {bad seconds "1e3": must be now or integer} {CLOCK badOption 1e3}
+{clock scan 2000 -format %Y -base 1e3 -gmt 1} 1 {bad seconds "1e3": must be now or integer} {CLOCK badOption 1e3}
+{clock add 1e3 1 day -gmt 1} 1 {bad seconds "1e3": must be now or integer} {CLOCK badOption 1e3}
+{clock format { 5 } -gmt 1} 0 {Thu Jan 01 00:00:05 GMT 1970} NONE
+{clock scan 0 -base { 5 } -gmt 1} 0 0 NONE
+{clock scan 2000 -format %Y -base { 5 } -gmt 1} 0 946684800 NONE
+{clock add { 5 } 1 day -gmt 1} 0 86405 NONE
+{clock format 0x10 -gmt 1} 0 {Thu Jan 01 00:00:16 GMT 1970} NONE
+{clock scan 0 -base 0x10 -gmt 1} 0 0 NONE
+{clock scan 2000 -format %Y -base 0x10 -gmt 1} 0 946684800 NONE
+{clock add 0x10 1 day -gmt 1} 0 86416 NONE
+{clock format true -gmt 1} 1 {bad seconds "true": must be now or integer} {CLOCK badOption true}
+{clock scan 0 -base true -gmt 1} 1 {bad seconds "true": must be now or integer} {CLOCK badOption true}
+{clock scan 2000 -format %Y -base true -gmt 1} 1 {bad seconds "true": must be now or integer} {CLOCK badOption true}
+{clock add true 1 day -gmt 1} 1 {bad seconds "true": must be now or integer} {CLOCK badOption true}
+{clock format 0 -gmt 0 -gmt 1} 1 {bad option "-gmt": doubly present} {CLOCK badOption -gmt}
+{clock add 0 1 day -gmt 0 -gmt 1} 1 {bad option "-gmt": doubly present} {CLOCK badOption -gmt}
+{clock scan 1970-01-02 -gmt 0 -gmt 1} 1 {bad option "-gmt": doubly present} {CLOCK badOption -gmt}
+{clock format 0 -format %Y -format %m -gmt 1} 1 {bad option "-format": doubly present} {CLOCK badOption -format}
+{clock add 0 1 day -format %Y -format %m -gmt 1} 1 {bad option "-format": must be -gmt, -locale, or -timezone} {CLOCK badOption -format}
+{clock scan 1970-01-02 -format %Y -format %m -gmt 1} 1 {bad option "-format": doubly present} {CLOCK badOption -format}
+{clock format 0 -g 0 -gmt 1} 1 {bad option "-gmt": doubly present} {CLOCK badOption -gmt}
+{clock add 0 1 day -g 0 -gmt 1} 1 {bad option "-gmt": doubly present} {CLOCK badOption -gmt}
+{clock scan 1970-01-02 -g 0 -gmt 1} 1 {bad option "-gmt": doubly present} {CLOCK badOption -gmt}
+{clock format 0 -gmt 1 -timezone :UTC} 1 {cannot use -gmt and -timezone in same call} {CLOCK gmtWithTimezone}
+{clock add 0 1 day -gmt 1 -timezone :UTC} 1 {cannot use -gmt and -timezone in same call} {CLOCK gmtWithTimezone}
+{clock scan 1970-01-02 -gmt 1 -timezone :UTC} 1 {cannot use -gmt and -timezone in same call} {CLOCK gmtWithTimezone}
+{clock format 0 -timezone :EST5EDT -timezone :UTC} 1 {bad option "-timezone": doubly present} {CLOCK badOption -timezone}
+{clock add 0 1 day -timezone :EST5EDT -timezone :UTC} 1 {bad option "-timezone": doubly present} {CLOCK badOption -timezone}
+{clock scan 1970-01-02 -timezone :EST5EDT -timezone :UTC} 1 {bad option "-timezone": doubly present} {CLOCK badOption -timezone}
+{clock format 0 -gmt 1 -gmt 0 -gmt 1} 1 {bad option "-gmt": doubly present} {CLOCK badOption -gmt}
+{clock format 0 -gmt 1 -format} 1 {wrong # args: should be "clock format clockval|now ?-format string? ?-gmt boolean? ?-locale LOCALE? ?-timezone ZONE?"} {CLOCK wrongNumArgs}
+{clock format 0 -gmt} 1 {wrong # args: should be "clock format clockval|now ?-format string? ?-gmt boolean? ?-locale LOCALE? ?-timezone ZONE?"} {CLOCK wrongNumArgs}
+{clock format} 1 {wrong # args: should be "clock format clockval|now ?-format string? ?-gmt boolean? ?-locale LOCALE? ?-timezone ZONE?"} {CLOCK wrongNumArgs}
+{clock format 0 -format x -gmt x} 1 {expected boolean value but got "x"} {TCL VALUE NUMBER}
+{clock scan 0 -gmt 1 -base} 1 {wrong # args: should be "clock scan string ?-base seconds? ?-format string? ?-gmt boolean? ?-locale LOCALE? ?-timezone ZONE? ?-validate boolean?"} {CLOCK wrongNumArgs}
+{clock scan x -gm x -base} 1 {wrong # args: should be "clock scan string ?-base seconds? ?-format string? ?-gmt boolean? ?-locale LOCALE? ?-timezone ZONE? ?-validate boolean?"} {CLOCK wrongNumArgs}
+{clock scan x y z} 1 {bad option "y": must be -base, -format, -gmt, -locale, -timezone or -validate} {CLOCK badOption y}
+{clock scan} 1 {wrong # args: should be "clock scan string ?-base seconds? ?-format string? ?-gmt boolean? ?-locale LOCALE? ?-timezone ZONE? ?-validate boolean?"} {CLOCK wrongNumArgs}
+{clock scan {} -base 5 -gmt 1} 0 5 NONE

@@ -1,0 +1,206 @@
+==== 8.4 file ====
+no TclOO
+==== 8.4 stdin ====
+no TclOO
+==== 8.5 file ====
+no TclOO
+==== 8.5 stdin ====
+no TclOO
+==== 8.6 file ====
+create createWithNamespace new
+<cloned> destroy eval unknown variable varname
+<cloned> create createWithNamespace destroy eval new unknown variable varname
+public 1 bad option "-scope": must be -all, -localprivate, or -private
+unexported 1 bad option "-scope": must be -all, -localprivate, or -private
+private 1 bad option "-scope": must be -all, -localprivate, or -private
+::oo::InfoClass ::oo::InfoObject ::oo::Slot ::oo::UnknownDefinition ::oo::class ::oo::copy ::oo::define ::oo::objdefine ::oo::object
+1
+::oo::InfoClass::call ::oo::InfoClass::constructor ::oo::InfoClass::definition ::oo::InfoClass::destructor ::oo::InfoClass::filters ::oo::InfoClass::forward ::oo::InfoClass::instances ::oo::InfoClass::methods ::oo::InfoClass::methodtype ::oo::InfoClass::mixins ::oo::InfoClass::subclasses ::oo::InfoClass::superclasses ::oo::InfoClass::variables
+::oo::InfoClass 1 wrong # args: should be "::oo::InfoClass subcommand ?arg ...?"
+1 unknown or ambiguous subcommand "bogus": must be call, constructor, definition, destructor, filters, forward, instances, methods, methodtype, mixins, subclasses, superclasses, or variables
+1 unknown or ambiguous subcommand "class": must be call, constructor, definition, destructor, filters, forward, instances, methods, methodtype, mixins, subclasses, superclasses, or variables
+1 unknown or ambiguous subcommand "class": must be call, constructor, definition, destructor, filters, forward, instances, methods, methodtype, mixins, subclasses, superclasses, or variables
+0 ::oo::object
+0
+-map {call ::oo::InfoClass::call constructor ::oo::InfoClass::constructor definition ::oo::InfoClass::definition destructor ::oo::InfoClass::destructor filters ::oo::InfoClass::filters forward ::oo::InfoClass::forward instances ::oo::InfoClass::instances methods ::oo::InfoClass::methods methodtype ::oo::InfoClass::methodtype mixins ::oo::InfoClass::mixins subclasses ::oo::InfoClass::subclasses superclasses ::oo::InfoClass::superclasses variables ::oo::InfoClass::variables} -namespace ::oo::InfoClass -parameters {} -prefixes 1 -subcommands {} -unknown {}
+1invalid command name "::oo::InfoClass::superclass"
+1invalid command name "::oo::InfoClass::superclass"
+1invalid command name "::oo::InfoClass::isa"
+1
+::oo::InfoObject::call ::oo::InfoObject::class ::oo::InfoObject::definition ::oo::InfoObject::filters ::oo::InfoObject::forward ::oo::InfoObject::isa ::oo::InfoObject::methods ::oo::InfoObject::methodtype ::oo::InfoObject::mixins ::oo::InfoObject::namespace ::oo::InfoObject::variables ::oo::InfoObject::vars
+::oo::InfoObject 1 wrong # args: should be "::oo::InfoObject subcommand ?arg ...?"
+1 unknown or ambiguous subcommand "bogus": must be call, class, definition, filters, forward, isa, methods, methodtype, mixins, namespace, variables, or vars
+1 wrong # args: should be "::oo::InfoObject class objName ?className?"
+0 ::oo::class
+1 unknown or ambiguous subcommand "superclass": must be call, class, definition, filters, forward, isa, methods, methodtype, mixins, namespace, variables, or vars
+0
+-map {call ::oo::InfoObject::call class ::oo::InfoObject::class definition ::oo::InfoObject::definition filters ::oo::InfoObject::filters forward ::oo::InfoObject::forward isa ::oo::InfoObject::isa methods ::oo::InfoObject::methods methodtype ::oo::InfoObject::methodtype mixins ::oo::InfoObject::mixins namespace ::oo::InfoObject::namespace variables ::oo::InfoObject::variables vars ::oo::InfoObject::vars} -namespace ::oo::InfoObject -parameters {} -prefixes 1 -subcommands {} -unknown {}
+1invalid command name "::oo::InfoObject::superclass"
+1invalid command name "::oo::InfoObject::superclass"
+01
+args ::tcl::info::args body ::tcl::info::body cmdcount ::tcl::info::cmdcount commands ::tcl::info::commands complete ::tcl::info::complete coroutine ::tcl::info::coroutine default ::tcl::info::default errorstack ::tcl::info::errorstack exists ::tcl::info::exists frame ::tcl::info::frame functions ::tcl::info::functions globals ::tcl::info::globals hostname ::tcl::info::hostname level ::tcl::info::level library ::tcl::info::library loaded ::tcl::info::loaded locals ::tcl::info::locals nameofexecutable ::tcl::info::nameofexecutable patchlevel ::tcl::info::patchlevel procs ::tcl::info::procs script ::tcl::info::script sharedlibextension ::tcl::info::sharedlibextension tclversion ::tcl::info::tclversion vars ::tcl::info::vars object ::oo::InfoObject class ::oo::InfoClass
+==== 8.6 stdin ====
+create createWithNamespace new
+<cloned> destroy eval unknown variable varname
+<cloned> create createWithNamespace destroy eval new unknown variable varname
+public 1 bad option "-scope": must be -all, -localprivate, or -private
+unexported 1 bad option "-scope": must be -all, -localprivate, or -private
+private 1 bad option "-scope": must be -all, -localprivate, or -private
+::oo::InfoClass ::oo::InfoObject ::oo::Slot ::oo::UnknownDefinition ::oo::class ::oo::copy ::oo::define ::oo::objdefine ::oo::object
+1
+::oo::InfoClass::call ::oo::InfoClass::constructor ::oo::InfoClass::definition ::oo::InfoClass::destructor ::oo::InfoClass::filters ::oo::InfoClass::forward ::oo::InfoClass::instances ::oo::InfoClass::methods ::oo::InfoClass::methodtype ::oo::InfoClass::mixins ::oo::InfoClass::subclasses ::oo::InfoClass::superclasses ::oo::InfoClass::variables
+::oo::InfoClass 1 wrong # args: should be "::oo::InfoClass subcommand ?arg ...?"
+1 unknown or ambiguous subcommand "bogus": must be call, constructor, definition, destructor, filters, forward, instances, methods, methodtype, mixins, subclasses, superclasses, or variables
+1 unknown or ambiguous subcommand "class": must be call, constructor, definition, destructor, filters, forward, instances, methods, methodtype, mixins, subclasses, superclasses, or variables
+1 unknown or ambiguous subcommand "class": must be call, constructor, definition, destructor, filters, forward, instances, methods, methodtype, mixins, subclasses, superclasses, or variables
+0 ::oo::object
+0
+-map {call ::oo::InfoClass::call constructor ::oo::InfoClass::constructor definition ::oo::InfoClass::definition destructor ::oo::InfoClass::destructor filters ::oo::InfoClass::filters forward ::oo::InfoClass::forward instances ::oo::InfoClass::instances methods ::oo::InfoClass::methods methodtype ::oo::InfoClass::methodtype mixins ::oo::InfoClass::mixins subclasses ::oo::InfoClass::subclasses superclasses ::oo::InfoClass::superclasses variables ::oo::InfoClass::variables} -namespace ::oo::InfoClass -parameters {} -prefixes 1 -subcommands {} -unknown {}
+1invalid command name "::oo::InfoClass::superclass"
+1invalid command name "::oo::InfoClass::superclass"
+1invalid command name "::oo::InfoClass::isa"
+1
+::oo::InfoObject::call ::oo::InfoObject::class ::oo::InfoObject::definition ::oo::InfoObject::filters ::oo::InfoObject::forward ::oo::InfoObject::isa ::oo::InfoObject::methods ::oo::InfoObject::methodtype ::oo::InfoObject::mixins ::oo::InfoObject::namespace ::oo::InfoObject::variables ::oo::InfoObject::vars
+::oo::InfoObject 1 wrong # args: should be "::oo::InfoObject subcommand ?arg ...?"
+1 unknown or ambiguous subcommand "bogus": must be call, class, definition, filters, forward, isa, methods, methodtype, mixins, namespace, variables, or vars
+1 wrong # args: should be "::oo::InfoObject class objName ?className?"
+0 ::oo::class
+1 unknown or ambiguous subcommand "superclass": must be call, class, definition, filters, forward, isa, methods, methodtype, mixins, namespace, variables, or vars
+0
+-map {call ::oo::InfoObject::call class ::oo::InfoObject::class definition ::oo::InfoObject::definition filters ::oo::InfoObject::filters forward ::oo::InfoObject::forward isa ::oo::InfoObject::isa methods ::oo::InfoObject::methods methodtype ::oo::InfoObject::methodtype mixins ::oo::InfoObject::mixins namespace ::oo::InfoObject::namespace variables ::oo::InfoObject::variables vars ::oo::InfoObject::vars} -namespace ::oo::InfoObject -parameters {} -prefixes 1 -subcommands {} -unknown {}
+1invalid command name "::oo::InfoObject::superclass"
+1invalid command name "::oo::InfoObject::superclass"
+01
+args ::tcl::info::args body ::tcl::info::body cmdcount ::tcl::info::cmdcount commands ::tcl::info::commands complete ::tcl::info::complete coroutine ::tcl::info::coroutine default ::tcl::info::default errorstack ::tcl::info::errorstack exists ::tcl::info::exists frame ::tcl::info::frame functions ::tcl::info::functions globals ::tcl::info::globals hostname ::tcl::info::hostname level ::tcl::info::level library ::tcl::info::library loaded ::tcl::info::loaded locals ::tcl::info::locals nameofexecutable ::tcl::info::nameofexecutable patchlevel ::tcl::info::patchlevel procs ::tcl::info::procs script ::tcl::info::script sharedlibextension ::tcl::info::sharedlibextension tclversion ::tcl::info::tclversion vars ::tcl::info::vars object ::oo::InfoObject class ::oo::InfoClass
+==== 9.0 file ====
+<cloned> create createWithNamespace new
+<cloned> destroy eval unknown variable varname
+<cloned> create createWithNamespace destroy eval new unknown variable varname
+public 0 create new
+unexported 0 <cloned> createWithNamespace
+private 0 
+::oo::DelegateName ::oo::InfoClass ::oo::InfoObject ::oo::SingletonInstance ::oo::Slot ::oo::UnknownDefinition ::oo::abstract ::oo::class ::oo::configurable ::oo::copy ::oo::define ::oo::objdefine ::oo::object ::oo::singleton
+1
+::oo::InfoClass::call ::oo::InfoClass::constructor ::oo::InfoClass::definition ::oo::InfoClass::definitionnamespace ::oo::InfoClass::destructor ::oo::InfoClass::filters ::oo::InfoClass::forward ::oo::InfoClass::instances ::oo::InfoClass::methods ::oo::InfoClass::methodtype ::oo::InfoClass::mixins ::oo::InfoClass::properties ::oo::InfoClass::subclasses ::oo::InfoClass::superclasses ::oo::InfoClass::variables
+::oo::InfoClass 1 wrong # args: should be "::oo::InfoClass subcommand ?arg ...?"
+1 unknown or ambiguous subcommand "bogus": must be call, constructor, definition, definitionnamespace, destructor, filters, forward, instances, methods, methodtype, mixins, properties, subclasses, superclasses, or variables
+1 unknown or ambiguous subcommand "class": must be call, constructor, definition, definitionnamespace, destructor, filters, forward, instances, methods, methodtype, mixins, properties, subclasses, superclasses, or variables
+1 unknown or ambiguous subcommand "class": must be call, constructor, definition, definitionnamespace, destructor, filters, forward, instances, methods, methodtype, mixins, properties, subclasses, superclasses, or variables
+0 ::oo::object
+0
+-map {call ::oo::InfoClass::call constructor ::oo::InfoClass::constructor definition ::oo::InfoClass::definition definitionnamespace ::oo::InfoClass::definitionnamespace destructor ::oo::InfoClass::destructor filters ::oo::InfoClass::filters forward ::oo::InfoClass::forward instances ::oo::InfoClass::instances methods ::oo::InfoClass::methods methodtype ::oo::InfoClass::methodtype mixins ::oo::InfoClass::mixins properties ::oo::InfoClass::properties subclasses ::oo::InfoClass::subclasses superclasses ::oo::InfoClass::superclasses variables ::oo::InfoClass::variables} -namespace ::oo::InfoClass -parameters {} -prefixes 1 -subcommands {} -unknown {}
+1invalid command name "::oo::InfoClass::superclass"
+1invalid command name "::oo::InfoClass::superclass"
+1invalid command name "::oo::InfoClass::isa"
+1
+::oo::InfoObject::call ::oo::InfoObject::class ::oo::InfoObject::creationid ::oo::InfoObject::definition ::oo::InfoObject::filters ::oo::InfoObject::forward ::oo::InfoObject::isa ::oo::InfoObject::methods ::oo::InfoObject::methodtype ::oo::InfoObject::mixins ::oo::InfoObject::namespace ::oo::InfoObject::properties ::oo::InfoObject::variables ::oo::InfoObject::vars
+::oo::InfoObject 1 wrong # args: should be "::oo::InfoObject subcommand ?arg ...?"
+1 unknown or ambiguous subcommand "bogus": must be call, class, creationid, definition, filters, forward, isa, methods, methodtype, mixins, namespace, properties, variables, or vars
+1 wrong # args: should be "::oo::InfoObject class objName ?className?"
+0 ::oo::class
+1 unknown or ambiguous subcommand "superclass": must be call, class, creationid, definition, filters, forward, isa, methods, methodtype, mixins, namespace, properties, variables, or vars
+0
+-map {call ::oo::InfoObject::call class ::oo::InfoObject::class creationid ::oo::InfoObject::creationid definition ::oo::InfoObject::definition filters ::oo::InfoObject::filters forward ::oo::InfoObject::forward isa ::oo::InfoObject::isa methods ::oo::InfoObject::methods methodtype ::oo::InfoObject::methodtype mixins ::oo::InfoObject::mixins namespace ::oo::InfoObject::namespace properties ::oo::InfoObject::properties variables ::oo::InfoObject::variables vars ::oo::InfoObject::vars} -namespace ::oo::InfoObject -parameters {} -prefixes 1 -subcommands {} -unknown {}
+1invalid command name "::oo::InfoObject::superclass"
+1invalid command name "::oo::InfoObject::superclass"
+01
+args ::tcl::info::args body ::tcl::info::body cmdcount ::tcl::info::cmdcount cmdtype ::tcl::info::cmdtype commands ::tcl::info::commands complete ::tcl::info::complete constant ::tcl::info::constant consts ::tcl::info::consts coroutine ::tcl::info::coroutine default ::tcl::info::default errorstack ::tcl::info::errorstack exists ::tcl::info::exists frame ::tcl::info::frame functions ::tcl::info::functions globals ::tcl::info::globals hostname ::tcl::info::hostname level ::tcl::info::level library ::tcl::info::library loaded ::tcl::info::loaded locals ::tcl::info::locals nameofexecutable ::tcl::info::nameofexecutable patchlevel ::tcl::info::patchlevel procs ::tcl::info::procs script ::tcl::info::script sharedlibextension ::tcl::info::sharedlibextension tclversion ::tcl::info::tclversion vars ::tcl::info::vars object ::oo::InfoObject class ::oo::InfoClass
+==== 9.0 stdin ====
+<cloned> create createWithNamespace new
+<cloned> destroy eval unknown variable varname
+<cloned> create createWithNamespace destroy eval new unknown variable varname
+public 0 create new
+unexported 0 <cloned> createWithNamespace
+private 0 
+::oo::DelegateName ::oo::InfoClass ::oo::InfoObject ::oo::SingletonInstance ::oo::Slot ::oo::UnknownDefinition ::oo::abstract ::oo::class ::oo::configurable ::oo::copy ::oo::define ::oo::objdefine ::oo::object ::oo::singleton
+1
+::oo::InfoClass::call ::oo::InfoClass::constructor ::oo::InfoClass::definition ::oo::InfoClass::definitionnamespace ::oo::InfoClass::destructor ::oo::InfoClass::filters ::oo::InfoClass::forward ::oo::InfoClass::instances ::oo::InfoClass::methods ::oo::InfoClass::methodtype ::oo::InfoClass::mixins ::oo::InfoClass::properties ::oo::InfoClass::subclasses ::oo::InfoClass::superclasses ::oo::InfoClass::variables
+::oo::InfoClass 1 wrong # args: should be "::oo::InfoClass subcommand ?arg ...?"
+1 unknown or ambiguous subcommand "bogus": must be call, constructor, definition, definitionnamespace, destructor, filters, forward, instances, methods, methodtype, mixins, properties, subclasses, superclasses, or variables
+1 unknown or ambiguous subcommand "class": must be call, constructor, definition, definitionnamespace, destructor, filters, forward, instances, methods, methodtype, mixins, properties, subclasses, superclasses, or variables
+1 unknown or ambiguous subcommand "class": must be call, constructor, definition, definitionnamespace, destructor, filters, forward, instances, methods, methodtype, mixins, properties, subclasses, superclasses, or variables
+0 ::oo::object
+0
+-map {call ::oo::InfoClass::call constructor ::oo::InfoClass::constructor definition ::oo::InfoClass::definition definitionnamespace ::oo::InfoClass::definitionnamespace destructor ::oo::InfoClass::destructor filters ::oo::InfoClass::filters forward ::oo::InfoClass::forward instances ::oo::InfoClass::instances methods ::oo::InfoClass::methods methodtype ::oo::InfoClass::methodtype mixins ::oo::InfoClass::mixins properties ::oo::InfoClass::properties subclasses ::oo::InfoClass::subclasses superclasses ::oo::InfoClass::superclasses variables ::oo::InfoClass::variables} -namespace ::oo::InfoClass -parameters {} -prefixes 1 -subcommands {} -unknown {}
+1invalid command name "::oo::InfoClass::superclass"
+1invalid command name "::oo::InfoClass::superclass"
+1invalid command name "::oo::InfoClass::isa"
+1
+::oo::InfoObject::call ::oo::InfoObject::class ::oo::InfoObject::creationid ::oo::InfoObject::definition ::oo::InfoObject::filters ::oo::InfoObject::forward ::oo::InfoObject::isa ::oo::InfoObject::methods ::oo::InfoObject::methodtype ::oo::InfoObject::mixins ::oo::InfoObject::namespace ::oo::InfoObject::properties ::oo::InfoObject::variables ::oo::InfoObject::vars
+::oo::InfoObject 1 wrong # args: should be "::oo::InfoObject subcommand ?arg ...?"
+1 unknown or ambiguous subcommand "bogus": must be call, class, creationid, definition, filters, forward, isa, methods, methodtype, mixins, namespace, properties, variables, or vars
+1 wrong # args: should be "::oo::InfoObject class objName ?className?"
+0 ::oo::class
+1 unknown or ambiguous subcommand "superclass": must be call, class, creationid, definition, filters, forward, isa, methods, methodtype, mixins, namespace, properties, variables, or vars
+0
+-map {call ::oo::InfoObject::call class ::oo::InfoObject::class creationid ::oo::InfoObject::creationid definition ::oo::InfoObject::definition filters ::oo::InfoObject::filters forward ::oo::InfoObject::forward isa ::oo::InfoObject::isa methods ::oo::InfoObject::methods methodtype ::oo::InfoObject::methodtype mixins ::oo::InfoObject::mixins namespace ::oo::InfoObject::namespace properties ::oo::InfoObject::properties variables ::oo::InfoObject::variables vars ::oo::InfoObject::vars} -namespace ::oo::InfoObject -parameters {} -prefixes 1 -subcommands {} -unknown {}
+1invalid command name "::oo::InfoObject::superclass"
+1invalid command name "::oo::InfoObject::superclass"
+01
+args ::tcl::info::args body ::tcl::info::body cmdcount ::tcl::info::cmdcount cmdtype ::tcl::info::cmdtype commands ::tcl::info::commands complete ::tcl::info::complete constant ::tcl::info::constant consts ::tcl::info::consts coroutine ::tcl::info::coroutine default ::tcl::info::default errorstack ::tcl::info::errorstack exists ::tcl::info::exists frame ::tcl::info::frame functions ::tcl::info::functions globals ::tcl::info::globals hostname ::tcl::info::hostname level ::tcl::info::level library ::tcl::info::library loaded ::tcl::info::loaded locals ::tcl::info::locals nameofexecutable ::tcl::info::nameofexecutable patchlevel ::tcl::info::patchlevel procs ::tcl::info::procs script ::tcl::info::script sharedlibextension ::tcl::info::sharedlibextension tclversion ::tcl::info::tclversion vars ::tcl::info::vars object ::oo::InfoObject class ::oo::InfoClass
+==== 9.1 file ====
+<cloned> create createWithNamespace new
+<cloned> destroy eval unknown variable varname
+<cloned> create createWithNamespace destroy eval new unknown variable varname
+public 0 create new
+unexported 0 <cloned> createWithNamespace
+private 0 
+::oo::DelegateName ::oo::InfoClass ::oo::InfoObject ::oo::SingletonInstance ::oo::Slot ::oo::UnknownDefinition ::oo::abstract ::oo::class ::oo::configurable ::oo::copy ::oo::define ::oo::objdefine ::oo::object ::oo::singleton
+1
+::oo::InfoClass::call ::oo::InfoClass::constructor ::oo::InfoClass::definition ::oo::InfoClass::definitionnamespace ::oo::InfoClass::destructor ::oo::InfoClass::filters ::oo::InfoClass::forward ::oo::InfoClass::instances ::oo::InfoClass::methods ::oo::InfoClass::methodtype ::oo::InfoClass::mixins ::oo::InfoClass::properties ::oo::InfoClass::subclasses ::oo::InfoClass::superclasses ::oo::InfoClass::variables
+::oo::InfoClass 1 wrong # args: should be "::oo::InfoClass subcommand ?arg ...?"
+1 unknown or ambiguous subcommand "bogus": must be call, constructor, definition, definitionnamespace, destructor, filters, forward, instances, methods, methodtype, mixins, properties, subclasses, superclasses, or variables
+1 unknown or ambiguous subcommand "class": must be call, constructor, definition, definitionnamespace, destructor, filters, forward, instances, methods, methodtype, mixins, properties, subclasses, superclasses, or variables
+1 unknown or ambiguous subcommand "class": must be call, constructor, definition, definitionnamespace, destructor, filters, forward, instances, methods, methodtype, mixins, properties, subclasses, superclasses, or variables
+0 ::oo::object
+0
+-map {call ::oo::InfoClass::call constructor ::oo::InfoClass::constructor definition ::oo::InfoClass::definition definitionnamespace ::oo::InfoClass::definitionnamespace destructor ::oo::InfoClass::destructor filters ::oo::InfoClass::filters forward ::oo::InfoClass::forward instances ::oo::InfoClass::instances methods ::oo::InfoClass::methods methodtype ::oo::InfoClass::methodtype mixins ::oo::InfoClass::mixins properties ::oo::InfoClass::properties subclasses ::oo::InfoClass::subclasses superclasses ::oo::InfoClass::superclasses variables ::oo::InfoClass::variables} -namespace ::oo::InfoClass -parameters {} -prefixes 1 -subcommands {} -unknown {}
+1invalid command name "::oo::InfoClass::superclass"
+1invalid command name "::oo::InfoClass::superclass"
+1invalid command name "::oo::InfoClass::isa"
+1
+::oo::InfoObject::call ::oo::InfoObject::class ::oo::InfoObject::creationid ::oo::InfoObject::definition ::oo::InfoObject::filters ::oo::InfoObject::forward ::oo::InfoObject::isa ::oo::InfoObject::methods ::oo::InfoObject::methodtype ::oo::InfoObject::mixins ::oo::InfoObject::namespace ::oo::InfoObject::properties ::oo::InfoObject::variables ::oo::InfoObject::vars
+::oo::InfoObject 1 wrong # args: should be "::oo::InfoObject subcommand ?arg ...?"
+1 unknown or ambiguous subcommand "bogus": must be call, class, creationid, definition, filters, forward, isa, methods, methodtype, mixins, namespace, properties, variables, or vars
+1 wrong # args: should be "::oo::InfoObject class objName ?className?"
+0 ::oo::class
+1 unknown or ambiguous subcommand "superclass": must be call, class, creationid, definition, filters, forward, isa, methods, methodtype, mixins, namespace, properties, variables, or vars
+0
+-map {call ::oo::InfoObject::call class ::oo::InfoObject::class creationid ::oo::InfoObject::creationid definition ::oo::InfoObject::definition filters ::oo::InfoObject::filters forward ::oo::InfoObject::forward isa ::oo::InfoObject::isa methods ::oo::InfoObject::methods methodtype ::oo::InfoObject::methodtype mixins ::oo::InfoObject::mixins namespace ::oo::InfoObject::namespace properties ::oo::InfoObject::properties variables ::oo::InfoObject::variables vars ::oo::InfoObject::vars} -namespace ::oo::InfoObject -parameters {} -prefixes 1 -subcommands {} -unknown {}
+1invalid command name "::oo::InfoObject::superclass"
+1invalid command name "::oo::InfoObject::superclass"
+01
+args ::tcl::info::args body ::tcl::info::body cmdcount ::tcl::info::cmdcount cmdtype ::tcl::info::cmdtype commands ::tcl::info::commands complete ::tcl::info::complete constant ::tcl::info::constant consts ::tcl::info::consts coroutine ::tcl::info::coroutine default ::tcl::info::default errorstack ::tcl::info::errorstack exists ::tcl::info::exists frame ::tcl::info::frame functions ::tcl::info::functions globals ::tcl::info::globals hostname ::tcl::info::hostname level ::tcl::info::level library ::tcl::info::library loaded ::tcl::info::loaded locals ::tcl::info::locals nameofexecutable ::tcl::info::nameofexecutable patchlevel ::tcl::info::patchlevel procs ::tcl::info::procs script ::tcl::info::script sharedlibextension ::tcl::info::sharedlibextension tclversion ::tcl::info::tclversion vars ::tcl::info::vars object ::oo::InfoObject class ::oo::InfoClass
+==== 9.1 stdin ====
+<cloned> create createWithNamespace new
+<cloned> destroy eval unknown variable varname
+<cloned> create createWithNamespace destroy eval new unknown variable varname
+public 0 create new
+unexported 0 <cloned> createWithNamespace
+private 0 
+::oo::DelegateName ::oo::InfoClass ::oo::InfoObject ::oo::SingletonInstance ::oo::Slot ::oo::UnknownDefinition ::oo::abstract ::oo::class ::oo::configurable ::oo::copy ::oo::define ::oo::objdefine ::oo::object ::oo::singleton
+1
+::oo::InfoClass::call ::oo::InfoClass::constructor ::oo::InfoClass::definition ::oo::InfoClass::definitionnamespace ::oo::InfoClass::destructor ::oo::InfoClass::filters ::oo::InfoClass::forward ::oo::InfoClass::instances ::oo::InfoClass::methods ::oo::InfoClass::methodtype ::oo::InfoClass::mixins ::oo::InfoClass::properties ::oo::InfoClass::subclasses ::oo::InfoClass::superclasses ::oo::InfoClass::variables
+::oo::InfoClass 1 wrong # args: should be "::oo::InfoClass subcommand ?arg ...?"
+1 unknown or ambiguous subcommand "bogus": must be call, constructor, definition, definitionnamespace, destructor, filters, forward, instances, methods, methodtype, mixins, properties, subclasses, superclasses, or variables
+1 unknown or ambiguous subcommand "class": must be call, constructor, definition, definitionnamespace, destructor, filters, forward, instances, methods, methodtype, mixins, properties, subclasses, superclasses, or variables
+1 unknown or ambiguous subcommand "class": must be call, constructor, definition, definitionnamespace, destructor, filters, forward, instances, methods, methodtype, mixins, properties, subclasses, superclasses, or variables
+0 ::oo::object
+0
+-map {call ::oo::InfoClass::call constructor ::oo::InfoClass::constructor definition ::oo::InfoClass::definition definitionnamespace ::oo::InfoClass::definitionnamespace destructor ::oo::InfoClass::destructor filters ::oo::InfoClass::filters forward ::oo::InfoClass::forward instances ::oo::InfoClass::instances methods ::oo::InfoClass::methods methodtype ::oo::InfoClass::methodtype mixins ::oo::InfoClass::mixins properties ::oo::InfoClass::properties subclasses ::oo::InfoClass::subclasses superclasses ::oo::InfoClass::superclasses variables ::oo::InfoClass::variables} -namespace ::oo::InfoClass -parameters {} -prefixes 1 -subcommands {} -unknown {}
+1invalid command name "::oo::InfoClass::superclass"
+1invalid command name "::oo::InfoClass::superclass"
+1invalid command name "::oo::InfoClass::isa"
+1
+::oo::InfoObject::call ::oo::InfoObject::class ::oo::InfoObject::creationid ::oo::InfoObject::definition ::oo::InfoObject::filters ::oo::InfoObject::forward ::oo::InfoObject::isa ::oo::InfoObject::methods ::oo::InfoObject::methodtype ::oo::InfoObject::mixins ::oo::InfoObject::namespace ::oo::InfoObject::properties ::oo::InfoObject::variables ::oo::InfoObject::vars
+::oo::InfoObject 1 wrong # args: should be "::oo::InfoObject subcommand ?arg ...?"
+1 unknown or ambiguous subcommand "bogus": must be call, class, creationid, definition, filters, forward, isa, methods, methodtype, mixins, namespace, properties, variables, or vars
+1 wrong # args: should be "::oo::InfoObject class objName ?className?"
+0 ::oo::class
+1 unknown or ambiguous subcommand "superclass": must be call, class, creationid, definition, filters, forward, isa, methods, methodtype, mixins, namespace, properties, variables, or vars
+0
+-map {call ::oo::InfoObject::call class ::oo::InfoObject::class creationid ::oo::InfoObject::creationid definition ::oo::InfoObject::definition filters ::oo::InfoObject::filters forward ::oo::InfoObject::forward isa ::oo::InfoObject::isa methods ::oo::InfoObject::methods methodtype ::oo::InfoObject::methodtype mixins ::oo::InfoObject::mixins namespace ::oo::InfoObject::namespace properties ::oo::InfoObject::properties variables ::oo::InfoObject::variables vars ::oo::InfoObject::vars} -namespace ::oo::InfoObject -parameters {} -prefixes 1 -subcommands {} -unknown {}
+1invalid command name "::oo::InfoObject::superclass"
+1invalid command name "::oo::InfoObject::superclass"
+01
+args ::tcl::info::args body ::tcl::info::body cmdcount ::tcl::info::cmdcount cmdtype ::tcl::info::cmdtype commands ::tcl::info::commands complete ::tcl::info::complete constant ::tcl::info::constant consts ::tcl::info::consts coroutine ::tcl::info::coroutine default ::tcl::info::default errorstack ::tcl::info::errorstack exists ::tcl::info::exists frame ::tcl::info::frame functions ::tcl::info::functions globals ::tcl::info::globals hostname ::tcl::info::hostname level ::tcl::info::level library ::tcl::info::library loaded ::tcl::info::loaded locals ::tcl::info::locals nameofexecutable ::tcl::info::nameofexecutable patchlevel ::tcl::info::patchlevel procs ::tcl::info::procs script ::tcl::info::script sharedlibextension ::tcl::info::sharedlibextension tclversion ::tcl::info::tclversion vars ::tcl::info::vars object ::oo::InfoObject class ::oo::InfoClass

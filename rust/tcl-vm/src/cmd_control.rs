@@ -34,6 +34,7 @@
 
 use tcl_runtime_api::{Code, Completion};
 
+use crate::cmd_frames::ScriptFrame;
 use crate::command::err_with_code;
 use crate::exec::EachLoopMode;
 use crate::interp::{Vm, err, ok};
@@ -54,7 +55,7 @@ pub(crate) enum ControlStep {
     Test(Value),
     /// Run a body as a transparent script in the current frame; the step after
     /// it takes its whole completion.
-    Body(Value),
+    Body(Value, ScriptFrame),
     /// Run a word's command substitution, which starts on the given line; the
     /// step after it takes its whole completion.
     Substitute(String, Option<u32>),
@@ -75,9 +76,9 @@ pub(crate) enum Control {
 impl Control {
     pub(crate) fn start(&mut self, vm: &mut Vm) -> ControlStep {
         match self {
-            Self::If(command) => command.clause(),
+            Self::If(command) => command.clause(vm),
             Self::While(command) => command.test(vm),
-            Self::For(command) => ControlStep::Body(command.words[0].clone()),
+            Self::For(command) => command.run(0),
             Self::Word(word) => word.step(vm),
         }
     }
@@ -85,7 +86,7 @@ impl Control {
     /// Continue with what the last step completed with.
     pub(crate) fn resume(&mut self, vm: &mut Vm, c: Completion<Value>) -> ControlStep {
         match self {
-            Self::If(command) => command.resume(c),
+            Self::If(command) => command.resume(vm, c),
             Self::While(command) => command.resume(vm, c),
             Self::For(command) => command.resume(vm, c),
             Self::Word(word) => word.resume(vm, c),
@@ -94,12 +95,19 @@ impl Control {
 }
 
 /// The truth of a condition that completed with `c`; its error otherwise.
-fn truth(c: Completion<Value>) -> Result<bool, Completion<Value>> {
+/// The truth of a condition's completion. A command the release does not
+/// compile takes the expression's value first, which NaN is not.
+fn truth(compiled: bool, c: Completion<Value>) -> Result<bool, Completion<Value>> {
     if c.code != Code::Ok {
         return Err(c);
     }
-    c.result
-        .as_bool()
+    let value = if compiled {
+        Ok(c.result)
+    } else {
+        crate::expr::cvt_to_numeric(c.result)
+    };
+    value
+        .and_then(|value| value.as_bool())
         .map_err(crate::command::completion_from_tcl_error)
 }
 
@@ -161,7 +169,7 @@ pub(crate) struct If {
     /// until the whole grammar validates (C's `thenScriptIndex`): a matched
     /// branch still rejects malformed trailing clauses, and later conditions
     /// are not evaluated (their side effects are skipped).
-    then_body: Option<Value>,
+    then_body: Option<usize>,
     running: bool,
 }
 
@@ -172,7 +180,7 @@ impl If {
             .is_some_and(|word| &*word.to_str() == text)
     }
 
-    fn clause(&mut self) -> ControlStep {
+    fn clause(&mut self, vm: &Vm) -> ControlStep {
         loop {
             let Some(condition) = self.words.get(self.index).cloned() else {
                 return ControlStep::Done(err(format!(
@@ -188,7 +196,7 @@ impl If {
                 return ControlStep::Done(refused);
             }
             if !self.next_clause() {
-                return self.body();
+                return self.body(vm);
             }
         }
     }
@@ -217,7 +225,7 @@ impl If {
 
     /// Past the `elseif` chain: an optional `else` then exactly one body, or a
     /// single bare implicit-else body. Anything else is "extra words".
-    fn body(&mut self) -> ControlStep {
+    fn body(&mut self, vm: &Vm) -> ControlStep {
         if self.word_is(self.index, "else") {
             self.index += 1;
             if self.index >= self.words.len() {
@@ -230,32 +238,35 @@ impl If {
             ));
         }
         self.running = true;
-        let last = self.words.get(self.index).cloned();
-        match self.then_body.take().or(last) {
-            Some(body) => ControlStep::Body(body),
+        let word = self.then_body.unwrap_or(self.index);
+        match self.words.get(word) {
+            Some(body) => {
+                let frame = vm.command_body_frame(&self.words, word, false);
+                ControlStep::Body(body.clone(), frame)
+            }
             None => ControlStep::Done(ok(Value::empty())),
         }
     }
 
-    fn resume(&mut self, c: Completion<Value>) -> ControlStep {
+    fn resume(&mut self, vm: &Vm, c: Completion<Value>) -> ControlStep {
         if self.running {
             return ControlStep::Done(c);
         }
-        match truth(c) {
+        match truth(false, c) {
             Ok(holds) => {
                 if let Err(refused) = self.find_body() {
                     return ControlStep::Done(refused);
                 }
                 if holds {
-                    self.then_body = Some(self.words[self.index].clone());
+                    self.then_body = Some(self.index);
                 }
             }
             Err(c) => return ControlStep::Done(c),
         }
         if self.next_clause() {
-            self.clause()
+            self.clause(vm)
         } else {
-            self.body()
+            self.body(vm)
         }
     }
 }
@@ -268,9 +279,11 @@ fn cmd_while(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     let [test, body] = args else {
         return err("wrong # args: should be \"while test command\"");
     };
+    let frame = vm.command_body_frame(args, 1, compiled);
     run_control(
         vm,
         Control::While(While {
+            frame,
             condition: test.clone(),
             body: body.clone(),
             compiled,
@@ -282,6 +295,8 @@ fn cmd_while(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
 pub(crate) struct While {
     condition: Value,
     body: Value,
+    /// Where `info frame` places the body.
+    frame: ScriptFrame,
     compiled: bool,
     testing: bool,
 }
@@ -297,10 +312,10 @@ impl While {
 
     fn resume(&mut self, vm: &mut Vm, c: Completion<Value>) -> ControlStep {
         if self.testing {
-            return match truth(c) {
+            return match truth(self.compiled, c) {
                 Ok(true) => {
                     self.testing = false;
-                    ControlStep::Body(self.body.clone())
+                    ControlStep::Body(self.body.clone(), self.frame.clone())
                 }
                 Ok(false) => ControlStep::Done(ok(Value::empty())),
                 Err(c) => ControlStep::Done(loop_error(vm, self.compiled, c, (1, 3))),
@@ -330,9 +345,11 @@ fn cmd_for(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     let [start, test, next, body] = args else {
         return err("wrong # args: should be \"for start test next command\"");
     };
+    let frames = [0, 2, 3].map(|word| vm.command_body_frame(args, word, compiled));
     run_control(
         vm,
         Control::For(For {
+            frames,
             words: [start.clone(), test.clone(), next.clone(), body.clone()],
             running: 0,
             compiled,
@@ -342,6 +359,8 @@ fn cmd_for(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
 
 pub(crate) struct For {
     words: [Value; 4],
+    /// Where `info frame` places the first, `next` and body scripts.
+    frames: [ScriptFrame; 3],
     /// The word whose completion is awaited.
     running: usize,
     compiled: bool,
@@ -358,7 +377,8 @@ impl For {
 
     fn run(&mut self, word: usize) -> ControlStep {
         self.running = word;
-        ControlStep::Body(self.words[word].clone())
+        let frame = self.frames[word.saturating_sub(1)].clone();
+        ControlStep::Body(self.words[word].clone(), frame)
     }
 
     fn resume(&mut self, vm: &mut Vm, c: Completion<Value>) -> ControlStep {
@@ -366,7 +386,7 @@ impl For {
         let done = match (self.running, c.code) {
             (0, Code::Ok) => return self.test(vm),
             (0, _) => clause_error(vm, compiled, c, "\"for\" initial command", 1),
-            (1, _) => match truth(c) {
+            (1, _) => match truth(self.compiled, c) {
                 Ok(true) => return self.run(3),
                 Ok(false) => ok(Value::empty()),
                 Err(c) => loop_error(vm, compiled, c, (2, 5)),
@@ -475,20 +495,23 @@ fn each_loop(vm: &mut Vm, args: &[Value], mode: EachLoopMode) -> Completion<Valu
         return ok(Value::list(Vec::new()));
     }
 
-    let evaluation = vm.script_evaluation(std::slice::from_ref(&body));
-    let script = match vm.compile_script_cached_as(&body.to_str(), evaluation) {
-        Ok(script) => script,
-        Err(e) => return err(e.message),
+    let (script, fatal_tail) = match crate::cmd_dict::prepare_body(vm, &body) {
+        Ok(prepared) => prepared,
+        Err(c) => return c,
     };
+    let location = vm
+        .command_body_origin(args, args.len() - 1, compiled)
+        .into();
     vm.pending.each_loop = Some(crate::exec::EachLoopReq {
         name,
         mode,
         groups,
         iterations,
         body: script,
-        fatal_tail: None,
+        fatal_tail,
         invocation: None,
         compiled,
+        location,
     });
     ok(Value::empty())
 }

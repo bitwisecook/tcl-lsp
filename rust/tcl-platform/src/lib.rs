@@ -20,8 +20,8 @@
 //!
 //! The clean boundary between *what a Tcl command computes* (portable, in
 //! `tcl-cmd-core`) and *what the host environment can do* (per-target). This
-//! crate is pure trait + type definitions — no syscalls, no `std::fs`/`net`/
-//! `process` — so it is a dependency-free, `wasm32`-clean leaf.
+//! crate is pure trait + type definitions — no syscalls; a [`std::fs::File`] is
+//! only carried, as the handle of a [`Stream`] — so it is a `wasm32`-clean leaf.
 //!
 //! # The capability model
 //!
@@ -38,6 +38,9 @@
 //! → e.g. `exec` "not supported"). The trait surface is uniform across builds;
 //! the impls are `#[cfg]`-selected per target, so a browser build need carry no
 //! process-spawn code at all.
+
+use std::fs::File;
+use std::rc::Rc;
 
 /// The time-zone type [`Clock`] speaks, re-exported so hosts need no jiff
 /// dependency of their own to implement it.
@@ -130,6 +133,7 @@ impl HostError {
                 "EBUSY" => "device or resource busy",
                 "EDQUOT" => "disk quota exceeded",
                 "EFBIG" => "file too large",
+                "EILSEQ" => "invalid or incomplete multibyte or wide character",
                 "EINVAL" => "invalid argument",
                 "EIO" => "input/output error",
                 "ELOOP" => "too many levels of symbolic links",
@@ -138,6 +142,7 @@ impl HostError {
                 "ENAMETOOLONG" => "file name too long",
                 "ENFILE" => "too many open files in system",
                 "ENOSPC" => "no space left on device",
+                "EPIPE" => "broken pipe",
                 "EPERM" => "operation not permitted",
                 "EROFS" => "read-only file system",
                 "ETXTBSY" => "text file busy",
@@ -242,26 +247,99 @@ pub enum ChildExit {
     },
 }
 
-/// What a subprocess's standard error is connected to ([`Process::run`]).
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum StderrMode {
-    /// Captured into [`ExecOutput::stderr`].
-    Capture,
-    /// The interpreter's own standard error, written as the child runs;
-    /// [`ExecOutput::stderr`] is empty.
-    Inherit,
+/// Something a subprocess's standard channel can be connected to.
+#[derive(Debug, Clone)]
+pub enum Stream {
+    /// The interpreter's own standard input.
+    Stdin,
+    /// The interpreter's own standard output.
+    Stdout,
+    /// The interpreter's own standard error.
+    Stderr,
+    /// An open file, whose offset every user of it shares.
+    File(Rc<File>),
+    /// These bytes, as input.
+    Data(Vec<u8>),
 }
 
-/// The output of a finished subprocess ([`Process::run`]).
+/// Where the standard error of a [`Pipeline`]'s commands goes.
+#[derive(Debug, Clone)]
+pub enum ErrorStream {
+    /// Captured into [`ExecOutput::stderr`].
+    Captured,
+    /// Wherever the last command's standard output goes.
+    Output,
+    To(Stream),
+}
+
+/// One command of a [`Pipeline`].
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PipelineCommand {
+    /// The program and its arguments, in the host's encoding.
+    pub words: Vec<Vec<u8>>,
+    /// Whether its standard error joins its output in the pipe to the next
+    /// command (`|&`).
+    pub joins_error: bool,
+}
+
+/// Commands that run side by side, each reading what the one before writes.
+#[derive(Debug, Clone)]
+pub struct Pipeline {
+    pub commands: Vec<PipelineCommand>,
+    /// The first command's standard input; `None` leaves it to the call.
+    pub input: Option<Stream>,
+    /// The last command's standard output; `None` leaves it to the call.
+    pub output: Option<Stream>,
+    pub error: ErrorStream,
+}
+
+/// A running pipeline a channel is connected to ([`Process::connect`]).
+pub struct PipelineChannel {
+    /// The end to read its output from.
+    pub output: Option<File>,
+    /// The end to write its input to.
+    pub input: Option<File>,
+    pub pids: Vec<u32>,
+    pub children: Box<dyn PipelineChildren>,
+}
+
+/// The commands of a [`PipelineChannel`].
+pub trait PipelineChildren {
+    /// Wait for every command, and report how each ended and what they wrote
+    /// to a captured standard error.
+    ///
+    /// # Errors
+    /// The host's reason.
+    fn wait(&mut self) -> Result<ExecOutput, HostError>;
+}
+
+/// Why a [`Pipeline`] did not start.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum PipelineError {
+    /// The command at this index could not be executed.
+    Command(usize, HostError),
+    /// A pipe or file between the commands could not be made.
+    Plumbing(HostError),
+}
+
+/// How [`Process::open`] opens a file.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum RedirectMode {
+    Read,
+    /// Created if missing, and emptied.
+    Write,
+    /// Created if missing, and written at its end.
+    Append,
+}
+
+/// The output of a finished [`Pipeline`] ([`Process::run`]).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ExecOutput {
-    /// The child's process id.
-    pub pid: u32,
-    /// How the child ended.
-    pub exit: ChildExit,
-    /// Captured standard output.
+    /// Each command's process id and how it ended, in the pipeline's order.
+    pub children: Vec<(u32, ChildExit)>,
+    /// Captured standard output bytes.
     pub stdout: Vec<u8>,
-    /// Captured standard error.
+    /// Captured standard error bytes.
     pub stderr: Vec<u8>,
 }
 
@@ -433,6 +511,18 @@ pub trait StdIo {
     fn flush_stderr(&self) {}
 }
 
+/// Environment variables whose names and values are bytes, as in `environ`.
+pub trait ByteEnv {
+    /// The value of environment variable `key`.
+    fn get(&self, key: &[u8]) -> Option<Vec<u8>>;
+    /// Set environment variable `key` to `val`.
+    fn set(&self, key: &[u8], val: &[u8]);
+    /// Remove environment variable `key`.
+    fn unset(&self, key: &[u8]);
+    /// All environment variables.
+    fn vars(&self) -> Vec<(Vec<u8>, Vec<u8>)>;
+}
+
 /// Environment variables and the working directory (`env`, `pwd`, `cd`).
 /// Mandatory — virtualised on the browser.
 pub trait Env {
@@ -444,6 +534,11 @@ pub trait Env {
     fn unset(&self, key: &str);
     /// All environment variables.
     fn vars(&self) -> Vec<(String, String)>;
+    /// The environment as the bytes the host keeps, which a script reads in
+    /// its system encoding (Unix). `None` where the host keeps Unicode text.
+    fn as_bytes(&self) -> Option<&dyn ByteEnv> {
+        None
+    }
     /// The current working directory (`pwd`).
     fn cwd(&self) -> Result<String, HostError>;
     /// Change the working directory (`cd`).
@@ -495,9 +590,39 @@ pub trait Sockets {}
 /// Subprocess execution (`exec`, `open |pipe`). Conditional — absent on every
 /// WASM target. A host without it makes [`Host::process`] return `None`.
 pub trait Process {
-    /// Run `args[0]` with `args[1..]` to completion, capturing its standard
-    /// output and, as `stderr` says, its standard error.
-    fn run(&self, args: &[&str], stderr: StderrMode) -> Result<ExecOutput, HostError>;
+    /// Open `path` for a redirection.
+    ///
+    /// # Errors
+    /// The host's reason.
+    fn open(&self, path: &str, mode: RedirectMode) -> Result<File, HostError>;
+
+    /// Run `pipeline` until its captured output ends and every command has
+    /// finished. An output of its own is captured into [`ExecOutput::stdout`],
+    /// and it reads the interpreter's standard input unless it names another.
+    ///
+    /// # Errors
+    /// What kept the pipeline from starting.
+    fn run(&self, pipeline: Pipeline) -> Result<ExecOutput, PipelineError>;
+
+    /// Start `pipeline` in the background, capturing nothing, and return its
+    /// process ids.
+    ///
+    /// # Errors
+    /// What kept the pipeline from starting.
+    fn detach(&self, pipeline: Pipeline) -> Result<Vec<u32>, PipelineError>;
+
+    /// Start `pipeline` for a channel that reads its output, if `reads`, and
+    /// writes its input, if `writes`. A stream the pipeline names itself stays
+    /// as named.
+    ///
+    /// # Errors
+    /// What kept the pipeline from starting.
+    fn connect(
+        &self,
+        pipeline: Pipeline,
+        reads: bool,
+        writes: bool,
+    ) -> Result<PipelineChannel, PipelineError>;
 }
 
 /// The host environment a Tcl runtime executes in: the aggregate of the
@@ -718,6 +843,24 @@ pub mod bootstrap {
         ENTRIES
     }
 
+    /// `tcl_platform(user)`: whom the user database names.
+    fn user_name(host: &dyn Host) -> String {
+        host.env()
+            .user_name()
+            .or_else(|| host.env().get("USER"))
+            .or_else(|| host.env().get("USERNAME"))
+            .unwrap_or_default()
+    }
+
+    /// `tcl_platform(user)` in Tcl 8.4, which asks only the environment.
+    #[must_use]
+    pub fn environment_user(host: &dyn Host) -> String {
+        host.env()
+            .get("USER")
+            .or_else(|| host.env().get("LOGNAME"))
+            .unwrap_or_default()
+    }
+
     /// Capture every host-derived bootstrap value for one interpreter engine.
     #[must_use]
     pub fn snapshot(host: &dyn Host, runtime: &str, runtime_version: &str) -> Snapshot {
@@ -733,12 +876,7 @@ pub mod bootstrap {
         let interface_level = detected(key::WASI, backend::compiled_wasi_spec());
         let interface_host = detected(key::WASI_VERSION, backend::compiled_wasi_host());
         let bpf_level = detected(key::EBPF, backend::compiled_ebpf_spec());
-        let user = host
-            .env()
-            .user_name()
-            .or_else(|| host.env().get("USER"))
-            .or_else(|| host.env().get("USERNAME"))
-            .unwrap_or_default();
+        let user = user_name(host);
         let values = Values {
             os_version: "",
             machine: std::env::consts::ARCH,

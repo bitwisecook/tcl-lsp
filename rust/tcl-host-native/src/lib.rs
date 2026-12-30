@@ -36,18 +36,24 @@
 
 use std::cell::RefCell;
 use std::collections::HashMap;
+use std::ffi::{OsStr, OsString};
 use std::io::Write;
+#[cfg(unix)]
+use std::os::unix::ffi::{OsStrExt as _, OsStringExt as _};
 use std::rc::Rc;
 #[cfg(windows)]
 use std::time::Duration;
 use std::time::{SystemTime, UNIX_EPOCH};
 
+mod process;
+
 #[cfg(unix)]
 use tcl_platform::{Access, Principal};
 use tcl_platform::{
-    Capabilities, ChildExit, Clock, Env, ExecOutput, Filesystem, Host, HostError, Metadata,
-    Process, StdIo, StderrMode, SystemEncoding,
+    Capabilities, Clock, Env, Filesystem, Host, HostError, Metadata, Process, StdIo, SystemEncoding,
 };
+
+use process::NativeProcess;
 
 /// The native, std-backed host. Holds its capability objects so the `Host`
 /// accessors can hand out `&dyn` references.
@@ -71,7 +77,7 @@ impl NativeHost {
             stdio: NativeStdIo,
             env: env.clone(),
             fs: NativeFs,
-            process: NativeProcess { env },
+            process: NativeProcess::new(env),
             allow_filesystem: true,
             allow_process: true,
         }
@@ -158,7 +164,9 @@ fn locale_system_encoding(locale: Option<&str>) -> SystemEncoding {
 }
 
 /// Map a `std::io::Error` onto the host-neutral [`HostError`].
-fn map_io(e: &std::io::Error) -> HostError {
+/// The host failure a standard library error stands for.
+#[must_use]
+pub fn map_io(e: &std::io::Error) -> HostError {
     use std::io::ErrorKind;
     if let Some(errno) = named_errno(e) {
         return HostError::Posix(errno);
@@ -192,6 +200,7 @@ fn named_errno(e: &std::io::Error) -> Option<&'static str> {
         Errno::ENAMETOOLONG => "ENAMETOOLONG",
         Errno::ENFILE => "ENFILE",
         Errno::ENOSPC => "ENOSPC",
+        Errno::EPIPE => "EPIPE",
         Errno::EPERM => "EPERM",
         Errno::EROFS => "EROFS",
         Errno::ETXTBSY => "ETXTBSY",
@@ -204,6 +213,7 @@ fn named_errno(e: &std::io::Error) -> Option<&'static str> {
 fn named_errno(e: &std::io::Error) -> Option<&'static str> {
     use std::io::ErrorKind;
     match e.kind() {
+        ErrorKind::BrokenPipe => Some("EPIPE"),
         ErrorKind::CrossesDevices => Some("EXDEV"),
         ErrorKind::InvalidInput => Some("EINVAL"),
         ErrorKind::ReadOnlyFilesystem => Some("EROFS"),
@@ -272,42 +282,81 @@ impl StdIo for NativeStdIo {
 /// shared with [`NativeProcess`], so a subprocess sees the same environment.
 #[derive(Default, Clone)]
 struct NativeEnv {
-    overrides: Rc<RefCell<HashMap<String, Option<String>>>>,
+    overrides: Rc<RefCell<HashMap<OsString, Option<OsString>>>>,
+}
+
+impl NativeEnv {
+    fn value(&self, key: &OsStr) -> Option<OsString> {
+        if let Some(value) = self.overrides.borrow().get(key) {
+            return value.clone();
+        }
+        std::env::var_os(key)
+    }
+
+    fn replace(&self, key: &OsStr, value: Option<&OsStr>) {
+        self.overrides
+            .borrow_mut()
+            .insert(key.to_owned(), value.map(OsStr::to_owned));
+    }
+
+    fn entries(&self) -> HashMap<OsString, OsString> {
+        let mut entries: HashMap<OsString, OsString> = std::env::vars_os().collect();
+        for (key, value) in self.overrides.borrow().iter() {
+            match value {
+                Some(value) => entries.insert(key.clone(), value.clone()),
+                None => entries.remove(key),
+            };
+        }
+        entries
+    }
+}
+
+#[cfg(unix)]
+impl tcl_platform::ByteEnv for NativeEnv {
+    fn get(&self, key: &[u8]) -> Option<Vec<u8>> {
+        self.value(OsStr::from_bytes(key)).map(OsString::into_vec)
+    }
+
+    fn set(&self, key: &[u8], val: &[u8]) {
+        self.replace(OsStr::from_bytes(key), Some(OsStr::from_bytes(val)));
+    }
+
+    fn unset(&self, key: &[u8]) {
+        self.replace(OsStr::from_bytes(key), None);
+    }
+
+    fn vars(&self) -> Vec<(Vec<u8>, Vec<u8>)> {
+        self.entries()
+            .into_iter()
+            .map(|(key, value)| (key.into_vec(), value.into_vec()))
+            .collect()
+    }
 }
 
 impl Env for NativeEnv {
     fn get(&self, key: &str) -> Option<String> {
-        if let Some(v) = self.overrides.borrow().get(key) {
-            return v.clone();
-        }
-        std::env::var(key).ok()
+        self.value(OsStr::new(key))?.into_string().ok()
     }
 
     fn set(&self, key: &str, val: &str) {
-        self.overrides
-            .borrow_mut()
-            .insert(key.to_string(), Some(val.to_string()));
+        self.replace(OsStr::new(key), Some(OsStr::new(val)));
     }
 
     fn unset(&self, key: &str) {
-        self.overrides.borrow_mut().insert(key.to_string(), None);
+        self.replace(OsStr::new(key), None);
     }
 
+    /// Leaves out an entry that is not Unicode; [`Env::as_bytes`] has it.
     fn vars(&self) -> Vec<(String, String)> {
-        // `Env` is deliberately a Unicode interface. Unix permits arbitrary
-        // bytes in process environment entries, so enumerate with `vars_os`
-        // and omit entries that cannot be represented without changing their
-        // key or value. `std::env::vars` would panic on the first such entry.
-        let mut map: HashMap<String, String> = std::env::vars_os()
+        self.entries()
+            .into_iter()
             .filter_map(|(key, value)| Some((key.into_string().ok()?, value.into_string().ok()?)))
-            .collect();
-        for (key, value) in self.overrides.borrow().iter() {
-            match value {
-                Some(value) => map.insert(key.clone(), value.clone()),
-                None => map.remove(key),
-            };
-        }
-        map.into_iter().collect()
+            .collect()
+    }
+
+    #[cfg(unix)]
+    fn as_bytes(&self) -> Option<&dyn tcl_platform::ByteEnv> {
+        Some(self)
     }
 
     fn cwd(&self) -> Result<String, HostError> {
@@ -445,7 +494,7 @@ impl Filesystem for NativeFs {
                 std::fs::remove_dir(path)
             }
         } else {
-            std::fs::remove_file(path)
+            although_read_only(path, || std::fs::remove_file(path))
         }
         .map_err(|e| map_io(&e))
     }
@@ -462,7 +511,7 @@ impl Filesystem for NativeFs {
     }
 
     fn rename(&self, source: &str, target: &str) -> Result<(), HostError> {
-        std::fs::rename(source, target).map_err(|e| map_io(&e))
+        although_read_only(target, || std::fs::rename(source, target)).map_err(|e| map_io(&e))
     }
 
     fn copy(&self, source: &str, target: &str) -> Result<(), HostError> {
@@ -588,6 +637,40 @@ impl Filesystem for NativeFs {
     }
 }
 
+/// Replace or delete the file `path` through `action`, which a file's own mode
+/// does not prevent on Unix.
+#[cfg(not(windows))]
+fn although_read_only(
+    _path: &str,
+    action: impl FnOnce() -> std::io::Result<()>,
+) -> std::io::Result<()> {
+    action()
+}
+
+/// Replace or delete the file `path` through `action`. Windows refuses both
+/// for a read-only file, so `tclWinFCmd.c` clears the attribute first, and sets
+/// it again after a failure.
+#[cfg(windows)]
+fn although_read_only(
+    path: &str,
+    action: impl FnOnce() -> std::io::Result<()>,
+) -> std::io::Result<()> {
+    let permissions = match std::fs::symlink_metadata(path) {
+        Ok(meta) if meta.is_file() && meta.permissions().readonly() => meta.permissions(),
+        _ => return action(),
+    };
+    let mut writable = permissions.clone();
+    #[expect(
+        clippy::permissions_set_readonly_false,
+        reason = "clears a single attribute on Windows"
+    )]
+    writable.set_readonly(false);
+    std::fs::set_permissions(path, writable)?;
+    action().inspect_err(|_| {
+        let _ = std::fs::set_permissions(path, permissions);
+    })
+}
+
 /// Six characters nothing else is likely to choose, as `mkstemp` picks them.
 fn random_characters() -> String {
     use std::hash::{BuildHasher, Hasher};
@@ -625,9 +708,7 @@ fn create_link(
         }
         #[cfg(windows)]
         {
-            let is_dir = std::fs::metadata(target)
-                .map(|m| m.is_dir())
-                .unwrap_or(false);
+            let is_dir = std::fs::metadata(target).is_ok_and(|m| m.is_dir());
             if is_dir {
                 std::os::windows::fs::symlink_dir(target, link).map_err(|e| map_io(&e))
             } else {
@@ -745,70 +826,23 @@ fn meta_from(m: &std::fs::Metadata) -> Metadata {
     }
 }
 
-/// Runs subprocesses in the host's environment: the process's own, with the
-/// [`NativeEnv`] overrides applied.
-struct NativeProcess {
-    env: NativeEnv,
-}
-
-impl Process for NativeProcess {
-    fn run(&self, args: &[&str], stderr: StderrMode) -> Result<ExecOutput, HostError> {
-        let (cmd, rest) = args.split_first().ok_or(HostError::NotFound)?;
-        let mut command = std::process::Command::new(cmd);
-        command.args(rest);
-        for (key, value) in self.env.overrides.borrow().iter() {
-            // A NUL cannot reach a child's environment: C's `environ` cuts
-            // there, and `Command` would refuse to spawn at all.
-            if key.contains('\0') {
-                continue;
-            }
-            match value {
-                Some(value) => command.env(key, value.split('\0').next().unwrap_or_default()),
-                None => command.env_remove(key),
-            };
-        }
-        let child = command
-            .stdin(std::process::Stdio::inherit())
-            .stdout(std::process::Stdio::piped())
-            .stderr(match stderr {
-                StderrMode::Capture => std::process::Stdio::piped(),
-                StderrMode::Inherit => std::process::Stdio::inherit(),
-            })
-            .spawn()
-            .map_err(|e| map_io(&e))?;
-        let pid = child.id();
-        let output = child.wait_with_output().map_err(|e| map_io(&e))?;
-        Ok(ExecOutput {
-            pid,
-            exit: child_exit(output.status),
-            stdout: output.stdout,
-            stderr: output.stderr,
-        })
-    }
-}
-
-#[cfg(unix)]
-fn child_exit(status: std::process::ExitStatus) -> ChildExit {
-    use std::os::unix::process::ExitStatusExt as _;
-    match status.signal() {
-        Some(signal) => ChildExit::Killed {
-            signal,
-            name: nix::sys::signal::Signal::try_from(signal)
-                .ok()
-                .map(nix::sys::signal::Signal::as_str),
-        },
-        None => ChildExit::Exited(status.code().unwrap_or(-1)),
-    }
-}
-
-#[cfg(not(unix))]
-fn child_exit(status: std::process::ExitStatus) -> ChildExit {
-    ChildExit::Exited(status.code().unwrap_or(-1))
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
+    use tcl_platform::{ErrorStream, Pipeline, PipelineCommand};
+
+    fn command(words: &[&str]) -> Pipeline {
+        Pipeline {
+            commands: vec![PipelineCommand {
+                words: words.iter().map(|word| word.as_bytes().to_vec()).collect(),
+                joins_error: false,
+            }],
+            input: None,
+            output: None,
+            error: ErrorStream::Captured,
+        }
+    }
+
     #[test]
     fn a_directory_and_a_read_only_file_have_times_to_set() {
         let dir = std::env::temp_dir().join(format!("tcl-host-times-{}", std::process::id()));
@@ -834,6 +868,20 @@ mod tests {
         assert_eq!(modified, [Ok(1_100_000_000), Ok(1_100_000_000)]);
     }
 
+    #[cfg(unix)]
+    #[test]
+    fn commands_run_side_by_side() {
+        let mut pipeline = command(&["yes"]);
+        pipeline.commands.extend(command(&["head", "-2"]).commands);
+        let out = NativeHost::new()
+            .process()
+            .expect("a process capability")
+            .run(pipeline)
+            .expect("both start");
+        assert_eq!(out.stdout, b"y\ny\n");
+        assert_eq!(out.children.len(), 2);
+    }
+
     #[test]
     fn an_unset_hides_the_process_variable_and_a_set_restores_it() {
         let env = NativeEnv::default();
@@ -856,7 +904,7 @@ mod tests {
         let out = host
             .process()
             .expect("a process capability")
-            .run(&["cat", "/proc/self/environ"], StderrMode::Capture)
+            .run(command(&["cat", "/proc/self/environ"]))
             .expect("cat runs");
         assert!(
             out.stdout
@@ -876,14 +924,11 @@ mod tests {
         let out = host
             .process()
             .expect("a process capability")
-            .run(
-                &[
-                    "sh",
-                    "-c",
-                    "echo \"$TCL_LSP_ENV_PROBE:${HOME-unset}:$TCL_LSP_NUL_VALUE\"",
-                ],
-                StderrMode::Capture,
-            )
+            .run(command(&[
+                "sh",
+                "-c",
+                "echo \"$TCL_LSP_ENV_PROBE:${HOME-unset}:$TCL_LSP_NUL_VALUE\"",
+            ]))
             .expect("sh runs despite NULs in the overrides");
         assert_eq!(String::from_utf8_lossy(&out.stdout).trim(), "seen:unset:a");
     }

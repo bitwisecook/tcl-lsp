@@ -67,7 +67,9 @@ use crate::compilation_unit::{CompilationUnit, FunctionUnit};
 use crate::expr_ast::ExprNode;
 use crate::ir::{Script, Statement, SwitchArm};
 use crate::sccp::BranchFactKind;
-use crate::tcl_expr_eval::{Env, EnvValue, FoldPolicy, leading_zero_is_octal};
+use crate::tcl_expr_eval::{
+    Env, EnvValue, FoldPolicy, leading_zero_is_octal, may_keep_its_spelling,
+};
 use tcl_registry::hooks::LoweringHookId;
 use tcl_registry::value_transfer::ExactValue;
 
@@ -110,6 +112,7 @@ pub fn run(ctx: &mut PassContext<'_>, cu: &CompilationUnit) {
     let top = Facts {
         env: &top_env,
         fu: &cu.top_level,
+        is_program: true,
         builtin: &builtin,
     };
     walk_script(ctx, &cu.ir_module.top_level, &top, true, 0);
@@ -123,6 +126,7 @@ pub fn run(ctx: &mut PassContext<'_>, cu: &CompilationUnit) {
         let facts = Facts {
             env: &env,
             fu,
+            is_program: false,
             builtin: &builtin,
         };
         // An iRule event's result goes nowhere.
@@ -137,6 +141,8 @@ pub fn run(ctx: &mut PassContext<'_>, cu: &CompilationUnit) {
 struct Facts<'a> {
     env: &'a Env,
     fu: &'a FunctionUnit,
+    /// The unit is the program itself, not a procedure.
+    is_program: bool,
     /// The compound commands that are the builtin, with no trace on them.
     builtin: &'a [LoweringHookId],
 }
@@ -210,6 +216,9 @@ struct Position {
     /// A command runs before it there, so removing the statement would show
     /// that command's result.
     follows_command: bool,
+    /// The statement is one of the program's own, which Tcl evaluates without
+    /// compiling where it compiles the bodies of the statement.
+    evaluated_directly: bool,
 }
 
 impl Position {
@@ -238,6 +247,7 @@ fn walk_script(
         let position = Position {
             gives_result: result_read && index + 1 == script.statements.len(),
             follows_command: index > 0,
+            evaluated_directly: facts.is_program && depth == 0,
         };
         walk_statement(ctx, stmt, facts, position, depth);
     }
@@ -380,7 +390,8 @@ fn visit_for(
     } else {
         !position.gives_result
     };
-    if keeps_result && decide(ctx, condition, facts.env) == Some(false) {
+    let moves_init = !(position.evaluated_directly && prints_a_compiled_spelling(ctx, init));
+    if keeps_result && moves_init && decide(ctx, condition, facts.env) == Some(false) {
         if init.statements.is_empty() {
             ctx.report(Optimisation::new(
                 DiagCode::O112,
@@ -441,13 +452,9 @@ fn try_eliminate_if(
             return;
         };
         if truth {
-            let Some(replacement) = selected_body_text(
-                ctx.source,
-                &clause.body,
-                clause.body_span,
-                stmt_span,
-                position,
-            ) else {
+            let Some(replacement) =
+                selected_body_text(ctx, &clause.body, clause.body_span, stmt_span, position)
+            else {
                 return;
             };
             ctx.report(Optimisation::new(
@@ -461,8 +468,7 @@ fn try_eliminate_if(
     }
     // Every clause folded to false.
     if let (Some(body), Some(span)) = (else_body, else_span) {
-        let Some(replacement) = selected_body_text(ctx.source, body, span, stmt_span, position)
-        else {
+        let Some(replacement) = selected_body_text(ctx, body, span, stmt_span, position) else {
             return;
         };
         ctx.report(Optimisation::new(
@@ -483,16 +489,45 @@ fn try_eliminate_if(
 
 /// The text of the body that runs, to stand in its statement's place, or
 /// `None` where the body has no command (it is empty, or a comment) and the
-/// statement's own empty result is read.
+/// statement's own empty result is read, or where the body has another value
+/// outside the statement ([`prints_a_compiled_spelling`]).
 fn selected_body_text(
-    source: &str,
+    ctx: &PassContext<'_>,
     body: &Script,
     body_span: tcl_lexer::Span,
     stmt_span: tcl_lexer::Span,
     position: Position,
 ) -> Option<String> {
+    if position.evaluated_directly && prints_a_compiled_spelling(ctx, body) {
+        return None;
+    }
     (!body.statements.is_empty() || position.may_vanish())
-        .then(|| extract_body_text(source, body, body_span, stmt_span))
+        .then(|| extract_body_text(ctx.source, body, body_span, stmt_span))
+}
+
+/// Whether a command of `script` itself has an `expr` whose value is a
+/// parenthesised number: `expr {(1.50)}` is `1.50` where Tcl compiles it and
+/// `1.5` where it evaluates it directly, from 8.5 (#3639).
+fn prints_a_compiled_spelling(ctx: &PassContext<'_>, script: &Script) -> bool {
+    let registry = ctx
+        .registry
+        .unwrap_or_else(|| tcl_registry::default_registry());
+    let config = tcl_lexer::LexerConfig::for_profile(ctx.dialect);
+    script.statements.iter().any(|stmt| {
+        let own = match stmt {
+            Statement::AssignExpr { expr, .. } | Statement::ExprEval { expr, .. } => Some(expr),
+            Statement::Return { expr, .. } => expr.as_ref(),
+            _ => None,
+        };
+        own.is_some_and(may_keep_its_spelling)
+            || crate::ssa::nested_word_expressions(
+                crate::unit_scope::statement_tokens(stmt),
+                registry,
+                config,
+            )
+            .iter()
+            .any(|(_, expr)| may_keep_its_spelling(expr))
+    })
 }
 
 /// What the solver decided about a `switch`, in the statement's own arm
@@ -655,7 +690,7 @@ fn try_eliminate_switch(
                 (&arm.body, arm.body_span)
             });
             let Some(replacement) = body.as_ref().zip(body_span).and_then(|(body, body_span)| {
-                selected_body_text(ctx.source, body, body_span, *span, position)
+                selected_body_text(ctx, body, body_span, *span, position)
             }) else {
                 return;
             };

@@ -584,6 +584,16 @@ impl CommandBindingRealm {
             .filter(|binding| *binding != FactBinding::Vacated)
     }
 
+    /// Whether [`Self::called_command_at`] may answer differently for `head` at
+    /// two places of the document.
+    #[must_use]
+    pub fn depends_on_place(&self, head: &str) -> bool {
+        !self.facts.is_empty()
+            && (self.facts_for_spelling(head).is_some()
+                || !self.paths.is_empty()
+                || (tcl_syntax::naming::is_qualified(head.as_bytes()) && !head.starts_with("::")))
+    }
+
     fn facts_for_spelling(&self, head: &str) -> Option<&[RealmFact]> {
         self.facts
             .get(head)
@@ -1480,8 +1490,8 @@ fn record_alias(
 ///
 /// Only a name that *would otherwise* resolve to a registry command is
 /// recorded — either directly, or through an earlier fact (a `proc origfmt`
-/// after `rename format origfmt` takes the moved built-in's name back).  Every
-/// other `proc` leaves the head an ordinary unknown name, which is already what
+/// after `rename format origfmt` takes the moved built-in's name back, a
+/// `proc test` after `rename test {}` the deleted one).  Every other `proc` leaves the head an ordinary unknown name, which is already what
 /// an absent fact produces.
 fn record_proc(
     map: &mut CommandBindingRealm,
@@ -1495,7 +1505,10 @@ fn record_proc(
         return;
     };
     if !tcl_syntax::naming::is_qualified(name.as_bytes()) {
-        if command_is_available(registry, name) || map.resolves_to_a_command(name, at) {
+        if command_is_available(registry, name)
+            || map.resolves_to_a_command(name, at)
+            || map.fact_at(name, at) == Some(FactBinding::Deleted)
+        {
             map.record(name, FactBinding::TakenOver, at);
             return;
         }
@@ -2102,7 +2115,7 @@ fn exported_spec(registry: &CommandRegistry, qualified: &str) -> Option<SpecKey>
 /// The canonical source namespace and tail glob of an import pattern written
 /// in `destination`. A relative qualifier resolves from the destination, as
 /// `Tcl_Import` does; an unqualified pattern names no source.
-fn import_source<'p>(destination: &str, pattern: &'p str) -> Option<(String, &'p str)> {
+pub(crate) fn import_source<'p>(destination: &str, pattern: &'p str) -> Option<(String, &'p str)> {
     use tcl_cmd_core::namespace::{Qualifier, qualifier, tail};
     let (Qualifier::Absolute(prefix) | Qualifier::Relative(prefix)) = qualifier(pattern.as_bytes())
     else {

@@ -78,6 +78,7 @@ fn continue_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         return interp.wrong_args(b"continue");
     }
     interp.set_result_bytes(b"");
+    interp.continue_leaves_script.set(false);
     Code::Continue
 }
 
@@ -94,9 +95,10 @@ fn time_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     }
     // C reads the count as a C `int`, so `4294967295` is -1 iterations.
     let count = if argv.len() == 3 {
-        match crate::typed_value::int(argv[2]) {
+        let release = interp.runtime_version();
+        match tcl_cmd_core::index::read_c_int(interp, &argv[2], release) {
             Ok(n) => i64::from(n),
-            Err(error) => return interp.report_typed_error(&error),
+            Err(error) => return interp.report_cmd_error(error),
         }
     } else {
         1
@@ -200,10 +202,13 @@ fn tailcall_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         // `tailcall` with no command is a plain return of "".
         interp.schedule_tailcall(&[]);
         interp.set_result_bytes(b"");
+        interp.set_return_state(1, Code::Ok);
         return Code::Return;
     }
     interp.schedule_tailcall(&argv[1..]);
     interp.set_result_bytes(b"");
+    // An earlier `return -level` that was caught leaves its state behind.
+    interp.set_return_state(1, Code::Ok);
     Code::Return
 }
 
@@ -322,6 +327,7 @@ fn while_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
             Err(code) => return code,
         }
         match interp.eval_compiled_control_body(body, compiled) {
+            Code::Continue if interp.continue_leaves_script.get() => return Code::Continue,
             Code::Ok | Code::Continue => {}
             Code::Break => break,
             Code::Error => {
@@ -381,6 +387,7 @@ fn for_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
             Err(code) => return code,
         }
         match interp.eval_compiled_control_body(body, compiled) {
+            Code::Continue if interp.continue_leaves_script.get() => return Code::Continue,
             Code::Ok | Code::Continue => {} // `continue` still runs `next`
             Code::Break => break,
             Code::Error => {
@@ -398,6 +405,11 @@ fn for_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
             // `Tcl_ForObjCmd`: `case TCL_BREAK: result = TCL_OK`), unlike
             // `continue`/`return`, which propagate.
             Code::Break => break,
+            Code::Continue => {
+                let leaves = compiled && !interp.runtime_version().for_step_continues_outer_loop();
+                interp.continue_leaves_script.set(leaves);
+                return Code::Continue;
+            }
             Code::Error => {
                 // `("for" loop-end command)` (no line) — interpreted `Tcl_ForObjCmd`.
                 if !compiled {
@@ -468,9 +480,10 @@ fn each_loop(interp: &mut Interp, argv: &[*mut TclObj], mode: EachLoopMode) -> C
     let mut iterations = 0usize;
     let pairs = &argv[1..argv.len() - 1];
     for pair in pairs.chunks_exact(2) {
-        let vars = match crate::parse::split_list(&obj_bytes(pair[0])) {
+        let names = obj_bytes(pair[0]);
+        let vars = match crate::parse::split_list(&names) {
             Ok(v) => v,
-            Err(e) => return interp.set_error(e.message()),
+            Err(e) => return interp.set_error(&crate::parse::list_error_message(&names, e)),
         };
         if vars.is_empty() {
             let mut m = name.to_vec();
@@ -481,9 +494,12 @@ fn each_loop(interp: &mut Interp, argv: &[*mut TclObj], mode: EachLoopMode) -> C
             return interp.set_error(&m);
         }
         // The list's own elements, so each keeps the value it holds.
-        let vals: Vec<Owned> = match crate::list::list_elements(pair[1]) {
-            Ok(elements) => elements.into_iter().map(Owned::share).collect(),
-            Err(e) => return interp.set_error(e.message()),
+        let vals = match crate::list::held_elements(pair[1]) {
+            Ok(elements) => elements,
+            Err(e) => {
+                let message = crate::parse::list_error_message(&obj_bytes(pair[1]), e);
+                return interp.set_error(&message);
+            }
         };
         iterations = iterations.max(vals.len().div_ceil(vars.len()));
         groups.push((vars, vals));
@@ -517,7 +533,9 @@ fn each_loop(interp: &mut Interp, argv: &[*mut TclObj], mode: EachLoopMode) -> C
                 };
                 if let Err(e) = stored {
                     drop_fresh(o);
-                    return crate::builtins::var_error(interp, var, e);
+                    let command = String::from_utf8_lossy(name);
+                    let store = (command.as_ref(), k, var.as_slice());
+                    return crate::builtins::loop_store_failed(interp, store, e, compiled);
                 }
             }
         }
@@ -541,6 +559,7 @@ fn each_loop(interp: &mut Interp, argv: &[*mut TclObj], mode: EachLoopMode) -> C
                     }
                 }
             },
+            Code::Continue if interp.continue_leaves_script.get() => return Code::Continue,
             Code::Continue => {} // skip collection, keep looping
             Code::Break => break,
             Code::Error => {

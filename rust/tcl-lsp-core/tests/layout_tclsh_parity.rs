@@ -129,6 +129,35 @@ fn an_expanded_quoted_word_stays_one_word_3594() {
     assert_same_behaviour(TclVersion::V8_5, &programs);
 }
 
+/// The braces of `{show "a}  {b"}` end inside the quotes, so `eval` joins two
+/// halves of a string. Neither half can be laid out as a script.
+#[test]
+fn a_script_with_an_open_delimiter_keeps_its_text() {
+    let mut programs = Vec::new();
+    for halves in [
+        r#"{show "a}  {b"}"#,
+        "{show   \"a}  {b\"\nshow   c}",
+        "{show   x\nshow [list a}  {b]}",
+    ] {
+        programs.push(format!("proc show a {{puts <$a>}}\neval {halves}\n"));
+        programs.push(format!(
+            "proc show a {{puts <$a>}}\nif 1 {{\n eval   {halves}\n}}\n"
+        ));
+    }
+    for body in [
+        r#"show   "a"#,
+        "show   [list a",
+        "show   $l(a",
+        "show   ${l",
+    ] {
+        programs.push(format!("puts [catch {{{body}}} m]:$m\n"));
+        programs.push(format!(
+            "puts [catch {{switch a {{a {{{body}}}   default {{}}}}}} m]:$m\n"
+        ));
+    }
+    assert_same_behaviour(TclVersion::V8_4, &programs);
+}
+
 #[test]
 fn a_wrapped_condition_keeps_its_operands_3595() {
     // Each is true.

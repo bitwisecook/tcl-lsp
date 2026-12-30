@@ -26,7 +26,7 @@
 //! A guard that says nothing about the variable leaves the read alone.
 
 use std::borrow::Cow;
-use std::cell::{OnceCell, RefCell};
+use std::cell::{Cell, OnceCell, RefCell};
 use std::rc::Rc;
 
 use rustc_hash::{FxHashMap, FxHashSet};
@@ -71,6 +71,10 @@ use crate::var_scoping::{
     global_scope_alias_local_indices, is_scope_alias_call, scope_alias_local_indices,
 };
 
+mod caught_errors;
+mod caught_hosts;
+mod caught_success;
+pub(super) mod plain_form;
 mod root_script;
 
 /// A command that gives a word a meaning: `set n …`, `proc p …`,
@@ -166,6 +170,9 @@ struct Scope {
     certain: Certain,
     /// The same, when the procedure it is in runs.
     certain_there: Certain,
+    /// The outermost script of a `catch` or `try` of the document's own code
+    /// that it is in, which stops its errors.
+    catcher: Option<usize>,
     /// The namespace its command runs in.
     namespace: Rc<str>,
     outer: u32,
@@ -188,6 +195,9 @@ struct Index {
     by_element: FxHashMap<String, Vec<usize>>,
     /// The commands outside any procedure that run a script in another frame.
     elsewhere: Vec<Span>,
+    /// Those of them whose errors a `catch` or `try` stops, with
+    /// [`Scope::catcher`].
+    caught: Vec<(Span, usize)>,
     /// The commands that link variables, each with the tails of their names.
     links: Vec<(Span, Vec<String>)>,
     /// The writers of a qualified name.
@@ -436,6 +446,13 @@ impl Says {
     }
 }
 
+/// How a script completes if that is certain not to be normally.
+type Leaves = Option<ExactInvocationCompletion>;
+
+/// Scripts by their depth, and by the offset where that decides what a command
+/// of them is.
+type ScriptsAt<T> = FxHashMap<(u32, Option<u32>), FxHashMap<Box<str>, T>>;
+
 /// What is known of one document's guards, whichever of its functions asks.
 #[derive(Default)]
 pub(in crate::analyser::diagnostics) struct GuardCache {
@@ -453,6 +470,23 @@ pub(in crate::analyser::diagnostics) struct GuardCache {
     deferred: RefCell<FxHashMap<u32, bool>>,
     /// Where the document may run what the command at each offset defines.
     called: RefCell<FxHashMap<u32, Rc<Option<Vec<u32>>>>>,
+    /// How each script completes that is asked about. Each level of nested
+    /// scripts asks about all those within it.
+    leaves: RefCell<ScriptsAt<Leaves>>,
+    /// Whether the offset may decide what a command is that was asked about
+    /// since this was cleared.
+    placed: Cell<bool>,
+    /// Where the document may have caught an error, and which procedures do.
+    caught: OnceCell<caught_errors::CaughtErrors>,
+    catching: RefCell<caught_errors::Catching>,
+}
+
+#[cfg(test)]
+impl GuardCache {
+    /// How many scripts it has read to learn how they complete.
+    pub(super) fn scripts_read(&self) -> usize {
+        self.leaves.borrow().values().map(FxHashMap::len).sum()
+    }
 }
 
 /// The guards of one document's scripts, indexed on first use.
@@ -2612,11 +2646,7 @@ impl<'a> Guards<'a> {
         command: Span,
         namespace: &str,
     ) -> Option<FxHashSet<String>> {
-        let mut uses = Uses::default();
-        for found in self.commands(self.slice(command), 0) {
-            let own = self.namespace_at(command.start());
-            self.command_uses(&found, None, &own, command.start(), 0, &mut uses);
-        }
+        let mut uses = self.uses_of(command);
         if uses.unspelled == Unspelled::Written {
             return None;
         }
@@ -2624,6 +2654,23 @@ impl<'a> Guards<'a> {
             uses.written.extend(std::mem::take(&mut uses.unqualified));
         }
         self.written_with_calls(&uses)
+    }
+
+    fn uses_of(&self, command: Span) -> Uses {
+        let mut uses = Uses::default();
+        for found in self.commands(self.slice(command), 0) {
+            let own = self.namespace_at(command.start());
+            self.command_uses(&found, None, &own, command.start(), 0, &mut uses);
+        }
+        uses
+    }
+
+    /// Whether the scripts of the command at `command` show all their writes:
+    /// none is through a link or in a procedure of the document.
+    pub(super) fn shows_its_writes(&self, command: Span) -> bool {
+        let uses = self.uses_of(command);
+        let mut calls = uses.commands.iter();
+        uses.linked.is_empty() && calls.all(|call| self.index().called(call).is_empty())
     }
 
     /// The variables that the document's procedure `head`, called at `at`, may
@@ -2788,15 +2835,28 @@ impl<'a> Guards<'a> {
             .find_map(|&index| self.script_leaves(args[index], at, depth + 1))
     }
 
-    fn script_leaves(
-        &self,
-        script: &str,
-        at: u32,
-        depth: u32,
-    ) -> Option<ExactInvocationCompletion> {
-        self.commands(script, 0)
-            .iter()
-            .find_map(|command| self.leaves(command, at, depth))
+    fn script_leaves(&self, script: &str, at: u32, depth: u32) -> Leaves {
+        let known = |place| {
+            let cache = self.cache.leaves.borrow();
+            cache.get(&(depth, place))?.get(script).copied()
+        };
+        if let Some(leaves) = known(None) {
+            return leaves;
+        }
+        let before = self.cache.placed.get();
+        if let Some(leaves) = known(Some(at)) {
+            self.cache.placed.set(true);
+            return leaves;
+        }
+        self.cache.placed.set(false);
+        let commands = self.commands(script, 0);
+        let leaves = (commands.iter()).find_map(|command| self.leaves(command, at, depth));
+        let placed = self.cache.placed.get();
+        self.cache.placed.set(before || placed);
+        let mut cache = self.cache.leaves.borrow_mut();
+        let scripts = cache.entry((depth, placed.then_some(at))).or_default();
+        scripts.insert(script.into(), leaves);
+        leaves
     }
 
     /// Whether `command` substitutes the brackets in a braced word.
@@ -2945,7 +3005,11 @@ impl<'a> Guards<'a> {
     }
 
     fn builtin(&self, head: &str, at: u32) -> Option<&'a CommandSpec> {
-        let command = (self.analyser.head_identities).called_command_at(self.registry, head, at)?;
+        let identities = &self.analyser.head_identities;
+        if identities.depends_on_place(head) {
+            self.cache.placed.set(true);
+        }
+        let command = identities.called_command_at(self.registry, head, at)?;
         self.registry.get(command)
     }
 
@@ -3122,9 +3186,7 @@ impl<'a> Guards<'a> {
                 out.scopes.push(Scope {
                     command: command_span,
                     word: (runs != Certain::Chosen).then_some(word),
-                    procedure: procedure
-                        .then_some(id)
-                        .or_else(|| scope.and_then(|scope| out.scopes[scope].procedure)),
+                    procedure: procedure.then_some(id).or_else(|| out.procedure_of(scope)),
                     parent: scope,
                     local: procedure || (out.is_local(scope) && !(evaluated && shifts_frame)),
                     deferred: procedure || out.is_deferred(scope),
@@ -3137,6 +3199,7 @@ impl<'a> Guards<'a> {
                     } else {
                         runs.given(sure != Sure::No)
                     },
+                    catcher: out.catcher_of(inner, scope, runs).filter(|_| !procedure),
                     namespace: Rc::clone(namespace),
                     outer,
                 });
@@ -3182,6 +3245,8 @@ impl<'a> Guards<'a> {
         if self.runs_elsewhere(head, &args) {
             if !out.is_deferred(scope) {
                 out.elsewhere.push(span);
+                let catcher = out.catcher(scope);
+                out.caught.extend(catcher.map(|catcher| (span, catcher)));
             }
             let bodies = self
                 .registry
@@ -3713,6 +3778,16 @@ impl Index {
     /// Whether a procedure runs `scope`.
     fn is_deferred(&self, scope: Option<usize>) -> bool {
         scope.is_some_and(|scope| self.scopes[scope].deferred)
+    }
+
+    fn catcher(&self, scope: Option<usize>) -> Option<usize> {
+        self.scopes[scope?].catcher
+    }
+
+    /// What stops the errors of the new scope `id`, which stands in `parent`.
+    fn catcher_of(&self, id: usize, parent: Option<usize>, runs: Certain) -> Option<usize> {
+        self.catcher(parent)
+            .or_else(|| (runs == Certain::First).then_some(id))
     }
 
     /// Where the document runs `definer`: at any time, for a procedure's.

@@ -57,47 +57,25 @@
 //! See `list.rs` for the module-level `not_unsafe_ptr_arg_deref` rationale.
 #![allow(clippy::not_unsafe_ptr_arg_deref)]
 
-use std::collections::HashMap;
-use std::hash::{BuildHasherDefault, Hasher};
+use tcl_cmd_core::key_index::KeyIndex;
 
-use tcl_cmd_core::namespace::TclStringHashOrder;
+use crate::obj::{self, Owned, TclObj, TclObjType};
 
-use crate::obj::{self, TclObj, TclObjType};
-
-/// Deterministic FNV-1a hasher (no `RandomState` — reproducible across runs).
-#[derive(Default)]
-struct Fnv(u64);
-impl Hasher for Fnv {
-    fn finish(&self) -> u64 {
-        self.0
-    }
-    fn write(&mut self, bytes: &[u8]) {
-        let mut h = if self.0 == 0 {
-            0xcbf2_9ce4_8422_2325
-        } else {
-            self.0
-        };
-        for &b in bytes {
-            h ^= b as u64;
-            h = h.wrapping_mul(0x0000_0100_0000_01b3);
-        }
-        self.0 = h;
-    }
-}
-type Index = HashMap<Vec<u8>, usize, BuildHasherDefault<Fnv>>;
-
-/// The dict backing: insertion-ordered `(key, value)` object pairs + a by-key
-/// (string-bytes) index into them. The dict owns a `+1` on every key and value.
+/// The dict backing: insertion-ordered `(key, value)` object pairs, and the
+/// table that finds a key among them. The dict owns a `+1` on every key and value.
 struct TclDict {
     entries: Vec<(*mut TclObj, *mut TclObj)>,
-    index: Index,
-    hash_order: TclStringHashOrder,
+    index: KeyIndex,
 }
 
 impl TclDict {
     fn position(&self, key: &[u8]) -> Option<usize> {
-        self.index.get(key).copied()
+        position(&self.entries, &self.index, key)
     }
+}
+
+fn position(entries: &[(*mut TclObj, *mut TclObj)], index: &KeyIndex, key: &[u8]) -> Option<usize> {
+    index.position(key, |at| obj::string_is(entries[at].0, key))
 }
 
 /// The `dict` type descriptor.
@@ -159,19 +137,8 @@ extern "C" fn dict_dup(src: *mut TclObj, dup: *mut TclObj) {
             obj::incr_ref_count(*k);
             obj::incr_ref_count(*v);
         }
-        let index = s.index.clone();
-        // Tcl's DupDictInternalRep creates a fresh Tcl_HashTable and reinserts
-        // the live entries. Capacity history belongs to the particular table,
-        // not to a COW duplicate.
-        let mut hash_order = TclStringHashOrder::default();
-        for (key, _) in &entries {
-            hash_order.insert(&obj::bytes_of(*key));
-        }
-        let boxed = Box::new(TclDict {
-            entries,
-            index,
-            hash_order,
-        });
+        let index = s.index.copied();
+        let boxed = Box::new(TclDict { entries, index });
         obj::change_type(dup, &TCL_DICT_TYPE, Box::into_raw(boxed) as usize as u64);
     }
 }
@@ -264,8 +231,7 @@ fn ensure_dict(obj: *mut TclObj) -> Result<(), DictError> {
     let bytes = obj::bytes_of(obj);
     let pairs = scan_dict_pairs(&bytes)?;
     let mut entries: Vec<(*mut TclObj, *mut TclObj)> = Vec::with_capacity(pairs.len());
-    let mut index = Index::default();
-    let mut hash_order = TclStringHashOrder::default();
+    let mut index = KeyIndex::default();
     for (k, v) in pairs {
         let ko = obj::new_string_bytes(&k);
         let vo = obj::new_string_bytes(&v);
@@ -275,7 +241,7 @@ fn ensure_dict(obj: *mut TclObj) -> Result<(), DictError> {
             obj::incr_ref_count(vo);
         }
         // A later duplicate key overwrites the earlier value (Tcl semantics).
-        if let Some(&pos) = index.get(&k) {
+        if let Some(pos) = position(&entries, &index, &k) {
             // SAFETY: release the superseded value (and the now-unused new key).
             unsafe {
                 obj::decr_ref_count(entries[pos].1);
@@ -283,16 +249,11 @@ fn ensure_dict(obj: *mut TclObj) -> Result<(), DictError> {
             }
             entries[pos].1 = vo;
         } else {
-            hash_order.insert(&k);
-            index.insert(k, entries.len());
+            index.push(&k);
             entries.push((ko, vo));
         }
     }
-    let boxed = Box::new(TclDict {
-        entries,
-        index,
-        hash_order,
-    });
+    let boxed = Box::new(TclDict { entries, index });
     obj::change_type(obj, &TCL_DICT_TYPE, Box::into_raw(boxed) as usize as u64);
     Ok(())
 }
@@ -426,14 +387,10 @@ pub fn new_dict_obj_with_hash_bucket_count(
     bucket_count: Option<usize>,
 ) -> *mut TclObj {
     let mut entries: Vec<(*mut TclObj, *mut TclObj)> = Vec::with_capacity(pairs.len());
-    let mut index = Index::default();
-    let mut hash_order = TclStringHashOrder::default();
-    if let Some(bucket_count) = bucket_count {
-        hash_order.retain_bucket_count(bucket_count);
-    }
+    let mut index = KeyIndex::with_bucket_count(bucket_count);
     for &(k, v) in pairs {
         let key = obj::bytes_of(k);
-        if let Some(&pos) = index.get(&key) {
+        if let Some(pos) = position(&entries, &index, &key) {
             // SAFETY: overwrite value (retain new, release old); keep the key.
             unsafe {
                 obj::incr_ref_count(v);
@@ -446,16 +403,11 @@ pub fn new_dict_obj_with_hash_bucket_count(
                 obj::incr_ref_count(k);
                 obj::incr_ref_count(v);
             }
-            hash_order.insert(&key);
-            index.insert(key, entries.len());
+            index.push(&key);
             entries.push((k, v));
         }
     }
-    let boxed = Box::new(TclDict {
-        entries,
-        index,
-        hash_order,
-    });
+    let boxed = Box::new(TclDict { entries, index });
     obj::alloc_typed(&TCL_DICT_TYPE, Box::into_raw(boxed) as usize as u64)
 }
 
@@ -488,8 +440,7 @@ pub fn dict_set(
         } else {
             obj::incr_ref_count(key_obj);
             obj::incr_ref_count(value);
-            d.hash_order.insert(&key);
-            d.index.insert(key, d.entries.len());
+            d.index.push(&key);
             d.entries.push((key_obj, value));
         }
     }
@@ -513,18 +464,10 @@ pub fn dict_unset(obj: *mut TclObj, key: &[u8]) -> Result<bool, DictError> {
         let d = dict_mut(obj);
         match d.position(key) {
             Some(pos) => {
-                let (k, v) = d.entries[pos];
+                d.index.remove(key, pos);
+                let (k, v) = d.entries.remove(pos);
                 obj::decr_ref_count(k);
                 obj::decr_ref_count(v);
-                d.entries.remove(pos); // O(n) order-preserving shift
-                d.index.remove(key);
-                d.hash_order.remove(key);
-                // Entries after `pos` shifted down by one — fix their indices.
-                for idx in d.index.values_mut() {
-                    if *idx > pos {
-                        *idx -= 1;
-                    }
-                }
                 true
             }
             None => false,
@@ -562,11 +505,21 @@ pub fn dict_pairs(obj: *mut TclObj) -> Result<Vec<(*mut TclObj, *mut TclObj)>, D
     Ok(unsafe { dict_ref(obj) }.entries.clone())
 }
 
+/// [`dict_pairs`] with a reference on each key and value, for a caller that
+/// runs a script or stores a variable while it reads them: either can convert
+/// `obj` to another type, which frees the dictionary's own references.
+pub(crate) fn held_pairs(obj: *mut TclObj) -> Result<Vec<(Owned, Owned)>, DictError> {
+    let pairs = dict_pairs(obj)?.into_iter();
+    Ok(pairs
+        .map(|(key, value)| (Owned::share(key), Owned::share(value)))
+        .collect())
+}
+
 /// Retained bucket-array size of the native dictionary hash table.
 pub fn dict_hash_bucket_count(obj: *mut TclObj) -> Result<usize, DictError> {
     ensure_dict(obj)?;
     // SAFETY: dict rep guaranteed.
-    Ok(unsafe { dict_ref(obj) }.hash_order.bucket_count())
+    Ok(unsafe { dict_ref(obj) }.index.bucket_count())
 }
 
 #[cfg(test)]

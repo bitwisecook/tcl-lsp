@@ -275,3 +275,26 @@ fn background_strict_stderr_conversion_reports_tcl_fallback_marker() {
     assert!(output.stdout.is_empty());
     assert_eq!(output.stderr, b"A\r\n\t(encoding error in stderr)\r\n");
 }
+
+/// The environment and a subprocess's view of it are bytes, which a script
+/// reads in the locale's encoding.
+#[cfg(unix)]
+#[test]
+fn the_environment_is_read_and_written_in_the_locales_encoding() {
+    let script = "puts [string length $env(TCLVM_PROBE)]; set env(TCLVM_PROBE) \\u00e8; \
+                  puts [exec sh -c {printf %s \"$TCLVM_PROBE\" | od -An -tx1}]";
+    for (locale, expected) in [("C", "2\n e8\n"), ("C.UTF-8", "1\n c3 a8\n")] {
+        let output = Command::new(env!("CARGO_BIN_EXE_tclvm"))
+            .args(["--tcl-version", "9.0", "-c", script])
+            .env("LC_ALL", locale)
+            .env("TCLVM_PROBE", "\u{E9}")
+            .output()
+            .expect("run tclvm");
+        assert_eq!(
+            String::from_utf8_lossy(&output.stdout),
+            expected,
+            "{locale}: {:?}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+    }
+}

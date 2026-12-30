@@ -67,6 +67,10 @@ impl OtherIrules {
                 effects.may_read_by_name() || effects.may_write_by_name()
             })
         });
+        let sources: Vec<String> = sources
+            .into_iter()
+            .map(|source| with_escapes_read(source, registry, dialect))
+            .collect();
         Self::Known(KnownIrules {
             sources: sources.into(),
             computes_names,
@@ -118,6 +122,25 @@ impl KnownIrules {
     }
 }
 
+/// `source` followed by its text with the escapes read, as often as there are
+/// any: `[set m\ode]` reads `mode`, and `eval` reads escapes once more.
+fn with_escapes_read(
+    source: String,
+    registry: &CommandRegistry,
+    dialect: &'static tcl_dialect::DialectProfile,
+) -> String {
+    let profile = registry.profile().unwrap_or(dialect);
+    let escapes = tcl_lexer::LexerConfig::from_grammar(profile.grammar).escapes;
+    let mut all = source.clone();
+    let mut text = source;
+    while let std::borrow::Cow::Owned(read) = tcl_lexer::backslash_subst_in(&text, escapes) {
+        all.push('\n');
+        all.push_str(&read);
+        text = read;
+    }
+    all
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -145,6 +168,20 @@ mod tests {
         assert!(known.may_use_variable("a(other)"));
         assert!(!known.may_use_variable("mod"));
         assert!(!known.may_use_variable("unread"));
+    }
+
+    #[test]
+    fn a_name_with_escapes_is_the_name_it_reads_as() {
+        for body in [
+            r"[set m\ode]",
+            r"[set \x6dode]",
+            r#"[eval "set m\\ode"]"#,
+            r#""a\n$mode""#,
+        ] {
+            let known = all(&[&format!("when HTTP_RESPONSE {{ log local0. {body} }}")]);
+            assert!(known.may_use_variable("mode"), "{body}");
+            assert!(!known.may_use_variable("unread"), "{body}");
+        }
     }
 
     #[test]

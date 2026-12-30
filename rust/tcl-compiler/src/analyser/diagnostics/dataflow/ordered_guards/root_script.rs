@@ -61,7 +61,7 @@ impl Guards<'_> {
     /// Whether `script`, of `command`, may leave the global `name` unset where
     /// it runs in a `namespace` of the `root` frame or, if not in that, in a
     /// lambda's.
-    fn may_leave(
+    pub(in super::super) fn may_leave(
         &self,
         fu: &FunctionUnit,
         script: &str,
@@ -91,7 +91,7 @@ impl Guards<'_> {
 
     /// `script`, of `command`, after the document's writes of the constants it
     /// reads, or `None` where one is not all that writes the variable.
-    fn with_constants(&self, script: &str, command: Span) -> Option<String> {
+    pub(super) fn with_constants(&self, script: &str, command: Span) -> Option<String> {
         let index = self.index();
         let mut whole = String::new();
         for read in names_read(script) {
@@ -131,7 +131,7 @@ impl Guards<'_> {
     }
 
     /// Whether `script` has a loop or a bracket that spells `name`.
-    fn is_doubtful(&self, script: &str, name: &str, depth: u32) -> bool {
+    pub(super) fn is_doubtful(&self, script: &str, name: &str, depth: u32) -> bool {
         !MAX_BRACKET_TEXT_DEPTH.exceeded(depth)
             && self.commands(script, 0).iter().any(|command| {
                 let args = command_args(command);
@@ -157,7 +157,7 @@ impl Guards<'_> {
     }
 
     /// The scripts among the words of `command`, and in their brackets.
-    fn scripts_in(&self, command: &SegmentedCommand) -> Vec<String> {
+    pub(super) fn scripts_in(&self, command: &SegmentedCommand) -> Vec<String> {
         let Some(head) = command.texts.first() else {
             return Vec::new();
         };
@@ -251,7 +251,7 @@ impl Guards<'_> {
 
     /// The namespace the script of `command` runs in: a frame the command
     /// selects is the root one.
-    fn namespace_of(&self, command: &SegmentedCommand) -> Rc<str> {
+    pub(super) fn namespace_of(&self, command: &SegmentedCommand) -> Rc<str> {
         let root = Rc::from("::");
         let args = command_args(command);
         self.inner_namespace(&root, &command.texts[0], &args)
@@ -395,13 +395,13 @@ impl Guards<'_> {
 }
 
 /// How a script spells a global: only bare, only as `::name`, or otherwise.
-enum Spelling {
+pub(super) enum Spelling {
     Bare,
     Global,
     Mixed,
 }
 
-fn spelling_of(text: &str, name: &str) -> Spelling {
+pub(super) fn spelling_of(text: &str, name: &str) -> Spelling {
     let tail = base(name).trim_start_matches(':');
     let part = |c: char| c.is_alphanumeric() || c == '_';
     let (mut bare, mut global, mut other) = (false, false, false);
@@ -424,7 +424,7 @@ fn spelling_of(text: &str, name: &str) -> Spelling {
 }
 
 /// `script` with `::name` spelled `name`.
-fn with_bare(script: &str, name: &str) -> String {
+pub(super) fn with_bare(script: &str, name: &str) -> String {
     let tail = base(name).trim_start_matches(':');
     let part = |c: char| c.is_alphanumeric() || c == '_' || c == ':';
     let mut bare = String::new();

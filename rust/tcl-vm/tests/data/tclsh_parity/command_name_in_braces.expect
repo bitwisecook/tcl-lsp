@@ -1,0 +1,180 @@
+==== 8.4 file ====
+ok 1
+ok2 1
+ok 2
+ok2 2
+ok 3
+ok 3
+ok 4
+bs
+0ok 5
+ok 5
+0
+ok 9
+{{ok 1} {ok 2}} {ok 6} {ok2 8}
+1invalid command name "no$a"
+invalid command name "no$a"
+    while executing
+"{no$a} 1"
+==== 8.4 stdin ====
+ok 1
+ok2 1
+ok 2
+ok2 2
+ok 3
+ok 3
+ok 4
+bs
+0ok 5
+ok 5
+0
+ok 9
+{{ok 1} {ok 2}} {ok 6} {ok2 8}
+1invalid command name "no$a"
+invalid command name "no$a"
+    while executing
+"{no$a} 1"
+==== 8.5 file ====
+ok 1
+ok2 1
+ok 2
+ok2 2
+ok 3
+ok 3
+ok 4
+bs
+0ok 5
+ok 5
+0
+ok 9
+{{ok 1} {ok 2}} {ok 6} {ok2 8}
+1invalid command name "no$a"
+invalid command name "no$a"
+    while executing
+"{no$a} 1"
+==== 8.5 stdin ====
+ok 1
+ok2 1
+ok 2
+ok2 2
+ok 3
+ok 3
+ok 4
+bs
+0ok 5
+ok 5
+0
+ok 9
+{{ok 1} {ok 2}} {ok 6} {ok2 8}
+1invalid command name "no$a"
+invalid command name "no$a"
+    while executing
+"{no$a} 1"
+==== 8.6 file ====
+ok 1
+ok2 1
+ok 2
+ok2 2
+ok 3
+ok 3
+ok 4
+bs
+0ok 5
+ok 5
+0
+ok 9
+{{ok 1} {ok 2}} {ok 6} {ok2 8}
+1invalid command name "no$a"
+invalid command name "no$a"
+    while executing
+"{no$a} 1"
+==== 8.6 stdin ====
+ok 1
+ok2 1
+ok 2
+ok2 2
+ok 3
+ok 3
+ok 4
+bs
+0ok 5
+ok 5
+0
+ok 9
+{{ok 1} {ok 2}} {ok 6} {ok2 8}
+1invalid command name "no$a"
+invalid command name "no$a"
+    while executing
+"{no$a} 1"
+==== 9.0 file ====
+ok 1
+ok2 1
+ok 2
+ok2 2
+ok 3
+ok 3
+ok 4
+bs
+0ok 5
+ok 5
+0
+ok 9
+{{ok 1} {ok 2}} {ok 6} {ok2 8}
+1invalid command name "no$a"
+invalid command name "no$a"
+    while executing
+"{no$a} 1"
+==== 9.0 stdin ====
+ok 1
+ok2 1
+ok 2
+ok2 2
+ok 3
+ok 3
+ok 4
+bs
+0ok 5
+ok 5
+0
+ok 9
+{{ok 1} {ok 2}} {ok 6} {ok2 8}
+1invalid command name "no$a"
+invalid command name "no$a"
+    while executing
+"{no$a} 1"
+==== 9.1 file ====
+ok 1
+ok2 1
+ok 2
+ok2 2
+ok 3
+ok 3
+ok 4
+bs
+0ok 5
+ok 5
+0
+ok 9
+{{ok 1} {ok 2}} {ok 6} {ok2 8}
+1invalid command name "no$a"
+invalid command name "no$a"
+    while executing
+"{no$a} 1"
+==== 9.1 stdin ====
+ok 1
+ok2 1
+ok 2
+ok2 2
+ok 3
+ok 3
+ok 4
+bs
+0ok 5
+ok 5
+0
+ok 9
+{{ok 1} {ok 2}} {ok 6} {ok2 8}
+1invalid command name "no$a"
+invalid command name "no$a"
+    while executing
+"{no$a} 1"

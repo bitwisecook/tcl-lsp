@@ -288,6 +288,8 @@ struct Cell {
     constant: bool,
     /// A trace created an undefined cell without declaring the variable.
     trace_only: bool,
+    /// `variable`, or an object, declared the variable (C's `VAR_NAMESPACE_VAR`).
+    declared: bool,
     /// Why a link occupies this frame cell. `TclOO`'s automatic instance
     /// projections participate in `info consts`; ordinary aliases do not.
     link_origin: FrameLinkOrigin,
@@ -375,6 +377,7 @@ impl VarTable {
             array: None,
             constant: false,
             trace_only: false,
+            declared: false,
             link_origin: FrameLinkOrigin::Ordinary,
             holders: None,
             hold: None,
@@ -450,6 +453,7 @@ impl VarTable {
         }
         cell.hold = None;
         cell.trace_only = false;
+        cell.declared = false;
         cell.array = None;
         cell.var.take()
     }
@@ -500,6 +504,7 @@ impl VarTable {
         } else if !trace_only {
             self.cells[slot].trace_only = false;
         }
+        self.cells[slot].declared |= !trace_only;
     }
 
     pub(crate) fn discard_trace_marker(&mut self, name: &[u8]) {
@@ -973,6 +978,19 @@ impl VarTable {
         }
     }
 
+    /// Drop the link `name`, whose target stays.
+    fn drop_link(&mut self, name: &[u8]) {
+        let Some(&slot) = self.slots.get(name) else {
+            return;
+        };
+        let cell = &mut self.cells[slot];
+        if let Some(Var::Link(_)) = &cell.var {
+            cell.var = None;
+            cell.hold = None;
+            cell.link_origin = FrameLinkOrigin::Ordinary;
+        }
+    }
+
     /// Whether `name` is an array variable here (the `set a` array-vs-scalar
     /// diagnostic; `array exists`).
     pub(crate) fn is_array(&self, name: &[u8]) -> bool {
@@ -983,6 +1001,14 @@ impl VarTable {
     /// terminal check behind `info exists`.
     pub(crate) fn is_set(&self, name: &[u8]) -> bool {
         matches!(self.get(name), Some(Var::Scalar(_) | Var::Array(_)))
+    }
+
+    /// The names of the declared variables with a value.
+    pub(crate) fn declared_names(&self) -> impl Iterator<Item = &[u8]> {
+        self.names().into_iter().filter(|name| {
+            let declared = |slot: &usize| self.cells[*slot].declared;
+            self.is_set(name) && self.slots.get(*name).is_some_and(declared)
+        })
     }
 
     /// Names of all variables in this table, sorted (`info vars`/`locals`/
@@ -1218,22 +1244,6 @@ impl FrameStack {
         level
     }
 
-    /// Push a proc call frame that shares the *current* level (it still gets its
-    /// own local-variable table). Used for a TclOO method invoked via `next`:
-    /// the whole call chain runs at the level of the original invocation, so
-    /// `info level` / `upvar` / `uplevel` resolve through the chain. Returns the
-    /// (unchanged) level; the new frame becomes active and, being topmost at
-    /// that level, is what unqualified names and `info level` resolve to.
-    pub fn push_same_level(&mut self, ns: NsId) -> usize {
-        let level = self.active_level;
-        let mut f = Frame::new(level, ns);
-        f.is_proc = true;
-        f.saved_active = self.active_level;
-        self.frames.push(f);
-        self.active_level = level;
-        level
-    }
-
     /// Record the procedure body the top frame activates.
     pub(crate) fn set_unit(&mut self, unit: Rc<crate::compiled_locals::ProcUnit>) {
         if let Some(frame) = self.frames.last_mut() {
@@ -1286,9 +1296,14 @@ impl FrameStack {
         None
     }
 
+    /// The frames there are: the index the next one gets.
+    pub(crate) fn depth(&self) -> usize {
+        self.frames.len()
+    }
+
     /// The stack index of the topmost frame with logical `level` (levels are not
     /// stack indices once `uplevel` is in play; the most recent wins).
-    fn index_of_level(&self, level: usize) -> Option<usize> {
+    pub(crate) fn index_of_level(&self, level: usize) -> Option<usize> {
         self.frames.iter().rposition(|f| f.level == level)
     }
 
@@ -1441,6 +1456,26 @@ impl FrameStack {
                     .collect()
             })
             .unwrap_or_default()
+    }
+
+    /// The procedure body that the frame at `index` activates.
+    pub(crate) fn unit_at(&self, index: usize) -> Option<Rc<crate::compiled_locals::ProcUnit>> {
+        self.frames.get(index)?.unit.clone()
+    }
+
+    /// The names of the automatic `TclOO` instance links of the frame at
+    /// `index`.
+    pub(crate) fn tcloo_instance_names_at(&self, index: usize) -> Vec<Vec<u8>> {
+        let table = self.frames.get(index).map(|frame| &frame.table);
+        let links = table.map_or_else(Vec::new, VarTable::tcloo_instance_links);
+        links.into_iter().map(|(name, _)| name.to_vec()).collect()
+    }
+
+    /// Drop the link `name` of the frame at `index`.
+    pub(crate) fn drop_link_at(&mut self, index: usize, name: &[u8]) {
+        if let Some(frame) = self.frames.get_mut(index) {
+            frame.table.drop_link(name);
+        }
     }
 
     /// Automatic `TclOO` instance links in the active method frame.

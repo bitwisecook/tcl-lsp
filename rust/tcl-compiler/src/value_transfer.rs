@@ -2583,7 +2583,7 @@ impl<'a> LatticeDriver<'a> {
         let inputs = LatticeInputs {
             driver: self,
             prior_writes: Vec::new(),
-            words: Words::Independent,
+            words: Words::independent(),
             view: view_of(&resolved, &texts, &words, InvocationLayout::Source),
             uses,
             values,
@@ -2690,7 +2690,7 @@ impl<'a> LatticeDriver<'a> {
         let inputs = LatticeInputs {
             driver: self,
             prior_writes: Vec::new(),
-            words: Words::Independent,
+            words: Words::independent(),
             view: view_of(&resolved, &texts, &words, InvocationLayout::Source),
             uses: &stmt_ssa.uses,
             values,
@@ -3007,7 +3007,7 @@ impl<'a> LatticeDriver<'a> {
         let inputs = LatticeInputs {
             driver: self,
             prior_writes: Vec::new(),
-            words: Words::Independent,
+            words: Words::independent(),
             view,
             uses,
             values,
@@ -3119,7 +3119,7 @@ impl<'a> LatticeDriver<'a> {
         let mut joined: Option<Vec<DefAnswer>> = None;
         for outcome in &outcomes {
             let applied = match self.apply_outcome(outcome, defs, inputs) {
-                Ok(applied) => applied,
+                Ok(applied) => self.keeping_elements(semantics, outcome, (defs, inputs), applied),
                 Err(reason) => {
                     self.explain(
                         head,
@@ -3283,6 +3283,47 @@ impl<'a> LatticeDriver<'a> {
         answers
     }
 
+    /// The `answers` of `outcome`. Where it stores nothing, each element the
+    /// command states it leaves alone is preserved (`array set a {}`).
+    fn keeping_elements(
+        &self,
+        semantics: &dyn CommandSemantics,
+        outcome: &InvocationOutcome,
+        (defs, inputs): (&[(String, ValueKey)], &dyn AnalysisInputs),
+        mut answers: Vec<DefAnswer>,
+    ) -> Vec<DefAnswer> {
+        if !outcome.ordered_stores.is_empty() {
+            return answers;
+        }
+        for (answer, (name, _)) in answers.iter_mut().zip(defs) {
+            let place = place_named(name);
+            let kept = crate::naming::split_element_ref(name).is_some_and(|(array, key)| {
+                semantics.array_element_existence(inputs, array, key)
+                    == Some(ExistenceOutcome::Preserve)
+            });
+            if kept && self.state_owns(&place) {
+                answer.preserved = true;
+                answer.existence = ExistenceStep::PRESERVE;
+            }
+        }
+        answers
+    }
+
+    /// Whether an outcome that writes only other elements of its array leaves
+    /// the element `name` alone, as `array set a {j 1}` leaves `a(k)`.
+    fn leaves_element(&self, placed: &[(PlaceRef, &StoreOutcome)], name: &str) -> bool {
+        let Some((array, _)) = crate::naming::split_element_ref(name) else {
+            return false;
+        };
+        !placed.is_empty()
+            && placed.iter().all(|(place, store)| {
+                matches!(store, StoreOutcome::WriteElement { .. })
+                    && place.is_element()
+                    && place.base() == array
+                    && !self.is_escaping(place)
+            })
+    }
+
     /// The value one outcome leaves in each of `defs`, the statement's
     /// definitions (`docs/design/compiler/value-transfers.md` § *Storage-
     /// writing commands*). Every store's target resolves to its place
@@ -3341,6 +3382,13 @@ impl<'a> LatticeDriver<'a> {
                     .filter(|(place, _)| place.name == *name)
                     .collect();
                 let Some((place, _)) = named.first() else {
+                    if self.leaves_element(placed, name) {
+                        return DefAnswer {
+                            preserved: true,
+                            existence: ExistenceStep::PRESERVE,
+                            ..DefAnswer::untyped(*key, LatticeValue::Overdefined)
+                        };
+                    }
                     return DefAnswer {
                         existence,
                         ..DefAnswer::untyped(*key, LatticeValue::Overdefined)
@@ -3737,7 +3785,7 @@ impl<'a> LatticeDriver<'a> {
         LatticeInputs {
             driver: self,
             prior_writes: Vec::new(),
-            words: Words::Independent,
+            words: Words::independent(),
             view: ResolvedInvocationView {
                 canonical_command: "expr",
                 subcommand: None,
@@ -4169,7 +4217,7 @@ impl<'a> LatticeDriver<'a> {
         let inputs = LatticeInputs {
             driver: self,
             prior_writes: Vec::new(),
-            words: Words::Independent,
+            words: Words::independent(),
             view,
             uses,
             values,
@@ -4270,7 +4318,7 @@ impl<'a> LatticeDriver<'a> {
         let mut inputs = LatticeInputs {
             driver: self,
             prior_writes: Vec::new(),
-            words: Words::Independent,
+            words: Words::independent(),
             view,
             uses,
             values,
@@ -4895,7 +4943,7 @@ impl<'a> LatticeDriver<'a> {
                 .chain(&state.writes)
                 .cloned()
                 .collect(),
-            words: Words::Independent,
+            words: Words::independent(),
             view: view_of(&resolved, &texts, &words, InvocationLayout::Source),
             uses: from.uses,
             values: from.values,
@@ -6934,8 +6982,11 @@ struct LatticeInputs<'a, S1, S2> {
 
 /// How an invocation's substituting operand words are evaluated.
 enum Words {
-    /// Each word on its own, under the effect-free policy.
-    Independent,
+    /// Each word on its own, under the effect-free policy, evaluated when it
+    /// is first read and kept, by operand: the lift reads every operand
+    /// before the route does, so evaluating at each read would double the
+    /// work at each level of `[list [list …]]`.
+    Independent(RefCell<HashMap<usize, SubstitutedWord>>),
     /// Every substituting word once, in operand order, under one ordered
     /// state, evaluated when the first is read: the writes one word's
     /// commands make are seen by the next word and by the route that
@@ -6946,12 +6997,24 @@ enum Words {
     Ordered(RefCell<Option<Box<OrderedWords>>>),
 }
 
+/// One independent word after its evaluation.
+struct SubstitutedWord {
+    fact: FactView,
+    /// Whether a command of the word raised an error.
+    raised: bool,
+}
+
 impl Words {
+    /// Words each evaluated on its own, none of them yet.
+    fn independent() -> Self {
+        Self::Independent(RefCell::default())
+    }
+
     /// How an invocation's words are evaluated under `policy`: each on its
     /// own where it runs effect-free, else in order under one state.
     fn under(policy: NestedPolicy) -> Self {
         match policy {
-            NestedPolicy::EffectFreeOnly => Self::Independent,
+            NestedPolicy::EffectFreeOnly => Self::independent(),
             NestedPolicy::LocalWrites | NestedPolicy::Protected => {
                 Self::Ordered(RefCell::new(None))
             }
@@ -6966,7 +7029,7 @@ impl Words {
                 .borrow()
                 .as_ref()
                 .map_or_default(|words| words.state.writes.clone()),
-            Self::Independent => Vec::new(),
+            Self::Independent(_) => Vec::new(),
         }
     }
 }
@@ -7067,7 +7130,7 @@ impl<S1: std::hash::BuildHasher, S2: std::hash::BuildHasher> LatticeInputs<'_, S
     /// command's reads come after them.
     fn words_written(&self, name: &str) -> WrittenPlace {
         match &self.words {
-            Words::Independent => WrittenPlace::Untouched,
+            Words::Independent(_) => WrittenPlace::Untouched,
             Words::Ordered(evaluated) => evaluated
                 .borrow()
                 .as_ref()
@@ -7101,9 +7164,8 @@ impl<S1: std::hash::BuildHasher, S2: std::hash::BuildHasher> LatticeInputs<'_, S
         let LiftedAnswer::Evaluated(outcomes) = &answer else {
             return answer;
         };
-        // Effect-free words are not kept once read, so a route that completes
-        // normally, having read them, is not asked to run them again.
-        if matches!(self.words, Words::Independent)
+        // A route that completes normally has read its effect-free words.
+        if matches!(self.words, Words::Independent(_))
             && outcomes
                 .iter()
                 .all(|outcome| outcome.completion.is_normal())
@@ -7180,7 +7242,9 @@ impl<S1: std::hash::BuildHasher, S2: std::hash::BuildHasher> AnalysisInputs
             }
             InvocationWordKind::Dynamic => match self.sources.get(id.0) {
                 Some(OperandSource::Substituted) => match &self.words {
-                    Words::Independent => self.substituted(operand.text),
+                    Words::Independent(evaluated) => {
+                        self.independent_word(evaluated, id, operand.text)
+                    }
                     Words::Ordered(evaluated) => self.ordered_word(evaluated, id),
                 },
                 _ => simple_var_ref_name(operand.text, self.driver.lexer_config)
@@ -7320,7 +7384,7 @@ impl<S1: std::hash::BuildHasher, S2: std::hash::BuildHasher> AnalysisInputs
 
     fn word_state(&self) -> Option<EvaluationState> {
         match &self.words {
-            Words::Independent => None,
+            Words::Independent(_) => None,
             Words::Ordered(evaluated) => {
                 evaluated.borrow().as_ref().map(|words| words.state.clone())
             }
@@ -7341,6 +7405,34 @@ impl<S1: std::hash::BuildHasher, S2: std::hash::BuildHasher> AnalysisInputs
 }
 
 impl<S1: std::hash::BuildHasher, S2: std::hash::BuildHasher> LatticeInputs<'_, S1, S2> {
+    /// The fact operand `id`, whose word is `text`, holds on its own
+    /// ([`Words::Independent`]). Each read leaves the driver's word-error flag
+    /// as evaluating the word would.
+    fn independent_word(
+        &self,
+        evaluated: &RefCell<HashMap<usize, SubstitutedWord>>,
+        id: OperandId,
+        text: &str,
+    ) -> FactView {
+        let flag = &self.driver.word_error;
+        if let Some(word) = evaluated.borrow().get(&id.0) {
+            flag.set(flag.get() || word.raised);
+            return word.fact.clone();
+        }
+        let outer = flag.replace(false);
+        let fact = self.substituted(text);
+        let raised = flag.get();
+        flag.set(outer || raised);
+        evaluated.borrow_mut().insert(
+            id.0,
+            SubstitutedWord {
+                fact: fact.clone(),
+                raised,
+            },
+        );
+        fact
+    }
+
     /// The fact operand `id` holds once every substituting word has been
     /// evaluated in order under one state ([`Words::Ordered`]): the first
     /// read evaluates them all, so the order of the reads never orders the
@@ -10405,7 +10497,7 @@ mod tests {
         let inputs = LatticeInputs {
             driver: &driver,
             prior_writes: Vec::new(),
-            words: Words::Independent,
+            words: Words::independent(),
             view: ResolvedInvocationView {
                 canonical_command: "expr",
                 subcommand: None,

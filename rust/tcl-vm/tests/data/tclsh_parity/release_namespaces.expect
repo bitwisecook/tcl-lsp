@@ -1,0 +1,330 @@
+==== 8.4 file ====
+tcl 1
+tcl::array 0
+tcl::binary 0
+tcl::dict 0
+tcl::info 0
+tcl::string 0
+tcl::clock 0
+tcl::namespace 0
+tcl::encoding 0
+tcl::file 0
+tcl::mathfunc 0
+tcl::mathop 0
+oo 0
+oo::configuresupport 0
+1:can't create procedure "::tcl::file::mine": unknown namespace
+1:can't create procedure "::oo::mine": unknown namespace
+0:
+here
+::tcl::file::mine
+2.0
+::made
+0
+0
+0
+::tcl::file
+chan 0
+prefix 0
+process 0
+zipfs 0
+info 0
+mathop 0
+unsupported 0
+==== 8.4 stdin ====
+tcl 1
+tcl::array 0
+tcl::binary 0
+tcl::dict 0
+tcl::info 0
+tcl::string 0
+tcl::clock 0
+tcl::namespace 0
+tcl::encoding 0
+tcl::file 0
+tcl::mathfunc 0
+tcl::mathop 0
+oo 0
+oo::configuresupport 0
+1:can't create procedure "::tcl::file::mine": unknown namespace
+1:can't create procedure "::oo::mine": unknown namespace
+0:
+here
+::tcl::file::mine
+2.0
+::made
+0
+0
+0
+::tcl::file
+chan 0
+prefix 0
+process 0
+zipfs 0
+info 0
+mathop 0
+unsupported 0
+==== 8.5 file ====
+tcl 1
+tcl::array 0
+tcl::binary 0
+tcl::dict 1
+tcl::info 1
+tcl::string 1
+tcl::clock 1
+tcl::namespace 0
+tcl::encoding 0
+tcl::file 0
+tcl::mathfunc 1
+tcl::mathop 1
+oo 0
+oo::configuresupport 0
+1:can't create procedure "::tcl::file::mine": unknown namespace
+1:can't create procedure "::oo::mine": unknown namespace
+0:
+here
+::tcl::file::mine
+2.0
+::made
+0
+1
+0
+::tcl::chan ::tcl::clock ::tcl::dict ::tcl::file ::tcl::info ::tcl::mathfunc ::tcl::mathop ::tcl::string ::tcl::unsupported
+chan 1
+prefix 0
+process 0
+zipfs 0
+info 1
+mathop 1
+unsupported 1
+==== 8.5 stdin ====
+tcl 1
+tcl::array 0
+tcl::binary 0
+tcl::dict 1
+tcl::info 1
+tcl::string 1
+tcl::clock 1
+tcl::namespace 0
+tcl::encoding 0
+tcl::file 0
+tcl::mathfunc 1
+tcl::mathop 1
+oo 0
+oo::configuresupport 0
+1:can't create procedure "::tcl::file::mine": unknown namespace
+1:can't create procedure "::oo::mine": unknown namespace
+0:
+here
+::tcl::file::mine
+2.0
+::made
+0
+1
+0
+::tcl::chan ::tcl::clock ::tcl::dict ::tcl::file ::tcl::info ::tcl::mathfunc ::tcl::mathop ::tcl::string ::tcl::unsupported
+chan 1
+prefix 0
+process 0
+zipfs 0
+info 1
+mathop 1
+unsupported 1
+==== 8.6 file ====
+tcl 1
+tcl::array 1
+tcl::binary 1
+tcl::dict 1
+tcl::info 1
+tcl::string 1
+tcl::clock 1
+tcl::namespace 1
+tcl::encoding 1
+tcl::file 1
+tcl::mathfunc 1
+tcl::mathop 1
+oo 1
+oo::configuresupport 0
+0:
+0:
+0:
+here
+::tcl::file::mine
+2.0
+::made
+1
+1
+1
+::tcl::array ::tcl::binary ::tcl::chan ::tcl::clock ::tcl::dict ::tcl::encoding ::tcl::file ::tcl::info ::tcl::mathfunc ::tcl::mathop ::tcl::namespace ::tcl::prefix ::tcl::string ::tcl::unsupported ::tcl::zlib
+chan 1
+prefix 1
+process 0
+zipfs 0
+info 1
+mathop 1
+unsupported 1
+==== 8.6 stdin ====
+tcl 1
+tcl::array 1
+tcl::binary 1
+tcl::dict 1
+tcl::info 1
+tcl::string 1
+tcl::clock 1
+tcl::namespace 1
+tcl::encoding 1
+tcl::file 1
+tcl::mathfunc 1
+tcl::mathop 1
+oo 1
+oo::configuresupport 0
+0:
+0:
+0:
+here
+::tcl::file::mine
+2.0
+::made
+1
+1
+1
+::tcl::array ::tcl::binary ::tcl::chan ::tcl::clock ::tcl::dict ::tcl::encoding ::tcl::file ::tcl::info ::tcl::mathfunc ::tcl::mathop ::tcl::namespace ::tcl::prefix ::tcl::string ::tcl::unsupported ::tcl::zlib
+chan 1
+prefix 1
+process 0
+zipfs 0
+info 1
+mathop 1
+unsupported 1
+==== 9.0 file ====
+tcl 1
+tcl::array 1
+tcl::binary 1
+tcl::dict 1
+tcl::info 1
+tcl::string 1
+tcl::clock 1
+tcl::namespace 1
+tcl::encoding 1
+tcl::file 1
+tcl::mathfunc 1
+tcl::mathop 1
+oo 1
+oo::configuresupport 1
+0:
+0:
+0:
+here
+::tcl::file::mine
+2.0
+::made
+1
+1
+1
+::tcl::Pkg ::tcl::array ::tcl::binary ::tcl::chan ::tcl::clock ::tcl::dict ::tcl::encoding ::tcl::file ::tcl::info ::tcl::mathfunc ::tcl::mathop ::tcl::namespace ::tcl::prefix ::tcl::process ::tcl::string ::tcl::unsupported ::tcl::zipfs ::tcl::zlib
+chan 1
+prefix 1
+process 1
+zipfs 1
+info 1
+mathop 1
+unsupported 1
+==== 9.0 stdin ====
+tcl 1
+tcl::array 1
+tcl::binary 1
+tcl::dict 1
+tcl::info 1
+tcl::string 1
+tcl::clock 1
+tcl::namespace 1
+tcl::encoding 1
+tcl::file 1
+tcl::mathfunc 1
+tcl::mathop 1
+oo 1
+oo::configuresupport 1
+0:
+0:
+0:
+here
+::tcl::file::mine
+2.0
+::made
+1
+1
+1
+::tcl::Pkg ::tcl::array ::tcl::binary ::tcl::chan ::tcl::clock ::tcl::dict ::tcl::encoding ::tcl::file ::tcl::info ::tcl::mathfunc ::tcl::mathop ::tcl::namespace ::tcl::prefix ::tcl::process ::tcl::string ::tcl::unsupported ::tcl::zipfs ::tcl::zlib
+chan 1
+prefix 1
+process 1
+zipfs 1
+info 1
+mathop 1
+unsupported 1
+==== 9.1 file ====
+tcl 1
+tcl::array 1
+tcl::binary 1
+tcl::dict 1
+tcl::info 1
+tcl::string 1
+tcl::clock 1
+tcl::namespace 1
+tcl::encoding 1
+tcl::file 1
+tcl::mathfunc 1
+tcl::mathop 1
+oo 1
+oo::configuresupport 1
+0:
+0:
+0:
+here
+::tcl::file::mine
+2.0
+::made
+1
+1
+1
+::tcl::Pkg ::tcl::array ::tcl::binary ::tcl::chan ::tcl::clock ::tcl::dict ::tcl::encoding ::tcl::file ::tcl::info ::tcl::mathfunc ::tcl::mathop ::tcl::namespace ::tcl::prefix ::tcl::process ::tcl::string ::tcl::timer ::tcl::unicode ::tcl::unsupported ::tcl::zipfs ::tcl::zlib
+chan 1
+prefix 1
+process 1
+zipfs 1
+info 1
+mathop 1
+unsupported 1
+==== 9.1 stdin ====
+tcl 1
+tcl::array 1
+tcl::binary 1
+tcl::dict 1
+tcl::info 1
+tcl::string 1
+tcl::clock 1
+tcl::namespace 1
+tcl::encoding 1
+tcl::file 1
+tcl::mathfunc 1
+tcl::mathop 1
+oo 1
+oo::configuresupport 1
+0:
+0:
+0:
+here
+::tcl::file::mine
+2.0
+::made
+1
+1
+1
+::tcl::Pkg ::tcl::array ::tcl::binary ::tcl::chan ::tcl::clock ::tcl::dict ::tcl::encoding ::tcl::file ::tcl::info ::tcl::mathfunc ::tcl::mathop ::tcl::namespace ::tcl::prefix ::tcl::process ::tcl::string ::tcl::timer ::tcl::unicode ::tcl::unsupported ::tcl::zipfs ::tcl::zlib
+chan 1
+prefix 1
+process 1
+zipfs 1
+info 1
+mathop 1
+unsupported 1

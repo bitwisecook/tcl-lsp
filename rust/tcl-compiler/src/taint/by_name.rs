@@ -447,8 +447,7 @@ impl<'a> Site<'a> {
             return None;
         }
         let caller = ctx.caller_qname.unwrap_or("::top");
-        let resolve =
-            |name: &str| crate::interprocedural::resolve_internal_call(name, caller, known);
+        let resolve = |name: &str| known.resolve(name, caller);
         let registry = ctx.registry;
         let is_marker = stmt.statement.synthetic_marker().is_some();
         let host = word_effects_host(&block.statements, index);

@@ -151,8 +151,8 @@ const LOG_CMDS: &[Row] = &[
     ),
     (
         "log::logarray",
-        Arity::at_least(2),
-        &["log::logarray level arrayvar"],
+        Arity::new(2, 3),
+        &["log::logarray level arrayvar ?pattern?"],
         "Like ::log::log, but logs the contents of the specified array variable arrayvar, possibly restricted to entries.",
     ),
     (
@@ -203,8 +203,8 @@ const FTP_CMDS: &[Row] = &[
     ),
     (
         "ftp::Cd",
-        Arity::exact(2),
-        &["ftp::Cd handle directory"],
+        Arity::new(1, 2),
+        &["ftp::Cd handle ?directory?"],
         "This command changes the current working directory on the ftp server to a specified target directory.",
     ),
     (
@@ -215,32 +215,32 @@ const FTP_CMDS: &[Row] = &[
     ),
     (
         "ftp::Type",
-        Arity::at_least(1),
-        &["ftp::Type handle"],
+        Arity::new(1, 2),
+        &["ftp::Type handle ?type?"],
         "This command sets the ftp file transfer type to either ascii, binary, or tenex.",
     ),
     (
         "ftp::List",
-        Arity::at_least(1),
-        &["ftp::List handle"],
+        Arity::new(1, 2),
+        &["ftp::List handle ?dir?"],
         "This command returns a human-readable list of files.",
     ),
     (
         "ftp::NList",
-        Arity::at_least(1),
-        &["ftp::NList handle"],
+        Arity::new(1, 2),
+        &["ftp::NList handle ?dir?"],
         "This command has the same behavior as the ::ftp::List command, except that it only retrieves an abbreviated.",
     ),
     (
         "ftp::FileSize",
-        Arity::exact(2),
-        &["ftp::FileSize handle file"],
+        Arity::new(1, 2),
+        &["ftp::FileSize handle ?file?"],
         "This command returns the size of the specified file on the ftp server.",
     ),
     (
         "ftp::ModTime",
-        Arity::exact(2),
-        &["ftp::ModTime handle file"],
+        Arity::new(1, 3),
+        &["ftp::ModTime handle ?filename? ?datetime?"],
         "This command retrieves the time of the last modification of the file on the ftp server as a system dependent.",
     ),
     (
@@ -257,32 +257,32 @@ const FTP_CMDS: &[Row] = &[
     ),
     (
         "ftp::Put",
-        Arity::at_least(4),
+        Arity::new(2, 5),
         &["ftp::Put handle (local | -data data | -channel chan)"],
         "This command transfers a local file local to a remote file remote on the ftp server.",
     ),
     (
         "ftp::Append",
-        Arity::at_least(4),
+        Arity::new(2, 5),
         &["ftp::Append handle (local | -data data | -channel chan)"],
         "This command behaves like ::ftp::Puts, but appends the transfered information to the remote file.",
     ),
     (
         "ftp::Get",
-        Arity::at_least(2),
+        Arity::new(2, 5),
         &["ftp::Get handle remote ("],
         "This command retrieves a remote file remote on the ftp server and stores its contents into the local file local.",
     ),
     (
         "ftp::Reget",
-        Arity::at_least(2),
-        &["ftp::Reget handle remote"],
+        Arity::new(2, 5),
+        &["ftp::Reget handle source ?dest? ?from_bytes? ?till_bytes?"],
         "This command behaves like ::ftp::Get, except that if local file local exists and is smaller than remote file.",
     ),
     (
         "ftp::Newer",
-        Arity::at_least(2),
-        &["ftp::Newer handle remote"],
+        Arity::new(2, 3),
+        &["ftp::Newer handle source ?dest?"],
         "This command behaves like ::ftp::Get, except that it retrieves the remote file only if the modification time of.",
     ),
     (
@@ -299,14 +299,14 @@ const FTP_CMDS: &[Row] = &[
     ),
     (
         "ftp::Quote",
-        Arity::at_least(4),
-        &["ftp::Quote handle arg1 arg2 ..."],
+        Arity::at_least(1),
+        &["ftp::Quote handle arg ?arg ...?"],
         "This command is used to send an arbitrary ftp command to the server.",
     ),
     (
         "ftp::DisplayMsg",
-        Arity::at_least(2),
-        &["ftp::DisplayMsg handle msg"],
+        Arity::new(2, 3),
+        &["ftp::DisplayMsg handle msg ?state?"],
         "This command is used by the package itself to show the different messages from the ftp sessions.",
     ),
 ];
@@ -315,8 +315,8 @@ const FTP_CMDS: &[Row] = &[
 const LDAP_CMDS: &[Row] = &[
     (
         "ldap::connect",
-        Arity::at_least(1),
-        &["ldap::connect host"],
+        Arity::new(1, 2),
+        &["ldap::connect host ?port?"],
         "Opens a LDAPv3 connection to the specified host, at the given port, and returns a token for the connection.",
     ),
     (
@@ -327,8 +327,8 @@ const LDAP_CMDS: &[Row] = &[
     ),
     (
         "ldap::secure_connect",
-        Arity::at_least(1),
-        &["ldap::secure_connect host"],
+        Arity::new(1, 4),
+        &["ldap::secure_connect host ?port? ?verify_cert? ?sni_servername?"],
         "Like ::ldap::connect, except that the created connection is secured by SSL.",
     ),
     (
@@ -339,20 +339,20 @@ const LDAP_CMDS: &[Row] = &[
     ),
     (
         "ldap::starttls",
-        Arity::at_least(1),
-        &["ldap::starttls handle"],
+        Arity::new(1, 7),
+        &["ldap::starttls handle ?cafile? ?certfile? ?keyfile? ?verify_cert? ?sni_servername?"],
         "Start TLS negotiation on the connection denoted by handle, with TLS parameters set with ::ldap::tlsoptions.",
     ),
     (
         "ldap::bind",
-        Arity::at_least(1),
-        &["ldap::bind handle"],
+        Arity::new(1, 3),
+        &["ldap::bind handle ?name? ?password?"],
         "This command authenticates the ldap connection refered to by the token in handle, with a user name and associated.",
     ),
     (
         "ldap::bindSASL",
-        Arity::at_least(1),
-        &["ldap::bindSASL handle"],
+        Arity::new(1, 3),
+        &["ldap::bindSASL handle ?name? ?password?"],
         "This command uses SASL authentication mechanisms to do a multistage bind.",
     ),
     (
@@ -363,8 +363,8 @@ const LDAP_CMDS: &[Row] = &[
     ),
     (
         "ldap::search",
-        Arity::exact(5),
-        &["ldap::search handle baseObject filterString attributes options"],
+        Arity::at_least(4),
+        &["ldap::search handle baseObject filterString attributes ?option value ...?"],
         "This command performs a LDAP search below the baseObject tree using a complex LDAP search expression filterString.",
     ),
     (
@@ -417,8 +417,8 @@ const LDAP_CMDS: &[Row] = &[
     ),
     (
         "ldap::modifyDN",
-        Arity::at_least(3),
-        &["ldap::modifyDN handle dn newrdn"],
+        Arity::new(3, 5),
+        &["ldap::modifyDN handle dn newrdn ?deleteOld? ?newSuperior?"],
         "This command moves or copies the object specified by dn to a new location in the tree of object.",
     ),
     (
@@ -457,20 +457,20 @@ const POP3_CMDS: &[Row] = &[
     ),
     (
         "pop3::retrieve",
-        Arity::at_least(1),
-        &["pop3::retrieve {chan startIndex}"],
+        Arity::new(2, 3),
+        &["pop3::retrieve chan start ?end?"],
         "Retrieve a range of messages from the server.",
     ),
     (
         "pop3::delete",
-        Arity::at_least(1),
-        &["pop3::delete {chan startIndex}"],
+        Arity::new(2, 3),
+        &["pop3::delete chan start ?end?"],
         "Delete a range of messages from the server.",
     ),
     (
         "pop3::list",
-        Arity::at_least(1),
-        &["pop3::list chan"],
+        Arity::new(1, 2),
+        &["pop3::list chan ?msg?"],
         "Returns the scan listing of the mailbox.",
     ),
     (
@@ -481,8 +481,8 @@ const POP3_CMDS: &[Row] = &[
     ),
     (
         "pop3::uidl",
-        Arity::at_least(1),
-        &["pop3::uidl chan"],
+        Arity::new(1, 2),
+        &["pop3::uidl chan ?msg?"],
         "Optional POP3 command, not all servers may support this.",
     ),
     (
@@ -509,7 +509,7 @@ const IRC_CMDS: &[Row] = &[
     ),
     (
         "irc::connection",
-        Arity::exact(0),
+        Arity::any(),
         &["irc::connection"],
         "The command creates a new object to deal with an IRC connection.",
     ),

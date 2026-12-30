@@ -1,0 +1,194 @@
+==== 8.4 file ====
+no TclOO
+==== 8.4 stdin ====
+no TclOO
+==== 8.5 file ====
+no TclOO
+==== 8.5 stdin ====
+no TclOO
+==== 8.6 file ====
+1|method nope does not exist|TCL LOOKUP METHOD nope
+1|cannot rename method to itself|TCL OO RENAME_TO_SELF
+1|method called b already exists|TCL OO RENAME_OVER
+1|method called zz already exists|TCL OO RENAME_OVER
+1|method nope does not exist|TCL LOOKUP METHOD nope
+0||
+1|unknown method "d": must be a, c or destroy|TCL LOOKUP METHOD d
+0|a c|
+0|a c d|
+1|method nope does not exist|TCL LOOKUP METHOD nope
+1|unknown method "a": must be c or destroy|TCL LOOKUP METHOD a
+0|c|
+1|method c does not exist|TCL LOOKUP METHOD c
+0||
+0|oc|
+0||
+0|oc|
+0|c|
+0||
+1|unknown method "e": must be c or destroy|TCL LOOKUP METHOD e
+0||
+d o2
+after 0  1 invalid command name "my" 1 no next destructor implementation ::oo::Obj14 0
+0||
+0||
+x
+1|in-q|NONE
+0||
+x
+bg in-q
+==== 8.6 stdin ====
+1|method nope does not exist|TCL LOOKUP METHOD nope
+1|cannot rename method to itself|TCL OO RENAME_TO_SELF
+1|method called b already exists|TCL OO RENAME_OVER
+1|method called zz already exists|TCL OO RENAME_OVER
+1|method nope does not exist|TCL LOOKUP METHOD nope
+0||
+1|unknown method "d": must be a, c or destroy|TCL LOOKUP METHOD d
+0|a c|
+0|a c d|
+1|method nope does not exist|TCL LOOKUP METHOD nope
+1|unknown method "a": must be c or destroy|TCL LOOKUP METHOD a
+0|c|
+1|method c does not exist|TCL LOOKUP METHOD c
+0||
+0|oc|
+0||
+0|oc|
+0|c|
+0||
+1|unknown method "e": must be c or destroy|TCL LOOKUP METHOD e
+0||
+d o2
+after 0  1 invalid command name "my" 1 no next destructor implementation ::oo::Obj14 0
+0||
+0||
+x
+1|in-q|NONE
+0||
+x
+bg in-q
+==== 9.0 file ====
+1|method nope does not exist|TCL LOOKUP METHOD nope
+1|cannot rename method to itself|TCL OO RENAME_TO_SELF
+1|method called b already exists|TCL OO RENAME_OVER
+1|method called zz already exists|TCL OO RENAME_OVER
+1|method nope does not exist|TCL LOOKUP METHOD nope
+0||
+1|unknown method "d": must be a, c or destroy|TCL LOOKUP METHOD d
+0|a c|
+0|a c d|
+1|method nope does not exist|TCL LOOKUP METHOD nope
+1|unknown method "a": must be c or destroy|TCL LOOKUP METHOD a
+0|c|
+1|method c does not exist|TCL LOOKUP METHOD c
+0||
+0|oc|
+0||
+0|oc|
+0|c|
+0||
+1|unknown method "e": must be c or destroy|TCL LOOKUP METHOD e
+0||
+d o2
+after 0  1 invalid command name "my" 1 no next destructor implementation ::oo::Obj25 0
+0||
+0||
+x
+1|in-q|NONE
+0||
+x
+bg in-q
+==== 9.0 stdin ====
+1|method nope does not exist|TCL LOOKUP METHOD nope
+1|cannot rename method to itself|TCL OO RENAME_TO_SELF
+1|method called b already exists|TCL OO RENAME_OVER
+1|method called zz already exists|TCL OO RENAME_OVER
+1|method nope does not exist|TCL LOOKUP METHOD nope
+0||
+1|unknown method "d": must be a, c or destroy|TCL LOOKUP METHOD d
+0|a c|
+0|a c d|
+1|method nope does not exist|TCL LOOKUP METHOD nope
+1|unknown method "a": must be c or destroy|TCL LOOKUP METHOD a
+0|c|
+1|method c does not exist|TCL LOOKUP METHOD c
+0||
+0|oc|
+0||
+0|oc|
+0|c|
+0||
+1|unknown method "e": must be c or destroy|TCL LOOKUP METHOD e
+0||
+d o2
+after 0  1 invalid command name "my" 1 no next destructor implementation ::oo::Obj25 0
+0||
+0||
+x
+1|in-q|NONE
+0||
+x
+bg in-q
+==== 9.1 file ====
+1|method nope does not exist|TCL LOOKUP METHOD nope
+1|cannot rename method to itself|TCL OO RENAME_TO_SELF
+1|method called b already exists|TCL OO RENAME_OVER
+1|method called zz already exists|TCL OO RENAME_OVER
+1|method nope does not exist|TCL LOOKUP METHOD nope
+0||
+1|unknown method "d": must be a, c or destroy|TCL LOOKUP METHOD d
+0|a c|
+0|a c d|
+1|method nope does not exist|TCL LOOKUP METHOD nope
+1|unknown method "a": must be c or destroy|TCL LOOKUP METHOD a
+0|c|
+1|method c does not exist|TCL LOOKUP METHOD c
+0||
+0|oc|
+0||
+0|oc|
+0|c|
+0||
+1|unknown method "e": must be c or destroy|TCL LOOKUP METHOD e
+0||
+d o2
+after 0  1 invalid command name "my" 1 no next destructor implementation ::oo::Obj25 0
+0||
+0||
+x
+1|in-q|NONE
+0||
+x
+bg in-q
+==== 9.1 stdin ====
+1|method nope does not exist|TCL LOOKUP METHOD nope
+1|cannot rename method to itself|TCL OO RENAME_TO_SELF
+1|method called b already exists|TCL OO RENAME_OVER
+1|method called zz already exists|TCL OO RENAME_OVER
+1|method nope does not exist|TCL LOOKUP METHOD nope
+0||
+1|unknown method "d": must be a, c or destroy|TCL LOOKUP METHOD d
+0|a c|
+0|a c d|
+1|method nope does not exist|TCL LOOKUP METHOD nope
+1|unknown method "a": must be c or destroy|TCL LOOKUP METHOD a
+0|c|
+1|method c does not exist|TCL LOOKUP METHOD c
+0||
+0|oc|
+0||
+0|oc|
+0|c|
+0||
+1|unknown method "e": must be c or destroy|TCL LOOKUP METHOD e
+0||
+d o2
+after 0  1 invalid command name "my" 1 no next destructor implementation ::oo::Obj25 0
+0||
+0||
+x
+1|in-q|NONE
+0||
+x
+bg in-q

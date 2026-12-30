@@ -60,9 +60,12 @@ fn pid_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         .iter()
         .map(|&word| String::from_utf8_lossy(&obj_bytes(word)).into_owned())
         .collect();
-    let known = |name: &str| interp.channels.borrow().config(name.as_bytes()).is_some();
+    let children = |name: &str| {
+        let channels = interp.channels.borrow();
+        channels.config(name.as_bytes()).map(|_| Vec::new())
+    };
     let host = interp.host();
-    match tcl_cmd_core::channel::process_id(&*host, &words, interp.runtime_version(), known) {
+    match tcl_cmd_core::channel::process_id(&*host, &words, interp.runtime_version(), children) {
         Ok(id) => {
             interp.set_result_bytes(id.as_bytes());
             Code::Ok
@@ -154,10 +157,15 @@ pub(crate) fn encoding_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         b"dirs" if argv.len() > 3 => interp.wrong_args(b"encoding dirs ?dirList?"),
         b"names" if argv.len() > 2 => interp.wrong_args(b"encoding names"),
         b"profiles" if argv.len() > 2 => interp.wrong_args(b"encoding profiles"),
-        // `encoding dirs ?list?` — we don't search encoding files; accept + ignore.
         b"dirs" => {
-            interp.set_result_bytes(b"");
-            Code::Ok
+            let release = interp.runtime_version();
+            match tcl_cmd_core::encoding::directories(interp, argv.get(2), release) {
+                Ok(dirs) => {
+                    interp.set_result(dirs);
+                    Code::Ok
+                }
+                Err(error) => interp.report_cmd_error(error),
+            }
         }
         b"system" => match argv {
             [_, _] => {

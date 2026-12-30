@@ -1,0 +1,1148 @@
+==== 8.4 file ====
+no TclOO
+==== 8.4 stdin ====
+no TclOO
+==== 8.5 file ====
+no TclOO
+==== 8.5 stdin ====
+no TclOO
+==== 8.6 file ====
+oo::define
+   => 1 {wrong # args: should be "oo::define className arg ?arg ...?"} TCL WRONGARGS
+oo::define C
+   => 1 {wrong # args: should be "oo::define className arg ?arg ...?"} TCL WRONGARGS
+oo::define nope x
+   => 1 {nope does not refer to an object} TCL LOOKUP OBJECT nope
+oo::objdefine nope x
+   => 1 {nope does not refer to an object} TCL LOOKUP OBJECT nope
+oo::objdefine C
+   => 1 {wrong # args: should be "oo::objdefine objectName arg ?arg ...?"} TCL WRONGARGS
+f
+   => 0 5 
+g
+   => 1 {invoked "break" outside of a loop} TCL RESULT UNEXPECTED
+h
+   => 1 5 NONE
+h2
+   => 1 {} NONE
+info commands D2
+   => 0 {} 
+oo::class create D3 {method}
+   => 1 {wrong # args: should be "method name args body"} TCL WRONGARGS
+info commands D3
+   => 0 {} 
+oo::define C method
+   => 1 {wrong # args: should be "method name args body"} TCL WRONGARGS
+oo::define C self method
+   => 1 {wrong # args: should be "method name args body"} TCL WRONGARGS
+oo::define C self
+   => 1 {wrong # args: should be "self arg ?arg ...?"} TCL WRONGARGS
+oo::define C meth x {} {}
+   => 0 {} 
+oo::define C nonesuch x {} {}
+   => 1 {invalid command name "nonesuch"} TCL LOOKUP COMMAND nonesuch
+oo::define C {nonesuch x}
+   => 1 {invalid command name "nonesuch"} TCL LOOKUP COMMAND nonesuch
+method a b c
+   => 1 {invalid command name "method"} TCL LOOKUP COMMAND method
+oo::define::method a b c
+   => 1 {this command may only be called from within the context of an ::oo::define or ::oo::objdefine command} TCL OO MONKEY_BUSINESS
+oo::define::filter a
+   => 1 {this command may only be called from within the context of an ::oo::define or ::oo::objdefine command} TCL OO MONKEY_BUSINESS
+oo::define C superclass nope
+   => 1 {nope does not refer to an object} TCL LOOKUP OBJECT nope
+oo::define C superclass C
+   => 1 {attempt to form circular dependency graph} TCL OO CIRCULARITY
+oo::define C superclass oo::object oo::object
+   => 1 {class should only be a direct superclass once} TCL OO REPETITIOUS
+oo::define C superclass oo::class
+   => 0 {} 
+oo::define C superclass
+   => 0 {} 
+info class superclass C
+   => 0 ::oo::class 
+oo::define oo::object superclass C
+   => 1 {may not modify the superclass of the root object} TCL OO MONKEY_BUSINESS
+oo::define C mixin C
+   => 1 {may not mix a class into itself} TCL OO SELF_MIXIN
+oo::define C export
+   => 1 {wrong # args: should be "export name ?name ...?"} TCL WRONGARGS
+oo::define C deletemethod
+   => 1 {wrong # args: should be "deletemethod name ?name ...?"} TCL WRONGARGS
+oo::define C deletemethod zz
+   => 1 {method zz does not exist} TCL LOOKUP METHOD zz
+oo::define C renamemethod a b
+   => 1 {method a does not exist} TCL LOOKUP METHOD a
+oo::define C renamemethod a
+   => 1 {wrong # args: should be "oo::define C renamemethod oldName newName"} TCL WRONGARGS
+oo::objdefine C deletemethod
+   => 1 {wrong # args: should be "deletemethod name ?name ...?"} TCL WRONGARGS
+oo::objdefine C {renamemethod a b c}
+   => 1 {wrong # args: should be "renamemethod oldName newName"} TCL WRONGARGS
+oo::define C filter -foo
+   => 1 {unknown method "-foo": must be -append, -clear or -set} TCL LOOKUP METHOD -foo
+oo::define C filter -clear a
+   => 1 {wrong # args: should be "oo::define C filter -clear"} TCL WRONGARGS
+oo::define C variable a(1)
+   => 1 {invalid declared variable name "a(1)": must not refer to an array element} TCL OO BAD_DECLVAR
+oo::define C variable a::b
+   => 1 {invalid declared variable name "a::b": must not contain namespace separators} TCL OO BAD_DECLVAR
+oo::define C {info level}
+   => 0 1 
+oo::define C {namespace current}
+   => 0 ::oo::define 
+oo::define C {set zork 1}
+   => 0 1 
+info vars ::oo::define::*
+   => 0 ::oo::define::zork 
+oo::define C {self}
+   => 1 {wrong # args: should be "self arg ?arg ...?"} TCL WRONGARGS
+oo::define C {self class}
+   => 1 {wrong # args: should be "class className"} TCL WRONGARGS
+oo::objdefine C {self}
+   => 1 {invalid command name "self"} TCL LOOKUP COMMAND self
+oo::objdefine C {self x}
+   => 1 {invalid command name "self"} TCL LOOKUP COMMAND self
+oo::objdefine C class C
+   => 1 {may not change classes into an instance of themselves} TCL OO MONKEY_BUSINESS
+oo::objdefine C class
+   => 1 {wrong # args: should be "class className"} TCL WRONGARGS
+oo::objdefine oo::object class C
+   => 1 {may not modify the class of the root object class} TCL OO MONKEY_BUSINESS
+oo::objdefine oo::class class C
+   => 1 {may not modify the class of the class of classes} TCL OO MONKEY_BUSINESS
+oo::object new
+   => 0 ::oo::Obj15 
+info object class oo::define::filter
+   => 0 ::oo::Slot 
+info object namespace oo::define::filter
+   => 0 ::oo::Obj4 
+oo::define C filter
+   => 0 {} 
+oo::define::filter destroy
+   => 1 {this command may only be called from within the context of an ::oo::define or ::oo::objdefine command} TCL OO MONKEY_BUSINESS
+oo::define C {filter -bogus x}
+   => 1 {unknown method "-bogus": must be -append, -clear or -set} TCL LOOKUP METHOD -bogus
+oo::define C method x {a} -bogus {}
+   => 1 {wrong # args: should be "oo::define C method name args body"} TCL WRONGARGS
+oo::define C method x -bogus {a}  {}
+   => 1 {wrong # args: should be "oo::define C method name args body"} TCL WRONGARGS
+oo::define C constructor {}
+   => 1 {wrong # args: should be "oo::define C constructor arguments body"} TCL WRONGARGS
+oo::define C destructor
+   => 1 {wrong # args: should be "destructor body"} TCL WRONGARGS
+oo::define C forward x
+   => 1 {wrong # args: should be "oo::define C forward name cmdName ?arg ...?"} TCL WRONGARGS
+oo::define C private
+   => 1 {invalid command name "private"} TCL LOOKUP COMMAND private
+oo::define C definitionnamespace
+   => 1 {invalid command name "definitionnamespace"} TCL LOOKUP COMMAND definitionnamespace
+oo::define C definitionnamespace -class nope
+   => 1 {invalid command name "definitionnamespace"} TCL LOOKUP COMMAND definitionnamespace
+oo::define C definitionnamespace -foo nope
+   => 1 {invalid command name "definitionnamespace"} TCL LOOKUP COMMAND definitionnamespace
+oo::define oo::object definitionnamespace -class ::
+   => 1 {invalid command name "definitionnamespace"} TCL LOOKUP COMMAND definitionnamespace
+oo::Slot create S; S Get
+   => 1 unimplemented NONE
+oo::Slot create S; S -append x
+   => 1 {can't create object "S": command already exists with that name} TCL OO OVERWRITE_OBJECT
+oo::define C {oo::define D {}}
+   => 1 {D does not refer to an object} TCL LOOKUP OBJECT D
+namespace eval ::oo::define {namespace unknown}
+   => 0 ::oo::UnknownDefinition 
+namespace eval ::oo::define {namespace path}
+   => 0 {} 
+namespace eval ::oo::define {namespace export}
+   => 0 {} 
+oo::define C {me x {} {}}
+   => 0 {} 
+oo::define C {self me x {} {}}
+   => 0 {} 
+oo::define C {se {me x {}}}
+   => 1 {wrong # args: should be "method name args body"} TCL WRONGARGS
+wrong # args: should be "method name args body"
+    while executing
+"method x {}"
+    invoked from within
+"me x {}"
+    (in definition script for class object "::C" line 1)
+    invoked from within
+"self {me x {}}"
+    invoked from within
+"se {me x {}}"
+    (in definition script for class "::C" line 1)
+    invoked from within
+"oo::define C {se {me x {}}}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+lsort [info class methods oo::Slot -private]
+   => 0 {--default-operation -append -clear -set Get Set unknown} 
+lsort [info class methods oo::Slot]
+   => 0 {-append -clear -set} 
+lsort [info object methods oo::define::mixin -private]
+   => 0 {--default-operation Get Set} 
+::oo::define::method
+::oo::define::export
+::oo::define::filter
+oo::define C {foreach w {method export filter} {puts [namespace which $w]}}
+   => 0 {} 
+oo::define C {proc helper {} {return h}; helper}
+   => 0 h 
+info commands ::oo::define::helper
+   => 0 ::oo::define::helper 
+info commands method
+   => 0 {} 
+proc method args {return "mine: $args"}; oo::define C {method z {} {}}; method z
+   => 0 {mine: z} 
+==== 8.6 stdin ====
+oo::define
+   => 1 {wrong # args: should be "oo::define className arg ?arg ...?"} TCL WRONGARGS
+oo::define C
+   => 1 {wrong # args: should be "oo::define className arg ?arg ...?"} TCL WRONGARGS
+oo::define nope x
+   => 1 {nope does not refer to an object} TCL LOOKUP OBJECT nope
+oo::objdefine nope x
+   => 1 {nope does not refer to an object} TCL LOOKUP OBJECT nope
+oo::objdefine C
+   => 1 {wrong # args: should be "oo::objdefine objectName arg ?arg ...?"} TCL WRONGARGS
+f
+   => 0 5 
+g
+   => 1 {invoked "break" outside of a loop} TCL RESULT UNEXPECTED
+h
+   => 1 5 NONE
+h2
+   => 1 {} NONE
+info commands D2
+   => 0 {} 
+oo::class create D3 {method}
+   => 1 {wrong # args: should be "method name args body"} TCL WRONGARGS
+info commands D3
+   => 0 {} 
+oo::define C method
+   => 1 {wrong # args: should be "method name args body"} TCL WRONGARGS
+oo::define C self method
+   => 1 {wrong # args: should be "method name args body"} TCL WRONGARGS
+oo::define C self
+   => 1 {wrong # args: should be "self arg ?arg ...?"} TCL WRONGARGS
+oo::define C meth x {} {}
+   => 0 {} 
+oo::define C nonesuch x {} {}
+   => 1 {invalid command name "nonesuch"} TCL LOOKUP COMMAND nonesuch
+oo::define C {nonesuch x}
+   => 1 {invalid command name "nonesuch"} TCL LOOKUP COMMAND nonesuch
+method a b c
+   => 1 {invalid command name "method"} TCL LOOKUP COMMAND method
+oo::define::method a b c
+   => 1 {this command may only be called from within the context of an ::oo::define or ::oo::objdefine command} TCL OO MONKEY_BUSINESS
+oo::define::filter a
+   => 1 {this command may only be called from within the context of an ::oo::define or ::oo::objdefine command} TCL OO MONKEY_BUSINESS
+oo::define C superclass nope
+   => 1 {nope does not refer to an object} TCL LOOKUP OBJECT nope
+oo::define C superclass C
+   => 1 {attempt to form circular dependency graph} TCL OO CIRCULARITY
+oo::define C superclass oo::object oo::object
+   => 1 {class should only be a direct superclass once} TCL OO REPETITIOUS
+oo::define C superclass oo::class
+   => 0 {} 
+oo::define C superclass
+   => 0 {} 
+info class superclass C
+   => 0 ::oo::class 
+oo::define oo::object superclass C
+   => 1 {may not modify the superclass of the root object} TCL OO MONKEY_BUSINESS
+oo::define C mixin C
+   => 1 {may not mix a class into itself} TCL OO SELF_MIXIN
+oo::define C export
+   => 1 {wrong # args: should be "export name ?name ...?"} TCL WRONGARGS
+oo::define C deletemethod
+   => 1 {wrong # args: should be "deletemethod name ?name ...?"} TCL WRONGARGS
+oo::define C deletemethod zz
+   => 1 {method zz does not exist} TCL LOOKUP METHOD zz
+oo::define C renamemethod a b
+   => 1 {method a does not exist} TCL LOOKUP METHOD a
+oo::define C renamemethod a
+   => 1 {wrong # args: should be "oo::define C renamemethod oldName newName"} TCL WRONGARGS
+oo::objdefine C deletemethod
+   => 1 {wrong # args: should be "deletemethod name ?name ...?"} TCL WRONGARGS
+oo::objdefine C {renamemethod a b c}
+   => 1 {wrong # args: should be "renamemethod oldName newName"} TCL WRONGARGS
+oo::define C filter -foo
+   => 1 {unknown method "-foo": must be -append, -clear or -set} TCL LOOKUP METHOD -foo
+oo::define C filter -clear a
+   => 1 {wrong # args: should be "oo::define C filter -clear"} TCL WRONGARGS
+oo::define C variable a(1)
+   => 1 {invalid declared variable name "a(1)": must not refer to an array element} TCL OO BAD_DECLVAR
+oo::define C variable a::b
+   => 1 {invalid declared variable name "a::b": must not contain namespace separators} TCL OO BAD_DECLVAR
+oo::define C {info level}
+   => 0 1 
+oo::define C {namespace current}
+   => 0 ::oo::define 
+oo::define C {set zork 1}
+   => 0 1 
+info vars ::oo::define::*
+   => 0 ::oo::define::zork 
+oo::define C {self}
+   => 1 {wrong # args: should be "self arg ?arg ...?"} TCL WRONGARGS
+oo::define C {self class}
+   => 1 {wrong # args: should be "class className"} TCL WRONGARGS
+oo::objdefine C {self}
+   => 1 {invalid command name "self"} TCL LOOKUP COMMAND self
+oo::objdefine C {self x}
+   => 1 {invalid command name "self"} TCL LOOKUP COMMAND self
+oo::objdefine C class C
+   => 1 {may not change classes into an instance of themselves} TCL OO MONKEY_BUSINESS
+oo::objdefine C class
+   => 1 {wrong # args: should be "class className"} TCL WRONGARGS
+oo::objdefine oo::object class C
+   => 1 {may not modify the class of the root object class} TCL OO MONKEY_BUSINESS
+oo::objdefine oo::class class C
+   => 1 {may not modify the class of the class of classes} TCL OO MONKEY_BUSINESS
+oo::object new
+   => 0 ::oo::Obj15 
+info object class oo::define::filter
+   => 0 ::oo::Slot 
+info object namespace oo::define::filter
+   => 0 ::oo::Obj4 
+oo::define C filter
+   => 0 {} 
+oo::define::filter destroy
+   => 1 {this command may only be called from within the context of an ::oo::define or ::oo::objdefine command} TCL OO MONKEY_BUSINESS
+oo::define C {filter -bogus x}
+   => 1 {unknown method "-bogus": must be -append, -clear or -set} TCL LOOKUP METHOD -bogus
+oo::define C method x {a} -bogus {}
+   => 1 {wrong # args: should be "oo::define C method name args body"} TCL WRONGARGS
+oo::define C method x -bogus {a}  {}
+   => 1 {wrong # args: should be "oo::define C method name args body"} TCL WRONGARGS
+oo::define C constructor {}
+   => 1 {wrong # args: should be "oo::define C constructor arguments body"} TCL WRONGARGS
+oo::define C destructor
+   => 1 {wrong # args: should be "destructor body"} TCL WRONGARGS
+oo::define C forward x
+   => 1 {wrong # args: should be "oo::define C forward name cmdName ?arg ...?"} TCL WRONGARGS
+oo::define C private
+   => 1 {invalid command name "private"} TCL LOOKUP COMMAND private
+oo::define C definitionnamespace
+   => 1 {invalid command name "definitionnamespace"} TCL LOOKUP COMMAND definitionnamespace
+oo::define C definitionnamespace -class nope
+   => 1 {invalid command name "definitionnamespace"} TCL LOOKUP COMMAND definitionnamespace
+oo::define C definitionnamespace -foo nope
+   => 1 {invalid command name "definitionnamespace"} TCL LOOKUP COMMAND definitionnamespace
+oo::define oo::object definitionnamespace -class ::
+   => 1 {invalid command name "definitionnamespace"} TCL LOOKUP COMMAND definitionnamespace
+oo::Slot create S; S Get
+   => 1 unimplemented NONE
+oo::Slot create S; S -append x
+   => 1 {can't create object "S": command already exists with that name} TCL OO OVERWRITE_OBJECT
+oo::define C {oo::define D {}}
+   => 1 {D does not refer to an object} TCL LOOKUP OBJECT D
+namespace eval ::oo::define {namespace unknown}
+   => 0 ::oo::UnknownDefinition 
+namespace eval ::oo::define {namespace path}
+   => 0 {} 
+namespace eval ::oo::define {namespace export}
+   => 0 {} 
+oo::define C {me x {} {}}
+   => 0 {} 
+oo::define C {self me x {} {}}
+   => 0 {} 
+oo::define C {se {me x {}}}
+   => 1 {wrong # args: should be "method name args body"} TCL WRONGARGS
+wrong # args: should be "method name args body"
+    while executing
+"method x {}"
+    invoked from within
+"me x {}"
+    (in definition script for class object "::C" line 1)
+    invoked from within
+"self {me x {}}"
+    invoked from within
+"se {me x {}}"
+    (in definition script for class "::C" line 1)
+    invoked from within
+"oo::define C {se {me x {}}}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+lsort [info class methods oo::Slot -private]
+   => 0 {--default-operation -append -clear -set Get Set unknown} 
+lsort [info class methods oo::Slot]
+   => 0 {-append -clear -set} 
+lsort [info object methods oo::define::mixin -private]
+   => 0 {--default-operation Get Set} 
+::oo::define::method
+::oo::define::export
+::oo::define::filter
+oo::define C {foreach w {method export filter} {puts [namespace which $w]}}
+   => 0 {} 
+oo::define C {proc helper {} {return h}; helper}
+   => 0 h 
+info commands ::oo::define::helper
+   => 0 ::oo::define::helper 
+info commands method
+   => 0 {} 
+proc method args {return "mine: $args"}; oo::define C {method z {} {}}; method z
+   => 0 {mine: z} 
+==== 9.0 file ====
+oo::define
+   => 1 {wrong # args: should be "oo::define className arg ?arg ...?"} TCL WRONGARGS
+oo::define C
+   => 1 {wrong # args: should be "oo::define className arg ?arg ...?"} TCL WRONGARGS
+oo::define nope x
+   => 1 {nope does not refer to an object} TCL LOOKUP OBJECT nope
+oo::objdefine nope x
+   => 1 {nope does not refer to an object} TCL LOOKUP OBJECT nope
+oo::objdefine C
+   => 1 {wrong # args: should be "oo::objdefine objectName arg ?arg ...?"} TCL WRONGARGS
+f
+   => 0 5 
+g
+   => 1 {invoked "break" outside of a loop} TCL RESULT UNEXPECTED
+h
+   => 1 5 NONE
+h2
+   => 1 {} NONE
+info commands D2
+   => 0 {} 
+oo::class create D3 {method}
+   => 1 {wrong # args: should be "method name ?option? args body"} TCL WRONGARGS
+info commands D3
+   => 0 {} 
+oo::define C method
+   => 1 {wrong # args: should be "method name ?option? args body"} TCL WRONGARGS
+oo::define C self method
+   => 1 {wrong # args: should be "method name ?option? args body"} TCL WRONGARGS
+oo::define C self
+   => 0 ::C 
+oo::define C meth x {} {}
+   => 0 {} 
+oo::define C nonesuch x {} {}
+   => 1 {invalid command name "nonesuch"} TCL LOOKUP COMMAND nonesuch
+oo::define C {nonesuch x}
+   => 1 {invalid command name "nonesuch"} TCL LOOKUP COMMAND nonesuch
+method a b c
+   => 1 {invalid command name "method"} TCL LOOKUP COMMAND method
+oo::define::method a b c
+   => 1 {this command may only be called from within the context of an ::oo::define or ::oo::objdefine command} TCL OO MONKEY_BUSINESS
+oo::define::filter a
+   => 1 {this command may only be called from within the context of an ::oo::define or ::oo::objdefine command} TCL OO MONKEY_BUSINESS
+oo::define C superclass nope
+   => 1 {nope does not refer to an object} TCL LOOKUP OBJECT nope
+oo::define C superclass C
+   => 1 {attempt to form circular dependency graph} TCL OO CIRCULARITY
+oo::define C superclass oo::object oo::object
+   => 1 {class should only be a direct superclass once} TCL OO REPETITIOUS
+oo::define C superclass oo::class
+   => 0 {} 
+oo::define C superclass
+   => 0 {} 
+info class superclass C
+   => 0 ::oo::class 
+oo::define oo::object superclass C
+   => 1 {may not modify the superclass of the root object} TCL OO MONKEY_BUSINESS
+oo::define C mixin C
+   => 1 {may not mix a class into itself} TCL OO SELF_MIXIN
+oo::define C export
+   => 1 {wrong # args: should be "export name ?name ...?"} TCL WRONGARGS
+oo::define C deletemethod
+   => 1 {wrong # args: should be "deletemethod name ?name ...?"} TCL WRONGARGS
+oo::define C deletemethod zz
+   => 1 {method zz does not exist} TCL LOOKUP METHOD zz
+oo::define C renamemethod a b
+   => 1 {method a does not exist} TCL LOOKUP METHOD a
+oo::define C renamemethod a
+   => 1 {wrong # args: should be "oo::define C renamemethod oldName newName"} TCL WRONGARGS
+oo::objdefine C deletemethod
+   => 1 {wrong # args: should be "deletemethod name ?name ...?"} TCL WRONGARGS
+oo::objdefine C {renamemethod a b c}
+   => 1 {wrong # args: should be "renamemethod oldName newName"} TCL WRONGARGS
+oo::define C filter -foo
+   => 1 {unknown method "-foo": must be -append, -appendifnew, -clear, -prepend, -remove or -set} TCL LOOKUP METHOD -foo
+oo::define C filter -clear a
+   => 1 {wrong # args: should be "oo::define C filter -clear"} TCL WRONGARGS
+oo::define C variable a(1)
+   => 1 {invalid declared variable name "a(1)": must not refer to an array element} TCL OO BAD_DECLVAR
+oo::define C variable a::b
+   => 1 {invalid declared variable name "a::b": must not contain namespace separators} TCL OO BAD_DECLVAR
+oo::define C {info level}
+   => 0 1 
+oo::define C {namespace current}
+   => 0 ::oo::define 
+oo::define C {set zork 1}
+   => 0 1 
+info vars ::oo::define::*
+   => 0 ::oo::define::zork 
+oo::define C {self}
+   => 0 ::C 
+oo::define C {self class}
+   => 1 {wrong # args: should be "class className"} TCL WRONGARGS
+oo::objdefine C {self}
+   => 0 ::C 
+oo::objdefine C {self x}
+   => 1 {wrong # args: should be "self"} TCL WRONGARGS
+oo::objdefine C class C
+   => 1 {may not change classes into an instance of themselves} TCL OO MONKEY_BUSINESS
+oo::objdefine C class
+   => 1 {wrong # args: should be "class className"} TCL WRONGARGS
+oo::objdefine oo::object class C
+   => 1 {may not modify the class of the root object class} TCL OO MONKEY_BUSINESS
+oo::objdefine oo::class class C
+   => 1 {may not modify the class of the class of classes} TCL OO MONKEY_BUSINESS
+oo::object new
+   => 0 ::oo::Obj28 
+info object class oo::define::filter
+   => 0 ::oo::Slot 
+info object namespace oo::define::filter
+   => 0 ::oo::Obj4 
+oo::define C filter
+   => 0 {} 
+oo::define::filter destroy
+   => 1 {this command may only be called from within the context of an ::oo::define or ::oo::objdefine command} TCL OO MONKEY_BUSINESS
+oo::define C {filter -bogus x}
+   => 1 {unknown method "-bogus": must be -append, -appendifnew, -clear, -prepend, -remove or -set} TCL LOOKUP METHOD -bogus
+oo::define C method x {a} -bogus {}
+   => 1 {bad export flag "a": must be -export, -private, or -unexport} TCL LOOKUP INDEX {export flag} a
+oo::define C method x -bogus {a}  {}
+   => 1 {bad export flag "-bogus": must be -export, -private, or -unexport} TCL LOOKUP INDEX {export flag} -bogus
+oo::define C constructor {}
+   => 1 {wrong # args: should be "oo::define C constructor arguments body"} TCL WRONGARGS
+oo::define C destructor
+   => 1 {wrong # args: should be "destructor body"} TCL WRONGARGS
+oo::define C forward x
+   => 1 {wrong # args: should be "oo::define C forward name cmdName ?arg ...?"} TCL WRONGARGS
+oo::define C private
+   => 0 0 
+oo::define C definitionnamespace
+   => 1 {wrong # args: should be "definitionnamespace ?kind? namespace"} TCL WRONGARGS
+oo::define C definitionnamespace -class nope
+   => 1 {namespace "nope" not found in "::"} TCL LOOKUP NAMESPACE nope
+oo::define C definitionnamespace -foo nope
+   => 1 {bad kind "-foo": must be -class or -instance} TCL LOOKUP INDEX kind -foo
+oo::define oo::object definitionnamespace -class ::
+   => 1 {may not modify the definition namespace of the root classes} TCL OO MONKEY_BUSINESS
+oo::Slot create S; S Get
+   => 1 unimplemented TCL OO ABSTRACT_SLOT
+oo::Slot create S; S -append x
+   => 1 {can't create object "S": command already exists with that name} TCL OO OVERWRITE_OBJECT
+oo::define C {oo::define D {}}
+   => 1 {D does not refer to an object} TCL LOOKUP OBJECT D
+namespace eval ::oo::define {namespace unknown}
+   => 0 ::oo::UnknownDefinition 
+namespace eval ::oo::define {namespace path}
+   => 0 {} 
+namespace eval ::oo::define {namespace export}
+   => 0 {} 
+oo::define C {me x {} {}}
+   => 0 {} 
+oo::define C {self me x {} {}}
+   => 0 {} 
+oo::define C {se {me x {}}}
+   => 1 {wrong # args: should be "method name ?option? args body"} TCL WRONGARGS
+wrong # args: should be "method name ?option? args body"
+    while executing
+"method x {}"
+    invoked from within
+"me x {}"
+    (in definition script for class object "::C" line 1)
+    invoked from within
+"self {me x {}}"
+    invoked from within
+"se {me x {}}"
+    (in definition script for class "::C" line 1)
+    invoked from within
+"oo::define C {se {me x {}}}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+lsort [info class methods oo::Slot -private]
+   => 0 {--default-operation -append -appendifnew -clear -prepend -remove -set Get Resolve Set unknown} 
+lsort [info class methods oo::Slot]
+   => 0 {-append -appendifnew -clear -prepend -remove -set} 
+lsort [info object methods oo::define::mixin -private]
+   => 0 {--default-operation Get Resolve Set} 
+::oo::define::method
+::oo::define::export
+::oo::define::filter
+oo::define C {foreach w {method export filter} {puts [namespace which $w]}}
+   => 0 {} 
+oo::define C {proc helper {} {return h}; helper}
+   => 0 h 
+info commands ::oo::define::helper
+   => 0 ::oo::define::helper 
+info commands method
+   => 0 {} 
+proc method args {return "mine: $args"}; oo::define C {method z {} {}}; method z
+   => 0 {mine: z} 
+==== 9.0 stdin ====
+oo::define
+   => 1 {wrong # args: should be "oo::define className arg ?arg ...?"} TCL WRONGARGS
+oo::define C
+   => 1 {wrong # args: should be "oo::define className arg ?arg ...?"} TCL WRONGARGS
+oo::define nope x
+   => 1 {nope does not refer to an object} TCL LOOKUP OBJECT nope
+oo::objdefine nope x
+   => 1 {nope does not refer to an object} TCL LOOKUP OBJECT nope
+oo::objdefine C
+   => 1 {wrong # args: should be "oo::objdefine objectName arg ?arg ...?"} TCL WRONGARGS
+f
+   => 0 5 
+g
+   => 1 {invoked "break" outside of a loop} TCL RESULT UNEXPECTED
+h
+   => 1 5 NONE
+h2
+   => 1 {} NONE
+info commands D2
+   => 0 {} 
+oo::class create D3 {method}
+   => 1 {wrong # args: should be "method name ?option? args body"} TCL WRONGARGS
+info commands D3
+   => 0 {} 
+oo::define C method
+   => 1 {wrong # args: should be "method name ?option? args body"} TCL WRONGARGS
+oo::define C self method
+   => 1 {wrong # args: should be "method name ?option? args body"} TCL WRONGARGS
+oo::define C self
+   => 0 ::C 
+oo::define C meth x {} {}
+   => 0 {} 
+oo::define C nonesuch x {} {}
+   => 1 {invalid command name "nonesuch"} TCL LOOKUP COMMAND nonesuch
+oo::define C {nonesuch x}
+   => 1 {invalid command name "nonesuch"} TCL LOOKUP COMMAND nonesuch
+method a b c
+   => 1 {invalid command name "method"} TCL LOOKUP COMMAND method
+oo::define::method a b c
+   => 1 {this command may only be called from within the context of an ::oo::define or ::oo::objdefine command} TCL OO MONKEY_BUSINESS
+oo::define::filter a
+   => 1 {this command may only be called from within the context of an ::oo::define or ::oo::objdefine command} TCL OO MONKEY_BUSINESS
+oo::define C superclass nope
+   => 1 {nope does not refer to an object} TCL LOOKUP OBJECT nope
+oo::define C superclass C
+   => 1 {attempt to form circular dependency graph} TCL OO CIRCULARITY
+oo::define C superclass oo::object oo::object
+   => 1 {class should only be a direct superclass once} TCL OO REPETITIOUS
+oo::define C superclass oo::class
+   => 0 {} 
+oo::define C superclass
+   => 0 {} 
+info class superclass C
+   => 0 ::oo::class 
+oo::define oo::object superclass C
+   => 1 {may not modify the superclass of the root object} TCL OO MONKEY_BUSINESS
+oo::define C mixin C
+   => 1 {may not mix a class into itself} TCL OO SELF_MIXIN
+oo::define C export
+   => 1 {wrong # args: should be "export name ?name ...?"} TCL WRONGARGS
+oo::define C deletemethod
+   => 1 {wrong # args: should be "deletemethod name ?name ...?"} TCL WRONGARGS
+oo::define C deletemethod zz
+   => 1 {method zz does not exist} TCL LOOKUP METHOD zz
+oo::define C renamemethod a b
+   => 1 {method a does not exist} TCL LOOKUP METHOD a
+oo::define C renamemethod a
+   => 1 {wrong # args: should be "oo::define C renamemethod oldName newName"} TCL WRONGARGS
+oo::objdefine C deletemethod
+   => 1 {wrong # args: should be "deletemethod name ?name ...?"} TCL WRONGARGS
+oo::objdefine C {renamemethod a b c}
+   => 1 {wrong # args: should be "renamemethod oldName newName"} TCL WRONGARGS
+oo::define C filter -foo
+   => 1 {unknown method "-foo": must be -append, -appendifnew, -clear, -prepend, -remove or -set} TCL LOOKUP METHOD -foo
+oo::define C filter -clear a
+   => 1 {wrong # args: should be "oo::define C filter -clear"} TCL WRONGARGS
+oo::define C variable a(1)
+   => 1 {invalid declared variable name "a(1)": must not refer to an array element} TCL OO BAD_DECLVAR
+oo::define C variable a::b
+   => 1 {invalid declared variable name "a::b": must not contain namespace separators} TCL OO BAD_DECLVAR
+oo::define C {info level}
+   => 0 1 
+oo::define C {namespace current}
+   => 0 ::oo::define 
+oo::define C {set zork 1}
+   => 0 1 
+info vars ::oo::define::*
+   => 0 ::oo::define::zork 
+oo::define C {self}
+   => 0 ::C 
+oo::define C {self class}
+   => 1 {wrong # args: should be "class className"} TCL WRONGARGS
+oo::objdefine C {self}
+   => 0 ::C 
+oo::objdefine C {self x}
+   => 1 {wrong # args: should be "self"} TCL WRONGARGS
+oo::objdefine C class C
+   => 1 {may not change classes into an instance of themselves} TCL OO MONKEY_BUSINESS
+oo::objdefine C class
+   => 1 {wrong # args: should be "class className"} TCL WRONGARGS
+oo::objdefine oo::object class C
+   => 1 {may not modify the class of the root object class} TCL OO MONKEY_BUSINESS
+oo::objdefine oo::class class C
+   => 1 {may not modify the class of the class of classes} TCL OO MONKEY_BUSINESS
+oo::object new
+   => 0 ::oo::Obj28 
+info object class oo::define::filter
+   => 0 ::oo::Slot 
+info object namespace oo::define::filter
+   => 0 ::oo::Obj4 
+oo::define C filter
+   => 0 {} 
+oo::define::filter destroy
+   => 1 {this command may only be called from within the context of an ::oo::define or ::oo::objdefine command} TCL OO MONKEY_BUSINESS
+oo::define C {filter -bogus x}
+   => 1 {unknown method "-bogus": must be -append, -appendifnew, -clear, -prepend, -remove or -set} TCL LOOKUP METHOD -bogus
+oo::define C method x {a} -bogus {}
+   => 1 {bad export flag "a": must be -export, -private, or -unexport} TCL LOOKUP INDEX {export flag} a
+oo::define C method x -bogus {a}  {}
+   => 1 {bad export flag "-bogus": must be -export, -private, or -unexport} TCL LOOKUP INDEX {export flag} -bogus
+oo::define C constructor {}
+   => 1 {wrong # args: should be "oo::define C constructor arguments body"} TCL WRONGARGS
+oo::define C destructor
+   => 1 {wrong # args: should be "destructor body"} TCL WRONGARGS
+oo::define C forward x
+   => 1 {wrong # args: should be "oo::define C forward name cmdName ?arg ...?"} TCL WRONGARGS
+oo::define C private
+   => 0 0 
+oo::define C definitionnamespace
+   => 1 {wrong # args: should be "definitionnamespace ?kind? namespace"} TCL WRONGARGS
+oo::define C definitionnamespace -class nope
+   => 1 {namespace "nope" not found in "::"} TCL LOOKUP NAMESPACE nope
+oo::define C definitionnamespace -foo nope
+   => 1 {bad kind "-foo": must be -class or -instance} TCL LOOKUP INDEX kind -foo
+oo::define oo::object definitionnamespace -class ::
+   => 1 {may not modify the definition namespace of the root classes} TCL OO MONKEY_BUSINESS
+oo::Slot create S; S Get
+   => 1 unimplemented TCL OO ABSTRACT_SLOT
+oo::Slot create S; S -append x
+   => 1 {can't create object "S": command already exists with that name} TCL OO OVERWRITE_OBJECT
+oo::define C {oo::define D {}}
+   => 1 {D does not refer to an object} TCL LOOKUP OBJECT D
+namespace eval ::oo::define {namespace unknown}
+   => 0 ::oo::UnknownDefinition 
+namespace eval ::oo::define {namespace path}
+   => 0 {} 
+namespace eval ::oo::define {namespace export}
+   => 0 {} 
+oo::define C {me x {} {}}
+   => 0 {} 
+oo::define C {self me x {} {}}
+   => 0 {} 
+oo::define C {se {me x {}}}
+   => 1 {wrong # args: should be "method name ?option? args body"} TCL WRONGARGS
+wrong # args: should be "method name ?option? args body"
+    while executing
+"method x {}"
+    invoked from within
+"me x {}"
+    (in definition script for class object "::C" line 1)
+    invoked from within
+"self {me x {}}"
+    invoked from within
+"se {me x {}}"
+    (in definition script for class "::C" line 1)
+    invoked from within
+"oo::define C {se {me x {}}}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+lsort [info class methods oo::Slot -private]
+   => 0 {--default-operation -append -appendifnew -clear -prepend -remove -set Get Resolve Set unknown} 
+lsort [info class methods oo::Slot]
+   => 0 {-append -appendifnew -clear -prepend -remove -set} 
+lsort [info object methods oo::define::mixin -private]
+   => 0 {--default-operation Get Resolve Set} 
+::oo::define::method
+::oo::define::export
+::oo::define::filter
+oo::define C {foreach w {method export filter} {puts [namespace which $w]}}
+   => 0 {} 
+oo::define C {proc helper {} {return h}; helper}
+   => 0 h 
+info commands ::oo::define::helper
+   => 0 ::oo::define::helper 
+info commands method
+   => 0 {} 
+proc method args {return "mine: $args"}; oo::define C {method z {} {}}; method z
+   => 0 {mine: z} 
+==== 9.1 file ====
+oo::define
+   => 1 {wrong # args: should be "oo::define className arg ?arg ...?"} TCL WRONGARGS
+oo::define C
+   => 1 {wrong # args: should be "oo::define className arg ?arg ...?"} TCL WRONGARGS
+oo::define nope x
+   => 1 {nope does not refer to an object} TCL LOOKUP OBJECT nope
+oo::objdefine nope x
+   => 1 {nope does not refer to an object} TCL LOOKUP OBJECT nope
+oo::objdefine C
+   => 1 {wrong # args: should be "oo::objdefine objectName arg ?arg ...?"} TCL WRONGARGS
+f
+   => 0 5 
+g
+   => 1 {invoked "break" outside of a loop} TCL RESULT UNEXPECTED
+h
+   => 1 5 NONE
+h2
+   => 1 {} NONE
+info commands D2
+   => 0 {} 
+oo::class create D3 {method}
+   => 1 {wrong # args: should be "method name ?option? args body"} TCL WRONGARGS
+info commands D3
+   => 0 {} 
+oo::define C method
+   => 1 {wrong # args: should be "method name ?option? args body"} TCL WRONGARGS
+oo::define C self method
+   => 1 {wrong # args: should be "method name ?option? args body"} TCL WRONGARGS
+oo::define C self
+   => 0 ::C 
+oo::define C meth x {} {}
+   => 0 {} 
+oo::define C nonesuch x {} {}
+   => 1 {invalid command name "nonesuch"} TCL LOOKUP COMMAND nonesuch
+oo::define C {nonesuch x}
+   => 1 {invalid command name "nonesuch"} TCL LOOKUP COMMAND nonesuch
+method a b c
+   => 1 {invalid command name "method"} TCL LOOKUP COMMAND method
+oo::define::method a b c
+   => 1 {this command may only be called from within the context of an ::oo::define or ::oo::objdefine command} TCL OO MONKEY_BUSINESS
+oo::define::filter a
+   => 1 {this command may only be called from within the context of an ::oo::define or ::oo::objdefine command} TCL OO MONKEY_BUSINESS
+oo::define C superclass nope
+   => 1 {nope does not refer to an object} TCL LOOKUP OBJECT nope
+oo::define C superclass C
+   => 1 {attempt to form circular dependency graph} TCL OO CIRCULARITY
+oo::define C superclass oo::object oo::object
+   => 1 {class should only be a direct superclass once} TCL OO REPETITIOUS
+oo::define C superclass oo::class
+   => 0 {} 
+oo::define C superclass
+   => 0 {} 
+info class superclass C
+   => 0 ::oo::class 
+oo::define oo::object superclass C
+   => 1 {may not modify the superclass of the root object} TCL OO MONKEY_BUSINESS
+oo::define C mixin C
+   => 1 {may not mix a class into itself} TCL OO SELF_MIXIN
+oo::define C export
+   => 1 {wrong # args: should be "export name ?name ...?"} TCL WRONGARGS
+oo::define C deletemethod
+   => 1 {wrong # args: should be "deletemethod name ?name ...?"} TCL WRONGARGS
+oo::define C deletemethod zz
+   => 1 {method zz does not exist} TCL LOOKUP METHOD zz
+oo::define C renamemethod a b
+   => 1 {method a does not exist} TCL LOOKUP METHOD a
+oo::define C renamemethod a
+   => 1 {wrong # args: should be "oo::define C renamemethod oldName newName"} TCL WRONGARGS
+oo::objdefine C deletemethod
+   => 1 {wrong # args: should be "deletemethod name ?name ...?"} TCL WRONGARGS
+oo::objdefine C {renamemethod a b c}
+   => 1 {wrong # args: should be "renamemethod oldName newName"} TCL WRONGARGS
+oo::define C filter -foo
+   => 1 {unknown method "-foo": must be -append, -appendifnew, -clear, -prepend, -remove or -set} TCL LOOKUP METHOD -foo
+oo::define C filter -clear a
+   => 1 {wrong # args: should be "oo::define C filter -clear"} TCL WRONGARGS
+oo::define C variable a(1)
+   => 1 {invalid declared variable name "a(1)": must not refer to an array element} TCL OO BAD_DECLVAR
+oo::define C variable a::b
+   => 1 {invalid declared variable name "a::b": must not contain namespace separators} TCL OO BAD_DECLVAR
+oo::define C {info level}
+   => 0 1 
+oo::define C {namespace current}
+   => 0 ::oo::define 
+oo::define C {set zork 1}
+   => 0 1 
+info vars ::oo::define::*
+   => 0 ::oo::define::zork 
+oo::define C {self}
+   => 0 ::C 
+oo::define C {self class}
+   => 1 {wrong # args: should be "class className"} TCL WRONGARGS
+oo::objdefine C {self}
+   => 0 ::C 
+oo::objdefine C {self x}
+   => 1 {wrong # args: should be "self"} TCL WRONGARGS
+oo::objdefine C class C
+   => 1 {may not change classes into an instance of themselves} TCL OO MONKEY_BUSINESS
+oo::objdefine C class
+   => 1 {wrong # args: should be "class className"} TCL WRONGARGS
+oo::objdefine oo::object class C
+   => 1 {may not modify the class of the root object class} TCL OO MONKEY_BUSINESS
+oo::objdefine oo::class class C
+   => 1 {may not modify the class of the class of classes} TCL OO MONKEY_BUSINESS
+oo::object new
+   => 0 ::oo::Obj28 
+info object class oo::define::filter
+   => 0 ::oo::Slot 
+info object namespace oo::define::filter
+   => 0 ::oo::Obj4 
+oo::define C filter
+   => 0 {} 
+oo::define::filter destroy
+   => 1 {this command may only be called from within the context of an ::oo::define or ::oo::objdefine command} TCL OO MONKEY_BUSINESS
+oo::define C {filter -bogus x}
+   => 1 {unknown method "-bogus": must be -append, -appendifnew, -clear, -prepend, -remove or -set} TCL LOOKUP METHOD -bogus
+oo::define C method x {a} -bogus {}
+   => 1 {bad export flag "a": must be -export, -private, or -unexport} TCL LOOKUP INDEX {export flag} a
+oo::define C method x -bogus {a}  {}
+   => 1 {bad export flag "-bogus": must be -export, -private, or -unexport} TCL LOOKUP INDEX {export flag} -bogus
+oo::define C constructor {}
+   => 1 {wrong # args: should be "oo::define C constructor arguments body"} TCL WRONGARGS
+oo::define C destructor
+   => 1 {wrong # args: should be "destructor body"} TCL WRONGARGS
+oo::define C forward x
+   => 1 {wrong # args: should be "oo::define C forward name cmdName ?arg ...?"} TCL WRONGARGS
+oo::define C private
+   => 0 0 
+oo::define C definitionnamespace
+   => 1 {wrong # args: should be "definitionnamespace ?kind? namespace"} TCL WRONGARGS
+oo::define C definitionnamespace -class nope
+   => 1 {namespace "nope" not found in "::"} TCL LOOKUP NAMESPACE nope
+oo::define C definitionnamespace -foo nope
+   => 1 {bad kind "-foo": must be -class or -instance} TCL LOOKUP INDEX kind -foo
+oo::define oo::object definitionnamespace -class ::
+   => 1 {may not modify the definition namespace of the root classes} TCL OO MONKEY_BUSINESS
+oo::Slot create S; S Get
+   => 1 unimplemented TCL OO ABSTRACT_SLOT
+oo::Slot create S; S -append x
+   => 1 {can't create object "S": command already exists with that name} TCL OO OVERWRITE_OBJECT
+oo::define C {oo::define D {}}
+   => 1 {D does not refer to an object} TCL LOOKUP OBJECT D
+namespace eval ::oo::define {namespace unknown}
+   => 0 ::oo::UnknownDefinition 
+namespace eval ::oo::define {namespace path}
+   => 0 {} 
+namespace eval ::oo::define {namespace export}
+   => 0 {} 
+oo::define C {me x {} {}}
+   => 0 {} 
+oo::define C {self me x {} {}}
+   => 0 {} 
+oo::define C {se {me x {}}}
+   => 1 {wrong # args: should be "method name ?option? args body"} TCL WRONGARGS
+wrong # args: should be "method name ?option? args body"
+    while executing
+"method x {}"
+    invoked from within
+"me x {}"
+    (in definition script for class object "::C" line 1)
+    invoked from within
+"self {me x {}}"
+    invoked from within
+"se {me x {}}"
+    (in definition script for class "::C" line 1)
+    invoked from within
+"oo::define C {se {me x {}}}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+lsort [info class methods oo::Slot -private]
+   => 0 {--default-operation -append -appendifnew -clear -prepend -remove -set Get Resolve Set unknown} 
+lsort [info class methods oo::Slot]
+   => 0 {-append -appendifnew -clear -prepend -remove -set} 
+lsort [info object methods oo::define::mixin -private]
+   => 0 {--default-operation Get Resolve Set} 
+::oo::define::method
+::oo::define::export
+::oo::define::filter
+oo::define C {foreach w {method export filter} {puts [namespace which $w]}}
+   => 0 {} 
+oo::define C {proc helper {} {return h}; helper}
+   => 0 h 
+info commands ::oo::define::helper
+   => 0 ::oo::define::helper 
+info commands method
+   => 0 {} 
+proc method args {return "mine: $args"}; oo::define C {method z {} {}}; method z
+   => 0 {mine: z} 
+==== 9.1 stdin ====
+oo::define
+   => 1 {wrong # args: should be "oo::define className arg ?arg ...?"} TCL WRONGARGS
+oo::define C
+   => 1 {wrong # args: should be "oo::define className arg ?arg ...?"} TCL WRONGARGS
+oo::define nope x
+   => 1 {nope does not refer to an object} TCL LOOKUP OBJECT nope
+oo::objdefine nope x
+   => 1 {nope does not refer to an object} TCL LOOKUP OBJECT nope
+oo::objdefine C
+   => 1 {wrong # args: should be "oo::objdefine objectName arg ?arg ...?"} TCL WRONGARGS
+f
+   => 0 5 
+g
+   => 1 {invoked "break" outside of a loop} TCL RESULT UNEXPECTED
+h
+   => 1 5 NONE
+h2
+   => 1 {} NONE
+info commands D2
+   => 0 {} 
+oo::class create D3 {method}
+   => 1 {wrong # args: should be "method name ?option? args body"} TCL WRONGARGS
+info commands D3
+   => 0 {} 
+oo::define C method
+   => 1 {wrong # args: should be "method name ?option? args body"} TCL WRONGARGS
+oo::define C self method
+   => 1 {wrong # args: should be "method name ?option? args body"} TCL WRONGARGS
+oo::define C self
+   => 0 ::C 
+oo::define C meth x {} {}
+   => 0 {} 
+oo::define C nonesuch x {} {}
+   => 1 {invalid command name "nonesuch"} TCL LOOKUP COMMAND nonesuch
+oo::define C {nonesuch x}
+   => 1 {invalid command name "nonesuch"} TCL LOOKUP COMMAND nonesuch
+method a b c
+   => 1 {invalid command name "method"} TCL LOOKUP COMMAND method
+oo::define::method a b c
+   => 1 {this command may only be called from within the context of an ::oo::define or ::oo::objdefine command} TCL OO MONKEY_BUSINESS
+oo::define::filter a
+   => 1 {this command may only be called from within the context of an ::oo::define or ::oo::objdefine command} TCL OO MONKEY_BUSINESS
+oo::define C superclass nope
+   => 1 {nope does not refer to an object} TCL LOOKUP OBJECT nope
+oo::define C superclass C
+   => 1 {attempt to form circular dependency graph} TCL OO CIRCULARITY
+oo::define C superclass oo::object oo::object
+   => 1 {class should only be a direct superclass once} TCL OO REPETITIOUS
+oo::define C superclass oo::class
+   => 0 {} 
+oo::define C superclass
+   => 0 {} 
+info class superclass C
+   => 0 ::oo::class 
+oo::define oo::object superclass C
+   => 1 {may not modify the superclass of the root object} TCL OO MONKEY_BUSINESS
+oo::define C mixin C
+   => 1 {may not mix a class into itself} TCL OO SELF_MIXIN
+oo::define C export
+   => 1 {wrong # args: should be "export name ?name ...?"} TCL WRONGARGS
+oo::define C deletemethod
+   => 1 {wrong # args: should be "deletemethod name ?name ...?"} TCL WRONGARGS
+oo::define C deletemethod zz
+   => 1 {method zz does not exist} TCL LOOKUP METHOD zz
+oo::define C renamemethod a b
+   => 1 {method a does not exist} TCL LOOKUP METHOD a
+oo::define C renamemethod a
+   => 1 {wrong # args: should be "oo::define C renamemethod oldName newName"} TCL WRONGARGS
+oo::objdefine C deletemethod
+   => 1 {wrong # args: should be "deletemethod name ?name ...?"} TCL WRONGARGS
+oo::objdefine C {renamemethod a b c}
+   => 1 {wrong # args: should be "renamemethod oldName newName"} TCL WRONGARGS
+oo::define C filter -foo
+   => 1 {unknown method "-foo": must be -append, -appendifnew, -clear, -prepend, -remove or -set} TCL LOOKUP METHOD -foo
+oo::define C filter -clear a
+   => 1 {wrong # args: should be "oo::define C filter -clear"} TCL WRONGARGS
+oo::define C variable a(1)
+   => 1 {invalid declared variable name "a(1)": must not refer to an array element} TCL OO BAD_DECLVAR
+oo::define C variable a::b
+   => 1 {invalid declared variable name "a::b": must not contain namespace separators} TCL OO BAD_DECLVAR
+oo::define C {info level}
+   => 0 1 
+oo::define C {namespace current}
+   => 0 ::oo::define 
+oo::define C {set zork 1}
+   => 0 1 
+info vars ::oo::define::*
+   => 0 ::oo::define::zork 
+oo::define C {self}
+   => 0 ::C 
+oo::define C {self class}
+   => 1 {wrong # args: should be "class className"} TCL WRONGARGS
+oo::objdefine C {self}
+   => 0 ::C 
+oo::objdefine C {self x}
+   => 1 {wrong # args: should be "self"} TCL WRONGARGS
+oo::objdefine C class C
+   => 1 {may not change classes into an instance of themselves} TCL OO MONKEY_BUSINESS
+oo::objdefine C class
+   => 1 {wrong # args: should be "class className"} TCL WRONGARGS
+oo::objdefine oo::object class C
+   => 1 {may not modify the class of the root object class} TCL OO MONKEY_BUSINESS
+oo::objdefine oo::class class C
+   => 1 {may not modify the class of the class of classes} TCL OO MONKEY_BUSINESS
+oo::object new
+   => 0 ::oo::Obj28 
+info object class oo::define::filter
+   => 0 ::oo::Slot 
+info object namespace oo::define::filter
+   => 0 ::oo::Obj4 
+oo::define C filter
+   => 0 {} 
+oo::define::filter destroy
+   => 1 {this command may only be called from within the context of an ::oo::define or ::oo::objdefine command} TCL OO MONKEY_BUSINESS
+oo::define C {filter -bogus x}
+   => 1 {unknown method "-bogus": must be -append, -appendifnew, -clear, -prepend, -remove or -set} TCL LOOKUP METHOD -bogus
+oo::define C method x {a} -bogus {}
+   => 1 {bad export flag "a": must be -export, -private, or -unexport} TCL LOOKUP INDEX {export flag} a
+oo::define C method x -bogus {a}  {}
+   => 1 {bad export flag "-bogus": must be -export, -private, or -unexport} TCL LOOKUP INDEX {export flag} -bogus
+oo::define C constructor {}
+   => 1 {wrong # args: should be "oo::define C constructor arguments body"} TCL WRONGARGS
+oo::define C destructor
+   => 1 {wrong # args: should be "destructor body"} TCL WRONGARGS
+oo::define C forward x
+   => 1 {wrong # args: should be "oo::define C forward name cmdName ?arg ...?"} TCL WRONGARGS
+oo::define C private
+   => 0 0 
+oo::define C definitionnamespace
+   => 1 {wrong # args: should be "definitionnamespace ?kind? namespace"} TCL WRONGARGS
+oo::define C definitionnamespace -class nope
+   => 1 {namespace "nope" not found in "::"} TCL LOOKUP NAMESPACE nope
+oo::define C definitionnamespace -foo nope
+   => 1 {bad kind "-foo": must be -class or -instance} TCL LOOKUP INDEX kind -foo
+oo::define oo::object definitionnamespace -class ::
+   => 1 {may not modify the definition namespace of the root classes} TCL OO MONKEY_BUSINESS
+oo::Slot create S; S Get
+   => 1 unimplemented TCL OO ABSTRACT_SLOT
+oo::Slot create S; S -append x
+   => 1 {can't create object "S": command already exists with that name} TCL OO OVERWRITE_OBJECT
+oo::define C {oo::define D {}}
+   => 1 {D does not refer to an object} TCL LOOKUP OBJECT D
+namespace eval ::oo::define {namespace unknown}
+   => 0 ::oo::UnknownDefinition 
+namespace eval ::oo::define {namespace path}
+   => 0 {} 
+namespace eval ::oo::define {namespace export}
+   => 0 {} 
+oo::define C {me x {} {}}
+   => 0 {} 
+oo::define C {self me x {} {}}
+   => 0 {} 
+oo::define C {se {me x {}}}
+   => 1 {wrong # args: should be "method name ?option? args body"} TCL WRONGARGS
+wrong # args: should be "method name ?option? args body"
+    while executing
+"method x {}"
+    invoked from within
+"me x {}"
+    (in definition script for class object "::C" line 1)
+    invoked from within
+"self {me x {}}"
+    invoked from within
+"se {me x {}}"
+    (in definition script for class "::C" line 1)
+    invoked from within
+"oo::define C {se {me x {}}}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+lsort [info class methods oo::Slot -private]
+   => 0 {--default-operation -append -appendifnew -clear -prepend -remove -set Get Resolve Set unknown} 
+lsort [info class methods oo::Slot]
+   => 0 {-append -appendifnew -clear -prepend -remove -set} 
+lsort [info object methods oo::define::mixin -private]
+   => 0 {--default-operation Get Resolve Set} 
+::oo::define::method
+::oo::define::export
+::oo::define::filter
+oo::define C {foreach w {method export filter} {puts [namespace which $w]}}
+   => 0 {} 
+oo::define C {proc helper {} {return h}; helper}
+   => 0 h 
+info commands ::oo::define::helper
+   => 0 ::oo::define::helper 
+info commands method
+   => 0 {} 
+proc method args {return "mine: $args"}; oo::define C {method z {} {}}; method z
+   => 0 {mine: z} 

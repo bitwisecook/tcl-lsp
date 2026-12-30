@@ -25,15 +25,16 @@ use tcl_registry::{
     CallerFrameSelection, CommandRegistry, StateTransition, Traits, VariableAliasTarget,
 };
 
+use crate::cfg::{BlockId, Terminator};
 use crate::compilation_unit::{ExistencePoint, FunctionUnit};
+use crate::expr_ast::expr_text;
 use crate::ir::{Statement, SyntheticMarker};
 use crate::naming::split_element_ref;
 
 #[derive(Default)]
 pub(super) struct ReadFacts {
     names: HashSet<String>,
-    block: String,
-    reads: HashMap<i32, HashMap<String, Existence>>,
+    reads: HashMap<String, HashMap<i32, HashMap<String, Existence>>>,
 }
 
 impl ReadFacts {
@@ -53,52 +54,23 @@ impl ReadFacts {
         {
             return Self::default();
         }
-        let Some(block) = unit.ssa.blocks.get(&unit.cfg.entry) else {
-            return Self::default();
-        };
         // A straight-line prefix has one sequence of links and stores.
         // Facts after an opaque operation or where control merges are left
         // to the ordinary reaching-definition and existence checks.
         let mut cell_state = Cells::new(params, registry, opaque);
         let mut reads = HashMap::new();
-        for (index, statement) in block.statements.iter().enumerate() {
-            let Ok(index) = i32::try_from(index) else {
+        let mut next = Some(unit.cfg.entry);
+        while let Some(id) = next {
+            let Some(block) = unit.ssa.blocks.get(&id) else {
                 break;
             };
-            if matches!(
-                &statement.statement,
-                Statement::Call { canonical_command: None, command, span, .. }
-                    if realm.binding_at(command, unit.abs_span(*span).start())
-                        == crate::realm::RealmBindingFact::Rebound
-            ) {
-                break;
-            }
-            let state = &cell_state;
-            // The effects of a host's words stand before it and name none of
-            // its reads.
-            let of_words = statement.statement.word_effects_host().is_some();
-            let named = (statement.uses.keys().chain(statement.defs.keys()))
-                .map(|&symbol| unit.ssa.var_name(symbol));
-            let observed = state.observed.iter().map(String::as_str);
-            for name in named.chain(observed.filter(|_| of_words)) {
-                if state.observed.contains(name) {
-                    let fact = state.existence(name);
-                    if split_element_ref(name).is_some() && fact == Existence::Unbound {
-                        continue;
-                    }
-                    reads
-                        .entry(index)
-                        .or_insert_with(HashMap::new)
-                        .insert(name.to_owned(), fact);
-                }
-            }
-            if !cell_state.advance(statement, unit, registry) {
-                break;
-            }
+            let mut of_block = HashMap::new();
+            let whole = cell_state.run(block, unit, registry, realm, &mut of_block);
+            reads.insert(block.name.clone(), of_block);
+            next = only_next(unit, id).filter(|_| whole);
         }
         Self {
             names: cell_state.observed,
-            block: block.name.clone(),
             reads,
         }
     }
@@ -108,11 +80,7 @@ impl ReadFacts {
     }
 
     pub(super) fn at(&self, block: &str, at: i32, name: &str) -> Option<Existence> {
-        if block == self.block {
-            self.reads.get(&at)?.get(name).copied()
-        } else {
-            None
-        }
+        self.reads.get(block)?.get(&at)?.get(name).copied()
     }
 }
 
@@ -215,6 +183,53 @@ impl<'a> Cells<'a> {
         Some(())
     }
 
+    /// Go through `block`, recording in `reads` what each statement finds, and
+    /// say whether all of it is known.
+    fn run(
+        &mut self,
+        block: &crate::ssa::SsaBlock,
+        unit: &FunctionUnit,
+        registry: &CommandRegistry,
+        realm: &crate::realm::CommandBindingRealm,
+        reads: &mut HashMap<i32, HashMap<String, Existence>>,
+    ) -> bool {
+        for (index, statement) in block.statements.iter().enumerate() {
+            let Ok(index) = i32::try_from(index) else {
+                return false;
+            };
+            if matches!(
+                &statement.statement,
+                Statement::Call { canonical_command: None, command, span, .. }
+                    if realm.binding_at(command, unit.abs_span(*span).start())
+                        == crate::realm::RealmBindingFact::Rebound
+            ) {
+                return false;
+            }
+            // The effects of a host's words stand before it and name none of
+            // its reads.
+            let of_words = statement.statement.word_effects_host().is_some();
+            let named = (statement.uses.keys().chain(statement.defs.keys()))
+                .map(|&symbol| unit.ssa.var_name(symbol));
+            let observed = self.observed.iter().map(String::as_str);
+            for name in named.chain(observed.filter(|_| of_words)) {
+                if self.observed.contains(name) {
+                    let fact = self.existence(name);
+                    if split_element_ref(name).is_some() && fact == Existence::Unbound {
+                        continue;
+                    }
+                    reads
+                        .entry(index)
+                        .or_default()
+                        .insert(name.to_owned(), fact);
+                }
+            }
+            if !self.advance(statement, unit, registry) {
+                return false;
+            }
+        }
+        true
+    }
+
     fn advance(
         &mut self,
         statement: &crate::ssa::SsaStatement,
@@ -296,6 +311,21 @@ impl<'a> Cells<'a> {
         }
         Some(())
     }
+}
+
+/// The block that each run goes to from `from`, and to which it comes from
+/// nowhere else: past a constant condition (`if 1 {…}`), too.
+fn only_next(unit: &FunctionUnit, from: BlockId) -> Option<BlockId> {
+    if let Terminator::Branch { condition, .. } = unit.cfg.blocks.get(&from)?.terminator.as_ref()?
+        && expr_text(condition).contains(['$', '['])
+    {
+        return None;
+    }
+    let edges = &unit.sccp.executable_edges;
+    let mut to = edges.iter().filter(|edge| edge.0 == from);
+    let (_, next) = *to.next().filter(|_| to.next().is_none())?;
+    let sole = edges.iter().filter(|edge| edge.1 == next).count() == 1;
+    (sole && next != unit.cfg.entry).then_some(next)
 }
 
 fn exact_link<'a>(

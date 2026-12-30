@@ -36,6 +36,7 @@
 //! C refs: `tclEvent.c` (`Tcl_DoOneEvent`, `Tcl_AfterObjCmd`, `vwait`),
 //! `tclTimer.c`.
 
+use std::ops::ControlFlow;
 use std::time::Duration;
 
 use tcl_cmd_core::event::{self, EventInfo, TimerResult};
@@ -194,7 +195,7 @@ fn cmd_vwait(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
         if var_snapshot(vm, &name) != before {
             break;
         }
-        if vm.events.is_empty() {
+        if vm.events.is_empty() && vm.time_until_limit().is_none() {
             // Nothing left to service and the variable is unchanged: C reports
             // "can't wait … would wait forever"; we return so a missing event
             // source does not hang.
@@ -202,6 +203,10 @@ fn cmd_vwait(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
         }
         if let Some(c) = process_one(vm) {
             return c;
+        }
+        if let Some(exceeded) = vm.check_time_limit() {
+            queue_bg_error(vm, exceeded, Some(event::WAIT_FRAME));
+            return vm.cmd_error(tcl_cmd_core::interp_limit::wait_error(vm.runtime_version()));
         }
     }
     ok(Value::empty())
@@ -241,7 +246,8 @@ fn process_one(vm: &mut Vm) -> Option<Completion<Value>> {
         run_event(vm, script);
         return None;
     }
-    if let Some(wait) = vm.events.next_wait(wallclock) {
+    let next = vm.events.next_wait(wallclock);
+    if let Some(wait) = next.into_iter().chain(vm.time_until_limit()).min() {
         if let Err(error) = event::wait(wait) {
             return Some(vm.cmd_error(error));
         }
@@ -254,8 +260,13 @@ fn process_one(vm: &mut Vm) -> Option<Completion<Value>> {
 }
 
 fn delay(vm: &mut Vm, ms: u64) -> Completion<Value> {
-    match event::wait(Duration::from_millis(ms)) {
-        Ok(()) => ok(Value::empty()),
+    let waited = event::delay(Duration::from_millis(ms), || match vm.check_time_limit() {
+        Some(exceeded) => ControlFlow::Break(exceeded),
+        None => ControlFlow::Continue(vm.time_until_limit()),
+    });
+    match waited {
+        Ok(ControlFlow::Continue(())) => ok(Value::empty()),
+        Ok(ControlFlow::Break(exceeded)) => exceeded,
         Err(error) => vm.cmd_error(error),
     }
 }

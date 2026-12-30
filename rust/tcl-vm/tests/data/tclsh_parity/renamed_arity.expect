@@ -1,0 +1,370 @@
+==== 8.4 file ====
+top-set a: wrong # args: should be "arr2 set arrayName list"
+proc-set a: wrong # args: should be "arr2 set arrayName list"
+top-get: wrong # args: should be "arr2 option arrayName ?arg ...?"
+proc-get: wrong # args: should be "arr2 option arrayName ?arg ...?"
+top-default: wrong # args: should be "arr2 option arrayName ?arg ...?"
+proc-default: wrong # args: should be "arr2 option arrayName ?arg ...?"
+top-default get: bad option "default": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset
+proc-default get: bad option "default": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset
+top-default set a: bad option "default": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset
+proc-default set a: bad option "default": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset
+top-default set a b c: bad option "default": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset
+proc-default set a b c: bad option "default": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset
+top-def set a: bad option "def": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset
+proc-def set a: bad option "def": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset
+top-default get a b: bad option "default": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset
+proc-default get a b: bad option "default": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset
+top-default exists a b: bad option "default": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset
+proc-default exists a b: bad option "default": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset
+computed: bad option "default": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset
+spaced-set a: wrong # args: should be "my array set arrayName list"
+spaced-default: wrong # args: should be "my array option arrayName ?arg ...?"
+spaced-default set a: bad option "default": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset
+quoted: bad option "default": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset
+plain: bad option "default": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset
+rooted: bad option "default": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset
+alias1: bad option "default": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset
+alias2: bad option "default": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset
+proc: wrong # args: should be "{p q} x"
+alias3: wrong # args: should be "{p q} x"
+builtin: wrong # args: should be "l l list"
+member: wrong # args: should be "s t length string"
+clock m: bad option "m": must be clicks, format, scan, or seconds
+clock nosuch: bad option "nosuch": must be clicks, format, scan, or seconds
+clock monotonic: bad option "monotonic": must be clicks, format, scan, or seconds
+clock monotonic x: bad option "monotonic": must be clicks, format, scan, or seconds
+clock mon: bad option "mon": must be clicks, format, scan, or seconds
+==== 8.4 stdin ====
+top-set a: wrong # args: should be "arr2 set arrayName list"
+proc-set a: wrong # args: should be "arr2 set arrayName list"
+top-get: wrong # args: should be "arr2 option arrayName ?arg ...?"
+proc-get: wrong # args: should be "arr2 option arrayName ?arg ...?"
+top-default: wrong # args: should be "arr2 option arrayName ?arg ...?"
+proc-default: wrong # args: should be "arr2 option arrayName ?arg ...?"
+top-default get: bad option "default": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset
+proc-default get: bad option "default": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset
+top-default set a: bad option "default": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset
+proc-default set a: bad option "default": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset
+top-default set a b c: bad option "default": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset
+proc-default set a b c: bad option "default": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset
+top-def set a: bad option "def": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset
+proc-def set a: bad option "def": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset
+top-default get a b: bad option "default": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset
+proc-default get a b: bad option "default": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset
+top-default exists a b: bad option "default": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset
+proc-default exists a b: bad option "default": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset
+computed: bad option "default": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset
+spaced-set a: wrong # args: should be "my array set arrayName list"
+spaced-default: wrong # args: should be "my array option arrayName ?arg ...?"
+spaced-default set a: bad option "default": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset
+quoted: bad option "default": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset
+plain: bad option "default": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset
+rooted: bad option "default": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset
+alias1: bad option "default": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset
+alias2: bad option "default": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset
+proc: wrong # args: should be "{p q} x"
+alias3: wrong # args: should be "{p q} x"
+builtin: wrong # args: should be "l l list"
+member: wrong # args: should be "s t length string"
+clock m: bad option "m": must be clicks, format, scan, or seconds
+clock nosuch: bad option "nosuch": must be clicks, format, scan, or seconds
+clock monotonic: bad option "monotonic": must be clicks, format, scan, or seconds
+clock monotonic x: bad option "monotonic": must be clicks, format, scan, or seconds
+clock mon: bad option "mon": must be clicks, format, scan, or seconds
+==== 8.5 file ====
+top-set a: wrong # args: should be "arr2 set arrayName list"
+proc-set a: wrong # args: should be "arr2 set arrayName list"
+top-get: wrong # args: should be "arr2 option arrayName ?arg ...?"
+proc-get: wrong # args: should be "arr2 option arrayName ?arg ...?"
+top-default: wrong # args: should be "arr2 option arrayName ?arg ...?"
+proc-default: wrong # args: should be "arr2 option arrayName ?arg ...?"
+top-default get: bad option "default": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset
+proc-default get: bad option "default": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset
+top-default set a: bad option "default": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset
+proc-default set a: bad option "default": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset
+top-default set a b c: bad option "default": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset
+proc-default set a b c: bad option "default": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset
+top-def set a: bad option "def": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset
+proc-def set a: bad option "def": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset
+top-default get a b: bad option "default": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset
+proc-default get a b: bad option "default": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset
+top-default exists a b: bad option "default": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset
+proc-default exists a b: bad option "default": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset
+computed: bad option "default": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset
+spaced-set a: wrong # args: should be "my array set arrayName list"
+spaced-default: wrong # args: should be "my array option arrayName ?arg ...?"
+spaced-default set a: bad option "default": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset
+quoted: bad option "default": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset
+plain: bad option "default": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset
+rooted: bad option "default": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset
+alias1: bad option "default": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset
+alias2: bad option "default": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset
+proc: wrong # args: should be "{p q} x"
+alias3: wrong # args: should be "a z"
+builtin: wrong # args: should be "l l list"
+member: wrong # args: should be "s t length string"
+clock m: unknown or ambiguous subcommand "m": must be add, clicks, format, microseconds, milliseconds, scan, or seconds
+clock nosuch: unknown or ambiguous subcommand "nosuch": must be add, clicks, format, microseconds, milliseconds, scan, or seconds
+clock monotonic: unknown or ambiguous subcommand "monotonic": must be add, clicks, format, microseconds, milliseconds, scan, or seconds
+clock monotonic x: unknown or ambiguous subcommand "monotonic": must be add, clicks, format, microseconds, milliseconds, scan, or seconds
+clock mon: unknown or ambiguous subcommand "mon": must be add, clicks, format, microseconds, milliseconds, scan, or seconds
+==== 8.5 stdin ====
+top-set a: wrong # args: should be "arr2 set arrayName list"
+proc-set a: wrong # args: should be "arr2 set arrayName list"
+top-get: wrong # args: should be "arr2 option arrayName ?arg ...?"
+proc-get: wrong # args: should be "arr2 option arrayName ?arg ...?"
+top-default: wrong # args: should be "arr2 option arrayName ?arg ...?"
+proc-default: wrong # args: should be "arr2 option arrayName ?arg ...?"
+top-default get: bad option "default": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset
+proc-default get: bad option "default": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset
+top-default set a: bad option "default": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset
+proc-default set a: bad option "default": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset
+top-default set a b c: bad option "default": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset
+proc-default set a b c: bad option "default": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset
+top-def set a: bad option "def": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset
+proc-def set a: bad option "def": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset
+top-default get a b: bad option "default": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset
+proc-default get a b: bad option "default": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset
+top-default exists a b: bad option "default": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset
+proc-default exists a b: bad option "default": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset
+computed: bad option "default": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset
+spaced-set a: wrong # args: should be "my array set arrayName list"
+spaced-default: wrong # args: should be "my array option arrayName ?arg ...?"
+spaced-default set a: bad option "default": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset
+quoted: bad option "default": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset
+plain: bad option "default": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset
+rooted: bad option "default": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset
+alias1: bad option "default": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset
+alias2: bad option "default": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset
+proc: wrong # args: should be "{p q} x"
+alias3: wrong # args: should be "a z"
+builtin: wrong # args: should be "l l list"
+member: wrong # args: should be "s t length string"
+clock m: unknown or ambiguous subcommand "m": must be add, clicks, format, microseconds, milliseconds, scan, or seconds
+clock nosuch: unknown or ambiguous subcommand "nosuch": must be add, clicks, format, microseconds, milliseconds, scan, or seconds
+clock monotonic: unknown or ambiguous subcommand "monotonic": must be add, clicks, format, microseconds, milliseconds, scan, or seconds
+clock monotonic x: unknown or ambiguous subcommand "monotonic": must be add, clicks, format, microseconds, milliseconds, scan, or seconds
+clock mon: unknown or ambiguous subcommand "mon": must be add, clicks, format, microseconds, milliseconds, scan, or seconds
+==== 8.6 file ====
+top-set a: wrong # args: should be "arr2 set arrayName list"
+proc-set a: wrong # args: should be "arr2 set arrayName list"
+top-get: wrong # args: should be "arr2 get arrayName ?pattern?"
+proc-get: wrong # args: should be "arr2 get arrayName ?pattern?"
+top-default: unknown or ambiguous subcommand "default": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset
+proc-default: unknown or ambiguous subcommand "default": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset
+top-default get: unknown or ambiguous subcommand "default": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset
+proc-default get: unknown or ambiguous subcommand "default": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset
+top-default set a: unknown or ambiguous subcommand "default": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset
+proc-default set a: unknown or ambiguous subcommand "default": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset
+top-default set a b c: unknown or ambiguous subcommand "default": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset
+proc-default set a b c: unknown or ambiguous subcommand "default": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset
+top-def set a: unknown or ambiguous subcommand "def": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset
+proc-def set a: unknown or ambiguous subcommand "def": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset
+top-default get a b: unknown or ambiguous subcommand "default": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset
+proc-default get a b: unknown or ambiguous subcommand "default": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset
+top-default exists a b: unknown or ambiguous subcommand "default": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset
+proc-default exists a b: unknown or ambiguous subcommand "default": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset
+computed: unknown or ambiguous subcommand "default": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset
+spaced-set a: wrong # args: should be "my array set arrayName list"
+spaced-default: unknown or ambiguous subcommand "default": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset
+spaced-default set a: unknown or ambiguous subcommand "default": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset
+quoted: unknown or ambiguous subcommand "default": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset
+plain: unknown or ambiguous subcommand "default": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset
+rooted: unknown or ambiguous subcommand "default": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset
+alias1: unknown or ambiguous subcommand "default": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset
+alias2: unknown or ambiguous subcommand "default": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset
+proc: wrong # args: should be "{p q} x"
+alias3: wrong # args: should be "a z"
+builtin: wrong # args: should be "l l list"
+member: wrong # args: should be "s t length string"
+clock m: unknown or ambiguous subcommand "m": must be add, clicks, format, microseconds, milliseconds, scan, or seconds
+clock nosuch: unknown or ambiguous subcommand "nosuch": must be add, clicks, format, microseconds, milliseconds, scan, or seconds
+clock monotonic: unknown or ambiguous subcommand "monotonic": must be add, clicks, format, microseconds, milliseconds, scan, or seconds
+clock monotonic x: unknown or ambiguous subcommand "monotonic": must be add, clicks, format, microseconds, milliseconds, scan, or seconds
+clock mon: unknown or ambiguous subcommand "mon": must be add, clicks, format, microseconds, milliseconds, scan, or seconds
+==== 8.6 stdin ====
+top-set a: wrong # args: should be "arr2 set arrayName list"
+proc-set a: wrong # args: should be "arr2 set arrayName list"
+top-get: wrong # args: should be "arr2 get arrayName ?pattern?"
+proc-get: wrong # args: should be "arr2 get arrayName ?pattern?"
+top-default: unknown or ambiguous subcommand "default": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset
+proc-default: unknown or ambiguous subcommand "default": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset
+top-default get: unknown or ambiguous subcommand "default": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset
+proc-default get: unknown or ambiguous subcommand "default": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset
+top-default set a: unknown or ambiguous subcommand "default": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset
+proc-default set a: unknown or ambiguous subcommand "default": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset
+top-default set a b c: unknown or ambiguous subcommand "default": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset
+proc-default set a b c: unknown or ambiguous subcommand "default": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset
+top-def set a: unknown or ambiguous subcommand "def": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset
+proc-def set a: unknown or ambiguous subcommand "def": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset
+top-default get a b: unknown or ambiguous subcommand "default": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset
+proc-default get a b: unknown or ambiguous subcommand "default": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset
+top-default exists a b: unknown or ambiguous subcommand "default": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset
+proc-default exists a b: unknown or ambiguous subcommand "default": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset
+computed: unknown or ambiguous subcommand "default": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset
+spaced-set a: wrong # args: should be "my array set arrayName list"
+spaced-default: unknown or ambiguous subcommand "default": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset
+spaced-default set a: unknown or ambiguous subcommand "default": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset
+quoted: unknown or ambiguous subcommand "default": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset
+plain: unknown or ambiguous subcommand "default": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset
+rooted: unknown or ambiguous subcommand "default": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset
+alias1: unknown or ambiguous subcommand "default": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset
+alias2: unknown or ambiguous subcommand "default": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset
+proc: wrong # args: should be "{p q} x"
+alias3: wrong # args: should be "a z"
+builtin: wrong # args: should be "l l list"
+member: wrong # args: should be "s t length string"
+clock m: unknown or ambiguous subcommand "m": must be add, clicks, format, microseconds, milliseconds, scan, or seconds
+clock nosuch: unknown or ambiguous subcommand "nosuch": must be add, clicks, format, microseconds, milliseconds, scan, or seconds
+clock monotonic: unknown or ambiguous subcommand "monotonic": must be add, clicks, format, microseconds, milliseconds, scan, or seconds
+clock monotonic x: unknown or ambiguous subcommand "monotonic": must be add, clicks, format, microseconds, milliseconds, scan, or seconds
+clock mon: unknown or ambiguous subcommand "mon": must be add, clicks, format, microseconds, milliseconds, scan, or seconds
+==== 9.0 file ====
+top-set a: wrong # args: should be "arr2 set arrayName list"
+proc-set a: wrong # args: should be "arr2 set arrayName list"
+top-get: wrong # args: should be "arr2 get arrayName ?pattern?"
+proc-get: wrong # args: should be "arr2 get arrayName ?pattern?"
+top-default: wrong # args: should be "arr2 default option arrayName ?value?"
+proc-default: wrong # args: should be "arr2 default option arrayName ?value?"
+top-default get: wrong # args: should be "arr2 default option arrayName ?value?"
+proc-default get: wrong # args: should be "arr2 default option arrayName ?value?"
+top-default set a: wrong # args: should be "::tcl::array::default set arrayName value"
+proc-default set a: wrong # args: should be "::tcl::array::default set arrayName value"
+top-default set a b c: wrong # args: should be "arr2 default option arrayName ?value?"
+proc-default set a b c: wrong # args: should be "arr2 default option arrayName ?value?"
+top-def set a: wrong # args: should be "::tcl::array::default set arrayName value"
+proc-def set a: wrong # args: should be "::tcl::array::default set arrayName value"
+top-default get a b: wrong # args: should be "::tcl::array::default get arrayName"
+proc-default get a b: wrong # args: should be "::tcl::array::default get arrayName"
+top-default exists a b: wrong # args: should be "::tcl::array::default exists arrayName"
+proc-default exists a b: wrong # args: should be "::tcl::array::default exists arrayName"
+computed: wrong # args: should be "arr2 default set arrayName value"
+spaced-set a: wrong # args: should be "{my array} set arrayName list"
+spaced-default: wrong # args: should be "{my array} default option arrayName ?value?"
+spaced-default set a: wrong # args: should be "::tcl::array::default set arrayName value"
+quoted: wrong # args: should be "::tcl::array::default set arrayName value"
+plain: wrong # args: should be "::tcl::array::default set arrayName value"
+rooted: wrong # args: should be "::tcl::array::default set arrayName value"
+alias1: wrong # args: should be "al set arrayName value"
+alias2: wrong # args: should be "al2 default set arrayName value"
+proc: wrong # args: should be "{p q} x"
+alias3: wrong # args: should be "{a z}"
+builtin: wrong # args: should be "{l l} list"
+member: wrong # args: should be "{s t} length string"
+clock m: unknown or ambiguous subcommand "m": must be add, clicks, format, microseconds, milliseconds, scan, or seconds
+clock nosuch: unknown or ambiguous subcommand "nosuch": must be add, clicks, format, microseconds, milliseconds, scan, or seconds
+clock monotonic: unknown or ambiguous subcommand "monotonic": must be add, clicks, format, microseconds, milliseconds, scan, or seconds
+clock monotonic x: unknown or ambiguous subcommand "monotonic": must be add, clicks, format, microseconds, milliseconds, scan, or seconds
+clock mon: unknown or ambiguous subcommand "mon": must be add, clicks, format, microseconds, milliseconds, scan, or seconds
+==== 9.0 stdin ====
+top-set a: wrong # args: should be "arr2 set arrayName list"
+proc-set a: wrong # args: should be "arr2 set arrayName list"
+top-get: wrong # args: should be "arr2 get arrayName ?pattern?"
+proc-get: wrong # args: should be "arr2 get arrayName ?pattern?"
+top-default: wrong # args: should be "arr2 default option arrayName ?value?"
+proc-default: wrong # args: should be "arr2 default option arrayName ?value?"
+top-default get: wrong # args: should be "arr2 default option arrayName ?value?"
+proc-default get: wrong # args: should be "arr2 default option arrayName ?value?"
+top-default set a: wrong # args: should be "::tcl::array::default set arrayName value"
+proc-default set a: wrong # args: should be "::tcl::array::default set arrayName value"
+top-default set a b c: wrong # args: should be "arr2 default option arrayName ?value?"
+proc-default set a b c: wrong # args: should be "arr2 default option arrayName ?value?"
+top-def set a: wrong # args: should be "::tcl::array::default set arrayName value"
+proc-def set a: wrong # args: should be "::tcl::array::default set arrayName value"
+top-default get a b: wrong # args: should be "::tcl::array::default get arrayName"
+proc-default get a b: wrong # args: should be "::tcl::array::default get arrayName"
+top-default exists a b: wrong # args: should be "::tcl::array::default exists arrayName"
+proc-default exists a b: wrong # args: should be "::tcl::array::default exists arrayName"
+computed: wrong # args: should be "arr2 default set arrayName value"
+spaced-set a: wrong # args: should be "{my array} set arrayName list"
+spaced-default: wrong # args: should be "{my array} default option arrayName ?value?"
+spaced-default set a: wrong # args: should be "::tcl::array::default set arrayName value"
+quoted: wrong # args: should be "::tcl::array::default set arrayName value"
+plain: wrong # args: should be "::tcl::array::default set arrayName value"
+rooted: wrong # args: should be "::tcl::array::default set arrayName value"
+alias1: wrong # args: should be "al set arrayName value"
+alias2: wrong # args: should be "al2 default set arrayName value"
+proc: wrong # args: should be "{p q} x"
+alias3: wrong # args: should be "{a z}"
+builtin: wrong # args: should be "{l l} list"
+member: wrong # args: should be "{s t} length string"
+clock m: unknown or ambiguous subcommand "m": must be add, clicks, format, microseconds, milliseconds, scan, or seconds
+clock nosuch: unknown or ambiguous subcommand "nosuch": must be add, clicks, format, microseconds, milliseconds, scan, or seconds
+clock monotonic: unknown or ambiguous subcommand "monotonic": must be add, clicks, format, microseconds, milliseconds, scan, or seconds
+clock monotonic x: unknown or ambiguous subcommand "monotonic": must be add, clicks, format, microseconds, milliseconds, scan, or seconds
+clock mon: unknown or ambiguous subcommand "mon": must be add, clicks, format, microseconds, milliseconds, scan, or seconds
+==== 9.1 file ====
+top-set a: wrong # args: should be "arr2 set arrayName list"
+proc-set a: wrong # args: should be "arr2 set arrayName list"
+top-get: wrong # args: should be "arr2 get arrayName ?pattern?"
+proc-get: wrong # args: should be "arr2 get arrayName ?pattern?"
+top-default: wrong # args: should be "arr2 default option arrayName ?value?"
+proc-default: wrong # args: should be "arr2 default option arrayName ?value?"
+top-default get: wrong # args: should be "arr2 default option arrayName ?value?"
+proc-default get: wrong # args: should be "arr2 default option arrayName ?value?"
+top-default set a: wrong # args: should be "::tcl::array::default set arrayName value"
+proc-default set a: wrong # args: should be "::tcl::array::default set arrayName value"
+top-default set a b c: wrong # args: should be "arr2 default option arrayName ?value?"
+proc-default set a b c: wrong # args: should be "arr2 default option arrayName ?value?"
+top-def set a: wrong # args: should be "::tcl::array::default set arrayName value"
+proc-def set a: wrong # args: should be "::tcl::array::default set arrayName value"
+top-default get a b: wrong # args: should be "::tcl::array::default get arrayName"
+proc-default get a b: wrong # args: should be "::tcl::array::default get arrayName"
+top-default exists a b: wrong # args: should be "::tcl::array::default exists arrayName"
+proc-default exists a b: wrong # args: should be "::tcl::array::default exists arrayName"
+computed: wrong # args: should be "arr2 default set arrayName value"
+spaced-set a: wrong # args: should be "{my array} set arrayName list"
+spaced-default: wrong # args: should be "{my array} default option arrayName ?value?"
+spaced-default set a: wrong # args: should be "::tcl::array::default set arrayName value"
+quoted: wrong # args: should be "::tcl::array::default set arrayName value"
+plain: wrong # args: should be "::tcl::array::default set arrayName value"
+rooted: wrong # args: should be "::tcl::array::default set arrayName value"
+alias1: wrong # args: should be "al set arrayName value"
+alias2: wrong # args: should be "al2 default set arrayName value"
+proc: wrong # args: should be "{p q} x"
+alias3: wrong # args: should be "{a z}"
+builtin: wrong # args: should be "{l l} list"
+member: wrong # args: should be "{s t} length string"
+clock m: unknown or ambiguous subcommand "m": must be add, clicks, format, microseconds, milliseconds, monotonic, scan, or seconds
+clock nosuch: unknown or ambiguous subcommand "nosuch": must be add, clicks, format, microseconds, milliseconds, monotonic, scan, or seconds
+clock monotonic: number
+clock monotonic x: wrong # args: should be "clock monotonic"
+clock mon: number
+==== 9.1 stdin ====
+top-set a: wrong # args: should be "arr2 set arrayName list"
+proc-set a: wrong # args: should be "arr2 set arrayName list"
+top-get: wrong # args: should be "arr2 get arrayName ?pattern?"
+proc-get: wrong # args: should be "arr2 get arrayName ?pattern?"
+top-default: wrong # args: should be "arr2 default option arrayName ?value?"
+proc-default: wrong # args: should be "arr2 default option arrayName ?value?"
+top-default get: wrong # args: should be "arr2 default option arrayName ?value?"
+proc-default get: wrong # args: should be "arr2 default option arrayName ?value?"
+top-default set a: wrong # args: should be "::tcl::array::default set arrayName value"
+proc-default set a: wrong # args: should be "::tcl::array::default set arrayName value"
+top-default set a b c: wrong # args: should be "arr2 default option arrayName ?value?"
+proc-default set a b c: wrong # args: should be "arr2 default option arrayName ?value?"
+top-def set a: wrong # args: should be "::tcl::array::default set arrayName value"
+proc-def set a: wrong # args: should be "::tcl::array::default set arrayName value"
+top-default get a b: wrong # args: should be "::tcl::array::default get arrayName"
+proc-default get a b: wrong # args: should be "::tcl::array::default get arrayName"
+top-default exists a b: wrong # args: should be "::tcl::array::default exists arrayName"
+proc-default exists a b: wrong # args: should be "::tcl::array::default exists arrayName"
+computed: wrong # args: should be "arr2 default set arrayName value"
+spaced-set a: wrong # args: should be "{my array} set arrayName list"
+spaced-default: wrong # args: should be "{my array} default option arrayName ?value?"
+spaced-default set a: wrong # args: should be "::tcl::array::default set arrayName value"
+quoted: wrong # args: should be "::tcl::array::default set arrayName value"
+plain: wrong # args: should be "::tcl::array::default set arrayName value"
+rooted: wrong # args: should be "::tcl::array::default set arrayName value"
+alias1: wrong # args: should be "al set arrayName value"
+alias2: wrong # args: should be "al2 default set arrayName value"
+proc: wrong # args: should be "{p q} x"
+alias3: wrong # args: should be "{a z}"
+builtin: wrong # args: should be "{l l} list"
+member: wrong # args: should be "{s t} length string"
+clock m: unknown or ambiguous subcommand "m": must be add, clicks, format, microseconds, milliseconds, monotonic, scan, or seconds
+clock nosuch: unknown or ambiguous subcommand "nosuch": must be add, clicks, format, microseconds, milliseconds, monotonic, scan, or seconds
+clock monotonic: number
+clock monotonic x: wrong # args: should be "clock monotonic"
+clock mon: number

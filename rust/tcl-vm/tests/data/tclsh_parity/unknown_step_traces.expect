@@ -1,0 +1,200 @@
+==== 8.4 file ====
+T {::unknown nosuch 1} enterstep
+T {return {unknown nosuch 1}} enterstep
+T {return {unknown nosuch 1}} 2 {unknown nosuch 1} leavestep
+T {::unknown nosuch 1} 0 {unknown nosuch 1} leavestep
+T {::unknown nosuch a b} enterstep
+T {return {unknown nosuch a b}} enterstep
+T {return {unknown nosuch a b}} 2 {unknown nosuch a b} leavestep
+T {::unknown nosuch a b} 0 {unknown nosuch a b} leavestep
+unknown nosuch a b
+T {::unknown nosuch 3} enter
+T {::unknown nosuch 3} 0 {unknown nosuch 3} leave
+unknown nosuch 3
+a
+1
+invalid command name "nosuch"
+==== 8.4 stdin ====
+T {::unknown nosuch 1} enterstep
+T {return {unknown nosuch 1}} enterstep
+T {return {unknown nosuch 1}} 2 {unknown nosuch 1} leavestep
+T {::unknown nosuch 1} 0 {unknown nosuch 1} leavestep
+T {::unknown nosuch a b} enterstep
+T {return {unknown nosuch a b}} enterstep
+T {return {unknown nosuch a b}} 2 {unknown nosuch a b} leavestep
+T {::unknown nosuch a b} 0 {unknown nosuch a b} leavestep
+unknown nosuch a b
+T {::unknown nosuch 3} enter
+T {::unknown nosuch 3} 0 {unknown nosuch 3} leave
+unknown nosuch 3
+a
+1
+invalid command name "nosuch"
+==== 8.5 file ====
+T {::unknown nosuch 1} enterstep
+T {return {unknown nosuch 1}} enterstep
+T {return {unknown nosuch 1}} 2 {unknown nosuch 1} leavestep
+T {::unknown nosuch 1} 0 {unknown nosuch 1} leavestep
+T {::unknown nosuch a b} enterstep
+T {return {unknown nosuch a b}} enterstep
+T {return {unknown nosuch a b}} 2 {unknown nosuch a b} leavestep
+T {::unknown nosuch a b} 0 {unknown nosuch a b} leavestep
+unknown nosuch a b
+T {::unknown nosuch 2} enter
+T {::unknown nosuch 2} 0 {unknown nosuch 2} leave
+T {::unknown nosuch a b} enter
+T {::unknown nosuch a b} 0 {unknown nosuch a b} leave
+unknown nosuch a b
+T {::unknown nosuch 3} enter
+T {::unknown nosuch 3} 0 {unknown nosuch 3} leave
+unknown nosuch 3
+a
+1
+invalid command name "nosuch"
+==== 8.5 stdin ====
+T {::unknown nosuch 1} enterstep
+T {return {unknown nosuch 1}} enterstep
+T {return {unknown nosuch 1}} 2 {unknown nosuch 1} leavestep
+T {::unknown nosuch 1} 0 {unknown nosuch 1} leavestep
+T {::unknown nosuch a b} enterstep
+T {return {unknown nosuch a b}} enterstep
+T {return {unknown nosuch a b}} 2 {unknown nosuch a b} leavestep
+T {::unknown nosuch a b} 0 {unknown nosuch a b} leavestep
+unknown nosuch a b
+T {::unknown nosuch 2} enter
+T {::unknown nosuch 2} 0 {unknown nosuch 2} leave
+T {::unknown nosuch a b} enter
+T {::unknown nosuch a b} 0 {unknown nosuch a b} leave
+unknown nosuch a b
+T {::unknown nosuch 3} enter
+T {::unknown nosuch 3} 0 {unknown nosuch 3} leave
+unknown nosuch 3
+a
+1
+invalid command name "nosuch"
+==== 8.6 file ====
+T {::unknown nosuch 1} enterstep
+T {return {unknown nosuch 1}} enterstep
+T {return {unknown nosuch 1}} 2 {unknown nosuch 1} leavestep
+T {::unknown nosuch 1} 0 {unknown nosuch 1} leavestep
+T {::unknown nosuch a b} enterstep
+T {return {unknown nosuch a b}} enterstep
+T {return {unknown nosuch a b}} 2 {unknown nosuch a b} leavestep
+T {::unknown nosuch a b} 0 {unknown nosuch a b} leavestep
+unknown nosuch a b
+T {::unknown nosuch 2} enter
+T {::unknown nosuch 2} 0 {unknown nosuch 2} leave
+T {::unknown nosuch a b} enter
+T {::unknown nosuch a b} 0 {unknown nosuch a b} leave
+unknown nosuch a b
+T {::unknown nosuch 3} enter
+T {::unknown nosuch 3} 0 {unknown nosuch 3} leave
+unknown nosuch 3
+a
+1
+invalid command name "nosuch"
+==== 8.6 stdin ====
+T {::unknown nosuch 1} enterstep
+T {return {unknown nosuch 1}} enterstep
+T {return {unknown nosuch 1}} 2 {unknown nosuch 1} leavestep
+T {::unknown nosuch 1} 0 {unknown nosuch 1} leavestep
+T {::unknown nosuch a b} enterstep
+T {return {unknown nosuch a b}} enterstep
+T {return {unknown nosuch a b}} 2 {unknown nosuch a b} leavestep
+T {::unknown nosuch a b} 0 {unknown nosuch a b} leavestep
+unknown nosuch a b
+T {::unknown nosuch 2} enter
+T {::unknown nosuch 2} 0 {unknown nosuch 2} leave
+T {::unknown nosuch a b} enter
+T {::unknown nosuch a b} 0 {unknown nosuch a b} leave
+unknown nosuch a b
+T {::unknown nosuch 3} enter
+T {::unknown nosuch 3} 0 {unknown nosuch 3} leave
+unknown nosuch 3
+a
+1
+invalid command name "nosuch"
+==== 9.0 file ====
+T {::unknown nosuch 1} enterstep
+T {return {unknown nosuch 1}} enterstep
+T {return {unknown nosuch 1}} 2 {unknown nosuch 1} leavestep
+T {::unknown nosuch 1} 0 {unknown nosuch 1} leavestep
+T {::unknown nosuch a b} enterstep
+T {return {unknown nosuch a b}} enterstep
+T {return {unknown nosuch a b}} 2 {unknown nosuch a b} leavestep
+T {::unknown nosuch a b} 0 {unknown nosuch a b} leavestep
+unknown nosuch a b
+T {::unknown nosuch 2} enter
+T {::unknown nosuch 2} 0 {unknown nosuch 2} leave
+T {::unknown nosuch a b} enter
+T {::unknown nosuch a b} 0 {unknown nosuch a b} leave
+unknown nosuch a b
+T {::unknown nosuch 3} enter
+T {::unknown nosuch 3} 0 {unknown nosuch 3} leave
+unknown nosuch 3
+a
+1
+invalid command name "nosuch"
+==== 9.0 stdin ====
+T {::unknown nosuch 1} enterstep
+T {return {unknown nosuch 1}} enterstep
+T {return {unknown nosuch 1}} 2 {unknown nosuch 1} leavestep
+T {::unknown nosuch 1} 0 {unknown nosuch 1} leavestep
+T {::unknown nosuch a b} enterstep
+T {return {unknown nosuch a b}} enterstep
+T {return {unknown nosuch a b}} 2 {unknown nosuch a b} leavestep
+T {::unknown nosuch a b} 0 {unknown nosuch a b} leavestep
+unknown nosuch a b
+T {::unknown nosuch 2} enter
+T {::unknown nosuch 2} 0 {unknown nosuch 2} leave
+T {::unknown nosuch a b} enter
+T {::unknown nosuch a b} 0 {unknown nosuch a b} leave
+unknown nosuch a b
+T {::unknown nosuch 3} enter
+T {::unknown nosuch 3} 0 {unknown nosuch 3} leave
+unknown nosuch 3
+a
+1
+invalid command name "nosuch"
+==== 9.1 file ====
+T {::unknown nosuch 1} enterstep
+T {return {unknown nosuch 1}} enterstep
+T {return {unknown nosuch 1}} 2 {unknown nosuch 1} leavestep
+T {::unknown nosuch 1} 0 {unknown nosuch 1} leavestep
+T {::unknown nosuch a b} enterstep
+T {return {unknown nosuch a b}} enterstep
+T {return {unknown nosuch a b}} 2 {unknown nosuch a b} leavestep
+T {::unknown nosuch a b} 0 {unknown nosuch a b} leavestep
+unknown nosuch a b
+T {::unknown nosuch 2} enter
+T {::unknown nosuch 2} 0 {unknown nosuch 2} leave
+T {::unknown nosuch a b} enter
+T {::unknown nosuch a b} 0 {unknown nosuch a b} leave
+unknown nosuch a b
+T {::unknown nosuch 3} enter
+T {::unknown nosuch 3} 0 {unknown nosuch 3} leave
+unknown nosuch 3
+a
+1
+invalid command name "nosuch"
+==== 9.1 stdin ====
+T {::unknown nosuch 1} enterstep
+T {return {unknown nosuch 1}} enterstep
+T {return {unknown nosuch 1}} 2 {unknown nosuch 1} leavestep
+T {::unknown nosuch 1} 0 {unknown nosuch 1} leavestep
+T {::unknown nosuch a b} enterstep
+T {return {unknown nosuch a b}} enterstep
+T {return {unknown nosuch a b}} 2 {unknown nosuch a b} leavestep
+T {::unknown nosuch a b} 0 {unknown nosuch a b} leavestep
+unknown nosuch a b
+T {::unknown nosuch 2} enter
+T {::unknown nosuch 2} 0 {unknown nosuch 2} leave
+T {::unknown nosuch a b} enter
+T {::unknown nosuch a b} 0 {unknown nosuch a b} leave
+unknown nosuch a b
+T {::unknown nosuch 3} enter
+T {::unknown nosuch 3} 0 {unknown nosuch 3} leave
+unknown nosuch 3
+a
+1
+invalid command name "nosuch"

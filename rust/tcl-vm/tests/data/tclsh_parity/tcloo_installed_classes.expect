@@ -1,0 +1,442 @@
+==== 8.4 file ====
+no TclOO
+==== 8.4 stdin ====
+no TclOO
+==== 8.5 file ====
+no TclOO
+==== 8.5 stdin ====
+no TclOO
+==== 8.6 file ====
+object instances: 0 
+object subclasses: 0 ::oo::Slot ::oo::class
+object superclasses: 0 
+object mixins: 0 
+object methods: 0 destroy
+object methods -all: 0 destroy
+object methods -private: 0 <cloned> destroy eval unknown variable varname
+object methods -all -private: 0 <cloned> destroy eval unknown variable varname
+object constructor: 0 
+object destructor: 0 
+object object: ::oo::class create destroy new / 
+class instances: 0 ::oo::Slot ::oo::class ::oo::object
+class subclasses: 0 
+class superclasses: 0 ::oo::object
+class mixins: 0 
+class methods: 0 create new
+class methods -all: 0 create destroy new
+class methods -private: 0 create createWithNamespace new
+class methods -all -private: 0 <cloned> create createWithNamespace destroy eval new unknown variable varname
+class constructor: 1 definition not available for this kind of method
+class destructor: 0 
+class object: ::oo::class create destroy / 
+Slot instances: 0 ::oo::define::filter ::oo::define::mixin ::oo::define::superclass ::oo::define::variable ::oo::objdefine::filter ::oo::objdefine::mixin ::oo::objdefine::variable
+Slot subclasses: 0 
+Slot superclasses: 0 ::oo::object
+Slot mixins: 0 
+Slot methods: 0 -append -clear -set
+Slot methods -all: 0 -append -clear -set
+Slot methods -private: 0 --default-operation -append -clear -set Get Set unknown
+Slot methods -all -private: 0 --default-operation -append -clear -set <cloned> Get Set destroy eval unknown variable varname
+Slot constructor: 0 
+Slot destructor: 0 
+Slot object: ::oo::class create destroy new / 
+abstract none
+configurable none
+singleton none
+SingletonInstance none
+configuresupport::configurable none
+==== 8.6 stdin ====
+object instances: 0 
+object subclasses: 0 ::oo::Slot ::oo::class
+object superclasses: 0 
+object mixins: 0 
+object methods: 0 destroy
+object methods -all: 0 destroy
+object methods -private: 0 <cloned> destroy eval unknown variable varname
+object methods -all -private: 0 <cloned> destroy eval unknown variable varname
+object constructor: 0 
+object destructor: 0 
+object object: ::oo::class create destroy new / 
+class instances: 0 ::oo::Slot ::oo::class ::oo::object
+class subclasses: 0 
+class superclasses: 0 ::oo::object
+class mixins: 0 
+class methods: 0 create new
+class methods -all: 0 create destroy new
+class methods -private: 0 create createWithNamespace new
+class methods -all -private: 0 <cloned> create createWithNamespace destroy eval new unknown variable varname
+class constructor: 1 definition not available for this kind of method
+class destructor: 0 
+class object: ::oo::class create destroy / 
+Slot instances: 0 ::oo::define::filter ::oo::define::mixin ::oo::define::superclass ::oo::define::variable ::oo::objdefine::filter ::oo::objdefine::mixin ::oo::objdefine::variable
+Slot subclasses: 0 
+Slot superclasses: 0 ::oo::object
+Slot mixins: 0 
+Slot methods: 0 -append -clear -set
+Slot methods -all: 0 -append -clear -set
+Slot methods -private: 0 --default-operation -append -clear -set Get Set unknown
+Slot methods -all -private: 0 --default-operation -append -clear -set <cloned> Get Set destroy eval unknown variable varname
+Slot constructor: 0 
+Slot destructor: 0 
+Slot object: ::oo::class create destroy new / 
+abstract none
+configurable none
+singleton none
+SingletonInstance none
+configuresupport::configurable none
+==== 9.0 file ====
+object instances: 0 
+object subclasses: 0 ::oo::SingletonInstance ::oo::Slot ::oo::class ::oo::configuresupport::configurable
+object superclasses: 0 
+object mixins: 0 
+object methods: 0 destroy
+object methods -all: 0 destroy
+object methods -private: 0 <cloned> destroy eval unknown variable varname
+object methods -all -private: 0 <cloned> destroy eval unknown variable varname
+object constructor: 0 
+object destructor: 0 
+object object: ::oo::class create destroy new / 
+class instances: 0 ::oo::SingletonInstance ::oo::Slot ::oo::abstract ::oo::class ::oo::configurable ::oo::configuresupport::configurable ::oo::object ::oo::singleton
+class subclasses: 0 ::oo::abstract ::oo::configurable ::oo::singleton
+class superclasses: 0 ::oo::object
+class mixins: 0 
+class methods: 0 create new
+class methods -all: 0 create destroy new
+class methods -private: 0 <cloned> create createWithNamespace new
+class methods -all -private: 0 <cloned> create createWithNamespace destroy eval new unknown variable varname
+class constructor: 1 definition not available for this kind of method
+class destructor: 0 
+class object: ::oo::class create destroy / 
+Slot instances: 0 ::oo::configuresupport::objreadableproperties ::oo::configuresupport::objwritableproperties ::oo::configuresupport::readableproperties ::oo::configuresupport::writableproperties ::oo::define::filter ::oo::define::mixin ::oo::define::superclass ::oo::define::variable ::oo::objdefine::filter ::oo::objdefine::mixin ::oo::objdefine::variable
+Slot subclasses: 0 
+Slot superclasses: 0 ::oo::object
+Slot mixins: 0 
+Slot methods: 0 -append -appendifnew -clear -prepend -remove -set
+Slot methods -all: 0 -append -appendifnew -clear -prepend -remove -set
+Slot methods -private: 0 --default-operation -append -appendifnew -clear -prepend -remove -set Get Resolve Set unknown
+Slot methods -all -private: 0 --default-operation -append -appendifnew -clear -prepend -remove -set <cloned> Get Resolve Set destroy eval unknown variable varname
+Slot constructor: 0 
+Slot destructor: 0 
+Slot object: ::oo::class create destroy new / 
+abstract instances: 0 
+abstract subclasses: 0 
+abstract superclasses: 0 ::oo::class
+abstract mixins: 0 
+abstract methods: 0 
+abstract methods -all: 0 destroy
+abstract methods -private: 0 
+abstract methods -all -private: 0 <cloned> create createWithNamespace destroy eval new unknown variable varname
+abstract constructor: 0 
+abstract destructor: 0 
+abstract object: ::oo::class create destroy new / 
+configurable instances: 0 
+configurable subclasses: 0 
+configurable superclasses: 0 ::oo::class
+configurable mixins: 0 
+configurable methods: 0 
+configurable methods -all: 0 create destroy new
+configurable methods -private: 0 
+configurable methods -all -private: 0 <cloned> create createWithNamespace destroy eval new unknown variable varname
+configurable constructor: 1 definition not available for this kind of method
+configurable destructor: 0 
+configurable object: ::oo::class create destroy new / 
+singleton instances: 0 
+singleton subclasses: 0 
+singleton superclasses: 0 ::oo::class
+singleton mixins: 0 
+singleton methods: 0 new
+singleton methods -all: 0 destroy new
+singleton methods -private: 0 new
+singleton methods -all -private: 0 <cloned> create createWithNamespace destroy eval new unknown variable varname
+singleton constructor: 0 
+singleton destructor: 0 
+singleton object: ::oo::class create destroy new / 
+SingletonInstance instances: 0 
+SingletonInstance subclasses: 0 
+SingletonInstance superclasses: 0 ::oo::object
+SingletonInstance mixins: 0 
+SingletonInstance methods: 0 destroy
+SingletonInstance methods -all: 0 destroy
+SingletonInstance methods -private: 0 <cloned> destroy
+SingletonInstance methods -all -private: 0 <cloned> destroy eval unknown variable varname
+SingletonInstance constructor: 0 
+SingletonInstance destructor: 0 
+SingletonInstance object: ::oo::class create destroy new / 
+configuresupport::configurable instances: 0 
+configuresupport::configurable subclasses: 0 
+configuresupport::configurable superclasses: 0 ::oo::object
+configuresupport::configurable mixins: 0 
+configuresupport::configurable methods: 0 configure
+configuresupport::configurable methods -all: 0 configure destroy
+configuresupport::configurable methods -private: 0 configure
+configuresupport::configurable methods -all -private: 0 <cloned> configure destroy eval unknown variable varname
+configuresupport::configurable constructor: 0 
+configuresupport::configurable destructor: 0 
+configuresupport::configurable object: ::oo::class create destroy new / 
+==== 9.0 stdin ====
+object instances: 0 
+object subclasses: 0 ::oo::SingletonInstance ::oo::Slot ::oo::class ::oo::configuresupport::configurable
+object superclasses: 0 
+object mixins: 0 
+object methods: 0 destroy
+object methods -all: 0 destroy
+object methods -private: 0 <cloned> destroy eval unknown variable varname
+object methods -all -private: 0 <cloned> destroy eval unknown variable varname
+object constructor: 0 
+object destructor: 0 
+object object: ::oo::class create destroy new / 
+class instances: 0 ::oo::SingletonInstance ::oo::Slot ::oo::abstract ::oo::class ::oo::configurable ::oo::configuresupport::configurable ::oo::object ::oo::singleton
+class subclasses: 0 ::oo::abstract ::oo::configurable ::oo::singleton
+class superclasses: 0 ::oo::object
+class mixins: 0 
+class methods: 0 create new
+class methods -all: 0 create destroy new
+class methods -private: 0 <cloned> create createWithNamespace new
+class methods -all -private: 0 <cloned> create createWithNamespace destroy eval new unknown variable varname
+class constructor: 1 definition not available for this kind of method
+class destructor: 0 
+class object: ::oo::class create destroy / 
+Slot instances: 0 ::oo::configuresupport::objreadableproperties ::oo::configuresupport::objwritableproperties ::oo::configuresupport::readableproperties ::oo::configuresupport::writableproperties ::oo::define::filter ::oo::define::mixin ::oo::define::superclass ::oo::define::variable ::oo::objdefine::filter ::oo::objdefine::mixin ::oo::objdefine::variable
+Slot subclasses: 0 
+Slot superclasses: 0 ::oo::object
+Slot mixins: 0 
+Slot methods: 0 -append -appendifnew -clear -prepend -remove -set
+Slot methods -all: 0 -append -appendifnew -clear -prepend -remove -set
+Slot methods -private: 0 --default-operation -append -appendifnew -clear -prepend -remove -set Get Resolve Set unknown
+Slot methods -all -private: 0 --default-operation -append -appendifnew -clear -prepend -remove -set <cloned> Get Resolve Set destroy eval unknown variable varname
+Slot constructor: 0 
+Slot destructor: 0 
+Slot object: ::oo::class create destroy new / 
+abstract instances: 0 
+abstract subclasses: 0 
+abstract superclasses: 0 ::oo::class
+abstract mixins: 0 
+abstract methods: 0 
+abstract methods -all: 0 destroy
+abstract methods -private: 0 
+abstract methods -all -private: 0 <cloned> create createWithNamespace destroy eval new unknown variable varname
+abstract constructor: 0 
+abstract destructor: 0 
+abstract object: ::oo::class create destroy new / 
+configurable instances: 0 
+configurable subclasses: 0 
+configurable superclasses: 0 ::oo::class
+configurable mixins: 0 
+configurable methods: 0 
+configurable methods -all: 0 create destroy new
+configurable methods -private: 0 
+configurable methods -all -private: 0 <cloned> create createWithNamespace destroy eval new unknown variable varname
+configurable constructor: 1 definition not available for this kind of method
+configurable destructor: 0 
+configurable object: ::oo::class create destroy new / 
+singleton instances: 0 
+singleton subclasses: 0 
+singleton superclasses: 0 ::oo::class
+singleton mixins: 0 
+singleton methods: 0 new
+singleton methods -all: 0 destroy new
+singleton methods -private: 0 new
+singleton methods -all -private: 0 <cloned> create createWithNamespace destroy eval new unknown variable varname
+singleton constructor: 0 
+singleton destructor: 0 
+singleton object: ::oo::class create destroy new / 
+SingletonInstance instances: 0 
+SingletonInstance subclasses: 0 
+SingletonInstance superclasses: 0 ::oo::object
+SingletonInstance mixins: 0 
+SingletonInstance methods: 0 destroy
+SingletonInstance methods -all: 0 destroy
+SingletonInstance methods -private: 0 <cloned> destroy
+SingletonInstance methods -all -private: 0 <cloned> destroy eval unknown variable varname
+SingletonInstance constructor: 0 
+SingletonInstance destructor: 0 
+SingletonInstance object: ::oo::class create destroy new / 
+configuresupport::configurable instances: 0 
+configuresupport::configurable subclasses: 0 
+configuresupport::configurable superclasses: 0 ::oo::object
+configuresupport::configurable mixins: 0 
+configuresupport::configurable methods: 0 configure
+configuresupport::configurable methods -all: 0 configure destroy
+configuresupport::configurable methods -private: 0 configure
+configuresupport::configurable methods -all -private: 0 <cloned> configure destroy eval unknown variable varname
+configuresupport::configurable constructor: 0 
+configuresupport::configurable destructor: 0 
+configuresupport::configurable object: ::oo::class create destroy new / 
+==== 9.1 file ====
+object instances: 0 
+object subclasses: 0 ::oo::SingletonInstance ::oo::Slot ::oo::class ::oo::configuresupport::configurable
+object superclasses: 0 
+object mixins: 0 
+object methods: 0 destroy
+object methods -all: 0 destroy
+object methods -private: 0 <cloned> destroy eval unknown variable varname
+object methods -all -private: 0 <cloned> destroy eval unknown variable varname
+object constructor: 0 
+object destructor: 0 
+object object: ::oo::class create destroy new / 
+class instances: 0 ::oo::SingletonInstance ::oo::Slot ::oo::abstract ::oo::class ::oo::configurable ::oo::configuresupport::configurable ::oo::object ::oo::singleton
+class subclasses: 0 ::oo::abstract ::oo::configurable ::oo::singleton
+class superclasses: 0 ::oo::object
+class mixins: 0 
+class methods: 0 create new
+class methods -all: 0 create destroy new
+class methods -private: 0 <cloned> create createWithNamespace new
+class methods -all -private: 0 <cloned> create createWithNamespace destroy eval new unknown variable varname
+class constructor: 1 definition not available for this kind of method
+class destructor: 0 
+class object: ::oo::class create destroy / 
+Slot instances: 0 ::oo::configuresupport::objreadableproperties ::oo::configuresupport::objwritableproperties ::oo::configuresupport::readableproperties ::oo::configuresupport::writableproperties ::oo::define::filter ::oo::define::mixin ::oo::define::superclass ::oo::define::variable ::oo::objdefine::filter ::oo::objdefine::mixin ::oo::objdefine::variable
+Slot subclasses: 0 
+Slot superclasses: 0 ::oo::object
+Slot mixins: 0 
+Slot methods: 0 -append -appendifnew -clear -prepend -remove -set
+Slot methods -all: 0 -append -appendifnew -clear -prepend -remove -set
+Slot methods -private: 0 --default-operation -append -appendifnew -clear -prepend -remove -set Get Resolve Set unknown
+Slot methods -all -private: 0 --default-operation -append -appendifnew -clear -prepend -remove -set <cloned> Get Resolve Set destroy eval unknown variable varname
+Slot constructor: 0 
+Slot destructor: 0 
+Slot object: ::oo::class create destroy new / 
+abstract instances: 0 
+abstract subclasses: 0 
+abstract superclasses: 0 ::oo::class
+abstract mixins: 0 
+abstract methods: 0 
+abstract methods -all: 0 destroy
+abstract methods -private: 0 
+abstract methods -all -private: 0 <cloned> create createWithNamespace destroy eval new unknown variable varname
+abstract constructor: 0 
+abstract destructor: 0 
+abstract object: ::oo::class create destroy new / 
+configurable instances: 0 
+configurable subclasses: 0 
+configurable superclasses: 0 ::oo::class
+configurable mixins: 0 
+configurable methods: 0 
+configurable methods -all: 0 create destroy new
+configurable methods -private: 0 
+configurable methods -all -private: 0 <cloned> create createWithNamespace destroy eval new unknown variable varname
+configurable constructor: 1 definition not available for this kind of method
+configurable destructor: 0 
+configurable object: ::oo::class create destroy new / 
+singleton instances: 0 
+singleton subclasses: 0 
+singleton superclasses: 0 ::oo::class
+singleton mixins: 0 
+singleton methods: 0 new
+singleton methods -all: 0 destroy new
+singleton methods -private: 0 new
+singleton methods -all -private: 0 <cloned> create createWithNamespace destroy eval new unknown variable varname
+singleton constructor: 0 
+singleton destructor: 0 
+singleton object: ::oo::class create destroy new / 
+SingletonInstance instances: 0 
+SingletonInstance subclasses: 0 
+SingletonInstance superclasses: 0 ::oo::object
+SingletonInstance mixins: 0 
+SingletonInstance methods: 0 destroy
+SingletonInstance methods -all: 0 destroy
+SingletonInstance methods -private: 0 <cloned> destroy
+SingletonInstance methods -all -private: 0 <cloned> destroy eval unknown variable varname
+SingletonInstance constructor: 0 
+SingletonInstance destructor: 0 
+SingletonInstance object: ::oo::class create destroy new / 
+configuresupport::configurable instances: 0 
+configuresupport::configurable subclasses: 0 
+configuresupport::configurable superclasses: 0 ::oo::object
+configuresupport::configurable mixins: 0 
+configuresupport::configurable methods: 0 configure
+configuresupport::configurable methods -all: 0 configure destroy
+configuresupport::configurable methods -private: 0 configure
+configuresupport::configurable methods -all -private: 0 <cloned> configure destroy eval unknown variable varname
+configuresupport::configurable constructor: 0 
+configuresupport::configurable destructor: 0 
+configuresupport::configurable object: ::oo::class create destroy new / 
+==== 9.1 stdin ====
+object instances: 0 
+object subclasses: 0 ::oo::SingletonInstance ::oo::Slot ::oo::class ::oo::configuresupport::configurable
+object superclasses: 0 
+object mixins: 0 
+object methods: 0 destroy
+object methods -all: 0 destroy
+object methods -private: 0 <cloned> destroy eval unknown variable varname
+object methods -all -private: 0 <cloned> destroy eval unknown variable varname
+object constructor: 0 
+object destructor: 0 
+object object: ::oo::class create destroy new / 
+class instances: 0 ::oo::SingletonInstance ::oo::Slot ::oo::abstract ::oo::class ::oo::configurable ::oo::configuresupport::configurable ::oo::object ::oo::singleton
+class subclasses: 0 ::oo::abstract ::oo::configurable ::oo::singleton
+class superclasses: 0 ::oo::object
+class mixins: 0 
+class methods: 0 create new
+class methods -all: 0 create destroy new
+class methods -private: 0 <cloned> create createWithNamespace new
+class methods -all -private: 0 <cloned> create createWithNamespace destroy eval new unknown variable varname
+class constructor: 1 definition not available for this kind of method
+class destructor: 0 
+class object: ::oo::class create destroy / 
+Slot instances: 0 ::oo::configuresupport::objreadableproperties ::oo::configuresupport::objwritableproperties ::oo::configuresupport::readableproperties ::oo::configuresupport::writableproperties ::oo::define::filter ::oo::define::mixin ::oo::define::superclass ::oo::define::variable ::oo::objdefine::filter ::oo::objdefine::mixin ::oo::objdefine::variable
+Slot subclasses: 0 
+Slot superclasses: 0 ::oo::object
+Slot mixins: 0 
+Slot methods: 0 -append -appendifnew -clear -prepend -remove -set
+Slot methods -all: 0 -append -appendifnew -clear -prepend -remove -set
+Slot methods -private: 0 --default-operation -append -appendifnew -clear -prepend -remove -set Get Resolve Set unknown
+Slot methods -all -private: 0 --default-operation -append -appendifnew -clear -prepend -remove -set <cloned> Get Resolve Set destroy eval unknown variable varname
+Slot constructor: 0 
+Slot destructor: 0 
+Slot object: ::oo::class create destroy new / 
+abstract instances: 0 
+abstract subclasses: 0 
+abstract superclasses: 0 ::oo::class
+abstract mixins: 0 
+abstract methods: 0 
+abstract methods -all: 0 destroy
+abstract methods -private: 0 
+abstract methods -all -private: 0 <cloned> create createWithNamespace destroy eval new unknown variable varname
+abstract constructor: 0 
+abstract destructor: 0 
+abstract object: ::oo::class create destroy new / 
+configurable instances: 0 
+configurable subclasses: 0 
+configurable superclasses: 0 ::oo::class
+configurable mixins: 0 
+configurable methods: 0 
+configurable methods -all: 0 create destroy new
+configurable methods -private: 0 
+configurable methods -all -private: 0 <cloned> create createWithNamespace destroy eval new unknown variable varname
+configurable constructor: 1 definition not available for this kind of method
+configurable destructor: 0 
+configurable object: ::oo::class create destroy new / 
+singleton instances: 0 
+singleton subclasses: 0 
+singleton superclasses: 0 ::oo::class
+singleton mixins: 0 
+singleton methods: 0 new
+singleton methods -all: 0 destroy new
+singleton methods -private: 0 new
+singleton methods -all -private: 0 <cloned> create createWithNamespace destroy eval new unknown variable varname
+singleton constructor: 0 
+singleton destructor: 0 
+singleton object: ::oo::class create destroy new / 
+SingletonInstance instances: 0 
+SingletonInstance subclasses: 0 
+SingletonInstance superclasses: 0 ::oo::object
+SingletonInstance mixins: 0 
+SingletonInstance methods: 0 destroy
+SingletonInstance methods -all: 0 destroy
+SingletonInstance methods -private: 0 <cloned> destroy
+SingletonInstance methods -all -private: 0 <cloned> destroy eval unknown variable varname
+SingletonInstance constructor: 0 
+SingletonInstance destructor: 0 
+SingletonInstance object: ::oo::class create destroy new / 
+configuresupport::configurable instances: 0 
+configuresupport::configurable subclasses: 0 
+configuresupport::configurable superclasses: 0 ::oo::object
+configuresupport::configurable mixins: 0 
+configuresupport::configurable methods: 0 configure
+configuresupport::configurable methods -all: 0 configure destroy
+configuresupport::configurable methods -private: 0 configure
+configuresupport::configurable methods -all -private: 0 <cloned> configure destroy eval unknown variable varname
+configuresupport::configurable constructor: 0 
+configuresupport::configurable destructor: 0 
+configuresupport::configurable object: ::oo::class create destroy new / 

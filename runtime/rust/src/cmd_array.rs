@@ -158,7 +158,7 @@ pub(crate) fn array_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         .filter(|literal| literal[1]);
     // `TclCompileEnsemble` invokes the implementation of a literal `default`
     // by its own name; the other members' counts are checked as it compiles.
-    let invoked = if sub == "default" && literal.is_some() && argv.len() >= 4 {
+    let invoked = if sub == "default" && literal.is_some() && matches!(argv.len(), 4 | 5) {
         "::tcl::array::default".to_owned()
     } else {
         format!("{invoked} {sub}")
@@ -474,12 +474,12 @@ fn array_for(
             continue; // element became undefined mid-iteration
         };
         let ko = new_string(key);
-        if let Err(e) = interp.var_set(&kvar, ko) {
+        if let Err(e) = interp.var_set_named(&kvar, ko) {
             crate::interp::drop_fresh(ko);
             return crate::builtins::var_error(interp, &kvar, e);
         }
         // `value` is borrowed from the store; `var_set` retains it (no drop here).
-        if let Err(e) = interp.var_set(&vvar, value) {
+        if let Err(e) = interp.var_set_named(&vvar, value) {
             return crate::builtins::var_error(interp, &vvar, e);
         }
         match interp.eval_compiled_control_body(body, false) {
@@ -547,7 +547,7 @@ fn array_set(interp: &mut Interp, argv: &[*mut TclObj], compiled: bool) -> Code 
     // reference, and TIP 280 keys a literal's source location on that identity
     // (so a `-body {…}` stored via `array set` still evaluates as `type source`).
     let list = obj_bytes(argv[3]);
-    let kvs = match crate::list::list_elements(argv[3]) {
+    let kvs = match crate::list::held_elements(argv[3]) {
         Ok(v) => v,
         Err(e) => return interp.report_list_error(&list, e),
     };
@@ -558,15 +558,20 @@ fn array_set(interp: &mut Interp, argv: &[*mut TclObj], compiled: bool) -> Code 
     }
     // Ensure the array up front: `array set a {}` still materialises an empty
     // array, and the loop below never runs for it.
-    let first = kvs.first().map(|&key| obj_bytes(key));
+    let first = kvs.first().map(|key| obj_bytes(key.as_ptr()));
     if let Err(code) = make_array(interp, &name, first.as_deref()) {
         return code;
     }
     for pair in kvs.chunks_exact(2) {
         // `var_set_elem` retains the live value obj (no fresh allocation).
-        let key = obj_bytes(pair[0]);
-        if let Err(e) = interp.var_set_elem(&name, &key, pair[1]) {
-            return crate::builtins::var_error(interp, &name, e);
+        let key = obj_bytes(pair[0].as_ptr());
+        if let Err(e) = interp.var_set_elem(&name, &key, pair[1].as_ptr()) {
+            // A refusal names the element whose write trace gave it.
+            let mut place = name;
+            if e == VarError::TraceError {
+                place = [&place[..], b"(", &key, b")"].concat();
+            }
+            return crate::builtins::var_error(interp, &place, e);
         }
     }
     interp.set_result_bytes(b"");
