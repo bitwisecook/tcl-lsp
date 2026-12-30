@@ -48,6 +48,16 @@ pub struct NamedPlace {
     from: Vec<(Input, TaintLattice)>,
 }
 
+impl NamedPlace {
+    /// The place, tainted without a proof.
+    pub(crate) fn unproven(self) -> Self {
+        Self {
+            base: TaintLattice::tainted(),
+            ..self
+        }
+    }
+}
+
 /// A value the caller has.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 enum Input {
@@ -265,8 +275,11 @@ fn left_versions(
     let mut entry: HashMap<BlockId, Held> = HashMap::new();
     let start = tracked.iter().map(|&var| (var, BTreeSet::from([0])));
     entry.insert(fu.cfg.entry, start.collect());
-    let mut queue = vec![fu.cfg.entry];
-    while let Some(id) = queue.pop() {
+    let order = fu.cfg.reverse_postorder().into_iter().enumerate();
+    let order: HashMap<BlockId, usize> = order.map(|(place, id)| (id, place)).collect();
+    // The first in this order, so that a block waits for those before it.
+    let mut queue = BTreeSet::from([(0, fu.cfg.entry)]);
+    while let Some((_, id)) = queue.pop_first() {
         let (Some(block), Some(ssa_block)) = (fu.cfg.blocks.get(&id), fu.ssa.blocks.get(&id))
         else {
             continue;
@@ -296,7 +309,7 @@ fn left_versions(
         for next in successors.into_iter().filter(|next| reached.contains(next)) {
             let is_new = !entry.contains_key(&next);
             if merge(entry.entry(next).or_default(), &held) || is_new {
-                queue.push(next);
+                queue.insert((order.get(&next).copied().unwrap_or(0), next));
             }
         }
     }

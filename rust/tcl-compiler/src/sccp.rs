@@ -4606,9 +4606,11 @@ fn widen_at_barrier(
     // dictionary a `dict with` binds its keys from (#2246).
     let redefined = |key: &ValueKey| stmt_ssa.defs.get(&key.0).is_some_and(|&ver| ver != key.1);
     let keys: Vec<ValueKey> = values
-        .keys()
-        .copied()
-        .filter(|key| key.1 != 0 && !redefined(key))
+        .iter()
+        .filter(|(key, value)| {
+            **value != LatticeValue::Overdefined && key.1 != 0 && !redefined(key)
+        })
+        .map(|(key, _)| *key)
         .collect();
     for k in keys {
         if set_value(values, k, &LatticeValue::Overdefined) {
