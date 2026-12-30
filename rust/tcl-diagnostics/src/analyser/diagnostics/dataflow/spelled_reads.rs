@@ -452,7 +452,8 @@ struct Loops {
 #[derive(Default)]
 struct CaughtScripts {
     depth: u32,
-    /// Whether one set the variable, which may have failed before that.
+    /// Whether what set the variable may have done nothing: such a script,
+    /// which may have failed first, or a match that no arm made.
     set: bool,
 }
 
@@ -591,8 +592,8 @@ impl<'a> SpelledReads<'a> {
         self.loops.settled.get()
     }
 
-    /// Whether a script whose errors are caught set the variable.
-    pub(super) const fn is_set_if_no_error(&self) -> bool {
+    /// Whether only what may have done nothing set the variable.
+    pub(super) const fn is_set_only_perhaps(&self) -> bool {
         self.caught.set
     }
 
@@ -727,6 +728,9 @@ impl<'a> SpelledReads<'a> {
     ) -> Option<Span> {
         let (head, args) = command.texts.split_first()?;
         let words: Vec<&str> = args.iter().map(String::as_str).collect();
+        self.caught.set |= !self.bound
+            && always_runs_an_arm(head, &words, self.registry) == Some(false)
+            && self.keeps_the_match(head, &words);
         let mut call = CallWalk::new(head, &words, self.shape(head, &words));
         for word in call.shape.order(command.argv.len()) {
             let token = command.argv.get(word)?;
@@ -935,6 +939,20 @@ impl<'a> SpelledReads<'a> {
         read
     }
 
+    /// Whether the call stores what its pattern matched in the variable.
+    fn keeps_the_match(&self, head: &str, words: &[&str]) -> bool {
+        let surface = self.registry.own_surface_query();
+        self.registry
+            .case_invocation(head, words, surface)
+            .is_some_and(|(case, layout)| {
+                words[..layout.subject_index.unwrap_or(0)]
+                    .windows(2)
+                    .any(|pair| {
+                        case.value_options_require_regex.contains(&pair[0]) && self.is_ours(pair[1])
+                    })
+            })
+    }
+
     /// The shape of the case list word `index` is, where a call has one.
     fn case_list(
         &mut self,
@@ -945,11 +963,7 @@ impl<'a> SpelledReads<'a> {
         let surface = self.registry.own_surface_query();
         let (case, layout) = self.registry.case_invocation(head, words, surface)?;
         (layout.clause_list_index == index && index.is_some()).then_some(())?;
-        self.bound |= words[..layout.subject_index.unwrap_or(0)]
-            .windows(2)
-            .any(|pair| {
-                case.value_options_require_regex.contains(&pair[0]) && self.is_ours(pair[1])
-            });
+        self.bound |= self.keeps_the_match(head, words);
         Some(case)
     }
 

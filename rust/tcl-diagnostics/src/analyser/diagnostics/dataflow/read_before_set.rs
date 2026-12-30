@@ -582,7 +582,7 @@ impl Analyser {
     }
 
     /// Whether the function's text sets `name` before it reads it, and not
-    /// only in a script that may have failed first.
+    /// only by what may have done nothing.
     pub(super) fn text_sets(
         &self,
         fu: &tcl_unit::api::FunctionUnit,
@@ -594,8 +594,8 @@ impl Analyser {
         self.text_view(fu, ir_proc, ctx, name, read) == (false, false)
     }
 
-    /// Whether the text leaves `name` unset at a read, and whether a script
-    /// whose errors are caught sets it.
+    /// Whether the text leaves `name` unset at a read, and whether what sets
+    /// it may do nothing.
     fn text_view(
         &self,
         fu: &tcl_unit::api::FunctionUnit,
@@ -635,7 +635,7 @@ impl Analyser {
                 && super::super::helpers::source_slice(&self.source, read)
                     .is_some_and(|text| !is_unclosed_reference(&text, self.lexer_config()))
                 && spelled.left_after().is_none_or(|end| read.start() < end);
-        (unset, spelled.is_set_if_no_error())
+        (unset, spelled.is_set_only_perhaps())
     }
 
     /// Whether `read` is the first the procedure's text makes of `name` while
