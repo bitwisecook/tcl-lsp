@@ -50,9 +50,10 @@ pub fn place_left_behind(
     new_name: &str,
     file: FileText<'_>,
 ) -> Option<(String, Span)> {
-    let (at, len) = super::test_specs(registry).find_map(|(_, call)| {
+    let (at, len) = super::test_specs(registry).find_map(|(spec, call)| {
         let search = Search {
             registry,
+            command: spec.name.rsplit("::").next().unwrap_or(spec.name),
             call,
             target,
             file,
@@ -73,6 +74,8 @@ pub fn place_left_behind(
 
 struct Search<'a> {
     registry: &'a CommandRegistry,
+    /// The test command, without its namespace.
+    command: &'a str,
     call: TestCallSpec,
     target: &'a TestNameUse,
     file: FileText<'a>,
@@ -90,12 +93,13 @@ impl Search<'_> {
             DefinedSymbolKind::Constraint if self.file.linked => self
                 .array_element(old)
                 .or_else(|| self.option_value(TestPart::Constraints, old))
+                .or_else(|| self.positional_value(TestPart::Constraints, old))
                 .or_else(|| self.beside_a_computed_name(TestPart::Constraints, old)),
             // Another program's constraint of the same name is its own. One that
             // has none may still run the tests of this one with it.
-            DefinedSymbolKind::Constraint if !self.defines_it() => {
-                self.option_value(TestPart::Constraints, old)
-            }
+            DefinedSymbolKind::Constraint if !self.defines_it() => self
+                .option_value(TestPart::Constraints, old)
+                .or_else(|| self.positional_value(TestPart::Constraints, old)),
             _ => None,
         }
     }
@@ -132,6 +136,29 @@ impl Search<'_> {
                 (!self.is_recorded(start, value.len()) && has_word(value, old))
                     .then_some((at, option.len()))
             })
+        })
+    }
+
+    /// The constraints of a test without options that the analyser has not
+    /// read as one: `puts [test a-1 {} net {…} 1]`.
+    fn positional_value(&self, part: TestPart, old: &str) -> Option<(usize, usize)> {
+        self.positional_values(part)
+            .find(|&(start, value)| !self.is_recorded(start, value.len()) && has_word(value, old))
+            .map(|(start, value)| (start, value.len()))
+    }
+
+    /// The word of `part` in each call without options, and where it starts.
+    fn positional_values(&self, part: TestPart) -> impl Iterator<Item = (usize, &str)> {
+        self.words(self.command).filter_map(move |at| {
+            let words = words_after(self.file.text, at + self.command.len());
+            let tail = words.get(self.call.first_part..)?;
+            if tail.first()?.1.starts_with('-') {
+                return None;
+            }
+            let layouts = self.call.positional.iter();
+            let layout = layouts.copied().find(|parts| parts.len() == tail.len())?;
+            let index = layout.iter().position(|&of| of == part)?;
+            tail.get(index).copied()
         })
     }
 
@@ -196,6 +223,10 @@ impl Search<'_> {
             self.words(word)
                 .any(|at| self.takes_computed(at + word.len()))
         });
+        let computed = computed
+            || self
+                .positional_values(part)
+                .any(|(_, value)| value.contains(['$', '[']));
         computed
             .then(|| self.words(old).find(|&at| !self.is_recorded(at, old.len())))?
             .map(|at| (at, old.len()))
@@ -262,11 +293,37 @@ fn value_after(text: &str, at: usize) -> Option<(usize, &str)> {
         b'[' => return Some((start, &word[..matching(word, '[', ']')])),
         b'"' => word[1..].find('"').map_or(word.len(), |end| end + 1),
         _ => {
-            let end = word.find([' ', '\t', '\n', '\r', ';', ']', '}', '"']);
+            let mut depth = 0_usize;
+            let end = word.find(|c: char| {
+                let ends = depth == 0 && " \t\n\r;]}\"".contains(c);
+                match c {
+                    '[' => depth += 1,
+                    ']' => depth = depth.saturating_sub(1),
+                    _ => {}
+                }
+                ends
+            });
             return Some((start, &word[..end.unwrap_or(word.len())]));
         }
     };
     Some((start + 1, &word[1..close]))
+}
+
+/// The words of the command after `at`, without their braces or quotes, and
+/// where each starts.
+fn words_after(text: &str, mut at: usize) -> Vec<(usize, &str)> {
+    let mut words = Vec::new();
+    while let Some((start, word)) = value_after(text, at) {
+        let end = start + word.len();
+        let enclosed = text[..start].ends_with(['{', '"']);
+        if word.is_empty() && !enclosed {
+            break;
+        }
+        words.push((start, word));
+        let closed = enclosed || word.starts_with('[');
+        at = end + usize::from(closed && end < text.len());
+    }
+    words
 }
 
 /// Where the bracket that `word` starts with closes, or its end.

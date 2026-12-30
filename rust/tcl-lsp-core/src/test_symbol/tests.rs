@@ -156,6 +156,9 @@ fn a_rename_that_would_leave_a_place_behind_is_refused() {
         "exec tclsh all.tcl -constraints net",
         "foreach c {web net} {testConstraint $c 1}",
         "foreach c {web net} {test x$c d -constraints $c -body {}}",
+        "foreach c {web net} {test x$c d $c {set x 1} 1}",
+        "puts [catch {tcltest::test x-1.5 {old} net {work 5} w5} r]:$r",
+        "puts [test x-[incr n] [join {a b}] {unix && !net} \\\"work 5\\\" {}]",
     ] {
         let source = format!("{SUITE}{place}\n");
         let refused = rename(&source, "net", 0, "network").unwrap_err();
@@ -218,6 +221,9 @@ fn a_place_that_names_something_else_stops_no_rename() {
         "puts net",
         "foreach c {web} {testConstraint $c 1}",
         "tcltest::configure -skip net",
+        "puts [test x-1 net {puts net} net]",
+        "puts [test x-1 net unix {puts net} net]",
+        "puts [test x-1 net; puts net; puts net]",
     ] {
         let source = format!("{SUITE}{place}\n");
         let renamed = rename(&source, "net", 0, "lan").expect(place);
