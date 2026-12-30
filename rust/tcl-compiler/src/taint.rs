@@ -2246,7 +2246,7 @@ fn propagate_statement_taints(
         for (&var, &ver) in &ssa_stmt.defs {
             if ctx
                 .shared
-                .is_some_and(|shared| shared.leaves_out(&(var, ver)))
+                .is_some_and(|shared| shared.leaves_out((var, ver)))
             {
                 continue;
             }
@@ -4870,14 +4870,12 @@ fn emit_expr_statement_warnings<S: std::hash::BuildHasher, H>(
         Some((sym, ver))
     };
     let grammar = context.grammar();
-    let facts = (ssa, context.registry);
     emit_expr_coercion_warnings(
         expr,
         None,
         stmt.span(),
         resolve,
-        facts,
-        taints,
+        (ssa, context.registry, taints),
         warnings,
         grammar,
     );
@@ -5477,8 +5475,11 @@ fn emit_expr_coercion_warnings<S: std::hash::BuildHasher>(
     base_offset: Option<u32>,
     fallback_span: Span,
     resolve: impl Fn(&str) -> Option<(Symbol, u32)>,
-    (ssa, registry): (&SsaFunction, &CommandRegistry),
-    taints: &HashMap<ValueKey, TaintLattice, S>,
+    (ssa, registry, taints): (
+        &SsaFunction,
+        &CommandRegistry,
+        &HashMap<ValueKey, TaintLattice, S>,
+    ),
     warnings: &mut Vec<TaintWarning>,
     grammar: tcl_dialect::LexerGrammar,
 ) {
@@ -5660,8 +5661,7 @@ fn emit_branch_condition_warnings<S: std::hash::BuildHasher>(
         None,
         *fallback_span,
         resolve,
-        (ctx.ssa, ctx.registry),
-        ctx.taints,
+        (ctx.ssa, ctx.registry, ctx.taints),
         warnings,
         ctx.dialect
             .map_or_else(tcl_dialect::LexerGrammar::default, |p| p.grammar),

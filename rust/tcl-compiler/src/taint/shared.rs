@@ -219,12 +219,11 @@ impl SharedStores {
                     }
                 }
                 let stored = self.0.entry(place.variable.clone()).or_default();
-                let slot = match &place.element {
-                    Some(element) => stored.elements.entry(element.clone()).or_default(),
-                    None => {
-                        let prefix = names.prefixes.get(key).cloned();
-                        stored.whole.entry(prefix).or_default()
-                    }
+                let slot = if let Some(element) = &place.element {
+                    stored.elements.entry(element.clone()).or_default()
+                } else {
+                    let prefix = names.prefixes.get(key).cloned();
+                    stored.whole.entry(prefix).or_default()
                 };
                 let joined = slot.join(*taint);
                 if joined != *slot {
@@ -240,13 +239,12 @@ impl SharedStores {
         let Some(stored) = self.0.get(&place.variable) else {
             return TaintLattice::clean();
         };
-        let mut taints: Vec<TaintLattice> = match &place.element {
-            Some(element) => stored.elements.get(element).copied().into_iter().collect(),
-            None => {
-                let some = stored.elements.values();
-                some.map(|taint| taint.with(TaintColour::NOT_MISREAD))
-                    .collect()
-            }
+        let mut taints: Vec<TaintLattice> = if let Some(element) = &place.element {
+            stored.elements.get(element).copied().into_iter().collect()
+        } else {
+            let some = stored.elements.values();
+            some.map(|taint| taint.with(TaintColour::NOT_MISREAD))
+                .collect()
         };
         let is_known = place.element.is_none() && stored.elements.is_empty();
         let is_read = |prefix: &Option<String>| {
@@ -306,8 +304,8 @@ impl SharedTaints<'_> {
 
     /// Whether the definition is left clean, being of an array for a write to
     /// one element.
-    pub(super) fn leaves_out(self, def: &(Symbol, Version)) -> bool {
-        self.elements_apart && self.names.echoes.contains(def)
+    pub(super) fn leaves_out(self, def: (Symbol, Version)) -> bool {
+        self.elements_apart && self.names.echoes.contains(&def)
     }
 
     /// Whether the function may leave a tainted value in an element not known.

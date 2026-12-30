@@ -47,7 +47,9 @@ use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
 use rustc_hash::FxHashMap;
-use tcl_registry::{CommandRegistry, StateTransitionDomain, VariableAliasTarget};
+use tcl_registry::{
+    CommandRegistry, StateTransitionDomain, VariableAliasTarget, VariableCellAliasTransition,
+};
 
 use crate::cfg::{BlockId, Function as CfgFunction};
 use crate::command_binding::ModuleCommandMutations;
@@ -1052,6 +1054,25 @@ impl Links {
         known.chain(self.dynamic.iter().cloned()).collect()
     }
 
+    /// Add a link whose target only the running program knows.
+    fn add_dynamic(
+        &mut self,
+        alias: &VariableCellAliasTransition,
+        registry: &CommandRegistry,
+        at: (BlockId, usize),
+    ) {
+        if let Some(local) = alias.local.literal()
+            && is_shared(&alias.target, registry)
+        {
+            self.dynamic.push(FrameLink {
+                at,
+                local: local.to_owned(),
+                key: None,
+                writes_value: false,
+            });
+        }
+    }
+
     /// Add the names the command of `step` writes. The statement's own command
     /// writes `own`, or any name.
     fn add_writes(
@@ -1082,6 +1103,13 @@ fn is_shared(target: &VariableAliasTarget, registry: &CommandRegistry) -> bool {
         VariableAliasTarget::CurrentNamespace { .. } => false,
         _ => true,
     }
+}
+
+/// Whether `head` runs a procedure of the module in `func`.
+fn runs_a_procedure(func: &CfgFunction, head: &str) -> bool {
+    func.observed_procedure_calls
+        .get(head)
+        .is_some_and(Option::is_some)
 }
 
 /// The links of the statements in the `reached` blocks. A head that runs a
@@ -1128,11 +1156,6 @@ fn link_sites(
                 None
             };
             for step in steps {
-                let runs = |head: &String| {
-                    func.observed_procedure_calls
-                        .get(head)
-                        .is_some_and(Option::is_some)
-                };
                 let widens = step
                     .transitions
                     .widens(StateTransitionDomain::VariableCells);
@@ -1145,7 +1168,11 @@ fn link_sites(
                     continue;
                 }
                 if aliases.peek().is_some() || widens {
-                    if step.head.as_ref().is_some_and(runs) {
+                    if step
+                        .head
+                        .as_deref()
+                        .is_some_and(|head| runs_a_procedure(func, head))
+                    {
                         if !step.embedded {
                             found.inert.insert((block, index));
                         }
@@ -1171,16 +1198,7 @@ fn link_sites(
                     };
                     let (Some(local), Some(key)) = (alias.local.literal(), key) else {
                         found.unresolved = true;
-                        if let Some(local) = alias.local.literal()
-                            && is_shared(&alias.target, registry)
-                        {
-                            found.dynamic.push(FrameLink {
-                                at: (block, index),
-                                local: local.to_owned(),
-                                key: None,
-                                writes_value: false,
-                            });
-                        }
+                        found.add_dynamic(alias, registry, (block, index));
                         continue;
                     };
                     if !is_scalar(local) {
