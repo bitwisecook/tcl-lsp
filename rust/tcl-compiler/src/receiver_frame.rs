@@ -57,7 +57,9 @@
 //!    method of every file that loads a package. A redefined procedure's
 //!    earlier body is not retained, so a caller-frame definition in it is
 //!    invisible here, exactly as its caller-frame writes are to the
-//!    procedure family.
+//!    procedure family. Nor is a template held in a variable (`subst $text`),
+//!    which seldom holds more than text: the method that runs it keeps its
+//!    own barrier, and the others lose no warning by it.
 //! 2. **No namespace resolution change.** No `namespace path`, `import`,
 //!    `forget`, `unknown`, `ensemble` or namespace delete anywhere: any of
 //!    them could add a namespace an object searches, or import into one.
@@ -326,7 +328,7 @@ fn statement_defines_out_of_sight(
             return true;
         }
     }
-    let embedded = crate::ir_helpers::evaluated_command_substitutions(stmt, registry);
+    let embedded = crate::ir_helpers::evaluated_command_substitutions_but_templates(stmt, registry);
     embedded.opaque
         || embedded.all_commands().any(|words| {
             let Some((head, rest)) = words.split_first() else {

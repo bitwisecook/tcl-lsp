@@ -177,7 +177,6 @@ private_flag	8.6	1	W308	warning	expected	the error
 private_flag	8.6	1	W308	warning	expected	the error
 private_flag	8.6	2	W308	warning	expected	the error
 definitionns	8.6	2	W002	warning	expected	not in this release
-oo_define_ctx	8.6-9.1	1	W123	hint	false	method is a definition word here
 objdefine_prop	8.6	1	W002	warning	expected	not in this release
 objdefine_prop	8.6	3	W002	warning	expected	not in this release
 objdefine_prop	8.6	3	W123	hint	expected	the error
