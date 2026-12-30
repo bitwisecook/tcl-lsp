@@ -1,0 +1,8 @@
+$ (cd run/wnest; python3 p.py 8.6 p3 p2)
+8.6 6162 {'runs': 1560, 'raises': 4602}
+p3 false 354 silent 1339
+p2 false 863 silent 1336
+vs p2 raises LOST 3 {'2.top.e-u0': 3} ['2.top.e-u0.ca-ua.1195', '2.top.e-u0.ca-ua.1855', '2.top.e-u0.ca-ua.535'] NEW 0 {} []
+vs p2 runs LOST 509 {'1.top.ag': 27, '1.top.g': 27, '1.top.su': 27, '1.top.u0': 27, '1.top.iu': 18, '1.top.ap': 9, '1.top.cq': 9, '1.top.q': 9, '1.top.qi': 9, '2.top.ag-ap': 8, '2.top.ag-pz': 8, '2.top.ap-g': 8, '2.top.cq-su': 8, '2.top.su-q': 8, '2.top.u0-iu': 8, '2.top.ag-g': 7, '2.top.ag-u0': 7, '2.top.cq-ag': 7, '2.top.e-g': 7, '2.top.g-ap': 7, '2.top.g-su': 7, '2.top.iu-u0': 7, '2.top.q-ag': 7, '2.top.u0-cq': 7, '2.top.u0-u0': 7} ['1.top.ag.ca.c', '1.top.ag.ca.p', '1.top.ag.ca.x', '1.top.ag.ga.c', '1.top.ag.ga.p', '1.top.ag.ga.x', '1.top.ag.hp.c', '1.top.ag.hp.p', '1.top.ag.hp.x', '1.top.ag.la.c', '1.top.ag.la.p', '1.top.ag.la.x'] NEW 0 {} []
+vs p2 other LOST 0 {} [] NEW 0 {} []
+[exit 0, 217 s]

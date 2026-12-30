@@ -1,0 +1,12 @@
+$ (cd run/own; python3 ns.py 9.0 p3 p2)
+checked: opt 1560 minify 780
+9.0 780 fail in tclsh 131
+p3 full wrong 0 {} []
+p3 minify wrong 0 {} []
+p3 --aggressive wrong 0 {} []
+p2 full wrong 0 {} []
+p2 minify wrong 0 {} []
+p2 --aggressive wrong 0 {} []
+vs p2 WORSE 0 []
+   ('NEW', 'W210', 'runs') 2 ['E.ren.cat.in@5:31', 'E.ren.cat.out@5:36']
+[exit 0, 574 s]

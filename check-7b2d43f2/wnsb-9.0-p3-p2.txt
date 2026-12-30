@@ -1,0 +1,7 @@
+$ (cd run/wnsb; python3 p.py 9.0 p3 p2)
+9.0 349 Counter({'-': 229, 'U': 82, 'E': 38})
+  p3 false 0 {} by form {} | true 69 | W123 for a known command 0 | rewrite wrong 0 []
+     []
+  p2 false 70 {'E002': 12, 'W123': 58} by form {'abs': 5, 'ev': 4, 'nest': 5, 'up': 4, 'deep': 6, 'if1': 5, 'quo': 6, 'cat': 7, 'if': 7, 'puts': 7, 'plain': 4, 'ine': 5, 'ex': 5} | true 48 | W123 for a known command 15 | rewrite wrong 0 []
+     ['ar.f1.abs.p', 'ar.f1.ev.t', 'ar.f1.nest.p', 'ar.f1.up.t', 'ar.set.deep.p', 'ar.set.if1.t', 'ar.set.quo.p', 'ar.two.cat.p']
+[exit 0, 745 s]
