@@ -417,9 +417,9 @@ Every command, subcommand, and declaring form, resolved through the value-transf
 | `clock scan` | subcommand | bpf, cadence-eda-tcl, expect, f5-iapps, f5-irules, f5-tmsh, intel-quartus-eda-tcl, mentor-eda-tcl, microchip-libero-eda-tcl, spectcl, sslictcl, synopsys-eda-tcl, tcl8.4, tcl8.5, tcl8.6, tcl9.0, tcl9.1, tk, xilinx-eda-tcl | declared (subcommand) · `no-route:platform` | none (platform) | — | no | — | — | — |
 | `clock seconds` | subcommand | bpf, cadence-eda-tcl, expect, f5-iapps, f5-irules, f5-tmsh, intel-quartus-eda-tcl, mentor-eda-tcl, microchip-libero-eda-tcl, spectcl, sslictcl, synopsys-eda-tcl, tcl8.4, tcl8.5, tcl8.6, tcl9.0, tcl9.1, tk, xilinx-eda-tcl | declared (subcommand) · `no-route:platform` | none (platform) | — | no | — | — | — |
 | `cmdline::getArgv0` | command | bpf, expect, intel-quartus-eda-tcl, mentor-eda-tcl, microchip-libero-eda-tcl, spectcl, sslictcl, synopsys-eda-tcl, tcl8.5, tcl8.6, tcl9.0, tcl9.1, tk, xilinx-eda-tcl | declared (command) · `no-route:declared` | none (declared) | — | no | — | — | — |
-| `cmdline::getKnownOpt` | command | bpf, expect, intel-quartus-eda-tcl, mentor-eda-tcl, microchip-libero-eda-tcl, spectcl, sslictcl, synopsys-eda-tcl, tcl8.5, tcl8.6, tcl9.0, tcl9.1, tk, xilinx-eda-tcl | declared (command) · `may_write` | none (unauthored) | — | no | `VarWrite@0`, `VarWrite@2`, `VarWrite@3` | descriptor without a route | — |
+| `cmdline::getKnownOpt` | command | bpf, expect, intel-quartus-eda-tcl, mentor-eda-tcl, microchip-libero-eda-tcl, spectcl, sslictcl, synopsys-eda-tcl, tcl8.5, tcl8.6, tcl9.0, tcl9.1, tk, xilinx-eda-tcl | declared (command) · `may_write` | none (unauthored) | — | no | `VarWrite@2`, `VarWrite@3` | descriptor without a route | — |
 | `cmdline::getKnownOptions` | command | bpf, expect, intel-quartus-eda-tcl, mentor-eda-tcl, microchip-libero-eda-tcl, spectcl, sslictcl, synopsys-eda-tcl, tcl8.5, tcl8.6, tcl9.0, tcl9.1, tk, xilinx-eda-tcl | declared (command) · `may_write` | none (unauthored) | — | no | `VarWrite@0` | descriptor without a route | — |
-| `cmdline::typedGetopt` | command | bpf, expect, intel-quartus-eda-tcl, mentor-eda-tcl, microchip-libero-eda-tcl, spectcl, sslictcl, synopsys-eda-tcl, tcl8.5, tcl8.6, tcl9.0, tcl9.1, tk, xilinx-eda-tcl | declared (command) · `may_write` | none (unauthored) | — | no | `VarWrite@0`, `VarWrite@2`, `VarWrite@3` | descriptor without a route | — |
+| `cmdline::typedGetopt` | command | bpf, expect, intel-quartus-eda-tcl, mentor-eda-tcl, microchip-libero-eda-tcl, spectcl, sslictcl, synopsys-eda-tcl, tcl8.5, tcl8.6, tcl9.0, tcl9.1, tk, xilinx-eda-tcl | declared (command) · `may_write` | none (unauthored) | — | no | `VarWrite@2`, `VarWrite@3` | descriptor without a route | — |
 | `cmdline::typedGetoptions` | command | bpf, expect, intel-quartus-eda-tcl, mentor-eda-tcl, microchip-libero-eda-tcl, spectcl, sslictcl, synopsys-eda-tcl, tcl8.5, tcl8.6, tcl9.0, tcl9.1, tk, xilinx-eda-tcl | declared (command) · `may_write` | none (unauthored) | — | no | `VarWrite@0` | descriptor without a route | — |
 | `cmdline::typedUsage` | command | bpf, expect, intel-quartus-eda-tcl, mentor-eda-tcl, microchip-libero-eda-tcl, spectcl, sslictcl, synopsys-eda-tcl, tcl8.5, tcl8.6, tcl9.0, tcl9.1, tk, xilinx-eda-tcl | declared (command) · `no-route:declared` | none (declared) | — | no | — | — | — |
 | `cmdline::usage` | command | bpf, expect, intel-quartus-eda-tcl, mentor-eda-tcl, microchip-libero-eda-tcl, spectcl, sslictcl, synopsys-eda-tcl, tcl8.5, tcl8.6, tcl9.0, tcl9.1, tk, xilinx-eda-tcl | declared (command) · `no-route:declared` | none (declared) | — | no | — | — | — |
@@ -1184,22 +1184,22 @@ Commands and subcommands that declare no semantics, write no variable, and decla
 |---|---|
 | bpf | 2616 |
 | cadence-eda-tcl | 1125 |
-| expect | 2435 |
+| expect | 2437 |
 | f5-iapps | 951 |
 | f5-irules | 1047 |
 | f5-tmsh | 932 |
 | intel-quartus-eda-tcl | 2482 |
-| mentor-eda-tcl | 2732 |
+| mentor-eda-tcl | 2734 |
 | microchip-libero-eda-tcl | 2663 |
 | spectcl | 2709 |
 | sslictcl | 2654 |
-| synopsys-eda-tcl | 2637 |
+| synopsys-eda-tcl | 2639 |
 | tcl8.4 | 902 |
 | tcl8.5 | 2257 |
-| tcl8.6 | 2421 |
+| tcl8.6 | 2423 |
 | tcl9.0 | 2592 |
-| tcl9.1 | 2606 |
-| tk | 2636 |
+| tcl9.1 | 2607 |
+| tk | 2639 |
 | xilinx-eda-tcl | 3195 |
 
 ## Hand-written command knowledge outside the registry
@@ -1212,9 +1212,9 @@ Every reviewed site the source lint found, with the waiver that names the axis i
 | arg_roles | `rust/tcl-compiler/src/analyser/bounds_checks.rs:1711` | site | the W230–W232 index positions await an index-argument role on the registry |
 | arg_roles | `rust/tcl-compiler/src/analyser/bounds_checks.rs:1726` | site | the W230–W232 index positions await an index-argument role on the registry |
 | arg_roles | `rust/tcl-compiler/src/analyser/bounds_checks.rs:1804` | site | the W230–W232 index positions await an index-argument role on the registry |
-| dataflow | `rust/tcl-compiler/src/analyser/diagnostics/var_command.rs:3102` | site | needs each value's token span, which no outcome carries |
-| dataflow | `rust/tcl-compiler/src/analyser/diagnostics/var_command.rs:3111` | site | needs each value's token span, which no outcome carries |
-| dataflow | `rust/tcl-compiler/src/analyser/diagnostics/var_command.rs:3135` | site | needs each value's token span, which no outcome carries |
+| dataflow | `rust/tcl-compiler/src/analyser/diagnostics/var_command.rs:3103` | site | needs each value's token span, which no outcome carries |
+| dataflow | `rust/tcl-compiler/src/analyser/diagnostics/var_command.rs:3112` | site | needs each value's token span, which no outcome carries |
+| dataflow | `rust/tcl-compiler/src/analyser/diagnostics/var_command.rs:3136` | site | needs each value's token span, which no outcome carries |
 | dataflow | `rust/tcl-compiler/src/uri_split.rs:1720` | site | locate the extracted URI operand through the resolved evaluation route. |
 | dataflow | `rust/tcl-compiler/src/uri_split.rs:1726` | site | read the pattern and subject roles of the resolved regex route. |
 | definition_body | `rust/tcl-compiler/src/specialise_factories.rs:244` | site | the factory's one statement is a |

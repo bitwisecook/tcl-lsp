@@ -25,7 +25,9 @@
 //! appending these scripts to it is all they need to see them.
 
 use std::borrow::Cow;
-use std::collections::{BTreeMap, BTreeSet};
+use std::cell::RefCell;
+use std::collections::{BTreeMap, BTreeSet, HashMap};
+use std::rc::Rc;
 
 use tcl_registry::frame_effect::{FrameArgLayout, FrameLevel};
 use tcl_registry::hover::{OptionSpec, ScriptTiming};
@@ -60,6 +62,31 @@ const OTHER_FRAME_BODY: Traits = Traits::DEFINES_PROCEDURE
 /// More distinct scripts than this in one frame count as computed.
 const MAX_CALLED_SCRIPTS: usize = 256;
 
+/// The scripts one compilation has lowered with one registry, by source.
+///
+/// Every function that encloses a body kept whole reads that body, so nested
+/// `namespace eval`s would otherwise lower the inner ones once per level.
+#[derive(Clone, Default)]
+pub(super) struct LoweredScripts(Rc<RefCell<HashMap<String, Rc<Script>>>>);
+
+impl LoweredScripts {
+    pub(super) fn get(&self, source: &str, registry: &CommandRegistry) -> Rc<Script> {
+        if let Some(script) = self.0.borrow().get(source) {
+            return Rc::clone(script);
+        }
+        let script = Rc::new(lower_frame_body(source, registry).top_level);
+        self.0
+            .borrow_mut()
+            .insert(source.to_owned(), Rc::clone(&script));
+        script
+    }
+
+    #[cfg(test)]
+    pub(super) fn len(&self) -> usize {
+        self.0.borrow().len()
+    }
+}
+
 /// A procedure with the body the summaries read.
 pub(super) struct ProcedureBody<'m> {
     pub(super) name: &'m String,
@@ -93,13 +120,14 @@ pub(super) fn procedure_bodies<'m>(
     registry: &CommandRegistry,
     aliases: &ModuleCommandBindings,
 ) -> Vec<ProcedureBody<'m>> {
+    let lowered = LoweredScripts::default();
     let mut entries: Vec<_> = module.procedures.iter().collect();
     entries.sort_by(|a, b| a.0.cmp(b.0));
     entries
         .into_iter()
         .map(|(name, procedure)| {
             let (called, mut script_params, scripts) =
-                Frame::new(registry, aliases, &procedure.body)
+                Frame::new(registry, aliases, &lowered, &procedure.body)
                     .called(&ExecutionNamespace::exact(&procedure.execution_namespace));
             script_params.retain(|name| procedure.params.contains(name));
             ProcedureBody {
@@ -120,9 +148,10 @@ pub(super) fn with_called_bodies<'a>(
     registry: &CommandRegistry,
     aliases: &ModuleCommandBindings,
     namespace: &str,
+    lowered: &LoweredScripts,
 ) -> Cow<'a, Script> {
     let (called, ..) =
-        Frame::new(registry, aliases, body).called(&ExecutionNamespace::exact(namespace));
+        Frame::new(registry, aliases, lowered, body).called(&ExecutionNamespace::exact(namespace));
     followed_by(body, called)
 }
 
@@ -134,8 +163,9 @@ pub(super) fn with_handed_scripts<'a>(
     aliases: &ModuleCommandBindings,
     namespace: &str,
     takers: &ScriptTakers,
+    lowered: &LoweredScripts,
 ) -> (Cow<'a, Script>, BTreeSet<String>, FrameScripts) {
-    let mut frame = Frame::new(registry, aliases, body);
+    let mut frame = Frame::new(registry, aliases, lowered, body);
     frame.takers = Some(takers);
     let (called, script_variables, scripts) = frame.called(&ExecutionNamespace::exact(namespace));
     (followed_by(body, called), script_variables, scripts)
@@ -154,6 +184,7 @@ fn followed_by(body: &Script, called: Vec<Statement>) -> Cow<'_, Script> {
 struct Frame<'r> {
     registry: &'r CommandRegistry,
     aliases: &'r ModuleCommandBindings,
+    lowered: &'r LoweredScripts,
     substitutions: BodySubstitutions<'r>,
     /// Scripts still to be lowered.
     pending: Vec<String>,
@@ -220,7 +251,7 @@ fn held_values(script: &Script) -> BTreeMap<String, Vec<HeldValue>> {
 }
 
 /// `name` when `word` is `$name` or `${name}`.
-fn scalar_read(word: &str) -> Option<&str> {
+pub(super) fn scalar_read(word: &str) -> Option<&str> {
     let name = word.strip_prefix('$')?;
     Some(
         name.strip_prefix('{')
@@ -240,11 +271,13 @@ impl<'r> Frame<'r> {
     fn new(
         registry: &'r CommandRegistry,
         aliases: &'r ModuleCommandBindings,
+        lowered: &'r LoweredScripts,
         body: &'r Script,
     ) -> Self {
         Self {
             registry,
             aliases,
+            lowered,
             substitutions: BodySubstitutions::new(registry),
             pending: Vec::new(),
             called: Vec::new(),
@@ -278,9 +311,9 @@ impl<'r> Frame<'r> {
             // The cache is keyed by statement address, so it must not outlive
             // the script it describes.
             self.substitutions = BodySubstitutions::new(self.registry);
-            let script = lower_frame_body(&source, self.registry).top_level;
+            let script = self.lowered.get(&source, self.registry);
             self.collect(&script, namespace);
-            self.called.extend(script.statements);
+            self.called.extend(script.statements.iter().cloned());
             seen.insert(source);
         }
         (self.called, self.script_variables, self.scripts)
@@ -345,7 +378,7 @@ impl<'r> Frame<'r> {
                     ..
                 } = stmt
                 {
-                    let mut frame = Frame::new(self.registry, self.aliases, body);
+                    let mut frame = Frame::new(self.registry, self.aliases, self.lowered, body);
                     frame.takers = self.takers;
                     let (called, _, scripts) = frame.called(&body_namespace);
                     self.scripts.selected_lambdas.extend(scripts.lambdas);
@@ -992,6 +1025,10 @@ pub(crate) struct CalledPrefix {
 }
 
 impl CalledPrefix {
+    pub(super) const fn at_global_frame(&self) -> bool {
+        self.at_global_frame
+    }
+
     pub(crate) fn script(&self) -> String {
         if self.is_name {
             list_element(&self.command) + &self.arguments

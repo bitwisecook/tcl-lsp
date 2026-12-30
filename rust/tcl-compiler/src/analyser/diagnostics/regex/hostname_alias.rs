@@ -402,8 +402,10 @@ impl ConditionWrites {
 
         match step {
             ExpressionStep::Operand { node, .. } => return Some(node),
-            ExpressionStep::MathCall { .. } => {}
-            ExpressionStep::Fork => self.ternaries.push(TernaryWrites {
+            ExpressionStep::MathCall { .. }
+            | ExpressionStep::Rhs { .. }
+            | ExpressionStep::ShortCircuit { .. } => {}
+            ExpressionStep::Fork { .. } => self.ternaries.push(TernaryWrites {
                 incoming: self.reaching.clone(),
                 true_arm: None,
             }),

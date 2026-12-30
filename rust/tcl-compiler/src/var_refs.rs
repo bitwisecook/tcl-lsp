@@ -38,10 +38,9 @@ use tcl_registry::{ArgRole, CommandRegistry};
 use crate::expr_ast::ExprNode;
 use crate::segmenter::SegmentedCommand;
 use crate::tcl_expr_eval::{
-    ConditionReading, ExpressionSuccess, FoldPolicy, changes_no_place, condition_edge_facts,
-    constant_condition, literal_arithmetic_raises, short_circuit_rhs, trusted_existence_query,
+    ConditionReading, ExpressionSuccess, FoldPolicy, PlaceBindings, constant_condition,
+    literal_arithmetic_raises, short_circuit_rhs, trusted_existence_query,
 };
-use tcl_registry::value_transfer::{DomainFact, Existence, FactView};
 
 /// One argument word whose registry role **is** a variable name
 /// ([`ArgRole::names_variable`]) — the cell it denotes, where it is written,
@@ -333,7 +332,7 @@ impl VarReferenceScanner {
     ) -> bool {
         let walk = ExpressionWalk {
             policy: reading.policy,
-            place: Some((name, reading)),
+            place: Some(PlaceBindings::new(name, reading)),
             stop_at_error: false,
         };
         let mut guarded = false;
@@ -594,12 +593,25 @@ pub(crate) enum ExpressionStep<'a> {
         arity: usize,
         conditional: bool,
     },
-    Fork,
+    Fork {
+        condition: &'a ExprNode,
+    },
     Alternate {
         completes: bool,
     },
     Merge {
         completes: bool,
+    },
+    /// The right side of `&&` or `||`, which runs where `left` is `required`.
+    Rhs {
+        left: &'a ExprNode,
+        required: bool,
+    },
+    /// `node`, whose right side has run on some path.
+    ShortCircuit {
+        node: &'a ExprNode,
+        right: &'a ExprNode,
+        required: bool,
     },
 }
 
@@ -639,7 +651,7 @@ fn walk_expression_paths<'a>(
 
 struct ExpressionWalk<'a> {
     policy: FoldPolicy,
-    place: Option<(&'a str, ConditionReading<'a>)>,
+    place: Option<PlaceBindings<'a>>,
     stop_at_error: bool,
 }
 
@@ -652,7 +664,7 @@ impl ExpressionWalk<'_> {
         depth: u32,
         visit: &mut impl FnMut(ExpressionStep<'a>) -> bool,
     ) -> ExpressionSuccess {
-        use ExpressionSuccess::{NoValue, Truth, Unknown};
+        use ExpressionSuccess::{NoValue, Unknown};
 
         if crate::depth_guard::MAX_EXPR_NODE_DEPTH.exceeded(depth) {
             visit(ExpressionStep::Operand {
@@ -666,41 +678,14 @@ impl ExpressionWalk<'_> {
             self.visit(operand, bound, conditional, depth + 1, visit)
         };
         match node {
-            ExprNode::Binary { op, left, right } => {
-                let left_outcome = descend(left, bound, conditional, visit);
-                if left_outcome == NoValue {
-                    return NoValue;
-                }
-                let required = short_circuit_rhs(*op);
-                let decision = required.and_then(|_| self.condition_truth(left_outcome, left));
-                if let Some(decision) = decision
-                    && Some(decision) != required
-                {
-                    return Truth(decision);
-                }
-                let right_outcome = descend(
-                    right,
-                    self.bound_after(left, bound, required),
-                    conditional || (required.is_some() && decision.is_none()),
-                    visit,
-                );
-                if !self.stop_at_error {
-                    return Unknown;
-                }
-                if let Some(required) = required {
-                    let outcome = right_outcome.as_condition(right, self.policy);
-                    return if decision.is_some() {
-                        outcome
-                    } else {
-                        outcome.either(Truth(!required))
-                    };
-                }
-                if right_outcome == NoValue || literal_arithmetic_raises(node, self.policy) {
-                    NoValue
-                } else {
-                    Unknown
-                }
-            }
+            ExprNode::Binary { op, left, right } => self.visit_binary(
+                node,
+                (*op, left, right),
+                bound,
+                conditional,
+                depth + 1,
+                visit,
+            ),
             ExprNode::Ternary {
                 condition,
                 true_branch,
@@ -753,6 +738,65 @@ impl ExpressionWalk<'_> {
         }
     }
 
+    fn visit_binary<'a>(
+        &self,
+        node: &'a ExprNode,
+        (op, left, right): (crate::expr_ast::BinOp, &'a ExprNode, &'a ExprNode),
+        bound: bool,
+        conditional: bool,
+        depth: u32,
+        visit: &mut impl FnMut(ExpressionStep<'a>) -> bool,
+    ) -> ExpressionSuccess {
+        use ExpressionSuccess::{NoValue, Truth, Unknown};
+
+        let left_outcome = self.visit(left, bound, conditional, depth, visit);
+        if left_outcome == NoValue {
+            return NoValue;
+        }
+        let required = short_circuit_rhs(op);
+        let decision = required.and_then(|_| self.condition_truth(left_outcome, left));
+        if let Some(decision) = decision
+            && Some(decision) != required
+        {
+            return Truth(decision);
+        }
+        let skipped = required
+            .filter(|_| self.stop_at_error && decision.is_none())
+            .inspect(|&required| {
+                visit(ExpressionStep::Rhs { left, required });
+            });
+        let right_outcome = self.visit(
+            right,
+            self.bound_after(left, bound, required),
+            conditional || (required.is_some() && decision.is_none()),
+            depth,
+            visit,
+        );
+        if let Some(required) = skipped {
+            visit(ExpressionStep::ShortCircuit {
+                node,
+                right,
+                required,
+            });
+        }
+        if !self.stop_at_error {
+            return Unknown;
+        }
+        if let Some(required) = required {
+            let outcome = right_outcome.as_condition(right, self.policy);
+            return if decision.is_some() {
+                outcome
+            } else {
+                outcome.either(Truth(!required))
+            };
+        }
+        if right_outcome == NoValue || literal_arithmetic_raises(node, self.policy) {
+            NoValue
+        } else {
+            Unknown
+        }
+    }
+
     fn visit_ternary<'a>(
         &self,
         [condition, true_branch, false_branch]: [&'a ExprNode; 3],
@@ -770,7 +814,7 @@ impl ExpressionWalk<'_> {
         let decision = self.condition_truth(condition_outcome, condition);
         let branches = self.stop_at_error && decision.is_none();
         if branches {
-            visit(ExpressionStep::Fork);
+            visit(ExpressionStep::Fork { condition });
         }
         let mut result = NoValue;
         for (outcome, arm) in [(true, true_branch), (false, false_branch)] {
@@ -808,27 +852,21 @@ impl ExpressionWalk<'_> {
     }
 
     fn bound_after(&self, node: &ExprNode, bound: bool, outcome: Option<bool>) -> bool {
-        let Some((name, reading)) = self.place else {
+        let Some(place) = &self.place else {
             return false;
         };
-        if bound && changes_no_place(node, reading) {
-            return true;
+        if !bound && outcome.is_none() {
+            return false;
         }
-        outcome.is_some_and(|outcome| {
-            let facts = condition_edge_facts(node, reading);
-            let edge = if outcome {
-                facts.on_true
-            } else {
-                facts.on_false
-            };
-            edge.into_iter().any(|fact| {
-                fact.place == name
-                    && matches!(
-                        fact.fact,
-                        FactView::Domain(DomainFact::Existence(Existence::Bound(_)))
-                    )
+        let binding = place.of(node);
+        (bound && binding.stable)
+            || outcome.is_some_and(|outcome| {
+                if outcome {
+                    binding.on_true
+                } else {
+                    binding.on_false
+                }
             })
-        })
     }
 }
 

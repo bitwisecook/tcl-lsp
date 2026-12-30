@@ -804,17 +804,17 @@ fn a_line_loop_binds_one_name() {
         "9.0",
         &[
             (
-                "cd [file dirname [info script]]\nset h [open tcl-lsp-lines.txt w]; puts $h a\\nb; close $h\nproc f {} {set {l m} 1; foreachLine {l m} tcl-lsp-lines.txt {puts ${l m}}; puts <${l m}>}\nf\nfile delete tcl-lsp-lines.txt\n",
+                "cd [file dirname [info script]]\nset h [open tcl-lsp-line-file.txt w]; puts $h a\\nb; close $h\nproc f {} {set {l m} 1; foreachLine {l m} tcl-lsp-line-file.txt {puts ${l m}}; puts <${l m}>}\nf\nfile delete tcl-lsp-line-file.txt\n",
                 "a\nb\n<>\n",
                 "",
             ),
             (
-                "cd [file dirname [info script]]\nset h [open tcl-lsp-lines.txt w]; puts $h a; close $h\nproc f {} {set {l m} 1; foreachLine {l m} tcl-lsp-lines.txt {}; if {${l m} == 1} {puts one} else {puts z}}\nf\nfile delete tcl-lsp-lines.txt\n",
+                "cd [file dirname [info script]]\nset h [open tcl-lsp-line-file.txt w]; puts $h a; close $h\nproc f {} {set {l m} 1; foreachLine {l m} tcl-lsp-line-file.txt {}; if {${l m} == 1} {puts one} else {puts z}}\nf\nfile delete tcl-lsp-line-file.txt\n",
                 "z\n",
                 "",
             ),
             (
-                "cd [file dirname [info script]]\nset h [open tcl-lsp-lines.txt w]; puts $h a; close $h\nproc f {} {foreachLine l\\ m tcl-lsp-lines.txt {puts ${l m}}; puts <${l m}>}\nf\nfile delete tcl-lsp-lines.txt\n",
+                "cd [file dirname [info script]]\nset h [open tcl-lsp-line-file.txt w]; puts $h a; close $h\nproc f {} {foreachLine l\\ m tcl-lsp-line-file.txt {puts ${l m}}; puts <${l m}>}\nf\nfile delete tcl-lsp-line-file.txt\n",
                 "a\n<>\n",
                 "",
             ),
@@ -1847,6 +1847,8 @@ fn a_store_before_a_jump_that_takes_running_code_to_see_is_kept() {
     for (setup, jump) in [
         ("proc stop {c} {eval \"return -code $c\"}", "stop break"),
         ("proc stop {} {set r return; $r -code break}", "stop"),
+        ("proc stop args {eval return $args}", "stop -code break"),
+        ("proc stop {c} {uplevel 1 return -code $c}", "stop break"),
         ("proc wrap {c} {$c -code break}", "wrap return"),
         (
             "proc wrap {s} {return [uplevel 1 $s]}",
@@ -2094,4 +2096,118 @@ fn a_braced_dollar_name_is_not_the_variable_after_the_dollar() {
     };
     printing_1(&since_84, "8.4");
     printing_1(&since_86, "8.6");
+}
+
+/// Any `my`, `next` or filter call may change an instance variable (#3605).
+#[test]
+fn a_test_of_an_instance_variable_is_not_decided_by_the_last_store() {
+    let count = "set n 0; while {$n < 3} {my inc}; puts $n";
+    let inc = "method inc {} {incr n}";
+    let run = "[C new] r";
+    let scripts: Vec<String> = [
+        format!("oo::class create C {{variable n; method r {{}} {{{count}}}; {inc}}}\n{run}"),
+        format!("oo::class create C {{method r {{}} {{{count}}}; {inc}}}\noo::define C variable n\n{run}"),
+        format!(
+            "oo::class create C {{method r {{}} {{my variable n; {count}}}\n\
+             method inc {{}} {{my variable n; incr n}}}}\n{run}"
+        ),
+        format!(
+            "oo::class create A {{variable n; {inc}}}\n\
+             oo::class create C {{superclass A; variable n; method r {{}} {{{count}}}}}\n{run}"
+        ),
+        format!(
+            "oo::class create M {{variable n; {inc}}}\n\
+             oo::class create C {{variable n; method r {{}} {{{count}}}}}\n\
+             oo::define C mixin M\n{run}"
+        ),
+        format!("oo::class create C {{variable n; constructor {{}} {{{count}}}; {inc}}}\nC new"),
+        format!("oo::class create C {{variable n; destructor {{{count}}}; {inc}}}\n[C new] destroy"),
+        format!(
+            "oo::class create C {{variable n; forward bump my inc; {inc}\n\
+             method r {{}} {{set n 0; while {{$n < 3}} {{my bump}}; puts $n}}}}\n{run}"
+        ),
+        format!(
+            "oo::class create C {{variable n; filter f; method x {{}} {{}}\n\
+             method f args {{incr n; next {{*}}$args}}\n\
+             method r {{}} {{set n 0; while {{$n < 3}} {{my x}}; puts $n}}}}\n{run}"
+        ),
+        format!(
+            "oo::class create C {{method inc {{}} {{my variable n; incr n}}}}\nset o [C new]\n\
+             oo::objdefine $o {{variable n; method r {{}} {{{count}}}}}\n$o r"
+        ),
+    ]
+    .into_iter()
+    .chain(["next", "nextto A"].map(|call| {
+        format!(
+            "oo::class create A {{variable n; method r {{}} {{incr n}}}}\n\
+             oo::class create C {{superclass A; variable n\n\
+             method r {{}} {{set n 0; while {{$n < 3}} {{{call}}}; puts $n}}}}\n{run}"
+        )
+    }))
+    .collect();
+    let mut cases: Vec<(&str, &str, &str)> =
+        scripts.iter().map(|s| (s.as_str(), "3\n", "")).collect();
+    cases.push((
+        "oo::class create C {variable d; method step {} {set d b}\n\
+         method r {} {set d a; my step; switch $d {a {puts a} b {puts b}}; puts [expr {$d eq {b}}]}}\n\
+         [C new] r",
+        "b\n1\n",
+        "",
+    ));
+    assert_rewrites("8.6", &cases);
+}
+
+/// The same variable raises no "never runs" report, and a local one still does
+/// (#3605).
+#[test]
+fn only_a_local_variable_makes_a_method_branch_unreachable() {
+    let reports = |declaration: &str| {
+        let source = format!(
+            "oo::class create C {{\n{declaration}\nmethod step {{}} {{set d 1}}\n\
+             method r {{}} {{\nset d 0\nmy step\nif {{$d}} {{puts done}}\n\
+             while {{$d}} {{my step}}\n}}\n}}\n"
+        );
+        let output = tcl()
+            .args(["diag", "--source", &source, "--dialect", "tcl9.0"])
+            .output()
+            .expect("run tcl diag");
+        let listing = String::from_utf8_lossy(&output.stdout).into_owned();
+        assert!(!listing.is_empty(), "no output");
+        ["I230", "W240"].map(|code| listing.contains(code))
+    };
+    assert_eq!(reports("variable d"), [false, false]);
+    assert_eq!(reports("variable other"), [true, true]);
+}
+
+/// A parenthesised number is a compiled `expr`'s result as it was written
+/// from 8.5 (#3626), and the base of `** 1` is that operand (#3323).
+#[test]
+fn a_grouped_number_keeps_its_spelling() {
+    assert_rewrites(
+        "8.5",
+        &[
+            ("proc p {} {expr {(1.50)}}\nputs [p]\n", "1.50\n", ""),
+            (
+                "proc p {} {set x [expr {(0x10)}]; return $x-$x}\nputs [p]\n",
+                "0x10-0x10\n",
+                "",
+            ),
+            (
+                "proc p a {return [expr {$a ? (0x10) : (7)}]}\nputs [p 1][p 0]\n",
+                "0x107\n",
+                "",
+            ),
+            (
+                "proc p {} {set x [expr {(1.50)}]; string length $x}\nputs [p]\n",
+                "4\n",
+                "",
+            ),
+            (
+                "proc p {} {set x [expr {1 ? 0x10 ** 1 : 1 + 1}]; string length $x}\nputs [p]\n",
+                "4\n",
+                "",
+            ),
+            ("set x [expr {(1.50)}]\nputs $x\n", "1.5\n", ""),
+        ],
+    );
 }

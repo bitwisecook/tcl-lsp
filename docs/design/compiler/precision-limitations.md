@@ -185,7 +185,9 @@ it writes may keep what it held, and the statement reads that as well: `set c
 old` stays ahead of `set r [catch {lassign {x y z} a b c} m]` where `b` may be
 an array. A script that is run-time data (`[catch $script]`, `[if 1 "incr
 $name"]`) may write any name, so it puts a barrier ahead of the statement, as
-the statement form does. A name read in a script other than a protected one is
+the statement form does. So does one whose word cannot be located (#3344): an
+expanded word (`[if {*}$words]`), a computed option that may move the clauses
+(`[switch $o a {…}]`), and a template that is computed or malformed. A name read in a script other than a protected one is
 live and never read before set, because the script's own command may bind it
 (`dict with`). A name that only a script here may set, and that some path
 through it leaves alone, is still reported where it is read later: `set r [if
@@ -212,8 +214,6 @@ Inside a substitution these writes are still missed, and a rewrite can be wrong:
 
 - a name the nested command binds itself: a loop variable, a handler variable,
   a key `dict with` unpacks (#3343);
-- a script whose word cannot be located: an expanded word, a computed `subst`
-  option, a template an alias prepends or that is malformed (#3344);
 - the text an unbraced `expr $c` or `while $c` evaluates (#3345);
 - a variable a nested `global` or `upvar` links (#3346);
 - a target spelled with a backslash escape, `[set \x6e 5]` (#3372);
@@ -478,6 +478,7 @@ tclsh from 8.4.20 to 9.1.0, whatever the locale, yet neither folds under
 `tcl8.6` or `tcl`. The answer is sound, and only precision is lost: a literal
 the source spells with the raw bytes of `é` really is two characters to 8.x
 under `iso8859-1`, and the operand carries no record of which spelling it had.
+Both fold once the user declares the encoding (`tclLsp.sourceEncoding`).
 
 Why it has not been done: the value lattice carries no provenance, so the
 evaluator cannot tell a decoded escape from a decoded byte run.

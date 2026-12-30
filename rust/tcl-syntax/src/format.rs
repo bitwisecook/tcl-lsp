@@ -378,7 +378,20 @@ pub fn is_verb(verb: u8) -> bool {
     )
 }
 
+use tcl_dialect::TclVersion;
 use tcl_dialect::model::{SpecSurface, surface_admits};
+
+/// The release a conversion verb arrived in; `None` for one every release has.
+#[must_use]
+pub const fn verb_since(verb: u8) -> Option<TclVersion> {
+    match verb {
+        b'b' => Some(TclVersion::V8_6),
+        // `%p` was added with Tcl 9's extended format conversions; Tcl 8.4
+        // rejects it as a bad field specifier.
+        b'a' | b'A' | b'p' => Some(TclVersion::V9_0),
+        _ => None,
+    }
+}
 
 /// Whether a parsed conversion is available under the resolved dialect
 /// profile.  Unknown-release profiles abstain rather than guessing.
@@ -389,12 +402,10 @@ pub fn is_available(spec: &Spec, profile: &tcl_dialect::DialectProfile) -> bool 
             || (profile.runtime_base.is_some()
                 && surface_admits(required, Some(&profile.surface_query())))
     };
-    let verb_surface = match spec.verb {
-        b'b' => SpecSurface::TCL86_PLUS,
-        // `%p` was added with Tcl 9's extended format conversions; Tcl 8.4
-        // rejects it as a bad field specifier.
-        b'a' | b'A' | b'p' => SpecSurface::TCL90_PLUS,
-        _ => &[],
+    let verb_surface = match verb_since(spec.verb) {
+        Some(TclVersion::V8_6) => SpecSurface::TCL86_PLUS,
+        Some(_) => SpecSurface::TCL90_PLUS,
+        None => &[],
     };
     let size_surface = spec.size.map_or(&[][..], SizeModifier::surface);
     let unsigned_big_surface = if spec.size.is_some_and(SizeModifier::is_big) && spec.verb == b'u' {

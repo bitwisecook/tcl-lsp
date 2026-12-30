@@ -108,6 +108,9 @@ pub struct UnseenSite {
     pub index: usize,
     /// Why the code is unseen.
     pub kind: UnseenKind,
+    /// The text states what the call runs, and it stays in its own frame
+    /// ([`crate::cfg::Function::own_frame_calls`]).
+    pub(crate) stays: bool,
 }
 
 impl UnseenSite {
@@ -115,13 +118,14 @@ impl UnseenSite {
     /// `upvar`: a sourced file runs in it, and in the global frame any code
     /// names its variables.
     const fn reaches_directly(self, global_frame: bool) -> bool {
-        global_frame || matches!(self.kind, UnseenKind::SourcedFile)
+        !self.stays && (global_frame || matches!(self.kind, UnseenKind::SourcedFile))
     }
 }
 
 /// Code the module cannot see, for one function: each site where it may run
 /// and the function's own computed-name accesses. Built once with the
 /// [`crate::compilation_unit::FunctionUnit`]; read through [`Self::view`].
+#[allow(clippy::struct_excessive_bools)] // Independent facts of a body, not a state machine.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct UnseenEffects {
     /// Nothing was read: every query answers that unseen code may run and
@@ -234,6 +238,7 @@ impl UnseenEffects {
                         block: id,
                         index,
                         kind,
+                        stays: cfg.own_frame_calls.contains(&stmt.span()),
                     });
                 }
             }
@@ -493,7 +498,9 @@ impl<'a> UnseenView<'a> {
     }
 }
 
-fn site_precedes(
+/// Whether the statement at `site` runs before `index` of `block` on every
+/// path.
+pub(crate) fn site_precedes(
     ssa: &crate::ssa::SsaFunction,
     (site, at): (BlockId, usize),
     (block, index): (BlockId, i32),

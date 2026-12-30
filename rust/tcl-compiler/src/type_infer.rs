@@ -306,6 +306,12 @@ fn infer_expr_type(
     match node {
         ExprNode::Literal { text, .. } => expr_literal_type(text, numbers),
 
+        ExprNode::CompiledWord { text, .. }
+            if parse_whole_with(text, ParseFlags::for_syntax(numbers)).is_some() =>
+        {
+            expr_literal_type(text, numbers)
+        }
+
         ExprNode::String { .. } | ExprNode::CompiledWord { .. } => TypeLattice::of(TclType::String),
 
         ExprNode::Var { name, .. } => {
@@ -2744,6 +2750,7 @@ mod tests {
             value_entries: HashMap::new(),
             query_places: Vec::new(),
             existence_guards: Vec::new(),
+            unseen_unset_arms: Vec::new(),
             loop_enumerations: Vec::new(),
             reads_module: false,
             completion: crate::sccp::RunCompletion::default(),

@@ -702,12 +702,15 @@ fn code_computed_for_another_frame_bars_no_local() {
         "after 0 [list g $item]",
         "fileevent stdin readable [list g $item]",
         "proc $item {} $item",
-        "apply $item 1",
     ] {
         let source = format!("proc p {{}} {{set item 1; {body}}}\n");
         let (minified, _) = minify_tcl_compact(&source, dialect, false, registry);
         assert!(minified.contains("{set a 1;"), "{minified}");
     }
+    // A lambda in a value may name a local of its caller (`upvar 1 item x`).
+    let source = "proc p {} {set item 1; apply $item 1}\n";
+    let (minified, _) = minify_tcl_compact(source, dialect, false, registry);
+    assert!(minified.contains("{set item 1;"), "{minified}");
 }
 
 /// #3351: a backslash-newline separates the words of an expression.

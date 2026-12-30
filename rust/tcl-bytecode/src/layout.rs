@@ -26,11 +26,10 @@ use std::hash::BuildHasher;
 
 use crate::{Instruction, Op, Operand, OperandEncoding, SourceCommandBoundary};
 
-/// Optimise jumps for the release's operand encoding.
+/// Shrink narrow jumps whose relative offsets fit.
 ///
-/// Narrow jumps shrink when their relative offsets fit. Each replacement
-/// can enable more replacements, up to `max_iters` iterations. Tcl 9.1's
-/// wide jumps instead advance through padding and unconditional jumps.
+/// Each replacement can enable more replacements, up to `max_iters`
+/// iterations. Tcl 9.1's wide jumps have one form.
 pub fn optimise_jumps<S: BuildHasher>(
     instrs: &mut [Instruction],
     labels: &mut HashMap<String, usize, S>,
@@ -38,7 +37,6 @@ pub fn optimise_jumps<S: BuildHasher>(
     encoding: OperandEncoding,
 ) {
     if encoding == OperandEncoding::Wide {
-        advance_wide_jumps(instrs, labels);
         return;
     }
     let jump4_to_jump1: &[(Op, Op)] = &[
@@ -78,13 +76,13 @@ pub fn optimise_jumps<S: BuildHasher>(
             let target_off = match instr.operands.first() {
                 Some(Operand::Label(label)) => {
                     // Skip certain labels that should stay as jump4
-                    if label.starts_with("switch_") || label.starts_with("proc_exit_") {
+                    if ["switch_", "proc_exit_", "try_"]
+                        .iter()
+                        .any(|prefix| label.starts_with(prefix))
+                    {
                         continue;
                     }
-                    if matches!(
-                        instr.comment.as_str(),
-                        "break" | "continue" | "try_on" | "dict_for"
-                    ) {
+                    if matches!(instr.comment.as_str(), "break" | "continue" | "dict_for") {
                         continue;
                     }
                     match label_offsets.get(label.as_str()) {
@@ -138,27 +136,36 @@ fn advanced_target<S: BuildHasher>(
         {
             return Some(target);
         }
-        match instruction.op {
-            Op::NOP => target += 1,
+        target = match instruction.op {
+            Op::NOP => target + 1,
             Op::JUMP1 | Op::JUMP4 => {
                 if !visited_jumps.insert(target) {
                     return None;
                 }
-                target = labelled_target(instruction, labels)?;
+                labelled_target(instruction, labels)?
             }
             _ => return Some(target),
-        }
+        };
     }
 }
 
-fn advance_wide_jumps<S: BuildHasher>(
+/// Send each jump to where padding and unconditional jumps at its target
+/// lead, as `tclOptimize.c`'s `AdvanceJumps` does. A one-byte jump of 8.6 and
+/// 9.0 stays: C's loop for it records its first target twice, takes that for a
+/// cycle and restores the offset.
+pub fn advance_jumps<S: BuildHasher>(
     instrs: &mut [Instruction],
     labels: &mut HashMap<String, usize, S>,
+    encoding: OperandEncoding,
 ) {
     let redirects: Vec<_> = instrs
         .iter()
         .enumerate()
-        .filter(|(_, instruction)| instruction.op.is_jump())
+        .filter(|(_, instruction)| {
+            instruction.op.is_jump()
+                && (encoding == OperandEncoding::Wide
+                    || !matches!(instruction.op, Op::JUMP1 | Op::JUMP_TRUE1 | Op::JUMP_FALSE1))
+        })
         .filter_map(|(index, instruction)| {
             let target = labelled_target(instruction, labels)?;
             let advanced = advanced_target(instrs, labels, index, target)?;
@@ -286,7 +293,7 @@ mod tests {
         let mut labels = HashMap::new();
         labels.insert("L".to_string(), 3usize);
 
-        optimise_jumps(&mut instrs, &mut labels, 10, OperandEncoding::Wide);
+        advance_jumps(&mut instrs, &mut labels, OperandEncoding::Wide);
         let offsets = resolve_layout(&mut instrs, &labels, OperandEncoding::Wide);
         assert_eq!(instrs[1].op, Op::JUMP_FALSE4);
         let pcs: Vec<i32> = instrs.iter().map(|i| i.offset).collect();
@@ -310,12 +317,28 @@ mod tests {
             let mut instructions = instructions.clone();
             let mut labels = labels.clone();
             instructions[2].source_command_boundary = boundary;
-            optimise_jumps(&mut instructions, &mut labels, 10, OperandEncoding::Wide);
+            advance_jumps(&mut instructions, &mut labels, OperandEncoding::Wide);
             assert_eq!(
                 labelled_target(&instructions[0], &labels),
                 Some(destination)
             );
             assert_eq!(labels["padding"], 1);
+        }
+    }
+
+    #[test]
+    fn a_one_byte_jump_keeps_its_target() {
+        for (op, target) in [(Op::JUMP1, 2), (Op::JUMP4, 3)] {
+            let jump = |op, label: &str| Instruction::new(op, vec![Operand::Label(label.into())]);
+            let mut instructions = vec![
+                jump(op, "near"),
+                Instruction::new(Op::POP, vec![]),
+                jump(Op::JUMP4, "far"),
+                Instruction::new(Op::DONE, vec![]),
+            ];
+            let mut labels = HashMap::from([("near".into(), 2), ("far".into(), 3)]);
+            advance_jumps(&mut instructions, &mut labels, OperandEncoding::Narrow);
+            assert_eq!(labelled_target(&instructions[0], &labels), Some(target));
         }
     }
 
@@ -327,7 +350,7 @@ mod tests {
             Instruction::new(Op::JUMP4, vec![Operand::Label("padding".into())]),
         ];
         let mut labels = HashMap::from([("padding".into(), 1)]);
-        optimise_jumps(&mut instructions, &mut labels, 10, OperandEncoding::Wide);
+        advance_jumps(&mut instructions, &mut labels, OperandEncoding::Wide);
         assert_eq!(labelled_target(&instructions[0], &labels), Some(1));
         assert_eq!(labelled_target(&instructions[2], &labels), Some(1));
     }

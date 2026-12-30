@@ -1311,14 +1311,14 @@ fn reduce_unary(
         return Some((**inner_operand).clone());
     }
 
-    // `~~x` → `x` — drops both bitwise negations, so `x` must be provably
-    // numeric or the coercion error would be lost.
+    // `~~x` → `x` — `~` takes integers only (`~1.5` raises), so `x` must be
+    // provably one or the error would be lost.
     if matches!(op, UnaryOp::BitNot)
         && let ExprNode::Unary {
             op: UnaryOp::BitNot,
             operand: inner_operand,
         } = operand
-        && node_provably_numeric(inner_operand, numeric)
+        && node_provably_integer(inner_operand, numeric)
     {
         return Some((**inner_operand).clone());
     }
@@ -1536,9 +1536,11 @@ fn reduce_arith_identity(
 /// `x ** 0 → 1` and `x ** 2 → x * x` for integer literal exponents.
 ///
 /// `** 0` folds to the integer literal 1, so `x` must be provably *integer*
-/// (a double base yields `1.0`). `** 1` stays: it returns `x` as spelled
-/// (`0x10`), which a bare `x` does not. `** 2 → x * x` keeps `x` on both
-/// sides, preserving error semantics without a guard.
+/// (a double base yields `1.0`). `** 1` returns an integer as it is spelt
+/// (`0x10`), which neither `expr {$x}` nor `expr {abs($x)}` does, so `** 1 → x`
+/// needs `x` to be an operator's result: always a number, with no spelling to
+/// keep. `** 2 → x * x` keeps `x` on both sides, preserving error semantics
+/// without a guard.
 fn reduce_pow(
     op: BinOp,
     left: &ExprNode,
@@ -1550,9 +1552,8 @@ fn reduce_pow(
         return None;
     }
     match lit_right? {
-        // `x ** 0 → 1` folds to the integer literal 1 — needs integer, not just
-        // numeric (`expr {1.5 ** 0}` is `1.0`).
         0 if node_provably_integer(left, numeric) => Some(make_int_literal(1)),
+        1 if matches!(left, ExprNode::Binary { .. } | ExprNode::Unary { .. }) => Some(left.clone()),
         2 => Some(ExprNode::Binary {
             op: BinOp::Mul,
             left: Box::new(left.clone()),

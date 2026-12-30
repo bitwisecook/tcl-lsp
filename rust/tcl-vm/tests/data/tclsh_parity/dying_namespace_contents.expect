@@ -1,0 +1,1080 @@
+==== 8.4 file ====
+::d1 0
+::d1::k1 0
+::d1::k3 0
+::d1::k4 0
+::d1::k3::deep 0
+::d1::old 0
+::h1 0 h1
+::h2 0 h2
+::h3 0 h3
+::d1::k3::p 1 invalid command name "::d1::k3::p"
+::d1::k3::deep::p 1 invalid command name "::d1::k3::deep::p"
+::d1::p 1 invalid command name "::d1::p"
+0,
+,
+,
+namespace eval ::d2::k1 {} -> 0 
+namespace exists ::d2::k1 -> 0 1
+namespace eval ::d2 {set zz 1} -> 0 1
+namespace exists ::d2 -> 0 1
+proc ::d2::k2::p {} {return p} -> 1 can't create procedure "::d2::k2::p": unknown namespace
+::d2::k2::p -> 1 invalid command name "::d2::k2::p"
+rename ::h1 ::d2::k3::p -> 0 
+::d2::k3::p -> 0 h1
+namespace exists ::d2::k3 -> 0 1
+namespace children ::d2 -> 0 ::d2::k1 ::d2::k3
+rename ::h2 ::d2::k3::deep::p -> 0 
+::d2::k3::deep::p -> 0 h2
+namespace eval ::d2::k3 {set v 1} -> 0 1
+set ::d2::k3::v -> 0 1
+set ::d2::k3::w 3 -> 0 3
+set ::d2::k9::w 3 -> 1 can't set "::d2::k9::w": parent namespace doesn't exist
+proc ::d2::k3::late {} {return late} -> 0 
+::d2::k3::late -> 0 late
+interp alias {} ::d2::k4::a {} list -> 0 ::d2::k4::a
+::d2::k4::a x -> 0 x
+coroutine ::d2::k5::c apply {{} {yield 1}} -> 1 invalid command name "coroutine"
+coroutine ::d2::k3::c apply {{} {yield 1}} -> 1 invalid command name "coroutine"
+::d2::k3::c -> 1 invalid command name "::d2::k3::c"
+rename ::h3 ::d2::p -> 0 
+::d2::p -> 0 h3
+namespace which -command ::d2::k3::p -> 0 ::d2::k3::p
+namespace origin ::d2::k3::p -> 0 ::d2::k3::p
+namespace children ::d2::k3 -> 0 ::d2::k3::deep
+namespace parent ::d2::k3 -> 0 ::d2
+namespace delete ::d2::k3 -> 0 
+::d2::k3::p -> 1 invalid command name "::d2::k3::p"
+namespace exists ::d2::old -> 0 0
+::d2 1
+::d2::k1 1
+::d2::k3 0
+::d2::k4 1
+::d2::k3::deep 0
+::d2::old 0
+::h1 1 invalid command name "::h1"
+::h2 1 invalid command name "::h2"
+::h3 1 invalid command name "::h3"
+::d2::k3::p 1 invalid command name "::d2::k3::p"
+::d2::k3::deep::p 1 invalid command name "::d2::k3::deep::p"
+::d2::p 0 h3
+info vars ::d::* -> 0 
+set ::d::z -> 1 can't read "::d::z": no such variable
+namespace exists ::d -> 0 0
+info exists ::zz -> 0 0
+==== 8.4 stdin ====
+::d1 0
+::d1::k1 0
+::d1::k3 0
+::d1::k4 0
+::d1::k3::deep 0
+::d1::old 0
+::h1 0 h1
+::h2 0 h2
+::h3 0 h3
+::d1::k3::p 1 invalid command name "::d1::k3::p"
+::d1::k3::deep::p 1 invalid command name "::d1::k3::deep::p"
+::d1::p 1 invalid command name "::d1::p"
+0,
+,
+,
+namespace eval ::d2::k1 {} -> 0 
+namespace exists ::d2::k1 -> 0 1
+namespace eval ::d2 {set zz 1} -> 0 1
+namespace exists ::d2 -> 0 1
+proc ::d2::k2::p {} {return p} -> 1 can't create procedure "::d2::k2::p": unknown namespace
+::d2::k2::p -> 1 invalid command name "::d2::k2::p"
+rename ::h1 ::d2::k3::p -> 0 
+::d2::k3::p -> 0 h1
+namespace exists ::d2::k3 -> 0 1
+namespace children ::d2 -> 0 ::d2::k1 ::d2::k3
+rename ::h2 ::d2::k3::deep::p -> 0 
+::d2::k3::deep::p -> 0 h2
+namespace eval ::d2::k3 {set v 1} -> 0 1
+set ::d2::k3::v -> 0 1
+set ::d2::k3::w 3 -> 0 3
+set ::d2::k9::w 3 -> 1 can't set "::d2::k9::w": parent namespace doesn't exist
+proc ::d2::k3::late {} {return late} -> 0 
+::d2::k3::late -> 0 late
+interp alias {} ::d2::k4::a {} list -> 0 ::d2::k4::a
+::d2::k4::a x -> 0 x
+coroutine ::d2::k5::c apply {{} {yield 1}} -> 1 invalid command name "coroutine"
+coroutine ::d2::k3::c apply {{} {yield 1}} -> 1 invalid command name "coroutine"
+::d2::k3::c -> 1 invalid command name "::d2::k3::c"
+rename ::h3 ::d2::p -> 0 
+::d2::p -> 0 h3
+namespace which -command ::d2::k3::p -> 0 ::d2::k3::p
+namespace origin ::d2::k3::p -> 0 ::d2::k3::p
+namespace children ::d2::k3 -> 0 ::d2::k3::deep
+namespace parent ::d2::k3 -> 0 ::d2
+namespace delete ::d2::k3 -> 0 
+::d2::k3::p -> 1 invalid command name "::d2::k3::p"
+namespace exists ::d2::old -> 0 0
+::d2 1
+::d2::k1 1
+::d2::k3 0
+::d2::k4 1
+::d2::k3::deep 0
+::d2::old 0
+::h1 1 invalid command name "::h1"
+::h2 1 invalid command name "::h2"
+::h3 1 invalid command name "::h3"
+::d2::k3::p 1 invalid command name "::d2::k3::p"
+::d2::k3::deep::p 1 invalid command name "::d2::k3::deep::p"
+::d2::p 0 h3
+info vars ::d::* -> 0 
+set ::d::z -> 1 can't read "::d::z": no such variable
+namespace exists ::d -> 0 0
+info exists ::zz -> 0 0
+==== 8.5 file ====
+trace add command ::d1::k4::a delete gone -> 1 unknown command "::d1::k4::a"
+proc ::d1::k7::p {} {} -> 1 can't create procedure "::d1::k7::p": unknown namespace
+namespace eval ::d1::k1 {} -> 0 
+namespace exists ::d1::k1 -> 0 1
+namespace eval ::d1 {set zz 1} -> 1 can't create namespace "::d1": already exists
+namespace exists ::d1 -> 0 0
+proc ::d1::k2::p {} {return p} -> 1 can't create procedure "::d1::k2::p": unknown namespace
+::d1::k2::p -> 1 invalid command name "::d1::k2::p"
+rename ::h1 ::d1::k3::p -> 0 
+::d1::k3::p -> 0 h1
+namespace exists ::d1::k3 -> 0 1
+namespace children ::d1 -> 1 namespace "::d1" not found
+rename ::h2 ::d1::k3::deep::p -> 0 
+::d1::k3::deep::p -> 0 h2
+namespace eval ::d1::k3 {set v 1} -> 0 1
+set ::d1::k3::v -> 0 1
+set ::d1::k3::w 3 -> 0 3
+set ::d1::k9::w 3 -> 1 can't set "::d1::k9::w": parent namespace doesn't exist
+proc ::d1::k3::late {} {return late} -> 0 
+::d1::k3::late -> 0 late
+interp alias {} ::d1::k4::a {} list -> 0 ::d1::k4::a
+::d1::k4::a x -> 0 x
+coroutine ::d1::k5::c apply {{} {yield 1}} -> 1 invalid command name "coroutine"
+coroutine ::d1::k3::c apply {{} {yield 1}} -> 1 invalid command name "coroutine"
+::d1::k3::c -> 1 invalid command name "::d1::k3::c"
+rename ::h3 ::d1::p -> 0 
+::d1::p -> 0 h3
+namespace which -command ::d1::k3::p -> 0 ::d1::k3::p
+namespace origin ::d1::k3::p -> 0 ::d1::k3::p
+namespace children ::d1::k3 -> 0 ::d1::k3::deep
+namespace parent ::d1::k3 -> 0 ::d1
+namespace delete ::d1::k3 -> 0 
+::d1::k3::p -> 1 invalid command name "::d1::k3::p"
+namespace exists ::d1::old -> 0 1
+::d1 0
+::d1::k1 0
+::d1::k3 0
+::d1::k4 0
+::d1::k3::deep 0
+::d1::old 0
+::h1 1 invalid command name "::h1"
+::h2 1 invalid command name "::h2"
+::h3 1 invalid command name "::h3"
+::d1::k3::p 1 invalid command name "::d1::k3::p"
+::d1::k3::deep::p 1 invalid command name "::d1::k3::deep::p"
+::d1::p 1 invalid command name "::d1::p"
+0,
+,
+,
+namespace eval ::d2::k1 {} -> 0 
+namespace exists ::d2::k1 -> 0 1
+namespace eval ::d2 {set zz 1} -> 0 1
+namespace exists ::d2 -> 0 1
+proc ::d2::k2::p {} {return p} -> 1 can't create procedure "::d2::k2::p": unknown namespace
+::d2::k2::p -> 1 invalid command name "::d2::k2::p"
+rename ::h1 ::d2::k3::p -> 0 
+::d2::k3::p -> 0 h1
+namespace exists ::d2::k3 -> 0 1
+namespace children ::d2 -> 0 ::d2::k1 ::d2::k3
+rename ::h2 ::d2::k3::deep::p -> 0 
+::d2::k3::deep::p -> 0 h2
+namespace eval ::d2::k3 {set v 1} -> 0 1
+set ::d2::k3::v -> 0 1
+set ::d2::k3::w 3 -> 0 3
+set ::d2::k9::w 3 -> 1 can't set "::d2::k9::w": parent namespace doesn't exist
+proc ::d2::k3::late {} {return late} -> 0 
+::d2::k3::late -> 0 late
+interp alias {} ::d2::k4::a {} list -> 0 ::d2::k4::a
+::d2::k4::a x -> 0 x
+coroutine ::d2::k5::c apply {{} {yield 1}} -> 1 invalid command name "coroutine"
+coroutine ::d2::k3::c apply {{} {yield 1}} -> 1 invalid command name "coroutine"
+::d2::k3::c -> 1 invalid command name "::d2::k3::c"
+rename ::h3 ::d2::p -> 0 
+::d2::p -> 0 h3
+namespace which -command ::d2::k3::p -> 0 ::d2::k3::p
+namespace origin ::d2::k3::p -> 0 ::d2::k3::p
+namespace children ::d2::k3 -> 0 ::d2::k3::deep
+namespace parent ::d2::k3 -> 0 ::d2
+namespace delete ::d2::k3 -> 0 
+::d2::k3::p -> 1 invalid command name "::d2::k3::p"
+namespace exists ::d2::old -> 0 0
+::d2 1
+::d2::k1 1
+::d2::k3 0
+::d2::k4 1
+::d2::k3::deep 0
+::d2::old 0
+::h1 1 invalid command name "::h1"
+::h2 1 invalid command name "::h2"
+::h3 1 invalid command name "::h3"
+::d2::k3::p 1 invalid command name "::d2::k3::p"
+::d2::k3::deep::p 1 invalid command name "::d2::k3::deep::p"
+::d2::p 0 h3
+unset 0
+set ::d::a(x) -> 1 can't read "::d::a(x)": no such variable
+set ::d::nv 4 -> 0 4
+set ::d::nv -> 0 4
+set ::d::v -> 1 can't read "::d::v": no such variable
+set ::d::z 9 -> 0 9
+set ::d::z -> 0 9
+info exists ::d::z -> 0 1
+info exists ::d::nv -> 0 0
+set ::d::kid::q -> 0 5
+set ::d::kid::r 3 -> 0 3
+info vars ::d::kid::* -> 0 ::d::kid::q ::d::kid::r
+array set ::d::arr {a 1} -> 0 
+array get ::d::arr -> 0 a 1
+trace add variable ::d::z unset {puts zgone;#} -> 0 
+unset ::d::arr -> 0 
+append ::d::z x -> 0 9x
+lappend ::d::l x -> 0 x
+incr ::d::n -> 0 1
+upvar #0 ::d::z ::zz; set ::zz -> 0 9x
+zgone
+info vars ::d::* -> 0 
+set ::d::z -> 1 can't read "::d::z": no such variable
+namespace exists ::d -> 0 0
+info exists ::zz -> 0 0
+==== 8.5 stdin ====
+trace add command ::d1::k4::a delete gone -> 1 unknown command "::d1::k4::a"
+proc ::d1::k7::p {} {} -> 1 can't create procedure "::d1::k7::p": unknown namespace
+namespace eval ::d1::k1 {} -> 0 
+namespace exists ::d1::k1 -> 0 1
+namespace eval ::d1 {set zz 1} -> 1 can't create namespace "::d1": already exists
+namespace exists ::d1 -> 0 0
+proc ::d1::k2::p {} {return p} -> 1 can't create procedure "::d1::k2::p": unknown namespace
+::d1::k2::p -> 1 invalid command name "::d1::k2::p"
+rename ::h1 ::d1::k3::p -> 0 
+::d1::k3::p -> 0 h1
+namespace exists ::d1::k3 -> 0 1
+namespace children ::d1 -> 1 namespace "::d1" not found
+rename ::h2 ::d1::k3::deep::p -> 0 
+::d1::k3::deep::p -> 0 h2
+namespace eval ::d1::k3 {set v 1} -> 0 1
+set ::d1::k3::v -> 0 1
+set ::d1::k3::w 3 -> 0 3
+set ::d1::k9::w 3 -> 1 can't set "::d1::k9::w": parent namespace doesn't exist
+proc ::d1::k3::late {} {return late} -> 0 
+::d1::k3::late -> 0 late
+interp alias {} ::d1::k4::a {} list -> 0 ::d1::k4::a
+::d1::k4::a x -> 0 x
+coroutine ::d1::k5::c apply {{} {yield 1}} -> 1 invalid command name "coroutine"
+coroutine ::d1::k3::c apply {{} {yield 1}} -> 1 invalid command name "coroutine"
+::d1::k3::c -> 1 invalid command name "::d1::k3::c"
+rename ::h3 ::d1::p -> 0 
+::d1::p -> 0 h3
+namespace which -command ::d1::k3::p -> 0 ::d1::k3::p
+namespace origin ::d1::k3::p -> 0 ::d1::k3::p
+namespace children ::d1::k3 -> 0 ::d1::k3::deep
+namespace parent ::d1::k3 -> 0 ::d1
+namespace delete ::d1::k3 -> 0 
+::d1::k3::p -> 1 invalid command name "::d1::k3::p"
+namespace exists ::d1::old -> 0 1
+::d1 0
+::d1::k1 0
+::d1::k3 0
+::d1::k4 0
+::d1::k3::deep 0
+::d1::old 0
+::h1 1 invalid command name "::h1"
+::h2 1 invalid command name "::h2"
+::h3 1 invalid command name "::h3"
+::d1::k3::p 1 invalid command name "::d1::k3::p"
+::d1::k3::deep::p 1 invalid command name "::d1::k3::deep::p"
+::d1::p 1 invalid command name "::d1::p"
+0,
+,
+,
+namespace eval ::d2::k1 {} -> 0 
+namespace exists ::d2::k1 -> 0 1
+namespace eval ::d2 {set zz 1} -> 0 1
+namespace exists ::d2 -> 0 1
+proc ::d2::k2::p {} {return p} -> 1 can't create procedure "::d2::k2::p": unknown namespace
+::d2::k2::p -> 1 invalid command name "::d2::k2::p"
+rename ::h1 ::d2::k3::p -> 0 
+::d2::k3::p -> 0 h1
+namespace exists ::d2::k3 -> 0 1
+namespace children ::d2 -> 0 ::d2::k1 ::d2::k3
+rename ::h2 ::d2::k3::deep::p -> 0 
+::d2::k3::deep::p -> 0 h2
+namespace eval ::d2::k3 {set v 1} -> 0 1
+set ::d2::k3::v -> 0 1
+set ::d2::k3::w 3 -> 0 3
+set ::d2::k9::w 3 -> 1 can't set "::d2::k9::w": parent namespace doesn't exist
+proc ::d2::k3::late {} {return late} -> 0 
+::d2::k3::late -> 0 late
+interp alias {} ::d2::k4::a {} list -> 0 ::d2::k4::a
+::d2::k4::a x -> 0 x
+coroutine ::d2::k5::c apply {{} {yield 1}} -> 1 invalid command name "coroutine"
+coroutine ::d2::k3::c apply {{} {yield 1}} -> 1 invalid command name "coroutine"
+::d2::k3::c -> 1 invalid command name "::d2::k3::c"
+rename ::h3 ::d2::p -> 0 
+::d2::p -> 0 h3
+namespace which -command ::d2::k3::p -> 0 ::d2::k3::p
+namespace origin ::d2::k3::p -> 0 ::d2::k3::p
+namespace children ::d2::k3 -> 0 ::d2::k3::deep
+namespace parent ::d2::k3 -> 0 ::d2
+namespace delete ::d2::k3 -> 0 
+::d2::k3::p -> 1 invalid command name "::d2::k3::p"
+namespace exists ::d2::old -> 0 0
+::d2 1
+::d2::k1 1
+::d2::k3 0
+::d2::k4 1
+::d2::k3::deep 0
+::d2::old 0
+::h1 1 invalid command name "::h1"
+::h2 1 invalid command name "::h2"
+::h3 1 invalid command name "::h3"
+::d2::k3::p 1 invalid command name "::d2::k3::p"
+::d2::k3::deep::p 1 invalid command name "::d2::k3::deep::p"
+::d2::p 0 h3
+unset 0
+set ::d::a(x) -> 1 can't read "::d::a(x)": no such variable
+set ::d::nv 4 -> 0 4
+set ::d::nv -> 0 4
+set ::d::v -> 1 can't read "::d::v": no such variable
+set ::d::z 9 -> 0 9
+set ::d::z -> 0 9
+info exists ::d::z -> 0 1
+info exists ::d::nv -> 0 0
+set ::d::kid::q -> 0 5
+set ::d::kid::r 3 -> 0 3
+info vars ::d::kid::* -> 0 ::d::kid::q ::d::kid::r
+array set ::d::arr {a 1} -> 0 
+array get ::d::arr -> 0 a 1
+trace add variable ::d::z unset {puts zgone;#} -> 0 
+unset ::d::arr -> 0 
+append ::d::z x -> 0 9x
+lappend ::d::l x -> 0 x
+incr ::d::n -> 0 1
+upvar #0 ::d::z ::zz; set ::zz -> 0 9x
+zgone
+info vars ::d::* -> 0 
+set ::d::z -> 1 can't read "::d::z": no such variable
+namespace exists ::d -> 0 0
+info exists ::zz -> 0 0
+==== 8.6 file ====
+trace add command ::d1::k4::a delete gone -> 1 unknown command "::d1::k4::a"
+proc ::d1::k7::p {} {} -> 1 can't create procedure "::d1::k7::p": unknown namespace
+namespace eval ::d1::k1 {} -> 0 
+namespace exists ::d1::k1 -> 0 1
+namespace eval ::d1 {set zz 1} -> 1 can't create namespace "::d1": already exists
+namespace exists ::d1 -> 0 0
+proc ::d1::k2::p {} {return p} -> 1 can't create procedure "::d1::k2::p": unknown namespace
+::d1::k2::p -> 1 invalid command name "::d1::k2::p"
+rename ::h1 ::d1::k3::p -> 0 
+::d1::k3::p -> 0 h1
+namespace exists ::d1::k3 -> 0 1
+namespace children ::d1 -> 1 namespace "::d1" not found
+rename ::h2 ::d1::k3::deep::p -> 0 
+::d1::k3::deep::p -> 0 h2
+namespace eval ::d1::k3 {set v 1} -> 0 1
+set ::d1::k3::v -> 0 1
+set ::d1::k3::w 3 -> 0 3
+set ::d1::k9::w 3 -> 1 can't set "::d1::k9::w": parent namespace doesn't exist
+proc ::d1::k3::late {} {return late} -> 0 
+::d1::k3::late -> 0 late
+interp alias {} ::d1::k4::a {} list -> 0 ::d1::k4::a
+::d1::k4::a x -> 0 x
+coroutine ::d1::k5::c apply {{} {yield 1}} -> 1 can't create procedure "::d1::k5::c": unknown namespace
+coroutine ::d1::k3::c apply {{} {yield 1}} -> 0 1
+::d1::k3::c -> 0 
+rename ::h3 ::d1::p -> 0 
+::d1::p -> 0 h3
+namespace which -command ::d1::k3::p -> 0 ::d1::k3::p
+namespace origin ::d1::k3::p -> 0 ::d1::k3::p
+namespace children ::d1::k3 -> 0 ::d1::k3::deep
+namespace parent ::d1::k3 -> 0 ::d1
+namespace delete ::d1::k3 -> 0 
+::d1::k3::p -> 1 invalid command name "::d1::k3::p"
+namespace exists ::d1::old -> 0 1
+::d1 0
+::d1::k1 0
+::d1::k3 0
+::d1::k4 0
+::d1::k3::deep 0
+::d1::old 0
+::h1 1 invalid command name "::h1"
+::h2 1 invalid command name "::h2"
+::h3 1 invalid command name "::h3"
+::d1::k3::p 1 invalid command name "::d1::k3::p"
+::d1::k3::deep::p 1 invalid command name "::d1::k3::deep::p"
+::d1::p 1 invalid command name "::d1::p"
+0,
+,
+,
+namespace eval ::d2::k1 {} -> 0 
+namespace exists ::d2::k1 -> 0 1
+namespace eval ::d2 {set zz 1} -> 0 1
+namespace exists ::d2 -> 0 1
+proc ::d2::k2::p {} {return p} -> 1 can't create procedure "::d2::k2::p": unknown namespace
+::d2::k2::p -> 1 invalid command name "::d2::k2::p"
+rename ::h1 ::d2::k3::p -> 0 
+::d2::k3::p -> 0 h1
+namespace exists ::d2::k3 -> 0 1
+namespace children ::d2 -> 0 ::d2::k1 ::d2::k3
+rename ::h2 ::d2::k3::deep::p -> 0 
+::d2::k3::deep::p -> 0 h2
+namespace eval ::d2::k3 {set v 1} -> 0 1
+set ::d2::k3::v -> 0 1
+set ::d2::k3::w 3 -> 0 3
+set ::d2::k9::w 3 -> 1 can't set "::d2::k9::w": parent namespace doesn't exist
+proc ::d2::k3::late {} {return late} -> 0 
+::d2::k3::late -> 0 late
+interp alias {} ::d2::k4::a {} list -> 0 ::d2::k4::a
+::d2::k4::a x -> 0 x
+coroutine ::d2::k5::c apply {{} {yield 1}} -> 1 can't create procedure "::d2::k5::c": unknown namespace
+coroutine ::d2::k3::c apply {{} {yield 1}} -> 0 1
+::d2::k3::c -> 0 
+rename ::h3 ::d2::p -> 0 
+::d2::p -> 0 h3
+namespace which -command ::d2::k3::p -> 0 ::d2::k3::p
+namespace origin ::d2::k3::p -> 0 ::d2::k3::p
+namespace children ::d2::k3 -> 0 ::d2::k3::deep
+namespace parent ::d2::k3 -> 0 ::d2
+namespace delete ::d2::k3 -> 0 
+::d2::k3::p -> 1 invalid command name "::d2::k3::p"
+namespace exists ::d2::old -> 0 0
+::d2 1
+::d2::k1 1
+::d2::k3 0
+::d2::k4 1
+::d2::k3::deep 0
+::d2::old 0
+::h1 1 invalid command name "::h1"
+::h2 1 invalid command name "::h2"
+::h3 1 invalid command name "::h3"
+::d2::k3::p 1 invalid command name "::d2::k3::p"
+::d2::k3::deep::p 1 invalid command name "::d2::k3::deep::p"
+::d2::p 0 h3
+unset 0
+set ::d::a(x) -> 1 can't read "::d::a(x)": no such variable
+set ::d::nv 4 -> 0 4
+set ::d::nv -> 0 4
+set ::d::v -> 1 can't read "::d::v": no such variable
+set ::d::z 9 -> 0 9
+set ::d::z -> 0 9
+info exists ::d::z -> 0 1
+info exists ::d::nv -> 0 0
+set ::d::kid::q -> 0 5
+set ::d::kid::r 3 -> 0 3
+info vars ::d::kid::* -> 0 ::d::kid::q ::d::kid::r
+array set ::d::arr {a 1} -> 0 
+array get ::d::arr -> 0 a 1
+trace add variable ::d::z unset {puts zgone;#} -> 0 
+unset ::d::arr -> 0 
+append ::d::z x -> 0 9x
+lappend ::d::l x -> 0 x
+incr ::d::n -> 0 1
+upvar #0 ::d::z ::zz; set ::zz -> 0 9x
+zgone
+info vars ::d::* -> 0 
+set ::d::z -> 1 can't read "::d::z": no such variable
+namespace exists ::d -> 0 0
+info exists ::zz -> 0 0
+==== 8.6 stdin ====
+trace add command ::d1::k4::a delete gone -> 1 unknown command "::d1::k4::a"
+proc ::d1::k7::p {} {} -> 1 can't create procedure "::d1::k7::p": unknown namespace
+namespace eval ::d1::k1 {} -> 0 
+namespace exists ::d1::k1 -> 0 1
+namespace eval ::d1 {set zz 1} -> 1 can't create namespace "::d1": already exists
+namespace exists ::d1 -> 0 0
+proc ::d1::k2::p {} {return p} -> 1 can't create procedure "::d1::k2::p": unknown namespace
+::d1::k2::p -> 1 invalid command name "::d1::k2::p"
+rename ::h1 ::d1::k3::p -> 0 
+::d1::k3::p -> 0 h1
+namespace exists ::d1::k3 -> 0 1
+namespace children ::d1 -> 1 namespace "::d1" not found
+rename ::h2 ::d1::k3::deep::p -> 0 
+::d1::k3::deep::p -> 0 h2
+namespace eval ::d1::k3 {set v 1} -> 0 1
+set ::d1::k3::v -> 0 1
+set ::d1::k3::w 3 -> 0 3
+set ::d1::k9::w 3 -> 1 can't set "::d1::k9::w": parent namespace doesn't exist
+proc ::d1::k3::late {} {return late} -> 0 
+::d1::k3::late -> 0 late
+interp alias {} ::d1::k4::a {} list -> 0 ::d1::k4::a
+::d1::k4::a x -> 0 x
+coroutine ::d1::k5::c apply {{} {yield 1}} -> 1 can't create procedure "::d1::k5::c": unknown namespace
+coroutine ::d1::k3::c apply {{} {yield 1}} -> 0 1
+::d1::k3::c -> 0 
+rename ::h3 ::d1::p -> 0 
+::d1::p -> 0 h3
+namespace which -command ::d1::k3::p -> 0 ::d1::k3::p
+namespace origin ::d1::k3::p -> 0 ::d1::k3::p
+namespace children ::d1::k3 -> 0 ::d1::k3::deep
+namespace parent ::d1::k3 -> 0 ::d1
+namespace delete ::d1::k3 -> 0 
+::d1::k3::p -> 1 invalid command name "::d1::k3::p"
+namespace exists ::d1::old -> 0 1
+::d1 0
+::d1::k1 0
+::d1::k3 0
+::d1::k4 0
+::d1::k3::deep 0
+::d1::old 0
+::h1 1 invalid command name "::h1"
+::h2 1 invalid command name "::h2"
+::h3 1 invalid command name "::h3"
+::d1::k3::p 1 invalid command name "::d1::k3::p"
+::d1::k3::deep::p 1 invalid command name "::d1::k3::deep::p"
+::d1::p 1 invalid command name "::d1::p"
+0,
+,
+,
+namespace eval ::d2::k1 {} -> 0 
+namespace exists ::d2::k1 -> 0 1
+namespace eval ::d2 {set zz 1} -> 0 1
+namespace exists ::d2 -> 0 1
+proc ::d2::k2::p {} {return p} -> 1 can't create procedure "::d2::k2::p": unknown namespace
+::d2::k2::p -> 1 invalid command name "::d2::k2::p"
+rename ::h1 ::d2::k3::p -> 0 
+::d2::k3::p -> 0 h1
+namespace exists ::d2::k3 -> 0 1
+namespace children ::d2 -> 0 ::d2::k1 ::d2::k3
+rename ::h2 ::d2::k3::deep::p -> 0 
+::d2::k3::deep::p -> 0 h2
+namespace eval ::d2::k3 {set v 1} -> 0 1
+set ::d2::k3::v -> 0 1
+set ::d2::k3::w 3 -> 0 3
+set ::d2::k9::w 3 -> 1 can't set "::d2::k9::w": parent namespace doesn't exist
+proc ::d2::k3::late {} {return late} -> 0 
+::d2::k3::late -> 0 late
+interp alias {} ::d2::k4::a {} list -> 0 ::d2::k4::a
+::d2::k4::a x -> 0 x
+coroutine ::d2::k5::c apply {{} {yield 1}} -> 1 can't create procedure "::d2::k5::c": unknown namespace
+coroutine ::d2::k3::c apply {{} {yield 1}} -> 0 1
+::d2::k3::c -> 0 
+rename ::h3 ::d2::p -> 0 
+::d2::p -> 0 h3
+namespace which -command ::d2::k3::p -> 0 ::d2::k3::p
+namespace origin ::d2::k3::p -> 0 ::d2::k3::p
+namespace children ::d2::k3 -> 0 ::d2::k3::deep
+namespace parent ::d2::k3 -> 0 ::d2
+namespace delete ::d2::k3 -> 0 
+::d2::k3::p -> 1 invalid command name "::d2::k3::p"
+namespace exists ::d2::old -> 0 0
+::d2 1
+::d2::k1 1
+::d2::k3 0
+::d2::k4 1
+::d2::k3::deep 0
+::d2::old 0
+::h1 1 invalid command name "::h1"
+::h2 1 invalid command name "::h2"
+::h3 1 invalid command name "::h3"
+::d2::k3::p 1 invalid command name "::d2::k3::p"
+::d2::k3::deep::p 1 invalid command name "::d2::k3::deep::p"
+::d2::p 0 h3
+unset 0
+set ::d::a(x) -> 1 can't read "::d::a(x)": no such variable
+set ::d::nv 4 -> 0 4
+set ::d::nv -> 0 4
+set ::d::v -> 1 can't read "::d::v": no such variable
+set ::d::z 9 -> 0 9
+set ::d::z -> 0 9
+info exists ::d::z -> 0 1
+info exists ::d::nv -> 0 0
+set ::d::kid::q -> 0 5
+set ::d::kid::r 3 -> 0 3
+info vars ::d::kid::* -> 0 ::d::kid::q ::d::kid::r
+array set ::d::arr {a 1} -> 0 
+array get ::d::arr -> 0 a 1
+trace add variable ::d::z unset {puts zgone;#} -> 0 
+unset ::d::arr -> 0 
+append ::d::z x -> 0 9x
+lappend ::d::l x -> 0 x
+incr ::d::n -> 0 1
+upvar #0 ::d::z ::zz; set ::zz -> 0 9x
+zgone
+info vars ::d::* -> 0 
+set ::d::z -> 1 can't read "::d::z": no such variable
+namespace exists ::d -> 0 0
+info exists ::zz -> 0 0
+==== 9.0 file ====
+trace add command ::d1::k4::a delete gone -> 1 unknown command "::d1::k4::a"
+proc ::d1::k7::p {} {} -> 1 can't create procedure "::d1::k7::p": unknown namespace
+namespace eval ::d1::k1 {} -> 0 
+namespace exists ::d1::k1 -> 0 1
+namespace eval ::d1 {set zz 1} -> 1 can't create namespace "::d1": already exists
+namespace exists ::d1 -> 0 0
+proc ::d1::k2::p {} {return p} -> 1 can't create procedure "::d1::k2::p": unknown namespace
+::d1::k2::p -> 1 invalid command name "::d1::k2::p"
+rename ::h1 ::d1::k3::p -> 0 
+::d1::k3::p -> 0 h1
+namespace exists ::d1::k3 -> 0 1
+namespace children ::d1 -> 1 namespace "::d1" not found
+rename ::h2 ::d1::k3::deep::p -> 0 
+::d1::k3::deep::p -> 0 h2
+namespace eval ::d1::k3 {set v 1} -> 0 1
+set ::d1::k3::v -> 0 1
+set ::d1::k3::w 3 -> 0 3
+set ::d1::k9::w 3 -> 1 can't set "::d1::k9::w": parent namespace doesn't exist
+proc ::d1::k3::late {} {return late} -> 0 
+::d1::k3::late -> 0 late
+interp alias {} ::d1::k4::a {} list -> 0 ::d1::k4::a
+::d1::k4::a x -> 0 x
+coroutine ::d1::k5::c apply {{} {yield 1}} -> 1 can't create procedure "::d1::k5::c": unknown namespace
+coroutine ::d1::k3::c apply {{} {yield 1}} -> 0 1
+::d1::k3::c -> 0 
+rename ::h3 ::d1::p -> 0 
+::d1::p -> 0 h3
+namespace which -command ::d1::k3::p -> 0 ::d1::k3::p
+namespace origin ::d1::k3::p -> 0 ::d1::k3::p
+namespace children ::d1::k3 -> 0 ::d1::k3::deep
+namespace parent ::d1::k3 -> 0 ::d1
+namespace delete ::d1::k3 -> 0 
+::d1::k3::p -> 1 invalid command name "::d1::k3::p"
+namespace exists ::d1::old -> 0 1
+::d1 0
+::d1::k1 0
+::d1::k3 0
+::d1::k4 0
+::d1::k3::deep 0
+::d1::old 0
+::h1 1 invalid command name "::h1"
+::h2 1 invalid command name "::h2"
+::h3 1 invalid command name "::h3"
+::d1::k3::p 1 invalid command name "::d1::k3::p"
+::d1::k3::deep::p 1 invalid command name "::d1::k3::deep::p"
+::d1::p 1 invalid command name "::d1::p"
+0,
+,
+,
+namespace eval ::d2::k1 {} -> 0 
+namespace exists ::d2::k1 -> 0 1
+namespace eval ::d2 {set zz 1} -> 0 1
+namespace exists ::d2 -> 0 1
+proc ::d2::k2::p {} {return p} -> 1 can't create procedure "::d2::k2::p": unknown namespace
+::d2::k2::p -> 1 invalid command name "::d2::k2::p"
+rename ::h1 ::d2::k3::p -> 0 
+::d2::k3::p -> 0 h1
+namespace exists ::d2::k3 -> 0 1
+namespace children ::d2 -> 0 ::d2::k1 ::d2::k3
+rename ::h2 ::d2::k3::deep::p -> 0 
+::d2::k3::deep::p -> 0 h2
+namespace eval ::d2::k3 {set v 1} -> 0 1
+set ::d2::k3::v -> 0 1
+set ::d2::k3::w 3 -> 0 3
+set ::d2::k9::w 3 -> 1 can't set "::d2::k9::w": parent namespace doesn't exist
+proc ::d2::k3::late {} {return late} -> 0 
+::d2::k3::late -> 0 late
+interp alias {} ::d2::k4::a {} list -> 0 ::d2::k4::a
+::d2::k4::a x -> 0 x
+coroutine ::d2::k5::c apply {{} {yield 1}} -> 1 can't create procedure "::d2::k5::c": unknown namespace
+coroutine ::d2::k3::c apply {{} {yield 1}} -> 0 1
+::d2::k3::c -> 0 
+rename ::h3 ::d2::p -> 0 
+::d2::p -> 0 h3
+namespace which -command ::d2::k3::p -> 0 ::d2::k3::p
+namespace origin ::d2::k3::p -> 0 ::d2::k3::p
+namespace children ::d2::k3 -> 0 ::d2::k3::deep
+namespace parent ::d2::k3 -> 0 ::d2
+namespace delete ::d2::k3 -> 0 
+::d2::k3::p -> 1 invalid command name "::d2::k3::p"
+namespace exists ::d2::old -> 0 0
+::d2 1
+::d2::k1 1
+::d2::k3 0
+::d2::k4 1
+::d2::k3::deep 0
+::d2::old 0
+::h1 1 invalid command name "::h1"
+::h2 1 invalid command name "::h2"
+::h3 1 invalid command name "::h3"
+::d2::k3::p 1 invalid command name "::d2::k3::p"
+::d2::k3::deep::p 1 invalid command name "::d2::k3::deep::p"
+::d2::p 0 h3
+unset 0
+set ::d::a(x) -> 1 can't read "::d::a(x)": no such variable
+set ::d::nv 4 -> 0 4
+set ::d::nv -> 0 4
+set ::d::v -> 1 can't read "::d::v": no such variable
+set ::d::z 9 -> 0 9
+set ::d::z -> 0 9
+info exists ::d::z -> 0 1
+info exists ::d::nv -> 0 0
+set ::d::kid::q -> 0 5
+set ::d::kid::r 3 -> 0 3
+info vars ::d::kid::* -> 0 ::d::kid::q ::d::kid::r
+array set ::d::arr {a 1} -> 0 
+array get ::d::arr -> 0 a 1
+trace add variable ::d::z unset {puts zgone;#} -> 0 
+unset ::d::arr -> 0 
+append ::d::z x -> 0 9x
+lappend ::d::l x -> 0 x
+incr ::d::n -> 0 1
+upvar #0 ::d::z ::zz; set ::zz -> 0 9x
+zgone
+info vars ::d::* -> 0 
+set ::d::z -> 1 can't read "::d::z": no such variable
+namespace exists ::d -> 0 0
+info exists ::zz -> 0 0
+==== 9.0 stdin ====
+trace add command ::d1::k4::a delete gone -> 1 unknown command "::d1::k4::a"
+proc ::d1::k7::p {} {} -> 1 can't create procedure "::d1::k7::p": unknown namespace
+namespace eval ::d1::k1 {} -> 0 
+namespace exists ::d1::k1 -> 0 1
+namespace eval ::d1 {set zz 1} -> 1 can't create namespace "::d1": already exists
+namespace exists ::d1 -> 0 0
+proc ::d1::k2::p {} {return p} -> 1 can't create procedure "::d1::k2::p": unknown namespace
+::d1::k2::p -> 1 invalid command name "::d1::k2::p"
+rename ::h1 ::d1::k3::p -> 0 
+::d1::k3::p -> 0 h1
+namespace exists ::d1::k3 -> 0 1
+namespace children ::d1 -> 1 namespace "::d1" not found
+rename ::h2 ::d1::k3::deep::p -> 0 
+::d1::k3::deep::p -> 0 h2
+namespace eval ::d1::k3 {set v 1} -> 0 1
+set ::d1::k3::v -> 0 1
+set ::d1::k3::w 3 -> 0 3
+set ::d1::k9::w 3 -> 1 can't set "::d1::k9::w": parent namespace doesn't exist
+proc ::d1::k3::late {} {return late} -> 0 
+::d1::k3::late -> 0 late
+interp alias {} ::d1::k4::a {} list -> 0 ::d1::k4::a
+::d1::k4::a x -> 0 x
+coroutine ::d1::k5::c apply {{} {yield 1}} -> 1 can't create procedure "::d1::k5::c": unknown namespace
+coroutine ::d1::k3::c apply {{} {yield 1}} -> 0 1
+::d1::k3::c -> 0 
+rename ::h3 ::d1::p -> 0 
+::d1::p -> 0 h3
+namespace which -command ::d1::k3::p -> 0 ::d1::k3::p
+namespace origin ::d1::k3::p -> 0 ::d1::k3::p
+namespace children ::d1::k3 -> 0 ::d1::k3::deep
+namespace parent ::d1::k3 -> 0 ::d1
+namespace delete ::d1::k3 -> 0 
+::d1::k3::p -> 1 invalid command name "::d1::k3::p"
+namespace exists ::d1::old -> 0 1
+::d1 0
+::d1::k1 0
+::d1::k3 0
+::d1::k4 0
+::d1::k3::deep 0
+::d1::old 0
+::h1 1 invalid command name "::h1"
+::h2 1 invalid command name "::h2"
+::h3 1 invalid command name "::h3"
+::d1::k3::p 1 invalid command name "::d1::k3::p"
+::d1::k3::deep::p 1 invalid command name "::d1::k3::deep::p"
+::d1::p 1 invalid command name "::d1::p"
+0,
+,
+,
+namespace eval ::d2::k1 {} -> 0 
+namespace exists ::d2::k1 -> 0 1
+namespace eval ::d2 {set zz 1} -> 0 1
+namespace exists ::d2 -> 0 1
+proc ::d2::k2::p {} {return p} -> 1 can't create procedure "::d2::k2::p": unknown namespace
+::d2::k2::p -> 1 invalid command name "::d2::k2::p"
+rename ::h1 ::d2::k3::p -> 0 
+::d2::k3::p -> 0 h1
+namespace exists ::d2::k3 -> 0 1
+namespace children ::d2 -> 0 ::d2::k1 ::d2::k3
+rename ::h2 ::d2::k3::deep::p -> 0 
+::d2::k3::deep::p -> 0 h2
+namespace eval ::d2::k3 {set v 1} -> 0 1
+set ::d2::k3::v -> 0 1
+set ::d2::k3::w 3 -> 0 3
+set ::d2::k9::w 3 -> 1 can't set "::d2::k9::w": parent namespace doesn't exist
+proc ::d2::k3::late {} {return late} -> 0 
+::d2::k3::late -> 0 late
+interp alias {} ::d2::k4::a {} list -> 0 ::d2::k4::a
+::d2::k4::a x -> 0 x
+coroutine ::d2::k5::c apply {{} {yield 1}} -> 1 can't create procedure "::d2::k5::c": unknown namespace
+coroutine ::d2::k3::c apply {{} {yield 1}} -> 0 1
+::d2::k3::c -> 0 
+rename ::h3 ::d2::p -> 0 
+::d2::p -> 0 h3
+namespace which -command ::d2::k3::p -> 0 ::d2::k3::p
+namespace origin ::d2::k3::p -> 0 ::d2::k3::p
+namespace children ::d2::k3 -> 0 ::d2::k3::deep
+namespace parent ::d2::k3 -> 0 ::d2
+namespace delete ::d2::k3 -> 0 
+::d2::k3::p -> 1 invalid command name "::d2::k3::p"
+namespace exists ::d2::old -> 0 0
+::d2 1
+::d2::k1 1
+::d2::k3 0
+::d2::k4 1
+::d2::k3::deep 0
+::d2::old 0
+::h1 1 invalid command name "::h1"
+::h2 1 invalid command name "::h2"
+::h3 1 invalid command name "::h3"
+::d2::k3::p 1 invalid command name "::d2::k3::p"
+::d2::k3::deep::p 1 invalid command name "::d2::k3::deep::p"
+::d2::p 0 h3
+unset 0
+set ::d::a(x) -> 1 can't read "::d::a(x)": no such variable
+set ::d::nv 4 -> 0 4
+set ::d::nv -> 0 4
+set ::d::v -> 1 can't read "::d::v": no such variable
+set ::d::z 9 -> 0 9
+set ::d::z -> 0 9
+info exists ::d::z -> 0 1
+info exists ::d::nv -> 0 0
+set ::d::kid::q -> 0 5
+set ::d::kid::r 3 -> 0 3
+info vars ::d::kid::* -> 0 ::d::kid::q ::d::kid::r
+array set ::d::arr {a 1} -> 0 
+array get ::d::arr -> 0 a 1
+trace add variable ::d::z unset {puts zgone;#} -> 0 
+unset ::d::arr -> 0 
+append ::d::z x -> 0 9x
+lappend ::d::l x -> 0 x
+incr ::d::n -> 0 1
+upvar #0 ::d::z ::zz; set ::zz -> 0 9x
+zgone
+info vars ::d::* -> 0 
+set ::d::z -> 1 can't read "::d::z": no such variable
+namespace exists ::d -> 0 0
+info exists ::zz -> 0 0
+==== 9.1 file ====
+trace add command ::d1::k4::a delete gone -> 1 unknown command "::d1::k4::a"
+proc ::d1::k7::p {} {} -> 1 can't create procedure "::d1::k7::p": unknown namespace
+namespace eval ::d1::k1 {} -> 0 
+namespace exists ::d1::k1 -> 0 1
+namespace eval ::d1 {set zz 1} -> 1 can't create namespace "::d1": already exists
+namespace exists ::d1 -> 0 0
+proc ::d1::k2::p {} {return p} -> 1 can't create procedure "::d1::k2::p": unknown namespace
+::d1::k2::p -> 1 invalid command name "::d1::k2::p"
+rename ::h1 ::d1::k3::p -> 0 
+::d1::k3::p -> 0 h1
+namespace exists ::d1::k3 -> 0 1
+namespace children ::d1 -> 1 namespace "::d1" not found
+rename ::h2 ::d1::k3::deep::p -> 0 
+::d1::k3::deep::p -> 0 h2
+namespace eval ::d1::k3 {set v 1} -> 0 1
+set ::d1::k3::v -> 0 1
+set ::d1::k3::w 3 -> 0 3
+set ::d1::k9::w 3 -> 1 can't set "::d1::k9::w": parent namespace doesn't exist
+proc ::d1::k3::late {} {return late} -> 0 
+::d1::k3::late -> 0 late
+interp alias {} ::d1::k4::a {} list -> 0 ::d1::k4::a
+::d1::k4::a x -> 0 x
+coroutine ::d1::k5::c apply {{} {yield 1}} -> 1 can't create procedure "::d1::k5::c": unknown namespace
+coroutine ::d1::k3::c apply {{} {yield 1}} -> 0 1
+::d1::k3::c -> 0 
+rename ::h3 ::d1::p -> 0 
+::d1::p -> 0 h3
+namespace which -command ::d1::k3::p -> 0 ::d1::k3::p
+namespace origin ::d1::k3::p -> 0 ::d1::k3::p
+namespace children ::d1::k3 -> 0 ::d1::k3::deep
+namespace parent ::d1::k3 -> 0 ::d1
+namespace delete ::d1::k3 -> 0 
+::d1::k3::p -> 1 invalid command name "::d1::k3::p"
+namespace exists ::d1::old -> 0 1
+::d1 0
+::d1::k1 0
+::d1::k3 0
+::d1::k4 0
+::d1::k3::deep 0
+::d1::old 0
+::h1 1 invalid command name "::h1"
+::h2 1 invalid command name "::h2"
+::h3 1 invalid command name "::h3"
+::d1::k3::p 1 invalid command name "::d1::k3::p"
+::d1::k3::deep::p 1 invalid command name "::d1::k3::deep::p"
+::d1::p 1 invalid command name "::d1::p"
+0,
+,
+,
+namespace eval ::d2::k1 {} -> 0 
+namespace exists ::d2::k1 -> 0 1
+namespace eval ::d2 {set zz 1} -> 0 1
+namespace exists ::d2 -> 0 1
+proc ::d2::k2::p {} {return p} -> 1 can't create procedure "::d2::k2::p": unknown namespace
+::d2::k2::p -> 1 invalid command name "::d2::k2::p"
+rename ::h1 ::d2::k3::p -> 0 
+::d2::k3::p -> 0 h1
+namespace exists ::d2::k3 -> 0 1
+namespace children ::d2 -> 0 ::d2::k1 ::d2::k3
+rename ::h2 ::d2::k3::deep::p -> 0 
+::d2::k3::deep::p -> 0 h2
+namespace eval ::d2::k3 {set v 1} -> 0 1
+set ::d2::k3::v -> 0 1
+set ::d2::k3::w 3 -> 0 3
+set ::d2::k9::w 3 -> 1 can't set "::d2::k9::w": parent namespace doesn't exist
+proc ::d2::k3::late {} {return late} -> 0 
+::d2::k3::late -> 0 late
+interp alias {} ::d2::k4::a {} list -> 0 ::d2::k4::a
+::d2::k4::a x -> 0 x
+coroutine ::d2::k5::c apply {{} {yield 1}} -> 1 can't create procedure "::d2::k5::c": unknown namespace
+coroutine ::d2::k3::c apply {{} {yield 1}} -> 0 1
+::d2::k3::c -> 0 
+rename ::h3 ::d2::p -> 0 
+::d2::p -> 0 h3
+namespace which -command ::d2::k3::p -> 0 ::d2::k3::p
+namespace origin ::d2::k3::p -> 0 ::d2::k3::p
+namespace children ::d2::k3 -> 0 ::d2::k3::deep
+namespace parent ::d2::k3 -> 0 ::d2
+namespace delete ::d2::k3 -> 0 
+::d2::k3::p -> 1 invalid command name "::d2::k3::p"
+namespace exists ::d2::old -> 0 0
+::d2 1
+::d2::k1 1
+::d2::k3 0
+::d2::k4 1
+::d2::k3::deep 0
+::d2::old 0
+::h1 1 invalid command name "::h1"
+::h2 1 invalid command name "::h2"
+::h3 1 invalid command name "::h3"
+::d2::k3::p 1 invalid command name "::d2::k3::p"
+::d2::k3::deep::p 1 invalid command name "::d2::k3::deep::p"
+::d2::p 0 h3
+unset 0
+set ::d::a(x) -> 1 can't read "::d::a(x)": no such variable
+set ::d::nv 4 -> 0 4
+set ::d::nv -> 0 4
+set ::d::v -> 1 can't read "::d::v": no such variable
+set ::d::z 9 -> 0 9
+set ::d::z -> 0 9
+info exists ::d::z -> 0 1
+info exists ::d::nv -> 0 0
+set ::d::kid::q -> 0 5
+set ::d::kid::r 3 -> 0 3
+info vars ::d::kid::* -> 0 ::d::kid::q ::d::kid::r
+array set ::d::arr {a 1} -> 0 
+array get ::d::arr -> 0 a 1
+trace add variable ::d::z unset {puts zgone;#} -> 0 
+unset ::d::arr -> 0 
+append ::d::z x -> 0 9x
+lappend ::d::l x -> 0 x
+incr ::d::n -> 0 1
+upvar #0 ::d::z ::zz; set ::zz -> 0 9x
+zgone
+info vars ::d::* -> 0 
+set ::d::z -> 1 can't read "::d::z": no such variable
+namespace exists ::d -> 0 0
+info exists ::zz -> 0 0
+==== 9.1 stdin ====
+trace add command ::d1::k4::a delete gone -> 1 unknown command "::d1::k4::a"
+proc ::d1::k7::p {} {} -> 1 can't create procedure "::d1::k7::p": unknown namespace
+namespace eval ::d1::k1 {} -> 0 
+namespace exists ::d1::k1 -> 0 1
+namespace eval ::d1 {set zz 1} -> 1 can't create namespace "::d1": already exists
+namespace exists ::d1 -> 0 0
+proc ::d1::k2::p {} {return p} -> 1 can't create procedure "::d1::k2::p": unknown namespace
+::d1::k2::p -> 1 invalid command name "::d1::k2::p"
+rename ::h1 ::d1::k3::p -> 0 
+::d1::k3::p -> 0 h1
+namespace exists ::d1::k3 -> 0 1
+namespace children ::d1 -> 1 namespace "::d1" not found
+rename ::h2 ::d1::k3::deep::p -> 0 
+::d1::k3::deep::p -> 0 h2
+namespace eval ::d1::k3 {set v 1} -> 0 1
+set ::d1::k3::v -> 0 1
+set ::d1::k3::w 3 -> 0 3
+set ::d1::k9::w 3 -> 1 can't set "::d1::k9::w": parent namespace doesn't exist
+proc ::d1::k3::late {} {return late} -> 0 
+::d1::k3::late -> 0 late
+interp alias {} ::d1::k4::a {} list -> 0 ::d1::k4::a
+::d1::k4::a x -> 0 x
+coroutine ::d1::k5::c apply {{} {yield 1}} -> 1 can't create procedure "::d1::k5::c": unknown namespace
+coroutine ::d1::k3::c apply {{} {yield 1}} -> 0 1
+::d1::k3::c -> 0 
+rename ::h3 ::d1::p -> 0 
+::d1::p -> 0 h3
+namespace which -command ::d1::k3::p -> 0 ::d1::k3::p
+namespace origin ::d1::k3::p -> 0 ::d1::k3::p
+namespace children ::d1::k3 -> 0 ::d1::k3::deep
+namespace parent ::d1::k3 -> 0 ::d1
+namespace delete ::d1::k3 -> 0 
+::d1::k3::p -> 1 invalid command name "::d1::k3::p"
+namespace exists ::d1::old -> 0 1
+::d1 0
+::d1::k1 0
+::d1::k3 0
+::d1::k4 0
+::d1::k3::deep 0
+::d1::old 0
+::h1 1 invalid command name "::h1"
+::h2 1 invalid command name "::h2"
+::h3 1 invalid command name "::h3"
+::d1::k3::p 1 invalid command name "::d1::k3::p"
+::d1::k3::deep::p 1 invalid command name "::d1::k3::deep::p"
+::d1::p 1 invalid command name "::d1::p"
+0,
+,
+,
+namespace eval ::d2::k1 {} -> 0 
+namespace exists ::d2::k1 -> 0 1
+namespace eval ::d2 {set zz 1} -> 0 1
+namespace exists ::d2 -> 0 1
+proc ::d2::k2::p {} {return p} -> 1 can't create procedure "::d2::k2::p": unknown namespace
+::d2::k2::p -> 1 invalid command name "::d2::k2::p"
+rename ::h1 ::d2::k3::p -> 0 
+::d2::k3::p -> 0 h1
+namespace exists ::d2::k3 -> 0 1
+namespace children ::d2 -> 0 ::d2::k1 ::d2::k3
+rename ::h2 ::d2::k3::deep::p -> 0 
+::d2::k3::deep::p -> 0 h2
+namespace eval ::d2::k3 {set v 1} -> 0 1
+set ::d2::k3::v -> 0 1
+set ::d2::k3::w 3 -> 0 3
+set ::d2::k9::w 3 -> 1 can't set "::d2::k9::w": parent namespace doesn't exist
+proc ::d2::k3::late {} {return late} -> 0 
+::d2::k3::late -> 0 late
+interp alias {} ::d2::k4::a {} list -> 0 ::d2::k4::a
+::d2::k4::a x -> 0 x
+coroutine ::d2::k5::c apply {{} {yield 1}} -> 1 can't create procedure "::d2::k5::c": unknown namespace
+coroutine ::d2::k3::c apply {{} {yield 1}} -> 0 1
+::d2::k3::c -> 0 
+rename ::h3 ::d2::p -> 0 
+::d2::p -> 0 h3
+namespace which -command ::d2::k3::p -> 0 ::d2::k3::p
+namespace origin ::d2::k3::p -> 0 ::d2::k3::p
+namespace children ::d2::k3 -> 0 ::d2::k3::deep
+namespace parent ::d2::k3 -> 0 ::d2
+namespace delete ::d2::k3 -> 0 
+::d2::k3::p -> 1 invalid command name "::d2::k3::p"
+namespace exists ::d2::old -> 0 0
+::d2 1
+::d2::k1 1
+::d2::k3 0
+::d2::k4 1
+::d2::k3::deep 0
+::d2::old 0
+::h1 1 invalid command name "::h1"
+::h2 1 invalid command name "::h2"
+::h3 1 invalid command name "::h3"
+::d2::k3::p 1 invalid command name "::d2::k3::p"
+::d2::k3::deep::p 1 invalid command name "::d2::k3::deep::p"
+::d2::p 0 h3
+unset 0
+set ::d::a(x) -> 1 can't read "::d::a(x)": no such variable
+set ::d::nv 4 -> 0 4
+set ::d::nv -> 0 4
+set ::d::v -> 1 can't read "::d::v": no such variable
+set ::d::z 9 -> 0 9
+set ::d::z -> 0 9
+info exists ::d::z -> 0 1
+info exists ::d::nv -> 0 0
+set ::d::kid::q -> 0 5
+set ::d::kid::r 3 -> 0 3
+info vars ::d::kid::* -> 0 ::d::kid::q ::d::kid::r
+array set ::d::arr {a 1} -> 0 
+array get ::d::arr -> 0 a 1
+trace add variable ::d::z unset {puts zgone;#} -> 0 
+unset ::d::arr -> 0 
+append ::d::z x -> 0 9x
+lappend ::d::l x -> 0 x
+incr ::d::n -> 0 1
+upvar #0 ::d::z ::zz; set ::zz -> 0 9x
+zgone
+info vars ::d::* -> 0 
+set ::d::z -> 1 can't read "::d::z": no such variable
+namespace exists ::d -> 0 0
+info exists ::zz -> 0 0

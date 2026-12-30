@@ -99,7 +99,7 @@ pub fn spec() -> CommandSpec {
         // `after`-scheduled scripts via `Vm::eval_source` — a genuine eval
         // fallback — matching `vwait`'s and `after`'s identical
         // BYTE_COMPILED-only trait baseline (`vwait.rs`, `after_.rs`).
-        traits: Traits::BYTE_COMPILED,
+        traits: Traits::BYTE_COMPILED.union(Traits::RUNS_EVENT_HANDLERS),
         arity: Arity::new(0, 1),
         return_type: Some(TclType::String),
         side_effects: SIDE_EFFECTS,

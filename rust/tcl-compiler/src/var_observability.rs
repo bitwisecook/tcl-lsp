@@ -157,7 +157,8 @@ fn alias_flag(
 
 /// Project the names a registry-declared link makes observable in this
 /// frame. The source of a current-frame link is another spelling of the
-/// same cell and is visible through the link as well.
+/// same cell and is visible through the link as well; a computed level may
+/// select the current frame.
 pub(crate) fn for_each_alias_name(
     transitions: &tcl_registry::StateTransitions,
     registry: &CommandRegistry,
@@ -170,7 +171,7 @@ pub(crate) fn for_each_alias_name(
         if let VariableAliasTarget::CallerSelectedFrame { frame, variable } = &alias.target
             && frame
                 .frame_level(registry)
-                .is_some_and(FrameLevel::is_current_frame)
+                .is_some_and(|level| level.is_current_frame() || level == FrameLevel::Dynamic)
             && let Some(target) = variable.literal()
         {
             observe(target, EscapeFlag::SAME_FRAME_TARGET);
@@ -178,25 +179,45 @@ pub(crate) fn for_each_alias_name(
     }
 }
 
-/// Apply `stmt`'s alias / trace declarations to `state` in place.
-///
-/// `pub(crate)`: reused by [`crate::cfg_builder::global_write_info`] for its
-/// own flow-insensitive whole-body scan — the recognition logic for
-/// `global` / `variable` / `upvar` / `trace` lives here once.
-pub(crate) fn stmt_gen(stmt: &Statement, state: &mut State, registry: &CommandRegistry) {
-    // An opaque `switch` keeps its arm bodies inline, so a `global`, `upvar`
-    // or `variable` inside an arm is written in no block of the CFG. Any arm
-    // may run, so each binding one holds is applied as if it had — the
-    // lattice is a union, which is the may-alias answer.
-    if matches!(stmt, Statement::Switch { .. }) {
-        for script in crate::ir_helpers::nested_bodies(stmt) {
-            crate::ir::for_each_statement(script, &mut |inner| {
-                stmt_gen_direct(inner, state, registry);
-            });
-        }
-        return;
+/// The statement that states the `links` the scripts of a statement make
+/// ([`crate::ir::SyntheticMarker::ScriptLinks`]).
+pub(crate) fn script_links_marker(span: tcl_lexer::Span, links: State) -> Statement {
+    let mut links: Vec<_> = links.into_iter().collect();
+    links.sort_unstable_by(|left, right| left.0.cmp(&right.0));
+    Statement::Call {
+        span,
+        command: "<script-links>".to_owned(),
+        canonical_command: None,
+        args: links
+            .into_iter()
+            .flat_map(|(name, flag)| [name, flag.bits().to_string()])
+            .collect(),
+        defs: Vec::new(),
+        reads: Vec::new(),
+        reads_own_defs: false,
+        safe_on_uninit: false,
+        tokens: Some(crate::ir::CommandTokens::marker(
+            crate::ir::SyntheticMarker::ScriptLinks,
+        )),
+        foreach_groups: None,
     }
-    stmt_gen_direct(stmt, state, registry);
+}
+
+/// The names `stmt` states the links and traces of, if it is such a marker
+/// ([`script_links_marker`]).
+pub(crate) fn script_links(stmt: &Statement) -> impl Iterator<Item = (&str, EscapeFlag)> {
+    let args: &[String] = match stmt {
+        Statement::Call { args, .. }
+            if stmt.synthetic_marker() == Some(crate::ir::SyntheticMarker::ScriptLinks) =>
+        {
+            args
+        }
+        _ => &[],
+    };
+    args.as_chunks::<2>().0.iter().map(|[name, bits]| {
+        let flag = bits.parse().map(EscapeFlag::from_bits_truncate);
+        (name.as_str(), flag.unwrap_or(EscapeFlag::all()))
+    })
 }
 
 /// Names a same-frame link can observe without a use in their own SSA chains.
@@ -214,38 +235,14 @@ pub(crate) fn same_frame_alias_targets(
 }
 
 /// The global names the links of a root-frame body reach, however a link
-/// spells them: `upvar #0 g z`, `upvar 0 ::g z` and `namespace upvar :: g z`
-/// all link `z` to the `g` the body names plainly.
+/// spells them ([`for_each_root_link_target`]).
 pub(crate) fn root_link_targets(cfg: &CfgFunction, registry: &CommandRegistry) -> Vec<String> {
     let mut targets = Vec::new();
     let mut visit = |stmt: &Statement| {
-        let Some(facts) = invocation_facts(stmt, registry) else {
-            return;
-        };
-        let Some(transitions) = facts.state_transitions.declared() else {
-            return;
-        };
-        for alias in transitions.variable_aliases() {
-            let target = match &alias.target {
-                VariableAliasTarget::Global { variable } => variable.literal().map(str::to_owned),
-                VariableAliasTarget::CallerSelectedFrame { frame, variable } => variable
-                    .literal()
-                    .filter(|_| {
-                        frame.frame_level(registry).is_some_and(|level| {
-                            level.is_current_frame() || level.is_global_frame()
-                        })
-                    })
-                    .map(str::to_owned),
-                VariableAliasTarget::Namespace {
-                    namespace,
-                    variable,
-                } => namespace
-                    .literal()
-                    .zip(variable.literal())
-                    .map(|(namespace, variable)| format!("{namespace}::{variable}")),
-                VariableAliasTarget::CurrentNamespace { .. } => None,
-            };
-            targets.extend(target);
+        if let Some(facts) = invocation_facts(stmt, registry)
+            && let Some(transitions) = facts.state_transitions.declared()
+        {
+            for_each_root_link_target(transitions, registry, |name| targets.push(name));
         }
     };
     for stmt in cfg.blocks.values().flat_map(|block| &block.statements) {
@@ -257,11 +254,114 @@ pub(crate) fn root_link_targets(cfg: &CfgFunction, registry: &CommandRegistry) -
     targets
 }
 
-/// [`stmt_gen`] for one statement's own words.
-fn stmt_gen_direct(stmt: &Statement, state: &mut State, registry: &CommandRegistry) {
+/// The global names a command links where it runs in the root frame:
+/// `upvar #0 g z`, `upvar 0 ::g z` and `namespace upvar :: g z` all link `z`
+/// to the `g` the body names plainly.
+fn for_each_root_link_target(
+    transitions: &tcl_registry::StateTransitions,
+    registry: &CommandRegistry,
+    mut observe: impl FnMut(String),
+) {
+    for alias in transitions.variable_aliases() {
+        let target = match &alias.target {
+            VariableAliasTarget::Global { variable } => variable.literal().map(str::to_owned),
+            VariableAliasTarget::CallerSelectedFrame { frame, variable } => variable
+                .literal()
+                .filter(|_| {
+                    frame
+                        .frame_level(registry)
+                        .is_some_and(|level| level.is_current_frame() || level.is_global_frame())
+                })
+                .map(str::to_owned),
+            VariableAliasTarget::Namespace {
+                namespace,
+                variable,
+            } => namespace
+                .literal()
+                .zip(variable.literal())
+                .map(|(namespace, variable)| format!("{namespace}::{variable}")),
+            VariableAliasTarget::CurrentNamespace { .. } => None,
+        };
+        if let Some(target) = target {
+            observe(target);
+        }
+    }
+}
+
+/// [`stmt_gen`] for a statement of the root frame, where a link to a global
+/// is one to a name of the same frame.
+pub(crate) fn root_stmt_gen(stmt: &Statement, state: &mut State, registry: &CommandRegistry) {
+    stmt_gen(stmt, state, registry);
+    if let Some(facts) = invocation_facts(stmt, registry)
+        && let Some(transitions) = facts.state_transitions.declared()
+    {
+        mark_root_link_targets(transitions, state, registry);
+    }
+}
+
+fn mark_root_link_targets(
+    transitions: &tcl_registry::StateTransitions,
+    state: &mut State,
+    registry: &CommandRegistry,
+) {
+    for_each_root_link_target(transitions, registry, |target| {
+        let plain = target.trim_start_matches(':');
+        if !plain.contains("::") {
+            mark_name(state, plain, EscapeFlag::SAME_FRAME_TARGET);
+        }
+    });
+}
+
+/// The links the `commands` of a statement's `[…]` make, which outlast it. The
+/// statement itself does not show them ([`script_links_marker`]).
+pub(crate) fn links_of_commands<'a>(
+    commands: impl IntoIterator<Item = &'a Vec<crate::ir_helpers::CommandWord>>,
+    root_frame: bool,
+    registry: &CommandRegistry,
+) -> State {
+    let mut state = State::new();
+    for words in commands {
+        let Some((head, args)) = words.split_first() else {
+            continue;
+        };
+        let args: Vec<_> = args
+            .iter()
+            .map(crate::ir_helpers::CommandWord::invocation_word)
+            .collect();
+        let words = tcl_registry::InvocationWords::structured(head.invocation_word(), &args);
+        let resolution =
+            registry.resolve_structured_invocation(words, registry.own_surface_query());
+        let Some(call) = resolution.resolved() else {
+            continue;
+        };
+        let transitions = call.state_transitions();
+        for_each_alias_name(&transitions, registry, |name, flag| {
+            mark_name(&mut state, name, flag);
+        });
+        if root_frame {
+            mark_root_link_targets(&transitions, &mut state, registry);
+        }
+    }
+    state
+}
+
+/// Apply `stmt`'s alias / trace declarations to `state` in place. What the
+/// scripts an opaque statement keeps inside itself declare is in the marker
+/// beside it ([`script_links_marker`]).
+///
+/// `pub(crate)`: reused by [`crate::cfg_builder::global_write_info`] for its
+/// own flow-insensitive whole-body scan — the recognition logic for
+/// `global` / `variable` / `upvar` / `trace` lives here once.
+pub(crate) fn stmt_gen(stmt: &Statement, state: &mut State, registry: &CommandRegistry) {
     let (Statement::Call { args, .. } | Statement::Barrier { args, .. }) = stmt else {
         return;
     };
+    if stmt.synthetic_marker() == Some(crate::ir::SyntheticMarker::ScriptLinks) {
+        for (name, flag) in script_links(stmt) {
+            mark_name(state, name, flag);
+        }
+        return;
+    }
     // Alias / trace declarations key off the canonical command name.
     let canon = stmt.canonical_command_or_source();
     // `my variable NAME …` (TclOO) binds each instance variable into the

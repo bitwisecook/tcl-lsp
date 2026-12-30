@@ -113,6 +113,7 @@ pub mod effect_ssa;
 pub(crate) mod environment_ingress;
 pub mod executable_ir;
 mod existence_query;
+pub mod other_irules;
 // The `expr` AST and Pratt parser live in the shared `tcl-syntax` crate,
 // consumed by both the compiler and the runtime port. Re-exported here so
 // `crate::expr_ast` / `crate::expr_parser` resolve for in-crate consumers and
@@ -163,6 +164,7 @@ pub(crate) mod script_mentions;
 pub mod segmenter;
 pub mod semantic_analysis;
 pub mod semantic_optimisation;
+pub(crate) mod sharded;
 pub mod shimmer;
 pub mod side_effects;
 pub mod signature_scan;
@@ -198,7 +200,7 @@ pub mod world_state_ssa;
 // Re-export key types for convenience.
 pub use completion::{CompletionCodeLattice, CompletionObligations, MAX_EXACT_COMPLETION_CODES};
 pub use expr_ast::{BinOp, ExprNode, ExprOffset, UnaryOp};
-pub use expr_parser::{parse_expr, parse_expr_for_profile};
+pub use expr_parser::{parse_expr, parse_expr_for_profile, parse_result_expr_for_profile};
 pub use ir::{Module, Procedure, Script, Statement};
 pub use tcl_expr_eval::{Env, EnvValue, TclValue, eval_tcl_expr, format_tcl_value};
 

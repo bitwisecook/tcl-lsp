@@ -56,12 +56,28 @@ pub(crate) fn root_frame_peers(
     if !cfg.root_frame {
         return HashSet::new();
     }
-    let names = ssa.var_names();
     let linked = crate::var_observability::root_link_targets(cfg, registry);
+    peers_of(ssa, &linked)
+}
+
+/// Those of [`root_frame_peers`] the body also spells absolutely.
+#[must_use]
+pub(crate) fn spelled_frame_peers(cfg: &CfgFunction, ssa: &SsaFunction) -> HashSet<String> {
+    if cfg.root_frame {
+        peers_of(ssa, &[])
+    } else {
+        HashSet::new()
+    }
+}
+
+/// The relative names of `ssa` that a name it spells absolutely, or one of
+/// `linked`, also reaches.
+fn peers_of(ssa: &SsaFunction, linked: &[String]) -> HashSet<String> {
+    let names = ssa.var_names();
     let absolute: HashSet<String> = names
         .iter()
         .filter(|name| name.starts_with("::"))
-        .chain(&linked)
+        .chain(linked)
         .map(|name| crate::naming::split_array_name_braced(name, true).0)
         .map(crate::naming::normalise_qualified_name)
         .collect();

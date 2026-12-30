@@ -1733,6 +1733,9 @@ dependencies = [
 [[package]]
 name = "tcl-dialect"
 version = "0.1.0"
+dependencies = [
+ "tcl-core-types",
+]
 
 [[package]]
 name = "tcl-f5mku"

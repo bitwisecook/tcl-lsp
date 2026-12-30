@@ -42,6 +42,7 @@ pub mod host_wasm;
 pub mod value;
 mod value_ops;
 
+mod arity;
 mod cmd_array;
 mod cmd_binary;
 mod cmd_chan;
@@ -49,6 +50,7 @@ mod cmd_clock;
 mod cmd_control;
 mod cmd_coro;
 mod cmd_dict;
+mod cmd_ensemble;
 mod cmd_event;
 mod cmd_file;
 mod cmd_format;

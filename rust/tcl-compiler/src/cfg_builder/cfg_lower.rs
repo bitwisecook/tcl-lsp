@@ -195,7 +195,7 @@ fn switch_subject_operand(subject: &str, braced: bool, config: &LexerConfig) -> 
     // it must not fire on a braced word whose value merely spells one:
     // `switch -- {${x}}` compares the literal text `${x}`, and taking `Raw`
     // there loaded `x` instead (or errored when it was unset).
-    if !braced && is_whole_var_ref(subject) {
+    if !braced && is_whole_var_ref(subject, config) {
         return ExprNode::Raw {
             text: subject.to_owned(),
         };
@@ -265,68 +265,19 @@ pub(super) fn subject_may_scan_as_option(
     }
     match recorded_word_value(subject, *subject_braced, config) {
         Some(value) => value.starts_with('-'),
-        None => is_whole_var_ref(subject),
+        None => is_whole_var_ref(subject, config),
     }
 }
 
-/// Whether `subject` is one whole `${…}` / `$name` variable reference under
-/// **either** release's close rule.
+/// Whether `subject` is one whole `${…}` reference as the release closes it.
 ///
-/// # This gate must accept under either rule — do not "simplify" it
-///
-/// The `${…}` close rule is release-dependent and CFG lowering
-/// has no dialect in hand: it runs before the target release reaches codegen.
-/// Every narrower gate is wrong, and each has its own distinguishing program.
-///
-/// Declining is not free. It sends the subject down the `String` path, where
-/// the whole word is re-substituted as ordinary text — and for a name carrying
-/// a backslash that is *not* the same operation as loading the variable, because
-/// the escape is processed instead of staying literal. So `Raw` is not merely an
-/// optimisation over `String`; it is the only arm that preserves the name. That
-/// makes an accepting gate the safe direction and abstention the risky one,
-/// which is the opposite of the usual intuition about optimisation gates.
-///
-/// **Pinning to [`BracedVarStyle::Tcl9Nesting`]** (the `default()`) loses a
-/// subject that is whole under the 8.x rule only:
-///
-/// ```tcl
-/// set "a\\" K
-/// switch -- ${a\} { K {puts hit} default {puts miss} }
-/// ```
-///
-/// `${a\}` closes at the first `}` under `FirstClose`, naming `a\`; under
-/// `Tcl9Nesting` the `\}` is inert so the name never closes. Real tclsh 8.6
-/// prints `hit`. Pinned to the 9.x rule this gate declines, the subject is
-/// re-substituted as text, the `\}` is processed, and the load becomes
-/// `can't read "a"` — an error, not a wrong branch. (At 9.x the same spelling
-/// is unterminated, so the script is a parse error and never reaches the gate.)
-///
-/// **Pinning to [`BracedVarStyle::FirstClose`], or requiring both rules to
-/// agree** (an earlier revision of this fix did the latter, believing
-/// abstention was safe) loses the mirror-image subject:
-///
-/// ```tcl
-/// set {a\}b} K
-/// switch -- ${a\}b} { K {puts hit} default {puts miss} }
-/// ```
-///
-/// Real tclsh: `can't read "a\"` at 8.6, `hit` at 9.0. Either narrowing yields
-/// `can't read "a"` at **both** releases — wrong twice over.
-///
-/// Accepting under either rule is what covers both, and it is sound because the
-/// gate only chooses a *representation*: dialect-aware codegen re-decides the
-/// reference under the real target style, and a spelling that is whole under
-/// only one rule is a parse error under the other, so it can never reach
-/// codegen wearing the wrong release's answer. Pinned by
+/// Release-dependent: `${a{b}c}` is whole in 9.x, and `${a{b}` with `c` after
+/// it before. Taken for whole there, it would reach codegen as text that is no
+/// reference, which `Raw` evaluates as an expression. Pinned by
 /// `compiled_interpolated_and_switch_paths_follow_the_emulated_release` and
 /// `switch_subject_whole_under_the_8x_rule_only_follows_the_emulated_release`.
-fn is_whole_var_ref(subject: &str) -> bool {
-    [
-        tcl_dialect::BracedVarStyle::Tcl9Nesting,
-        tcl_dialect::BracedVarStyle::FirstClose,
-    ]
-    .into_iter()
-    .any(|style| crate::codegen::values::parse_simple_var_ref(subject, style).is_some())
+fn is_whole_var_ref(subject: &str, config: &LexerConfig) -> bool {
+    crate::codegen::values::parse_simple_var_ref(subject, config.braced_var).is_some()
 }
 
 impl CfgBuilder<'_> {
@@ -431,6 +382,12 @@ impl CfgBuilder<'_> {
             )),
             foreach_groups: None,
         });
+    }
+
+    fn step_continues_outer_loop(&self) -> bool {
+        TargetSemantics::of(self.registry.profile())
+            .release
+            .is_none_or(TclVersion::for_step_continues_outer_loop)
     }
 
     fn omits_blank_for_next(&self, next_word: Option<&str>) -> bool {
@@ -610,7 +567,7 @@ impl CfgBuilder<'_> {
         let outer_continue = self
             .loop_stack
             .last()
-            .filter(|_| self.faithful_exceptions)
+            .filter(|_| self.faithful_exceptions && self.step_continues_outer_loop())
             .and_then(|(_, continue_target)| continue_target.clone());
         self.loop_stack.push((end_block.to_owned(), outer_continue));
         let tail = self.lower_body(owner, next, step_block);
@@ -1873,6 +1830,15 @@ impl CfgBuilder<'_> {
         }
     }
 
+    /// The handler a `try` body that succeeds runs next: the one that takes
+    /// `ok`, where there is one (#3275).
+    fn after_success<'b>(&self, chain: &HandlerChain, blocks: &'b [String]) -> Option<&'b String> {
+        let taken = chain
+            .first_taking(tcl_registry::completion::CompletionCode::Ok)
+            .filter(|_| self.faithful_exceptions)?;
+        Some(&blocks[chain.owner(taken)])
+    }
+
     /// Flatten `Statement::Try` into body → handlers → finally → end CFG.
     pub(super) fn lower_try(&mut self, stmt: &Statement, block_name: &str) -> String {
         let Statement::Try {
@@ -1942,13 +1908,11 @@ impl CfgBuilder<'_> {
         self.try_entry = outer_entry;
         // A split body's last step, where it leaves in a straight line, is the
         // block a handler may catch whole.
-        let run_end = body_terminal.clone().unwrap_or_else(|| body_block.clone());
-        if self.caught_by_handler(&run_end, &body_block, &chain, &handler_blocks) {
-            self.handler_caught.insert(run_end);
-        }
-        // Success path reaches end.
+        let run_end = body_terminal.as_deref().unwrap_or(&body_block);
+        self.note_caught_whole(run_end, &body_block, &chain, &handler_blocks);
         if !handlers.is_empty() {
-            self.ensure_goto(&post_body, &end_block, Some(*span));
+            let next = self.after_success(&chain, &handler_blocks);
+            self.ensure_goto(&post_body, next.unwrap_or(&end_block), Some(*span));
         }
         self.route_caught_loop_jumps(
             &chain,
@@ -1971,6 +1935,7 @@ impl CfgBuilder<'_> {
             &body_block,
             first_body_id,
         );
+        let completing = self.blocks_going_to(&end_block);
         let (jump_targets, unwinds) = self.push_finally_exit_edges(
             &end_block,
             &post_body,
@@ -1984,13 +1949,62 @@ impl CfgBuilder<'_> {
             (block_name, &body_block, body.statements.first()),
             &split_points,
         );
-        self.finish_try_finally(
+        let after = self.finish_try_finally(
             fb,
             finally_span.or(Some(*span)),
             &end_block,
             completes_normally.then_some(unwinds),
             jump_targets,
-        )
+        );
+        if self.faithful_exceptions && completes_normally {
+            self.note_finally_exit(&end_block, &after, completing);
+        }
+        after
+    }
+
+    /// Records that a handler may catch the whole of `block`.
+    fn note_caught_whole(
+        &mut self,
+        block: &str,
+        body_block: &str,
+        chain: &HandlerChain,
+        handler_blocks: &[String],
+    ) {
+        if self.caught_by_handler(block, body_block, chain, handler_blocks) {
+            self.handler_caught.insert(block.to_owned());
+        }
+    }
+
+    /// Records where a `finally` script goes when the `try` completes.
+    fn note_finally_exit(
+        &mut self,
+        entry: &str,
+        after: &str,
+        completing: Vec<crate::cfg::BlockId>,
+    ) {
+        self.finally_exits.push(crate::cfg::FinallyExit {
+            entry: self.bid(entry),
+            after: self.bid(after),
+            completing,
+        });
+    }
+
+    /// The blocks whose terminator may go to `target`, in order.
+    fn blocks_going_to(&self, target: &str) -> Vec<crate::cfg::BlockId> {
+        let target = self.bid(target);
+        let mut found: Vec<_> = self
+            .blocks
+            .iter()
+            .filter(|(_, block)| {
+                block
+                    .terminator
+                    .as_ref()
+                    .is_some_and(|terminator| terminator.successors().contains(&target))
+            })
+            .map(|(name, _)| self.bid(name))
+            .collect();
+        found.sort_unstable();
+        found
     }
 
     /// Lower a `try`'s `finally` clause and resume the loop jumps routed

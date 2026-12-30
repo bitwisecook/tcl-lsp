@@ -154,7 +154,7 @@ pub struct TableEncoding {
     table: &'static Table,
 }
 
-const fn era(version: TclVersion) -> usize {
+pub(super) const fn era(version: TclVersion) -> usize {
     match version {
         TclVersion::V8_4 | TclVersion::V8_5 => 0,
         TclVersion::V8_6 => 1,
@@ -166,10 +166,14 @@ impl TableEncoding {
     /// The table `name` names in `version`'s catalogue.
     #[must_use]
     pub fn lookup(version: TclVersion, name: &str) -> Option<Self> {
+        Self::in_era(era(version), name)
+    }
+
+    pub(super) fn in_era(era: usize, name: &str) -> Option<Self> {
         let (name, eras) = CATALOGUE.iter().find(|(known, _)| *known == name)?;
         Some(Self {
             name,
-            table: eras[era(version)]?,
+            table: eras[era]?,
         })
     }
 
@@ -194,6 +198,7 @@ impl TableEncoding {
 
 #[cfg(test)]
 mod tests {
+    use super::super::table_index::{ESCAPES, MULTI_BYTE};
     use super::*;
 
     fn table(version: TclVersion, name: &str) -> &'static Table {
@@ -223,7 +228,10 @@ mod tests {
         on_disk.dedup();
         let mut named: Vec<String> = CATALOGUE
             .iter()
-            .map(|(name, _)| (*name).to_owned())
+            .map(|(name, _)| *name)
+            .chain(MULTI_BYTE.iter().map(|(name, _)| *name))
+            .chain(ESCAPES.iter().map(|(name, _)| *name))
+            .map(str::to_owned)
             .collect();
         named.sort_unstable();
         assert_eq!(named, on_disk);

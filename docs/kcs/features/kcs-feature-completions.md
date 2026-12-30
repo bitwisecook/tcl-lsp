@@ -76,13 +76,15 @@ The list follows your chosen Tcl version: `max` needs Tcl 8.5 or later,
 expression offers no math functions at all, because Tcl cannot call them
 there.
 
-### Inside a command substitution
+### Wherever a command is written
 
-A command written inside `[…]` completes its subcommands as it does at the
-start of a line, wherever Tcl actually runs that substitution. With the cursor
+A command completes its subcommands as it does at the start of a line wherever
+Tcl actually runs it: after a `;`, in a body on one line, and inside `[…]`. With the cursor
 after the partial subcommand word:
 
 ```tcl
+set a 1; string le                  ;# offers length
+if {$x} {string le}                 ;# offers length
 proc p {} { set c [string le] }     ;# offers length
 foreach x $xs { set t [clock s] }   ;# offers scan, seconds
 set v $cache([string le])           ;# offers length
@@ -113,8 +115,9 @@ withhold the subcommands elsewhere in the file.
 
 A procedure defined inside a method does not offer the subcommands inside a
 substitution. It runs in the namespace of whichever object called the method,
-which the source does not name. `eval` offers them only when its script is one
-braced word.
+which the source does not name. `eval` offers them only in a braced script that
+is its first word. An iRule that uses `eval`, or another command that runs a
+script at run time, offers them only at the start of a line.
 
 ## Failure modes
 

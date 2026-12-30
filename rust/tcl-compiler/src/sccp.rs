@@ -383,6 +383,10 @@ pub struct SccpResult {
     /// `![info exists x]`'s false one) and the block the edge enters,
     /// whether or not the rung refines the place.
     pub existence_guards: Vec<(String, BlockId, BlockId)>,
+    /// Each block entered only where the last test of a chain finds unset the
+    /// one name an enclosing `||` of tests leaves, so only where code the
+    /// module cannot see unset it between them. W210 takes it not to run.
+    pub unseen_unset_arms: Vec<BlockId>,
     /// Each loop the solver ran to its exit over the exact state it starts
     /// from (`docs/design/compiler/value-transfers.md` § *Bounded-loop
     /// enumeration*), in the order of the blocks they leave to.
@@ -549,6 +553,13 @@ impl SccpResult {
         self.existence_guards.iter().any(|(place, _, entered)| {
             place == name && crate::loops::dominates(ssa, *entered, block)
         })
+    }
+
+    /// Whether `block` runs only where code the module cannot see unset a
+    /// variable ([`Self::unseen_unset_arms`]).
+    #[must_use]
+    pub fn needs_an_unseen_unset(&self, ssa: &SsaFunction, block: BlockId) -> bool {
+        (self.unseen_unset_arms.iter()).any(|&arm| crate::loops::dominates(ssa, arm, block))
     }
 
     /// The blocks whose `info exists` test enters a guard of `name` that
@@ -1172,7 +1183,7 @@ fn solve(inputs: &SolveInputs<'_>, round: &Round) -> Solved {
     driver.catch_ends(cfg);
     // What every branch edge's condition proves, in every domain, read
     // under the document's grammar.
-    let facts = branch_facts(cfg, &preds, (trace, config, policy), &driver);
+    let facts = branch_facts((cfg, ssa), &preds, (trace, config, policy), &driver);
     // The existence rung runs beside the values, over the same executable
     // blocks and edges, when the caller asks for it.
     let mut existence = trace
@@ -1329,6 +1340,7 @@ fn settled_result(
         value_entries,
         query_places: rung.query_places,
         existence_guards: rung.guards,
+        unseen_unset_arms: rung.unseen_unset_arms,
         ..facts
     }
 }
@@ -1927,6 +1939,8 @@ struct ExistenceRun {
     /// Each existence guard of the function: a place a guarded edge proves
     /// bound, and the block the edge enters ([`SccpResult::existence_guards`]).
     guards: Vec<(String, BlockId, BlockId)>,
+    /// [`SccpResult::unseen_unset_arms`].
+    unseen_unset_arms: Vec<BlockId>,
     /// Each executable block's entry state.
     entry_states: HashMap<BlockId, Vec<Existence>>,
 }
@@ -1950,6 +1964,8 @@ struct RungResults {
     /// the dataflow diagnostics must collect them itself
     /// (`existence_guards`) or lose every `info exists` guard.
     guards: Vec<(String, BlockId, BlockId)>,
+    /// [`SccpResult::unseen_unset_arms`].
+    unseen_unset_arms: Vec<BlockId>,
 }
 
 /// Join `incoming` into `state`, place by place.
@@ -2086,6 +2102,7 @@ impl ExistenceRun {
             refinements,
             by_edge,
             guards,
+            unseen_unset_arms: facts.iter().filter_map(|branch| branch.dead_arm).collect(),
             entry_states: HashMap::new(),
         }
     }
@@ -2099,6 +2116,7 @@ impl ExistenceRun {
             reads: self.reads,
             exits: self.exits,
             guards: self.guards,
+            unseen_unset_arms: self.unseen_unset_arms,
         }
     }
 
@@ -2287,6 +2305,10 @@ struct BranchFact {
     edge: (BlockId, BlockId),
     /// What the edge proves.
     fact: crate::tcl_expr_eval::PlaceFact,
+    /// Set where the fact holds only while no code the module cannot see
+    /// unsets the place: the arm that then does not run
+    /// ([`SccpResult::unseen_unset_arms`]). Such a fact refines no place.
+    dead_arm: Option<BlockId>,
 }
 
 /// What every branch edge of the function proves: the true and the false
@@ -2294,15 +2316,21 @@ struct BranchFact {
 /// `registry` under the document's lexer configuration and the target's
 /// fold policy, with the commands `driver` trusts.
 fn branch_facts(
-    cfg: &CfgFunction,
+    (cfg, ssa): (&CfgFunction, &SsaFunction),
     predecessors: &HashMap<BlockId, HashSet<BlockId>>,
     (trace, config, policy): (TraceInputs<'_>, tcl_lexer::LexerConfig, FoldPolicy),
     driver: &LatticeDriver<'_>,
 ) -> Vec<BranchFact> {
     let registry = trace.registry;
-    let without_variable_traces =
-        !trace.has_dynamic_variable_trace && trace.traced_variables.is_empty();
-    let trusted = |head: &str| driver.trusted(head);
+    // A computed name some other statement writes is no trace: the relations
+    // below hold between statements that write none.
+    let without_variable_traces = trace.traced_variables.is_empty()
+        && !trace
+            .existence
+            .map_or(trace.has_dynamic_variable_trace, |entry| {
+                entry.dynamic_trace
+            });
+    let trusted = |head: &str| driver.guards(head);
     let reading = crate::tcl_expr_eval::ConditionReading {
         registry,
         config,
@@ -2333,13 +2361,10 @@ fn branch_facts(
             reading,
         );
         if without_variable_traces
-            && let Some((pred, fact)) =
-                last_remaining_existence_test(cfg, predecessors, block_id, reading)
+            && let Some(fact) =
+                last_remaining_existence_test((cfg, ssa), predecessors, block_id, reading)
         {
-            out.push(BranchFact {
-                edge: (pred, block_id),
-                fact,
-            });
+            out.push(fact);
         }
         for (target, facts) in [
             (*true_target, facts.on_true),
@@ -2348,6 +2373,7 @@ fn branch_facts(
             out.extend(facts.into_iter().map(|fact| BranchFact {
                 edge: (block_id, target),
                 fact,
+                dead_arm: None,
             }));
         }
     }
@@ -2424,30 +2450,22 @@ fn stored_existence_predicate<'a>(
 }
 
 /// In a chain of tests under a disjunction, the last remaining alternative
-/// must be true if each of the others was already tested and found false.
+/// must be true if each of the others was already tested and found false, and
+/// no statement between the disjunction and the test changes one of them.
 fn last_remaining_existence_test(
-    cfg: &CfgFunction,
+    (cfg, ssa): (&CfgFunction, &SsaFunction),
     predecessors: &HashMap<BlockId, HashSet<BlockId>>,
     block_id: BlockId,
     reading: crate::tcl_expr_eval::ConditionReading<'_>,
-) -> Option<(BlockId, crate::tcl_expr_eval::PlaceFact)> {
-    let branch = |block: BlockId| {
-        let block = cfg.blocks.get(&block)?;
-        if !block.statements.iter().all(|stmt| matches!(stmt,
-            Statement::Call { defs, tokens: Some(tokens), .. }
-                if defs.is_empty() && tokens.synthetic == Some(crate::ir::SyntheticMarker::Condition))) {
-            return None;
-        }
-        let Terminator::Branch {
+) -> Option<BranchFact> {
+    let branch = |block: BlockId| match cfg.blocks.get(&block)?.terminator.as_ref()? {
+        Terminator::Branch {
             condition,
             true_target,
             false_target,
             ..
-        } = block.terminator.as_ref()?
-        else {
-            return None;
-        };
-        (true_target != false_target).then_some((condition, *true_target, *false_target))
+        } if true_target != false_target => Some((condition, *true_target, *false_target)),
+        _ => None,
     };
     let sole_predecessor = |block| {
         let incoming = predecessors.get(&block)?;
@@ -2455,12 +2473,13 @@ fn last_remaining_existence_test(
             .then(|| incoming.iter().next().copied())
             .flatten()
     };
-    let (test, _, _) = branch(block_id)?;
+    let (test, _, otherwise) = branch(block_id)?;
     let name = local_existence_test(test, reading)?;
     let pred = sole_predecessor(block_id)?;
-    let mut node = block_id;
+    let mut below = vec![block_id];
     let mut rejected = HashSet::new();
     for _ in 0..16 {
+        let node = *below.last()?;
         let parent = sole_predecessor(node)?;
         let (condition, yes, no) = branch(parent)?;
         if no == node {
@@ -2469,36 +2488,114 @@ fn last_remaining_existence_test(
                 return None;
             }
         } else if yes == node {
-            let mut remaining = vec![condition];
-            let mut includes_test = false;
-            while let Some(expr) = remaining.pop() {
-                if let ExprNode::Binary {
-                    op: tcl_syntax::expr::BinOp::Or,
-                    left,
-                    right,
-                } = expr
-                {
-                    remaining.extend([left.as_ref(), right.as_ref()]);
-                } else {
-                    let input = local_existence_test(expr, reading)?;
-                    includes_test |= input == name;
-                    if input != name && !rejected.contains(&input) {
-                        return None;
-                    }
-                }
+            let alternatives = disjunction_of_existence_tests(condition, reading)?;
+            if !alternatives.contains(&name)
+                || alternatives
+                    .iter()
+                    .any(|input| *input != name && !rejected.contains(input))
+            {
+                return None;
+            }
+            let proven = existence_is_kept((cfg, ssa), (parent, &below), &alternatives, reading)?;
+            if !proven && sole_predecessor(otherwise) != Some(block_id) {
+                return None;
             }
             return crate::tcl_expr_eval::condition_edge_facts(test, reading)
                 .on_true
                 .into_iter()
                 .next()
-                .filter(|_| includes_test)
-                .map(|fact| (pred, fact));
+                .map(|fact| BranchFact {
+                    edge: (pred, block_id),
+                    fact,
+                    dead_arm: (!proven).then_some(otherwise),
+                });
         } else {
             return None;
         }
-        node = parent;
+        below.push(parent);
     }
     None
+}
+
+/// The names whose existence tests `condition` joins with `||`, or `None`
+/// where it holds another operand.
+fn disjunction_of_existence_tests(
+    condition: &ExprNode,
+    reading: crate::tcl_expr_eval::ConditionReading<'_>,
+) -> Option<HashSet<String>> {
+    let mut remaining = vec![condition];
+    let mut names = HashSet::new();
+    while let Some(expr) = remaining.pop() {
+        if let ExprNode::Binary {
+            op: tcl_syntax::expr::BinOp::Or,
+            left,
+            right,
+        } = expr
+        {
+            remaining.extend([left.as_ref(), right.as_ref()]);
+        } else {
+            names.insert(local_existence_test(expr, reading)?);
+        }
+    }
+    Some(names)
+}
+
+/// Whether `below`, the straight chain of blocks under `above`, last one
+/// first, leaves each of `names` as set or unset as it finds it: `None` where
+/// a statement may change one, and `false` where only code the module cannot
+/// see could, through a caller-frame script that spells the names it writes
+/// ([`CfgFunction::caller_frame_unspelled_writes`]).
+fn existence_is_kept(
+    (cfg, ssa): (&CfgFunction, &SsaFunction),
+    (above, below): (BlockId, &[BlockId]),
+    names: &HashSet<String>,
+    reading: crate::tcl_expr_eval::ConditionReading<'_>,
+) -> Option<bool> {
+    use crate::ir::SyntheticMarker;
+    let marker = |statement: &Statement| match statement {
+        Statement::Call {
+            tokens: Some(tokens),
+            ..
+        }
+        | Statement::Barrier {
+            tokens: Some(tokens),
+            ..
+        } => tokens.synthetic,
+        _ => None,
+    };
+    let mut statements = below
+        .iter()
+        .filter_map(|block| cfg.blocks.get(block))
+        .flat_map(|block| &block.statements)
+        .filter(|statement| {
+            marker(statement) != Some(SyntheticMarker::Condition)
+                || !matches!(statement, Statement::Call { defs, .. } if defs.is_empty())
+        })
+        .peekable();
+    if statements.peek().is_none() {
+        return Some(true);
+    }
+    for name in names {
+        let symbol = ssa.var_symbol(name)?;
+        if exit_version(ssa, below[0], symbol) != exit_version(ssa, above, symbol) {
+            return None;
+        }
+    }
+    let mut holds = true;
+    for statement in statements {
+        if matches!(
+            marker(statement),
+            Some(SyntheticMarker::CallerFrameOpaque | SyntheticMarker::GlobalFrameOpaque)
+        ) && !cfg.caller_frame_unspelled_writes
+        {
+            holds = false;
+        } else if !statement_clobber(statement, ssa, cfg, reading.registry, reading.config)
+            .is_empty()
+        {
+            return None;
+        }
+    }
+    Some(holds)
 }
 
 /// The version of `symbol` `block` leaves: its exit version, or the entry's
@@ -2525,8 +2622,13 @@ fn existence_refinements(
     (query_only, external): (&HashMap<String, Symbol>, &[bool]),
 ) -> Vec<EdgeRefinement> {
     let mut out = Vec::new();
-    for BranchFact { edge, fact } in facts {
-        if fact.domain != FactDomain::Existence {
+    for BranchFact {
+        edge,
+        fact,
+        dead_arm,
+    } in facts
+    {
+        if fact.domain != FactDomain::Existence || dead_arm.is_some() {
             continue;
         }
         let Some(symbol) = ssa
@@ -2557,6 +2659,7 @@ fn existence_refinements(
 fn existence_guards(facts: &[BranchFact]) -> Vec<(String, BlockId, BlockId)> {
     facts
         .iter()
+        .filter(|branch| branch.dead_arm.is_none())
         .filter(|branch| {
             matches!(
                 branch.fact.fact,
@@ -2765,7 +2868,7 @@ fn value_refinements(
     facts
         .iter()
         .filter(|branch| branch.fact.domain != FactDomain::Existence)
-        .filter_map(|BranchFact { edge, fact }| {
+        .filter_map(|BranchFact { edge, fact, .. }| {
             let symbol = ssa.var_symbol(&fact.place)?;
             if external(&fact.place) {
                 return None;
@@ -3491,9 +3594,11 @@ impl BodyTouch {
         if !script.contains(['{', '"', '[']) {
             return;
         }
-        let module =
-            crate::lowering::lower_to_ir_with_dialect(script, registry, config, registry.profile());
-        for statement in &module.top_level.statements {
+        // Only the script's own statements are read, so the module-wide facts a
+        // finished module carries are not collected at each depth.
+        let mut lowerer = crate::lowering::Lowerer::with_config(registry, config)
+            .with_dialect(registry.profile());
+        for statement in &lowerer.lower(script).top_level.statements {
             if matches!(
                 statement,
                 Statement::Barrier { .. } | Statement::UpFrame { .. }

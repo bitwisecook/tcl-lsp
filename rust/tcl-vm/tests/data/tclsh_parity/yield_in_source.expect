@@ -1,0 +1,380 @@
+==== 8.4 file ====
+1invalid command name "coroutine"
+1invalid command name "co"
+1invalid command name "co"
+
+1invalid command name "coroutine"
+1invalid command name "co"
+1invalid command name "co"
+1invalid command name "coroutine"
+1invalid command name "co"
+1invalid command name "co"
+1invalid command name "co"
+1invalid command name "co"
+1invalid command name "co"
+1invalid command name "co"
+1invalid command name "coroutine"
+0
+1invalid command name "co"
+0
+1invalid command name "coroutine"
+1invalid command name "co"
+invalid command name "co"
+    while executing
+"co X"
+1invalid command name "coroutine"
+1invalid command name "coroutine"
+0x
+3x
+1bad option "-level": must be -code, -errorcode, or -errorinfo
+0
+1bad option "-level": must be -code, -errorcode, or -errorinfo
+3
+==== 8.4 stdin ====
+1invalid command name "coroutine"
+1invalid command name "co"
+1invalid command name "co"
+
+1invalid command name "coroutine"
+1invalid command name "co"
+1invalid command name "co"
+1invalid command name "coroutine"
+1invalid command name "co"
+1invalid command name "co"
+1invalid command name "co"
+1invalid command name "co"
+1invalid command name "co"
+1invalid command name "co"
+1invalid command name "coroutine"
+0
+1invalid command name "co"
+0
+1invalid command name "coroutine"
+1invalid command name "co"
+invalid command name "co"
+    while executing
+"co X"
+1invalid command name "coroutine"
+1invalid command name "coroutine"
+0x
+3x
+1bad option "-level": must be -code, -errorcode, or -errorinfo
+0
+1bad option "-level": must be -code, -errorcode, or -errorinfo
+3
+==== 8.5 file ====
+1invalid command name "coroutine"
+1invalid command name "co"
+1invalid command name "co"
+
+1invalid command name "coroutine"
+1invalid command name "co"
+1invalid command name "co"
+1invalid command name "coroutine"
+1invalid command name "co"
+1invalid command name "co"
+1invalid command name "co"
+1invalid command name "co"
+1invalid command name "co"
+1invalid command name "co"
+1invalid command name "coroutine"
+0
+1invalid command name "co"
+0
+1invalid command name "coroutine"
+1invalid command name "co"
+invalid command name "co"
+    while executing
+"co X"
+1invalid command name "coroutine"
+1invalid command name "coroutine"
+0x
+3x
+2x
+0
+7x
+3
+==== 8.5 stdin ====
+1invalid command name "coroutine"
+1invalid command name "co"
+1invalid command name "co"
+
+1invalid command name "coroutine"
+1invalid command name "co"
+1invalid command name "co"
+1invalid command name "coroutine"
+1invalid command name "co"
+1invalid command name "co"
+1invalid command name "co"
+1invalid command name "co"
+1invalid command name "co"
+1invalid command name "co"
+1invalid command name "coroutine"
+0
+1invalid command name "co"
+0
+1invalid command name "coroutine"
+1invalid command name "co"
+invalid command name "co"
+    while executing
+"co X"
+1invalid command name "coroutine"
+1invalid command name "coroutine"
+0x
+3x
+2x
+0
+7x
+3
+==== 8.6 file ====
+0first
+01X
+0done
+
+0first
+01X
+0done
+0first
+01a
+0first
+01c
+0done done
+1invalid command name "co"
+1invalid command name "co"
+1
+01
+1
+1
+0ret
+0
+01
+1oops
+oops
+    while executing
+"error oops"
+    (file "FILE" line 2)
+    invoked from within
+"source $::path"
+    (procedure "body" line 1)
+    invoked from within
+"body"
+    invoked from within
+"co X"
+1cannot yield: C stack busy
+1a
+0x
+3x
+2x
+0
+7x
+3
+==== 8.6 stdin ====
+0first
+01X
+0done
+
+0first
+01X
+0done
+0first
+01a
+0first
+01c
+0done done
+1invalid command name "co"
+1invalid command name "co"
+1
+01
+1
+1
+0ret
+0
+01
+1oops
+oops
+    while executing
+"error oops"
+    (file "FILE" line 2)
+    invoked from within
+"source $::path"
+    (procedure "body" line 1)
+    invoked from within
+"body"
+    invoked from within
+"co X"
+1cannot yield: C stack busy
+1a
+0x
+3x
+2x
+0
+7x
+3
+==== 9.0 file ====
+0first
+01X
+0done
+
+0first
+01X
+0done
+0first
+01a
+0first
+01c
+0done done
+1invalid command name "co"
+1invalid command name "co"
+1
+01
+1
+1
+0ret
+0
+01
+1oops
+oops
+    while executing
+"error oops"
+    (file "FILE" line 2)
+    invoked from within
+"source $::path"
+    (procedure "body" line 1)
+    invoked from within
+"body"
+    invoked from within
+"co X"
+1cannot yield: C stack busy
+1a
+0x
+3x
+2x
+0
+7x
+3
+==== 9.0 stdin ====
+0first
+01X
+0done
+
+0first
+01X
+0done
+0first
+01a
+0first
+01c
+0done done
+1invalid command name "co"
+1invalid command name "co"
+1
+01
+1
+1
+0ret
+0
+01
+1oops
+oops
+    while executing
+"error oops"
+    (file "FILE" line 2)
+    invoked from within
+"source $::path"
+    (procedure "body" line 1)
+    invoked from within
+"body"
+    invoked from within
+"co X"
+1cannot yield: C stack busy
+1a
+0x
+3x
+2x
+0
+7x
+3
+==== 9.1 file ====
+0first
+01X
+0done
+
+0first
+01X
+0done
+0first
+01a
+0first
+01c
+0done done
+1invalid command name "co"
+1invalid command name "co"
+1
+01
+1
+1
+0ret
+0
+01
+1oops
+oops
+    while executing
+"error oops"
+    (file "FILE" line 2)
+    invoked from within
+"source $::path"
+    (procedure "body" line 1)
+    invoked from within
+"body"
+    invoked from within
+"co X"
+1cannot yield: C stack busy
+1a
+0x
+3x
+2x
+0
+7x
+3
+==== 9.1 stdin ====
+0first
+01X
+0done
+
+0first
+01X
+0done
+0first
+01a
+0first
+01c
+0done done
+1invalid command name "co"
+1invalid command name "co"
+1
+01
+1
+1
+0ret
+0
+01
+1oops
+oops
+    while executing
+"error oops"
+    (file "FILE" line 2)
+    invoked from within
+"source $::path"
+    (procedure "body" line 1)
+    invoked from within
+"body"
+    invoked from within
+"co X"
+1cannot yield: C stack busy
+1a
+0x
+3x
+2x
+0
+7x
+3

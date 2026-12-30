@@ -46,10 +46,10 @@ use tcl_compiler::analyser::types::{StubCommandDef, build_declared_surface};
 use tcl_compiler::analyser::{Analyser, AnalysisResult, bidi_control_diagnostics};
 use tcl_compiler::compilation_unit::{CompilationUnit, UnitBuildOptions};
 use tcl_compiler::compiler_checks::run_all_checks_with_options;
-use tcl_compiler::optimiser::{Optimisation, optimise_source_multipass_admitting};
+use tcl_compiler::optimiser::{DocumentFacts, Optimisation, optimise_source_multipass_admitting};
 use tcl_compiler::unit_scope::CallSiteEvidence;
 use tcl_core_types::{DiagCode, Severity};
-use tcl_dialect::DialectProfile;
+use tcl_dialect::{DeclaredEncoding, DialectProfile};
 use tcl_lexer::{LexerConfig, LineIndex, Span};
 use tcl_registry::CommandRegistry;
 use tcl_registry::f5::IruleModule;
@@ -166,6 +166,8 @@ pub struct StandaloneDocument<'a> {
     pub registry: &'a CommandRegistry,
     /// The targeted BIG-IP release when available.
     pub bigip_version: Option<&'a str>,
+    /// The encoding the user declared, which `source` was decoded with.
+    pub source_encoding: Option<DeclaredEncoding>,
     /// `Analyser::with_pack_overlay`'s key.
     pub pack_overlay: u64,
     /// Let diagnostic policy apply file-level source directives after production.
@@ -213,11 +215,30 @@ pub fn standalone_findings(
     standalone_findings_for_module(doc, skip, None)
 }
 
-fn standalone_findings_for_module(
+/// The first half of [`standalone_findings`]: one document's compilation unit
+/// and the analysis over it, before the compiler checks. A surface that has to
+/// read the analysis to find out what the document's workspace is, as `tcl
+/// diag` does, keeps it when the workspace turns out to be the document alone.
+pub struct StandaloneAnalysis {
+    /// The analysis, with the facts a workspace index reads.
+    pub analysis: AnalysisResult,
+    unit: Arc<CompilationUnit>,
+}
+
+/// Analyse `doc` for [`StandaloneAnalysis::into_findings`].
+#[must_use]
+pub fn standalone_analysis(
+    doc: &StandaloneDocument<'_>,
+    skip: &BTreeSet<DiagCode>,
+) -> StandaloneAnalysis {
+    standalone_analysis_for_module(doc, skip, None)
+}
+
+fn standalone_analysis_for_module(
     doc: &StandaloneDocument<'_>,
     skip: &BTreeSet<DiagCode>,
     module: Option<IruleModule>,
-) -> StandaloneFindings {
+) -> StandaloneAnalysis {
     let declared = tcl_compiler::analyser::utils::document_declared_surface(
         doc.source,
         doc.file_path,
@@ -228,47 +249,71 @@ fn standalone_findings_for_module(
         UnitBuildOptions {
             registry: doc.registry,
             defer_top_level: false,
-            config: LexerConfig::for_profile(Some(doc.dialect)),
+            config: LexerConfig::for_profile(Some(doc.dialect)).declaring(doc.source_encoding),
             dialect: Some(doc.dialect),
             external_call_sites: doc.external_call_sites,
             declared_commands: Some(&declared),
             source_binding_files: doc.workspace.and_then(|view| view.source_binding_files),
+            other_irules: None,
         },
     ));
     let mut analyser =
         Analyser::with_disabled_diagnostics(skip.iter().map(ToString::to_string).collect())
             .with_file_path(doc.file_path.map(str::to_owned))
             .with_bigip_version(doc.bigip_version.map(str::to_owned))
+            .with_source_encoding(doc.source_encoding)
             .with_irule_module(module)
             .with_pack_overlay(doc.pack_overlay)
             .with_deferred_file_suppressions(doc.defer_file_suppressions)
             .with_workspace_class_defs(doc.workspace.and_then(|ws| ws.class_defs()));
     analyser.set_cu_override(Arc::clone(&unit));
     let analysis = analyser.analyse(doc.source, doc.dialect.name);
-    let diagnostics = match doc.workspace {
-        Some(ws) => ws.refine_diagnostics(
-            analysis.diagnostics.clone(),
-            &analysis,
-            doc.registry,
-            |code| skip.iter().any(|skipped| skipped.as_str() == code),
-        ),
-        None => analysis.diagnostics.clone(),
-    };
-    let mut produced: Vec<Finding> = diagnostics.into_iter().map(Finding::from).collect();
-    let hints = brace_expr_hints(&produced);
-    produced.extend(hints);
-    produced.extend(
-        run_all_checks_with_options(
-            unit.as_ref(),
-            doc.registry,
-            Some(doc.dialect),
-            None,
-            doc.bigip_version,
-        )
-        .into_iter()
-        .map(Finding::from),
-    );
-    StandaloneFindings { analysis, produced }
+    StandaloneAnalysis { analysis, unit }
+}
+
+impl StandaloneAnalysis {
+    /// Every producer's findings. `doc` and `skip` are the ones the analysis
+    /// was made with.
+    #[must_use]
+    pub fn into_findings(
+        self,
+        doc: &StandaloneDocument<'_>,
+        skip: &BTreeSet<DiagCode>,
+    ) -> StandaloneFindings {
+        let Self { analysis, unit } = self;
+        let diagnostics = match doc.workspace {
+            Some(ws) => ws.refine_diagnostics(
+                analysis.diagnostics.clone(),
+                &analysis,
+                doc.registry,
+                |code| skip.iter().any(|skipped| skipped.as_str() == code),
+            ),
+            None => analysis.diagnostics.clone(),
+        };
+        let mut produced: Vec<Finding> = diagnostics.into_iter().map(Finding::from).collect();
+        let hints = brace_expr_hints(&produced);
+        produced.extend(hints);
+        produced.extend(
+            run_all_checks_with_options(
+                unit.as_ref(),
+                doc.registry,
+                Some(doc.dialect),
+                None,
+                doc.bigip_version,
+            )
+            .into_iter()
+            .map(Finding::from),
+        );
+        StandaloneFindings { analysis, produced }
+    }
+}
+
+fn standalone_findings_for_module(
+    doc: &StandaloneDocument<'_>,
+    skip: &BTreeSet<DiagCode>,
+    module: Option<IruleModule>,
+) -> StandaloneFindings {
+    standalone_analysis_for_module(doc, skip, module).into_findings(doc, skip)
 }
 
 /// Source findings from one iRule, with its directives applied in its own
@@ -368,6 +413,7 @@ fn analyse_irule(
             dialect,
             registry,
             bigip_version,
+            source_encoding: None,
             pack_overlay: 0,
             defer_file_suppressions,
             external_call_sites: None,
@@ -571,14 +617,12 @@ pub struct OptimisedSource {
 /// optimiser over each pass's text; this function is what it admits on a
 /// pass, so the multipass loop has one owner.
 ///
-/// `sidecar` is the document's nearest stub sidecar
-/// ([`scan_sidecar_stubs`](tcl_compiler::analyser::utils::scan_sidecar_stubs)),
-/// empty for a document with no path: each pass declares the text's inline
-/// stubs over it, as the diagnostics' unit does (#2366).
+/// Each pass declares the text's inline stubs over the sidecar's in `facts`, as
+/// the diagnostics' unit does (#2366).
 #[must_use]
 pub fn optimise_under_policy(
     source: &str,
-    sidecar: &[StubCommandDef],
+    facts: DocumentFacts<'_>,
     registry: &CommandRegistry,
     dialect: Option<&'static DialectProfile>,
     max_iterations: usize,
@@ -589,7 +633,7 @@ pub fn optimise_under_policy(
     let mut read_from: Option<String> = None;
     let (text, applied, iterations) = optimise_source_multipass_admitting(
         source,
-        sidecar,
+        facts,
         registry,
         dialect,
         max_iterations,
@@ -889,12 +933,26 @@ mod tests {
         let mut policy = PolicyBuilder::new().build();
         policy.optimiser = OptimiserPolicy::all_on();
         let plain = "set x [expr {1 + 2}]\n";
-        let folded = optimise_under_policy(plain, &[], &registry, dialect, 1, &policy);
+        let folded = optimise_under_policy(
+            plain,
+            DocumentFacts::default(),
+            &registry,
+            dialect,
+            1,
+            &policy,
+        );
         assert!(folded.text.contains("set x 3"), "{}", folded.text);
         assert!(folded.applied.iter().any(|o| o.code == DiagCode::O101));
 
         let marked = "# noqa: O101\nset x [expr {1 + 2}]\n";
-        let kept = optimise_under_policy(marked, &[], &registry, dialect, 1, &policy);
+        let kept = optimise_under_policy(
+            marked,
+            DocumentFacts::default(),
+            &registry,
+            dialect,
+            1,
+            &policy,
+        );
         assert_eq!(
             kept.text, marked,
             "a `# noqa` on the command keeps the rewrite off"
@@ -902,12 +960,20 @@ mod tests {
         assert!(kept.applied.is_empty());
 
         let whole = "# tcl-lsp: disable=*\nset x [expr {1 + 2}]\n";
-        let untouched = optimise_under_policy(whole, &[], &registry, dialect, 5, &policy);
+        let untouched = optimise_under_policy(
+            whole,
+            DocumentFacts::default(),
+            &registry,
+            dialect,
+            5,
+            &policy,
+        );
         assert_eq!(untouched.text, whole);
 
         let mut off = policy.clone();
         off.optimiser.enabled = false;
-        let switched = optimise_under_policy(plain, &[], &registry, dialect, 5, &off);
+        let switched =
+            optimise_under_policy(plain, DocumentFacts::default(), &registry, dialect, 5, &off);
         assert_eq!(switched.text, plain, "the master switch reaches a rewrite");
     }
 
@@ -921,10 +987,24 @@ mod tests {
         let mut policy = PolicyBuilder::new().build();
         policy.optimiser = OptimiserPolicy::all_on();
         let marked = "# noqa: O101\nproc p {} {\n    return [expr {1 + 2}]\n}\nputs [p]\n";
-        let out = optimise_under_policy(marked, &[], &registry, dialect, 1, &policy);
+        let out = optimise_under_policy(
+            marked,
+            DocumentFacts::default(),
+            &registry,
+            dialect,
+            1,
+            &policy,
+        );
         assert!(out.text.contains("return [expr {1 + 2}]"), "{}", out.text);
         let plain = "proc p {} {\n    return [expr {1 + 2}]\n}\nputs [p]\n";
-        let out = optimise_under_policy(plain, &[], &registry, dialect, 1, &policy);
+        let out = optimise_under_policy(
+            plain,
+            DocumentFacts::default(),
+            &registry,
+            dialect,
+            1,
+            &policy,
+        );
         assert!(out.text.contains("return 3"), "{}", out.text);
     }
 
@@ -938,7 +1018,14 @@ mod tests {
         let mut policy = PolicyBuilder::new().build();
         policy.optimiser = OptimiserPolicy::all_on();
         let marked = "proc p {y} {\n    set x [llength $y]\n    # noqa\n    puts $x\n}\n";
-        let out = optimise_under_policy(marked, &[], &registry, dialect, 1, &policy);
+        let out = optimise_under_policy(
+            marked,
+            DocumentFacts::default(),
+            &registry,
+            dialect,
+            1,
+            &policy,
+        );
         assert!(out.text.contains("set x [llength $y]"), "{}", out.text);
         assert!(
             !out.applied.iter().any(|o| o.code == DiagCode::O127),
@@ -947,7 +1034,14 @@ mod tests {
         );
         // Positive control: without the directive the pair applies whole.
         let plain = "proc p {y} {\n    set x [llength $y]\n    puts $x\n}\n";
-        let out = optimise_under_policy(plain, &[], &registry, dialect, 1, &policy);
+        let out = optimise_under_policy(
+            plain,
+            DocumentFacts::default(),
+            &registry,
+            dialect,
+            1,
+            &policy,
+        );
         assert_eq!(
             out.applied
                 .iter()

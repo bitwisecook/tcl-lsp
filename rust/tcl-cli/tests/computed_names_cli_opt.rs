@@ -343,3 +343,15 @@ fn a_computed_list_names_no_variable() {
         assert!(opt_under(&stored, "8.6").contains("puts 41"), "{stored}");
     }
 }
+
+/// An expansion after a subcommand that isn't known hides no script: the read
+/// after `dict none {*}$l` is reported, the one after `dict map {*}$l` not.
+#[test]
+fn an_unknown_subcommand_runs_no_script() {
+    for (command, reads) in [("dict none {*}$l", 1), ("dict map {*}$l", 0)] {
+        for text in [command.to_owned(), format!("puts [{command}]")] {
+            let source = format!("proc p {{l}} {{\n{text}\nputs $n\n}}\n");
+            assert_eq!(unset_reads(&source), reads, "{source}");
+        }
+    }
+}

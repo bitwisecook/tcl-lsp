@@ -490,6 +490,18 @@ pub enum SyntheticMarker {
     /// stated as the command that makes it, with that command's words. What
     /// the statement writes is stated beside it.
     FrameLink,
+    /// The names a call passes to a package's command whose registry entry
+    /// does not say what it does with them
+    /// ([`tcl_registry::ResolvedInvocation::undescribed_operands`]). The
+    /// command may read or write each with `upvar`, so they are
+    /// may-definitions, as [`Self::ArmWrites`]'s are, and read-before-set
+    /// takes them as set.
+    PassedNames,
+    /// The links and variable traces the scripts of an opaque `catch` or `try`
+    /// make, which outlast the statement and are lowered nowhere else: each
+    /// name with the kinds of access that see it
+    /// ([`crate::var_observability::EscapeFlag`]).
+    ScriptLinks,
 }
 
 /// Where the statement whose words a [`SyntheticMarker::WordEffects`]
@@ -2008,9 +2020,9 @@ pub struct OoDefinitionEvidence {
     /// object's namespace current and create a command there that shadows a
     /// relative head in that object's method bodies (#2607).
     pub receiver_namespace_script_reachable: bool,
-    /// A member forwards a method to a command that may make a loop jump:
-    /// `break` itself, or one the registry does not know.
-    pub forwards_a_jump: bool,
+    /// The loop jumps a command that a member forwards a method to may make:
+    /// that of `break` itself, or either for one the registry does not know.
+    pub forwarded_jumps: crate::cfg_builder::jumps::LoopJumps,
 }
 
 /// What a [`Module`]'s top level holds.
@@ -2096,6 +2108,18 @@ pub static NO_DEFERRED_WRITES: DeferredWrites = DeferredWrites {
     reads_any: false,
 };
 
+/// What a definition whose name is computed (`proc $name …`) is taken to
+/// define (#3385, #3568).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
+pub enum ComputedDefinitions {
+    /// It may take over any command, so every later call may run code no
+    /// analysis sees. Rewrites and code generation have to allow for that.
+    #[default]
+    MayReplaceAny,
+    /// It has a name of its own, as reports take it to have.
+    HaveNewNames,
+}
+
 /// A top-level module: procedures + top-level script.
 ///
 /// This is the only mutable IR type — it accumulates procedures and
@@ -2126,6 +2150,8 @@ pub struct Module {
     /// Whether lowering deliberately preserved ordinary command dispatch for
     /// every invocation (trace/invalidation recovery compilation).
     pub plain_command_dispatch: bool,
+    /// What a definition whose name is computed (`proc $name …`) defines.
+    pub computed_definitions: ComputedDefinitions,
     /// How the emulated release evaluates the commands of [`Self::top_level`]
     /// itself; the bodies those commands evaluate it compiles all the same.
     pub top_level_evaluation: CommandEvaluation,

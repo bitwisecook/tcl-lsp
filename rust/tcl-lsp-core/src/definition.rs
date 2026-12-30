@@ -287,14 +287,14 @@ pub fn definition_with(
     };
     let line_index = LineIndex::new(source);
 
-    let decl_byte_offset = byte_offset_at(&line_index, source, line, character);
+    let cursor_offset = byte_offset_at(&line_index, source, line, character);
     // Steps 1a-1d are cursor-position decisions: a `$var` read, bareword
     // declaration, `expr` math-function call, and two pure-data positions.
     // `Some` is definitive (including `Some(vec![])`).
     if let Some(result) = position_definition(
         source,
         &line_index,
-        decl_byte_offset,
+        cursor_offset,
         DefCtx {
             line,
             character,
@@ -310,7 +310,7 @@ pub fn definition_with(
         return Vec::new();
     };
     if let Some(result) =
-        list_built_self_method_definition(source, &line_index, analysis, &word, decl_byte_offset)
+        list_built_self_method_definition(source, &line_index, analysis, &word, cursor_offset)
     {
         return result;
     }
@@ -332,10 +332,9 @@ pub fn definition_with(
     // workspace must never win.
     let config = dialect_config(analysis);
     if let Some((head, sub, false)) = instance_method_at_cursor(source, line, character, config) {
-        // The cursor offset here is `decl_byte_offset`, already computed above.
         let namespace = namespace_context_at(
             &analysis.global_scope,
-            decl_byte_offset,
+            cursor_offset,
             &analysis.namespace_overrides,
         );
         if let Some(target) = ensemble_subcommand_target(analysis, &namespace, &head, &sub)
@@ -344,7 +343,7 @@ pub fn definition_with(
                 source,
                 "::",
                 target,
-                decl_byte_offset,
+                cursor_offset,
                 view.with_registry(crate::registry_for_dialect(&analysis.dialect)),
             )
         {
@@ -366,7 +365,6 @@ pub fn definition_with(
     // later same-named `proc` displaced still resolves to itself instead of
     // silently jumping to its own successor — `all_procs` only ever keeps the
     // winner's span.
-    let cursor_offset = byte_offset_at(&line_index, source, line, character);
     if let Some((_, span)) = analysis
         .proc_declaration_sites
         .iter()
@@ -445,7 +443,8 @@ pub fn definition_with(
             .unwrap_or(proc_def);
         return vec![span_to_range(source, &line_index, in_effect.name_span)];
     }
-    if let Some(span) = class_declaration_at(analysis, &word, cursor_offset) {
+    let made = materialised_proc_called_at(analysis, cursor_offset).map(|made| made.name_span);
+    if let Some(span) = made.or_else(|| class_declaration_at(analysis, &word, cursor_offset)) {
         return vec![span_to_range(source, &line_index, span)];
     }
     // Class-member lookup — when the cursor sits inside a
@@ -457,6 +456,33 @@ pub fn definition_with(
         return vec![span_to_range(source, &line_index, span)];
     }
     Vec::new()
+}
+
+/// The factory-made procedure the call whose head covers `cursor_offset`
+/// reaches ([`AnalysisResult::materialised_procs`]). Its `name_span` is the
+/// factory call that makes it. Asked after every declared procedure.
+pub(crate) fn materialised_proc_called_at(
+    analysis: &AnalysisResult,
+    cursor_offset: u32,
+) -> Option<&tcl_compiler::analyser::ProcDef> {
+    if analysis.materialised_procs.is_empty() {
+        return None;
+    }
+    let invocation = invocation_head_at(analysis, cursor_offset)?;
+    if invocation.is_mathfunc_call {
+        return None;
+    }
+    invocation.resolution_candidates.iter().find_map(|name| {
+        let call_off = invocation.range.start();
+        let made = analysis.materialised_proc_at(name, call_off)?;
+        // `rename port {}` since then: the call reaches nothing.
+        let gone = analysis.retired_commands.get(name).is_some_and(|offsets| {
+            offsets.iter().any(|&at| {
+                at > made.name_span.start() && indirection::in_effect(analysis, at, call_off)
+            })
+        });
+        (!gone).then_some(made)
+    })
 }
 
 fn list_built_self_method_definition(
@@ -3947,10 +3973,8 @@ fn wildcard_import_source_namespace(
     // applies to it (#3109).
     let tail = tcl_syntax::naming::key_tail(word);
     let aliased = |slot: &str| {
-        analysis.alias_offsets.get(slot).is_some_and(|&at| {
-            alias_surely_in_effect(analysis, at, call_off)
-                && !alias_replaced(analysis, ctx, slot, at, u32::MAX, call_off)
-        })
+        aliases_in_effect(analysis, slot, call_off)
+            .any(|at| !alias_replaced(analysis, ctx, slot, at, u32::MAX, call_off))
     };
     let retired = |slot: &str| {
         analysis.retired_commands.get(slot).is_some_and(|offs| {
@@ -4029,8 +4053,14 @@ fn wildcard_import_source_namespace(
         if deleted_before(analysis, &qualified, captured_at, call_off) {
             return None;
         }
-        if analysis.all_procs.contains_key(&qualified)
-            || analysis.all_classes.contains_key(&qualified)
+        // A forced import into the source's slot after the capture replaces
+        // the command there, and the chain goes on through it (#3196).
+        let imported_over =
+            live_import_edge_at(analysis, ctx, &hop, tail, call_off, ImportQuery::Resolve)
+                .is_some_and(|(_, at)| at > captured_at);
+        if !imported_over
+            && (analysis.all_procs.contains_key(&qualified)
+                || analysis.all_classes.contains_key(&qualified))
         {
             return Some(hop);
         }
@@ -4056,16 +4086,7 @@ fn command_replaced_by_alias(
     call_off: u32,
 ) -> bool {
     let live = |at: u32| indirection::in_effect(analysis, at, call_off);
-    // An alias only replaces a command when it certainly ran: one in a
-    // procedure that may never be called does not.
-    let alias_at = |name: &str| {
-        analysis
-            .alias_offsets
-            .get(name)
-            .copied()
-            .filter(|&at| alias_surely_in_effect(analysis, at, call_off))
-    };
-    if alias_at(slot).is_some_and(|alias| {
+    if aliases_in_effect(analysis, slot, call_off).any(|alias| {
         alias < captured_at && !alias_replaced(analysis, ctx, slot, alias, captured_at, call_off)
     }) {
         return true;
@@ -4080,7 +4101,7 @@ fn command_replaced_by_alias(
             .filter_map(|(new, _)| Some((new, *analysis.rename_offsets.get(new)?)))
             .filter(|&(_, at)| at >= since && live(at))
             .min_by_key(|&(_, at)| at);
-        let alias = alias_at(&current).filter(|&at| {
+        let alias = aliases_in_effect(analysis, &current, call_off).find(|&at| {
             at >= since && !alias_replaced(analysis, ctx, &current, at, u32::MAX, call_off)
         });
         match (alias, moved) {
@@ -4109,6 +4130,21 @@ fn deleted_before(analysis: &AnalysisResult, slot: &str, captured_at: u32, call_
                 && redeclared.is_none_or(|def| def < at || def > captured_at)
         })
     })
+}
+
+/// Each `interp alias` into `slot` that certainly ran before `call_off`, in
+/// source order. One in a procedure that may never be called replaces nothing.
+fn aliases_in_effect<'a>(
+    analysis: &'a AnalysisResult,
+    slot: &str,
+    call_off: u32,
+) -> impl Iterator<Item = u32> + 'a {
+    let history = analysis.alias_history.get(slot);
+    history
+        .into_iter()
+        .flatten()
+        .copied()
+        .filter(move |&at| alias_surely_in_effect(analysis, at, call_off))
 }
 
 /// Whether the `interp alias` at `at` certainly ran before `call_off`.
@@ -5007,6 +5043,9 @@ fn same_namespace(a: &str, b: &str) -> bool {
 /// same-named proc in an unrelated namespace (`HashMap` order) and rewrite the
 /// wrong definition while leaving the one under the cursor untouched.  The
 /// returned key equals `ProcDef::qualified_name` (the map is keyed by it).
+///
+/// A name that a `rename` freed for another procedure stands for two commands;
+/// the one it stands for at the cursor is returned.
 pub(crate) fn resolve_proc_target_at<'a>(
     analysis: &'a AnalysisResult,
     source: &str,
@@ -5014,10 +5053,35 @@ pub(crate) fn resolve_proc_target_at<'a>(
     word: &str,
     ctx: CallResolution<'_>,
 ) -> Option<(&'a String, &'a tcl_compiler::analyser::ProcDef)> {
+    let called = resolve_proc_name_at(analysis, source, cursor_off, word, ctx)?;
+    let (qualified, last) = analysis.all_procs.get_key_value(&called.qualified_name)?;
+    let Some(lives) = crate::references::NameLives::of(analysis, qualified) else {
+        return Some((qualified, last));
+    };
+    // A name the procedure was moved to stands for what it was moved from.
+    let at = if called.name_span == last.name_span {
+        command_moved_onto(analysis, word, cursor_off)
+            .filter(|hop| hop.target == *qualified)
+            .map_or(cursor_off, |hop| hop.resolve_at)
+    } else {
+        called.name_span.start()
+    };
+    Some((qualified, lives.proc_at(at).unwrap_or(last)))
+}
+
+/// The definition of the name [`resolve_proc_target_at`] resolves: the one a
+/// call reaches where that is known, else the last.
+fn resolve_proc_name_at<'a>(
+    analysis: &'a AnalysisResult,
+    source: &str,
+    cursor_off: u32,
+    word: &str,
+    ctx: CallResolution<'_>,
+) -> Option<&'a tcl_compiler::analyser::ProcDef> {
     if let Some(hit) = analysis
         .all_procs
-        .iter()
-        .find(|(_, p)| p.name_span.start() <= cursor_off && cursor_off < p.name_span.end())
+        .values()
+        .find(|p| p.name_span.start() <= cursor_off && cursor_off < p.name_span.end())
     {
         return Some(hit);
     }
@@ -5030,7 +5094,7 @@ pub(crate) fn resolve_proc_target_at<'a>(
         .proc_declaration_sites
         .iter()
         .find(|(_, span)| span.start() <= cursor_off && cursor_off < span.end())
-        && let Some(hit) = analysis.all_procs.get_key_value(qualified)
+        && let Some(hit) = analysis.all_procs.get(qualified)
     {
         return Some(hit);
     }
@@ -5044,15 +5108,15 @@ pub(crate) fn resolve_proc_target_at<'a>(
         return inv
             .resolved_qualified_name
             .as_deref()
-            .and_then(|resolved| analysis.all_procs.get_key_value(resolved));
+            .and_then(|resolved| analysis.all_procs.get(resolved));
     }
     // A word the command table has moved onto (a `rename` destination, an
     // `interp alias` name) targets the definition it really reaches, so
     // find-references / rename / call-hierarchy issued from either spelling
     // converge on one proc. Order-gated, so a
     // call written before the mutation still resolves the ordinary way.
-    if let Some(target) = command_indirection_target(analysis, word, cursor_off)
-        && let Some(hit) = analysis.all_procs.get_key_value(&target)
+    if let Some(hop) = command_moved_onto(analysis, word, cursor_off)
+        && let Some(hit) = analysis.all_procs.get(&hop.target)
     {
         return Some(hit);
     }
@@ -5061,8 +5125,26 @@ pub(crate) fn resolve_proc_target_at<'a>(
         cursor_off,
         &analysis.namespace_overrides,
     );
-    let proc_def = resolve_called_proc(analysis, source, &ns, word, cursor_off, ctx)?;
-    analysis.all_procs.get_key_value(&proc_def.qualified_name)
+    resolve_called_proc(analysis, source, &ns, word, cursor_off, ctx)
+}
+
+/// The `rename` or `interp alias` that made what `word` names from the
+/// namespace at `at`, unless a command that Tcl finds first takes the call.
+fn command_moved_onto(
+    analysis: &AnalysisResult,
+    word: &str,
+    at: u32,
+) -> Option<tcl_compiler::analyser::indirection::Indirection> {
+    let ns = namespace_context_at(&analysis.global_scope, at, &analysis.namespace_overrides);
+    let path = analysis
+        .namespace_paths
+        .get(&ns)
+        .map_or(&[][..], Vec::as_slice);
+    let (hop, name) = tcl_syntax::naming::command_resolution_candidates(&ns, path, word)
+        .iter()
+        .map(|name| tcl_syntax::naming::normalise_qualified_name(name))
+        .find_map(|name| Some((command_indirection(analysis, &name, at)?, name)))?;
+    (!held_ahead_of(analysis, &ns, word, &name, at)).then_some(hop)
 }
 
 /// The class analogue of [`resolve_proc_target_at`]: the `(all_classes key,
@@ -7718,6 +7800,31 @@ mod tests {
     }
 
     // scope-chain $var descent
+
+    /// #2143: a call of a procedure that a factory call created goes to the
+    /// factory call in effect there. tclsh 8.4 to 9.1 run each call but the
+    /// first and the last.
+    #[test]
+    fn a_factory_made_proc_goes_to_the_factory_call() {
+        let src = "proc Make {name v} {proc $name {} {return ok}}\n\
+                   catch {port}\n\
+                   Make port 1\n\
+                   port\n\
+                   Make port 2\n\
+                   port\n\
+                   rename port {}\n\
+                   catch {port}\n";
+        let analysis = analyse(src);
+        let target = |line, column| {
+            definition(src, line, column, &analysis)
+                .first()
+                .map(|range| range.start_line)
+        };
+        assert_eq!(target(1, 8), None, "before the factory call");
+        assert_eq!(target(3, 1), Some(2));
+        assert_eq!(target(5, 1), Some(4), "the later factory call");
+        assert_eq!(target(7, 8), None, "after the deletion");
+    }
 
     #[test]
     fn proc_local_var_jumps_to_proc_scope_definition() {

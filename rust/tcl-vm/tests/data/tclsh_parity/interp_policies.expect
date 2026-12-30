@@ -1,0 +1,1560 @@
+==== 8.4 file ====
+{interp hide {} set} 1 {permission denied: safe interpreter cannot hide commands} NONE
+{interp hide {} nosuch} 1 {permission denied: safe interpreter cannot hide commands} NONE
+{interp hide {} set a::b} 1 {permission denied: safe interpreter cannot hide commands} NONE
+{interp expose {} open} 1 {permission denied: safe interpreter cannot expose commands} NONE
+{interp expose {} open a::b} 1 {permission denied: safe interpreter cannot expose commands} NONE
+{interp invokehidden {} open x} 1 {not allowed to invoke hidden commands from safe interpreter} NONE
+{interp invokehidden {} -bogus open x} 1 {bad option "-bogus": must be -global or --} NONE
+{interp invokehidden {} -global} 1 {wrong # args: should be "interp invokehidden path ?-global? ?--? cmd ?arg ..?"} NONE
+{interp marktrusted {}} 1 {permission denied: safe interpreter cannot mark trusted} NONE
+{interp recursionlimit {} 50} 1 {permission denied: safe interpreters cannot change recursion limit} NONE
+{interp recursionlimit {}} 0 1000 {}
+{interp limit {} commands} 1 {bad option "limit": must be alias, aliases, create, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, marktrusted, recursionlimit, slaves, share, target, or transfer} NONE
+{interp limit {} commands -value 9} 1 {bad option "limit": must be alias, aliases, create, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, marktrusted, recursionlimit, slaves, share, target, or transfer} NONE
+{interp limit {} time -seconds 9} 1 {bad option "limit": must be alias, aliases, create, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, marktrusted, recursionlimit, slaves, share, target, or transfer} NONE
+{interp issafe {}} 0 1 {}
+{interp debug {}} 1 {bad option "debug": must be alias, aliases, create, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, marktrusted, recursionlimit, slaves, share, target, or transfer} NONE
+{interp bgerror {} foo} 1 {bad option "bgerror": must be alias, aliases, create, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, marktrusted, recursionlimit, slaves, share, target, or transfer} NONE
+{interp delete {}} 1 {cannot delete the current interpreter} NONE
+{interp hide kid set} 1 {permission denied: safe interpreter cannot hide commands} NONE
+{interp hide kid nosuch} 1 {permission denied: safe interpreter cannot hide commands} NONE
+{interp hide kid set a::b} 1 {permission denied: safe interpreter cannot hide commands} NONE
+{interp expose kid open} 1 {permission denied: safe interpreter cannot expose commands} NONE
+{interp expose kid open a::b} 1 {permission denied: safe interpreter cannot expose commands} NONE
+{interp invokehidden kid open x} 1 {not allowed to invoke hidden commands from safe interpreter} NONE
+{interp invokehidden kid -bogus open x} 1 {bad option "-bogus": must be -global or --} NONE
+{interp invokehidden kid -global} 1 {wrong # args: should be "interp invokehidden path ?-global? ?--? cmd ?arg ..?"} NONE
+{interp marktrusted kid} 1 {permission denied: safe interpreter cannot mark trusted} NONE
+{interp recursionlimit kid 50} 1 {permission denied: safe interpreters cannot change recursion limit} NONE
+{interp recursionlimit kid} 0 1000 {}
+{interp limit kid commands} 1 {bad option "limit": must be alias, aliases, create, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, marktrusted, recursionlimit, slaves, share, target, or transfer} NONE
+{interp limit kid commands -value 9} 1 {bad option "limit": must be alias, aliases, create, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, marktrusted, recursionlimit, slaves, share, target, or transfer} NONE
+{interp limit kid time -seconds 9} 1 {bad option "limit": must be alias, aliases, create, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, marktrusted, recursionlimit, slaves, share, target, or transfer} NONE
+{interp issafe kid} 0 1 {}
+{interp debug kid} 1 {bad option "debug": must be alias, aliases, create, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, marktrusted, recursionlimit, slaves, share, target, or transfer} NONE
+{interp bgerror kid foo} 1 {bad option "bgerror": must be alias, aliases, create, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, marktrusted, recursionlimit, slaves, share, target, or transfer} NONE
+{interp delete kid} 0 {} {}
+{interp hide nope set} 1 {could not find interpreter "nope"} NONE
+{interp hide nope nosuch} 1 {could not find interpreter "nope"} NONE
+{interp hide nope set a::b} 1 {could not find interpreter "nope"} NONE
+{interp expose nope open} 1 {could not find interpreter "nope"} NONE
+{interp expose nope open a::b} 1 {could not find interpreter "nope"} NONE
+{interp invokehidden nope open x} 1 {could not find interpreter "nope"} NONE
+{interp invokehidden nope -bogus open x} 1 {bad option "-bogus": must be -global or --} NONE
+{interp invokehidden nope -global} 1 {wrong # args: should be "interp invokehidden path ?-global? ?--? cmd ?arg ..?"} NONE
+{interp marktrusted nope} 1 {could not find interpreter "nope"} NONE
+{interp recursionlimit nope 50} 1 {could not find interpreter "nope"} NONE
+{interp recursionlimit nope} 1 {could not find interpreter "nope"} NONE
+{interp limit nope commands} 1 {bad option "limit": must be alias, aliases, create, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, marktrusted, recursionlimit, slaves, share, target, or transfer} NONE
+{interp limit nope commands -value 9} 1 {bad option "limit": must be alias, aliases, create, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, marktrusted, recursionlimit, slaves, share, target, or transfer} NONE
+{interp limit nope time -seconds 9} 1 {bad option "limit": must be alias, aliases, create, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, marktrusted, recursionlimit, slaves, share, target, or transfer} NONE
+{interp issafe nope} 1 {could not find interpreter "nope"} NONE
+{interp debug nope} 1 {bad option "debug": must be alias, aliases, create, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, marktrusted, recursionlimit, slaves, share, target, or transfer} NONE
+{interp bgerror nope foo} 1 {bad option "bgerror": must be alias, aliases, create, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, marktrusted, recursionlimit, slaves, share, target, or transfer} NONE
+{interp delete nope} 1 {could not find interpreter "nope"} NONE
+{kid hide set} 1 {permission denied: safe interpreter cannot hide commands} NONE
+{kid expose set} 1 {permission denied: safe interpreter cannot expose commands} NONE
+{kid expose open} 1 {permission denied: safe interpreter cannot expose commands} NONE
+{kid invokehidden open x} 1 {not allowed to invoke hidden commands from safe interpreter} NONE
+{kid invokehidden -bogus x} 1 {bad option "-bogus": must be -global or --} NONE
+{kid marktrusted} 1 {permission denied: safe interpreter cannot mark trusted} NONE
+{kid recursionlimit 50} 1 {permission denied: safe interpreters cannot change recursion limit} NONE
+{kid recursionlimit} 0 1000 {}
+{kid limit commands} 1 {bad option "limit": must be alias, aliases, eval, expose, hide, hidden, issafe, invokehidden, marktrusted, or recursionlimit} NONE
+{kid limit commands -value 9} 1 {bad option "limit": must be alias, aliases, eval, expose, hide, hidden, issafe, invokehidden, marktrusted, or recursionlimit} NONE
+{kid limit bogus} 1 {bad option "limit": must be alias, aliases, eval, expose, hide, hidden, issafe, invokehidden, marktrusted, or recursionlimit} NONE
+{kid issafe} 0 1 {}
+{kid hidden x} 1 {wrong # args: should be "kid hidden"} NONE
+{kid aliases x} 1 {wrong # args: should be "kid aliases"} NONE
+{kid issafe x} 1 {wrong # args: should be "kid issafe"} NONE
+{kid debug} 1 {bad option "debug": must be alias, aliases, eval, expose, hide, hidden, issafe, invokehidden, marktrusted, or recursionlimit} NONE
+{kid debug -frame} 1 {bad option "debug": must be alias, aliases, eval, expose, hide, hidden, issafe, invokehidden, marktrusted, or recursionlimit} NONE
+{kid debug -frame 1} 1 {bad option "debug": must be alias, aliases, eval, expose, hide, hidden, issafe, invokehidden, marktrusted, or recursionlimit} NONE
+{kid debug a b c} 1 {bad option "debug": must be alias, aliases, eval, expose, hide, hidden, issafe, invokehidden, marktrusted, or recursionlimit} NONE
+{kid hide} 1 {wrong # args: should be "kid hide cmdName ?hiddenCmdName?"} NONE
+{kid expose} 1 {wrong # args: should be "kid expose hiddenCmdName ?cmdName?"} NONE
+{kid invokehidden} 1 {wrong # args: should be "kid invokehidden ?-global? ?--? cmd ?arg ..?"} NONE
+{kid limit} 1 {bad option "limit": must be alias, aliases, eval, expose, hide, hidden, issafe, invokehidden, marktrusted, or recursionlimit} NONE
+{kid eval} 1 {wrong # args: should be "kid eval arg ?arg ...?"} NONE
+{kid alias} 1 {wrong # args: should be "kid alias aliasName ?targetName? ?args..?"} NONE
+{kid alias a b c} 0 a {}
+{kid bgerror foo} 1 {bad option "bgerror": must be alias, aliases, eval, expose, hide, hidden, issafe, invokehidden, marktrusted, or recursionlimit} NONE
+{interp hide {} nosuch} 1 {unknown command "nosuch"} NONE
+{interp hide {} set a::b} 1 {cannot use namespace qualifiers in hidden command token (rename)} NONE
+{interp hide {} ::set} 1 {cannot use namespace qualifiers in hidden command token (rename)} NONE
+{interp hide {} n::x} 1 {cannot use namespace qualifiers in hidden command token (rename)} NONE
+{interp expose {} nosuch} 1 {unknown hidden command "nosuch"} NONE
+{interp expose {} nosuch a::b} 1 {can not expose to a namespace (use expose to toplevel, then rename)} NONE
+{interp hide {} gets} 0 {} {}
+{interp hide {} read gets} 1 {hidden command named "gets" already exists} NONE
+{interp expose {} gets read} 1 {exposed command "read" already exists} NONE
+{interp expose {} gets} 0 {} {}
+{interp recursionlimit {} 0} 1 {recursion limit must be > 0} NONE
+{interp recursionlimit {} -1} 1 {recursion limit must be > 0} NONE
+{interp limit {} bogus} 1 {bad option "limit": must be alias, aliases, create, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, marktrusted, recursionlimit, slaves, share, target, or transfer} NONE
+{interp limit n bogus} 1 {bad option "limit": must be alias, aliases, create, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, marktrusted, recursionlimit, slaves, share, target, or transfer} NONE
+{interp limit n commands} 1 {bad option "limit": must be alias, aliases, create, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, marktrusted, recursionlimit, slaves, share, target, or transfer} NONE
+{interp limit n commands -bogus} 1 {bad option "limit": must be alias, aliases, create, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, marktrusted, recursionlimit, slaves, share, target, or transfer} NONE
+{interp limit n commands -value -1} 1 {bad option "limit": must be alias, aliases, create, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, marktrusted, recursionlimit, slaves, share, target, or transfer} NONE
+{interp limit n commands -granularity 0} 1 {bad option "limit": must be alias, aliases, create, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, marktrusted, recursionlimit, slaves, share, target, or transfer} NONE
+{interp limit n commands -command} 1 {bad option "limit": must be alias, aliases, create, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, marktrusted, recursionlimit, slaves, share, target, or transfer} NONE
+{interp limit n time -milliseconds 5} 1 {bad option "limit": must be alias, aliases, create, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, marktrusted, recursionlimit, slaves, share, target, or transfer} NONE
+{interp limit n time -seconds -3} 1 {bad option "limit": must be alias, aliases, create, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, marktrusted, recursionlimit, slaves, share, target, or transfer} NONE
+{interp limit n time} 1 {bad option "limit": must be alias, aliases, create, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, marktrusted, recursionlimit, slaves, share, target, or transfer} NONE
+{interp limit n commands -value 1 -granularity} 1 {bad option "limit": must be alias, aliases, create, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, marktrusted, recursionlimit, slaves, share, target, or transfer} NONE
+{interp debug n} 1 {bad option "debug": must be alias, aliases, create, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, marktrusted, recursionlimit, slaves, share, target, or transfer} NONE
+{interp debug n -frame} 1 {bad option "debug": must be alias, aliases, create, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, marktrusted, recursionlimit, slaves, share, target, or transfer} NONE
+{interp debug n -fr maybe} 1 {bad option "debug": must be alias, aliases, create, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, marktrusted, recursionlimit, slaves, share, target, or transfer} NONE
+{interp debug n -x} 1 {bad option "debug": must be alias, aliases, create, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, marktrusted, recursionlimit, slaves, share, target, or transfer} NONE
+{interp debug n -frame 1} 1 {bad option "debug": must be alias, aliases, create, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, marktrusted, recursionlimit, slaves, share, target, or transfer} NONE
+{interp debug n -frame 0} 1 {bad option "debug": must be alias, aliases, create, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, marktrusted, recursionlimit, slaves, share, target, or transfer} NONE
+{interp invokehidden n nosuch} 1 {invalid hidden command name "nosuch"} NONE
+{interp invokehidden n -namespace x} 1 {bad option "-namespace": must be -global or --} NONE
+{interp invokehidden n -namespace} 1 {bad option "-namespace": must be -global or --} NONE
+{interp delete {}} 1 {cannot delete the current interpreter} NONE
+{interp delete nope} 1 {could not find interpreter "nope"} NONE
+{interp delete n nope} 1 {could not find interpreter "nope"} NONE
+{interp create n} 0 n {}
+{interp exists a b} 1 {wrong # args: should be "interp exists ?path?"} NONE
+{interp issafe a b} 1 {wrong # args: should be "interp issafe ?path?"} NONE
+{interp hidden a b} 1 {wrong # args: should be "interp hidden ?path?"} NONE
+{interp aliases a b} 1 {wrong # args: should be "interp aliases ?path?"} NONE
+{interp children a b} 1 {bad option "children": must be alias, aliases, create, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, marktrusted, recursionlimit, slaves, share, target, or transfer} NONE
+{interp slaves a b} 1 {wrong # args: should be "interp slaves ?path?"} NONE
+{interp marktrusted} 1 {wrong # args: should be "interp marktrusted path"} NONE
+{interp marktrusted n x} 1 {wrong # args: should be "interp marktrusted path"} NONE
+{interp eval} 1 {wrong # args: should be "interp eval path arg ?arg ...?"} NONE
+{interp eval n} 1 {wrong # args: should be "interp eval path arg ?arg ...?"} NONE
+{interp target n up} 0 {} {}
+{interp target n self} 0 n {}
+{interp target n down} 0 {n k} {}
+{interp target n side} 0 z {}
+{interp target {n k} up} 0 n {}
+{interp target {n k} top} 0 {} {}
+{interp target {} dn} 0 n {}
+{interp target {} own} 0 {} {}
+{interp target n nope} 1 {alias "nope" in path "n" not found} NONE
+{interp target {} up} {target interpreter for alias "up" in path "" is not my descendant} NONE
+{interp target {} side} {target interpreter for alias "side" in path "" is not my descendant} NONE
+{interp target {} self} {} NONE
+{interp target {} down} k NONE
+{interp target k top} {target interpreter for alias "top" in path "k" is not my descendant} NONE
+{interp target k up} {} NONE
+{n eval {side q 5}} 0 5 {}
+{z eval {set q}} 0 5 {}
+{n eval {down q 6}} 0 6 {}
+{interp eval {n k} {set q}} 0 6 {}
+{dn q 7} 0 7 {}
+{n eval {set q}} 0 7 {}
+{n eval {side q 5}} 1 {invalid command name "side"} NONE
+{interp aliases n} 0 {down up self} {}
+{interp target n side} 1 {alias "side" in path "n" not found} NONE
+{interp target n up} 0 {} {}
+{m up} 1 {bad option "up": must be alias, aliases, eval, expose, hide, hidden, issafe, invokehidden, marktrusted, or recursionlimit} NONE
+{m set x 1} 1 {bad option "set": must be alias, aliases, eval, expose, hide, hidden, issafe, invokehidden, marktrusted, or recursionlimit} NONE
+{m delete} 1 {bad option "delete": must be alias, aliases, eval, expose, hide, hidden, issafe, invokehidden, marktrusted, or recursionlimit} NONE
+==== 8.4 stdin ====
+{interp hide {} set} 1 {permission denied: safe interpreter cannot hide commands} NONE
+{interp hide {} nosuch} 1 {permission denied: safe interpreter cannot hide commands} NONE
+{interp hide {} set a::b} 1 {permission denied: safe interpreter cannot hide commands} NONE
+{interp expose {} open} 1 {permission denied: safe interpreter cannot expose commands} NONE
+{interp expose {} open a::b} 1 {permission denied: safe interpreter cannot expose commands} NONE
+{interp invokehidden {} open x} 1 {not allowed to invoke hidden commands from safe interpreter} NONE
+{interp invokehidden {} -bogus open x} 1 {bad option "-bogus": must be -global or --} NONE
+{interp invokehidden {} -global} 1 {wrong # args: should be "interp invokehidden path ?-global? ?--? cmd ?arg ..?"} NONE
+{interp marktrusted {}} 1 {permission denied: safe interpreter cannot mark trusted} NONE
+{interp recursionlimit {} 50} 1 {permission denied: safe interpreters cannot change recursion limit} NONE
+{interp recursionlimit {}} 0 1000 {}
+{interp limit {} commands} 1 {bad option "limit": must be alias, aliases, create, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, marktrusted, recursionlimit, slaves, share, target, or transfer} NONE
+{interp limit {} commands -value 9} 1 {bad option "limit": must be alias, aliases, create, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, marktrusted, recursionlimit, slaves, share, target, or transfer} NONE
+{interp limit {} time -seconds 9} 1 {bad option "limit": must be alias, aliases, create, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, marktrusted, recursionlimit, slaves, share, target, or transfer} NONE
+{interp issafe {}} 0 1 {}
+{interp debug {}} 1 {bad option "debug": must be alias, aliases, create, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, marktrusted, recursionlimit, slaves, share, target, or transfer} NONE
+{interp bgerror {} foo} 1 {bad option "bgerror": must be alias, aliases, create, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, marktrusted, recursionlimit, slaves, share, target, or transfer} NONE
+{interp delete {}} 1 {cannot delete the current interpreter} NONE
+{interp hide kid set} 1 {permission denied: safe interpreter cannot hide commands} NONE
+{interp hide kid nosuch} 1 {permission denied: safe interpreter cannot hide commands} NONE
+{interp hide kid set a::b} 1 {permission denied: safe interpreter cannot hide commands} NONE
+{interp expose kid open} 1 {permission denied: safe interpreter cannot expose commands} NONE
+{interp expose kid open a::b} 1 {permission denied: safe interpreter cannot expose commands} NONE
+{interp invokehidden kid open x} 1 {not allowed to invoke hidden commands from safe interpreter} NONE
+{interp invokehidden kid -bogus open x} 1 {bad option "-bogus": must be -global or --} NONE
+{interp invokehidden kid -global} 1 {wrong # args: should be "interp invokehidden path ?-global? ?--? cmd ?arg ..?"} NONE
+{interp marktrusted kid} 1 {permission denied: safe interpreter cannot mark trusted} NONE
+{interp recursionlimit kid 50} 1 {permission denied: safe interpreters cannot change recursion limit} NONE
+{interp recursionlimit kid} 0 1000 {}
+{interp limit kid commands} 1 {bad option "limit": must be alias, aliases, create, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, marktrusted, recursionlimit, slaves, share, target, or transfer} NONE
+{interp limit kid commands -value 9} 1 {bad option "limit": must be alias, aliases, create, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, marktrusted, recursionlimit, slaves, share, target, or transfer} NONE
+{interp limit kid time -seconds 9} 1 {bad option "limit": must be alias, aliases, create, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, marktrusted, recursionlimit, slaves, share, target, or transfer} NONE
+{interp issafe kid} 0 1 {}
+{interp debug kid} 1 {bad option "debug": must be alias, aliases, create, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, marktrusted, recursionlimit, slaves, share, target, or transfer} NONE
+{interp bgerror kid foo} 1 {bad option "bgerror": must be alias, aliases, create, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, marktrusted, recursionlimit, slaves, share, target, or transfer} NONE
+{interp delete kid} 0 {} {}
+{interp hide nope set} 1 {could not find interpreter "nope"} NONE
+{interp hide nope nosuch} 1 {could not find interpreter "nope"} NONE
+{interp hide nope set a::b} 1 {could not find interpreter "nope"} NONE
+{interp expose nope open} 1 {could not find interpreter "nope"} NONE
+{interp expose nope open a::b} 1 {could not find interpreter "nope"} NONE
+{interp invokehidden nope open x} 1 {could not find interpreter "nope"} NONE
+{interp invokehidden nope -bogus open x} 1 {bad option "-bogus": must be -global or --} NONE
+{interp invokehidden nope -global} 1 {wrong # args: should be "interp invokehidden path ?-global? ?--? cmd ?arg ..?"} NONE
+{interp marktrusted nope} 1 {could not find interpreter "nope"} NONE
+{interp recursionlimit nope 50} 1 {could not find interpreter "nope"} NONE
+{interp recursionlimit nope} 1 {could not find interpreter "nope"} NONE
+{interp limit nope commands} 1 {bad option "limit": must be alias, aliases, create, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, marktrusted, recursionlimit, slaves, share, target, or transfer} NONE
+{interp limit nope commands -value 9} 1 {bad option "limit": must be alias, aliases, create, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, marktrusted, recursionlimit, slaves, share, target, or transfer} NONE
+{interp limit nope time -seconds 9} 1 {bad option "limit": must be alias, aliases, create, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, marktrusted, recursionlimit, slaves, share, target, or transfer} NONE
+{interp issafe nope} 1 {could not find interpreter "nope"} NONE
+{interp debug nope} 1 {bad option "debug": must be alias, aliases, create, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, marktrusted, recursionlimit, slaves, share, target, or transfer} NONE
+{interp bgerror nope foo} 1 {bad option "bgerror": must be alias, aliases, create, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, marktrusted, recursionlimit, slaves, share, target, or transfer} NONE
+{interp delete nope} 1 {could not find interpreter "nope"} NONE
+{kid hide set} 1 {permission denied: safe interpreter cannot hide commands} NONE
+{kid expose set} 1 {permission denied: safe interpreter cannot expose commands} NONE
+{kid expose open} 1 {permission denied: safe interpreter cannot expose commands} NONE
+{kid invokehidden open x} 1 {not allowed to invoke hidden commands from safe interpreter} NONE
+{kid invokehidden -bogus x} 1 {bad option "-bogus": must be -global or --} NONE
+{kid marktrusted} 1 {permission denied: safe interpreter cannot mark trusted} NONE
+{kid recursionlimit 50} 1 {permission denied: safe interpreters cannot change recursion limit} NONE
+{kid recursionlimit} 0 1000 {}
+{kid limit commands} 1 {bad option "limit": must be alias, aliases, eval, expose, hide, hidden, issafe, invokehidden, marktrusted, or recursionlimit} NONE
+{kid limit commands -value 9} 1 {bad option "limit": must be alias, aliases, eval, expose, hide, hidden, issafe, invokehidden, marktrusted, or recursionlimit} NONE
+{kid limit bogus} 1 {bad option "limit": must be alias, aliases, eval, expose, hide, hidden, issafe, invokehidden, marktrusted, or recursionlimit} NONE
+{kid issafe} 0 1 {}
+{kid hidden x} 1 {wrong # args: should be "kid hidden"} NONE
+{kid aliases x} 1 {wrong # args: should be "kid aliases"} NONE
+{kid issafe x} 1 {wrong # args: should be "kid issafe"} NONE
+{kid debug} 1 {bad option "debug": must be alias, aliases, eval, expose, hide, hidden, issafe, invokehidden, marktrusted, or recursionlimit} NONE
+{kid debug -frame} 1 {bad option "debug": must be alias, aliases, eval, expose, hide, hidden, issafe, invokehidden, marktrusted, or recursionlimit} NONE
+{kid debug -frame 1} 1 {bad option "debug": must be alias, aliases, eval, expose, hide, hidden, issafe, invokehidden, marktrusted, or recursionlimit} NONE
+{kid debug a b c} 1 {bad option "debug": must be alias, aliases, eval, expose, hide, hidden, issafe, invokehidden, marktrusted, or recursionlimit} NONE
+{kid hide} 1 {wrong # args: should be "kid hide cmdName ?hiddenCmdName?"} NONE
+{kid expose} 1 {wrong # args: should be "kid expose hiddenCmdName ?cmdName?"} NONE
+{kid invokehidden} 1 {wrong # args: should be "kid invokehidden ?-global? ?--? cmd ?arg ..?"} NONE
+{kid limit} 1 {bad option "limit": must be alias, aliases, eval, expose, hide, hidden, issafe, invokehidden, marktrusted, or recursionlimit} NONE
+{kid eval} 1 {wrong # args: should be "kid eval arg ?arg ...?"} NONE
+{kid alias} 1 {wrong # args: should be "kid alias aliasName ?targetName? ?args..?"} NONE
+{kid alias a b c} 0 a {}
+{kid bgerror foo} 1 {bad option "bgerror": must be alias, aliases, eval, expose, hide, hidden, issafe, invokehidden, marktrusted, or recursionlimit} NONE
+{interp hide {} nosuch} 1 {unknown command "nosuch"} NONE
+{interp hide {} set a::b} 1 {cannot use namespace qualifiers in hidden command token (rename)} NONE
+{interp hide {} ::set} 1 {cannot use namespace qualifiers in hidden command token (rename)} NONE
+{interp hide {} n::x} 1 {cannot use namespace qualifiers in hidden command token (rename)} NONE
+{interp expose {} nosuch} 1 {unknown hidden command "nosuch"} NONE
+{interp expose {} nosuch a::b} 1 {can not expose to a namespace (use expose to toplevel, then rename)} NONE
+{interp hide {} gets} 0 {} {}
+{interp hide {} read gets} 1 {hidden command named "gets" already exists} NONE
+{interp expose {} gets read} 1 {exposed command "read" already exists} NONE
+{interp expose {} gets} 0 {} {}
+{interp recursionlimit {} 0} 1 {recursion limit must be > 0} NONE
+{interp recursionlimit {} -1} 1 {recursion limit must be > 0} NONE
+{interp limit {} bogus} 1 {bad option "limit": must be alias, aliases, create, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, marktrusted, recursionlimit, slaves, share, target, or transfer} NONE
+{interp limit n bogus} 1 {bad option "limit": must be alias, aliases, create, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, marktrusted, recursionlimit, slaves, share, target, or transfer} NONE
+{interp limit n commands} 1 {bad option "limit": must be alias, aliases, create, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, marktrusted, recursionlimit, slaves, share, target, or transfer} NONE
+{interp limit n commands -bogus} 1 {bad option "limit": must be alias, aliases, create, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, marktrusted, recursionlimit, slaves, share, target, or transfer} NONE
+{interp limit n commands -value -1} 1 {bad option "limit": must be alias, aliases, create, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, marktrusted, recursionlimit, slaves, share, target, or transfer} NONE
+{interp limit n commands -granularity 0} 1 {bad option "limit": must be alias, aliases, create, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, marktrusted, recursionlimit, slaves, share, target, or transfer} NONE
+{interp limit n commands -command} 1 {bad option "limit": must be alias, aliases, create, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, marktrusted, recursionlimit, slaves, share, target, or transfer} NONE
+{interp limit n time -milliseconds 5} 1 {bad option "limit": must be alias, aliases, create, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, marktrusted, recursionlimit, slaves, share, target, or transfer} NONE
+{interp limit n time -seconds -3} 1 {bad option "limit": must be alias, aliases, create, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, marktrusted, recursionlimit, slaves, share, target, or transfer} NONE
+{interp limit n time} 1 {bad option "limit": must be alias, aliases, create, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, marktrusted, recursionlimit, slaves, share, target, or transfer} NONE
+{interp limit n commands -value 1 -granularity} 1 {bad option "limit": must be alias, aliases, create, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, marktrusted, recursionlimit, slaves, share, target, or transfer} NONE
+{interp debug n} 1 {bad option "debug": must be alias, aliases, create, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, marktrusted, recursionlimit, slaves, share, target, or transfer} NONE
+{interp debug n -frame} 1 {bad option "debug": must be alias, aliases, create, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, marktrusted, recursionlimit, slaves, share, target, or transfer} NONE
+{interp debug n -fr maybe} 1 {bad option "debug": must be alias, aliases, create, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, marktrusted, recursionlimit, slaves, share, target, or transfer} NONE
+{interp debug n -x} 1 {bad option "debug": must be alias, aliases, create, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, marktrusted, recursionlimit, slaves, share, target, or transfer} NONE
+{interp debug n -frame 1} 1 {bad option "debug": must be alias, aliases, create, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, marktrusted, recursionlimit, slaves, share, target, or transfer} NONE
+{interp debug n -frame 0} 1 {bad option "debug": must be alias, aliases, create, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, marktrusted, recursionlimit, slaves, share, target, or transfer} NONE
+{interp invokehidden n nosuch} 1 {invalid hidden command name "nosuch"} NONE
+{interp invokehidden n -namespace x} 1 {bad option "-namespace": must be -global or --} NONE
+{interp invokehidden n -namespace} 1 {bad option "-namespace": must be -global or --} NONE
+{interp delete {}} 1 {cannot delete the current interpreter} NONE
+{interp delete nope} 1 {could not find interpreter "nope"} NONE
+{interp delete n nope} 1 {could not find interpreter "nope"} NONE
+{interp create n} 0 n {}
+{interp exists a b} 1 {wrong # args: should be "interp exists ?path?"} NONE
+{interp issafe a b} 1 {wrong # args: should be "interp issafe ?path?"} NONE
+{interp hidden a b} 1 {wrong # args: should be "interp hidden ?path?"} NONE
+{interp aliases a b} 1 {wrong # args: should be "interp aliases ?path?"} NONE
+{interp children a b} 1 {bad option "children": must be alias, aliases, create, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, marktrusted, recursionlimit, slaves, share, target, or transfer} NONE
+{interp slaves a b} 1 {wrong # args: should be "interp slaves ?path?"} NONE
+{interp marktrusted} 1 {wrong # args: should be "interp marktrusted path"} NONE
+{interp marktrusted n x} 1 {wrong # args: should be "interp marktrusted path"} NONE
+{interp eval} 1 {wrong # args: should be "interp eval path arg ?arg ...?"} NONE
+{interp eval n} 1 {wrong # args: should be "interp eval path arg ?arg ...?"} NONE
+{interp target n up} 0 {} {}
+{interp target n self} 0 n {}
+{interp target n down} 0 {n k} {}
+{interp target n side} 0 z {}
+{interp target {n k} up} 0 n {}
+{interp target {n k} top} 0 {} {}
+{interp target {} dn} 0 n {}
+{interp target {} own} 0 {} {}
+{interp target n nope} 1 {alias "nope" in path "n" not found} NONE
+{interp target {} up} {target interpreter for alias "up" in path "" is not my descendant} NONE
+{interp target {} side} {target interpreter for alias "side" in path "" is not my descendant} NONE
+{interp target {} self} {} NONE
+{interp target {} down} k NONE
+{interp target k top} {target interpreter for alias "top" in path "k" is not my descendant} NONE
+{interp target k up} {} NONE
+{n eval {side q 5}} 0 5 {}
+{z eval {set q}} 0 5 {}
+{n eval {down q 6}} 0 6 {}
+{interp eval {n k} {set q}} 0 6 {}
+{dn q 7} 0 7 {}
+{n eval {set q}} 0 7 {}
+{n eval {side q 5}} 1 {invalid command name "side"} NONE
+{interp aliases n} 0 {down up self} {}
+{interp target n side} 1 {alias "side" in path "n" not found} NONE
+{interp target n up} 0 {} {}
+{m up} 1 {bad option "up": must be alias, aliases, eval, expose, hide, hidden, issafe, invokehidden, marktrusted, or recursionlimit} NONE
+{m set x 1} 1 {bad option "set": must be alias, aliases, eval, expose, hide, hidden, issafe, invokehidden, marktrusted, or recursionlimit} NONE
+{m delete} 1 {bad option "delete": must be alias, aliases, eval, expose, hide, hidden, issafe, invokehidden, marktrusted, or recursionlimit} NONE
+==== 8.5 file ====
+{interp hide {} set} 1 {permission denied: safe interpreter cannot hide commands} NONE
+{interp hide {} nosuch} 1 {permission denied: safe interpreter cannot hide commands} NONE
+{interp hide {} set a::b} 1 {permission denied: safe interpreter cannot hide commands} NONE
+{interp expose {} open} 1 {permission denied: safe interpreter cannot expose commands} NONE
+{interp expose {} open a::b} 1 {permission denied: safe interpreter cannot expose commands} NONE
+{interp invokehidden {} open x} 1 {not allowed to invoke hidden commands from safe interpreter} NONE
+{interp invokehidden {} -bogus open x} 1 {bad option "-bogus": must be -global, -namespace, or --} {TCL LOOKUP INDEX option -bogus}
+{interp invokehidden {} -global} 1 {wrong # args: should be "interp invokehidden path ?-namespace ns? ?-global? ?--? cmd ?arg ..?"} NONE
+{interp marktrusted {}} 1 {permission denied: safe interpreter cannot mark trusted} NONE
+{interp recursionlimit {} 50} 1 {permission denied: safe interpreters cannot change recursion limit} NONE
+{interp recursionlimit {}} 0 1000 {}
+{interp limit {} commands} 1 {limits on current interpreter inaccessible} NONE
+{interp limit {} commands -value 9} 1 {limits on current interpreter inaccessible} NONE
+{interp limit {} time -seconds 9} 1 {limits on current interpreter inaccessible} NONE
+{interp issafe {}} 0 1 {}
+{interp debug {}} 0 {-frame 0} {}
+{interp bgerror {} foo} 0 foo {}
+{interp delete {}} 1 {cannot delete the current interpreter} NONE
+{interp hide kid set} 1 {permission denied: safe interpreter cannot hide commands} NONE
+{interp hide kid nosuch} 1 {permission denied: safe interpreter cannot hide commands} NONE
+{interp hide kid set a::b} 1 {permission denied: safe interpreter cannot hide commands} NONE
+{interp expose kid open} 1 {permission denied: safe interpreter cannot expose commands} NONE
+{interp expose kid open a::b} 1 {permission denied: safe interpreter cannot expose commands} NONE
+{interp invokehidden kid open x} 1 {not allowed to invoke hidden commands from safe interpreter} NONE
+{interp invokehidden kid -bogus open x} 1 {bad option "-bogus": must be -global, -namespace, or --} {TCL LOOKUP INDEX option -bogus}
+{interp invokehidden kid -global} 1 {wrong # args: should be "interp invokehidden path ?-namespace ns? ?-global? ?--? cmd ?arg ..?"} NONE
+{interp marktrusted kid} 1 {permission denied: safe interpreter cannot mark trusted} NONE
+{interp recursionlimit kid 50} 1 {permission denied: safe interpreters cannot change recursion limit} NONE
+{interp recursionlimit kid} 0 1000 {}
+{interp limit kid commands} 0 {-command {} -granularity 1 -value {}} {}
+{interp limit kid commands -value 9} 0 {} {}
+{interp limit kid time -seconds 9} 0 {} {}
+{interp issafe kid} 0 1 {}
+{interp debug kid} 0 {-frame 0} {}
+{interp bgerror kid foo} 0 foo {}
+{interp delete kid} 0 {} {}
+{interp hide nope set} 1 {could not find interpreter "nope"} {TCL LOOKUP INTERP nope}
+{interp hide nope nosuch} 1 {could not find interpreter "nope"} {TCL LOOKUP INTERP nope}
+{interp hide nope set a::b} 1 {could not find interpreter "nope"} {TCL LOOKUP INTERP nope}
+{interp expose nope open} 1 {could not find interpreter "nope"} {TCL LOOKUP INTERP nope}
+{interp expose nope open a::b} 1 {could not find interpreter "nope"} {TCL LOOKUP INTERP nope}
+{interp invokehidden nope open x} 1 {could not find interpreter "nope"} {TCL LOOKUP INTERP nope}
+{interp invokehidden nope -bogus open x} 1 {bad option "-bogus": must be -global, -namespace, or --} {TCL LOOKUP INDEX option -bogus}
+{interp invokehidden nope -global} 1 {wrong # args: should be "interp invokehidden path ?-namespace ns? ?-global? ?--? cmd ?arg ..?"} NONE
+{interp marktrusted nope} 1 {could not find interpreter "nope"} {TCL LOOKUP INTERP nope}
+{interp recursionlimit nope 50} 1 {could not find interpreter "nope"} {TCL LOOKUP INTERP nope}
+{interp recursionlimit nope} 1 {could not find interpreter "nope"} {TCL LOOKUP INTERP nope}
+{interp limit nope commands} 1 {could not find interpreter "nope"} {TCL LOOKUP INTERP nope}
+{interp limit nope commands -value 9} 1 {could not find interpreter "nope"} {TCL LOOKUP INTERP nope}
+{interp limit nope time -seconds 9} 1 {could not find interpreter "nope"} {TCL LOOKUP INTERP nope}
+{interp issafe nope} 1 {could not find interpreter "nope"} {TCL LOOKUP INTERP nope}
+{interp debug nope} 1 {could not find interpreter "nope"} {TCL LOOKUP INTERP nope}
+{interp bgerror nope foo} 1 {could not find interpreter "nope"} {TCL LOOKUP INTERP nope}
+{interp delete nope} 1 {could not find interpreter "nope"} {TCL LOOKUP INTERP nope}
+{kid hide set} 1 {permission denied: safe interpreter cannot hide commands} NONE
+{kid expose set} 1 {permission denied: safe interpreter cannot expose commands} NONE
+{kid expose open} 1 {permission denied: safe interpreter cannot expose commands} NONE
+{kid invokehidden open x} 1 {not allowed to invoke hidden commands from safe interpreter} NONE
+{kid invokehidden -bogus x} 1 {bad option "-bogus": must be -global, -namespace, or --} {TCL LOOKUP INDEX option -bogus}
+{kid marktrusted} 1 {permission denied: safe interpreter cannot mark trusted} NONE
+{kid recursionlimit 50} 1 {permission denied: safe interpreters cannot change recursion limit} NONE
+{kid recursionlimit} 0 1000 {}
+{kid limit commands} 0 {-command {} -granularity 1 -value {}} {}
+{kid limit commands -value 9} 0 {} {}
+{kid limit bogus} 1 {bad limit type "bogus": must be commands or time} {TCL LOOKUP INDEX {limit type} bogus}
+{kid issafe} 0 1 {}
+{kid hidden x} 1 {wrong # args: should be "kid hidden"} NONE
+{kid aliases x} 1 {wrong # args: should be "kid aliases"} NONE
+{kid issafe x} 1 {wrong # args: should be "kid issafe"} NONE
+{kid debug} 0 {-frame 0} {}
+{kid debug -frame} 0 0 {}
+{kid debug -frame 1} 0 1 {}
+{kid debug a b c} 1 {wrong # args: should be "kid debug ?-frame ?bool??"} NONE
+{kid hide} 1 {wrong # args: should be "kid hide cmdName ?hiddenCmdName?"} NONE
+{kid expose} 1 {wrong # args: should be "kid expose hiddenCmdName ?cmdName?"} NONE
+{kid invokehidden} 1 {wrong # args: should be "kid invokehidden ?-namespace ns? ?-global? ?--? cmd ?arg ..?"} NONE
+{kid limit} 1 {wrong # args: should be "kid limit limitType ?options?"} NONE
+{kid eval} 1 {wrong # args: should be "kid eval arg ?arg ...?"} NONE
+{kid alias} 1 {wrong # args: should be "kid alias aliasName ?targetName? ?args..?"} NONE
+{kid alias a b c} 0 a {}
+{kid bgerror foo} 0 foo {}
+{interp hide {} nosuch} 1 {unknown command "nosuch"} {TCL LOOKUP COMMAND nosuch}
+{interp hide {} set a::b} 1 {cannot use namespace qualifiers in hidden command token (rename)} NONE
+{interp hide {} ::set} 1 {cannot use namespace qualifiers in hidden command token (rename)} NONE
+{interp hide {} n::x} 1 {cannot use namespace qualifiers in hidden command token (rename)} NONE
+{interp expose {} nosuch} 1 {unknown hidden command "nosuch"} NONE
+{interp expose {} nosuch a::b} 1 {cannot expose to a namespace (use expose to toplevel, then rename)} NONE
+{interp hide {} gets} 0 {} {}
+{interp hide {} read gets} 1 {hidden command named "gets" already exists} NONE
+{interp expose {} gets read} 1 {exposed command "read" already exists} NONE
+{interp expose {} gets} 0 {} {}
+{interp recursionlimit {} 0} 1 {recursion limit must be > 0} NONE
+{interp recursionlimit {} -1} 1 {recursion limit must be > 0} NONE
+{interp limit {} bogus} 1 {bad limit type "bogus": must be commands or time} {TCL LOOKUP INDEX {limit type} bogus}
+{interp limit n bogus} 1 {bad limit type "bogus": must be commands or time} {TCL LOOKUP INDEX {limit type} bogus}
+{interp limit n commands} 0 {-command {} -granularity 1 -value {}} {}
+{interp limit n commands -bogus} 1 {bad option "-bogus": must be -command, -granularity, or -value} {TCL LOOKUP INDEX option -bogus}
+{interp limit n commands -value -1} 1 {command limit value must be at least 0} NONE
+{interp limit n commands -granularity 0} 1 {granularity must be at least 1} NONE
+{interp limit n commands -command} 0 {} {}
+{interp limit n time -milliseconds 5} 0 {} {}
+{interp limit n time -seconds -3} 1 {seconds must be at least 0} NONE
+{interp limit n time} 0 {-command {} -granularity 10 -milliseconds 5 -seconds 0} {}
+{interp limit n commands -value 1 -granularity} 1 {wrong # args: should be "interp limit n commands ?-option? ?value? ?-option value ...?"} NONE
+{interp debug n} 0 {-frame 0} {}
+{interp debug n -frame} 0 0 {}
+{interp debug n -fr maybe} 1 {expected boolean value but got "maybe"} {TCL VALUE NUMBER}
+{interp debug n -x} 1 {bad debug option "-x": must be -frame} {TCL LOOKUP INDEX {debug option} -x}
+{interp debug n -frame 1} 0 1 {}
+{interp debug n -frame 0} 0 1 {}
+{interp invokehidden n nosuch} 1 {invalid hidden command name "nosuch"} NONE
+{interp invokehidden n -namespace x} 1 {wrong # args: should be "interp invokehidden path ?-namespace ns? ?-global? ?--? cmd ?arg ..?"} NONE
+{interp invokehidden n -namespace} 1 {wrong # args: should be "interp invokehidden path ?-namespace ns? ?-global? ?--? cmd ?arg ..?"} NONE
+{interp delete {}} 1 {cannot delete the current interpreter} NONE
+{interp delete nope} 1 {could not find interpreter "nope"} {TCL LOOKUP INTERP nope}
+{interp delete n nope} 1 {could not find interpreter "nope"} {TCL LOOKUP INTERP nope}
+{interp create n} 0 n {}
+{interp exists a b} 1 {wrong # args: should be "interp exists ?path?"} NONE
+{interp issafe a b} 1 {wrong # args: should be "interp issafe ?path?"} NONE
+{interp hidden a b} 1 {wrong # args: should be "interp hidden ?path?"} NONE
+{interp aliases a b} 1 {wrong # args: should be "interp aliases ?path?"} NONE
+{interp children a b} 1 {bad option "children": must be alias, aliases, bgerror, create, debug, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, limit, marktrusted, recursionlimit, slaves, share, target, or transfer} {TCL LOOKUP INDEX option children}
+{interp slaves a b} 1 {wrong # args: should be "interp slaves ?path?"} NONE
+{interp marktrusted} 1 {wrong # args: should be "interp marktrusted path"} NONE
+{interp marktrusted n x} 1 {wrong # args: should be "interp marktrusted path"} NONE
+{interp eval} 1 {wrong # args: should be "interp eval path arg ?arg ...?"} NONE
+{interp eval n} 1 {wrong # args: should be "interp eval path arg ?arg ...?"} NONE
+{interp target n up} 0 {} {}
+{interp target n self} 0 n {}
+{interp target n down} 0 {n k} {}
+{interp target n side} 0 z {}
+{interp target {n k} up} 0 n {}
+{interp target {n k} top} 0 {} {}
+{interp target {} dn} 0 n {}
+{interp target {} own} 0 {} {}
+{interp target n nope} 1 {alias "nope" in path "n" not found} {TCL LOOKUP ALIAS nope}
+{interp target {} up} {target interpreter for alias "up" in path "" is not my descendant} NONE
+{interp target {} side} {target interpreter for alias "side" in path "" is not my descendant} NONE
+{interp target {} self} {} NONE
+{interp target {} down} k NONE
+{interp target k top} {target interpreter for alias "top" in path "k" is not my descendant} NONE
+{interp target k up} {} NONE
+{n eval {side q 5}} 0 5 {}
+{z eval {set q}} 0 5 {}
+{n eval {down q 6}} 0 6 {}
+{interp eval {n k} {set q}} 0 6 {}
+{dn q 7} 0 7 {}
+{n eval {set q}} 0 7 {}
+{n eval {side q 5}} 1 {invalid command name "side"} NONE
+{interp aliases n} 0 {down up self} {}
+{interp target n side} 1 {alias "side" in path "n" not found} {TCL LOOKUP ALIAS side}
+{interp target n up} 0 {} {}
+{m up} 1 {bad option "up": must be alias, aliases, bgerror, debug, eval, expose, hide, hidden, issafe, invokehidden, limit, marktrusted, or recursionlimit} {TCL LOOKUP INDEX option up}
+{m set x 1} 1 {bad option "set": must be alias, aliases, bgerror, debug, eval, expose, hide, hidden, issafe, invokehidden, limit, marktrusted, or recursionlimit} {TCL LOOKUP INDEX option set}
+{m delete} 1 {bad option "delete": must be alias, aliases, bgerror, debug, eval, expose, hide, hidden, issafe, invokehidden, limit, marktrusted, or recursionlimit} {TCL LOOKUP INDEX option delete}
+==== 8.5 stdin ====
+{interp hide {} set} 1 {permission denied: safe interpreter cannot hide commands} NONE
+{interp hide {} nosuch} 1 {permission denied: safe interpreter cannot hide commands} NONE
+{interp hide {} set a::b} 1 {permission denied: safe interpreter cannot hide commands} NONE
+{interp expose {} open} 1 {permission denied: safe interpreter cannot expose commands} NONE
+{interp expose {} open a::b} 1 {permission denied: safe interpreter cannot expose commands} NONE
+{interp invokehidden {} open x} 1 {not allowed to invoke hidden commands from safe interpreter} NONE
+{interp invokehidden {} -bogus open x} 1 {bad option "-bogus": must be -global, -namespace, or --} {TCL LOOKUP INDEX option -bogus}
+{interp invokehidden {} -global} 1 {wrong # args: should be "interp invokehidden path ?-namespace ns? ?-global? ?--? cmd ?arg ..?"} NONE
+{interp marktrusted {}} 1 {permission denied: safe interpreter cannot mark trusted} NONE
+{interp recursionlimit {} 50} 1 {permission denied: safe interpreters cannot change recursion limit} NONE
+{interp recursionlimit {}} 0 1000 {}
+{interp limit {} commands} 1 {limits on current interpreter inaccessible} NONE
+{interp limit {} commands -value 9} 1 {limits on current interpreter inaccessible} NONE
+{interp limit {} time -seconds 9} 1 {limits on current interpreter inaccessible} NONE
+{interp issafe {}} 0 1 {}
+{interp debug {}} 0 {-frame 0} {}
+{interp bgerror {} foo} 0 foo {}
+{interp delete {}} 1 {cannot delete the current interpreter} NONE
+{interp hide kid set} 1 {permission denied: safe interpreter cannot hide commands} NONE
+{interp hide kid nosuch} 1 {permission denied: safe interpreter cannot hide commands} NONE
+{interp hide kid set a::b} 1 {permission denied: safe interpreter cannot hide commands} NONE
+{interp expose kid open} 1 {permission denied: safe interpreter cannot expose commands} NONE
+{interp expose kid open a::b} 1 {permission denied: safe interpreter cannot expose commands} NONE
+{interp invokehidden kid open x} 1 {not allowed to invoke hidden commands from safe interpreter} NONE
+{interp invokehidden kid -bogus open x} 1 {bad option "-bogus": must be -global, -namespace, or --} {TCL LOOKUP INDEX option -bogus}
+{interp invokehidden kid -global} 1 {wrong # args: should be "interp invokehidden path ?-namespace ns? ?-global? ?--? cmd ?arg ..?"} NONE
+{interp marktrusted kid} 1 {permission denied: safe interpreter cannot mark trusted} NONE
+{interp recursionlimit kid 50} 1 {permission denied: safe interpreters cannot change recursion limit} NONE
+{interp recursionlimit kid} 0 1000 {}
+{interp limit kid commands} 0 {-command {} -granularity 1 -value {}} {}
+{interp limit kid commands -value 9} 0 {} {}
+{interp limit kid time -seconds 9} 0 {} {}
+{interp issafe kid} 0 1 {}
+{interp debug kid} 0 {-frame 0} {}
+{interp bgerror kid foo} 0 foo {}
+{interp delete kid} 0 {} {}
+{interp hide nope set} 1 {could not find interpreter "nope"} {TCL LOOKUP INTERP nope}
+{interp hide nope nosuch} 1 {could not find interpreter "nope"} {TCL LOOKUP INTERP nope}
+{interp hide nope set a::b} 1 {could not find interpreter "nope"} {TCL LOOKUP INTERP nope}
+{interp expose nope open} 1 {could not find interpreter "nope"} {TCL LOOKUP INTERP nope}
+{interp expose nope open a::b} 1 {could not find interpreter "nope"} {TCL LOOKUP INTERP nope}
+{interp invokehidden nope open x} 1 {could not find interpreter "nope"} {TCL LOOKUP INTERP nope}
+{interp invokehidden nope -bogus open x} 1 {bad option "-bogus": must be -global, -namespace, or --} {TCL LOOKUP INDEX option -bogus}
+{interp invokehidden nope -global} 1 {wrong # args: should be "interp invokehidden path ?-namespace ns? ?-global? ?--? cmd ?arg ..?"} NONE
+{interp marktrusted nope} 1 {could not find interpreter "nope"} {TCL LOOKUP INTERP nope}
+{interp recursionlimit nope 50} 1 {could not find interpreter "nope"} {TCL LOOKUP INTERP nope}
+{interp recursionlimit nope} 1 {could not find interpreter "nope"} {TCL LOOKUP INTERP nope}
+{interp limit nope commands} 1 {could not find interpreter "nope"} {TCL LOOKUP INTERP nope}
+{interp limit nope commands -value 9} 1 {could not find interpreter "nope"} {TCL LOOKUP INTERP nope}
+{interp limit nope time -seconds 9} 1 {could not find interpreter "nope"} {TCL LOOKUP INTERP nope}
+{interp issafe nope} 1 {could not find interpreter "nope"} {TCL LOOKUP INTERP nope}
+{interp debug nope} 1 {could not find interpreter "nope"} {TCL LOOKUP INTERP nope}
+{interp bgerror nope foo} 1 {could not find interpreter "nope"} {TCL LOOKUP INTERP nope}
+{interp delete nope} 1 {could not find interpreter "nope"} {TCL LOOKUP INTERP nope}
+{kid hide set} 1 {permission denied: safe interpreter cannot hide commands} NONE
+{kid expose set} 1 {permission denied: safe interpreter cannot expose commands} NONE
+{kid expose open} 1 {permission denied: safe interpreter cannot expose commands} NONE
+{kid invokehidden open x} 1 {not allowed to invoke hidden commands from safe interpreter} NONE
+{kid invokehidden -bogus x} 1 {bad option "-bogus": must be -global, -namespace, or --} {TCL LOOKUP INDEX option -bogus}
+{kid marktrusted} 1 {permission denied: safe interpreter cannot mark trusted} NONE
+{kid recursionlimit 50} 1 {permission denied: safe interpreters cannot change recursion limit} NONE
+{kid recursionlimit} 0 1000 {}
+{kid limit commands} 0 {-command {} -granularity 1 -value {}} {}
+{kid limit commands -value 9} 0 {} {}
+{kid limit bogus} 1 {bad limit type "bogus": must be commands or time} {TCL LOOKUP INDEX {limit type} bogus}
+{kid issafe} 0 1 {}
+{kid hidden x} 1 {wrong # args: should be "kid hidden"} NONE
+{kid aliases x} 1 {wrong # args: should be "kid aliases"} NONE
+{kid issafe x} 1 {wrong # args: should be "kid issafe"} NONE
+{kid debug} 0 {-frame 0} {}
+{kid debug -frame} 0 0 {}
+{kid debug -frame 1} 0 1 {}
+{kid debug a b c} 1 {wrong # args: should be "kid debug ?-frame ?bool??"} NONE
+{kid hide} 1 {wrong # args: should be "kid hide cmdName ?hiddenCmdName?"} NONE
+{kid expose} 1 {wrong # args: should be "kid expose hiddenCmdName ?cmdName?"} NONE
+{kid invokehidden} 1 {wrong # args: should be "kid invokehidden ?-namespace ns? ?-global? ?--? cmd ?arg ..?"} NONE
+{kid limit} 1 {wrong # args: should be "kid limit limitType ?options?"} NONE
+{kid eval} 1 {wrong # args: should be "kid eval arg ?arg ...?"} NONE
+{kid alias} 1 {wrong # args: should be "kid alias aliasName ?targetName? ?args..?"} NONE
+{kid alias a b c} 0 a {}
+{kid bgerror foo} 0 foo {}
+{interp hide {} nosuch} 1 {unknown command "nosuch"} {TCL LOOKUP COMMAND nosuch}
+{interp hide {} set a::b} 1 {cannot use namespace qualifiers in hidden command token (rename)} NONE
+{interp hide {} ::set} 1 {cannot use namespace qualifiers in hidden command token (rename)} NONE
+{interp hide {} n::x} 1 {cannot use namespace qualifiers in hidden command token (rename)} NONE
+{interp expose {} nosuch} 1 {unknown hidden command "nosuch"} NONE
+{interp expose {} nosuch a::b} 1 {cannot expose to a namespace (use expose to toplevel, then rename)} NONE
+{interp hide {} gets} 0 {} {}
+{interp hide {} read gets} 1 {hidden command named "gets" already exists} NONE
+{interp expose {} gets read} 1 {exposed command "read" already exists} NONE
+{interp expose {} gets} 0 {} {}
+{interp recursionlimit {} 0} 1 {recursion limit must be > 0} NONE
+{interp recursionlimit {} -1} 1 {recursion limit must be > 0} NONE
+{interp limit {} bogus} 1 {bad limit type "bogus": must be commands or time} {TCL LOOKUP INDEX {limit type} bogus}
+{interp limit n bogus} 1 {bad limit type "bogus": must be commands or time} {TCL LOOKUP INDEX {limit type} bogus}
+{interp limit n commands} 0 {-command {} -granularity 1 -value {}} {}
+{interp limit n commands -bogus} 1 {bad option "-bogus": must be -command, -granularity, or -value} {TCL LOOKUP INDEX option -bogus}
+{interp limit n commands -value -1} 1 {command limit value must be at least 0} NONE
+{interp limit n commands -granularity 0} 1 {granularity must be at least 1} NONE
+{interp limit n commands -command} 0 {} {}
+{interp limit n time -milliseconds 5} 0 {} {}
+{interp limit n time -seconds -3} 1 {seconds must be at least 0} NONE
+{interp limit n time} 0 {-command {} -granularity 10 -milliseconds 5 -seconds 0} {}
+{interp limit n commands -value 1 -granularity} 1 {wrong # args: should be "interp limit n commands ?-option? ?value? ?-option value ...?"} NONE
+{interp debug n} 0 {-frame 0} {}
+{interp debug n -frame} 0 0 {}
+{interp debug n -fr maybe} 1 {expected boolean value but got "maybe"} {TCL VALUE NUMBER}
+{interp debug n -x} 1 {bad debug option "-x": must be -frame} {TCL LOOKUP INDEX {debug option} -x}
+{interp debug n -frame 1} 0 1 {}
+{interp debug n -frame 0} 0 1 {}
+{interp invokehidden n nosuch} 1 {invalid hidden command name "nosuch"} NONE
+{interp invokehidden n -namespace x} 1 {wrong # args: should be "interp invokehidden path ?-namespace ns? ?-global? ?--? cmd ?arg ..?"} NONE
+{interp invokehidden n -namespace} 1 {wrong # args: should be "interp invokehidden path ?-namespace ns? ?-global? ?--? cmd ?arg ..?"} NONE
+{interp delete {}} 1 {cannot delete the current interpreter} NONE
+{interp delete nope} 1 {could not find interpreter "nope"} {TCL LOOKUP INTERP nope}
+{interp delete n nope} 1 {could not find interpreter "nope"} {TCL LOOKUP INTERP nope}
+{interp create n} 0 n {}
+{interp exists a b} 1 {wrong # args: should be "interp exists ?path?"} NONE
+{interp issafe a b} 1 {wrong # args: should be "interp issafe ?path?"} NONE
+{interp hidden a b} 1 {wrong # args: should be "interp hidden ?path?"} NONE
+{interp aliases a b} 1 {wrong # args: should be "interp aliases ?path?"} NONE
+{interp children a b} 1 {bad option "children": must be alias, aliases, bgerror, create, debug, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, limit, marktrusted, recursionlimit, slaves, share, target, or transfer} {TCL LOOKUP INDEX option children}
+{interp slaves a b} 1 {wrong # args: should be "interp slaves ?path?"} NONE
+{interp marktrusted} 1 {wrong # args: should be "interp marktrusted path"} NONE
+{interp marktrusted n x} 1 {wrong # args: should be "interp marktrusted path"} NONE
+{interp eval} 1 {wrong # args: should be "interp eval path arg ?arg ...?"} NONE
+{interp eval n} 1 {wrong # args: should be "interp eval path arg ?arg ...?"} NONE
+{interp target n up} 0 {} {}
+{interp target n self} 0 n {}
+{interp target n down} 0 {n k} {}
+{interp target n side} 0 z {}
+{interp target {n k} up} 0 n {}
+{interp target {n k} top} 0 {} {}
+{interp target {} dn} 0 n {}
+{interp target {} own} 0 {} {}
+{interp target n nope} 1 {alias "nope" in path "n" not found} {TCL LOOKUP ALIAS nope}
+{interp target {} up} {target interpreter for alias "up" in path "" is not my descendant} NONE
+{interp target {} side} {target interpreter for alias "side" in path "" is not my descendant} NONE
+{interp target {} self} {} NONE
+{interp target {} down} k NONE
+{interp target k top} {target interpreter for alias "top" in path "k" is not my descendant} NONE
+{interp target k up} {} NONE
+{n eval {side q 5}} 0 5 {}
+{z eval {set q}} 0 5 {}
+{n eval {down q 6}} 0 6 {}
+{interp eval {n k} {set q}} 0 6 {}
+{dn q 7} 0 7 {}
+{n eval {set q}} 0 7 {}
+{n eval {side q 5}} 1 {invalid command name "side"} NONE
+{interp aliases n} 0 {down up self} {}
+{interp target n side} 1 {alias "side" in path "n" not found} {TCL LOOKUP ALIAS side}
+{interp target n up} 0 {} {}
+{m up} 1 {bad option "up": must be alias, aliases, bgerror, debug, eval, expose, hide, hidden, issafe, invokehidden, limit, marktrusted, or recursionlimit} {TCL LOOKUP INDEX option up}
+{m set x 1} 1 {bad option "set": must be alias, aliases, bgerror, debug, eval, expose, hide, hidden, issafe, invokehidden, limit, marktrusted, or recursionlimit} {TCL LOOKUP INDEX option set}
+{m delete} 1 {bad option "delete": must be alias, aliases, bgerror, debug, eval, expose, hide, hidden, issafe, invokehidden, limit, marktrusted, or recursionlimit} {TCL LOOKUP INDEX option delete}
+==== 8.6 file ====
+{interp hide {} set} 1 {permission denied: safe interpreter cannot hide commands} {TCL OPERATION INTERP UNSAFE}
+{interp hide {} nosuch} 1 {permission denied: safe interpreter cannot hide commands} {TCL OPERATION INTERP UNSAFE}
+{interp hide {} set a::b} 1 {permission denied: safe interpreter cannot hide commands} {TCL OPERATION INTERP UNSAFE}
+{interp expose {} open} 1 {permission denied: safe interpreter cannot expose commands} {TCL OPERATION INTERP UNSAFE}
+{interp expose {} open a::b} 1 {permission denied: safe interpreter cannot expose commands} {TCL OPERATION INTERP UNSAFE}
+{interp invokehidden {} open x} 1 {not allowed to invoke hidden commands from safe interpreter} {TCL OPERATION INTERP UNSAFE}
+{interp invokehidden {} -bogus open x} 1 {bad option "-bogus": must be -global, -namespace, or --} {TCL LOOKUP INDEX option -bogus}
+{interp invokehidden {} -global} 1 {wrong # args: should be "interp invokehidden path ?-namespace ns? ?-global? ?--? cmd ?arg ..?"} {TCL WRONGARGS}
+{interp marktrusted {}} 1 {permission denied: safe interpreter cannot mark trusted} {TCL OPERATION INTERP UNSAFE}
+{interp recursionlimit {} 50} 1 {permission denied: safe interpreters cannot change recursion limit} {TCL OPERATION INTERP UNSAFE}
+{interp recursionlimit {}} 0 1000 {}
+{interp limit {} commands} 1 {limits on current interpreter inaccessible} {TCL OPERATION INTERP SELF}
+{interp limit {} commands -value 9} 1 {limits on current interpreter inaccessible} {TCL OPERATION INTERP SELF}
+{interp limit {} time -seconds 9} 1 {limits on current interpreter inaccessible} {TCL OPERATION INTERP SELF}
+{interp issafe {}} 0 1 {}
+{interp debug {}} 0 {-frame 0} {}
+{interp bgerror {} foo} 0 foo {}
+{interp delete {}} 1 {cannot delete the current interpreter} {TCL OPERATION INTERP DELETESELF}
+{interp hide kid set} 1 {permission denied: safe interpreter cannot hide commands} {TCL OPERATION INTERP UNSAFE}
+{interp hide kid nosuch} 1 {permission denied: safe interpreter cannot hide commands} {TCL OPERATION INTERP UNSAFE}
+{interp hide kid set a::b} 1 {permission denied: safe interpreter cannot hide commands} {TCL OPERATION INTERP UNSAFE}
+{interp expose kid open} 1 {permission denied: safe interpreter cannot expose commands} {TCL OPERATION INTERP UNSAFE}
+{interp expose kid open a::b} 1 {permission denied: safe interpreter cannot expose commands} {TCL OPERATION INTERP UNSAFE}
+{interp invokehidden kid open x} 1 {not allowed to invoke hidden commands from safe interpreter} {TCL OPERATION INTERP UNSAFE}
+{interp invokehidden kid -bogus open x} 1 {bad option "-bogus": must be -global, -namespace, or --} {TCL LOOKUP INDEX option -bogus}
+{interp invokehidden kid -global} 1 {wrong # args: should be "interp invokehidden path ?-namespace ns? ?-global? ?--? cmd ?arg ..?"} {TCL WRONGARGS}
+{interp marktrusted kid} 1 {permission denied: safe interpreter cannot mark trusted} {TCL OPERATION INTERP UNSAFE}
+{interp recursionlimit kid 50} 1 {permission denied: safe interpreters cannot change recursion limit} {TCL OPERATION INTERP UNSAFE}
+{interp recursionlimit kid} 0 1000 {}
+{interp limit kid commands} 0 {-command {} -granularity 1 -value {}} {}
+{interp limit kid commands -value 9} 0 {} {}
+{interp limit kid time -seconds 9} 0 {} {}
+{interp issafe kid} 0 1 {}
+{interp debug kid} 0 {-frame 0} {}
+{interp bgerror kid foo} 0 foo {}
+{interp delete kid} 0 {} {}
+{interp hide nope set} 1 {could not find interpreter "nope"} {TCL LOOKUP INTERP nope}
+{interp hide nope nosuch} 1 {could not find interpreter "nope"} {TCL LOOKUP INTERP nope}
+{interp hide nope set a::b} 1 {could not find interpreter "nope"} {TCL LOOKUP INTERP nope}
+{interp expose nope open} 1 {could not find interpreter "nope"} {TCL LOOKUP INTERP nope}
+{interp expose nope open a::b} 1 {could not find interpreter "nope"} {TCL LOOKUP INTERP nope}
+{interp invokehidden nope open x} 1 {could not find interpreter "nope"} {TCL LOOKUP INTERP nope}
+{interp invokehidden nope -bogus open x} 1 {bad option "-bogus": must be -global, -namespace, or --} {TCL LOOKUP INDEX option -bogus}
+{interp invokehidden nope -global} 1 {wrong # args: should be "interp invokehidden path ?-namespace ns? ?-global? ?--? cmd ?arg ..?"} {TCL WRONGARGS}
+{interp marktrusted nope} 1 {could not find interpreter "nope"} {TCL LOOKUP INTERP nope}
+{interp recursionlimit nope 50} 1 {could not find interpreter "nope"} {TCL LOOKUP INTERP nope}
+{interp recursionlimit nope} 1 {could not find interpreter "nope"} {TCL LOOKUP INTERP nope}
+{interp limit nope commands} 1 {could not find interpreter "nope"} {TCL LOOKUP INTERP nope}
+{interp limit nope commands -value 9} 1 {could not find interpreter "nope"} {TCL LOOKUP INTERP nope}
+{interp limit nope time -seconds 9} 1 {could not find interpreter "nope"} {TCL LOOKUP INTERP nope}
+{interp issafe nope} 1 {could not find interpreter "nope"} {TCL LOOKUP INTERP nope}
+{interp debug nope} 1 {could not find interpreter "nope"} {TCL LOOKUP INTERP nope}
+{interp bgerror nope foo} 1 {could not find interpreter "nope"} {TCL LOOKUP INTERP nope}
+{interp delete nope} 1 {could not find interpreter "nope"} {TCL LOOKUP INTERP nope}
+{kid hide set} 1 {permission denied: safe interpreter cannot hide commands} {TCL OPERATION INTERP UNSAFE}
+{kid expose set} 1 {permission denied: safe interpreter cannot expose commands} {TCL OPERATION INTERP UNSAFE}
+{kid expose open} 1 {permission denied: safe interpreter cannot expose commands} {TCL OPERATION INTERP UNSAFE}
+{kid invokehidden open x} 1 {not allowed to invoke hidden commands from safe interpreter} {TCL OPERATION INTERP UNSAFE}
+{kid invokehidden -bogus x} 1 {bad option "-bogus": must be -global, -namespace, or --} {TCL LOOKUP INDEX option -bogus}
+{kid marktrusted} 1 {permission denied: safe interpreter cannot mark trusted} {TCL OPERATION INTERP UNSAFE}
+{kid recursionlimit 50} 1 {permission denied: safe interpreters cannot change recursion limit} {TCL OPERATION INTERP UNSAFE}
+{kid recursionlimit} 0 1000 {}
+{kid limit commands} 0 {-command {} -granularity 1 -value {}} {}
+{kid limit commands -value 9} 0 {} {}
+{kid limit bogus} 1 {bad limit type "bogus": must be commands or time} {TCL LOOKUP INDEX {limit type} bogus}
+{kid issafe} 0 1 {}
+{kid hidden x} 1 {wrong # args: should be "kid hidden"} {TCL WRONGARGS}
+{kid aliases x} 1 {wrong # args: should be "kid aliases"} {TCL WRONGARGS}
+{kid issafe x} 1 {wrong # args: should be "kid issafe"} {TCL WRONGARGS}
+{kid debug} 0 {-frame 0} {}
+{kid debug -frame} 0 0 {}
+{kid debug -frame 1} 0 1 {}
+{kid debug a b c} 1 {wrong # args: should be "kid debug ?-frame ?bool??"} {TCL WRONGARGS}
+{kid hide} 1 {wrong # args: should be "kid hide cmdName ?hiddenCmdName?"} {TCL WRONGARGS}
+{kid expose} 1 {wrong # args: should be "kid expose hiddenCmdName ?cmdName?"} {TCL WRONGARGS}
+{kid invokehidden} 1 {wrong # args: should be "kid invokehidden ?-namespace ns? ?-global? ?--? cmd ?arg ..?"} {TCL WRONGARGS}
+{kid limit} 1 {wrong # args: should be "kid limit limitType ?-option value ...?"} {TCL WRONGARGS}
+{kid eval} 1 {wrong # args: should be "kid eval arg ?arg ...?"} {TCL WRONGARGS}
+{kid alias} 1 {wrong # args: should be "kid alias aliasName ?targetName? ?arg ...?"} {TCL WRONGARGS}
+{kid alias a b c} 0 a {}
+{kid bgerror foo} 0 foo {}
+{interp hide {} nosuch} 1 {unknown command "nosuch"} {TCL LOOKUP COMMAND nosuch}
+{interp hide {} set a::b} 1 {cannot use namespace qualifiers in hidden command token (rename)} {TCL VALUE HIDDENTOKEN}
+{interp hide {} ::set} 1 {cannot use namespace qualifiers in hidden command token (rename)} {TCL VALUE HIDDENTOKEN}
+{interp hide {} n::x} 1 {cannot use namespace qualifiers in hidden command token (rename)} {TCL VALUE HIDDENTOKEN}
+{interp expose {} nosuch} 1 {unknown hidden command "nosuch"} {TCL LOOKUP HIDDENTOKEN nosuch}
+{interp expose {} nosuch a::b} 1 {cannot expose to a namespace (use expose to toplevel, then rename)} {TCL EXPOSE NON_GLOBAL}
+{interp hide {} gets} 0 {} {}
+{interp hide {} read gets} 1 {hidden command named "gets" already exists} {TCL HIDE ALREADY_HIDDEN}
+{interp expose {} gets read} 1 {exposed command "read" already exists} {TCL EXPOSE COMMAND_EXISTS}
+{interp expose {} gets} 0 {} {}
+{interp recursionlimit {} 0} 1 {recursion limit must be > 0} {TCL OPERATION INTERP BADLIMIT}
+{interp recursionlimit {} -1} 1 {recursion limit must be > 0} {TCL OPERATION INTERP BADLIMIT}
+{interp limit {} bogus} 1 {bad limit type "bogus": must be commands or time} {TCL LOOKUP INDEX {limit type} bogus}
+{interp limit n bogus} 1 {bad limit type "bogus": must be commands or time} {TCL LOOKUP INDEX {limit type} bogus}
+{interp limit n commands} 0 {-command {} -granularity 1 -value {}} {}
+{interp limit n commands -bogus} 1 {bad option "-bogus": must be -command, -granularity, or -value} {TCL LOOKUP INDEX option -bogus}
+{interp limit n commands -value -1} 1 {command limit value must be at least 0} {TCL OPERATION INTERP BADVALUE}
+{interp limit n commands -granularity 0} 1 {granularity must be at least 1} {TCL OPERATION INTERP BADVALUE}
+{interp limit n commands -command} 0 {} {}
+{interp limit n time -milliseconds 5} 0 {} {}
+{interp limit n time -seconds -3} 1 {seconds must be at least 0} {TCL OPERATION INTERP BADVALUE}
+{interp limit n time} 0 {-command {} -granularity 10 -milliseconds 5 -seconds 0} {}
+{interp limit n commands -value 1 -granularity} 1 {wrong # args: should be "interp limit n commands ?-option value ...?"} {TCL WRONGARGS}
+{interp debug n} 0 {-frame 0} {}
+{interp debug n -frame} 0 0 {}
+{interp debug n -fr maybe} 1 {expected boolean value but got "maybe"} {TCL VALUE NUMBER}
+{interp debug n -x} 1 {bad debug option "-x": must be -frame} {TCL LOOKUP INDEX {debug option} -x}
+{interp debug n -frame 1} 0 1 {}
+{interp debug n -frame 0} 0 1 {}
+{interp invokehidden n nosuch} 1 {invalid hidden command name "nosuch"} {TCL LOOKUP HIDDENTOKEN nosuch}
+{interp invokehidden n -namespace x} 1 {wrong # args: should be "interp invokehidden path ?-namespace ns? ?-global? ?--? cmd ?arg ..?"} {TCL WRONGARGS}
+{interp invokehidden n -namespace} 1 {wrong # args: should be "interp invokehidden path ?-namespace ns? ?-global? ?--? cmd ?arg ..?"} {TCL WRONGARGS}
+{interp delete {}} 1 {cannot delete the current interpreter} {TCL OPERATION INTERP DELETESELF}
+{interp delete nope} 1 {could not find interpreter "nope"} {TCL LOOKUP INTERP nope}
+{interp delete n nope} 1 {could not find interpreter "nope"} {TCL LOOKUP INTERP nope}
+{interp create n} 0 n {}
+{interp exists a b} 1 {wrong # args: should be "interp exists ?path?"} {TCL WRONGARGS}
+{interp issafe a b} 1 {wrong # args: should be "interp issafe ?path?"} {TCL WRONGARGS}
+{interp hidden a b} 1 {wrong # args: should be "interp hidden ?path?"} {TCL WRONGARGS}
+{interp aliases a b} 1 {wrong # args: should be "interp aliases ?path?"} {TCL WRONGARGS}
+{interp children a b} 1 {wrong # args: should be "interp children ?path?"} {TCL WRONGARGS}
+{interp slaves a b} 1 {wrong # args: should be "interp slaves ?path?"} {TCL WRONGARGS}
+{interp marktrusted} 1 {wrong # args: should be "interp marktrusted path"} {TCL WRONGARGS}
+{interp marktrusted n x} 1 {wrong # args: should be "interp marktrusted path"} {TCL WRONGARGS}
+{interp eval} 1 {wrong # args: should be "interp eval path arg ?arg ...?"} {TCL WRONGARGS}
+{interp eval n} 1 {wrong # args: should be "interp eval path arg ?arg ...?"} {TCL WRONGARGS}
+{interp target n up} 0 {} {}
+{interp target n self} 0 n {}
+{interp target n down} 0 {n k} {}
+{interp target n side} 0 z {}
+{interp target {n k} up} 0 n {}
+{interp target {n k} top} 0 {} {}
+{interp target {} dn} 0 n {}
+{interp target {} own} 0 {} {}
+{interp target n nope} 1 {alias "nope" in path "n" not found} {TCL LOOKUP ALIAS nope}
+{interp target {} up} {target interpreter for alias "up" in path "" is not my descendant} {TCL OPERATION INTERP TARGETSHROUDED}
+{interp target {} side} {target interpreter for alias "side" in path "" is not my descendant} {TCL OPERATION INTERP TARGETSHROUDED}
+{interp target {} self} {} {TCL OPERATION INTERP TARGETSHROUDED}
+{interp target {} down} k {TCL OPERATION INTERP TARGETSHROUDED}
+{interp target k top} {target interpreter for alias "top" in path "k" is not my descendant} {TCL OPERATION INTERP TARGETSHROUDED}
+{interp target k up} {} {TCL OPERATION INTERP TARGETSHROUDED}
+{n eval {side q 5}} 0 5 {}
+{z eval {set q}} 0 5 {}
+{n eval {down q 6}} 0 6 {}
+{interp eval {n k} {set q}} 0 6 {}
+{dn q 7} 0 7 {}
+{n eval {set q}} 0 7 {}
+{n eval {side q 5}} 1 {invalid command name "side"} {TCL LOOKUP COMMAND side}
+{interp aliases n} 0 {down up self} {}
+{interp target n side} 1 {alias "side" in path "n" not found} {TCL LOOKUP ALIAS side}
+{interp target n up} 0 {} {}
+{m up} 1 {bad option "up": must be alias, aliases, bgerror, debug, eval, expose, hide, hidden, issafe, invokehidden, limit, marktrusted, or recursionlimit} {TCL LOOKUP INDEX option up}
+{m set x 1} 1 {bad option "set": must be alias, aliases, bgerror, debug, eval, expose, hide, hidden, issafe, invokehidden, limit, marktrusted, or recursionlimit} {TCL LOOKUP INDEX option set}
+{m delete} 1 {bad option "delete": must be alias, aliases, bgerror, debug, eval, expose, hide, hidden, issafe, invokehidden, limit, marktrusted, or recursionlimit} {TCL LOOKUP INDEX option delete}
+==== 8.6 stdin ====
+{interp hide {} set} 1 {permission denied: safe interpreter cannot hide commands} {TCL OPERATION INTERP UNSAFE}
+{interp hide {} nosuch} 1 {permission denied: safe interpreter cannot hide commands} {TCL OPERATION INTERP UNSAFE}
+{interp hide {} set a::b} 1 {permission denied: safe interpreter cannot hide commands} {TCL OPERATION INTERP UNSAFE}
+{interp expose {} open} 1 {permission denied: safe interpreter cannot expose commands} {TCL OPERATION INTERP UNSAFE}
+{interp expose {} open a::b} 1 {permission denied: safe interpreter cannot expose commands} {TCL OPERATION INTERP UNSAFE}
+{interp invokehidden {} open x} 1 {not allowed to invoke hidden commands from safe interpreter} {TCL OPERATION INTERP UNSAFE}
+{interp invokehidden {} -bogus open x} 1 {bad option "-bogus": must be -global, -namespace, or --} {TCL LOOKUP INDEX option -bogus}
+{interp invokehidden {} -global} 1 {wrong # args: should be "interp invokehidden path ?-namespace ns? ?-global? ?--? cmd ?arg ..?"} {TCL WRONGARGS}
+{interp marktrusted {}} 1 {permission denied: safe interpreter cannot mark trusted} {TCL OPERATION INTERP UNSAFE}
+{interp recursionlimit {} 50} 1 {permission denied: safe interpreters cannot change recursion limit} {TCL OPERATION INTERP UNSAFE}
+{interp recursionlimit {}} 0 1000 {}
+{interp limit {} commands} 1 {limits on current interpreter inaccessible} {TCL OPERATION INTERP SELF}
+{interp limit {} commands -value 9} 1 {limits on current interpreter inaccessible} {TCL OPERATION INTERP SELF}
+{interp limit {} time -seconds 9} 1 {limits on current interpreter inaccessible} {TCL OPERATION INTERP SELF}
+{interp issafe {}} 0 1 {}
+{interp debug {}} 0 {-frame 0} {}
+{interp bgerror {} foo} 0 foo {}
+{interp delete {}} 1 {cannot delete the current interpreter} {TCL OPERATION INTERP DELETESELF}
+{interp hide kid set} 1 {permission denied: safe interpreter cannot hide commands} {TCL OPERATION INTERP UNSAFE}
+{interp hide kid nosuch} 1 {permission denied: safe interpreter cannot hide commands} {TCL OPERATION INTERP UNSAFE}
+{interp hide kid set a::b} 1 {permission denied: safe interpreter cannot hide commands} {TCL OPERATION INTERP UNSAFE}
+{interp expose kid open} 1 {permission denied: safe interpreter cannot expose commands} {TCL OPERATION INTERP UNSAFE}
+{interp expose kid open a::b} 1 {permission denied: safe interpreter cannot expose commands} {TCL OPERATION INTERP UNSAFE}
+{interp invokehidden kid open x} 1 {not allowed to invoke hidden commands from safe interpreter} {TCL OPERATION INTERP UNSAFE}
+{interp invokehidden kid -bogus open x} 1 {bad option "-bogus": must be -global, -namespace, or --} {TCL LOOKUP INDEX option -bogus}
+{interp invokehidden kid -global} 1 {wrong # args: should be "interp invokehidden path ?-namespace ns? ?-global? ?--? cmd ?arg ..?"} {TCL WRONGARGS}
+{interp marktrusted kid} 1 {permission denied: safe interpreter cannot mark trusted} {TCL OPERATION INTERP UNSAFE}
+{interp recursionlimit kid 50} 1 {permission denied: safe interpreters cannot change recursion limit} {TCL OPERATION INTERP UNSAFE}
+{interp recursionlimit kid} 0 1000 {}
+{interp limit kid commands} 0 {-command {} -granularity 1 -value {}} {}
+{interp limit kid commands -value 9} 0 {} {}
+{interp limit kid time -seconds 9} 0 {} {}
+{interp issafe kid} 0 1 {}
+{interp debug kid} 0 {-frame 0} {}
+{interp bgerror kid foo} 0 foo {}
+{interp delete kid} 0 {} {}
+{interp hide nope set} 1 {could not find interpreter "nope"} {TCL LOOKUP INTERP nope}
+{interp hide nope nosuch} 1 {could not find interpreter "nope"} {TCL LOOKUP INTERP nope}
+{interp hide nope set a::b} 1 {could not find interpreter "nope"} {TCL LOOKUP INTERP nope}
+{interp expose nope open} 1 {could not find interpreter "nope"} {TCL LOOKUP INTERP nope}
+{interp expose nope open a::b} 1 {could not find interpreter "nope"} {TCL LOOKUP INTERP nope}
+{interp invokehidden nope open x} 1 {could not find interpreter "nope"} {TCL LOOKUP INTERP nope}
+{interp invokehidden nope -bogus open x} 1 {bad option "-bogus": must be -global, -namespace, or --} {TCL LOOKUP INDEX option -bogus}
+{interp invokehidden nope -global} 1 {wrong # args: should be "interp invokehidden path ?-namespace ns? ?-global? ?--? cmd ?arg ..?"} {TCL WRONGARGS}
+{interp marktrusted nope} 1 {could not find interpreter "nope"} {TCL LOOKUP INTERP nope}
+{interp recursionlimit nope 50} 1 {could not find interpreter "nope"} {TCL LOOKUP INTERP nope}
+{interp recursionlimit nope} 1 {could not find interpreter "nope"} {TCL LOOKUP INTERP nope}
+{interp limit nope commands} 1 {could not find interpreter "nope"} {TCL LOOKUP INTERP nope}
+{interp limit nope commands -value 9} 1 {could not find interpreter "nope"} {TCL LOOKUP INTERP nope}
+{interp limit nope time -seconds 9} 1 {could not find interpreter "nope"} {TCL LOOKUP INTERP nope}
+{interp issafe nope} 1 {could not find interpreter "nope"} {TCL LOOKUP INTERP nope}
+{interp debug nope} 1 {could not find interpreter "nope"} {TCL LOOKUP INTERP nope}
+{interp bgerror nope foo} 1 {could not find interpreter "nope"} {TCL LOOKUP INTERP nope}
+{interp delete nope} 1 {could not find interpreter "nope"} {TCL LOOKUP INTERP nope}
+{kid hide set} 1 {permission denied: safe interpreter cannot hide commands} {TCL OPERATION INTERP UNSAFE}
+{kid expose set} 1 {permission denied: safe interpreter cannot expose commands} {TCL OPERATION INTERP UNSAFE}
+{kid expose open} 1 {permission denied: safe interpreter cannot expose commands} {TCL OPERATION INTERP UNSAFE}
+{kid invokehidden open x} 1 {not allowed to invoke hidden commands from safe interpreter} {TCL OPERATION INTERP UNSAFE}
+{kid invokehidden -bogus x} 1 {bad option "-bogus": must be -global, -namespace, or --} {TCL LOOKUP INDEX option -bogus}
+{kid marktrusted} 1 {permission denied: safe interpreter cannot mark trusted} {TCL OPERATION INTERP UNSAFE}
+{kid recursionlimit 50} 1 {permission denied: safe interpreters cannot change recursion limit} {TCL OPERATION INTERP UNSAFE}
+{kid recursionlimit} 0 1000 {}
+{kid limit commands} 0 {-command {} -granularity 1 -value {}} {}
+{kid limit commands -value 9} 0 {} {}
+{kid limit bogus} 1 {bad limit type "bogus": must be commands or time} {TCL LOOKUP INDEX {limit type} bogus}
+{kid issafe} 0 1 {}
+{kid hidden x} 1 {wrong # args: should be "kid hidden"} {TCL WRONGARGS}
+{kid aliases x} 1 {wrong # args: should be "kid aliases"} {TCL WRONGARGS}
+{kid issafe x} 1 {wrong # args: should be "kid issafe"} {TCL WRONGARGS}
+{kid debug} 0 {-frame 0} {}
+{kid debug -frame} 0 0 {}
+{kid debug -frame 1} 0 1 {}
+{kid debug a b c} 1 {wrong # args: should be "kid debug ?-frame ?bool??"} {TCL WRONGARGS}
+{kid hide} 1 {wrong # args: should be "kid hide cmdName ?hiddenCmdName?"} {TCL WRONGARGS}
+{kid expose} 1 {wrong # args: should be "kid expose hiddenCmdName ?cmdName?"} {TCL WRONGARGS}
+{kid invokehidden} 1 {wrong # args: should be "kid invokehidden ?-namespace ns? ?-global? ?--? cmd ?arg ..?"} {TCL WRONGARGS}
+{kid limit} 1 {wrong # args: should be "kid limit limitType ?-option value ...?"} {TCL WRONGARGS}
+{kid eval} 1 {wrong # args: should be "kid eval arg ?arg ...?"} {TCL WRONGARGS}
+{kid alias} 1 {wrong # args: should be "kid alias aliasName ?targetName? ?arg ...?"} {TCL WRONGARGS}
+{kid alias a b c} 0 a {}
+{kid bgerror foo} 0 foo {}
+{interp hide {} nosuch} 1 {unknown command "nosuch"} {TCL LOOKUP COMMAND nosuch}
+{interp hide {} set a::b} 1 {cannot use namespace qualifiers in hidden command token (rename)} {TCL VALUE HIDDENTOKEN}
+{interp hide {} ::set} 1 {cannot use namespace qualifiers in hidden command token (rename)} {TCL VALUE HIDDENTOKEN}
+{interp hide {} n::x} 1 {cannot use namespace qualifiers in hidden command token (rename)} {TCL VALUE HIDDENTOKEN}
+{interp expose {} nosuch} 1 {unknown hidden command "nosuch"} {TCL LOOKUP HIDDENTOKEN nosuch}
+{interp expose {} nosuch a::b} 1 {cannot expose to a namespace (use expose to toplevel, then rename)} {TCL EXPOSE NON_GLOBAL}
+{interp hide {} gets} 0 {} {}
+{interp hide {} read gets} 1 {hidden command named "gets" already exists} {TCL HIDE ALREADY_HIDDEN}
+{interp expose {} gets read} 1 {exposed command "read" already exists} {TCL EXPOSE COMMAND_EXISTS}
+{interp expose {} gets} 0 {} {}
+{interp recursionlimit {} 0} 1 {recursion limit must be > 0} {TCL OPERATION INTERP BADLIMIT}
+{interp recursionlimit {} -1} 1 {recursion limit must be > 0} {TCL OPERATION INTERP BADLIMIT}
+{interp limit {} bogus} 1 {bad limit type "bogus": must be commands or time} {TCL LOOKUP INDEX {limit type} bogus}
+{interp limit n bogus} 1 {bad limit type "bogus": must be commands or time} {TCL LOOKUP INDEX {limit type} bogus}
+{interp limit n commands} 0 {-command {} -granularity 1 -value {}} {}
+{interp limit n commands -bogus} 1 {bad option "-bogus": must be -command, -granularity, or -value} {TCL LOOKUP INDEX option -bogus}
+{interp limit n commands -value -1} 1 {command limit value must be at least 0} {TCL OPERATION INTERP BADVALUE}
+{interp limit n commands -granularity 0} 1 {granularity must be at least 1} {TCL OPERATION INTERP BADVALUE}
+{interp limit n commands -command} 0 {} {}
+{interp limit n time -milliseconds 5} 0 {} {}
+{interp limit n time -seconds -3} 1 {seconds must be at least 0} {TCL OPERATION INTERP BADVALUE}
+{interp limit n time} 0 {-command {} -granularity 10 -milliseconds 5 -seconds 0} {}
+{interp limit n commands -value 1 -granularity} 1 {wrong # args: should be "interp limit n commands ?-option value ...?"} {TCL WRONGARGS}
+{interp debug n} 0 {-frame 0} {}
+{interp debug n -frame} 0 0 {}
+{interp debug n -fr maybe} 1 {expected boolean value but got "maybe"} {TCL VALUE NUMBER}
+{interp debug n -x} 1 {bad debug option "-x": must be -frame} {TCL LOOKUP INDEX {debug option} -x}
+{interp debug n -frame 1} 0 1 {}
+{interp debug n -frame 0} 0 1 {}
+{interp invokehidden n nosuch} 1 {invalid hidden command name "nosuch"} {TCL LOOKUP HIDDENTOKEN nosuch}
+{interp invokehidden n -namespace x} 1 {wrong # args: should be "interp invokehidden path ?-namespace ns? ?-global? ?--? cmd ?arg ..?"} {TCL WRONGARGS}
+{interp invokehidden n -namespace} 1 {wrong # args: should be "interp invokehidden path ?-namespace ns? ?-global? ?--? cmd ?arg ..?"} {TCL WRONGARGS}
+{interp delete {}} 1 {cannot delete the current interpreter} {TCL OPERATION INTERP DELETESELF}
+{interp delete nope} 1 {could not find interpreter "nope"} {TCL LOOKUP INTERP nope}
+{interp delete n nope} 1 {could not find interpreter "nope"} {TCL LOOKUP INTERP nope}
+{interp create n} 0 n {}
+{interp exists a b} 1 {wrong # args: should be "interp exists ?path?"} {TCL WRONGARGS}
+{interp issafe a b} 1 {wrong # args: should be "interp issafe ?path?"} {TCL WRONGARGS}
+{interp hidden a b} 1 {wrong # args: should be "interp hidden ?path?"} {TCL WRONGARGS}
+{interp aliases a b} 1 {wrong # args: should be "interp aliases ?path?"} {TCL WRONGARGS}
+{interp children a b} 1 {wrong # args: should be "interp children ?path?"} {TCL WRONGARGS}
+{interp slaves a b} 1 {wrong # args: should be "interp slaves ?path?"} {TCL WRONGARGS}
+{interp marktrusted} 1 {wrong # args: should be "interp marktrusted path"} {TCL WRONGARGS}
+{interp marktrusted n x} 1 {wrong # args: should be "interp marktrusted path"} {TCL WRONGARGS}
+{interp eval} 1 {wrong # args: should be "interp eval path arg ?arg ...?"} {TCL WRONGARGS}
+{interp eval n} 1 {wrong # args: should be "interp eval path arg ?arg ...?"} {TCL WRONGARGS}
+{interp target n up} 0 {} {}
+{interp target n self} 0 n {}
+{interp target n down} 0 {n k} {}
+{interp target n side} 0 z {}
+{interp target {n k} up} 0 n {}
+{interp target {n k} top} 0 {} {}
+{interp target {} dn} 0 n {}
+{interp target {} own} 0 {} {}
+{interp target n nope} 1 {alias "nope" in path "n" not found} {TCL LOOKUP ALIAS nope}
+{interp target {} up} {target interpreter for alias "up" in path "" is not my descendant} {TCL OPERATION INTERP TARGETSHROUDED}
+{interp target {} side} {target interpreter for alias "side" in path "" is not my descendant} {TCL OPERATION INTERP TARGETSHROUDED}
+{interp target {} self} {} {TCL OPERATION INTERP TARGETSHROUDED}
+{interp target {} down} k {TCL OPERATION INTERP TARGETSHROUDED}
+{interp target k top} {target interpreter for alias "top" in path "k" is not my descendant} {TCL OPERATION INTERP TARGETSHROUDED}
+{interp target k up} {} {TCL OPERATION INTERP TARGETSHROUDED}
+{n eval {side q 5}} 0 5 {}
+{z eval {set q}} 0 5 {}
+{n eval {down q 6}} 0 6 {}
+{interp eval {n k} {set q}} 0 6 {}
+{dn q 7} 0 7 {}
+{n eval {set q}} 0 7 {}
+{n eval {side q 5}} 1 {invalid command name "side"} {TCL LOOKUP COMMAND side}
+{interp aliases n} 0 {down up self} {}
+{interp target n side} 1 {alias "side" in path "n" not found} {TCL LOOKUP ALIAS side}
+{interp target n up} 0 {} {}
+{m up} 1 {bad option "up": must be alias, aliases, bgerror, debug, eval, expose, hide, hidden, issafe, invokehidden, limit, marktrusted, or recursionlimit} {TCL LOOKUP INDEX option up}
+{m set x 1} 1 {bad option "set": must be alias, aliases, bgerror, debug, eval, expose, hide, hidden, issafe, invokehidden, limit, marktrusted, or recursionlimit} {TCL LOOKUP INDEX option set}
+{m delete} 1 {bad option "delete": must be alias, aliases, bgerror, debug, eval, expose, hide, hidden, issafe, invokehidden, limit, marktrusted, or recursionlimit} {TCL LOOKUP INDEX option delete}
+==== 9.0 file ====
+{interp hide {} set} 1 {permission denied: safe interpreter cannot hide commands} {TCL OPERATION INTERP UNSAFE}
+{interp hide {} nosuch} 1 {permission denied: safe interpreter cannot hide commands} {TCL OPERATION INTERP UNSAFE}
+{interp hide {} set a::b} 1 {permission denied: safe interpreter cannot hide commands} {TCL OPERATION INTERP UNSAFE}
+{interp expose {} open} 1 {permission denied: safe interpreter cannot expose commands} {TCL OPERATION INTERP UNSAFE}
+{interp expose {} open a::b} 1 {permission denied: safe interpreter cannot expose commands} {TCL OPERATION INTERP UNSAFE}
+{interp invokehidden {} open x} 1 {not allowed to invoke hidden commands from safe interpreter} {TCL OPERATION INTERP UNSAFE}
+{interp invokehidden {} -bogus open x} 1 {bad option "-bogus": must be -global, -namespace, or --} {TCL LOOKUP INDEX option -bogus}
+{interp invokehidden {} -global} 1 {wrong # args: should be "interp invokehidden path ?-namespace ns? ?-global? ?--? cmd ?arg ..?"} {TCL WRONGARGS}
+{interp marktrusted {}} 1 {permission denied: safe interpreter cannot mark trusted} {TCL OPERATION INTERP UNSAFE}
+{interp recursionlimit {} 50} 1 {permission denied: safe interpreters cannot change recursion limit} {TCL OPERATION INTERP UNSAFE}
+{interp recursionlimit {}} 0 1000 {}
+{interp limit {} commands} 1 {limits on current interpreter inaccessible} {TCL OPERATION INTERP SELF}
+{interp limit {} commands -value 9} 1 {limits on current interpreter inaccessible} {TCL OPERATION INTERP SELF}
+{interp limit {} time -seconds 9} 1 {limits on current interpreter inaccessible} {TCL OPERATION INTERP SELF}
+{interp issafe {}} 0 1 {}
+{interp debug {}} 0 {-frame 0} {}
+{interp bgerror {} foo} 0 foo {}
+{interp delete {}} 1 {cannot delete the current interpreter} {TCL OPERATION INTERP DELETESELF}
+{interp hide kid set} 1 {permission denied: safe interpreter cannot hide commands} {TCL OPERATION INTERP UNSAFE}
+{interp hide kid nosuch} 1 {permission denied: safe interpreter cannot hide commands} {TCL OPERATION INTERP UNSAFE}
+{interp hide kid set a::b} 1 {permission denied: safe interpreter cannot hide commands} {TCL OPERATION INTERP UNSAFE}
+{interp expose kid open} 1 {permission denied: safe interpreter cannot expose commands} {TCL OPERATION INTERP UNSAFE}
+{interp expose kid open a::b} 1 {permission denied: safe interpreter cannot expose commands} {TCL OPERATION INTERP UNSAFE}
+{interp invokehidden kid open x} 1 {not allowed to invoke hidden commands from safe interpreter} {TCL OPERATION INTERP UNSAFE}
+{interp invokehidden kid -bogus open x} 1 {bad option "-bogus": must be -global, -namespace, or --} {TCL LOOKUP INDEX option -bogus}
+{interp invokehidden kid -global} 1 {wrong # args: should be "interp invokehidden path ?-namespace ns? ?-global? ?--? cmd ?arg ..?"} {TCL WRONGARGS}
+{interp marktrusted kid} 1 {permission denied: safe interpreter cannot mark trusted} {TCL OPERATION INTERP UNSAFE}
+{interp recursionlimit kid 50} 1 {permission denied: safe interpreters cannot change recursion limit} {TCL OPERATION INTERP UNSAFE}
+{interp recursionlimit kid} 0 1000 {}
+{interp limit kid commands} 0 {-command {} -granularity 1 -value {}} {}
+{interp limit kid commands -value 9} 0 {} {}
+{interp limit kid time -seconds 9} 0 {} {}
+{interp issafe kid} 0 1 {}
+{interp debug kid} 0 {-frame 0} {}
+{interp bgerror kid foo} 0 foo {}
+{interp delete kid} 0 {} {}
+{interp hide nope set} 1 {could not find interpreter "nope"} {TCL LOOKUP INTERP nope}
+{interp hide nope nosuch} 1 {could not find interpreter "nope"} {TCL LOOKUP INTERP nope}
+{interp hide nope set a::b} 1 {could not find interpreter "nope"} {TCL LOOKUP INTERP nope}
+{interp expose nope open} 1 {could not find interpreter "nope"} {TCL LOOKUP INTERP nope}
+{interp expose nope open a::b} 1 {could not find interpreter "nope"} {TCL LOOKUP INTERP nope}
+{interp invokehidden nope open x} 1 {could not find interpreter "nope"} {TCL LOOKUP INTERP nope}
+{interp invokehidden nope -bogus open x} 1 {bad option "-bogus": must be -global, -namespace, or --} {TCL LOOKUP INDEX option -bogus}
+{interp invokehidden nope -global} 1 {wrong # args: should be "interp invokehidden path ?-namespace ns? ?-global? ?--? cmd ?arg ..?"} {TCL WRONGARGS}
+{interp marktrusted nope} 1 {could not find interpreter "nope"} {TCL LOOKUP INTERP nope}
+{interp recursionlimit nope 50} 1 {could not find interpreter "nope"} {TCL LOOKUP INTERP nope}
+{interp recursionlimit nope} 1 {could not find interpreter "nope"} {TCL LOOKUP INTERP nope}
+{interp limit nope commands} 1 {could not find interpreter "nope"} {TCL LOOKUP INTERP nope}
+{interp limit nope commands -value 9} 1 {could not find interpreter "nope"} {TCL LOOKUP INTERP nope}
+{interp limit nope time -seconds 9} 1 {could not find interpreter "nope"} {TCL LOOKUP INTERP nope}
+{interp issafe nope} 1 {could not find interpreter "nope"} {TCL LOOKUP INTERP nope}
+{interp debug nope} 1 {could not find interpreter "nope"} {TCL LOOKUP INTERP nope}
+{interp bgerror nope foo} 1 {could not find interpreter "nope"} {TCL LOOKUP INTERP nope}
+{interp delete nope} 1 {could not find interpreter "nope"} {TCL LOOKUP INTERP nope}
+{kid hide set} 1 {permission denied: safe interpreter cannot hide commands} {TCL OPERATION INTERP UNSAFE}
+{kid expose set} 1 {permission denied: safe interpreter cannot expose commands} {TCL OPERATION INTERP UNSAFE}
+{kid expose open} 1 {permission denied: safe interpreter cannot expose commands} {TCL OPERATION INTERP UNSAFE}
+{kid invokehidden open x} 1 {not allowed to invoke hidden commands from safe interpreter} {TCL OPERATION INTERP UNSAFE}
+{kid invokehidden -bogus x} 1 {bad option "-bogus": must be -global, -namespace, or --} {TCL LOOKUP INDEX option -bogus}
+{kid marktrusted} 1 {permission denied: safe interpreter cannot mark trusted} {TCL OPERATION INTERP UNSAFE}
+{kid recursionlimit 50} 1 {permission denied: safe interpreters cannot change recursion limit} {TCL OPERATION INTERP UNSAFE}
+{kid recursionlimit} 0 1000 {}
+{kid limit commands} 0 {-command {} -granularity 1 -value {}} {}
+{kid limit commands -value 9} 0 {} {}
+{kid limit bogus} 1 {bad limit type "bogus": must be commands or time} {TCL LOOKUP INDEX {limit type} bogus}
+{kid issafe} 0 1 {}
+{kid hidden x} 1 {wrong # args: should be "kid hidden"} {TCL WRONGARGS}
+{kid aliases x} 1 {wrong # args: should be "kid aliases"} {TCL WRONGARGS}
+{kid issafe x} 1 {wrong # args: should be "kid issafe"} {TCL WRONGARGS}
+{kid debug} 0 {-frame 0} {}
+{kid debug -frame} 0 0 {}
+{kid debug -frame 1} 0 1 {}
+{kid debug a b c} 1 {wrong # args: should be "kid debug ?-frame ?bool??"} {TCL WRONGARGS}
+{kid hide} 1 {wrong # args: should be "kid hide cmdName ?hiddenCmdName?"} {TCL WRONGARGS}
+{kid expose} 1 {wrong # args: should be "kid expose hiddenCmdName ?cmdName?"} {TCL WRONGARGS}
+{kid invokehidden} 1 {wrong # args: should be "kid invokehidden ?-namespace ns? ?-global? ?--? cmd ?arg ..?"} {TCL WRONGARGS}
+{kid limit} 1 {wrong # args: should be "kid limit limitType ?-option value ...?"} {TCL WRONGARGS}
+{kid eval} 1 {wrong # args: should be "kid eval arg ?arg ...?"} {TCL WRONGARGS}
+{kid alias} 1 {wrong # args: should be "kid alias aliasName ?targetName? ?arg ...?"} {TCL WRONGARGS}
+{kid alias a b c} 0 a {}
+{kid bgerror foo} 0 foo {}
+{interp hide {} nosuch} 1 {unknown command "nosuch"} {TCL LOOKUP COMMAND nosuch}
+{interp hide {} set a::b} 1 {cannot use namespace qualifiers in hidden command token (rename)} {TCL VALUE HIDDENTOKEN}
+{interp hide {} ::set} 1 {cannot use namespace qualifiers in hidden command token (rename)} {TCL VALUE HIDDENTOKEN}
+{interp hide {} n::x} 1 {cannot use namespace qualifiers in hidden command token (rename)} {TCL VALUE HIDDENTOKEN}
+{interp expose {} nosuch} 1 {unknown hidden command "nosuch"} {TCL LOOKUP HIDDENTOKEN nosuch}
+{interp expose {} nosuch a::b} 1 {cannot expose to a namespace (use expose to toplevel, then rename)} {TCL EXPOSE NON_GLOBAL}
+{interp hide {} gets} 0 {} {}
+{interp hide {} read gets} 1 {hidden command named "gets" already exists} {TCL HIDE ALREADY_HIDDEN}
+{interp expose {} gets read} 1 {exposed command "read" already exists} {TCL EXPOSE COMMAND_EXISTS}
+{interp expose {} gets} 0 {} {}
+{interp recursionlimit {} 0} 1 {recursion limit must be > 0} {TCL OPERATION INTERP BADLIMIT}
+{interp recursionlimit {} -1} 1 {recursion limit must be > 0} {TCL OPERATION INTERP BADLIMIT}
+{interp limit {} bogus} 1 {bad limit type "bogus": must be commands or time} {TCL LOOKUP INDEX {limit type} bogus}
+{interp limit n bogus} 1 {bad limit type "bogus": must be commands or time} {TCL LOOKUP INDEX {limit type} bogus}
+{interp limit n commands} 0 {-command {} -granularity 1 -value {}} {}
+{interp limit n commands -bogus} 1 {bad option "-bogus": must be -command, -granularity, or -value} {TCL LOOKUP INDEX option -bogus}
+{interp limit n commands -value -1} 1 {command limit value must be at least 0} {TCL OPERATION INTERP BADVALUE}
+{interp limit n commands -granularity 0} 1 {granularity must be at least 1} {TCL OPERATION INTERP BADVALUE}
+{interp limit n commands -command} 0 {} {}
+{interp limit n time -milliseconds 5} 0 {} {}
+{interp limit n time -seconds -3} 1 {seconds must be non-negative} {TCL OPERATION INTERP BADVALUE}
+{interp limit n time} 0 {-command {} -granularity 10 -milliseconds 5 -seconds 0} {}
+{interp limit n commands -value 1 -granularity} 1 {wrong # args: should be "interp limit n commands ?-option value ...?"} {TCL WRONGARGS}
+{interp debug n} 0 {-frame 0} {}
+{interp debug n -frame} 0 0 {}
+{interp debug n -fr maybe} 1 {expected boolean value but got "maybe"} {TCL VALUE NUMBER}
+{interp debug n -x} 1 {bad debug option "-x": must be -frame} {TCL LOOKUP INDEX {debug option} -x}
+{interp debug n -frame 1} 0 1 {}
+{interp debug n -frame 0} 0 1 {}
+{interp invokehidden n nosuch} 1 {invalid hidden command name "nosuch"} {TCL LOOKUP HIDDENTOKEN nosuch}
+{interp invokehidden n -namespace x} 1 {wrong # args: should be "interp invokehidden path ?-namespace ns? ?-global? ?--? cmd ?arg ..?"} {TCL WRONGARGS}
+{interp invokehidden n -namespace} 1 {wrong # args: should be "interp invokehidden path ?-namespace ns? ?-global? ?--? cmd ?arg ..?"} {TCL WRONGARGS}
+{interp delete {}} 1 {cannot delete the current interpreter} {TCL OPERATION INTERP DELETESELF}
+{interp delete nope} 1 {could not find interpreter "nope"} {TCL LOOKUP INTERP nope}
+{interp delete n nope} 1 {could not find interpreter "nope"} {TCL LOOKUP INTERP nope}
+{interp create n} 0 n {}
+{interp exists a b} 1 {wrong # args: should be "interp exists ?path?"} {TCL WRONGARGS}
+{interp issafe a b} 1 {wrong # args: should be "interp issafe ?path?"} {TCL WRONGARGS}
+{interp hidden a b} 1 {wrong # args: should be "interp hidden ?path?"} {TCL WRONGARGS}
+{interp aliases a b} 1 {wrong # args: should be "interp aliases ?path?"} {TCL WRONGARGS}
+{interp children a b} 1 {wrong # args: should be "interp children ?path?"} {TCL WRONGARGS}
+{interp slaves a b} 1 {wrong # args: should be "interp slaves ?path?"} {TCL WRONGARGS}
+{interp marktrusted} 1 {wrong # args: should be "interp marktrusted path"} {TCL WRONGARGS}
+{interp marktrusted n x} 1 {wrong # args: should be "interp marktrusted path"} {TCL WRONGARGS}
+{interp eval} 1 {wrong # args: should be "interp eval path arg ?arg ...?"} {TCL WRONGARGS}
+{interp eval n} 1 {wrong # args: should be "interp eval path arg ?arg ...?"} {TCL WRONGARGS}
+{interp target n up} 0 {} {}
+{interp target n self} 0 n {}
+{interp target n down} 0 {n k} {}
+{interp target n side} 0 z {}
+{interp target {n k} up} 0 n {}
+{interp target {n k} top} 0 {} {}
+{interp target {} dn} 0 n {}
+{interp target {} own} 0 {} {}
+{interp target n nope} 1 {alias "nope" in path "n" not found} {TCL LOOKUP ALIAS nope}
+{interp target {} up} {target interpreter for alias "up" in path "" is not my descendant} {TCL OPERATION INTERP TARGETSHROUDED}
+{interp target {} side} {target interpreter for alias "side" in path "" is not my descendant} {TCL OPERATION INTERP TARGETSHROUDED}
+{interp target {} self} {} {TCL OPERATION INTERP TARGETSHROUDED}
+{interp target {} down} k {TCL OPERATION INTERP TARGETSHROUDED}
+{interp target k top} {target interpreter for alias "top" in path "k" is not my descendant} {TCL OPERATION INTERP TARGETSHROUDED}
+{interp target k up} {} {TCL OPERATION INTERP TARGETSHROUDED}
+{n eval {side q 5}} 0 5 {}
+{z eval {set q}} 0 5 {}
+{n eval {down q 6}} 0 6 {}
+{interp eval {n k} {set q}} 0 6 {}
+{dn q 7} 0 7 {}
+{n eval {set q}} 0 7 {}
+{n eval {side q 5}} 1 {invalid command name "side"} {TCL LOOKUP COMMAND side}
+{interp aliases n} 0 {down up self} {}
+{interp target n side} 1 {alias "side" in path "n" not found} {TCL LOOKUP ALIAS side}
+{interp target n up} 0 {} {}
+{m up} 1 {bad option "up": must be alias, aliases, bgerror, debug, eval, expose, hide, hidden, issafe, invokehidden, limit, marktrusted, or recursionlimit} {TCL LOOKUP INDEX option up}
+{m set x 1} 1 {bad option "set": must be alias, aliases, bgerror, debug, eval, expose, hide, hidden, issafe, invokehidden, limit, marktrusted, or recursionlimit} {TCL LOOKUP INDEX option set}
+{m delete} 1 {bad option "delete": must be alias, aliases, bgerror, debug, eval, expose, hide, hidden, issafe, invokehidden, limit, marktrusted, or recursionlimit} {TCL LOOKUP INDEX option delete}
+==== 9.0 stdin ====
+{interp hide {} set} 1 {permission denied: safe interpreter cannot hide commands} {TCL OPERATION INTERP UNSAFE}
+{interp hide {} nosuch} 1 {permission denied: safe interpreter cannot hide commands} {TCL OPERATION INTERP UNSAFE}
+{interp hide {} set a::b} 1 {permission denied: safe interpreter cannot hide commands} {TCL OPERATION INTERP UNSAFE}
+{interp expose {} open} 1 {permission denied: safe interpreter cannot expose commands} {TCL OPERATION INTERP UNSAFE}
+{interp expose {} open a::b} 1 {permission denied: safe interpreter cannot expose commands} {TCL OPERATION INTERP UNSAFE}
+{interp invokehidden {} open x} 1 {not allowed to invoke hidden commands from safe interpreter} {TCL OPERATION INTERP UNSAFE}
+{interp invokehidden {} -bogus open x} 1 {bad option "-bogus": must be -global, -namespace, or --} {TCL LOOKUP INDEX option -bogus}
+{interp invokehidden {} -global} 1 {wrong # args: should be "interp invokehidden path ?-namespace ns? ?-global? ?--? cmd ?arg ..?"} {TCL WRONGARGS}
+{interp marktrusted {}} 1 {permission denied: safe interpreter cannot mark trusted} {TCL OPERATION INTERP UNSAFE}
+{interp recursionlimit {} 50} 1 {permission denied: safe interpreters cannot change recursion limit} {TCL OPERATION INTERP UNSAFE}
+{interp recursionlimit {}} 0 1000 {}
+{interp limit {} commands} 1 {limits on current interpreter inaccessible} {TCL OPERATION INTERP SELF}
+{interp limit {} commands -value 9} 1 {limits on current interpreter inaccessible} {TCL OPERATION INTERP SELF}
+{interp limit {} time -seconds 9} 1 {limits on current interpreter inaccessible} {TCL OPERATION INTERP SELF}
+{interp issafe {}} 0 1 {}
+{interp debug {}} 0 {-frame 0} {}
+{interp bgerror {} foo} 0 foo {}
+{interp delete {}} 1 {cannot delete the current interpreter} {TCL OPERATION INTERP DELETESELF}
+{interp hide kid set} 1 {permission denied: safe interpreter cannot hide commands} {TCL OPERATION INTERP UNSAFE}
+{interp hide kid nosuch} 1 {permission denied: safe interpreter cannot hide commands} {TCL OPERATION INTERP UNSAFE}
+{interp hide kid set a::b} 1 {permission denied: safe interpreter cannot hide commands} {TCL OPERATION INTERP UNSAFE}
+{interp expose kid open} 1 {permission denied: safe interpreter cannot expose commands} {TCL OPERATION INTERP UNSAFE}
+{interp expose kid open a::b} 1 {permission denied: safe interpreter cannot expose commands} {TCL OPERATION INTERP UNSAFE}
+{interp invokehidden kid open x} 1 {not allowed to invoke hidden commands from safe interpreter} {TCL OPERATION INTERP UNSAFE}
+{interp invokehidden kid -bogus open x} 1 {bad option "-bogus": must be -global, -namespace, or --} {TCL LOOKUP INDEX option -bogus}
+{interp invokehidden kid -global} 1 {wrong # args: should be "interp invokehidden path ?-namespace ns? ?-global? ?--? cmd ?arg ..?"} {TCL WRONGARGS}
+{interp marktrusted kid} 1 {permission denied: safe interpreter cannot mark trusted} {TCL OPERATION INTERP UNSAFE}
+{interp recursionlimit kid 50} 1 {permission denied: safe interpreters cannot change recursion limit} {TCL OPERATION INTERP UNSAFE}
+{interp recursionlimit kid} 0 1000 {}
+{interp limit kid commands} 0 {-command {} -granularity 1 -value {}} {}
+{interp limit kid commands -value 9} 0 {} {}
+{interp limit kid time -seconds 9} 0 {} {}
+{interp issafe kid} 0 1 {}
+{interp debug kid} 0 {-frame 0} {}
+{interp bgerror kid foo} 0 foo {}
+{interp delete kid} 0 {} {}
+{interp hide nope set} 1 {could not find interpreter "nope"} {TCL LOOKUP INTERP nope}
+{interp hide nope nosuch} 1 {could not find interpreter "nope"} {TCL LOOKUP INTERP nope}
+{interp hide nope set a::b} 1 {could not find interpreter "nope"} {TCL LOOKUP INTERP nope}
+{interp expose nope open} 1 {could not find interpreter "nope"} {TCL LOOKUP INTERP nope}
+{interp expose nope open a::b} 1 {could not find interpreter "nope"} {TCL LOOKUP INTERP nope}
+{interp invokehidden nope open x} 1 {could not find interpreter "nope"} {TCL LOOKUP INTERP nope}
+{interp invokehidden nope -bogus open x} 1 {bad option "-bogus": must be -global, -namespace, or --} {TCL LOOKUP INDEX option -bogus}
+{interp invokehidden nope -global} 1 {wrong # args: should be "interp invokehidden path ?-namespace ns? ?-global? ?--? cmd ?arg ..?"} {TCL WRONGARGS}
+{interp marktrusted nope} 1 {could not find interpreter "nope"} {TCL LOOKUP INTERP nope}
+{interp recursionlimit nope 50} 1 {could not find interpreter "nope"} {TCL LOOKUP INTERP nope}
+{interp recursionlimit nope} 1 {could not find interpreter "nope"} {TCL LOOKUP INTERP nope}
+{interp limit nope commands} 1 {could not find interpreter "nope"} {TCL LOOKUP INTERP nope}
+{interp limit nope commands -value 9} 1 {could not find interpreter "nope"} {TCL LOOKUP INTERP nope}
+{interp limit nope time -seconds 9} 1 {could not find interpreter "nope"} {TCL LOOKUP INTERP nope}
+{interp issafe nope} 1 {could not find interpreter "nope"} {TCL LOOKUP INTERP nope}
+{interp debug nope} 1 {could not find interpreter "nope"} {TCL LOOKUP INTERP nope}
+{interp bgerror nope foo} 1 {could not find interpreter "nope"} {TCL LOOKUP INTERP nope}
+{interp delete nope} 1 {could not find interpreter "nope"} {TCL LOOKUP INTERP nope}
+{kid hide set} 1 {permission denied: safe interpreter cannot hide commands} {TCL OPERATION INTERP UNSAFE}
+{kid expose set} 1 {permission denied: safe interpreter cannot expose commands} {TCL OPERATION INTERP UNSAFE}
+{kid expose open} 1 {permission denied: safe interpreter cannot expose commands} {TCL OPERATION INTERP UNSAFE}
+{kid invokehidden open x} 1 {not allowed to invoke hidden commands from safe interpreter} {TCL OPERATION INTERP UNSAFE}
+{kid invokehidden -bogus x} 1 {bad option "-bogus": must be -global, -namespace, or --} {TCL LOOKUP INDEX option -bogus}
+{kid marktrusted} 1 {permission denied: safe interpreter cannot mark trusted} {TCL OPERATION INTERP UNSAFE}
+{kid recursionlimit 50} 1 {permission denied: safe interpreters cannot change recursion limit} {TCL OPERATION INTERP UNSAFE}
+{kid recursionlimit} 0 1000 {}
+{kid limit commands} 0 {-command {} -granularity 1 -value {}} {}
+{kid limit commands -value 9} 0 {} {}
+{kid limit bogus} 1 {bad limit type "bogus": must be commands or time} {TCL LOOKUP INDEX {limit type} bogus}
+{kid issafe} 0 1 {}
+{kid hidden x} 1 {wrong # args: should be "kid hidden"} {TCL WRONGARGS}
+{kid aliases x} 1 {wrong # args: should be "kid aliases"} {TCL WRONGARGS}
+{kid issafe x} 1 {wrong # args: should be "kid issafe"} {TCL WRONGARGS}
+{kid debug} 0 {-frame 0} {}
+{kid debug -frame} 0 0 {}
+{kid debug -frame 1} 0 1 {}
+{kid debug a b c} 1 {wrong # args: should be "kid debug ?-frame ?bool??"} {TCL WRONGARGS}
+{kid hide} 1 {wrong # args: should be "kid hide cmdName ?hiddenCmdName?"} {TCL WRONGARGS}
+{kid expose} 1 {wrong # args: should be "kid expose hiddenCmdName ?cmdName?"} {TCL WRONGARGS}
+{kid invokehidden} 1 {wrong # args: should be "kid invokehidden ?-namespace ns? ?-global? ?--? cmd ?arg ..?"} {TCL WRONGARGS}
+{kid limit} 1 {wrong # args: should be "kid limit limitType ?-option value ...?"} {TCL WRONGARGS}
+{kid eval} 1 {wrong # args: should be "kid eval arg ?arg ...?"} {TCL WRONGARGS}
+{kid alias} 1 {wrong # args: should be "kid alias aliasName ?targetName? ?arg ...?"} {TCL WRONGARGS}
+{kid alias a b c} 0 a {}
+{kid bgerror foo} 0 foo {}
+{interp hide {} nosuch} 1 {unknown command "nosuch"} {TCL LOOKUP COMMAND nosuch}
+{interp hide {} set a::b} 1 {cannot use namespace qualifiers in hidden command token (rename)} {TCL VALUE HIDDENTOKEN}
+{interp hide {} ::set} 1 {cannot use namespace qualifiers in hidden command token (rename)} {TCL VALUE HIDDENTOKEN}
+{interp hide {} n::x} 1 {cannot use namespace qualifiers in hidden command token (rename)} {TCL VALUE HIDDENTOKEN}
+{interp expose {} nosuch} 1 {unknown hidden command "nosuch"} {TCL LOOKUP HIDDENTOKEN nosuch}
+{interp expose {} nosuch a::b} 1 {cannot expose to a namespace (use expose to toplevel, then rename)} {TCL EXPOSE NON_GLOBAL}
+{interp hide {} gets} 0 {} {}
+{interp hide {} read gets} 1 {hidden command named "gets" already exists} {TCL HIDE ALREADY_HIDDEN}
+{interp expose {} gets read} 1 {exposed command "read" already exists} {TCL EXPOSE COMMAND_EXISTS}
+{interp expose {} gets} 0 {} {}
+{interp recursionlimit {} 0} 1 {recursion limit must be > 0} {TCL OPERATION INTERP BADLIMIT}
+{interp recursionlimit {} -1} 1 {recursion limit must be > 0} {TCL OPERATION INTERP BADLIMIT}
+{interp limit {} bogus} 1 {bad limit type "bogus": must be commands or time} {TCL LOOKUP INDEX {limit type} bogus}
+{interp limit n bogus} 1 {bad limit type "bogus": must be commands or time} {TCL LOOKUP INDEX {limit type} bogus}
+{interp limit n commands} 0 {-command {} -granularity 1 -value {}} {}
+{interp limit n commands -bogus} 1 {bad option "-bogus": must be -command, -granularity, or -value} {TCL LOOKUP INDEX option -bogus}
+{interp limit n commands -value -1} 1 {command limit value must be at least 0} {TCL OPERATION INTERP BADVALUE}
+{interp limit n commands -granularity 0} 1 {granularity must be at least 1} {TCL OPERATION INTERP BADVALUE}
+{interp limit n commands -command} 0 {} {}
+{interp limit n time -milliseconds 5} 0 {} {}
+{interp limit n time -seconds -3} 1 {seconds must be non-negative} {TCL OPERATION INTERP BADVALUE}
+{interp limit n time} 0 {-command {} -granularity 10 -milliseconds 5 -seconds 0} {}
+{interp limit n commands -value 1 -granularity} 1 {wrong # args: should be "interp limit n commands ?-option value ...?"} {TCL WRONGARGS}
+{interp debug n} 0 {-frame 0} {}
+{interp debug n -frame} 0 0 {}
+{interp debug n -fr maybe} 1 {expected boolean value but got "maybe"} {TCL VALUE NUMBER}
+{interp debug n -x} 1 {bad debug option "-x": must be -frame} {TCL LOOKUP INDEX {debug option} -x}
+{interp debug n -frame 1} 0 1 {}
+{interp debug n -frame 0} 0 1 {}
+{interp invokehidden n nosuch} 1 {invalid hidden command name "nosuch"} {TCL LOOKUP HIDDENTOKEN nosuch}
+{interp invokehidden n -namespace x} 1 {wrong # args: should be "interp invokehidden path ?-namespace ns? ?-global? ?--? cmd ?arg ..?"} {TCL WRONGARGS}
+{interp invokehidden n -namespace} 1 {wrong # args: should be "interp invokehidden path ?-namespace ns? ?-global? ?--? cmd ?arg ..?"} {TCL WRONGARGS}
+{interp delete {}} 1 {cannot delete the current interpreter} {TCL OPERATION INTERP DELETESELF}
+{interp delete nope} 1 {could not find interpreter "nope"} {TCL LOOKUP INTERP nope}
+{interp delete n nope} 1 {could not find interpreter "nope"} {TCL LOOKUP INTERP nope}
+{interp create n} 0 n {}
+{interp exists a b} 1 {wrong # args: should be "interp exists ?path?"} {TCL WRONGARGS}
+{interp issafe a b} 1 {wrong # args: should be "interp issafe ?path?"} {TCL WRONGARGS}
+{interp hidden a b} 1 {wrong # args: should be "interp hidden ?path?"} {TCL WRONGARGS}
+{interp aliases a b} 1 {wrong # args: should be "interp aliases ?path?"} {TCL WRONGARGS}
+{interp children a b} 1 {wrong # args: should be "interp children ?path?"} {TCL WRONGARGS}
+{interp slaves a b} 1 {wrong # args: should be "interp slaves ?path?"} {TCL WRONGARGS}
+{interp marktrusted} 1 {wrong # args: should be "interp marktrusted path"} {TCL WRONGARGS}
+{interp marktrusted n x} 1 {wrong # args: should be "interp marktrusted path"} {TCL WRONGARGS}
+{interp eval} 1 {wrong # args: should be "interp eval path arg ?arg ...?"} {TCL WRONGARGS}
+{interp eval n} 1 {wrong # args: should be "interp eval path arg ?arg ...?"} {TCL WRONGARGS}
+{interp target n up} 0 {} {}
+{interp target n self} 0 n {}
+{interp target n down} 0 {n k} {}
+{interp target n side} 0 z {}
+{interp target {n k} up} 0 n {}
+{interp target {n k} top} 0 {} {}
+{interp target {} dn} 0 n {}
+{interp target {} own} 0 {} {}
+{interp target n nope} 1 {alias "nope" in path "n" not found} {TCL LOOKUP ALIAS nope}
+{interp target {} up} {target interpreter for alias "up" in path "" is not my descendant} {TCL OPERATION INTERP TARGETSHROUDED}
+{interp target {} side} {target interpreter for alias "side" in path "" is not my descendant} {TCL OPERATION INTERP TARGETSHROUDED}
+{interp target {} self} {} {TCL OPERATION INTERP TARGETSHROUDED}
+{interp target {} down} k {TCL OPERATION INTERP TARGETSHROUDED}
+{interp target k top} {target interpreter for alias "top" in path "k" is not my descendant} {TCL OPERATION INTERP TARGETSHROUDED}
+{interp target k up} {} {TCL OPERATION INTERP TARGETSHROUDED}
+{n eval {side q 5}} 0 5 {}
+{z eval {set q}} 0 5 {}
+{n eval {down q 6}} 0 6 {}
+{interp eval {n k} {set q}} 0 6 {}
+{dn q 7} 0 7 {}
+{n eval {set q}} 0 7 {}
+{n eval {side q 5}} 1 {invalid command name "side"} {TCL LOOKUP COMMAND side}
+{interp aliases n} 0 {down up self} {}
+{interp target n side} 1 {alias "side" in path "n" not found} {TCL LOOKUP ALIAS side}
+{interp target n up} 0 {} {}
+{m up} 1 {bad option "up": must be alias, aliases, bgerror, debug, eval, expose, hide, hidden, issafe, invokehidden, limit, marktrusted, or recursionlimit} {TCL LOOKUP INDEX option up}
+{m set x 1} 1 {bad option "set": must be alias, aliases, bgerror, debug, eval, expose, hide, hidden, issafe, invokehidden, limit, marktrusted, or recursionlimit} {TCL LOOKUP INDEX option set}
+{m delete} 1 {bad option "delete": must be alias, aliases, bgerror, debug, eval, expose, hide, hidden, issafe, invokehidden, limit, marktrusted, or recursionlimit} {TCL LOOKUP INDEX option delete}
+==== 9.1 file ====
+{interp hide {} set} 1 {permission denied: safe interpreter cannot hide commands} {TCL OPERATION INTERP UNSAFE}
+{interp hide {} nosuch} 1 {permission denied: safe interpreter cannot hide commands} {TCL OPERATION INTERP UNSAFE}
+{interp hide {} set a::b} 1 {permission denied: safe interpreter cannot hide commands} {TCL OPERATION INTERP UNSAFE}
+{interp expose {} open} 1 {permission denied: safe interpreter cannot expose commands} {TCL OPERATION INTERP UNSAFE}
+{interp expose {} open a::b} 1 {permission denied: safe interpreter cannot expose commands} {TCL OPERATION INTERP UNSAFE}
+{interp invokehidden {} open x} 1 {not allowed to invoke hidden commands from safe interpreter} {TCL OPERATION INTERP UNSAFE}
+{interp invokehidden {} -bogus open x} 1 {bad option "-bogus": must be -global, -namespace, or --} {TCL LOOKUP INDEX option -bogus}
+{interp invokehidden {} -global} 1 {wrong # args: should be "interp invokehidden path ?-namespace ns? ?-global? ?--? cmd ?arg ..?"} {TCL WRONGARGS}
+{interp marktrusted {}} 1 {permission denied: safe interpreter cannot mark trusted} {TCL OPERATION INTERP UNSAFE}
+{interp recursionlimit {} 50} 1 {permission denied: safe interpreters cannot change recursion limit} {TCL OPERATION INTERP UNSAFE}
+{interp recursionlimit {}} 0 1000 {}
+{interp limit {} commands} 1 {limits on current interpreter inaccessible} {TCL OPERATION INTERP SELF}
+{interp limit {} commands -value 9} 1 {limits on current interpreter inaccessible} {TCL OPERATION INTERP SELF}
+{interp limit {} time -seconds 9} 1 {limits on current interpreter inaccessible} {TCL OPERATION INTERP SELF}
+{interp issafe {}} 0 1 {}
+{interp debug {}} 0 {-frame 0} {}
+{interp bgerror {} foo} 0 foo {}
+{interp delete {}} 1 {cannot delete the current interpreter} {TCL OPERATION INTERP DELETESELF}
+{interp hide kid set} 1 {permission denied: safe interpreter cannot hide commands} {TCL OPERATION INTERP UNSAFE}
+{interp hide kid nosuch} 1 {permission denied: safe interpreter cannot hide commands} {TCL OPERATION INTERP UNSAFE}
+{interp hide kid set a::b} 1 {permission denied: safe interpreter cannot hide commands} {TCL OPERATION INTERP UNSAFE}
+{interp expose kid open} 1 {permission denied: safe interpreter cannot expose commands} {TCL OPERATION INTERP UNSAFE}
+{interp expose kid open a::b} 1 {permission denied: safe interpreter cannot expose commands} {TCL OPERATION INTERP UNSAFE}
+{interp invokehidden kid open x} 1 {not allowed to invoke hidden commands from safe interpreter} {TCL OPERATION INTERP UNSAFE}
+{interp invokehidden kid -bogus open x} 1 {bad option "-bogus": must be -global, -namespace, or --} {TCL LOOKUP INDEX option -bogus}
+{interp invokehidden kid -global} 1 {wrong # args: should be "interp invokehidden path ?-namespace ns? ?-global? ?--? cmd ?arg ..?"} {TCL WRONGARGS}
+{interp marktrusted kid} 1 {permission denied: safe interpreter cannot mark trusted} {TCL OPERATION INTERP UNSAFE}
+{interp recursionlimit kid 50} 1 {permission denied: safe interpreters cannot change recursion limit} {TCL OPERATION INTERP UNSAFE}
+{interp recursionlimit kid} 0 1000 {}
+{interp limit kid commands} 0 {-command {} -granularity 1 -value {}} {}
+{interp limit kid commands -value 9} 0 {} {}
+{interp limit kid time -seconds 9} 0 {} {}
+{interp issafe kid} 0 1 {}
+{interp debug kid} 0 {-frame 0} {}
+{interp bgerror kid foo} 0 foo {}
+{interp delete kid} 0 {} {}
+{interp hide nope set} 1 {could not find interpreter "nope"} {TCL LOOKUP INTERP nope}
+{interp hide nope nosuch} 1 {could not find interpreter "nope"} {TCL LOOKUP INTERP nope}
+{interp hide nope set a::b} 1 {could not find interpreter "nope"} {TCL LOOKUP INTERP nope}
+{interp expose nope open} 1 {could not find interpreter "nope"} {TCL LOOKUP INTERP nope}
+{interp expose nope open a::b} 1 {could not find interpreter "nope"} {TCL LOOKUP INTERP nope}
+{interp invokehidden nope open x} 1 {could not find interpreter "nope"} {TCL LOOKUP INTERP nope}
+{interp invokehidden nope -bogus open x} 1 {bad option "-bogus": must be -global, -namespace, or --} {TCL LOOKUP INDEX option -bogus}
+{interp invokehidden nope -global} 1 {wrong # args: should be "interp invokehidden path ?-namespace ns? ?-global? ?--? cmd ?arg ..?"} {TCL WRONGARGS}
+{interp marktrusted nope} 1 {could not find interpreter "nope"} {TCL LOOKUP INTERP nope}
+{interp recursionlimit nope 50} 1 {could not find interpreter "nope"} {TCL LOOKUP INTERP nope}
+{interp recursionlimit nope} 1 {could not find interpreter "nope"} {TCL LOOKUP INTERP nope}
+{interp limit nope commands} 1 {could not find interpreter "nope"} {TCL LOOKUP INTERP nope}
+{interp limit nope commands -value 9} 1 {could not find interpreter "nope"} {TCL LOOKUP INTERP nope}
+{interp limit nope time -seconds 9} 1 {could not find interpreter "nope"} {TCL LOOKUP INTERP nope}
+{interp issafe nope} 1 {could not find interpreter "nope"} {TCL LOOKUP INTERP nope}
+{interp debug nope} 1 {could not find interpreter "nope"} {TCL LOOKUP INTERP nope}
+{interp bgerror nope foo} 1 {could not find interpreter "nope"} {TCL LOOKUP INTERP nope}
+{interp delete nope} 1 {could not find interpreter "nope"} {TCL LOOKUP INTERP nope}
+{kid hide set} 1 {permission denied: safe interpreter cannot hide commands} {TCL OPERATION INTERP UNSAFE}
+{kid expose set} 1 {permission denied: safe interpreter cannot expose commands} {TCL OPERATION INTERP UNSAFE}
+{kid expose open} 1 {permission denied: safe interpreter cannot expose commands} {TCL OPERATION INTERP UNSAFE}
+{kid invokehidden open x} 1 {not allowed to invoke hidden commands from safe interpreter} {TCL OPERATION INTERP UNSAFE}
+{kid invokehidden -bogus x} 1 {bad option "-bogus": must be -global, -namespace, or --} {TCL LOOKUP INDEX option -bogus}
+{kid marktrusted} 1 {permission denied: safe interpreter cannot mark trusted} {TCL OPERATION INTERP UNSAFE}
+{kid recursionlimit 50} 1 {permission denied: safe interpreters cannot change recursion limit} {TCL OPERATION INTERP UNSAFE}
+{kid recursionlimit} 0 1000 {}
+{kid limit commands} 0 {-command {} -granularity 1 -value {}} {}
+{kid limit commands -value 9} 0 {} {}
+{kid limit bogus} 1 {bad limit type "bogus": must be commands or time} {TCL LOOKUP INDEX {limit type} bogus}
+{kid issafe} 0 1 {}
+{kid hidden x} 1 {wrong # args: should be "kid hidden"} {TCL WRONGARGS}
+{kid aliases x} 1 {wrong # args: should be "kid aliases"} {TCL WRONGARGS}
+{kid issafe x} 1 {wrong # args: should be "kid issafe"} {TCL WRONGARGS}
+{kid debug} 0 {-frame 0} {}
+{kid debug -frame} 0 0 {}
+{kid debug -frame 1} 0 1 {}
+{kid debug a b c} 1 {wrong # args: should be "kid debug ?-frame ?bool??"} {TCL WRONGARGS}
+{kid hide} 1 {wrong # args: should be "kid hide cmdName ?hiddenCmdName?"} {TCL WRONGARGS}
+{kid expose} 1 {wrong # args: should be "kid expose hiddenCmdName ?cmdName?"} {TCL WRONGARGS}
+{kid invokehidden} 1 {wrong # args: should be "kid invokehidden ?-namespace ns? ?-global? ?--? cmd ?arg ..?"} {TCL WRONGARGS}
+{kid limit} 1 {wrong # args: should be "kid limit limitType ?-option value ...?"} {TCL WRONGARGS}
+{kid eval} 1 {wrong # args: should be "kid eval arg ?arg ...?"} {TCL WRONGARGS}
+{kid alias} 1 {wrong # args: should be "kid alias aliasName ?targetName? ?arg ...?"} {TCL WRONGARGS}
+{kid alias a b c} 0 a {}
+{kid bgerror foo} 0 foo {}
+{interp hide {} nosuch} 1 {unknown command "nosuch"} {TCL LOOKUP COMMAND nosuch}
+{interp hide {} set a::b} 1 {cannot use namespace qualifiers in hidden command token (rename)} {TCL VALUE HIDDENTOKEN}
+{interp hide {} ::set} 1 {cannot use namespace qualifiers in hidden command token (rename)} {TCL VALUE HIDDENTOKEN}
+{interp hide {} n::x} 1 {cannot use namespace qualifiers in hidden command token (rename)} {TCL VALUE HIDDENTOKEN}
+{interp expose {} nosuch} 1 {unknown hidden command "nosuch"} {TCL LOOKUP HIDDENTOKEN nosuch}
+{interp expose {} nosuch a::b} 1 {cannot expose to a namespace (use expose to toplevel, then rename)} {TCL EXPOSE NON_GLOBAL}
+{interp hide {} gets} 0 {} {}
+{interp hide {} read gets} 1 {hidden command named "gets" already exists} {TCL HIDE ALREADY_HIDDEN}
+{interp expose {} gets read} 1 {exposed command "read" already exists} {TCL EXPOSE COMMAND_EXISTS}
+{interp expose {} gets} 0 {} {}
+{interp recursionlimit {} 0} 1 {recursion limit must be > 0} {TCL OPERATION INTERP BADLIMIT}
+{interp recursionlimit {} -1} 1 {recursion limit must be > 0} {TCL OPERATION INTERP BADLIMIT}
+{interp limit {} bogus} 1 {bad limit type "bogus": must be commands or time} {TCL LOOKUP INDEX {limit type} bogus}
+{interp limit n bogus} 1 {bad limit type "bogus": must be commands or time} {TCL LOOKUP INDEX {limit type} bogus}
+{interp limit n commands} 0 {-command {} -granularity 1 -value {}} {}
+{interp limit n commands -bogus} 1 {bad option "-bogus": must be -command, -granularity, or -value} {TCL LOOKUP INDEX option -bogus}
+{interp limit n commands -value -1} 1 {command limit value must be at least 0} {TCL OPERATION INTERP BADVALUE}
+{interp limit n commands -granularity 0} 1 {granularity must be at least 1} {TCL OPERATION INTERP BADVALUE}
+{interp limit n commands -command} 0 {} {}
+{interp limit n time -milliseconds 5} 0 {} {}
+{interp limit n time -seconds -3} 1 {seconds must be non-negative} {TCL OPERATION INTERP BADVALUE}
+{interp limit n time} 0 {-command {} -granularity 10 -milliseconds 5 -seconds 0} {}
+{interp limit n commands -value 1 -granularity} 1 {wrong # args: should be "interp limit n commands ?-option value ...?"} {TCL WRONGARGS}
+{interp debug n} 0 {-frame 0} {}
+{interp debug n -frame} 0 0 {}
+{interp debug n -fr maybe} 1 {expected boolean value but got "maybe"} {TCL VALUE NUMBER}
+{interp debug n -x} 1 {bad debug option "-x": must be -frame} {TCL LOOKUP INDEX {debug option} -x}
+{interp debug n -frame 1} 0 1 {}
+{interp debug n -frame 0} 0 1 {}
+{interp invokehidden n nosuch} 1 {invalid hidden command name "nosuch"} {TCL LOOKUP HIDDENTOKEN nosuch}
+{interp invokehidden n -namespace x} 1 {wrong # args: should be "interp invokehidden path ?-namespace ns? ?-global? ?--? cmd ?arg ..?"} {TCL WRONGARGS}
+{interp invokehidden n -namespace} 1 {wrong # args: should be "interp invokehidden path ?-namespace ns? ?-global? ?--? cmd ?arg ..?"} {TCL WRONGARGS}
+{interp delete {}} 1 {cannot delete the current interpreter} {TCL OPERATION INTERP DELETESELF}
+{interp delete nope} 1 {could not find interpreter "nope"} {TCL LOOKUP INTERP nope}
+{interp delete n nope} 1 {could not find interpreter "nope"} {TCL LOOKUP INTERP nope}
+{interp create n} 0 n {}
+{interp exists a b} 1 {wrong # args: should be "interp exists ?path?"} {TCL WRONGARGS}
+{interp issafe a b} 1 {wrong # args: should be "interp issafe ?path?"} {TCL WRONGARGS}
+{interp hidden a b} 1 {wrong # args: should be "interp hidden ?path?"} {TCL WRONGARGS}
+{interp aliases a b} 1 {wrong # args: should be "interp aliases ?path?"} {TCL WRONGARGS}
+{interp children a b} 1 {wrong # args: should be "interp children ?path?"} {TCL WRONGARGS}
+{interp slaves a b} 1 {wrong # args: should be "interp slaves ?path?"} {TCL WRONGARGS}
+{interp marktrusted} 1 {wrong # args: should be "interp marktrusted path"} {TCL WRONGARGS}
+{interp marktrusted n x} 1 {wrong # args: should be "interp marktrusted path"} {TCL WRONGARGS}
+{interp eval} 1 {wrong # args: should be "interp eval path arg ?arg ...?"} {TCL WRONGARGS}
+{interp eval n} 1 {wrong # args: should be "interp eval path arg ?arg ...?"} {TCL WRONGARGS}
+{interp target n up} 0 {} {}
+{interp target n self} 0 n {}
+{interp target n down} 0 {n k} {}
+{interp target n side} 0 z {}
+{interp target {n k} up} 0 n {}
+{interp target {n k} top} 0 {} {}
+{interp target {} dn} 0 n {}
+{interp target {} own} 0 {} {}
+{interp target n nope} 1 {alias "nope" in path "n" not found} {TCL LOOKUP ALIAS nope}
+{interp target {} up} {target interpreter for alias "up" in path "" is not my descendant} {TCL OPERATION INTERP TARGETSHROUDED}
+{interp target {} side} {target interpreter for alias "side" in path "" is not my descendant} {TCL OPERATION INTERP TARGETSHROUDED}
+{interp target {} self} {} {TCL OPERATION INTERP TARGETSHROUDED}
+{interp target {} down} k {TCL OPERATION INTERP TARGETSHROUDED}
+{interp target k top} {target interpreter for alias "top" in path "k" is not my descendant} {TCL OPERATION INTERP TARGETSHROUDED}
+{interp target k up} {} {TCL OPERATION INTERP TARGETSHROUDED}
+{n eval {side q 5}} 0 5 {}
+{z eval {set q}} 0 5 {}
+{n eval {down q 6}} 0 6 {}
+{interp eval {n k} {set q}} 0 6 {}
+{dn q 7} 0 7 {}
+{n eval {set q}} 0 7 {}
+{n eval {side q 5}} 1 {invalid command name "side"} {TCL LOOKUP COMMAND side}
+{interp aliases n} 0 {down up self} {}
+{interp target n side} 1 {alias "side" in path "n" not found} {TCL LOOKUP ALIAS side}
+{interp target n up} 0 {} {}
+{m up} 1 {bad option "up": must be alias, aliases, bgerror, debug, eval, expose, hide, hidden, issafe, invokehidden, limit, marktrusted, recursionlimit, or set} {TCL LOOKUP INDEX option up}
+{m set x 1} 0 1 {}
+{m delete} 1 {bad option "delete": must be alias, aliases, bgerror, debug, eval, expose, hide, hidden, issafe, invokehidden, limit, marktrusted, recursionlimit, or set} {TCL LOOKUP INDEX option delete}
+==== 9.1 stdin ====
+{interp hide {} set} 1 {permission denied: safe interpreter cannot hide commands} {TCL OPERATION INTERP UNSAFE}
+{interp hide {} nosuch} 1 {permission denied: safe interpreter cannot hide commands} {TCL OPERATION INTERP UNSAFE}
+{interp hide {} set a::b} 1 {permission denied: safe interpreter cannot hide commands} {TCL OPERATION INTERP UNSAFE}
+{interp expose {} open} 1 {permission denied: safe interpreter cannot expose commands} {TCL OPERATION INTERP UNSAFE}
+{interp expose {} open a::b} 1 {permission denied: safe interpreter cannot expose commands} {TCL OPERATION INTERP UNSAFE}
+{interp invokehidden {} open x} 1 {not allowed to invoke hidden commands from safe interpreter} {TCL OPERATION INTERP UNSAFE}
+{interp invokehidden {} -bogus open x} 1 {bad option "-bogus": must be -global, -namespace, or --} {TCL LOOKUP INDEX option -bogus}
+{interp invokehidden {} -global} 1 {wrong # args: should be "interp invokehidden path ?-namespace ns? ?-global? ?--? cmd ?arg ..?"} {TCL WRONGARGS}
+{interp marktrusted {}} 1 {permission denied: safe interpreter cannot mark trusted} {TCL OPERATION INTERP UNSAFE}
+{interp recursionlimit {} 50} 1 {permission denied: safe interpreters cannot change recursion limit} {TCL OPERATION INTERP UNSAFE}
+{interp recursionlimit {}} 0 1000 {}
+{interp limit {} commands} 1 {limits on current interpreter inaccessible} {TCL OPERATION INTERP SELF}
+{interp limit {} commands -value 9} 1 {limits on current interpreter inaccessible} {TCL OPERATION INTERP SELF}
+{interp limit {} time -seconds 9} 1 {limits on current interpreter inaccessible} {TCL OPERATION INTERP SELF}
+{interp issafe {}} 0 1 {}
+{interp debug {}} 0 {-frame 0} {}
+{interp bgerror {} foo} 0 foo {}
+{interp delete {}} 1 {cannot delete the current interpreter} {TCL OPERATION INTERP DELETESELF}
+{interp hide kid set} 1 {permission denied: safe interpreter cannot hide commands} {TCL OPERATION INTERP UNSAFE}
+{interp hide kid nosuch} 1 {permission denied: safe interpreter cannot hide commands} {TCL OPERATION INTERP UNSAFE}
+{interp hide kid set a::b} 1 {permission denied: safe interpreter cannot hide commands} {TCL OPERATION INTERP UNSAFE}
+{interp expose kid open} 1 {permission denied: safe interpreter cannot expose commands} {TCL OPERATION INTERP UNSAFE}
+{interp expose kid open a::b} 1 {permission denied: safe interpreter cannot expose commands} {TCL OPERATION INTERP UNSAFE}
+{interp invokehidden kid open x} 1 {not allowed to invoke hidden commands from safe interpreter} {TCL OPERATION INTERP UNSAFE}
+{interp invokehidden kid -bogus open x} 1 {bad option "-bogus": must be -global, -namespace, or --} {TCL LOOKUP INDEX option -bogus}
+{interp invokehidden kid -global} 1 {wrong # args: should be "interp invokehidden path ?-namespace ns? ?-global? ?--? cmd ?arg ..?"} {TCL WRONGARGS}
+{interp marktrusted kid} 1 {permission denied: safe interpreter cannot mark trusted} {TCL OPERATION INTERP UNSAFE}
+{interp recursionlimit kid 50} 1 {permission denied: safe interpreters cannot change recursion limit} {TCL OPERATION INTERP UNSAFE}
+{interp recursionlimit kid} 0 1000 {}
+{interp limit kid commands} 0 {-command {} -granularity 1 -value {}} {}
+{interp limit kid commands -value 9} 0 {} {}
+{interp limit kid time -seconds 9} 0 {} {}
+{interp issafe kid} 0 1 {}
+{interp debug kid} 0 {-frame 0} {}
+{interp bgerror kid foo} 0 foo {}
+{interp delete kid} 0 {} {}
+{interp hide nope set} 1 {could not find interpreter "nope"} {TCL LOOKUP INTERP nope}
+{interp hide nope nosuch} 1 {could not find interpreter "nope"} {TCL LOOKUP INTERP nope}
+{interp hide nope set a::b} 1 {could not find interpreter "nope"} {TCL LOOKUP INTERP nope}
+{interp expose nope open} 1 {could not find interpreter "nope"} {TCL LOOKUP INTERP nope}
+{interp expose nope open a::b} 1 {could not find interpreter "nope"} {TCL LOOKUP INTERP nope}
+{interp invokehidden nope open x} 1 {could not find interpreter "nope"} {TCL LOOKUP INTERP nope}
+{interp invokehidden nope -bogus open x} 1 {bad option "-bogus": must be -global, -namespace, or --} {TCL LOOKUP INDEX option -bogus}
+{interp invokehidden nope -global} 1 {wrong # args: should be "interp invokehidden path ?-namespace ns? ?-global? ?--? cmd ?arg ..?"} {TCL WRONGARGS}
+{interp marktrusted nope} 1 {could not find interpreter "nope"} {TCL LOOKUP INTERP nope}
+{interp recursionlimit nope 50} 1 {could not find interpreter "nope"} {TCL LOOKUP INTERP nope}
+{interp recursionlimit nope} 1 {could not find interpreter "nope"} {TCL LOOKUP INTERP nope}
+{interp limit nope commands} 1 {could not find interpreter "nope"} {TCL LOOKUP INTERP nope}
+{interp limit nope commands -value 9} 1 {could not find interpreter "nope"} {TCL LOOKUP INTERP nope}
+{interp limit nope time -seconds 9} 1 {could not find interpreter "nope"} {TCL LOOKUP INTERP nope}
+{interp issafe nope} 1 {could not find interpreter "nope"} {TCL LOOKUP INTERP nope}
+{interp debug nope} 1 {could not find interpreter "nope"} {TCL LOOKUP INTERP nope}
+{interp bgerror nope foo} 1 {could not find interpreter "nope"} {TCL LOOKUP INTERP nope}
+{interp delete nope} 1 {could not find interpreter "nope"} {TCL LOOKUP INTERP nope}
+{kid hide set} 1 {permission denied: safe interpreter cannot hide commands} {TCL OPERATION INTERP UNSAFE}
+{kid expose set} 1 {permission denied: safe interpreter cannot expose commands} {TCL OPERATION INTERP UNSAFE}
+{kid expose open} 1 {permission denied: safe interpreter cannot expose commands} {TCL OPERATION INTERP UNSAFE}
+{kid invokehidden open x} 1 {not allowed to invoke hidden commands from safe interpreter} {TCL OPERATION INTERP UNSAFE}
+{kid invokehidden -bogus x} 1 {bad option "-bogus": must be -global, -namespace, or --} {TCL LOOKUP INDEX option -bogus}
+{kid marktrusted} 1 {permission denied: safe interpreter cannot mark trusted} {TCL OPERATION INTERP UNSAFE}
+{kid recursionlimit 50} 1 {permission denied: safe interpreters cannot change recursion limit} {TCL OPERATION INTERP UNSAFE}
+{kid recursionlimit} 0 1000 {}
+{kid limit commands} 0 {-command {} -granularity 1 -value {}} {}
+{kid limit commands -value 9} 0 {} {}
+{kid limit bogus} 1 {bad limit type "bogus": must be commands or time} {TCL LOOKUP INDEX {limit type} bogus}
+{kid issafe} 0 1 {}
+{kid hidden x} 1 {wrong # args: should be "kid hidden"} {TCL WRONGARGS}
+{kid aliases x} 1 {wrong # args: should be "kid aliases"} {TCL WRONGARGS}
+{kid issafe x} 1 {wrong # args: should be "kid issafe"} {TCL WRONGARGS}
+{kid debug} 0 {-frame 0} {}
+{kid debug -frame} 0 0 {}
+{kid debug -frame 1} 0 1 {}
+{kid debug a b c} 1 {wrong # args: should be "kid debug ?-frame ?bool??"} {TCL WRONGARGS}
+{kid hide} 1 {wrong # args: should be "kid hide cmdName ?hiddenCmdName?"} {TCL WRONGARGS}
+{kid expose} 1 {wrong # args: should be "kid expose hiddenCmdName ?cmdName?"} {TCL WRONGARGS}
+{kid invokehidden} 1 {wrong # args: should be "kid invokehidden ?-namespace ns? ?-global? ?--? cmd ?arg ..?"} {TCL WRONGARGS}
+{kid limit} 1 {wrong # args: should be "kid limit limitType ?-option value ...?"} {TCL WRONGARGS}
+{kid eval} 1 {wrong # args: should be "kid eval arg ?arg ...?"} {TCL WRONGARGS}
+{kid alias} 1 {wrong # args: should be "kid alias aliasName ?targetName? ?arg ...?"} {TCL WRONGARGS}
+{kid alias a b c} 0 a {}
+{kid bgerror foo} 0 foo {}
+{interp hide {} nosuch} 1 {unknown command "nosuch"} {TCL LOOKUP COMMAND nosuch}
+{interp hide {} set a::b} 1 {cannot use namespace qualifiers in hidden command token (rename)} {TCL VALUE HIDDENTOKEN}
+{interp hide {} ::set} 1 {cannot use namespace qualifiers in hidden command token (rename)} {TCL VALUE HIDDENTOKEN}
+{interp hide {} n::x} 1 {cannot use namespace qualifiers in hidden command token (rename)} {TCL VALUE HIDDENTOKEN}
+{interp expose {} nosuch} 1 {unknown hidden command "nosuch"} {TCL LOOKUP HIDDENTOKEN nosuch}
+{interp expose {} nosuch a::b} 1 {cannot expose to a namespace (use expose to toplevel, then rename)} {TCL EXPOSE NON_GLOBAL}
+{interp hide {} gets} 0 {} {}
+{interp hide {} read gets} 1 {hidden command named "gets" already exists} {TCL HIDE ALREADY_HIDDEN}
+{interp expose {} gets read} 1 {exposed command "read" already exists} {TCL EXPOSE COMMAND_EXISTS}
+{interp expose {} gets} 0 {} {}
+{interp recursionlimit {} 0} 1 {recursion limit must be > 0} {TCL OPERATION INTERP BADLIMIT}
+{interp recursionlimit {} -1} 1 {recursion limit must be > 0} {TCL OPERATION INTERP BADLIMIT}
+{interp limit {} bogus} 1 {bad limit type "bogus": must be commands or time} {TCL LOOKUP INDEX {limit type} bogus}
+{interp limit n bogus} 1 {bad limit type "bogus": must be commands or time} {TCL LOOKUP INDEX {limit type} bogus}
+{interp limit n commands} 0 {-command {} -granularity 1 -value {}} {}
+{interp limit n commands -bogus} 1 {bad option "-bogus": must be -command, -granularity, or -value} {TCL LOOKUP INDEX option -bogus}
+{interp limit n commands -value -1} 1 {command limit value must be at least 0} {TCL OPERATION INTERP BADVALUE}
+{interp limit n commands -granularity 0} 1 {granularity must be at least 1} {TCL OPERATION INTERP BADVALUE}
+{interp limit n commands -command} 0 {} {}
+{interp limit n time -milliseconds 5} 0 {} {}
+{interp limit n time -seconds -3} 1 {seconds must be non-negative} {TCL OPERATION INTERP BADVALUE}
+{interp limit n time} 0 {-command {} -granularity 10 -milliseconds 5 -seconds 0} {}
+{interp limit n commands -value 1 -granularity} 1 {wrong # args: should be "interp limit n commands ?-option value ...?"} {TCL WRONGARGS}
+{interp debug n} 0 {-frame 0} {}
+{interp debug n -frame} 0 0 {}
+{interp debug n -fr maybe} 1 {expected boolean value but got "maybe"} {TCL VALUE NUMBER}
+{interp debug n -x} 1 {bad debug option "-x": must be -frame} {TCL LOOKUP INDEX {debug option} -x}
+{interp debug n -frame 1} 0 1 {}
+{interp debug n -frame 0} 0 1 {}
+{interp invokehidden n nosuch} 1 {invalid hidden command name "nosuch"} {TCL LOOKUP HIDDENTOKEN nosuch}
+{interp invokehidden n -namespace x} 1 {wrong # args: should be "interp invokehidden path ?-namespace ns? ?-global? ?--? cmd ?arg ..?"} {TCL WRONGARGS}
+{interp invokehidden n -namespace} 1 {wrong # args: should be "interp invokehidden path ?-namespace ns? ?-global? ?--? cmd ?arg ..?"} {TCL WRONGARGS}
+{interp delete {}} 1 {cannot delete the current interpreter} {TCL OPERATION INTERP DELETESELF}
+{interp delete nope} 1 {could not find interpreter "nope"} {TCL LOOKUP INTERP nope}
+{interp delete n nope} 1 {could not find interpreter "nope"} {TCL LOOKUP INTERP nope}
+{interp create n} 0 n {}
+{interp exists a b} 1 {wrong # args: should be "interp exists ?path?"} {TCL WRONGARGS}
+{interp issafe a b} 1 {wrong # args: should be "interp issafe ?path?"} {TCL WRONGARGS}
+{interp hidden a b} 1 {wrong # args: should be "interp hidden ?path?"} {TCL WRONGARGS}
+{interp aliases a b} 1 {wrong # args: should be "interp aliases ?path?"} {TCL WRONGARGS}
+{interp children a b} 1 {wrong # args: should be "interp children ?path?"} {TCL WRONGARGS}
+{interp slaves a b} 1 {wrong # args: should be "interp slaves ?path?"} {TCL WRONGARGS}
+{interp marktrusted} 1 {wrong # args: should be "interp marktrusted path"} {TCL WRONGARGS}
+{interp marktrusted n x} 1 {wrong # args: should be "interp marktrusted path"} {TCL WRONGARGS}
+{interp eval} 1 {wrong # args: should be "interp eval path arg ?arg ...?"} {TCL WRONGARGS}
+{interp eval n} 1 {wrong # args: should be "interp eval path arg ?arg ...?"} {TCL WRONGARGS}
+{interp target n up} 0 {} {}
+{interp target n self} 0 n {}
+{interp target n down} 0 {n k} {}
+{interp target n side} 0 z {}
+{interp target {n k} up} 0 n {}
+{interp target {n k} top} 0 {} {}
+{interp target {} dn} 0 n {}
+{interp target {} own} 0 {} {}
+{interp target n nope} 1 {alias "nope" in path "n" not found} {TCL LOOKUP ALIAS nope}
+{interp target {} up} {target interpreter for alias "up" in path "" is not my descendant} {TCL OPERATION INTERP TARGETSHROUDED}
+{interp target {} side} {target interpreter for alias "side" in path "" is not my descendant} {TCL OPERATION INTERP TARGETSHROUDED}
+{interp target {} self} {} {TCL OPERATION INTERP TARGETSHROUDED}
+{interp target {} down} k {TCL OPERATION INTERP TARGETSHROUDED}
+{interp target k top} {target interpreter for alias "top" in path "k" is not my descendant} {TCL OPERATION INTERP TARGETSHROUDED}
+{interp target k up} {} {TCL OPERATION INTERP TARGETSHROUDED}
+{n eval {side q 5}} 0 5 {}
+{z eval {set q}} 0 5 {}
+{n eval {down q 6}} 0 6 {}
+{interp eval {n k} {set q}} 0 6 {}
+{dn q 7} 0 7 {}
+{n eval {set q}} 0 7 {}
+{n eval {side q 5}} 1 {invalid command name "side"} {TCL LOOKUP COMMAND side}
+{interp aliases n} 0 {down up self} {}
+{interp target n side} 1 {alias "side" in path "n" not found} {TCL LOOKUP ALIAS side}
+{interp target n up} 0 {} {}
+{m up} 1 {bad option "up": must be alias, aliases, bgerror, debug, eval, expose, hide, hidden, issafe, invokehidden, limit, marktrusted, recursionlimit, or set} {TCL LOOKUP INDEX option up}
+{m set x 1} 0 1 {}
+{m delete} 1 {bad option "delete": must be alias, aliases, bgerror, debug, eval, expose, hide, hidden, issafe, invokehidden, limit, marktrusted, recursionlimit, or set} {TCL LOOKUP INDEX option delete}

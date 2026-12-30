@@ -1,0 +1,2530 @@
+==== 8.4 file ====
+from shiftjis 41: 41.
+from shiftjis 5c7e: 5c.7e.
+from shiftjis 81: 
+from shiftjis 8140: 3000.
+from shiftjis 8180: f7.
+from shiftjis 8ea18140: 6cbb.3000.
+from shiftjis b0a1: ff70.ff61.
+from shiftjis 2121: 21.21.
+from shiftjis 212141: 21.21.41.
+from shiftjis 00: 0.
+from shiftjis 1b244230211b2842: 1b.24.42.30.21.1b.28.42.
+from shiftjis 1b2442302142411b2842: 1b.24.42.30.21.42.41.1b.28.42.
+from shiftjis 1b284a5c: 1b.28.4a.5c.
+from shiftjis 1b2442: 1b.24.42.
+from shiftjis 1b2458: 1b.24.58.
+from shiftjis 1b: 1b.
+from shiftjis 1b2429430e30210f41: 1b.24.29.43.e.30.21.f.41.
+to shiftjis 41.: 41
+to shiftjis 5c.7e.: 5c7e
+to shiftjis 41.3042.42.: 4182a042
+to shiftjis 4e9c.: 889f
+to shiftjis ac00.: 3f
+to shiftjis a5.: 3f
+to shiftjis 20ac.: 3f
+to shiftjis 4e02.: 3f
+to shiftjis 3042.ac00.4e02.5a.: 82a03f3f5a
+to shiftjis 3042.a.: 82a00a
+to shiftjis 0.: 00
+from euc-jp 41: 41.
+from euc-jp 5c7e: 5c.7e.
+from euc-jp 81: 81.
+from euc-jp 8140: 81.40.
+from euc-jp 8180: 81.80.
+from euc-jp 8ea18140: ff61.81.40.
+from euc-jp b0a1: 4e9c.
+from euc-jp 2121: 21.21.
+from euc-jp 212141: 21.21.41.
+from euc-jp 00: 0.
+from euc-jp 1b244230211b2842: 1b.24.42.30.21.1b.28.42.
+from euc-jp 1b2442302142411b2842: 1b.24.42.30.21.42.41.1b.28.42.
+from euc-jp 1b284a5c: 1b.28.4a.5c.
+from euc-jp 1b2442: 1b.24.42.
+from euc-jp 1b2458: 1b.24.58.
+from euc-jp 1b: 1b.
+from euc-jp 1b2429430e30210f41: 1b.24.29.43.e.30.21.f.41.
+to euc-jp 41.: 41
+to euc-jp 5c.7e.: 5c7e
+to euc-jp 41.3042.42.: 41a4a242
+to euc-jp 4e9c.: b0a1
+to euc-jp ac00.: 3f
+to euc-jp a5.: 3f
+to euc-jp 20ac.: 3f
+to euc-jp 4e02.: 3f
+to euc-jp 3042.ac00.4e02.5a.: a4a23f3f5a
+to euc-jp 3042.a.: a4a20a
+to euc-jp 0.: 00
+from gb2312 41: 41.
+from gb2312 5c7e: 5c.7e.
+from gb2312 81: 81.
+from gb2312 8140: 81.40.
+from gb2312 8180: 81.80.
+from gb2312 8ea18140: 8e.a1.81.40.
+from gb2312 b0a1: 554a.
+from gb2312 2121: 21.21.
+from gb2312 212141: 21.21.41.
+from gb2312 00: 0.
+from gb2312 1b244230211b2842: 1b.24.42.30.21.1b.28.42.
+from gb2312 1b2442302142411b2842: 1b.24.42.30.21.42.41.1b.28.42.
+from gb2312 1b284a5c: 1b.28.4a.5c.
+from gb2312 1b2442: 1b.24.42.
+from gb2312 1b2458: 1b.24.58.
+from gb2312 1b: 1b.
+from gb2312 1b2429430e30210f41: 1b.24.29.43.e.30.21.f.41.
+to gb2312 41.: 41
+to gb2312 5c.7e.: 5c7e
+to gb2312 41.3042.42.: 41a4a242
+to gb2312 4e9c.: 3f
+to gb2312 ac00.: 3f
+to gb2312 a5.: 3f
+to gb2312 20ac.: 3f
+to gb2312 4e02.: 3f
+to gb2312 3042.ac00.4e02.5a.: a4a23f3f5a
+to gb2312 3042.a.: a4a20a
+to gb2312 0.: 00
+from big5 41: 41.
+from big5 5c7e: 5c.7e.
+from big5 81: 81.
+from big5 8140: 81.40.
+from big5 8180: 81.80.
+from big5 8ea18140: 8e.a1.81.40.
+from big5 b0a1: 965b.
+from big5 2121: 21.21.
+from big5 212141: 21.21.41.
+from big5 00: 0.
+from big5 1b244230211b2842: 1b.24.42.30.21.1b.28.42.
+from big5 1b2442302142411b2842: 1b.24.42.30.21.42.41.1b.28.42.
+from big5 1b284a5c: 1b.28.4a.5c.
+from big5 1b2442: 1b.24.42.
+from big5 1b2458: 1b.24.58.
+from big5 1b: 1b.
+from big5 1b2429430e30210f41: 1b.24.29.43.e.30.21.f.41.
+to big5 41.: 41
+to big5 5c.7e.: 5c7e
+to big5 41.3042.42.: 41c6a642
+to big5 4e9c.: 3f
+to big5 ac00.: 3f
+to big5 a5.: a244
+to big5 20ac.: 3f
+to big5 4e02.: 3f
+to big5 3042.ac00.4e02.5a.: c6a63f3f5a
+to big5 3042.a.: c6a60a
+to big5 0.: 00
+from cp949 41: 41.
+from cp949 5c7e: 5c.7e.
+from cp949 81: 
+from cp949 8140: 81.40.
+from cp949 8180: 81.80.
+from cp949 8ea18140: b80a.81.40.
+from cp949 b0a1: ac00.
+from cp949 2121: 21.21.
+from cp949 212141: 21.21.41.
+from cp949 00: 0.
+from cp949 1b244230211b2842: 1b.24.42.30.21.1b.28.42.
+from cp949 1b2442302142411b2842: 1b.24.42.30.21.42.41.1b.28.42.
+from cp949 1b284a5c: 1b.28.4a.5c.
+from cp949 1b2442: 1b.24.42.
+from cp949 1b2458: 1b.24.58.
+from cp949 1b: 1b.
+from cp949 1b2429430e30210f41: 1b.24.29.43.e.30.21.f.41.
+to cp949 41.: 41
+to cp949 5c.7e.: 5c7e
+to cp949 41.3042.42.: 41aaa242
+to cp949 4e9c.: 3f
+to cp949 ac00.: b0a1
+to cp949 a5.: 3f
+to cp949 20ac.: a2e6
+to cp949 4e02.: 3f
+to cp949 3042.ac00.4e02.5a.: aaa2b0a13f5a
+to cp949 3042.a.: aaa20a
+to cp949 0.: 00
+from jis0208 41: 
+from jis0208 5c7e: 6aa3.
+from jis0208 81: 
+from jis0208 8140: 81.
+from jis0208 8180: 81.
+from jis0208 8ea18140: 8e.a1.81.
+from jis0208 b0a1: b0.
+from jis0208 2121: 3000.
+from jis0208 212141: 3000.
+from jis0208 00: 
+from jis0208 1b244230211b2842: 1b.3062.4e9c.1b.28.
+from jis0208 1b2442302142411b2842: 1b.3062.4e9c.6c70.1b.28.
+from jis0208 1b284a5c: 1b.28.97ad.
+from jis0208 1b2442: 1b.3062.
+from jis0208 1b2458: 1b.3078.
+from jis0208 1b: 
+from jis0208 1b2429430e30210f41: 1b.3049.43.e.4e9c.f.
+to jis0208 41.: 2129
+to jis0208 5c.7e.: 21292129
+to jis0208 41.3042.42.: 212924222129
+to jis0208 4e9c.: 3021
+to jis0208 ac00.: 2129
+to jis0208 a5.: 2129
+to jis0208 20ac.: 2129
+to jis0208 4e02.: 2129
+to jis0208 3042.ac00.4e02.5a.: 2422212921292129
+to jis0208 3042.a.: 24222129
+to jis0208 0.: 0000
+from iso2022-jp 41: 41.
+from iso2022-jp 5c7e: 5c.7e.
+from iso2022-jp 81: 0.
+from iso2022-jp 8140: 0.40.
+from iso2022-jp 8180: 0.0.
+from iso2022-jp 8ea18140: 0.0.0.40.
+from iso2022-jp b0a1: 0.0.
+from iso2022-jp 2121: 21.21.
+from iso2022-jp 212141: 21.21.41.
+from iso2022-jp 00: 0.
+from iso2022-jp 1b244230211b2842: 4e9c.
+from iso2022-jp 1b2442302142411b2842: 4e9c.6c70.
+from iso2022-jp 1b284a5c: 5c.
+from iso2022-jp 1b2442: 
+from iso2022-jp 1b2458: 
+from iso2022-jp 1b: 
+from iso2022-jp 1b2429430e30210f41: e.30.21.f.41.
+to iso2022-jp 41.: 41
+to iso2022-jp 5c.7e.: 5c7e
+to iso2022-jp 41.3042.42.: 411b244224221b284242
+to iso2022-jp 4e9c.: 1b244230211b2842
+to iso2022-jp ac00.: 1b24284330211b2842
+to iso2022-jp a5.: 3f
+to iso2022-jp 20ac.: 3f
+to iso2022-jp 4e02.: 1b24284430211b2842
+to iso2022-jp 3042.ac00.4e02.5a.: 1b244224221b24284330211b24284430211b28425a
+to iso2022-jp 3042.a.: 1b244224221b28420a
+to iso2022-jp 0.: 00
+from iso2022-kr 41: 41.
+from iso2022-kr 5c7e: 5c.7e.
+from iso2022-kr 81: 81.
+from iso2022-kr 8140: 81.40.
+from iso2022-kr 8180: 81.80.
+from iso2022-kr 8ea18140: 8e.a1.81.40.
+from iso2022-kr b0a1: b0.a1.
+from iso2022-kr 2121: 21.21.
+from iso2022-kr 212141: 21.21.41.
+from iso2022-kr 00: 0.
+from iso2022-kr 1b244230211b2842: 21.
+from iso2022-kr 1b2442302142411b2842: 21.42.41.
+from iso2022-kr 1b284a5c: 
+from iso2022-kr 1b2442: 
+from iso2022-kr 1b2458: 
+from iso2022-kr 1b: 
+from iso2022-kr 1b2429430e30210f41: ac00.41.
+to iso2022-kr 41.: 1b24294341
+to iso2022-kr 5c.7e.: 1b2429435c7e
+to iso2022-kr 41.3042.42.: 1b242943410e2a220f42
+to iso2022-kr 4e9c.: 1b2429433f
+to iso2022-kr ac00.: 1b2429430e30210f
+to iso2022-kr a5.: 1b242943a5
+to iso2022-kr 20ac.: 1b2429433f
+to iso2022-kr 4e02.: 1b2429433f
+to iso2022-kr 3042.ac00.4e02.5a.: 1b2429430e2a223021233f0f5a
+to iso2022-kr 3042.a.: 1b2429430e2a220f0a
+to iso2022-kr 0.: 1b24294300
+from iso2022 41: 41.
+from iso2022 5c7e: 5c.7e.
+from iso2022 81: 81.
+from iso2022 8140: 81.40.
+from iso2022 8180: 81.80.
+from iso2022 8ea18140: 8e.a1.81.40.
+from iso2022 b0a1: b0.a1.
+from iso2022 2121: 21.21.
+from iso2022 212141: 21.21.41.
+from iso2022 00: 0.
+from iso2022 1b244230211b2842: 4e9c.
+from iso2022 1b2442302142411b2842: 4e9c.6c70.
+from iso2022 1b284a5c: 5c.
+from iso2022 1b2442: 
+from iso2022 1b2458: 
+from iso2022 1b: 
+from iso2022 1b2429430e30210f41: 21.f.41.
+to iso2022 41.: 41
+to iso2022 5c.7e.: 5c7e
+to iso2022 41.3042.42.: 411b244224221b284242
+to iso2022 4e9c.: 1b244230211b2842
+to iso2022 ac00.: 1b24284330211b2842
+to iso2022 a5.: a5
+to iso2022 20ac.: 3f
+to iso2022 4e02.: 1b24284430211b2842
+to iso2022 3042.ac00.4e02.5a.: 1b244224221b24284330211b24284430211b28425a
+to iso2022 3042.a.: 1b244224221b28420a
+to iso2022 0.: 00
+==== 8.4 stdin ====
+from shiftjis 41: 41.
+from shiftjis 5c7e: 5c.7e.
+from shiftjis 81: 
+from shiftjis 8140: 3000.
+from shiftjis 8180: f7.
+from shiftjis 8ea18140: 6cbb.3000.
+from shiftjis b0a1: ff70.ff61.
+from shiftjis 2121: 21.21.
+from shiftjis 212141: 21.21.41.
+from shiftjis 00: 0.
+from shiftjis 1b244230211b2842: 1b.24.42.30.21.1b.28.42.
+from shiftjis 1b2442302142411b2842: 1b.24.42.30.21.42.41.1b.28.42.
+from shiftjis 1b284a5c: 1b.28.4a.5c.
+from shiftjis 1b2442: 1b.24.42.
+from shiftjis 1b2458: 1b.24.58.
+from shiftjis 1b: 1b.
+from shiftjis 1b2429430e30210f41: 1b.24.29.43.e.30.21.f.41.
+to shiftjis 41.: 41
+to shiftjis 5c.7e.: 5c7e
+to shiftjis 41.3042.42.: 4182a042
+to shiftjis 4e9c.: 889f
+to shiftjis ac00.: 3f
+to shiftjis a5.: 3f
+to shiftjis 20ac.: 3f
+to shiftjis 4e02.: 3f
+to shiftjis 3042.ac00.4e02.5a.: 82a03f3f5a
+to shiftjis 3042.a.: 82a00a
+to shiftjis 0.: 00
+from euc-jp 41: 41.
+from euc-jp 5c7e: 5c.7e.
+from euc-jp 81: 81.
+from euc-jp 8140: 81.40.
+from euc-jp 8180: 81.80.
+from euc-jp 8ea18140: ff61.81.40.
+from euc-jp b0a1: 4e9c.
+from euc-jp 2121: 21.21.
+from euc-jp 212141: 21.21.41.
+from euc-jp 00: 0.
+from euc-jp 1b244230211b2842: 1b.24.42.30.21.1b.28.42.
+from euc-jp 1b2442302142411b2842: 1b.24.42.30.21.42.41.1b.28.42.
+from euc-jp 1b284a5c: 1b.28.4a.5c.
+from euc-jp 1b2442: 1b.24.42.
+from euc-jp 1b2458: 1b.24.58.
+from euc-jp 1b: 1b.
+from euc-jp 1b2429430e30210f41: 1b.24.29.43.e.30.21.f.41.
+to euc-jp 41.: 41
+to euc-jp 5c.7e.: 5c7e
+to euc-jp 41.3042.42.: 41a4a242
+to euc-jp 4e9c.: b0a1
+to euc-jp ac00.: 3f
+to euc-jp a5.: 3f
+to euc-jp 20ac.: 3f
+to euc-jp 4e02.: 3f
+to euc-jp 3042.ac00.4e02.5a.: a4a23f3f5a
+to euc-jp 3042.a.: a4a20a
+to euc-jp 0.: 00
+from gb2312 41: 41.
+from gb2312 5c7e: 5c.7e.
+from gb2312 81: 81.
+from gb2312 8140: 81.40.
+from gb2312 8180: 81.80.
+from gb2312 8ea18140: 8e.a1.81.40.
+from gb2312 b0a1: 554a.
+from gb2312 2121: 21.21.
+from gb2312 212141: 21.21.41.
+from gb2312 00: 0.
+from gb2312 1b244230211b2842: 1b.24.42.30.21.1b.28.42.
+from gb2312 1b2442302142411b2842: 1b.24.42.30.21.42.41.1b.28.42.
+from gb2312 1b284a5c: 1b.28.4a.5c.
+from gb2312 1b2442: 1b.24.42.
+from gb2312 1b2458: 1b.24.58.
+from gb2312 1b: 1b.
+from gb2312 1b2429430e30210f41: 1b.24.29.43.e.30.21.f.41.
+to gb2312 41.: 41
+to gb2312 5c.7e.: 5c7e
+to gb2312 41.3042.42.: 41a4a242
+to gb2312 4e9c.: 3f
+to gb2312 ac00.: 3f
+to gb2312 a5.: 3f
+to gb2312 20ac.: 3f
+to gb2312 4e02.: 3f
+to gb2312 3042.ac00.4e02.5a.: a4a23f3f5a
+to gb2312 3042.a.: a4a20a
+to gb2312 0.: 00
+from big5 41: 41.
+from big5 5c7e: 5c.7e.
+from big5 81: 81.
+from big5 8140: 81.40.
+from big5 8180: 81.80.
+from big5 8ea18140: 8e.a1.81.40.
+from big5 b0a1: 965b.
+from big5 2121: 21.21.
+from big5 212141: 21.21.41.
+from big5 00: 0.
+from big5 1b244230211b2842: 1b.24.42.30.21.1b.28.42.
+from big5 1b2442302142411b2842: 1b.24.42.30.21.42.41.1b.28.42.
+from big5 1b284a5c: 1b.28.4a.5c.
+from big5 1b2442: 1b.24.42.
+from big5 1b2458: 1b.24.58.
+from big5 1b: 1b.
+from big5 1b2429430e30210f41: 1b.24.29.43.e.30.21.f.41.
+to big5 41.: 41
+to big5 5c.7e.: 5c7e
+to big5 41.3042.42.: 41c6a642
+to big5 4e9c.: 3f
+to big5 ac00.: 3f
+to big5 a5.: a244
+to big5 20ac.: 3f
+to big5 4e02.: 3f
+to big5 3042.ac00.4e02.5a.: c6a63f3f5a
+to big5 3042.a.: c6a60a
+to big5 0.: 00
+from cp949 41: 41.
+from cp949 5c7e: 5c.7e.
+from cp949 81: 
+from cp949 8140: 81.40.
+from cp949 8180: 81.80.
+from cp949 8ea18140: b80a.81.40.
+from cp949 b0a1: ac00.
+from cp949 2121: 21.21.
+from cp949 212141: 21.21.41.
+from cp949 00: 0.
+from cp949 1b244230211b2842: 1b.24.42.30.21.1b.28.42.
+from cp949 1b2442302142411b2842: 1b.24.42.30.21.42.41.1b.28.42.
+from cp949 1b284a5c: 1b.28.4a.5c.
+from cp949 1b2442: 1b.24.42.
+from cp949 1b2458: 1b.24.58.
+from cp949 1b: 1b.
+from cp949 1b2429430e30210f41: 1b.24.29.43.e.30.21.f.41.
+to cp949 41.: 41
+to cp949 5c.7e.: 5c7e
+to cp949 41.3042.42.: 41aaa242
+to cp949 4e9c.: 3f
+to cp949 ac00.: b0a1
+to cp949 a5.: 3f
+to cp949 20ac.: a2e6
+to cp949 4e02.: 3f
+to cp949 3042.ac00.4e02.5a.: aaa2b0a13f5a
+to cp949 3042.a.: aaa20a
+to cp949 0.: 00
+from jis0208 41: 
+from jis0208 5c7e: 6aa3.
+from jis0208 81: 
+from jis0208 8140: 81.
+from jis0208 8180: 81.
+from jis0208 8ea18140: 8e.a1.81.
+from jis0208 b0a1: b0.
+from jis0208 2121: 3000.
+from jis0208 212141: 3000.
+from jis0208 00: 
+from jis0208 1b244230211b2842: 1b.3062.4e9c.1b.28.
+from jis0208 1b2442302142411b2842: 1b.3062.4e9c.6c70.1b.28.
+from jis0208 1b284a5c: 1b.28.97ad.
+from jis0208 1b2442: 1b.3062.
+from jis0208 1b2458: 1b.3078.
+from jis0208 1b: 
+from jis0208 1b2429430e30210f41: 1b.3049.43.e.4e9c.f.
+to jis0208 41.: 2129
+to jis0208 5c.7e.: 21292129
+to jis0208 41.3042.42.: 212924222129
+to jis0208 4e9c.: 3021
+to jis0208 ac00.: 2129
+to jis0208 a5.: 2129
+to jis0208 20ac.: 2129
+to jis0208 4e02.: 2129
+to jis0208 3042.ac00.4e02.5a.: 2422212921292129
+to jis0208 3042.a.: 24222129
+to jis0208 0.: 0000
+from iso2022-jp 41: 41.
+from iso2022-jp 5c7e: 5c.7e.
+from iso2022-jp 81: 0.
+from iso2022-jp 8140: 0.40.
+from iso2022-jp 8180: 0.0.
+from iso2022-jp 8ea18140: 0.0.0.40.
+from iso2022-jp b0a1: 0.0.
+from iso2022-jp 2121: 21.21.
+from iso2022-jp 212141: 21.21.41.
+from iso2022-jp 00: 0.
+from iso2022-jp 1b244230211b2842: 4e9c.
+from iso2022-jp 1b2442302142411b2842: 4e9c.6c70.
+from iso2022-jp 1b284a5c: 5c.
+from iso2022-jp 1b2442: 
+from iso2022-jp 1b2458: 
+from iso2022-jp 1b: 
+from iso2022-jp 1b2429430e30210f41: e.30.21.f.41.
+to iso2022-jp 41.: 41
+to iso2022-jp 5c.7e.: 5c7e
+to iso2022-jp 41.3042.42.: 411b244224221b284242
+to iso2022-jp 4e9c.: 1b244230211b2842
+to iso2022-jp ac00.: 1b24284330211b2842
+to iso2022-jp a5.: 3f
+to iso2022-jp 20ac.: 3f
+to iso2022-jp 4e02.: 1b24284430211b2842
+to iso2022-jp 3042.ac00.4e02.5a.: 1b244224221b24284330211b24284430211b28425a
+to iso2022-jp 3042.a.: 1b244224221b28420a
+to iso2022-jp 0.: 00
+from iso2022-kr 41: 41.
+from iso2022-kr 5c7e: 5c.7e.
+from iso2022-kr 81: 81.
+from iso2022-kr 8140: 81.40.
+from iso2022-kr 8180: 81.80.
+from iso2022-kr 8ea18140: 8e.a1.81.40.
+from iso2022-kr b0a1: b0.a1.
+from iso2022-kr 2121: 21.21.
+from iso2022-kr 212141: 21.21.41.
+from iso2022-kr 00: 0.
+from iso2022-kr 1b244230211b2842: 21.
+from iso2022-kr 1b2442302142411b2842: 21.42.41.
+from iso2022-kr 1b284a5c: 
+from iso2022-kr 1b2442: 
+from iso2022-kr 1b2458: 
+from iso2022-kr 1b: 
+from iso2022-kr 1b2429430e30210f41: ac00.41.
+to iso2022-kr 41.: 1b24294341
+to iso2022-kr 5c.7e.: 1b2429435c7e
+to iso2022-kr 41.3042.42.: 1b242943410e2a220f42
+to iso2022-kr 4e9c.: 1b2429433f
+to iso2022-kr ac00.: 1b2429430e30210f
+to iso2022-kr a5.: 1b242943a5
+to iso2022-kr 20ac.: 1b2429433f
+to iso2022-kr 4e02.: 1b2429433f
+to iso2022-kr 3042.ac00.4e02.5a.: 1b2429430e2a223021233f0f5a
+to iso2022-kr 3042.a.: 1b2429430e2a220f0a
+to iso2022-kr 0.: 1b24294300
+from iso2022 41: 41.
+from iso2022 5c7e: 5c.7e.
+from iso2022 81: 81.
+from iso2022 8140: 81.40.
+from iso2022 8180: 81.80.
+from iso2022 8ea18140: 8e.a1.81.40.
+from iso2022 b0a1: b0.a1.
+from iso2022 2121: 21.21.
+from iso2022 212141: 21.21.41.
+from iso2022 00: 0.
+from iso2022 1b244230211b2842: 4e9c.
+from iso2022 1b2442302142411b2842: 4e9c.6c70.
+from iso2022 1b284a5c: 5c.
+from iso2022 1b2442: 
+from iso2022 1b2458: 
+from iso2022 1b: 
+from iso2022 1b2429430e30210f41: 21.f.41.
+to iso2022 41.: 41
+to iso2022 5c.7e.: 5c7e
+to iso2022 41.3042.42.: 411b244224221b284242
+to iso2022 4e9c.: 1b244230211b2842
+to iso2022 ac00.: 1b24284330211b2842
+to iso2022 a5.: a5
+to iso2022 20ac.: 3f
+to iso2022 4e02.: 1b24284430211b2842
+to iso2022 3042.ac00.4e02.5a.: 1b244224221b24284330211b24284430211b28425a
+to iso2022 3042.a.: 1b244224221b28420a
+to iso2022 0.: 00
+==== 8.5 file ====
+from shiftjis 41: 41.
+from shiftjis 5c7e: 5c.7e.
+from shiftjis 81: 
+from shiftjis 8140: 3000.
+from shiftjis 8180: f7.
+from shiftjis 8ea18140: 6cbb.3000.
+from shiftjis b0a1: ff70.ff61.
+from shiftjis 2121: 21.21.
+from shiftjis 212141: 21.21.41.
+from shiftjis 00: 0.
+from shiftjis 1b244230211b2842: 1b.24.42.30.21.1b.28.42.
+from shiftjis 1b2442302142411b2842: 1b.24.42.30.21.42.41.1b.28.42.
+from shiftjis 1b284a5c: 1b.28.4a.5c.
+from shiftjis 1b2442: 1b.24.42.
+from shiftjis 1b2458: 1b.24.58.
+from shiftjis 1b: 1b.
+from shiftjis 1b2429430e30210f41: 1b.24.29.43.e.30.21.f.41.
+to shiftjis 41.: 41
+to shiftjis 5c.7e.: 5c7e
+to shiftjis 41.3042.42.: 4182a042
+to shiftjis 4e9c.: 889f
+to shiftjis ac00.: 3f
+to shiftjis a5.: 3f
+to shiftjis 20ac.: 3f
+to shiftjis 4e02.: 3f
+to shiftjis 3042.ac00.4e02.5a.: 82a03f3f5a
+to shiftjis 3042.a.: 82a00a
+to shiftjis 0.: 00
+from euc-jp 41: 41.
+from euc-jp 5c7e: 5c.7e.
+from euc-jp 81: 81.
+from euc-jp 8140: 81.40.
+from euc-jp 8180: 81.80.
+from euc-jp 8ea18140: ff61.81.40.
+from euc-jp b0a1: 4e9c.
+from euc-jp 2121: 21.21.
+from euc-jp 212141: 21.21.41.
+from euc-jp 00: 0.
+from euc-jp 1b244230211b2842: 1b.24.42.30.21.1b.28.42.
+from euc-jp 1b2442302142411b2842: 1b.24.42.30.21.42.41.1b.28.42.
+from euc-jp 1b284a5c: 1b.28.4a.5c.
+from euc-jp 1b2442: 1b.24.42.
+from euc-jp 1b2458: 1b.24.58.
+from euc-jp 1b: 1b.
+from euc-jp 1b2429430e30210f41: 1b.24.29.43.e.30.21.f.41.
+to euc-jp 41.: 41
+to euc-jp 5c.7e.: 5c7e
+to euc-jp 41.3042.42.: 41a4a242
+to euc-jp 4e9c.: b0a1
+to euc-jp ac00.: 3f
+to euc-jp a5.: 3f
+to euc-jp 20ac.: 3f
+to euc-jp 4e02.: 3f
+to euc-jp 3042.ac00.4e02.5a.: a4a23f3f5a
+to euc-jp 3042.a.: a4a20a
+to euc-jp 0.: 00
+from gb2312 41: 41.
+from gb2312 5c7e: 5c.7e.
+from gb2312 81: 81.
+from gb2312 8140: 81.40.
+from gb2312 8180: 81.80.
+from gb2312 8ea18140: 8e.a1.81.40.
+from gb2312 b0a1: 554a.
+from gb2312 2121: 21.21.
+from gb2312 212141: 21.21.41.
+from gb2312 00: 0.
+from gb2312 1b244230211b2842: 1b.24.42.30.21.1b.28.42.
+from gb2312 1b2442302142411b2842: 1b.24.42.30.21.42.41.1b.28.42.
+from gb2312 1b284a5c: 1b.28.4a.5c.
+from gb2312 1b2442: 1b.24.42.
+from gb2312 1b2458: 1b.24.58.
+from gb2312 1b: 1b.
+from gb2312 1b2429430e30210f41: 1b.24.29.43.e.30.21.f.41.
+to gb2312 41.: 41
+to gb2312 5c.7e.: 5c7e
+to gb2312 41.3042.42.: 41a4a242
+to gb2312 4e9c.: 3f
+to gb2312 ac00.: 3f
+to gb2312 a5.: 3f
+to gb2312 20ac.: 3f
+to gb2312 4e02.: 3f
+to gb2312 3042.ac00.4e02.5a.: a4a23f3f5a
+to gb2312 3042.a.: a4a20a
+to gb2312 0.: 00
+from big5 41: 41.
+from big5 5c7e: 5c.7e.
+from big5 81: 81.
+from big5 8140: 81.40.
+from big5 8180: 81.80.
+from big5 8ea18140: 8e.a1.81.40.
+from big5 b0a1: 965b.
+from big5 2121: 21.21.
+from big5 212141: 21.21.41.
+from big5 00: 0.
+from big5 1b244230211b2842: 1b.24.42.30.21.1b.28.42.
+from big5 1b2442302142411b2842: 1b.24.42.30.21.42.41.1b.28.42.
+from big5 1b284a5c: 1b.28.4a.5c.
+from big5 1b2442: 1b.24.42.
+from big5 1b2458: 1b.24.58.
+from big5 1b: 1b.
+from big5 1b2429430e30210f41: 1b.24.29.43.e.30.21.f.41.
+to big5 41.: 41
+to big5 5c.7e.: 5c7e
+to big5 41.3042.42.: 41c6a642
+to big5 4e9c.: 3f
+to big5 ac00.: 3f
+to big5 a5.: a244
+to big5 20ac.: 3f
+to big5 4e02.: 3f
+to big5 3042.ac00.4e02.5a.: c6a63f3f5a
+to big5 3042.a.: c6a60a
+to big5 0.: 00
+from cp949 41: 41.
+from cp949 5c7e: 5c.7e.
+from cp949 81: 
+from cp949 8140: 81.40.
+from cp949 8180: 81.80.
+from cp949 8ea18140: b80a.81.40.
+from cp949 b0a1: ac00.
+from cp949 2121: 21.21.
+from cp949 212141: 21.21.41.
+from cp949 00: 0.
+from cp949 1b244230211b2842: 1b.24.42.30.21.1b.28.42.
+from cp949 1b2442302142411b2842: 1b.24.42.30.21.42.41.1b.28.42.
+from cp949 1b284a5c: 1b.28.4a.5c.
+from cp949 1b2442: 1b.24.42.
+from cp949 1b2458: 1b.24.58.
+from cp949 1b: 1b.
+from cp949 1b2429430e30210f41: 1b.24.29.43.e.30.21.f.41.
+to cp949 41.: 41
+to cp949 5c.7e.: 5c7e
+to cp949 41.3042.42.: 41aaa242
+to cp949 4e9c.: 3f
+to cp949 ac00.: b0a1
+to cp949 a5.: 3f
+to cp949 20ac.: a2e6
+to cp949 4e02.: 3f
+to cp949 3042.ac00.4e02.5a.: aaa2b0a13f5a
+to cp949 3042.a.: aaa20a
+to cp949 0.: 00
+from jis0208 41: 
+from jis0208 5c7e: 6aa3.
+from jis0208 81: 
+from jis0208 8140: 81.
+from jis0208 8180: 81.
+from jis0208 8ea18140: 8e.a1.81.
+from jis0208 b0a1: b0.
+from jis0208 2121: 3000.
+from jis0208 212141: 3000.
+from jis0208 00: 
+from jis0208 1b244230211b2842: 1b.3062.4e9c.1b.28.
+from jis0208 1b2442302142411b2842: 1b.3062.4e9c.6c70.1b.28.
+from jis0208 1b284a5c: 1b.28.97ad.
+from jis0208 1b2442: 1b.3062.
+from jis0208 1b2458: 1b.3078.
+from jis0208 1b: 
+from jis0208 1b2429430e30210f41: 1b.3049.43.e.4e9c.f.
+to jis0208 41.: 2129
+to jis0208 5c.7e.: 21292129
+to jis0208 41.3042.42.: 212924222129
+to jis0208 4e9c.: 3021
+to jis0208 ac00.: 2129
+to jis0208 a5.: 2129
+to jis0208 20ac.: 2129
+to jis0208 4e02.: 2129
+to jis0208 3042.ac00.4e02.5a.: 2422212921292129
+to jis0208 3042.a.: 24222129
+to jis0208 0.: 0000
+from iso2022-jp 41: 41.
+from iso2022-jp 5c7e: 5c.7e.
+from iso2022-jp 81: 0.
+from iso2022-jp 8140: 0.40.
+from iso2022-jp 8180: 0.0.
+from iso2022-jp 8ea18140: 0.0.0.40.
+from iso2022-jp b0a1: 0.0.
+from iso2022-jp 2121: 21.21.
+from iso2022-jp 212141: 21.21.41.
+from iso2022-jp 00: 0.
+from iso2022-jp 1b244230211b2842: 4e9c.
+from iso2022-jp 1b2442302142411b2842: 4e9c.6c70.
+from iso2022-jp 1b284a5c: 5c.
+from iso2022-jp 1b2442: 
+from iso2022-jp 1b2458: 
+from iso2022-jp 1b: 
+from iso2022-jp 1b2429430e30210f41: e.30.21.f.41.
+to iso2022-jp 41.: 41
+to iso2022-jp 5c.7e.: 5c7e
+to iso2022-jp 41.3042.42.: 411b244224221b284242
+to iso2022-jp 4e9c.: 1b244230211b2842
+to iso2022-jp ac00.: 1b24284330211b2842
+to iso2022-jp a5.: 3f
+to iso2022-jp 20ac.: 3f
+to iso2022-jp 4e02.: 1b24284430211b2842
+to iso2022-jp 3042.ac00.4e02.5a.: 1b244224221b24284330211b24284430211b28425a
+to iso2022-jp 3042.a.: 1b244224221b28420a
+to iso2022-jp 0.: 00
+from iso2022-kr 41: 41.
+from iso2022-kr 5c7e: 5c.7e.
+from iso2022-kr 81: 81.
+from iso2022-kr 8140: 81.40.
+from iso2022-kr 8180: 81.80.
+from iso2022-kr 8ea18140: 8e.a1.81.40.
+from iso2022-kr b0a1: b0.a1.
+from iso2022-kr 2121: 21.21.
+from iso2022-kr 212141: 21.21.41.
+from iso2022-kr 00: 0.
+from iso2022-kr 1b244230211b2842: 21.
+from iso2022-kr 1b2442302142411b2842: 21.42.41.
+from iso2022-kr 1b284a5c: 
+from iso2022-kr 1b2442: 
+from iso2022-kr 1b2458: 
+from iso2022-kr 1b: 
+from iso2022-kr 1b2429430e30210f41: ac00.41.
+to iso2022-kr 41.: 1b24294341
+to iso2022-kr 5c.7e.: 1b2429435c7e
+to iso2022-kr 41.3042.42.: 1b242943410e2a220f42
+to iso2022-kr 4e9c.: 1b2429433f
+to iso2022-kr ac00.: 1b2429430e30210f
+to iso2022-kr a5.: 1b242943a5
+to iso2022-kr 20ac.: 1b2429433f
+to iso2022-kr 4e02.: 1b2429433f
+to iso2022-kr 3042.ac00.4e02.5a.: 1b2429430e2a223021233f0f5a
+to iso2022-kr 3042.a.: 1b2429430e2a220f0a
+to iso2022-kr 0.: 1b24294300
+from iso2022 41: 41.
+from iso2022 5c7e: 5c.7e.
+from iso2022 81: 81.
+from iso2022 8140: 81.40.
+from iso2022 8180: 81.80.
+from iso2022 8ea18140: 8e.a1.81.40.
+from iso2022 b0a1: b0.a1.
+from iso2022 2121: 21.21.
+from iso2022 212141: 21.21.41.
+from iso2022 00: 0.
+from iso2022 1b244230211b2842: 4e9c.
+from iso2022 1b2442302142411b2842: 4e9c.6c70.
+from iso2022 1b284a5c: 5c.
+from iso2022 1b2442: 
+from iso2022 1b2458: 
+from iso2022 1b: 
+from iso2022 1b2429430e30210f41: 21.f.41.
+to iso2022 41.: 41
+to iso2022 5c.7e.: 5c7e
+to iso2022 41.3042.42.: 411b244224221b284242
+to iso2022 4e9c.: 1b244230211b2842
+to iso2022 ac00.: 1b24284330211b2842
+to iso2022 a5.: a5
+to iso2022 20ac.: 3f
+to iso2022 4e02.: 1b24284430211b2842
+to iso2022 3042.ac00.4e02.5a.: 1b244224221b24284330211b24284430211b28425a
+to iso2022 3042.a.: 1b244224221b28420a
+to iso2022 0.: 00
+==== 8.5 stdin ====
+from shiftjis 41: 41.
+from shiftjis 5c7e: 5c.7e.
+from shiftjis 81: 
+from shiftjis 8140: 3000.
+from shiftjis 8180: f7.
+from shiftjis 8ea18140: 6cbb.3000.
+from shiftjis b0a1: ff70.ff61.
+from shiftjis 2121: 21.21.
+from shiftjis 212141: 21.21.41.
+from shiftjis 00: 0.
+from shiftjis 1b244230211b2842: 1b.24.42.30.21.1b.28.42.
+from shiftjis 1b2442302142411b2842: 1b.24.42.30.21.42.41.1b.28.42.
+from shiftjis 1b284a5c: 1b.28.4a.5c.
+from shiftjis 1b2442: 1b.24.42.
+from shiftjis 1b2458: 1b.24.58.
+from shiftjis 1b: 1b.
+from shiftjis 1b2429430e30210f41: 1b.24.29.43.e.30.21.f.41.
+to shiftjis 41.: 41
+to shiftjis 5c.7e.: 5c7e
+to shiftjis 41.3042.42.: 4182a042
+to shiftjis 4e9c.: 889f
+to shiftjis ac00.: 3f
+to shiftjis a5.: 3f
+to shiftjis 20ac.: 3f
+to shiftjis 4e02.: 3f
+to shiftjis 3042.ac00.4e02.5a.: 82a03f3f5a
+to shiftjis 3042.a.: 82a00a
+to shiftjis 0.: 00
+from euc-jp 41: 41.
+from euc-jp 5c7e: 5c.7e.
+from euc-jp 81: 81.
+from euc-jp 8140: 81.40.
+from euc-jp 8180: 81.80.
+from euc-jp 8ea18140: ff61.81.40.
+from euc-jp b0a1: 4e9c.
+from euc-jp 2121: 21.21.
+from euc-jp 212141: 21.21.41.
+from euc-jp 00: 0.
+from euc-jp 1b244230211b2842: 1b.24.42.30.21.1b.28.42.
+from euc-jp 1b2442302142411b2842: 1b.24.42.30.21.42.41.1b.28.42.
+from euc-jp 1b284a5c: 1b.28.4a.5c.
+from euc-jp 1b2442: 1b.24.42.
+from euc-jp 1b2458: 1b.24.58.
+from euc-jp 1b: 1b.
+from euc-jp 1b2429430e30210f41: 1b.24.29.43.e.30.21.f.41.
+to euc-jp 41.: 41
+to euc-jp 5c.7e.: 5c7e
+to euc-jp 41.3042.42.: 41a4a242
+to euc-jp 4e9c.: b0a1
+to euc-jp ac00.: 3f
+to euc-jp a5.: 3f
+to euc-jp 20ac.: 3f
+to euc-jp 4e02.: 3f
+to euc-jp 3042.ac00.4e02.5a.: a4a23f3f5a
+to euc-jp 3042.a.: a4a20a
+to euc-jp 0.: 00
+from gb2312 41: 41.
+from gb2312 5c7e: 5c.7e.
+from gb2312 81: 81.
+from gb2312 8140: 81.40.
+from gb2312 8180: 81.80.
+from gb2312 8ea18140: 8e.a1.81.40.
+from gb2312 b0a1: 554a.
+from gb2312 2121: 21.21.
+from gb2312 212141: 21.21.41.
+from gb2312 00: 0.
+from gb2312 1b244230211b2842: 1b.24.42.30.21.1b.28.42.
+from gb2312 1b2442302142411b2842: 1b.24.42.30.21.42.41.1b.28.42.
+from gb2312 1b284a5c: 1b.28.4a.5c.
+from gb2312 1b2442: 1b.24.42.
+from gb2312 1b2458: 1b.24.58.
+from gb2312 1b: 1b.
+from gb2312 1b2429430e30210f41: 1b.24.29.43.e.30.21.f.41.
+to gb2312 41.: 41
+to gb2312 5c.7e.: 5c7e
+to gb2312 41.3042.42.: 41a4a242
+to gb2312 4e9c.: 3f
+to gb2312 ac00.: 3f
+to gb2312 a5.: 3f
+to gb2312 20ac.: 3f
+to gb2312 4e02.: 3f
+to gb2312 3042.ac00.4e02.5a.: a4a23f3f5a
+to gb2312 3042.a.: a4a20a
+to gb2312 0.: 00
+from big5 41: 41.
+from big5 5c7e: 5c.7e.
+from big5 81: 81.
+from big5 8140: 81.40.
+from big5 8180: 81.80.
+from big5 8ea18140: 8e.a1.81.40.
+from big5 b0a1: 965b.
+from big5 2121: 21.21.
+from big5 212141: 21.21.41.
+from big5 00: 0.
+from big5 1b244230211b2842: 1b.24.42.30.21.1b.28.42.
+from big5 1b2442302142411b2842: 1b.24.42.30.21.42.41.1b.28.42.
+from big5 1b284a5c: 1b.28.4a.5c.
+from big5 1b2442: 1b.24.42.
+from big5 1b2458: 1b.24.58.
+from big5 1b: 1b.
+from big5 1b2429430e30210f41: 1b.24.29.43.e.30.21.f.41.
+to big5 41.: 41
+to big5 5c.7e.: 5c7e
+to big5 41.3042.42.: 41c6a642
+to big5 4e9c.: 3f
+to big5 ac00.: 3f
+to big5 a5.: a244
+to big5 20ac.: 3f
+to big5 4e02.: 3f
+to big5 3042.ac00.4e02.5a.: c6a63f3f5a
+to big5 3042.a.: c6a60a
+to big5 0.: 00
+from cp949 41: 41.
+from cp949 5c7e: 5c.7e.
+from cp949 81: 
+from cp949 8140: 81.40.
+from cp949 8180: 81.80.
+from cp949 8ea18140: b80a.81.40.
+from cp949 b0a1: ac00.
+from cp949 2121: 21.21.
+from cp949 212141: 21.21.41.
+from cp949 00: 0.
+from cp949 1b244230211b2842: 1b.24.42.30.21.1b.28.42.
+from cp949 1b2442302142411b2842: 1b.24.42.30.21.42.41.1b.28.42.
+from cp949 1b284a5c: 1b.28.4a.5c.
+from cp949 1b2442: 1b.24.42.
+from cp949 1b2458: 1b.24.58.
+from cp949 1b: 1b.
+from cp949 1b2429430e30210f41: 1b.24.29.43.e.30.21.f.41.
+to cp949 41.: 41
+to cp949 5c.7e.: 5c7e
+to cp949 41.3042.42.: 41aaa242
+to cp949 4e9c.: 3f
+to cp949 ac00.: b0a1
+to cp949 a5.: 3f
+to cp949 20ac.: a2e6
+to cp949 4e02.: 3f
+to cp949 3042.ac00.4e02.5a.: aaa2b0a13f5a
+to cp949 3042.a.: aaa20a
+to cp949 0.: 00
+from jis0208 41: 
+from jis0208 5c7e: 6aa3.
+from jis0208 81: 
+from jis0208 8140: 81.
+from jis0208 8180: 81.
+from jis0208 8ea18140: 8e.a1.81.
+from jis0208 b0a1: b0.
+from jis0208 2121: 3000.
+from jis0208 212141: 3000.
+from jis0208 00: 
+from jis0208 1b244230211b2842: 1b.3062.4e9c.1b.28.
+from jis0208 1b2442302142411b2842: 1b.3062.4e9c.6c70.1b.28.
+from jis0208 1b284a5c: 1b.28.97ad.
+from jis0208 1b2442: 1b.3062.
+from jis0208 1b2458: 1b.3078.
+from jis0208 1b: 
+from jis0208 1b2429430e30210f41: 1b.3049.43.e.4e9c.f.
+to jis0208 41.: 2129
+to jis0208 5c.7e.: 21292129
+to jis0208 41.3042.42.: 212924222129
+to jis0208 4e9c.: 3021
+to jis0208 ac00.: 2129
+to jis0208 a5.: 2129
+to jis0208 20ac.: 2129
+to jis0208 4e02.: 2129
+to jis0208 3042.ac00.4e02.5a.: 2422212921292129
+to jis0208 3042.a.: 24222129
+to jis0208 0.: 0000
+from iso2022-jp 41: 41.
+from iso2022-jp 5c7e: 5c.7e.
+from iso2022-jp 81: 0.
+from iso2022-jp 8140: 0.40.
+from iso2022-jp 8180: 0.0.
+from iso2022-jp 8ea18140: 0.0.0.40.
+from iso2022-jp b0a1: 0.0.
+from iso2022-jp 2121: 21.21.
+from iso2022-jp 212141: 21.21.41.
+from iso2022-jp 00: 0.
+from iso2022-jp 1b244230211b2842: 4e9c.
+from iso2022-jp 1b2442302142411b2842: 4e9c.6c70.
+from iso2022-jp 1b284a5c: 5c.
+from iso2022-jp 1b2442: 
+from iso2022-jp 1b2458: 
+from iso2022-jp 1b: 
+from iso2022-jp 1b2429430e30210f41: e.30.21.f.41.
+to iso2022-jp 41.: 41
+to iso2022-jp 5c.7e.: 5c7e
+to iso2022-jp 41.3042.42.: 411b244224221b284242
+to iso2022-jp 4e9c.: 1b244230211b2842
+to iso2022-jp ac00.: 1b24284330211b2842
+to iso2022-jp a5.: 3f
+to iso2022-jp 20ac.: 3f
+to iso2022-jp 4e02.: 1b24284430211b2842
+to iso2022-jp 3042.ac00.4e02.5a.: 1b244224221b24284330211b24284430211b28425a
+to iso2022-jp 3042.a.: 1b244224221b28420a
+to iso2022-jp 0.: 00
+from iso2022-kr 41: 41.
+from iso2022-kr 5c7e: 5c.7e.
+from iso2022-kr 81: 81.
+from iso2022-kr 8140: 81.40.
+from iso2022-kr 8180: 81.80.
+from iso2022-kr 8ea18140: 8e.a1.81.40.
+from iso2022-kr b0a1: b0.a1.
+from iso2022-kr 2121: 21.21.
+from iso2022-kr 212141: 21.21.41.
+from iso2022-kr 00: 0.
+from iso2022-kr 1b244230211b2842: 21.
+from iso2022-kr 1b2442302142411b2842: 21.42.41.
+from iso2022-kr 1b284a5c: 
+from iso2022-kr 1b2442: 
+from iso2022-kr 1b2458: 
+from iso2022-kr 1b: 
+from iso2022-kr 1b2429430e30210f41: ac00.41.
+to iso2022-kr 41.: 1b24294341
+to iso2022-kr 5c.7e.: 1b2429435c7e
+to iso2022-kr 41.3042.42.: 1b242943410e2a220f42
+to iso2022-kr 4e9c.: 1b2429433f
+to iso2022-kr ac00.: 1b2429430e30210f
+to iso2022-kr a5.: 1b242943a5
+to iso2022-kr 20ac.: 1b2429433f
+to iso2022-kr 4e02.: 1b2429433f
+to iso2022-kr 3042.ac00.4e02.5a.: 1b2429430e2a223021233f0f5a
+to iso2022-kr 3042.a.: 1b2429430e2a220f0a
+to iso2022-kr 0.: 1b24294300
+from iso2022 41: 41.
+from iso2022 5c7e: 5c.7e.
+from iso2022 81: 81.
+from iso2022 8140: 81.40.
+from iso2022 8180: 81.80.
+from iso2022 8ea18140: 8e.a1.81.40.
+from iso2022 b0a1: b0.a1.
+from iso2022 2121: 21.21.
+from iso2022 212141: 21.21.41.
+from iso2022 00: 0.
+from iso2022 1b244230211b2842: 4e9c.
+from iso2022 1b2442302142411b2842: 4e9c.6c70.
+from iso2022 1b284a5c: 5c.
+from iso2022 1b2442: 
+from iso2022 1b2458: 
+from iso2022 1b: 
+from iso2022 1b2429430e30210f41: 21.f.41.
+to iso2022 41.: 41
+to iso2022 5c.7e.: 5c7e
+to iso2022 41.3042.42.: 411b244224221b284242
+to iso2022 4e9c.: 1b244230211b2842
+to iso2022 ac00.: 1b24284330211b2842
+to iso2022 a5.: a5
+to iso2022 20ac.: 3f
+to iso2022 4e02.: 1b24284430211b2842
+to iso2022 3042.ac00.4e02.5a.: 1b244224221b24284330211b24284430211b28425a
+to iso2022 3042.a.: 1b244224221b28420a
+to iso2022 0.: 00
+==== 8.6 file ====
+from shiftjis 41: 41.
+from shiftjis 5c7e: 5c.7e.
+from shiftjis 81: 81.
+from shiftjis 8140: 3000.
+from shiftjis 8180: f7.
+from shiftjis 8ea18140: 6cbb.3000.
+from shiftjis b0a1: ff70.ff61.
+from shiftjis 2121: 21.21.
+from shiftjis 212141: 21.21.41.
+from shiftjis 00: 0.
+from shiftjis 1b244230211b2842: 1b.24.42.30.21.1b.28.42.
+from shiftjis 1b2442302142411b2842: 1b.24.42.30.21.42.41.1b.28.42.
+from shiftjis 1b284a5c: 1b.28.4a.5c.
+from shiftjis 1b2442: 1b.24.42.
+from shiftjis 1b2458: 1b.24.58.
+from shiftjis 1b: 1b.
+from shiftjis 1b2429430e30210f41: 1b.24.29.43.e.30.21.f.41.
+to shiftjis 41.: 41
+to shiftjis 5c.7e.: 5c7e
+to shiftjis 41.3042.42.: 4182a042
+to shiftjis 4e9c.: 889f
+to shiftjis ac00.: 3f
+to shiftjis a5.: 3f
+to shiftjis 20ac.: 3f
+to shiftjis 4e02.: 3f
+to shiftjis 3042.ac00.4e02.5a.: 82a03f3f5a
+to shiftjis 3042.a.: 82a00a
+to shiftjis 0.: 00
+from euc-jp 41: 41.
+from euc-jp 5c7e: 5c.7e.
+from euc-jp 81: 81.
+from euc-jp 8140: 81.40.
+from euc-jp 8180: 81.80.
+from euc-jp 8ea18140: ff61.81.40.
+from euc-jp b0a1: 4e9c.
+from euc-jp 2121: 21.21.
+from euc-jp 212141: 21.21.41.
+from euc-jp 00: 0.
+from euc-jp 1b244230211b2842: 1b.24.42.30.21.1b.28.42.
+from euc-jp 1b2442302142411b2842: 1b.24.42.30.21.42.41.1b.28.42.
+from euc-jp 1b284a5c: 1b.28.4a.5c.
+from euc-jp 1b2442: 1b.24.42.
+from euc-jp 1b2458: 1b.24.58.
+from euc-jp 1b: 1b.
+from euc-jp 1b2429430e30210f41: 1b.24.29.43.e.30.21.f.41.
+to euc-jp 41.: 41
+to euc-jp 5c.7e.: 5c7e
+to euc-jp 41.3042.42.: 41a4a242
+to euc-jp 4e9c.: b0a1
+to euc-jp ac00.: 3f
+to euc-jp a5.: 3f
+to euc-jp 20ac.: 3f
+to euc-jp 4e02.: 3f
+to euc-jp 3042.ac00.4e02.5a.: a4a23f3f5a
+to euc-jp 3042.a.: a4a20a
+to euc-jp 0.: 00
+from gb2312 41: 41.
+from gb2312 5c7e: 5c.7e.
+from gb2312 81: 81.
+from gb2312 8140: 81.40.
+from gb2312 8180: 81.80.
+from gb2312 8ea18140: 8e.a1.81.40.
+from gb2312 b0a1: 554a.
+from gb2312 2121: 21.21.
+from gb2312 212141: 21.21.41.
+from gb2312 00: 0.
+from gb2312 1b244230211b2842: 1b.24.42.30.21.1b.28.42.
+from gb2312 1b2442302142411b2842: 1b.24.42.30.21.42.41.1b.28.42.
+from gb2312 1b284a5c: 1b.28.4a.5c.
+from gb2312 1b2442: 1b.24.42.
+from gb2312 1b2458: 1b.24.58.
+from gb2312 1b: 1b.
+from gb2312 1b2429430e30210f41: 1b.24.29.43.e.30.21.f.41.
+to gb2312 41.: 41
+to gb2312 5c.7e.: 5c7e
+to gb2312 41.3042.42.: 41a4a242
+to gb2312 4e9c.: 3f
+to gb2312 ac00.: 3f
+to gb2312 a5.: 3f
+to gb2312 20ac.: 3f
+to gb2312 4e02.: 3f
+to gb2312 3042.ac00.4e02.5a.: a4a23f3f5a
+to gb2312 3042.a.: a4a20a
+to gb2312 0.: 00
+from big5 41: 41.
+from big5 5c7e: 5c.7e.
+from big5 81: 81.
+from big5 8140: 81.40.
+from big5 8180: 81.80.
+from big5 8ea18140: 8e.a1.81.40.
+from big5 b0a1: 965b.
+from big5 2121: 21.21.
+from big5 212141: 21.21.41.
+from big5 00: 0.
+from big5 1b244230211b2842: 1b.24.42.30.21.1b.28.42.
+from big5 1b2442302142411b2842: 1b.24.42.30.21.42.41.1b.28.42.
+from big5 1b284a5c: 1b.28.4a.5c.
+from big5 1b2442: 1b.24.42.
+from big5 1b2458: 1b.24.58.
+from big5 1b: 1b.
+from big5 1b2429430e30210f41: 1b.24.29.43.e.30.21.f.41.
+to big5 41.: 41
+to big5 5c.7e.: 5c7e
+to big5 41.3042.42.: 41c6a642
+to big5 4e9c.: 3f
+to big5 ac00.: 3f
+to big5 a5.: a244
+to big5 20ac.: 3f
+to big5 4e02.: 3f
+to big5 3042.ac00.4e02.5a.: c6a63f3f5a
+to big5 3042.a.: c6a60a
+to big5 0.: 00
+from cp949 41: 41.
+from cp949 5c7e: 5c.7e.
+from cp949 81: 81.
+from cp949 8140: 81.40.
+from cp949 8180: 81.80.
+from cp949 8ea18140: b80a.81.40.
+from cp949 b0a1: ac00.
+from cp949 2121: 21.21.
+from cp949 212141: 21.21.41.
+from cp949 00: 0.
+from cp949 1b244230211b2842: 1b.24.42.30.21.1b.28.42.
+from cp949 1b2442302142411b2842: 1b.24.42.30.21.42.41.1b.28.42.
+from cp949 1b284a5c: 1b.28.4a.5c.
+from cp949 1b2442: 1b.24.42.
+from cp949 1b2458: 1b.24.58.
+from cp949 1b: 1b.
+from cp949 1b2429430e30210f41: 1b.24.29.43.e.30.21.f.41.
+to cp949 41.: 41
+to cp949 5c.7e.: 5c7e
+to cp949 41.3042.42.: 41aaa242
+to cp949 4e9c.: 3f
+to cp949 ac00.: b0a1
+to cp949 a5.: 3f
+to cp949 20ac.: a2e6
+to cp949 4e02.: 3f
+to cp949 3042.ac00.4e02.5a.: aaa2b0a13f5a
+to cp949 3042.a.: aaa20a
+to cp949 0.: 00
+from jis0208 41: 41.
+from jis0208 5c7e: 6aa3.
+from jis0208 81: 81.
+from jis0208 8140: 81.40.
+from jis0208 8180: 81.80.
+from jis0208 8ea18140: 8e.a1.81.40.
+from jis0208 b0a1: b0.a1.
+from jis0208 2121: 3000.
+from jis0208 212141: 3000.41.
+from jis0208 00: 0.
+from jis0208 1b244230211b2842: 1b.3062.4e9c.1b.28.42.
+from jis0208 1b2442302142411b2842: 1b.3062.4e9c.6c70.1b.28.42.
+from jis0208 1b284a5c: 1b.28.97ad.
+from jis0208 1b2442: 1b.3062.
+from jis0208 1b2458: 1b.3078.
+from jis0208 1b: 1b.
+from jis0208 1b2429430e30210f41: 1b.3049.43.e.4e9c.f.41.
+to jis0208 41.: 2129
+to jis0208 5c.7e.: 21292129
+to jis0208 41.3042.42.: 212924222129
+to jis0208 4e9c.: 3021
+to jis0208 ac00.: 2129
+to jis0208 a5.: 2129
+to jis0208 20ac.: 2129
+to jis0208 4e02.: 2129
+to jis0208 3042.ac00.4e02.5a.: 2422212921292129
+to jis0208 3042.a.: 24222129
+to jis0208 0.: 0000
+from iso2022-jp 41: 41.
+from iso2022-jp 5c7e: 5c.7e.
+from iso2022-jp 81: 0.
+from iso2022-jp 8140: 0.40.
+from iso2022-jp 8180: 0.0.
+from iso2022-jp 8ea18140: 0.0.0.40.
+from iso2022-jp b0a1: 0.0.
+from iso2022-jp 2121: 21.21.
+from iso2022-jp 212141: 21.21.41.
+from iso2022-jp 00: 0.
+from iso2022-jp 1b244230211b2842: 4e9c.
+from iso2022-jp 1b2442302142411b2842: 4e9c.6c70.
+from iso2022-jp 1b284a5c: 5c.
+from iso2022-jp 1b2442: 
+from iso2022-jp 1b2458: 
+from iso2022-jp 1b: 
+from iso2022-jp 1b2429430e30210f41: e.30.21.f.41.
+to iso2022-jp 41.: 41
+to iso2022-jp 5c.7e.: 5c7e
+to iso2022-jp 41.3042.42.: 411b244224221b284242
+to iso2022-jp 4e9c.: 1b244230211b2842
+to iso2022-jp ac00.: 1b24284330211b2842
+to iso2022-jp a5.: 3f
+to iso2022-jp 20ac.: 3f
+to iso2022-jp 4e02.: 1b24284430211b2842
+to iso2022-jp 3042.ac00.4e02.5a.: 1b244224221b24284330211b24284430211b28425a
+to iso2022-jp 3042.a.: 1b244224221b28420a
+to iso2022-jp 0.: 00
+from iso2022-kr 41: 41.
+from iso2022-kr 5c7e: 5c.7e.
+from iso2022-kr 81: 81.
+from iso2022-kr 8140: 81.40.
+from iso2022-kr 8180: 81.80.
+from iso2022-kr 8ea18140: 8e.a1.81.40.
+from iso2022-kr b0a1: b0.a1.
+from iso2022-kr 2121: 21.21.
+from iso2022-kr 212141: 21.21.41.
+from iso2022-kr 00: 0.
+from iso2022-kr 1b244230211b2842: 21.
+from iso2022-kr 1b2442302142411b2842: 21.42.41.
+from iso2022-kr 1b284a5c: 
+from iso2022-kr 1b2442: 
+from iso2022-kr 1b2458: 
+from iso2022-kr 1b: 
+from iso2022-kr 1b2429430e30210f41: ac00.41.
+to iso2022-kr 41.: 1b24294341
+to iso2022-kr 5c.7e.: 1b2429435c7e
+to iso2022-kr 41.3042.42.: 1b242943410e2a220f42
+to iso2022-kr 4e9c.: 1b2429433f
+to iso2022-kr ac00.: 1b2429430e30210f
+to iso2022-kr a5.: 1b242943a5
+to iso2022-kr 20ac.: 1b2429433f
+to iso2022-kr 4e02.: 1b2429433f
+to iso2022-kr 3042.ac00.4e02.5a.: 1b2429430e2a223021233f0f5a
+to iso2022-kr 3042.a.: 1b2429430e2a220f0a
+to iso2022-kr 0.: 1b24294300
+from iso2022 41: 41.
+from iso2022 5c7e: 5c.7e.
+from iso2022 81: 81.
+from iso2022 8140: 81.40.
+from iso2022 8180: 81.80.
+from iso2022 8ea18140: 8e.a1.81.40.
+from iso2022 b0a1: b0.a1.
+from iso2022 2121: 21.21.
+from iso2022 212141: 21.21.41.
+from iso2022 00: 0.
+from iso2022 1b244230211b2842: 4e9c.
+from iso2022 1b2442302142411b2842: 4e9c.6c70.
+from iso2022 1b284a5c: 5c.
+from iso2022 1b2442: 
+from iso2022 1b2458: 
+from iso2022 1b: 
+from iso2022 1b2429430e30210f41: 21.f.41.
+to iso2022 41.: 41
+to iso2022 5c.7e.: 5c7e
+to iso2022 41.3042.42.: 411b244224221b284242
+to iso2022 4e9c.: 1b244230211b2842
+to iso2022 ac00.: 1b24284330211b2842
+to iso2022 a5.: a5
+to iso2022 20ac.: 3f
+to iso2022 4e02.: 1b24284430211b2842
+to iso2022 3042.ac00.4e02.5a.: 1b244224221b24284330211b24284430211b28425a
+to iso2022 3042.a.: 1b244224221b28420a
+to iso2022 0.: 00
+==== 8.6 stdin ====
+from shiftjis 41: 41.
+from shiftjis 5c7e: 5c.7e.
+from shiftjis 81: 81.
+from shiftjis 8140: 3000.
+from shiftjis 8180: f7.
+from shiftjis 8ea18140: 6cbb.3000.
+from shiftjis b0a1: ff70.ff61.
+from shiftjis 2121: 21.21.
+from shiftjis 212141: 21.21.41.
+from shiftjis 00: 0.
+from shiftjis 1b244230211b2842: 1b.24.42.30.21.1b.28.42.
+from shiftjis 1b2442302142411b2842: 1b.24.42.30.21.42.41.1b.28.42.
+from shiftjis 1b284a5c: 1b.28.4a.5c.
+from shiftjis 1b2442: 1b.24.42.
+from shiftjis 1b2458: 1b.24.58.
+from shiftjis 1b: 1b.
+from shiftjis 1b2429430e30210f41: 1b.24.29.43.e.30.21.f.41.
+to shiftjis 41.: 41
+to shiftjis 5c.7e.: 5c7e
+to shiftjis 41.3042.42.: 4182a042
+to shiftjis 4e9c.: 889f
+to shiftjis ac00.: 3f
+to shiftjis a5.: 3f
+to shiftjis 20ac.: 3f
+to shiftjis 4e02.: 3f
+to shiftjis 3042.ac00.4e02.5a.: 82a03f3f5a
+to shiftjis 3042.a.: 82a00a
+to shiftjis 0.: 00
+from euc-jp 41: 41.
+from euc-jp 5c7e: 5c.7e.
+from euc-jp 81: 81.
+from euc-jp 8140: 81.40.
+from euc-jp 8180: 81.80.
+from euc-jp 8ea18140: ff61.81.40.
+from euc-jp b0a1: 4e9c.
+from euc-jp 2121: 21.21.
+from euc-jp 212141: 21.21.41.
+from euc-jp 00: 0.
+from euc-jp 1b244230211b2842: 1b.24.42.30.21.1b.28.42.
+from euc-jp 1b2442302142411b2842: 1b.24.42.30.21.42.41.1b.28.42.
+from euc-jp 1b284a5c: 1b.28.4a.5c.
+from euc-jp 1b2442: 1b.24.42.
+from euc-jp 1b2458: 1b.24.58.
+from euc-jp 1b: 1b.
+from euc-jp 1b2429430e30210f41: 1b.24.29.43.e.30.21.f.41.
+to euc-jp 41.: 41
+to euc-jp 5c.7e.: 5c7e
+to euc-jp 41.3042.42.: 41a4a242
+to euc-jp 4e9c.: b0a1
+to euc-jp ac00.: 3f
+to euc-jp a5.: 3f
+to euc-jp 20ac.: 3f
+to euc-jp 4e02.: 3f
+to euc-jp 3042.ac00.4e02.5a.: a4a23f3f5a
+to euc-jp 3042.a.: a4a20a
+to euc-jp 0.: 00
+from gb2312 41: 41.
+from gb2312 5c7e: 5c.7e.
+from gb2312 81: 81.
+from gb2312 8140: 81.40.
+from gb2312 8180: 81.80.
+from gb2312 8ea18140: 8e.a1.81.40.
+from gb2312 b0a1: 554a.
+from gb2312 2121: 21.21.
+from gb2312 212141: 21.21.41.
+from gb2312 00: 0.
+from gb2312 1b244230211b2842: 1b.24.42.30.21.1b.28.42.
+from gb2312 1b2442302142411b2842: 1b.24.42.30.21.42.41.1b.28.42.
+from gb2312 1b284a5c: 1b.28.4a.5c.
+from gb2312 1b2442: 1b.24.42.
+from gb2312 1b2458: 1b.24.58.
+from gb2312 1b: 1b.
+from gb2312 1b2429430e30210f41: 1b.24.29.43.e.30.21.f.41.
+to gb2312 41.: 41
+to gb2312 5c.7e.: 5c7e
+to gb2312 41.3042.42.: 41a4a242
+to gb2312 4e9c.: 3f
+to gb2312 ac00.: 3f
+to gb2312 a5.: 3f
+to gb2312 20ac.: 3f
+to gb2312 4e02.: 3f
+to gb2312 3042.ac00.4e02.5a.: a4a23f3f5a
+to gb2312 3042.a.: a4a20a
+to gb2312 0.: 00
+from big5 41: 41.
+from big5 5c7e: 5c.7e.
+from big5 81: 81.
+from big5 8140: 81.40.
+from big5 8180: 81.80.
+from big5 8ea18140: 8e.a1.81.40.
+from big5 b0a1: 965b.
+from big5 2121: 21.21.
+from big5 212141: 21.21.41.
+from big5 00: 0.
+from big5 1b244230211b2842: 1b.24.42.30.21.1b.28.42.
+from big5 1b2442302142411b2842: 1b.24.42.30.21.42.41.1b.28.42.
+from big5 1b284a5c: 1b.28.4a.5c.
+from big5 1b2442: 1b.24.42.
+from big5 1b2458: 1b.24.58.
+from big5 1b: 1b.
+from big5 1b2429430e30210f41: 1b.24.29.43.e.30.21.f.41.
+to big5 41.: 41
+to big5 5c.7e.: 5c7e
+to big5 41.3042.42.: 41c6a642
+to big5 4e9c.: 3f
+to big5 ac00.: 3f
+to big5 a5.: a244
+to big5 20ac.: 3f
+to big5 4e02.: 3f
+to big5 3042.ac00.4e02.5a.: c6a63f3f5a
+to big5 3042.a.: c6a60a
+to big5 0.: 00
+from cp949 41: 41.
+from cp949 5c7e: 5c.7e.
+from cp949 81: 81.
+from cp949 8140: 81.40.
+from cp949 8180: 81.80.
+from cp949 8ea18140: b80a.81.40.
+from cp949 b0a1: ac00.
+from cp949 2121: 21.21.
+from cp949 212141: 21.21.41.
+from cp949 00: 0.
+from cp949 1b244230211b2842: 1b.24.42.30.21.1b.28.42.
+from cp949 1b2442302142411b2842: 1b.24.42.30.21.42.41.1b.28.42.
+from cp949 1b284a5c: 1b.28.4a.5c.
+from cp949 1b2442: 1b.24.42.
+from cp949 1b2458: 1b.24.58.
+from cp949 1b: 1b.
+from cp949 1b2429430e30210f41: 1b.24.29.43.e.30.21.f.41.
+to cp949 41.: 41
+to cp949 5c.7e.: 5c7e
+to cp949 41.3042.42.: 41aaa242
+to cp949 4e9c.: 3f
+to cp949 ac00.: b0a1
+to cp949 a5.: 3f
+to cp949 20ac.: a2e6
+to cp949 4e02.: 3f
+to cp949 3042.ac00.4e02.5a.: aaa2b0a13f5a
+to cp949 3042.a.: aaa20a
+to cp949 0.: 00
+from jis0208 41: 41.
+from jis0208 5c7e: 6aa3.
+from jis0208 81: 81.
+from jis0208 8140: 81.40.
+from jis0208 8180: 81.80.
+from jis0208 8ea18140: 8e.a1.81.40.
+from jis0208 b0a1: b0.a1.
+from jis0208 2121: 3000.
+from jis0208 212141: 3000.41.
+from jis0208 00: 0.
+from jis0208 1b244230211b2842: 1b.3062.4e9c.1b.28.42.
+from jis0208 1b2442302142411b2842: 1b.3062.4e9c.6c70.1b.28.42.
+from jis0208 1b284a5c: 1b.28.97ad.
+from jis0208 1b2442: 1b.3062.
+from jis0208 1b2458: 1b.3078.
+from jis0208 1b: 1b.
+from jis0208 1b2429430e30210f41: 1b.3049.43.e.4e9c.f.41.
+to jis0208 41.: 2129
+to jis0208 5c.7e.: 21292129
+to jis0208 41.3042.42.: 212924222129
+to jis0208 4e9c.: 3021
+to jis0208 ac00.: 2129
+to jis0208 a5.: 2129
+to jis0208 20ac.: 2129
+to jis0208 4e02.: 2129
+to jis0208 3042.ac00.4e02.5a.: 2422212921292129
+to jis0208 3042.a.: 24222129
+to jis0208 0.: 0000
+from iso2022-jp 41: 41.
+from iso2022-jp 5c7e: 5c.7e.
+from iso2022-jp 81: 0.
+from iso2022-jp 8140: 0.40.
+from iso2022-jp 8180: 0.0.
+from iso2022-jp 8ea18140: 0.0.0.40.
+from iso2022-jp b0a1: 0.0.
+from iso2022-jp 2121: 21.21.
+from iso2022-jp 212141: 21.21.41.
+from iso2022-jp 00: 0.
+from iso2022-jp 1b244230211b2842: 4e9c.
+from iso2022-jp 1b2442302142411b2842: 4e9c.6c70.
+from iso2022-jp 1b284a5c: 5c.
+from iso2022-jp 1b2442: 
+from iso2022-jp 1b2458: 
+from iso2022-jp 1b: 
+from iso2022-jp 1b2429430e30210f41: e.30.21.f.41.
+to iso2022-jp 41.: 41
+to iso2022-jp 5c.7e.: 5c7e
+to iso2022-jp 41.3042.42.: 411b244224221b284242
+to iso2022-jp 4e9c.: 1b244230211b2842
+to iso2022-jp ac00.: 1b24284330211b2842
+to iso2022-jp a5.: 3f
+to iso2022-jp 20ac.: 3f
+to iso2022-jp 4e02.: 1b24284430211b2842
+to iso2022-jp 3042.ac00.4e02.5a.: 1b244224221b24284330211b24284430211b28425a
+to iso2022-jp 3042.a.: 1b244224221b28420a
+to iso2022-jp 0.: 00
+from iso2022-kr 41: 41.
+from iso2022-kr 5c7e: 5c.7e.
+from iso2022-kr 81: 81.
+from iso2022-kr 8140: 81.40.
+from iso2022-kr 8180: 81.80.
+from iso2022-kr 8ea18140: 8e.a1.81.40.
+from iso2022-kr b0a1: b0.a1.
+from iso2022-kr 2121: 21.21.
+from iso2022-kr 212141: 21.21.41.
+from iso2022-kr 00: 0.
+from iso2022-kr 1b244230211b2842: 21.
+from iso2022-kr 1b2442302142411b2842: 21.42.41.
+from iso2022-kr 1b284a5c: 
+from iso2022-kr 1b2442: 
+from iso2022-kr 1b2458: 
+from iso2022-kr 1b: 
+from iso2022-kr 1b2429430e30210f41: ac00.41.
+to iso2022-kr 41.: 1b24294341
+to iso2022-kr 5c.7e.: 1b2429435c7e
+to iso2022-kr 41.3042.42.: 1b242943410e2a220f42
+to iso2022-kr 4e9c.: 1b2429433f
+to iso2022-kr ac00.: 1b2429430e30210f
+to iso2022-kr a5.: 1b242943a5
+to iso2022-kr 20ac.: 1b2429433f
+to iso2022-kr 4e02.: 1b2429433f
+to iso2022-kr 3042.ac00.4e02.5a.: 1b2429430e2a223021233f0f5a
+to iso2022-kr 3042.a.: 1b2429430e2a220f0a
+to iso2022-kr 0.: 1b24294300
+from iso2022 41: 41.
+from iso2022 5c7e: 5c.7e.
+from iso2022 81: 81.
+from iso2022 8140: 81.40.
+from iso2022 8180: 81.80.
+from iso2022 8ea18140: 8e.a1.81.40.
+from iso2022 b0a1: b0.a1.
+from iso2022 2121: 21.21.
+from iso2022 212141: 21.21.41.
+from iso2022 00: 0.
+from iso2022 1b244230211b2842: 4e9c.
+from iso2022 1b2442302142411b2842: 4e9c.6c70.
+from iso2022 1b284a5c: 5c.
+from iso2022 1b2442: 
+from iso2022 1b2458: 
+from iso2022 1b: 
+from iso2022 1b2429430e30210f41: 21.f.41.
+to iso2022 41.: 41
+to iso2022 5c.7e.: 5c7e
+to iso2022 41.3042.42.: 411b244224221b284242
+to iso2022 4e9c.: 1b244230211b2842
+to iso2022 ac00.: 1b24284330211b2842
+to iso2022 a5.: a5
+to iso2022 20ac.: 3f
+to iso2022 4e02.: 1b24284430211b2842
+to iso2022 3042.ac00.4e02.5a.: 1b244224221b24284330211b24284430211b28425a
+to iso2022 3042.a.: 1b244224221b28420a
+to iso2022 0.: 00
+==== 9.0 file ====
+from shiftjis 41: 41.
+from shiftjis 5c7e: 5c.7e.
+from shiftjis 81: error unexpected byte sequence starting at index 0: '\x81' (TCL ENCODING ILLEGALSEQUENCE 0)
+from shiftjis 8140: 3000.
+from shiftjis 8180: f7.
+from shiftjis 8ea18140: 6cbb.3000.
+from shiftjis b0a1: ff70.ff61.
+from shiftjis 2121: 21.21.
+from shiftjis 212141: 21.21.41.
+from shiftjis 00: 0.
+from shiftjis 1b244230211b2842: 1b.24.42.30.21.1b.28.42.
+from shiftjis 1b2442302142411b2842: 1b.24.42.30.21.42.41.1b.28.42.
+from shiftjis 1b284a5c: 1b.28.4a.5c.
+from shiftjis 1b2442: 1b.24.42.
+from shiftjis 1b2458: 1b.24.58.
+from shiftjis 1b: 1b.
+from shiftjis 1b2429430e30210f41: 1b.24.29.43.e.30.21.f.41.
+to shiftjis 41.: 41
+to shiftjis 5c.7e.: 5c7e
+to shiftjis 41.3042.42.: 4182a042
+to shiftjis 4e9c.: 889f
+to shiftjis ac00.: error unexpected character at index 0: 'U+00AC00' (TCL ENCODING ILLEGALSEQUENCE 0)
+to shiftjis a5.: error unexpected character at index 0: 'U+0000A5' (TCL ENCODING ILLEGALSEQUENCE 0)
+to shiftjis 20ac.: error unexpected character at index 0: 'U+0020AC' (TCL ENCODING ILLEGALSEQUENCE 0)
+to shiftjis 4e02.: error unexpected character at index 0: 'U+004E02' (TCL ENCODING ILLEGALSEQUENCE 0)
+to shiftjis 3042.ac00.4e02.5a.: error unexpected character at index 1: 'U+00AC00' (TCL ENCODING ILLEGALSEQUENCE 3)
+to shiftjis 3042.a.: 82a00a
+to shiftjis 0.: 00
+from euc-jp 41: 41.
+from euc-jp 5c7e: 5c.7e.
+from euc-jp 81: error unexpected byte sequence starting at index 0: '\x81' (TCL ENCODING ILLEGALSEQUENCE 0)
+from euc-jp 8140: error unexpected byte sequence starting at index 0: '\x81' (TCL ENCODING ILLEGALSEQUENCE 0)
+from euc-jp 8180: error unexpected byte sequence starting at index 0: '\x81' (TCL ENCODING ILLEGALSEQUENCE 0)
+from euc-jp 8ea18140: error unexpected byte sequence starting at index 2: '\x81' (TCL ENCODING ILLEGALSEQUENCE 2)
+from euc-jp b0a1: 4e9c.
+from euc-jp 2121: 21.21.
+from euc-jp 212141: 21.21.41.
+from euc-jp 00: 0.
+from euc-jp 1b244230211b2842: 1b.24.42.30.21.1b.28.42.
+from euc-jp 1b2442302142411b2842: 1b.24.42.30.21.42.41.1b.28.42.
+from euc-jp 1b284a5c: 1b.28.4a.5c.
+from euc-jp 1b2442: 1b.24.42.
+from euc-jp 1b2458: 1b.24.58.
+from euc-jp 1b: 1b.
+from euc-jp 1b2429430e30210f41: 1b.24.29.43.e.30.21.f.41.
+to euc-jp 41.: 41
+to euc-jp 5c.7e.: 5c7e
+to euc-jp 41.3042.42.: 41a4a242
+to euc-jp 4e9c.: b0a1
+to euc-jp ac00.: error unexpected character at index 0: 'U+00AC00' (TCL ENCODING ILLEGALSEQUENCE 0)
+to euc-jp a5.: error unexpected character at index 0: 'U+0000A5' (TCL ENCODING ILLEGALSEQUENCE 0)
+to euc-jp 20ac.: error unexpected character at index 0: 'U+0020AC' (TCL ENCODING ILLEGALSEQUENCE 0)
+to euc-jp 4e02.: error unexpected character at index 0: 'U+004E02' (TCL ENCODING ILLEGALSEQUENCE 0)
+to euc-jp 3042.ac00.4e02.5a.: error unexpected character at index 1: 'U+00AC00' (TCL ENCODING ILLEGALSEQUENCE 3)
+to euc-jp 3042.a.: a4a20a
+to euc-jp 0.: 00
+from gb2312 41: 41.
+from gb2312 5c7e: 5c.7e.
+from gb2312 81: 81.
+from gb2312 8140: 81.40.
+from gb2312 8180: 81.80.
+from gb2312 8ea18140: error unexpected byte sequence starting at index 2: '\x81' (TCL ENCODING ILLEGALSEQUENCE 2)
+from gb2312 b0a1: 554a.
+from gb2312 2121: 21.21.
+from gb2312 212141: 21.21.41.
+from gb2312 00: 0.
+from gb2312 1b244230211b2842: 1b.24.42.30.21.1b.28.42.
+from gb2312 1b2442302142411b2842: 1b.24.42.30.21.42.41.1b.28.42.
+from gb2312 1b284a5c: 1b.28.4a.5c.
+from gb2312 1b2442: 1b.24.42.
+from gb2312 1b2458: 1b.24.58.
+from gb2312 1b: 1b.
+from gb2312 1b2429430e30210f41: 1b.24.29.43.e.30.21.f.41.
+to gb2312 41.: 41
+to gb2312 5c.7e.: 5c7e
+to gb2312 41.3042.42.: 41a4a242
+to gb2312 4e9c.: error unexpected character at index 0: 'U+004E9C' (TCL ENCODING ILLEGALSEQUENCE 0)
+to gb2312 ac00.: error unexpected character at index 0: 'U+00AC00' (TCL ENCODING ILLEGALSEQUENCE 0)
+to gb2312 a5.: error unexpected character at index 0: 'U+0000A5' (TCL ENCODING ILLEGALSEQUENCE 0)
+to gb2312 20ac.: error unexpected character at index 0: 'U+0020AC' (TCL ENCODING ILLEGALSEQUENCE 0)
+to gb2312 4e02.: error unexpected character at index 0: 'U+004E02' (TCL ENCODING ILLEGALSEQUENCE 0)
+to gb2312 3042.ac00.4e02.5a.: error unexpected character at index 1: 'U+00AC00' (TCL ENCODING ILLEGALSEQUENCE 3)
+to gb2312 3042.a.: a4a20a
+to gb2312 0.: 00
+from big5 41: 41.
+from big5 5c7e: 5c.7e.
+from big5 81: error unexpected byte sequence starting at index 0: '\x81' (TCL ENCODING ILLEGALSEQUENCE 0)
+from big5 8140: error unexpected byte sequence starting at index 0: '\x81' (TCL ENCODING ILLEGALSEQUENCE 0)
+from big5 8180: error unexpected byte sequence starting at index 0: '\x81' (TCL ENCODING ILLEGALSEQUENCE 0)
+from big5 8ea18140: error unexpected byte sequence starting at index 0: '\x8E' (TCL ENCODING ILLEGALSEQUENCE 0)
+from big5 b0a1: 965b.
+from big5 2121: 21.21.
+from big5 212141: 21.21.41.
+from big5 00: 0.
+from big5 1b244230211b2842: 1b.24.42.30.21.1b.28.42.
+from big5 1b2442302142411b2842: 1b.24.42.30.21.42.41.1b.28.42.
+from big5 1b284a5c: 1b.28.4a.5c.
+from big5 1b2442: 1b.24.42.
+from big5 1b2458: 1b.24.58.
+from big5 1b: 1b.
+from big5 1b2429430e30210f41: 1b.24.29.43.e.30.21.f.41.
+to big5 41.: 41
+to big5 5c.7e.: 5c7e
+to big5 41.3042.42.: 41c6a642
+to big5 4e9c.: error unexpected character at index 0: 'U+004E9C' (TCL ENCODING ILLEGALSEQUENCE 0)
+to big5 ac00.: error unexpected character at index 0: 'U+00AC00' (TCL ENCODING ILLEGALSEQUENCE 0)
+to big5 a5.: a244
+to big5 20ac.: error unexpected character at index 0: 'U+0020AC' (TCL ENCODING ILLEGALSEQUENCE 0)
+to big5 4e02.: error unexpected character at index 0: 'U+004E02' (TCL ENCODING ILLEGALSEQUENCE 0)
+to big5 3042.ac00.4e02.5a.: error unexpected character at index 1: 'U+00AC00' (TCL ENCODING ILLEGALSEQUENCE 3)
+to big5 3042.a.: c6a60a
+to big5 0.: 00
+from cp949 41: 41.
+from cp949 5c7e: 5c.7e.
+from cp949 81: error unexpected byte sequence starting at index 0: '\x81' (TCL ENCODING ILLEGALSEQUENCE 0)
+from cp949 8140: error unexpected byte sequence starting at index 1: '\x40' (TCL ENCODING ILLEGALSEQUENCE 1)
+from cp949 8180: error unexpected byte sequence starting at index 1: '\x80' (TCL ENCODING ILLEGALSEQUENCE 1)
+from cp949 8ea18140: error unexpected byte sequence starting at index 3: '\x40' (TCL ENCODING ILLEGALSEQUENCE 3)
+from cp949 b0a1: ac00.
+from cp949 2121: 21.21.
+from cp949 212141: 21.21.41.
+from cp949 00: 0.
+from cp949 1b244230211b2842: 1b.24.42.30.21.1b.28.42.
+from cp949 1b2442302142411b2842: 1b.24.42.30.21.42.41.1b.28.42.
+from cp949 1b284a5c: 1b.28.4a.5c.
+from cp949 1b2442: 1b.24.42.
+from cp949 1b2458: 1b.24.58.
+from cp949 1b: 1b.
+from cp949 1b2429430e30210f41: 1b.24.29.43.e.30.21.f.41.
+to cp949 41.: 41
+to cp949 5c.7e.: 5c7e
+to cp949 41.3042.42.: 41aaa242
+to cp949 4e9c.: error unexpected character at index 0: 'U+004E9C' (TCL ENCODING ILLEGALSEQUENCE 0)
+to cp949 ac00.: b0a1
+to cp949 a5.: error unexpected character at index 0: 'U+0000A5' (TCL ENCODING ILLEGALSEQUENCE 0)
+to cp949 20ac.: a2e6
+to cp949 4e02.: error unexpected character at index 0: 'U+004E02' (TCL ENCODING ILLEGALSEQUENCE 0)
+to cp949 3042.ac00.4e02.5a.: error unexpected character at index 2: 'U+004E02' (TCL ENCODING ILLEGALSEQUENCE 6)
+to cp949 3042.a.: aaa20a
+to cp949 0.: 00
+from jis0208 41: error unexpected byte sequence starting at index 0: '\x41' (TCL ENCODING ILLEGALSEQUENCE 0)
+from jis0208 5c7e: 6aa3.
+from jis0208 81: error unexpected byte sequence starting at index 0: '\x81' (TCL ENCODING ILLEGALSEQUENCE 0)
+from jis0208 8140: error unexpected byte sequence starting at index 1: '\x40' (TCL ENCODING ILLEGALSEQUENCE 1)
+from jis0208 8180: error unexpected byte sequence starting at index 1: '\x80' (TCL ENCODING ILLEGALSEQUENCE 1)
+from jis0208 8ea18140: error unexpected byte sequence starting at index 1: '\xA1' (TCL ENCODING ILLEGALSEQUENCE 1)
+from jis0208 b0a1: error unexpected byte sequence starting at index 1: '\xA1' (TCL ENCODING ILLEGALSEQUENCE 1)
+from jis0208 2121: 3000.
+from jis0208 212141: error unexpected byte sequence starting at index 2: '\x41' (TCL ENCODING ILLEGALSEQUENCE 2)
+from jis0208 00: error unexpected byte sequence starting at index 0: '\x00' (TCL ENCODING ILLEGALSEQUENCE 0)
+from jis0208 1b244230211b2842: error unexpected byte sequence starting at index 1: '\x24' (TCL ENCODING ILLEGALSEQUENCE 1)
+from jis0208 1b2442302142411b2842: error unexpected byte sequence starting at index 1: '\x24' (TCL ENCODING ILLEGALSEQUENCE 1)
+from jis0208 1b284a5c: error unexpected byte sequence starting at index 1: '\x28' (TCL ENCODING ILLEGALSEQUENCE 1)
+from jis0208 1b2442: error unexpected byte sequence starting at index 1: '\x24' (TCL ENCODING ILLEGALSEQUENCE 1)
+from jis0208 1b2458: error unexpected byte sequence starting at index 1: '\x24' (TCL ENCODING ILLEGALSEQUENCE 1)
+from jis0208 1b: error unexpected byte sequence starting at index 0: '\x1B' (TCL ENCODING ILLEGALSEQUENCE 0)
+from jis0208 1b2429430e30210f41: error unexpected byte sequence starting at index 1: '\x24' (TCL ENCODING ILLEGALSEQUENCE 1)
+to jis0208 41.: error unexpected character at index 0: 'U+000041' (TCL ENCODING ILLEGALSEQUENCE 0)
+to jis0208 5c.7e.: error unexpected character at index 0: 'U+00005C' (TCL ENCODING ILLEGALSEQUENCE 0)
+to jis0208 41.3042.42.: error unexpected character at index 0: 'U+000041' (TCL ENCODING ILLEGALSEQUENCE 0)
+to jis0208 4e9c.: 3021
+to jis0208 ac00.: error unexpected character at index 0: 'U+00AC00' (TCL ENCODING ILLEGALSEQUENCE 0)
+to jis0208 a5.: error unexpected character at index 0: 'U+0000A5' (TCL ENCODING ILLEGALSEQUENCE 0)
+to jis0208 20ac.: error unexpected character at index 0: 'U+0020AC' (TCL ENCODING ILLEGALSEQUENCE 0)
+to jis0208 4e02.: error unexpected character at index 0: 'U+004E02' (TCL ENCODING ILLEGALSEQUENCE 0)
+to jis0208 3042.ac00.4e02.5a.: error unexpected character at index 1: 'U+00AC00' (TCL ENCODING ILLEGALSEQUENCE 3)
+to jis0208 3042.a.: error unexpected character at index 1: 'U+00000A' (TCL ENCODING ILLEGALSEQUENCE 3)
+to jis0208 0.: 0000
+from iso2022-jp 41: 41.
+from iso2022-jp 5c7e: 5c.7e.
+from iso2022-jp 81: 0.
+from iso2022-jp 8140: 0.40.
+from iso2022-jp 8180: 0.0.
+from iso2022-jp 8ea18140: 0.0.0.40.
+from iso2022-jp b0a1: 0.0.
+from iso2022-jp 2121: 21.21.
+from iso2022-jp 212141: 21.21.41.
+from iso2022-jp 00: 0.
+from iso2022-jp 1b244230211b2842: 4e9c.
+from iso2022-jp 1b2442302142411b2842: 4e9c.6c70.
+from iso2022-jp 1b284a5c: 5c.
+from iso2022-jp 1b2442: 
+from iso2022-jp 1b2458: error unexpected byte sequence starting at index 0: '\x1B' (TCL ENCODING ILLEGALSEQUENCE 0)
+from iso2022-jp 1b: error unexpected byte sequence starting at index 0: '\x1B' (TCL ENCODING ILLEGALSEQUENCE 0)
+from iso2022-jp 1b2429430e30210f41: error unexpected byte sequence starting at index 0: '\x1B' (TCL ENCODING ILLEGALSEQUENCE 0)
+to iso2022-jp 41.: 41
+to iso2022-jp 5c.7e.: 5c7e
+to iso2022-jp 41.3042.42.: 411b244224221b284242
+to iso2022-jp 4e9c.: 1b244230211b2842
+to iso2022-jp ac00.: 1b24284330211b2842
+to iso2022-jp a5.: error unexpected character at index 0: 'U+0000A5' (TCL ENCODING ILLEGALSEQUENCE 0)
+to iso2022-jp 20ac.: error unexpected character at index 0: 'U+0020AC' (TCL ENCODING ILLEGALSEQUENCE 0)
+to iso2022-jp 4e02.: 1b24284430211b2842
+to iso2022-jp 3042.ac00.4e02.5a.: 1b244224221b24284330211b24284430211b28425a
+to iso2022-jp 3042.a.: 1b244224221b28420a
+to iso2022-jp 0.: 00
+from iso2022-kr 41: 41.
+from iso2022-kr 5c7e: 5c.7e.
+from iso2022-kr 81: 81.
+from iso2022-kr 8140: 81.40.
+from iso2022-kr 8180: 81.80.
+from iso2022-kr 8ea18140: 8e.a1.81.40.
+from iso2022-kr b0a1: b0.a1.
+from iso2022-kr 2121: 21.21.
+from iso2022-kr 212141: 21.21.41.
+from iso2022-kr 00: 0.
+from iso2022-kr 1b244230211b2842: error unexpected byte sequence starting at index 0: '\x1B' (TCL ENCODING ILLEGALSEQUENCE 0)
+from iso2022-kr 1b2442302142411b2842: error unexpected byte sequence starting at index 0: '\x1B' (TCL ENCODING ILLEGALSEQUENCE 0)
+from iso2022-kr 1b284a5c: error unexpected byte sequence starting at index 0: '\x1B' (TCL ENCODING ILLEGALSEQUENCE 0)
+from iso2022-kr 1b2442: error unexpected byte sequence starting at index 0: '\x1B' (TCL ENCODING ILLEGALSEQUENCE 0)
+from iso2022-kr 1b2458: error unexpected byte sequence starting at index 0: '\x1B' (TCL ENCODING ILLEGALSEQUENCE 0)
+from iso2022-kr 1b: error unexpected byte sequence starting at index 0: '\x1B' (TCL ENCODING ILLEGALSEQUENCE 0)
+from iso2022-kr 1b2429430e30210f41: ac00.41.
+to iso2022-kr 41.: 1b24294341
+to iso2022-kr 5c.7e.: 1b2429435c7e
+to iso2022-kr 41.3042.42.: 1b242943410e2a220f42
+to iso2022-kr 4e9c.: error unexpected character at index 0: 'U+004E9C' (TCL ENCODING ILLEGALSEQUENCE 0)
+to iso2022-kr ac00.: 1b2429430e30210f
+to iso2022-kr a5.: 1b242943a5
+to iso2022-kr 20ac.: error unexpected character at index 0: 'U+0020AC' (TCL ENCODING ILLEGALSEQUENCE 0)
+to iso2022-kr 4e02.: error unexpected character at index 0: 'U+004E02' (TCL ENCODING ILLEGALSEQUENCE 0)
+to iso2022-kr 3042.ac00.4e02.5a.: error unexpected character at index 2: 'U+004E02' (TCL ENCODING ILLEGALSEQUENCE 6)
+to iso2022-kr 3042.a.: 1b2429430e2a220f0a
+to iso2022-kr 0.: 1b24294300
+from iso2022 41: 41.
+from iso2022 5c7e: 5c.7e.
+from iso2022 81: 81.
+from iso2022 8140: 81.40.
+from iso2022 8180: 81.80.
+from iso2022 8ea18140: 8e.a1.81.40.
+from iso2022 b0a1: b0.a1.
+from iso2022 2121: 21.21.
+from iso2022 212141: 21.21.41.
+from iso2022 00: 0.
+from iso2022 1b244230211b2842: 4e9c.
+from iso2022 1b2442302142411b2842: 4e9c.6c70.
+from iso2022 1b284a5c: 5c.
+from iso2022 1b2442: 
+from iso2022 1b2458: error unexpected byte sequence starting at index 0: '\x1B' (TCL ENCODING ILLEGALSEQUENCE 0)
+from iso2022 1b: error unexpected byte sequence starting at index 0: '\x1B' (TCL ENCODING ILLEGALSEQUENCE 0)
+from iso2022 1b2429430e30210f41: error unexpected byte sequence starting at index 0: '\x1B' (TCL ENCODING ILLEGALSEQUENCE 0)
+to iso2022 41.: 41
+to iso2022 5c.7e.: 5c7e
+to iso2022 41.3042.42.: 411b244224221b284242
+to iso2022 4e9c.: 1b244230211b2842
+to iso2022 ac00.: 1b24284330211b2842
+to iso2022 a5.: a5
+to iso2022 20ac.: error unexpected character at index 0: 'U+0020AC' (TCL ENCODING ILLEGALSEQUENCE 0)
+to iso2022 4e02.: 1b24284430211b2842
+to iso2022 3042.ac00.4e02.5a.: 1b244224221b24284330211b24284430211b28425a
+to iso2022 3042.a.: 1b244224221b28420a
+to iso2022 0.: 00
+==== 9.0 stdin ====
+from shiftjis 41: 41.
+from shiftjis 5c7e: 5c.7e.
+from shiftjis 81: error unexpected byte sequence starting at index 0: '\x81' (TCL ENCODING ILLEGALSEQUENCE 0)
+from shiftjis 8140: 3000.
+from shiftjis 8180: f7.
+from shiftjis 8ea18140: 6cbb.3000.
+from shiftjis b0a1: ff70.ff61.
+from shiftjis 2121: 21.21.
+from shiftjis 212141: 21.21.41.
+from shiftjis 00: 0.
+from shiftjis 1b244230211b2842: 1b.24.42.30.21.1b.28.42.
+from shiftjis 1b2442302142411b2842: 1b.24.42.30.21.42.41.1b.28.42.
+from shiftjis 1b284a5c: 1b.28.4a.5c.
+from shiftjis 1b2442: 1b.24.42.
+from shiftjis 1b2458: 1b.24.58.
+from shiftjis 1b: 1b.
+from shiftjis 1b2429430e30210f41: 1b.24.29.43.e.30.21.f.41.
+to shiftjis 41.: 41
+to shiftjis 5c.7e.: 5c7e
+to shiftjis 41.3042.42.: 4182a042
+to shiftjis 4e9c.: 889f
+to shiftjis ac00.: error unexpected character at index 0: 'U+00AC00' (TCL ENCODING ILLEGALSEQUENCE 0)
+to shiftjis a5.: error unexpected character at index 0: 'U+0000A5' (TCL ENCODING ILLEGALSEQUENCE 0)
+to shiftjis 20ac.: error unexpected character at index 0: 'U+0020AC' (TCL ENCODING ILLEGALSEQUENCE 0)
+to shiftjis 4e02.: error unexpected character at index 0: 'U+004E02' (TCL ENCODING ILLEGALSEQUENCE 0)
+to shiftjis 3042.ac00.4e02.5a.: error unexpected character at index 1: 'U+00AC00' (TCL ENCODING ILLEGALSEQUENCE 3)
+to shiftjis 3042.a.: 82a00a
+to shiftjis 0.: 00
+from euc-jp 41: 41.
+from euc-jp 5c7e: 5c.7e.
+from euc-jp 81: error unexpected byte sequence starting at index 0: '\x81' (TCL ENCODING ILLEGALSEQUENCE 0)
+from euc-jp 8140: error unexpected byte sequence starting at index 0: '\x81' (TCL ENCODING ILLEGALSEQUENCE 0)
+from euc-jp 8180: error unexpected byte sequence starting at index 0: '\x81' (TCL ENCODING ILLEGALSEQUENCE 0)
+from euc-jp 8ea18140: error unexpected byte sequence starting at index 2: '\x81' (TCL ENCODING ILLEGALSEQUENCE 2)
+from euc-jp b0a1: 4e9c.
+from euc-jp 2121: 21.21.
+from euc-jp 212141: 21.21.41.
+from euc-jp 00: 0.
+from euc-jp 1b244230211b2842: 1b.24.42.30.21.1b.28.42.
+from euc-jp 1b2442302142411b2842: 1b.24.42.30.21.42.41.1b.28.42.
+from euc-jp 1b284a5c: 1b.28.4a.5c.
+from euc-jp 1b2442: 1b.24.42.
+from euc-jp 1b2458: 1b.24.58.
+from euc-jp 1b: 1b.
+from euc-jp 1b2429430e30210f41: 1b.24.29.43.e.30.21.f.41.
+to euc-jp 41.: 41
+to euc-jp 5c.7e.: 5c7e
+to euc-jp 41.3042.42.: 41a4a242
+to euc-jp 4e9c.: b0a1
+to euc-jp ac00.: error unexpected character at index 0: 'U+00AC00' (TCL ENCODING ILLEGALSEQUENCE 0)
+to euc-jp a5.: error unexpected character at index 0: 'U+0000A5' (TCL ENCODING ILLEGALSEQUENCE 0)
+to euc-jp 20ac.: error unexpected character at index 0: 'U+0020AC' (TCL ENCODING ILLEGALSEQUENCE 0)
+to euc-jp 4e02.: error unexpected character at index 0: 'U+004E02' (TCL ENCODING ILLEGALSEQUENCE 0)
+to euc-jp 3042.ac00.4e02.5a.: error unexpected character at index 1: 'U+00AC00' (TCL ENCODING ILLEGALSEQUENCE 3)
+to euc-jp 3042.a.: a4a20a
+to euc-jp 0.: 00
+from gb2312 41: 41.
+from gb2312 5c7e: 5c.7e.
+from gb2312 81: 81.
+from gb2312 8140: 81.40.
+from gb2312 8180: 81.80.
+from gb2312 8ea18140: error unexpected byte sequence starting at index 2: '\x81' (TCL ENCODING ILLEGALSEQUENCE 2)
+from gb2312 b0a1: 554a.
+from gb2312 2121: 21.21.
+from gb2312 212141: 21.21.41.
+from gb2312 00: 0.
+from gb2312 1b244230211b2842: 1b.24.42.30.21.1b.28.42.
+from gb2312 1b2442302142411b2842: 1b.24.42.30.21.42.41.1b.28.42.
+from gb2312 1b284a5c: 1b.28.4a.5c.
+from gb2312 1b2442: 1b.24.42.
+from gb2312 1b2458: 1b.24.58.
+from gb2312 1b: 1b.
+from gb2312 1b2429430e30210f41: 1b.24.29.43.e.30.21.f.41.
+to gb2312 41.: 41
+to gb2312 5c.7e.: 5c7e
+to gb2312 41.3042.42.: 41a4a242
+to gb2312 4e9c.: error unexpected character at index 0: 'U+004E9C' (TCL ENCODING ILLEGALSEQUENCE 0)
+to gb2312 ac00.: error unexpected character at index 0: 'U+00AC00' (TCL ENCODING ILLEGALSEQUENCE 0)
+to gb2312 a5.: error unexpected character at index 0: 'U+0000A5' (TCL ENCODING ILLEGALSEQUENCE 0)
+to gb2312 20ac.: error unexpected character at index 0: 'U+0020AC' (TCL ENCODING ILLEGALSEQUENCE 0)
+to gb2312 4e02.: error unexpected character at index 0: 'U+004E02' (TCL ENCODING ILLEGALSEQUENCE 0)
+to gb2312 3042.ac00.4e02.5a.: error unexpected character at index 1: 'U+00AC00' (TCL ENCODING ILLEGALSEQUENCE 3)
+to gb2312 3042.a.: a4a20a
+to gb2312 0.: 00
+from big5 41: 41.
+from big5 5c7e: 5c.7e.
+from big5 81: error unexpected byte sequence starting at index 0: '\x81' (TCL ENCODING ILLEGALSEQUENCE 0)
+from big5 8140: error unexpected byte sequence starting at index 0: '\x81' (TCL ENCODING ILLEGALSEQUENCE 0)
+from big5 8180: error unexpected byte sequence starting at index 0: '\x81' (TCL ENCODING ILLEGALSEQUENCE 0)
+from big5 8ea18140: error unexpected byte sequence starting at index 0: '\x8E' (TCL ENCODING ILLEGALSEQUENCE 0)
+from big5 b0a1: 965b.
+from big5 2121: 21.21.
+from big5 212141: 21.21.41.
+from big5 00: 0.
+from big5 1b244230211b2842: 1b.24.42.30.21.1b.28.42.
+from big5 1b2442302142411b2842: 1b.24.42.30.21.42.41.1b.28.42.
+from big5 1b284a5c: 1b.28.4a.5c.
+from big5 1b2442: 1b.24.42.
+from big5 1b2458: 1b.24.58.
+from big5 1b: 1b.
+from big5 1b2429430e30210f41: 1b.24.29.43.e.30.21.f.41.
+to big5 41.: 41
+to big5 5c.7e.: 5c7e
+to big5 41.3042.42.: 41c6a642
+to big5 4e9c.: error unexpected character at index 0: 'U+004E9C' (TCL ENCODING ILLEGALSEQUENCE 0)
+to big5 ac00.: error unexpected character at index 0: 'U+00AC00' (TCL ENCODING ILLEGALSEQUENCE 0)
+to big5 a5.: a244
+to big5 20ac.: error unexpected character at index 0: 'U+0020AC' (TCL ENCODING ILLEGALSEQUENCE 0)
+to big5 4e02.: error unexpected character at index 0: 'U+004E02' (TCL ENCODING ILLEGALSEQUENCE 0)
+to big5 3042.ac00.4e02.5a.: error unexpected character at index 1: 'U+00AC00' (TCL ENCODING ILLEGALSEQUENCE 3)
+to big5 3042.a.: c6a60a
+to big5 0.: 00
+from cp949 41: 41.
+from cp949 5c7e: 5c.7e.
+from cp949 81: error unexpected byte sequence starting at index 0: '\x81' (TCL ENCODING ILLEGALSEQUENCE 0)
+from cp949 8140: error unexpected byte sequence starting at index 1: '\x40' (TCL ENCODING ILLEGALSEQUENCE 1)
+from cp949 8180: error unexpected byte sequence starting at index 1: '\x80' (TCL ENCODING ILLEGALSEQUENCE 1)
+from cp949 8ea18140: error unexpected byte sequence starting at index 3: '\x40' (TCL ENCODING ILLEGALSEQUENCE 3)
+from cp949 b0a1: ac00.
+from cp949 2121: 21.21.
+from cp949 212141: 21.21.41.
+from cp949 00: 0.
+from cp949 1b244230211b2842: 1b.24.42.30.21.1b.28.42.
+from cp949 1b2442302142411b2842: 1b.24.42.30.21.42.41.1b.28.42.
+from cp949 1b284a5c: 1b.28.4a.5c.
+from cp949 1b2442: 1b.24.42.
+from cp949 1b2458: 1b.24.58.
+from cp949 1b: 1b.
+from cp949 1b2429430e30210f41: 1b.24.29.43.e.30.21.f.41.
+to cp949 41.: 41
+to cp949 5c.7e.: 5c7e
+to cp949 41.3042.42.: 41aaa242
+to cp949 4e9c.: error unexpected character at index 0: 'U+004E9C' (TCL ENCODING ILLEGALSEQUENCE 0)
+to cp949 ac00.: b0a1
+to cp949 a5.: error unexpected character at index 0: 'U+0000A5' (TCL ENCODING ILLEGALSEQUENCE 0)
+to cp949 20ac.: a2e6
+to cp949 4e02.: error unexpected character at index 0: 'U+004E02' (TCL ENCODING ILLEGALSEQUENCE 0)
+to cp949 3042.ac00.4e02.5a.: error unexpected character at index 2: 'U+004E02' (TCL ENCODING ILLEGALSEQUENCE 6)
+to cp949 3042.a.: aaa20a
+to cp949 0.: 00
+from jis0208 41: error unexpected byte sequence starting at index 0: '\x41' (TCL ENCODING ILLEGALSEQUENCE 0)
+from jis0208 5c7e: 6aa3.
+from jis0208 81: error unexpected byte sequence starting at index 0: '\x81' (TCL ENCODING ILLEGALSEQUENCE 0)
+from jis0208 8140: error unexpected byte sequence starting at index 1: '\x40' (TCL ENCODING ILLEGALSEQUENCE 1)
+from jis0208 8180: error unexpected byte sequence starting at index 1: '\x80' (TCL ENCODING ILLEGALSEQUENCE 1)
+from jis0208 8ea18140: error unexpected byte sequence starting at index 1: '\xA1' (TCL ENCODING ILLEGALSEQUENCE 1)
+from jis0208 b0a1: error unexpected byte sequence starting at index 1: '\xA1' (TCL ENCODING ILLEGALSEQUENCE 1)
+from jis0208 2121: 3000.
+from jis0208 212141: error unexpected byte sequence starting at index 2: '\x41' (TCL ENCODING ILLEGALSEQUENCE 2)
+from jis0208 00: error unexpected byte sequence starting at index 0: '\x00' (TCL ENCODING ILLEGALSEQUENCE 0)
+from jis0208 1b244230211b2842: error unexpected byte sequence starting at index 1: '\x24' (TCL ENCODING ILLEGALSEQUENCE 1)
+from jis0208 1b2442302142411b2842: error unexpected byte sequence starting at index 1: '\x24' (TCL ENCODING ILLEGALSEQUENCE 1)
+from jis0208 1b284a5c: error unexpected byte sequence starting at index 1: '\x28' (TCL ENCODING ILLEGALSEQUENCE 1)
+from jis0208 1b2442: error unexpected byte sequence starting at index 1: '\x24' (TCL ENCODING ILLEGALSEQUENCE 1)
+from jis0208 1b2458: error unexpected byte sequence starting at index 1: '\x24' (TCL ENCODING ILLEGALSEQUENCE 1)
+from jis0208 1b: error unexpected byte sequence starting at index 0: '\x1B' (TCL ENCODING ILLEGALSEQUENCE 0)
+from jis0208 1b2429430e30210f41: error unexpected byte sequence starting at index 1: '\x24' (TCL ENCODING ILLEGALSEQUENCE 1)
+to jis0208 41.: error unexpected character at index 0: 'U+000041' (TCL ENCODING ILLEGALSEQUENCE 0)
+to jis0208 5c.7e.: error unexpected character at index 0: 'U+00005C' (TCL ENCODING ILLEGALSEQUENCE 0)
+to jis0208 41.3042.42.: error unexpected character at index 0: 'U+000041' (TCL ENCODING ILLEGALSEQUENCE 0)
+to jis0208 4e9c.: 3021
+to jis0208 ac00.: error unexpected character at index 0: 'U+00AC00' (TCL ENCODING ILLEGALSEQUENCE 0)
+to jis0208 a5.: error unexpected character at index 0: 'U+0000A5' (TCL ENCODING ILLEGALSEQUENCE 0)
+to jis0208 20ac.: error unexpected character at index 0: 'U+0020AC' (TCL ENCODING ILLEGALSEQUENCE 0)
+to jis0208 4e02.: error unexpected character at index 0: 'U+004E02' (TCL ENCODING ILLEGALSEQUENCE 0)
+to jis0208 3042.ac00.4e02.5a.: error unexpected character at index 1: 'U+00AC00' (TCL ENCODING ILLEGALSEQUENCE 3)
+to jis0208 3042.a.: error unexpected character at index 1: 'U+00000A' (TCL ENCODING ILLEGALSEQUENCE 3)
+to jis0208 0.: 0000
+from iso2022-jp 41: 41.
+from iso2022-jp 5c7e: 5c.7e.
+from iso2022-jp 81: 0.
+from iso2022-jp 8140: 0.40.
+from iso2022-jp 8180: 0.0.
+from iso2022-jp 8ea18140: 0.0.0.40.
+from iso2022-jp b0a1: 0.0.
+from iso2022-jp 2121: 21.21.
+from iso2022-jp 212141: 21.21.41.
+from iso2022-jp 00: 0.
+from iso2022-jp 1b244230211b2842: 4e9c.
+from iso2022-jp 1b2442302142411b2842: 4e9c.6c70.
+from iso2022-jp 1b284a5c: 5c.
+from iso2022-jp 1b2442: 
+from iso2022-jp 1b2458: error unexpected byte sequence starting at index 0: '\x1B' (TCL ENCODING ILLEGALSEQUENCE 0)
+from iso2022-jp 1b: error unexpected byte sequence starting at index 0: '\x1B' (TCL ENCODING ILLEGALSEQUENCE 0)
+from iso2022-jp 1b2429430e30210f41: error unexpected byte sequence starting at index 0: '\x1B' (TCL ENCODING ILLEGALSEQUENCE 0)
+to iso2022-jp 41.: 41
+to iso2022-jp 5c.7e.: 5c7e
+to iso2022-jp 41.3042.42.: 411b244224221b284242
+to iso2022-jp 4e9c.: 1b244230211b2842
+to iso2022-jp ac00.: 1b24284330211b2842
+to iso2022-jp a5.: error unexpected character at index 0: 'U+0000A5' (TCL ENCODING ILLEGALSEQUENCE 0)
+to iso2022-jp 20ac.: error unexpected character at index 0: 'U+0020AC' (TCL ENCODING ILLEGALSEQUENCE 0)
+to iso2022-jp 4e02.: 1b24284430211b2842
+to iso2022-jp 3042.ac00.4e02.5a.: 1b244224221b24284330211b24284430211b28425a
+to iso2022-jp 3042.a.: 1b244224221b28420a
+to iso2022-jp 0.: 00
+from iso2022-kr 41: 41.
+from iso2022-kr 5c7e: 5c.7e.
+from iso2022-kr 81: 81.
+from iso2022-kr 8140: 81.40.
+from iso2022-kr 8180: 81.80.
+from iso2022-kr 8ea18140: 8e.a1.81.40.
+from iso2022-kr b0a1: b0.a1.
+from iso2022-kr 2121: 21.21.
+from iso2022-kr 212141: 21.21.41.
+from iso2022-kr 00: 0.
+from iso2022-kr 1b244230211b2842: error unexpected byte sequence starting at index 0: '\x1B' (TCL ENCODING ILLEGALSEQUENCE 0)
+from iso2022-kr 1b2442302142411b2842: error unexpected byte sequence starting at index 0: '\x1B' (TCL ENCODING ILLEGALSEQUENCE 0)
+from iso2022-kr 1b284a5c: error unexpected byte sequence starting at index 0: '\x1B' (TCL ENCODING ILLEGALSEQUENCE 0)
+from iso2022-kr 1b2442: error unexpected byte sequence starting at index 0: '\x1B' (TCL ENCODING ILLEGALSEQUENCE 0)
+from iso2022-kr 1b2458: error unexpected byte sequence starting at index 0: '\x1B' (TCL ENCODING ILLEGALSEQUENCE 0)
+from iso2022-kr 1b: error unexpected byte sequence starting at index 0: '\x1B' (TCL ENCODING ILLEGALSEQUENCE 0)
+from iso2022-kr 1b2429430e30210f41: ac00.41.
+to iso2022-kr 41.: 1b24294341
+to iso2022-kr 5c.7e.: 1b2429435c7e
+to iso2022-kr 41.3042.42.: 1b242943410e2a220f42
+to iso2022-kr 4e9c.: error unexpected character at index 0: 'U+004E9C' (TCL ENCODING ILLEGALSEQUENCE 0)
+to iso2022-kr ac00.: 1b2429430e30210f
+to iso2022-kr a5.: 1b242943a5
+to iso2022-kr 20ac.: error unexpected character at index 0: 'U+0020AC' (TCL ENCODING ILLEGALSEQUENCE 0)
+to iso2022-kr 4e02.: error unexpected character at index 0: 'U+004E02' (TCL ENCODING ILLEGALSEQUENCE 0)
+to iso2022-kr 3042.ac00.4e02.5a.: error unexpected character at index 2: 'U+004E02' (TCL ENCODING ILLEGALSEQUENCE 6)
+to iso2022-kr 3042.a.: 1b2429430e2a220f0a
+to iso2022-kr 0.: 1b24294300
+from iso2022 41: 41.
+from iso2022 5c7e: 5c.7e.
+from iso2022 81: 81.
+from iso2022 8140: 81.40.
+from iso2022 8180: 81.80.
+from iso2022 8ea18140: 8e.a1.81.40.
+from iso2022 b0a1: b0.a1.
+from iso2022 2121: 21.21.
+from iso2022 212141: 21.21.41.
+from iso2022 00: 0.
+from iso2022 1b244230211b2842: 4e9c.
+from iso2022 1b2442302142411b2842: 4e9c.6c70.
+from iso2022 1b284a5c: 5c.
+from iso2022 1b2442: 
+from iso2022 1b2458: error unexpected byte sequence starting at index 0: '\x1B' (TCL ENCODING ILLEGALSEQUENCE 0)
+from iso2022 1b: error unexpected byte sequence starting at index 0: '\x1B' (TCL ENCODING ILLEGALSEQUENCE 0)
+from iso2022 1b2429430e30210f41: error unexpected byte sequence starting at index 0: '\x1B' (TCL ENCODING ILLEGALSEQUENCE 0)
+to iso2022 41.: 41
+to iso2022 5c.7e.: 5c7e
+to iso2022 41.3042.42.: 411b244224221b284242
+to iso2022 4e9c.: 1b244230211b2842
+to iso2022 ac00.: 1b24284330211b2842
+to iso2022 a5.: a5
+to iso2022 20ac.: error unexpected character at index 0: 'U+0020AC' (TCL ENCODING ILLEGALSEQUENCE 0)
+to iso2022 4e02.: 1b24284430211b2842
+to iso2022 3042.ac00.4e02.5a.: 1b244224221b24284330211b24284430211b28425a
+to iso2022 3042.a.: 1b244224221b28420a
+to iso2022 0.: 00
+==== 9.1 file ====
+from shiftjis 41: 41.
+from shiftjis 5c7e: 5c.7e.
+from shiftjis 81: error unexpected byte sequence starting at index 0: '\x81' (TCL ENCODING ILLEGALSEQUENCE 0)
+from shiftjis 8140: 3000.
+from shiftjis 8180: f7.
+from shiftjis 8ea18140: 6cbb.3000.
+from shiftjis b0a1: ff70.ff61.
+from shiftjis 2121: 21.21.
+from shiftjis 212141: 21.21.41.
+from shiftjis 00: 0.
+from shiftjis 1b244230211b2842: 1b.24.42.30.21.1b.28.42.
+from shiftjis 1b2442302142411b2842: 1b.24.42.30.21.42.41.1b.28.42.
+from shiftjis 1b284a5c: 1b.28.4a.5c.
+from shiftjis 1b2442: 1b.24.42.
+from shiftjis 1b2458: 1b.24.58.
+from shiftjis 1b: 1b.
+from shiftjis 1b2429430e30210f41: 1b.24.29.43.e.30.21.f.41.
+to shiftjis 41.: 41
+to shiftjis 5c.7e.: 5c7e
+to shiftjis 41.3042.42.: 4182a042
+to shiftjis 4e9c.: 889f
+to shiftjis ac00.: error unexpected character at index 0: 'U+00AC00' (TCL ENCODING ILLEGALSEQUENCE 0)
+to shiftjis a5.: error unexpected character at index 0: 'U+0000A5' (TCL ENCODING ILLEGALSEQUENCE 0)
+to shiftjis 20ac.: error unexpected character at index 0: 'U+0020AC' (TCL ENCODING ILLEGALSEQUENCE 0)
+to shiftjis 4e02.: error unexpected character at index 0: 'U+004E02' (TCL ENCODING ILLEGALSEQUENCE 0)
+to shiftjis 3042.ac00.4e02.5a.: error unexpected character at index 1: 'U+00AC00' (TCL ENCODING ILLEGALSEQUENCE 3)
+to shiftjis 3042.a.: 82a00a
+to shiftjis 0.: 00
+from euc-jp 41: 41.
+from euc-jp 5c7e: 5c.7e.
+from euc-jp 81: error unexpected byte sequence starting at index 0: '\x81' (TCL ENCODING ILLEGALSEQUENCE 0)
+from euc-jp 8140: error unexpected byte sequence starting at index 0: '\x81' (TCL ENCODING ILLEGALSEQUENCE 0)
+from euc-jp 8180: error unexpected byte sequence starting at index 0: '\x81' (TCL ENCODING ILLEGALSEQUENCE 0)
+from euc-jp 8ea18140: error unexpected byte sequence starting at index 2: '\x81' (TCL ENCODING ILLEGALSEQUENCE 2)
+from euc-jp b0a1: 4e9c.
+from euc-jp 2121: 21.21.
+from euc-jp 212141: 21.21.41.
+from euc-jp 00: 0.
+from euc-jp 1b244230211b2842: 1b.24.42.30.21.1b.28.42.
+from euc-jp 1b2442302142411b2842: 1b.24.42.30.21.42.41.1b.28.42.
+from euc-jp 1b284a5c: 1b.28.4a.5c.
+from euc-jp 1b2442: 1b.24.42.
+from euc-jp 1b2458: 1b.24.58.
+from euc-jp 1b: 1b.
+from euc-jp 1b2429430e30210f41: 1b.24.29.43.e.30.21.f.41.
+to euc-jp 41.: 41
+to euc-jp 5c.7e.: 5c7e
+to euc-jp 41.3042.42.: 41a4a242
+to euc-jp 4e9c.: b0a1
+to euc-jp ac00.: error unexpected character at index 0: 'U+00AC00' (TCL ENCODING ILLEGALSEQUENCE 0)
+to euc-jp a5.: error unexpected character at index 0: 'U+0000A5' (TCL ENCODING ILLEGALSEQUENCE 0)
+to euc-jp 20ac.: error unexpected character at index 0: 'U+0020AC' (TCL ENCODING ILLEGALSEQUENCE 0)
+to euc-jp 4e02.: error unexpected character at index 0: 'U+004E02' (TCL ENCODING ILLEGALSEQUENCE 0)
+to euc-jp 3042.ac00.4e02.5a.: error unexpected character at index 1: 'U+00AC00' (TCL ENCODING ILLEGALSEQUENCE 3)
+to euc-jp 3042.a.: a4a20a
+to euc-jp 0.: 00
+from gb2312 41: 41.
+from gb2312 5c7e: 5c.7e.
+from gb2312 81: 81.
+from gb2312 8140: 81.40.
+from gb2312 8180: 81.80.
+from gb2312 8ea18140: error unexpected byte sequence starting at index 2: '\x81' (TCL ENCODING ILLEGALSEQUENCE 2)
+from gb2312 b0a1: 554a.
+from gb2312 2121: 21.21.
+from gb2312 212141: 21.21.41.
+from gb2312 00: 0.
+from gb2312 1b244230211b2842: 1b.24.42.30.21.1b.28.42.
+from gb2312 1b2442302142411b2842: 1b.24.42.30.21.42.41.1b.28.42.
+from gb2312 1b284a5c: 1b.28.4a.5c.
+from gb2312 1b2442: 1b.24.42.
+from gb2312 1b2458: 1b.24.58.
+from gb2312 1b: 1b.
+from gb2312 1b2429430e30210f41: 1b.24.29.43.e.30.21.f.41.
+to gb2312 41.: 41
+to gb2312 5c.7e.: 5c7e
+to gb2312 41.3042.42.: 41a4a242
+to gb2312 4e9c.: error unexpected character at index 0: 'U+004E9C' (TCL ENCODING ILLEGALSEQUENCE 0)
+to gb2312 ac00.: error unexpected character at index 0: 'U+00AC00' (TCL ENCODING ILLEGALSEQUENCE 0)
+to gb2312 a5.: error unexpected character at index 0: 'U+0000A5' (TCL ENCODING ILLEGALSEQUENCE 0)
+to gb2312 20ac.: error unexpected character at index 0: 'U+0020AC' (TCL ENCODING ILLEGALSEQUENCE 0)
+to gb2312 4e02.: error unexpected character at index 0: 'U+004E02' (TCL ENCODING ILLEGALSEQUENCE 0)
+to gb2312 3042.ac00.4e02.5a.: error unexpected character at index 1: 'U+00AC00' (TCL ENCODING ILLEGALSEQUENCE 3)
+to gb2312 3042.a.: a4a20a
+to gb2312 0.: 00
+from big5 41: 41.
+from big5 5c7e: 5c.7e.
+from big5 81: error unexpected byte sequence starting at index 0: '\x81' (TCL ENCODING ILLEGALSEQUENCE 0)
+from big5 8140: error unexpected byte sequence starting at index 0: '\x81' (TCL ENCODING ILLEGALSEQUENCE 0)
+from big5 8180: error unexpected byte sequence starting at index 0: '\x81' (TCL ENCODING ILLEGALSEQUENCE 0)
+from big5 8ea18140: error unexpected byte sequence starting at index 0: '\x8E' (TCL ENCODING ILLEGALSEQUENCE 0)
+from big5 b0a1: 965b.
+from big5 2121: 21.21.
+from big5 212141: 21.21.41.
+from big5 00: 0.
+from big5 1b244230211b2842: 1b.24.42.30.21.1b.28.42.
+from big5 1b2442302142411b2842: 1b.24.42.30.21.42.41.1b.28.42.
+from big5 1b284a5c: 1b.28.4a.5c.
+from big5 1b2442: 1b.24.42.
+from big5 1b2458: 1b.24.58.
+from big5 1b: 1b.
+from big5 1b2429430e30210f41: 1b.24.29.43.e.30.21.f.41.
+to big5 41.: 41
+to big5 5c.7e.: 5c7e
+to big5 41.3042.42.: 41c6a642
+to big5 4e9c.: error unexpected character at index 0: 'U+004E9C' (TCL ENCODING ILLEGALSEQUENCE 0)
+to big5 ac00.: error unexpected character at index 0: 'U+00AC00' (TCL ENCODING ILLEGALSEQUENCE 0)
+to big5 a5.: a244
+to big5 20ac.: error unexpected character at index 0: 'U+0020AC' (TCL ENCODING ILLEGALSEQUENCE 0)
+to big5 4e02.: error unexpected character at index 0: 'U+004E02' (TCL ENCODING ILLEGALSEQUENCE 0)
+to big5 3042.ac00.4e02.5a.: error unexpected character at index 1: 'U+00AC00' (TCL ENCODING ILLEGALSEQUENCE 3)
+to big5 3042.a.: c6a60a
+to big5 0.: 00
+from cp949 41: 41.
+from cp949 5c7e: 5c.7e.
+from cp949 81: error unexpected byte sequence starting at index 0: '\x81' (TCL ENCODING ILLEGALSEQUENCE 0)
+from cp949 8140: error unexpected byte sequence starting at index 1: '\x40' (TCL ENCODING ILLEGALSEQUENCE 1)
+from cp949 8180: error unexpected byte sequence starting at index 1: '\x80' (TCL ENCODING ILLEGALSEQUENCE 1)
+from cp949 8ea18140: error unexpected byte sequence starting at index 3: '\x40' (TCL ENCODING ILLEGALSEQUENCE 3)
+from cp949 b0a1: ac00.
+from cp949 2121: 21.21.
+from cp949 212141: 21.21.41.
+from cp949 00: 0.
+from cp949 1b244230211b2842: 1b.24.42.30.21.1b.28.42.
+from cp949 1b2442302142411b2842: 1b.24.42.30.21.42.41.1b.28.42.
+from cp949 1b284a5c: 1b.28.4a.5c.
+from cp949 1b2442: 1b.24.42.
+from cp949 1b2458: 1b.24.58.
+from cp949 1b: 1b.
+from cp949 1b2429430e30210f41: 1b.24.29.43.e.30.21.f.41.
+to cp949 41.: 41
+to cp949 5c.7e.: 5c7e
+to cp949 41.3042.42.: 41aaa242
+to cp949 4e9c.: error unexpected character at index 0: 'U+004E9C' (TCL ENCODING ILLEGALSEQUENCE 0)
+to cp949 ac00.: b0a1
+to cp949 a5.: error unexpected character at index 0: 'U+0000A5' (TCL ENCODING ILLEGALSEQUENCE 0)
+to cp949 20ac.: a2e6
+to cp949 4e02.: error unexpected character at index 0: 'U+004E02' (TCL ENCODING ILLEGALSEQUENCE 0)
+to cp949 3042.ac00.4e02.5a.: error unexpected character at index 2: 'U+004E02' (TCL ENCODING ILLEGALSEQUENCE 6)
+to cp949 3042.a.: aaa20a
+to cp949 0.: 00
+from jis0208 41: error unexpected byte sequence starting at index 0: '\x41' (TCL ENCODING ILLEGALSEQUENCE 0)
+from jis0208 5c7e: 6aa3.
+from jis0208 81: error unexpected byte sequence starting at index 0: '\x81' (TCL ENCODING ILLEGALSEQUENCE 0)
+from jis0208 8140: error unexpected byte sequence starting at index 1: '\x40' (TCL ENCODING ILLEGALSEQUENCE 1)
+from jis0208 8180: error unexpected byte sequence starting at index 1: '\x80' (TCL ENCODING ILLEGALSEQUENCE 1)
+from jis0208 8ea18140: error unexpected byte sequence starting at index 1: '\xA1' (TCL ENCODING ILLEGALSEQUENCE 1)
+from jis0208 b0a1: error unexpected byte sequence starting at index 1: '\xA1' (TCL ENCODING ILLEGALSEQUENCE 1)
+from jis0208 2121: 3000.
+from jis0208 212141: error unexpected byte sequence starting at index 2: '\x41' (TCL ENCODING ILLEGALSEQUENCE 2)
+from jis0208 00: error unexpected byte sequence starting at index 0: '\x00' (TCL ENCODING ILLEGALSEQUENCE 0)
+from jis0208 1b244230211b2842: error unexpected byte sequence starting at index 1: '\x24' (TCL ENCODING ILLEGALSEQUENCE 1)
+from jis0208 1b2442302142411b2842: error unexpected byte sequence starting at index 1: '\x24' (TCL ENCODING ILLEGALSEQUENCE 1)
+from jis0208 1b284a5c: error unexpected byte sequence starting at index 1: '\x28' (TCL ENCODING ILLEGALSEQUENCE 1)
+from jis0208 1b2442: error unexpected byte sequence starting at index 1: '\x24' (TCL ENCODING ILLEGALSEQUENCE 1)
+from jis0208 1b2458: error unexpected byte sequence starting at index 1: '\x24' (TCL ENCODING ILLEGALSEQUENCE 1)
+from jis0208 1b: error unexpected byte sequence starting at index 0: '\x1B' (TCL ENCODING ILLEGALSEQUENCE 0)
+from jis0208 1b2429430e30210f41: error unexpected byte sequence starting at index 1: '\x24' (TCL ENCODING ILLEGALSEQUENCE 1)
+to jis0208 41.: error unexpected character at index 0: 'U+000041' (TCL ENCODING ILLEGALSEQUENCE 0)
+to jis0208 5c.7e.: error unexpected character at index 0: 'U+00005C' (TCL ENCODING ILLEGALSEQUENCE 0)
+to jis0208 41.3042.42.: error unexpected character at index 0: 'U+000041' (TCL ENCODING ILLEGALSEQUENCE 0)
+to jis0208 4e9c.: 3021
+to jis0208 ac00.: error unexpected character at index 0: 'U+00AC00' (TCL ENCODING ILLEGALSEQUENCE 0)
+to jis0208 a5.: error unexpected character at index 0: 'U+0000A5' (TCL ENCODING ILLEGALSEQUENCE 0)
+to jis0208 20ac.: error unexpected character at index 0: 'U+0020AC' (TCL ENCODING ILLEGALSEQUENCE 0)
+to jis0208 4e02.: error unexpected character at index 0: 'U+004E02' (TCL ENCODING ILLEGALSEQUENCE 0)
+to jis0208 3042.ac00.4e02.5a.: error unexpected character at index 1: 'U+00AC00' (TCL ENCODING ILLEGALSEQUENCE 3)
+to jis0208 3042.a.: error unexpected character at index 1: 'U+00000A' (TCL ENCODING ILLEGALSEQUENCE 3)
+to jis0208 0.: 0000
+from iso2022-jp 41: 41.
+from iso2022-jp 5c7e: 5c.7e.
+from iso2022-jp 81: 0.
+from iso2022-jp 8140: 0.40.
+from iso2022-jp 8180: 0.0.
+from iso2022-jp 8ea18140: 0.0.0.40.
+from iso2022-jp b0a1: 0.0.
+from iso2022-jp 2121: 21.21.
+from iso2022-jp 212141: 21.21.41.
+from iso2022-jp 00: 0.
+from iso2022-jp 1b244230211b2842: 4e9c.
+from iso2022-jp 1b2442302142411b2842: 4e9c.6c70.
+from iso2022-jp 1b284a5c: 5c.
+from iso2022-jp 1b2442: 
+from iso2022-jp 1b2458: error unexpected byte sequence starting at index 0: '\x1B' (TCL ENCODING ILLEGALSEQUENCE 0)
+from iso2022-jp 1b: error unexpected byte sequence starting at index 0: '\x1B' (TCL ENCODING ILLEGALSEQUENCE 0)
+from iso2022-jp 1b2429430e30210f41: error unexpected byte sequence starting at index 0: '\x1B' (TCL ENCODING ILLEGALSEQUENCE 0)
+to iso2022-jp 41.: 41
+to iso2022-jp 5c.7e.: 5c7e
+to iso2022-jp 41.3042.42.: 411b244224221b284242
+to iso2022-jp 4e9c.: 1b244230211b2842
+to iso2022-jp ac00.: 1b24284330211b2842
+to iso2022-jp a5.: error unexpected character at index 0: 'U+0000A5' (TCL ENCODING ILLEGALSEQUENCE 0)
+to iso2022-jp 20ac.: error unexpected character at index 0: 'U+0020AC' (TCL ENCODING ILLEGALSEQUENCE 0)
+to iso2022-jp 4e02.: 1b24284430211b2842
+to iso2022-jp 3042.ac00.4e02.5a.: 1b244224221b24284330211b24284430211b28425a
+to iso2022-jp 3042.a.: 1b244224221b28420a
+to iso2022-jp 0.: 00
+from iso2022-kr 41: 41.
+from iso2022-kr 5c7e: 5c.7e.
+from iso2022-kr 81: 81.
+from iso2022-kr 8140: 81.40.
+from iso2022-kr 8180: 81.80.
+from iso2022-kr 8ea18140: 8e.a1.81.40.
+from iso2022-kr b0a1: b0.a1.
+from iso2022-kr 2121: 21.21.
+from iso2022-kr 212141: 21.21.41.
+from iso2022-kr 00: 0.
+from iso2022-kr 1b244230211b2842: error unexpected byte sequence starting at index 0: '\x1B' (TCL ENCODING ILLEGALSEQUENCE 0)
+from iso2022-kr 1b2442302142411b2842: error unexpected byte sequence starting at index 0: '\x1B' (TCL ENCODING ILLEGALSEQUENCE 0)
+from iso2022-kr 1b284a5c: error unexpected byte sequence starting at index 0: '\x1B' (TCL ENCODING ILLEGALSEQUENCE 0)
+from iso2022-kr 1b2442: error unexpected byte sequence starting at index 0: '\x1B' (TCL ENCODING ILLEGALSEQUENCE 0)
+from iso2022-kr 1b2458: error unexpected byte sequence starting at index 0: '\x1B' (TCL ENCODING ILLEGALSEQUENCE 0)
+from iso2022-kr 1b: error unexpected byte sequence starting at index 0: '\x1B' (TCL ENCODING ILLEGALSEQUENCE 0)
+from iso2022-kr 1b2429430e30210f41: ac00.41.
+to iso2022-kr 41.: 1b24294341
+to iso2022-kr 5c.7e.: 1b2429435c7e
+to iso2022-kr 41.3042.42.: 1b242943410e2a220f42
+to iso2022-kr 4e9c.: error unexpected character at index 0: 'U+004E9C' (TCL ENCODING ILLEGALSEQUENCE 0)
+to iso2022-kr ac00.: 1b2429430e30210f
+to iso2022-kr a5.: 1b242943a5
+to iso2022-kr 20ac.: error unexpected character at index 0: 'U+0020AC' (TCL ENCODING ILLEGALSEQUENCE 0)
+to iso2022-kr 4e02.: error unexpected character at index 0: 'U+004E02' (TCL ENCODING ILLEGALSEQUENCE 0)
+to iso2022-kr 3042.ac00.4e02.5a.: error unexpected character at index 2: 'U+004E02' (TCL ENCODING ILLEGALSEQUENCE 6)
+to iso2022-kr 3042.a.: 1b2429430e2a220f0a
+to iso2022-kr 0.: 1b24294300
+from iso2022 41: 41.
+from iso2022 5c7e: 5c.7e.
+from iso2022 81: 81.
+from iso2022 8140: 81.40.
+from iso2022 8180: 81.80.
+from iso2022 8ea18140: 8e.a1.81.40.
+from iso2022 b0a1: b0.a1.
+from iso2022 2121: 21.21.
+from iso2022 212141: 21.21.41.
+from iso2022 00: 0.
+from iso2022 1b244230211b2842: 4e9c.
+from iso2022 1b2442302142411b2842: 4e9c.6c70.
+from iso2022 1b284a5c: 5c.
+from iso2022 1b2442: 
+from iso2022 1b2458: error unexpected byte sequence starting at index 0: '\x1B' (TCL ENCODING ILLEGALSEQUENCE 0)
+from iso2022 1b: error unexpected byte sequence starting at index 0: '\x1B' (TCL ENCODING ILLEGALSEQUENCE 0)
+from iso2022 1b2429430e30210f41: error unexpected byte sequence starting at index 0: '\x1B' (TCL ENCODING ILLEGALSEQUENCE 0)
+to iso2022 41.: 41
+to iso2022 5c.7e.: 5c7e
+to iso2022 41.3042.42.: 411b244224221b284242
+to iso2022 4e9c.: 1b244230211b2842
+to iso2022 ac00.: 1b24284330211b2842
+to iso2022 a5.: a5
+to iso2022 20ac.: error unexpected character at index 0: 'U+0020AC' (TCL ENCODING ILLEGALSEQUENCE 0)
+to iso2022 4e02.: 1b24284430211b2842
+to iso2022 3042.ac00.4e02.5a.: 1b244224221b24284330211b24284430211b28425a
+to iso2022 3042.a.: 1b244224221b28420a
+to iso2022 0.: 00
+==== 9.1 stdin ====
+from shiftjis 41: 41.
+from shiftjis 5c7e: 5c.7e.
+from shiftjis 81: error unexpected byte sequence starting at index 0: '\x81' (TCL ENCODING ILLEGALSEQUENCE 0)
+from shiftjis 8140: 3000.
+from shiftjis 8180: f7.
+from shiftjis 8ea18140: 6cbb.3000.
+from shiftjis b0a1: ff70.ff61.
+from shiftjis 2121: 21.21.
+from shiftjis 212141: 21.21.41.
+from shiftjis 00: 0.
+from shiftjis 1b244230211b2842: 1b.24.42.30.21.1b.28.42.
+from shiftjis 1b2442302142411b2842: 1b.24.42.30.21.42.41.1b.28.42.
+from shiftjis 1b284a5c: 1b.28.4a.5c.
+from shiftjis 1b2442: 1b.24.42.
+from shiftjis 1b2458: 1b.24.58.
+from shiftjis 1b: 1b.
+from shiftjis 1b2429430e30210f41: 1b.24.29.43.e.30.21.f.41.
+to shiftjis 41.: 41
+to shiftjis 5c.7e.: 5c7e
+to shiftjis 41.3042.42.: 4182a042
+to shiftjis 4e9c.: 889f
+to shiftjis ac00.: error unexpected character at index 0: 'U+00AC00' (TCL ENCODING ILLEGALSEQUENCE 0)
+to shiftjis a5.: error unexpected character at index 0: 'U+0000A5' (TCL ENCODING ILLEGALSEQUENCE 0)
+to shiftjis 20ac.: error unexpected character at index 0: 'U+0020AC' (TCL ENCODING ILLEGALSEQUENCE 0)
+to shiftjis 4e02.: error unexpected character at index 0: 'U+004E02' (TCL ENCODING ILLEGALSEQUENCE 0)
+to shiftjis 3042.ac00.4e02.5a.: error unexpected character at index 1: 'U+00AC00' (TCL ENCODING ILLEGALSEQUENCE 3)
+to shiftjis 3042.a.: 82a00a
+to shiftjis 0.: 00
+from euc-jp 41: 41.
+from euc-jp 5c7e: 5c.7e.
+from euc-jp 81: error unexpected byte sequence starting at index 0: '\x81' (TCL ENCODING ILLEGALSEQUENCE 0)
+from euc-jp 8140: error unexpected byte sequence starting at index 0: '\x81' (TCL ENCODING ILLEGALSEQUENCE 0)
+from euc-jp 8180: error unexpected byte sequence starting at index 0: '\x81' (TCL ENCODING ILLEGALSEQUENCE 0)
+from euc-jp 8ea18140: error unexpected byte sequence starting at index 2: '\x81' (TCL ENCODING ILLEGALSEQUENCE 2)
+from euc-jp b0a1: 4e9c.
+from euc-jp 2121: 21.21.
+from euc-jp 212141: 21.21.41.
+from euc-jp 00: 0.
+from euc-jp 1b244230211b2842: 1b.24.42.30.21.1b.28.42.
+from euc-jp 1b2442302142411b2842: 1b.24.42.30.21.42.41.1b.28.42.
+from euc-jp 1b284a5c: 1b.28.4a.5c.
+from euc-jp 1b2442: 1b.24.42.
+from euc-jp 1b2458: 1b.24.58.
+from euc-jp 1b: 1b.
+from euc-jp 1b2429430e30210f41: 1b.24.29.43.e.30.21.f.41.
+to euc-jp 41.: 41
+to euc-jp 5c.7e.: 5c7e
+to euc-jp 41.3042.42.: 41a4a242
+to euc-jp 4e9c.: b0a1
+to euc-jp ac00.: error unexpected character at index 0: 'U+00AC00' (TCL ENCODING ILLEGALSEQUENCE 0)
+to euc-jp a5.: error unexpected character at index 0: 'U+0000A5' (TCL ENCODING ILLEGALSEQUENCE 0)
+to euc-jp 20ac.: error unexpected character at index 0: 'U+0020AC' (TCL ENCODING ILLEGALSEQUENCE 0)
+to euc-jp 4e02.: error unexpected character at index 0: 'U+004E02' (TCL ENCODING ILLEGALSEQUENCE 0)
+to euc-jp 3042.ac00.4e02.5a.: error unexpected character at index 1: 'U+00AC00' (TCL ENCODING ILLEGALSEQUENCE 3)
+to euc-jp 3042.a.: a4a20a
+to euc-jp 0.: 00
+from gb2312 41: 41.
+from gb2312 5c7e: 5c.7e.
+from gb2312 81: 81.
+from gb2312 8140: 81.40.
+from gb2312 8180: 81.80.
+from gb2312 8ea18140: error unexpected byte sequence starting at index 2: '\x81' (TCL ENCODING ILLEGALSEQUENCE 2)
+from gb2312 b0a1: 554a.
+from gb2312 2121: 21.21.
+from gb2312 212141: 21.21.41.
+from gb2312 00: 0.
+from gb2312 1b244230211b2842: 1b.24.42.30.21.1b.28.42.
+from gb2312 1b2442302142411b2842: 1b.24.42.30.21.42.41.1b.28.42.
+from gb2312 1b284a5c: 1b.28.4a.5c.
+from gb2312 1b2442: 1b.24.42.
+from gb2312 1b2458: 1b.24.58.
+from gb2312 1b: 1b.
+from gb2312 1b2429430e30210f41: 1b.24.29.43.e.30.21.f.41.
+to gb2312 41.: 41
+to gb2312 5c.7e.: 5c7e
+to gb2312 41.3042.42.: 41a4a242
+to gb2312 4e9c.: error unexpected character at index 0: 'U+004E9C' (TCL ENCODING ILLEGALSEQUENCE 0)
+to gb2312 ac00.: error unexpected character at index 0: 'U+00AC00' (TCL ENCODING ILLEGALSEQUENCE 0)
+to gb2312 a5.: error unexpected character at index 0: 'U+0000A5' (TCL ENCODING ILLEGALSEQUENCE 0)
+to gb2312 20ac.: error unexpected character at index 0: 'U+0020AC' (TCL ENCODING ILLEGALSEQUENCE 0)
+to gb2312 4e02.: error unexpected character at index 0: 'U+004E02' (TCL ENCODING ILLEGALSEQUENCE 0)
+to gb2312 3042.ac00.4e02.5a.: error unexpected character at index 1: 'U+00AC00' (TCL ENCODING ILLEGALSEQUENCE 3)
+to gb2312 3042.a.: a4a20a
+to gb2312 0.: 00
+from big5 41: 41.
+from big5 5c7e: 5c.7e.
+from big5 81: error unexpected byte sequence starting at index 0: '\x81' (TCL ENCODING ILLEGALSEQUENCE 0)
+from big5 8140: error unexpected byte sequence starting at index 0: '\x81' (TCL ENCODING ILLEGALSEQUENCE 0)
+from big5 8180: error unexpected byte sequence starting at index 0: '\x81' (TCL ENCODING ILLEGALSEQUENCE 0)
+from big5 8ea18140: error unexpected byte sequence starting at index 0: '\x8E' (TCL ENCODING ILLEGALSEQUENCE 0)
+from big5 b0a1: 965b.
+from big5 2121: 21.21.
+from big5 212141: 21.21.41.
+from big5 00: 0.
+from big5 1b244230211b2842: 1b.24.42.30.21.1b.28.42.
+from big5 1b2442302142411b2842: 1b.24.42.30.21.42.41.1b.28.42.
+from big5 1b284a5c: 1b.28.4a.5c.
+from big5 1b2442: 1b.24.42.
+from big5 1b2458: 1b.24.58.
+from big5 1b: 1b.
+from big5 1b2429430e30210f41: 1b.24.29.43.e.30.21.f.41.
+to big5 41.: 41
+to big5 5c.7e.: 5c7e
+to big5 41.3042.42.: 41c6a642
+to big5 4e9c.: error unexpected character at index 0: 'U+004E9C' (TCL ENCODING ILLEGALSEQUENCE 0)
+to big5 ac00.: error unexpected character at index 0: 'U+00AC00' (TCL ENCODING ILLEGALSEQUENCE 0)
+to big5 a5.: a244
+to big5 20ac.: error unexpected character at index 0: 'U+0020AC' (TCL ENCODING ILLEGALSEQUENCE 0)
+to big5 4e02.: error unexpected character at index 0: 'U+004E02' (TCL ENCODING ILLEGALSEQUENCE 0)
+to big5 3042.ac00.4e02.5a.: error unexpected character at index 1: 'U+00AC00' (TCL ENCODING ILLEGALSEQUENCE 3)
+to big5 3042.a.: c6a60a
+to big5 0.: 00
+from cp949 41: 41.
+from cp949 5c7e: 5c.7e.
+from cp949 81: error unexpected byte sequence starting at index 0: '\x81' (TCL ENCODING ILLEGALSEQUENCE 0)
+from cp949 8140: error unexpected byte sequence starting at index 1: '\x40' (TCL ENCODING ILLEGALSEQUENCE 1)
+from cp949 8180: error unexpected byte sequence starting at index 1: '\x80' (TCL ENCODING ILLEGALSEQUENCE 1)
+from cp949 8ea18140: error unexpected byte sequence starting at index 3: '\x40' (TCL ENCODING ILLEGALSEQUENCE 3)
+from cp949 b0a1: ac00.
+from cp949 2121: 21.21.
+from cp949 212141: 21.21.41.
+from cp949 00: 0.
+from cp949 1b244230211b2842: 1b.24.42.30.21.1b.28.42.
+from cp949 1b2442302142411b2842: 1b.24.42.30.21.42.41.1b.28.42.
+from cp949 1b284a5c: 1b.28.4a.5c.
+from cp949 1b2442: 1b.24.42.
+from cp949 1b2458: 1b.24.58.
+from cp949 1b: 1b.
+from cp949 1b2429430e30210f41: 1b.24.29.43.e.30.21.f.41.
+to cp949 41.: 41
+to cp949 5c.7e.: 5c7e
+to cp949 41.3042.42.: 41aaa242
+to cp949 4e9c.: error unexpected character at index 0: 'U+004E9C' (TCL ENCODING ILLEGALSEQUENCE 0)
+to cp949 ac00.: b0a1
+to cp949 a5.: error unexpected character at index 0: 'U+0000A5' (TCL ENCODING ILLEGALSEQUENCE 0)
+to cp949 20ac.: a2e6
+to cp949 4e02.: error unexpected character at index 0: 'U+004E02' (TCL ENCODING ILLEGALSEQUENCE 0)
+to cp949 3042.ac00.4e02.5a.: error unexpected character at index 2: 'U+004E02' (TCL ENCODING ILLEGALSEQUENCE 6)
+to cp949 3042.a.: aaa20a
+to cp949 0.: 00
+from jis0208 41: error unexpected byte sequence starting at index 0: '\x41' (TCL ENCODING ILLEGALSEQUENCE 0)
+from jis0208 5c7e: 6aa3.
+from jis0208 81: error unexpected byte sequence starting at index 0: '\x81' (TCL ENCODING ILLEGALSEQUENCE 0)
+from jis0208 8140: error unexpected byte sequence starting at index 1: '\x40' (TCL ENCODING ILLEGALSEQUENCE 1)
+from jis0208 8180: error unexpected byte sequence starting at index 1: '\x80' (TCL ENCODING ILLEGALSEQUENCE 1)
+from jis0208 8ea18140: error unexpected byte sequence starting at index 1: '\xA1' (TCL ENCODING ILLEGALSEQUENCE 1)
+from jis0208 b0a1: error unexpected byte sequence starting at index 1: '\xA1' (TCL ENCODING ILLEGALSEQUENCE 1)
+from jis0208 2121: 3000.
+from jis0208 212141: error unexpected byte sequence starting at index 2: '\x41' (TCL ENCODING ILLEGALSEQUENCE 2)
+from jis0208 00: error unexpected byte sequence starting at index 0: '\x00' (TCL ENCODING ILLEGALSEQUENCE 0)
+from jis0208 1b244230211b2842: error unexpected byte sequence starting at index 1: '\x24' (TCL ENCODING ILLEGALSEQUENCE 1)
+from jis0208 1b2442302142411b2842: error unexpected byte sequence starting at index 1: '\x24' (TCL ENCODING ILLEGALSEQUENCE 1)
+from jis0208 1b284a5c: error unexpected byte sequence starting at index 1: '\x28' (TCL ENCODING ILLEGALSEQUENCE 1)
+from jis0208 1b2442: error unexpected byte sequence starting at index 1: '\x24' (TCL ENCODING ILLEGALSEQUENCE 1)
+from jis0208 1b2458: error unexpected byte sequence starting at index 1: '\x24' (TCL ENCODING ILLEGALSEQUENCE 1)
+from jis0208 1b: error unexpected byte sequence starting at index 0: '\x1B' (TCL ENCODING ILLEGALSEQUENCE 0)
+from jis0208 1b2429430e30210f41: error unexpected byte sequence starting at index 1: '\x24' (TCL ENCODING ILLEGALSEQUENCE 1)
+to jis0208 41.: error unexpected character at index 0: 'U+000041' (TCL ENCODING ILLEGALSEQUENCE 0)
+to jis0208 5c.7e.: error unexpected character at index 0: 'U+00005C' (TCL ENCODING ILLEGALSEQUENCE 0)
+to jis0208 41.3042.42.: error unexpected character at index 0: 'U+000041' (TCL ENCODING ILLEGALSEQUENCE 0)
+to jis0208 4e9c.: 3021
+to jis0208 ac00.: error unexpected character at index 0: 'U+00AC00' (TCL ENCODING ILLEGALSEQUENCE 0)
+to jis0208 a5.: error unexpected character at index 0: 'U+0000A5' (TCL ENCODING ILLEGALSEQUENCE 0)
+to jis0208 20ac.: error unexpected character at index 0: 'U+0020AC' (TCL ENCODING ILLEGALSEQUENCE 0)
+to jis0208 4e02.: error unexpected character at index 0: 'U+004E02' (TCL ENCODING ILLEGALSEQUENCE 0)
+to jis0208 3042.ac00.4e02.5a.: error unexpected character at index 1: 'U+00AC00' (TCL ENCODING ILLEGALSEQUENCE 3)
+to jis0208 3042.a.: error unexpected character at index 1: 'U+00000A' (TCL ENCODING ILLEGALSEQUENCE 3)
+to jis0208 0.: 0000
+from iso2022-jp 41: 41.
+from iso2022-jp 5c7e: 5c.7e.
+from iso2022-jp 81: 0.
+from iso2022-jp 8140: 0.40.
+from iso2022-jp 8180: 0.0.
+from iso2022-jp 8ea18140: 0.0.0.40.
+from iso2022-jp b0a1: 0.0.
+from iso2022-jp 2121: 21.21.
+from iso2022-jp 212141: 21.21.41.
+from iso2022-jp 00: 0.
+from iso2022-jp 1b244230211b2842: 4e9c.
+from iso2022-jp 1b2442302142411b2842: 4e9c.6c70.
+from iso2022-jp 1b284a5c: 5c.
+from iso2022-jp 1b2442: 
+from iso2022-jp 1b2458: error unexpected byte sequence starting at index 0: '\x1B' (TCL ENCODING ILLEGALSEQUENCE 0)
+from iso2022-jp 1b: error unexpected byte sequence starting at index 0: '\x1B' (TCL ENCODING ILLEGALSEQUENCE 0)
+from iso2022-jp 1b2429430e30210f41: error unexpected byte sequence starting at index 0: '\x1B' (TCL ENCODING ILLEGALSEQUENCE 0)
+to iso2022-jp 41.: 41
+to iso2022-jp 5c.7e.: 5c7e
+to iso2022-jp 41.3042.42.: 411b244224221b284242
+to iso2022-jp 4e9c.: 1b244230211b2842
+to iso2022-jp ac00.: 1b24284330211b2842
+to iso2022-jp a5.: error unexpected character at index 0: 'U+0000A5' (TCL ENCODING ILLEGALSEQUENCE 0)
+to iso2022-jp 20ac.: error unexpected character at index 0: 'U+0020AC' (TCL ENCODING ILLEGALSEQUENCE 0)
+to iso2022-jp 4e02.: 1b24284430211b2842
+to iso2022-jp 3042.ac00.4e02.5a.: 1b244224221b24284330211b24284430211b28425a
+to iso2022-jp 3042.a.: 1b244224221b28420a
+to iso2022-jp 0.: 00
+from iso2022-kr 41: 41.
+from iso2022-kr 5c7e: 5c.7e.
+from iso2022-kr 81: 81.
+from iso2022-kr 8140: 81.40.
+from iso2022-kr 8180: 81.80.
+from iso2022-kr 8ea18140: 8e.a1.81.40.
+from iso2022-kr b0a1: b0.a1.
+from iso2022-kr 2121: 21.21.
+from iso2022-kr 212141: 21.21.41.
+from iso2022-kr 00: 0.
+from iso2022-kr 1b244230211b2842: error unexpected byte sequence starting at index 0: '\x1B' (TCL ENCODING ILLEGALSEQUENCE 0)
+from iso2022-kr 1b2442302142411b2842: error unexpected byte sequence starting at index 0: '\x1B' (TCL ENCODING ILLEGALSEQUENCE 0)
+from iso2022-kr 1b284a5c: error unexpected byte sequence starting at index 0: '\x1B' (TCL ENCODING ILLEGALSEQUENCE 0)
+from iso2022-kr 1b2442: error unexpected byte sequence starting at index 0: '\x1B' (TCL ENCODING ILLEGALSEQUENCE 0)
+from iso2022-kr 1b2458: error unexpected byte sequence starting at index 0: '\x1B' (TCL ENCODING ILLEGALSEQUENCE 0)
+from iso2022-kr 1b: error unexpected byte sequence starting at index 0: '\x1B' (TCL ENCODING ILLEGALSEQUENCE 0)
+from iso2022-kr 1b2429430e30210f41: ac00.41.
+to iso2022-kr 41.: 1b24294341
+to iso2022-kr 5c.7e.: 1b2429435c7e
+to iso2022-kr 41.3042.42.: 1b242943410e2a220f42
+to iso2022-kr 4e9c.: error unexpected character at index 0: 'U+004E9C' (TCL ENCODING ILLEGALSEQUENCE 0)
+to iso2022-kr ac00.: 1b2429430e30210f
+to iso2022-kr a5.: 1b242943a5
+to iso2022-kr 20ac.: error unexpected character at index 0: 'U+0020AC' (TCL ENCODING ILLEGALSEQUENCE 0)
+to iso2022-kr 4e02.: error unexpected character at index 0: 'U+004E02' (TCL ENCODING ILLEGALSEQUENCE 0)
+to iso2022-kr 3042.ac00.4e02.5a.: error unexpected character at index 2: 'U+004E02' (TCL ENCODING ILLEGALSEQUENCE 6)
+to iso2022-kr 3042.a.: 1b2429430e2a220f0a
+to iso2022-kr 0.: 1b24294300
+from iso2022 41: 41.
+from iso2022 5c7e: 5c.7e.
+from iso2022 81: 81.
+from iso2022 8140: 81.40.
+from iso2022 8180: 81.80.
+from iso2022 8ea18140: 8e.a1.81.40.
+from iso2022 b0a1: b0.a1.
+from iso2022 2121: 21.21.
+from iso2022 212141: 21.21.41.
+from iso2022 00: 0.
+from iso2022 1b244230211b2842: 4e9c.
+from iso2022 1b2442302142411b2842: 4e9c.6c70.
+from iso2022 1b284a5c: 5c.
+from iso2022 1b2442: 
+from iso2022 1b2458: error unexpected byte sequence starting at index 0: '\x1B' (TCL ENCODING ILLEGALSEQUENCE 0)
+from iso2022 1b: error unexpected byte sequence starting at index 0: '\x1B' (TCL ENCODING ILLEGALSEQUENCE 0)
+from iso2022 1b2429430e30210f41: error unexpected byte sequence starting at index 0: '\x1B' (TCL ENCODING ILLEGALSEQUENCE 0)
+to iso2022 41.: 41
+to iso2022 5c.7e.: 5c7e
+to iso2022 41.3042.42.: 411b244224221b284242
+to iso2022 4e9c.: 1b244230211b2842
+to iso2022 ac00.: 1b24284330211b2842
+to iso2022 a5.: a5
+to iso2022 20ac.: error unexpected character at index 0: 'U+0020AC' (TCL ENCODING ILLEGALSEQUENCE 0)
+to iso2022 4e02.: 1b24284430211b2842
+to iso2022 3042.ac00.4e02.5a.: 1b244224221b24284330211b24284430211b28425a
+to iso2022 3042.a.: 1b244224221b28420a
+to iso2022 0.: 00

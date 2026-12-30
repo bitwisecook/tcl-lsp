@@ -472,6 +472,7 @@ fn document_unit(
             external_call_sites: None,
             declared_commands: Some(&declared),
             source_binding_files: None,
+            other_irules: None,
         },
     )
 }

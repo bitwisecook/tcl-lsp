@@ -224,6 +224,7 @@ use tcl_compiler::analyser::{
     build_class_hierarchy,
 };
 use tcl_compiler::signature_scan::types::ParamDef;
+use tcl_dialect::DeclaredEncoding;
 use tcl_lsp_core::document_symbols::DocumentSymbol;
 use tcl_lsp_core::folding::FoldingRange;
 use tcl_lsp_core::semantic_tokens::{SemanticTokens, VarNameArgRoles};
@@ -397,6 +398,7 @@ impl TclDatabase {
         };
         let _epoch = EvaluatorEpoch::new(&db, 0);
         let _overlays = OverlayEpoch::new(&db, 0);
+        let _encoding = SessionSourceEncoding::new(&db, None);
         db
     }
 
@@ -564,6 +566,39 @@ pub fn set_evaluator_epoch(db: &mut TclDatabase, generation: u64) -> bool {
             true
         }
     }
+}
+
+/// The encoding the user declared for script files (`tclLsp.sourceEncoding`),
+/// which every document's text was decoded with (#2129).
+#[salsa::input(singleton)]
+pub struct SessionSourceEncoding {
+    #[returns(copy)]
+    pub encoding: Option<DeclaredEncoding>,
+}
+
+/// The session's declared source encoding, as a tracked read; `None` for a
+/// database built without one.
+#[must_use]
+pub fn session_source_encoding(db: &dyn salsa::Database) -> Option<DeclaredEncoding> {
+    SessionSourceEncoding::try_get(db).and_then(|session| session.encoding(db))
+}
+
+/// Take `encoding` as the session's declared source encoding, returning
+/// whether it moved.
+pub fn set_session_source_encoding(
+    db: &mut TclDatabase,
+    encoding: Option<DeclaredEncoding>,
+) -> bool {
+    use salsa::Setter as _;
+    if session_source_encoding(db) == encoding {
+        return false;
+    }
+    if let Some(session) = SessionSourceEncoding::try_get(db) {
+        session.set_encoding(db).to(encoding);
+    } else {
+        let _session = SessionSourceEncoding::new(db, encoding);
+    }
+    true
 }
 
 /// The database-wide revision used to reject results computed by an older
@@ -850,6 +885,7 @@ pub fn file_analysis(
         .with_bigip_version(config.bigip_version(db).clone())
         .with_declared_targets(config.targets(db).clone())
         .with_package_provides(config.package_provides(db).clone())
+        .with_source_encoding(session_source_encoding(db))
         .with_file_path(file.path(db).clone())
         .with_workspace_class_factories(file.workspace_class_factories(db).clone())
         .with_workspace_subclass_methods(file.workspace_subclass_methods(db).clone())
@@ -2413,6 +2449,20 @@ pub fn lower_proc_body<'db>(db: &'db dyn TclDb, key: ProcBodyKey<'db>) -> Arc<Sc
     ))
 }
 
+/// `qname`'s offset-0 lattice key, when the unit reads its lattice from the
+/// memo: a lattice that read another procedure of the module was built
+/// afresh for the unit (`SccpResult::reads_module`), and every reader of the
+/// memo — the checks, the rewrites, the taint cascade — takes the unit's.
+fn memo_key<'db>(
+    db: &'db dyn TclDb,
+    keys: &HashMap<String, FnLatticeKey<'db>>,
+    qname: &str,
+) -> Option<FnLatticeKey<'db>> {
+    keys.get(qname)
+        .copied()
+        .filter(|&key| !function_lattice(db, key).sccp.reads_module)
+}
+
 /// Build a `CompilationUnit` (with interprocedural summary applied) whose
 /// per-procedure baseline lattices are memoised by the salsa-native
 /// [`function_lattice`] query.
@@ -2444,43 +2494,14 @@ pub fn lower_proc_body<'db>(db: &'db dyn TclDb, key: ProcBodyKey<'db>) -> Arc<Sc
 /// The sanctioned entry point is the tracked [`compilation_unit`] query, which
 /// reads [`SourceFile`] (`LOW`) before building.  See the crate docs' "The
 /// interned garbage collector is load-bearing".
-#[must_use]
-pub(crate) fn memoised_compilation_unit(
-    db: &dyn TclDb,
-    source: &str,
-    options: UnitBuildOptions<'_>,
-) -> CompilationUnit {
-    build_unit_with_keys(db, source, options).0
-}
-
-/// `qname`'s offset-0 lattice key, when the unit reads its lattice from the
-/// memo: a lattice that read another procedure of the module was built
-/// afresh for the unit (`SccpResult::reads_module`), and every reader of the
-/// memo — the checks, the rewrites, the taint cascade — takes the unit's.
-fn memo_key<'db>(
-    db: &'db dyn TclDb,
-    keys: &HashMap<String, FnLatticeKey<'db>>,
-    qname: &str,
-) -> Option<FnLatticeKey<'db>> {
-    keys.get(qname)
-        .copied()
-        .filter(|&key| !function_lattice(db, key).sccp.reads_module)
-}
-
-/// `memoised_compilation_unit` that also returns the per-procedure
-/// [`FnLatticeKey`] map built during lowering (qname → offset-0 baseline key).
 ///
-/// [`proc_taint_solve`] needs those keys to memoise the interprocedural summary
-/// fixpoint per procedure ([`proc_summary_cascade`]), but they **cannot be
-/// threaded out of the shared [`compilation_unit`] query**: a salsa tracked
-/// return must be `'static`, and `FnLatticeKey<'db>` is `'db`-interned (the
-/// finished `CompilationUnit` keeps only the rebased `FunctionUnit`s, not the
-/// offset-0 bodies the keys are built from).  So the checks path re-derives them
-/// with this second build — whose per-procedure lattice/cascade demands hit the
-/// **same** [`function_lattice`] / [`taint_cascade`] memos the shared build
-/// already populated, making the duplicate build mostly cache hits (~29 ms warm
-/// vs ~57 ms cold, measured on `linalg.tcl`).
-fn build_unit_with_keys<'db>(
+/// Also returns the per-procedure [`FnLatticeKey`] map built during lowering
+/// (qname → offset-0 baseline key). [`proc_taint_solve`] needs those keys to
+/// memoise the interprocedural summary fixpoint per procedure
+/// ([`proc_summary_cascade`]); [`built_compilation_unit`] keeps them with the
+/// unit, whose rebased `FunctionUnit`s no longer have the offset-0 bodies the
+/// keys are built from.
+pub(crate) fn memoised_compilation_unit<'db>(
     db: &'db dyn TclDb,
     source: &str,
     options: UnitBuildOptions<'_>,
@@ -2991,9 +3012,8 @@ pub fn function_checks<'db>(db: &'db dyn TclDb, key: FnLatticeKey<'db>) -> Arc<V
 
 /// The checks-path memoised solve for one document: the taint-family checks
 /// over the interprocedural taint solve **and** the rebased per-procedure
-/// non-taint checks, both gathered from a single re-derived
-/// [`build_unit_with_keys`] so the duplicate build is paid once for both
-/// halves.  `PartialEq` for salsa early-cutoff.
+/// non-taint checks, both gathered from the shared [`built_compilation_unit`].
+/// `PartialEq` for salsa early-cutoff.
 #[derive(Clone, PartialEq)]
 pub struct CheckSolve {
     /// Per-procedure non-taint checks (`function_checks`-memoised), already
@@ -3011,11 +3031,8 @@ pub struct CheckSolve {
 ///
 /// Runs on the **checks path only** (demanded by [`compiler_check_diagnostics`],
 /// never the analyser walk / `semantic_tokens`), so it cannot regress
-/// time-to-first-tokens.  Re-derives the offset-0 [`FnLatticeKey`]s with its own
-/// [`build_unit_with_keys`] (they cannot be shared from [`compilation_unit`] —
-/// salsa returns must be `'static`; the duplicate build is mostly
-/// `function_lattice` cache hits, ~28 ms warm), then from that one build produces
-/// both:
+/// time-to-first-tokens.  From the shared [`built_compilation_unit`] and its offset-0
+/// [`FnLatticeKey`]s it produces both:
 /// * the taint-family checks over the interprocedural taint solve via
 ///   [`tcl_compiler::taint_interproc::solve_interprocedural_taints_with`] with an
 ///   `infer` deferring to [`proc_summary_cascade`] (collapses the ~120 ms pass-1
@@ -3076,22 +3093,13 @@ pub fn proc_taint_solve<'db>(
         return abstain();
     };
     let registry: &CommandRegistry = &registry;
-    let external = file.external_call_sites(db).clone();
-    let declared = declared_command_surface(db, file);
-    let source_binding_files = active_source_binding_files(db, file);
-    let (cu, lattice_keys) = build_unit_with_keys(
-        db,
-        file.text(db),
-        unit_build_options(
-            db,
-            file,
-            cfg,
-            registry,
-            external.as_deref(),
-            &declared,
-            source_binding_files.as_deref(),
-        ),
-    );
+    let Some(BuiltCompilationUnit {
+        unit: cu,
+        lattice_keys,
+    }) = built_compilation_unit(db, file, cfg, overlay)
+    else {
+        return abstain();
+    };
     let taints = solve_taints(db, &cu, &lattice_keys, registry, &dialect);
 
     // Per-procedure non-taint checks.  The memoised [`function_checks`] returns
@@ -3418,8 +3426,7 @@ pub fn function_optimisations<'db>(
     let body = key.body(db).clone();
     let dialect = key.dialect(db).clone();
     let dialect_opt = tcl_lsp_core::stated_profile_for_dialect(&dialect);
-    let registry = lattice_registry(db, key);
-    let registry: &CommandRegistry = &registry;
+    let registry: &CommandRegistry = &lattice_registry(db, key);
     let body_source = deps.body_source(db).clone();
 
     let mut ia = InterproceduralAnalysis::default();
@@ -3431,7 +3438,6 @@ pub fn function_optimisations<'db>(
         ia.procedures
             .insert(c.qname.clone(), opt_callee_to_summary(c));
     }
-    let redefined: HashSet<String> = deps.redefined(db).iter().cloned().collect();
 
     let body_len = u32::try_from(body_source.len()).unwrap_or(u32::MAX);
     let proc = tcl_compiler::ir::Procedure {
@@ -3476,13 +3482,14 @@ pub fn function_optimisations<'db>(
         // This synthetic optimisation unit models the ordinary compiler path;
         // it is never a trace/mutation recovery artefact.
         plain_command_dispatch: false,
+        computed_definitions: tcl_compiler::ir::ComputedDefinitions::default(),
         top_level_evaluation: tcl_compiler::ir::CommandEvaluation::Compiled,
         top_level: tcl_compiler::ir::Script::new(),
         procedures: HashMap::from([(qname.clone(), proc)]),
         methods: HashMap::new(),
         body_units: HashMap::new(),
         lambda_body_units: std::collections::BTreeSet::new(),
-        redefined_procedures: redefined,
+        redefined_procedures: deps.redefined(db).iter().cloned().collect(),
         redefined_methods: HashMap::new(),
         oo_unanalysed_classes: HashSet::new(),
         oo_evidence: tcl_compiler::ir::OoDefinitionEvidence::default(),
@@ -3516,10 +3523,8 @@ pub fn function_optimisations<'db>(
             tcl_lsp_core::environment_for_dialect(&dialect).grammar(),
         ),
     );
-    let mut cfg_procs = HashMap::new();
-    cfg_procs.insert(qname.clone(), fu.cfg.clone());
-    let mut fu_procs = HashMap::new();
-    fu_procs.insert(qname.clone(), (*fu).clone());
+    let cfg_procs = HashMap::from([(qname.clone(), fu.cfg.clone())]);
+    let fu_procs = HashMap::from([(qname.clone(), (*fu).clone())]);
     let cu = CompilationUnit {
         source: body_source,
         ir_module,
@@ -3542,6 +3547,9 @@ pub fn function_optimisations<'db>(
         caller_scope: tcl_compiler::compilation_unit::UnitCallerScope::default(),
         declared_commands: tcl_registry::model::DeclaredSurface::new(),
         transfers: tcl_compiler::interprocedural::TransferSummaries::default(),
+        other_irules: tcl_compiler::other_irules::OtherIrules::default(),
+        source_encoding: key.lexer_config(db).source.declared(),
+        rewrite_unit: None,
     };
     Arc::new(tcl_compiler::optimiser::optimise_unit_raw(
         &cu,
@@ -3774,6 +3782,7 @@ fn top_level_only_unit(
             top_level_namespace: cu.ir_module.top_level_namespace.clone(),
             dialect: cu.ir_module.dialect.clone(),
             plain_command_dispatch: cu.ir_module.plain_command_dispatch,
+            computed_definitions: cu.ir_module.computed_definitions,
             top_level_evaluation: cu.ir_module.top_level_evaluation,
             top_level: cu.ir_module.top_level.clone(),
             procedures: HashMap::new(),
@@ -3812,6 +3821,9 @@ fn top_level_only_unit(
         caller_scope: cu.caller_scope.clone(),
         declared_commands: cu.declared_commands.clone(),
         transfers: cu.transfers.clone(),
+        other_irules: cu.other_irules.clone(),
+        source_encoding: cu.source_encoding,
+        rewrite_unit: None,
     }
 }
 
@@ -3845,6 +3857,9 @@ pub struct LexerCfgKey<'db> {
     /// this build lexes under.
     #[returns(ref)]
     pub environment: String,
+    /// The encoding the user declared for the document.
+    #[returns(copy)]
+    pub source_encoding: Option<DeclaredEncoding>,
 }
 
 impl LexerCfgKey<'_> {
@@ -3854,6 +3869,7 @@ impl LexerCfgKey<'_> {
         tcl_lexer::LexerConfig::from_grammar(
             tcl_lsp_core::environment_for_dialect(self.environment(db)).grammar(),
         )
+        .declaring(self.source_encoding(db))
     }
 }
 
@@ -3862,12 +3878,17 @@ impl LexerCfgKey<'_> {
 /// The name is resolved through the one dialect-name ingress seam first, so
 /// an alias (`irules`) and its canonical id (`f5-irules`) share one key and
 /// one build rather than interning two.
-fn lexer_cfg_key<'db>(db: &'db dyn TclDb, dialect: &str) -> LexerCfgKey<'db> {
+fn lexer_cfg_key<'db>(
+    db: &'db dyn TclDb,
+    dialect: &str,
+    source_encoding: Option<DeclaredEncoding>,
+) -> LexerCfgKey<'db> {
     LexerCfgKey::new(
         db,
         tcl_registry::model::ingress::resolve_environment(dialect)
             .id()
             .to_owned(),
+        source_encoding,
     )
 }
 
@@ -3993,6 +4014,7 @@ fn unit_build_options<'a>(
         external_call_sites: external,
         declared_commands: Some(declared),
         source_binding_files,
+        other_irules: None,
     }
 }
 
@@ -4041,14 +4063,31 @@ pub fn declared_command_surface(db: &dyn TclDb, file: SourceFile) -> Arc<Declare
 /// published in its place, and the abstention reads the overlay epoch
 /// ([`set_overlay_epoch`]), so it runs again — and so does everything that
 /// read it — once the host installs the packs and moves the epoch.
-// LRU-capped: per-item key, see the crate docs' "Deep-memo eviction".
-#[salsa::tracked(lru = 512, returns(clone))]
 pub fn compilation_unit<'db>(
     db: &'db dyn TclDb,
     file: SourceFile,
     cfg: LexerCfgKey<'db>,
     overlay: u64,
 ) -> Option<Arc<CompilationUnit>> {
+    built_compilation_unit(db, file, cfg, overlay).map(|built| built.unit)
+}
+
+/// A document's [`compilation_unit`] with the offset-0 lattice keys of the
+/// procedures it was built from.
+#[derive(Clone, PartialEq, salsa::SalsaValue)]
+struct BuiltCompilationUnit<'db> {
+    unit: Arc<CompilationUnit>,
+    lattice_keys: Arc<HashMap<String, FnLatticeKey<'db>>>,
+}
+
+// LRU-capped: per-item key, see the crate docs' "Deep-memo eviction".
+#[salsa::tracked(lru = 512, returns(clone))]
+fn built_compilation_unit<'db>(
+    db: &'db dyn TclDb,
+    file: SourceFile,
+    cfg: LexerCfgKey<'db>,
+    overlay: u64,
+) -> Option<BuiltCompilationUnit<'db>> {
     let _hooks = DiagnosticHookUse::observe(db);
     let dialect = file.dialect(db).clone();
     let Ok(registry) = unit_registry(db, &dialect, overlay) else {
@@ -4057,7 +4096,7 @@ pub fn compilation_unit<'db>(
     let external = file.external_call_sites(db).clone();
     let declared = declared_command_surface(db, file);
     let source_binding_files = active_source_binding_files(db, file);
-    Some(Arc::new(memoised_compilation_unit(
+    let (unit, lattice_keys) = memoised_compilation_unit(
         db,
         file.text(db),
         unit_build_options(
@@ -4069,7 +4108,11 @@ pub fn compilation_unit<'db>(
             &declared,
             source_binding_files.as_deref(),
         ),
-    )))
+    );
+    Some(BuiltCompilationUnit {
+        unit: Arc::new(unit),
+        lattice_keys: Arc::new(lattice_keys),
+    })
 }
 
 /// Incremental whole-file analysis: the per-item path with each `proc` body's
@@ -4111,6 +4154,7 @@ pub fn file_analysis_incremental(
         .with_bigip_version(config.bigip_version(db).clone())
         .with_declared_targets(config.targets(db).clone())
         .with_package_provides(config.package_provides(db).clone())
+        .with_source_encoding(session_source_encoding(db))
         .with_file_path(file.path(db).clone())
         .with_workspace_class_factories(workspace_class_factories.clone())
         .with_workspace_subclass_methods(file.workspace_subclass_methods(db).clone())
@@ -4136,7 +4180,7 @@ pub fn file_analysis_incremental(
     // `compiler_check_diagnostics` reuse this exact build in the same edit,
     // for *every* environment, because both consumers intern the same
     // environment id.
-    let cfg_key = lexer_cfg_key(db, &dialect);
+    let cfg_key = lexer_cfg_key(db, &dialect, session_source_encoding(db));
     // Without the packs' generation there is no shared unit, and the analyser
     // builds its own against the registry it reads (the plain one until the
     // packs are installed): analysis advises and runs again once they are.
@@ -4532,8 +4576,9 @@ pub fn compiler_check_diagnostics(
         let source = digest(text.as_bytes());
         let external = file.external_call_sites(db);
         let surface = declared_command_surface(db, file);
+        let encoding = session_source_encoding(db).map(DeclaredEncoding::name);
         let key = digest(
-            format!("{source}/{dialect:?}/{overlay}/{external:?}/{surface:?}/{generic_patterns:?}/{bigip_version:?}")
+            format!("{source}/{dialect:?}/{overlay}/{external:?}/{surface:?}/{generic_patterns:?}/{bigip_version:?}/{encoding:?}")
                 .as_bytes(),
         );
         Some((store, path, key, source, text.len()))
@@ -4548,7 +4593,7 @@ pub fn compiler_check_diagnostics(
     // dialect's lexer config matches the default (every dialect but `tcl8.4` /
     // `f5-irules`): the optimiser lowers with the dialect config, so a matching
     // config interns the same `LexerCfgKey` and reuses the same per-edit build.
-    let cfg_key = lexer_cfg_key(db, &dialect);
+    let cfg_key = lexer_cfg_key(db, &dialect, session_source_encoding(db));
     let Some(cu) = compilation_unit(db, file, cfg_key, overlay) else {
         return abstain_diagnostics();
     };
@@ -4602,10 +4647,12 @@ pub fn compiler_check_diagnostics_uncached(
         generic_patterns,
         external_call_sites,
         None,
+        None,
     )
 }
 
-/// Run uncached checks with an optional BIG-IP target release.
+/// Run uncached checks with an optional BIG-IP target release and declared
+/// source encoding.
 #[must_use]
 pub fn compiler_check_diagnostics_uncached_with_version(
     text: &str,
@@ -4614,6 +4661,7 @@ pub fn compiler_check_diagnostics_uncached_with_version(
     generic_patterns: Option<&[String]>,
     external_call_sites: Option<&CallSiteEvidence>,
     bigip_version: Option<&str>,
+    source_encoding: Option<DeclaredEncoding>,
 ) -> CompilerDiagnostics {
     let dialect_opt = tcl_lsp_core::stated_profile_for_dialect(dialect);
     // No `SourceFile` here means no path, so only the document's own inline
@@ -4627,11 +4675,13 @@ pub fn compiler_check_diagnostics_uncached_with_version(
             defer_top_level: false,
             config: tcl_lexer::LexerConfig::from_grammar(
                 tcl_lsp_core::environment_for_dialect(dialect).grammar(),
-            ),
+            )
+            .declaring(source_encoding),
             dialect: tcl_lsp_core::optional_profile_for_dialect(dialect),
             external_call_sites,
             declared_commands: Some(&declared),
             source_binding_files: None,
+            other_irules: None,
         },
     )
     .with_interprocedural(registry, dialect_opt);
@@ -4671,7 +4721,7 @@ pub fn document_symbols(
 // LRU-capped: per-file key, see the crate docs' "Deep-memo eviction".
 #[salsa::tracked(lru = 64, returns(clone))]
 pub fn document_compilation_unit(db: &dyn TclDb, file: SourceFile) -> Arc<CompilationUnit> {
-    let cfg_key = lexer_cfg_key(db, file.dialect(db));
+    let cfg_key = lexer_cfg_key(db, file.dialect(db), session_source_encoding(db));
     compilation_unit(db, file, cfg_key, 0).expect("a unit with no pack overlay always builds")
 }
 
@@ -4687,7 +4737,7 @@ pub fn document_compilation_unit_for(
     file: SourceFile,
     config: AnalyserConfig,
 ) -> Option<Arc<CompilationUnit>> {
-    let cfg_key = lexer_cfg_key(db, file.dialect(db));
+    let cfg_key = lexer_cfg_key(db, file.dialect(db), session_source_encoding(db));
     compilation_unit(db, file, cfg_key, config.spec_pack_key(db))
 }
 
@@ -5093,7 +5143,7 @@ mod tests {
         const SRC: &str = "proc alpha {a b} {\n    set s [expr {$a + $b}]\n    return $s\n}\n\
                            proc beta {x} {\n    return [alpha $x 1]\n}\n";
         let db = TclDatabase::default();
-        let cfg_key = lexer_cfg_key(&db, "tcl8.6");
+        let cfg_key = lexer_cfg_key(&db, "tcl8.6", None);
         let file_a = SourceFile::new(&db, SRC.to_owned(), "tcl8.6".to_owned(), None);
         let file_b = SourceFile::new(&db, SRC.to_owned(), "tcl8.6".to_owned(), None);
         let first = compilation_unit(&db, file_a, cfg_key, 0).expect("no overlay always builds");
@@ -5135,7 +5185,7 @@ mod tests {
         const SRC: &str = "proc throw {} {return ok}\n\
                            proc subject {} {throw; set after_throw 1}\n";
         let db = TclDatabase::default();
-        let cfg_key = lexer_cfg_key(&db, "tcl8.4");
+        let cfg_key = lexer_cfg_key(&db, "tcl8.4", None);
         let file = SourceFile::new(&db, SRC.to_owned(), "tcl8.4".to_owned(), None);
         let unit = compilation_unit(&db, file, cfg_key, 0).expect("no overlay always builds");
         let subject = unit
@@ -5569,6 +5619,30 @@ mod tests {
             let evidence = file_external_call_sites(&db, lib, project);
             lib.set_external_call_sites(&mut db).to(Some(evidence));
             document_compilation_unit(&db, lib)
+        }
+
+        /// A file whose per-item analysis falls back to a whole-file one
+        /// still reads the project's callers.
+        #[test]
+        fn a_whole_file_fallback_reads_the_project_evidence() {
+            use salsa::Setter as _;
+            let folds = |tail: &str, call: &str| {
+                let mut db = TclDatabase::default();
+                let dialect = || "tcl8.6".to_owned();
+                let lib = SourceFile::new(&db, format!("{LIB}{tail}"), dialect(), None);
+                let main = SourceFile::new(&db, call.to_owned(), dialect(), None);
+                let project = Project::new(&db, vec![lib, main]);
+                let evidence = file_external_call_sites(&db, lib, project);
+                lib.set_external_call_sites(&mut db).to(Some(evidence));
+                file_analysis_incremental(&db, lib, cfg(&db))
+                    .diagnostics
+                    .iter()
+                    .any(|d| d.code == DiagCode::I230)
+            };
+            for tail in ["", "proc p {} { namespace import ::a::b }\n"] {
+                assert!(folds(tail, "helper prod\n"), "{tail:?}");
+                assert!(!folds(tail, "helper dev\n"), "{tail:?}");
+            }
         }
 
         /// Build a project from `(path, source)` pairs and return the
@@ -6596,6 +6670,7 @@ mod tests {
                 None,
                 None,
                 Some(release),
+                None,
             );
             assert_eq!(actual.checks, fresh.checks);
             assert_eq!(

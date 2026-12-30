@@ -47,6 +47,7 @@ use rustc_hash::FxHashMap;
 use tcl_registry::{CommandRegistry, StateTransitionDomain, VariableAliasTarget};
 
 use crate::cfg::{BlockId, Function as CfgFunction};
+use crate::ir_helpers::CommandWord;
 use crate::ssa::{SsaFunction, SsaStatement, Symbol, Version};
 
 /// One read of a name whose cell another spelling may have written.
@@ -791,6 +792,17 @@ fn link_sites(
                         cell_key(&alias.target, registry, namespace),
                     ) else {
                         unresolved = true;
+                        for (key, may_not_run) in computed_level_cells(alias, registry) {
+                            sites.push(LinkSite {
+                                local: alias.local.literal().unwrap_or_default().to_owned(),
+                                key,
+                                block,
+                                index,
+                                writes_value: alias.writes_value,
+                                embedded,
+                                may_not_run,
+                            });
+                        }
                         continue;
                     };
                     sites.push(LinkSite {
@@ -819,11 +831,36 @@ fn link_sites(
     (sites, writes, unresolved)
 }
 
+/// The cells `upvar $level x y` may link `y` to: one of another frame, or
+/// this frame's own `x` where `$level` selects it, which is then a link that
+/// may not run.
+fn computed_level_cells(
+    alias: &tcl_registry::VariableCellAliasTransition,
+    registry: &CommandRegistry,
+) -> Vec<(String, bool)> {
+    match &alias.target {
+        VariableAliasTarget::CallerSelectedFrame { frame, variable }
+            if alias.local.literal().is_some()
+                && frame.frame_level(registry) == Some(tcl_registry::FrameLevel::Dynamic) =>
+        {
+            variable
+                .literal()
+                .filter(|variable| !variable.contains("::"))
+                .map_or_else(Vec::new, |variable| {
+                    vec![
+                        (format!("\0frame {variable}"), false),
+                        (variable.to_owned(), true),
+                    ]
+                })
+        }
+        _ => Vec::new(),
+    }
+}
+
 /// The names `statement`'s own command writes, apart from the commands it
 /// substitutes; `None` when they cannot be named.
 fn own_writes(statement: &crate::ir::Statement, registry: &CommandRegistry) -> Option<Vec<String>> {
     use crate::ir::{Statement, WordExpr};
-    use crate::ir_helpers::CommandWord;
     let (Statement::Call { tokens, .. } | Statement::Barrier { tokens, .. }) = statement else {
         return Some(crate::ssa::defs_of_with_registry(statement, Some(registry)));
     };
@@ -884,11 +921,14 @@ fn link_transitions(
         let Some(head) = words.first() else {
             continue;
         };
-        let args: Vec<String> = words.iter().skip(1).map(|word| word.text.clone()).collect();
+        let args: Vec<_> = words[1..]
+            .iter()
+            .map(CommandWord::invocation_word)
+            .collect();
         let written =
             crate::ir_helpers::variable_write_effects_from_commands([words], registry).names;
         out.push((
-            crate::alias::command_table_transitions(registry, &head.text, &args),
+            crate::alias::invocation_transitions(registry, &head.text, &args),
             true,
             in_frame,
             written,
@@ -1021,7 +1061,7 @@ fn is_scalar(name: &str) -> bool {
     !name.contains('(')
 }
 
-fn rpo(func: &CfgFunction) -> Vec<BlockId> {
+pub(crate) fn rpo(func: &CfgFunction) -> Vec<BlockId> {
     let mut order = Vec::new();
     let mut seen = HashSet::new();
     let mut stack = vec![(func.entry, false)];

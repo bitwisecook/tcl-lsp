@@ -68,13 +68,19 @@ impl CodegenCtx<'_> {
                 true_target,
                 false_target,
                 span,
-                ..
+                condition_base,
             } => {
                 let true_target = cfg.block_name(*true_target);
                 let false_target = cfg.block_name(*false_target);
                 let begin = self.instructions.len();
+                let owner = span.and_then(|span| cfg.condition_owners.get(&span));
+                self.condition_base = *condition_base;
+                self.condition_runs_apart =
+                    owner.is_some_and(|owner| self.evaluates_directly(owner.command));
                 self.emit_branch(condition, true_target, false_target, next_block);
-                if let Some(owner) = span.and_then(|span| cfg.condition_owners.get(&span)) {
+                self.condition_base = None;
+                self.condition_runs_apart = false;
+                if let Some(owner) = owner {
                     self.name_condition_command(begin, owner.command);
                 }
             }
@@ -122,6 +128,9 @@ impl CodegenCtx<'_> {
                     nested: false,
                     enclosing: enclosing.clone(),
                 });
+                if instruction.nested_script_line == 0 {
+                    instruction.nested_script_line = line;
+                }
             }
         }
     }
@@ -159,15 +168,27 @@ impl CodegenCtx<'_> {
             }
             None => {
                 self.emit_expr(cond);
-                // tclsh emits a nop between a simple variable condition
-                // and the conditional jump (placeholder for tryCvtToNumeric).
-                if matches!(cond, ExprNode::Var { .. } | ExprNode::Raw { .. }) {
-                    self.emit(Op::NOP, vec![]);
+                let placeholder = if self.vm_release().optimises_bytecode() {
+                    Op::NOP
+                } else {
+                    Op::TRY_CVT_TO_NUMERIC
+                };
+                // tclsh emits a nop between a condition no operator computes
+                // and the conditional jump (placeholder for tryCvtToNumeric,
+                // which 8.5 keeps).
+                if matches!(
+                    cond,
+                    ExprNode::Var { .. }
+                        | ExprNode::Raw { .. }
+                        | ExprNode::String { .. }
+                        | ExprNode::Literal { .. }
+                ) {
+                    self.emit(placeholder, vec![]);
                 } else if let ExprNode::Command { text, .. } = cond {
                     let inner = text.trim();
                     let stripped = inner.strip_prefix('[').unwrap_or(inner);
                     if stripped.starts_with("catch ") {
-                        self.emit(Op::NOP, vec![]);
+                        self.emit(placeholder, vec![]);
                     }
                 }
                 if Some(false_target) == next_block {
@@ -326,7 +347,7 @@ impl CodegenCtx<'_> {
         }
 
         // Only emit startCommand for non-first commands in the proc body.
-        let end_label = if self.cmd_index > 0 {
+        let end_label = if self.past_entry() {
             let l = self.fresh_label("ret_end");
             self.emit_comment(
                 Op::START_CMD,
@@ -362,13 +383,17 @@ impl CodegenCtx<'_> {
             self.place_label(l);
         }
 
-        // tclsh 9.0 appends an unreachable `done` as the function exit
-        // point when the tail return has a startCommand wrapper.
+        // The body's own `done` follows the return's. It stays where the
+        // return's startCommand continues at it, and in every body of a
+        // release that drops no unreachable code.
         let has_branches = cfg
             .blocks
             .values()
             .any(|b| matches!(b.terminator, Some(Terminator::Branch { .. })));
-        if is_final && end_label.is_some() && !has_branches {
+        if is_final
+            && (end_label.is_some() || !self.vm_release().optimises_bytecode())
+            && !has_branches
+        {
             self.emit(Op::DONE, vec![]);
         }
 

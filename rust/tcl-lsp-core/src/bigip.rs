@@ -63,6 +63,19 @@ pub fn configuration_file_dialect(filename: &str) -> Option<&'static tcl_dialect
     is_bigip_dialect(dialect).then(|| crate::profile_for_dialect(dialect))
 }
 
+/// The bodies of the iRules in a BIG-IP configuration, or `None` where
+/// `source` holds no `ltm rule` or `gtm rule` stanza.
+#[must_use]
+pub fn irules_in(source: &str) -> Option<Vec<String>> {
+    use tcl_bigip::rule_extract::{find_embedded_rules, is_conf_wrapped_irules};
+    is_conf_wrapped_irules(source).then(|| {
+        find_embedded_rules(source)
+            .into_iter()
+            .map(|rule| rule.body)
+            .collect()
+    })
+}
+
 /// Return `true` when `uri`'s basename is a canonical BIG-IP config
 /// name (`bigip.conf`, `bigip_base.conf`, …).
 ///
@@ -88,87 +101,27 @@ struct Block {
     header: String,
     /// Byte offset of the first header character.
     start_offset: usize,
+    /// Byte offset one past the opening `{`.
+    body_offset: usize,
     /// Byte offset one past the closing `}` (exclusive end).
     end_offset: usize,
 }
 
-/// Extract all top-level `keyword ... { ... }` blocks from `source`.
+/// Every top-level stanza of `source`, as the BIG-IP model reads them.
 ///
-/// Brace-balanced scan that respects quoted strings and backslash
-/// escapes. Only ASCII structural bytes (`{`, `}`, `"`, `\`,
-/// whitespace, `#`) are inspected, so every recorded offset lands on a
-/// UTF-8 char boundary.
+/// The shared parser decides where a stanza ends: BIG-IP counts only the
+/// braces of an iRule, so a quotation mark alone in one must not hide the
+/// stanzas after it.
 fn extract_blocks(source: &str) -> Vec<Block> {
-    let bytes = source.as_bytes();
-    let length = bytes.len();
-    let mut blocks = Vec::new();
-    let mut pos = 0;
-
-    while pos < length {
-        // Skip whitespace.
-        while pos < length && matches!(bytes[pos], b' ' | b'\t' | b'\n' | b'\r') {
-            pos += 1;
-        }
-        if pos >= length {
-            break;
-        }
-        // Skip a comment line.
-        if bytes[pos] == b'#' {
-            while pos < length && bytes[pos] != b'\n' {
-                pos += 1;
-            }
-            continue;
-        }
-
-        // Read the header up to the opening brace. A newline before any
-        // brace means this line is not a block header — skip it.
-        let header_start = pos;
-        let mut hit_newline = false;
-        while pos < length && bytes[pos] != b'{' {
-            if bytes[pos] == b'\n' {
-                pos += 1;
-                hit_newline = true;
-                break;
-            }
-            pos += 1;
-        }
-        if hit_newline {
-            continue;
-        }
-        if pos >= length || bytes[pos] != b'{' {
-            // Ran off the end without an opening brace.
-            break;
-        }
-
-        let header = source[header_start..pos].trim().to_owned();
-        pos += 1; // consume opening brace
-        let mut depth = 1;
-        while pos < length && depth > 0 {
-            match bytes[pos] {
-                b'{' => depth += 1,
-                b'}' => depth -= 1,
-                b'\\' if pos + 1 < length => pos += 1,
-                b'"' => {
-                    pos += 1;
-                    while pos < length && bytes[pos] != b'"' {
-                        if bytes[pos] == b'\\' && pos + 1 < length {
-                            pos += 1;
-                        }
-                        pos += 1;
-                    }
-                }
-                _ => {}
-            }
-            pos += 1;
-        }
-        blocks.push(Block {
-            header,
-            start_offset: header_start,
-            end_offset: pos,
-        });
-    }
-
-    blocks
+    tcl_bigip::parser::helpers::extract_blocks(source)
+        .into_iter()
+        .map(|block| Block {
+            header: block.header,
+            start_offset: block.header_offset,
+            body_offset: block.start_offset + 1,
+            end_offset: block.end_offset,
+        })
+        .collect()
 }
 
 /// Split `header` on whitespace, honouring `"..."` quoted spans and
@@ -452,11 +405,27 @@ fn collect_tmsh_comment_folds(
 /// Iterative (a brace stack, not recursion), so a pathologically nested
 /// config cannot overflow the native stack.  Quoted spans, backslash
 /// escapes and whole-line `#` comments are skipped so a brace inside one
-/// does not unbalance the scan — the same structural bytes
-/// [`extract_blocks`] respects, applied at every depth rather than only at
-/// the top level.  Unbalanced input degrades quietly: an unmatched `{` is
-/// dropped with the stack, an unmatched `}` is ignored.
+/// does not unbalance the scan.  Each stanza from [`extract_blocks`] is
+/// scanned on its own, so an unbalanced one cannot affect the next: an
+/// unmatched `{` is dropped with the stack, an unmatched `}` is ignored.
 fn brace_regions(source: &str) -> Vec<(usize, usize)> {
+    let mut regions = Vec::new();
+    for block in extract_blocks(source) {
+        // BIG-IP counts the braces of an iRule between quotation marks too.
+        let is_rule = ["ltm rule ", "gtm rule "]
+            .iter()
+            .any(|kind| block.header.starts_with(kind));
+        let start = block.body_offset - 1;
+        let stanza = &source[start..block.end_offset];
+        let found = brace_regions_in(stanza, !is_rule).into_iter();
+        regions.extend(found.map(|(open, close)| (start + open, start + close)));
+    }
+    regions
+}
+
+/// [`brace_regions`] of one stanza.  With `quotes`, a brace between quotation
+/// marks does not count.
+fn brace_regions_in(source: &str, quotes: bool) -> Vec<(usize, usize)> {
     let bytes = source.as_bytes();
     let length = bytes.len();
     let mut stack: Vec<usize> = Vec::new();
@@ -485,7 +454,7 @@ fn brace_regions(source: &str) -> Vec<(usize, usize)> {
                 line_blank_so_far = bytes.get(pos + 1) == Some(&b'\n');
                 pos += 2;
             }
-            b'"' => {
+            b'"' if quotes => {
                 line_blank_so_far = false;
                 pos += 1;
                 while pos < length && bytes[pos] != b'"' {
@@ -802,6 +771,33 @@ ltm rule /Common/r {
             .filter(|r| r.kind == FoldKind::Region)
             .map(|r| (r.start_line, r.end_line))
             .collect()
+    }
+
+    #[test]
+    fn a_lone_quotation_mark_in_a_rule_hides_no_stanza() {
+        let rule = |mark: &str| {
+            format!(
+                "ltm rule /Common/r {{\nwhen HTTP_REQUEST {{\n    log local0. a{mark}b\n    # {mark}\n    \
+                 log local0. c{mark}d\n}}\n}}\n"
+            )
+        };
+        let source = |mark: &str| format!("{}{SAMPLE}{}{SAMPLE}", rule(mark), rule(mark));
+        let folds = |source: &str| {
+            let found = folding_ranges(source).into_iter();
+            found
+                .map(|fold| (fold.start_line, fold.end_line))
+                .collect::<Vec<_>>()
+        };
+        // A letter in place of the mark keeps each offset.
+        let (marked, plain) = (source("\""), source("x"));
+        let headers = |source: &str| {
+            let blocks = extract_blocks(source).into_iter();
+            blocks
+                .map(|block| (block.header, block.start_offset, block.end_offset))
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(headers(&marked), headers(&plain));
+        assert_eq!(folds(&marked), folds(&plain));
     }
 
     #[test]
