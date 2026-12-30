@@ -16,26 +16,27 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Scripts a call passes to a procedure that runs them in the caller's frame.
+//! Scripts a call passes to a procedure that runs them.
 //!
 //! `proc t {label script} {uplevel 1 $script}` makes the second argument of
 //! every call to `t` a script of the calling frame. Once the walk has recorded
 //! the procedures of the document, this pass finds those parameters and walks
-//! the braced arguments that reach them, in the scope of the call.
+//! the braced arguments that reach them, in the scope of the call or, for a
+//! script that runs in another frame, in a scope of its own.
 //!
-//! A parameter counts when every script use of it runs it whole one frame up
-//! and nothing in the procedure writes it. A script the procedure runs in its
-//! own frame, in the global one or later is not walked.
+//! A parameter counts when the procedure runs it whole, in one frame and
+//! before it returns, and nothing in the procedure writes it.
 
 use std::collections::{HashMap, HashSet};
 
 use tcl_lexer::{Span, Token, TokenType};
 use tcl_registry::ArgRole;
 use tcl_registry::frame_effect::FrameArgLayout;
+use tcl_registry::hover::ScriptTiming;
 use tcl_syntax::naming::bareword_resolution_candidates;
 
 use super::state::{Analyser, InterpreterExecution};
-use super::types::ProcDef;
+use super::types::{ProcDef, Scope, ScopeKind};
 use crate::parsing::syntax::descend::descend_token;
 use crate::parsing::syntax::segment::segments_from_tree;
 use crate::segmenter::{SegmentedCommand, segment_commands_with_offset_and_config};
@@ -43,15 +44,74 @@ use crate::segmenter::{SegmentedCommand, segment_commands_with_offset_and_config
 /// The nesting of scripts, expressions and substitutions the search follows.
 const MAX_DEPTH: tcl_core_types::RecursionLimit = tcl_core_types::RecursionLimit(64);
 
-/// The parameters of each procedure that hold a script of its caller's frame,
-/// by position, keyed by where the procedure's name is written.
-type ScriptParams = HashMap<u32, HashSet<usize>>;
+/// The frame a procedure runs a script argument in.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum ScriptFrame {
+    /// Its caller's (`uplevel 1 $p`).
+    Caller,
+    /// Its own (`eval $p`, `catch $p`).
+    Own,
+    /// The global one (`uplevel #0 $p`).
+    Global,
+}
+
+/// The parameters of each procedure that hold a script it runs, by position,
+/// keyed by where the procedure's name is written.
+type ScriptParams = HashMap<u32, HashMap<usize, ScriptFrame>>;
+
+/// The frame each variable of a procedure runs in as a script; `None` for one
+/// with another use or several frames.
+#[derive(Default)]
+struct ScriptUses(HashMap<String, Option<ScriptFrame>>);
+
+impl ScriptUses {
+    fn runs(&mut self, name: String, frame: ScriptFrame) {
+        self.0
+            .entry(name)
+            .and_modify(|known| *known = known.filter(|known| *known == frame))
+            .or_insert(Some(frame));
+    }
+
+    fn other(&mut self, name: String) {
+        self.0.insert(name, None);
+    }
+}
+
+/// The last name segment of every word with an open brace after it on its
+/// line, among them each command that may take a braced argument.
+fn words_before_a_brace(source: &str) -> HashSet<&str> {
+    let mut words = HashSet::new();
+    let mut from = 0;
+    for (at, _) in source.match_indices('\n').chain([(source.len(), "")]) {
+        if source[..at].ends_with('\\') {
+            continue;
+        }
+        let line = &source[from..at];
+        from = (at + 1).min(source.len());
+        if let Some(brace) = line.rfind('{') {
+            words.extend(
+                line[..brace]
+                    .split(|c: char| c.is_whitespace() || "{}[];\"".contains(c))
+                    .filter_map(|word| word.rsplit("::").next()),
+            );
+        }
+    }
+    words
+}
+
+/// A script argument and the scope it runs in, `None` for the scope of the
+/// call.
+struct ScriptArgument {
+    text: String,
+    token: Token,
+    scope: Option<Scope>,
+}
 
 impl Analyser {
     /// Walk every literal script a call passes to a parameter its procedure
-    /// runs in the caller's frame.
-    pub(super) fn walk_caller_frame_scripts(&mut self) {
-        let params = self.caller_script_params();
+    /// runs.
+    pub(super) fn walk_script_arguments(&mut self) {
+        let params = self.script_params();
         if params.is_empty() {
             return;
         }
@@ -63,38 +123,47 @@ impl Analyser {
         commands.sort_by_key(|seg| seg.span.start());
         let mut next = 0;
         while next < commands.len() {
-            let scripts = self.caller_scripts(&commands[next], &params);
+            let scripts = self.script_arguments(&commands[next], &params);
             next += 1;
-            for (text, token) in scripts {
+            for script in scripts {
                 let mut inner = Vec::new();
-                self.commands_in(token.span, 0, &mut inner);
+                self.commands_in(script.token.span, 0, &mut inner);
                 commands.splice(next..next, inner);
-                self.walk_caller_script(&text, token);
+                self.walk_script_argument(script);
             }
         }
     }
 
-    fn walk_caller_script(&mut self, text: &str, token: Token) {
-        let path =
+    fn walk_script_argument(&mut self, script: ScriptArgument) {
+        let ScriptArgument { text, token, scope } = script;
+        let mut path =
             super::scope::innermost_scope_path_at(&self.result.global_scope, token.span.start());
+        if let Some(scope) = scope {
+            let Some(parent) = super::scope::scope_at_mut(&mut self.result.global_scope, &path)
+            else {
+                return;
+            };
+            parent.children.push(scope);
+            path.push(parent.children.len() - 1);
+        }
         let enclosing = self.interpreter_execution;
         self.interpreter_execution = InterpreterExecution::Possible.within(enclosing);
         self.conditional_depth += 1;
-        self.analyse_body(text, token, &path);
+        self.analyse_body(&text, token, &path);
         self.conditional_depth -= 1;
         self.interpreter_execution = enclosing;
     }
 
-    /// The braced words of `seg` its procedure runs as scripts of this frame.
-    fn caller_scripts(
+    /// The braced words of `seg` its procedure runs as scripts.
+    fn script_arguments(
         &self,
         seg: &SegmentedCommand,
         params: &ScriptParams,
-    ) -> Vec<(String, Token)> {
+    ) -> Vec<ScriptArgument> {
         let at = seg.span.start();
-        let Some(positions) = self
+        let Some((def, positions)) = self
             .called_procedure(seg)
-            .and_then(|def| params.get(&def.name_span.start()))
+            .and_then(|def| Some((def, params.get(&def.name_span.start())?)))
         else {
             return Vec::new();
         };
@@ -102,18 +171,35 @@ impl Analyser {
             .expand_word
             .as_ref()
             .and_then(|words| words.iter().position(|&expanded| expanded));
-        let mut scripts: Vec<(String, Token)> = positions
+        let mut scripts: Vec<ScriptArgument> = positions
             .iter()
-            .filter(|&&index| expanded.is_none_or(|first| index + 1 < first))
-            .filter_map(|&index| {
+            .filter(|&(&index, _)| expanded.is_none_or(|first| index + 1 < first))
+            .filter_map(|(&index, &frame)| {
                 let token = *seg.arg_tokens().get(index)?;
                 let braced = token.kind == TokenType::Str
                     && *seg.arg_single_token().get(index)?
                     && token.span.start() > at;
-                braced.then(|| Some((seg.args().get(index)?.clone(), token)))?
+                if !braced {
+                    return None;
+                }
+                let scope = match frame {
+                    ScriptFrame::Caller => None,
+                    ScriptFrame::Own => {
+                        Some(Scope::new(ScopeKind::ProcScript, &*def.qualified_name))
+                    }
+                    ScriptFrame::Global => Some(Scope::new(ScopeKind::Uplevel, "#0")),
+                };
+                Some(ScriptArgument {
+                    text: seg.args().get(index)?.clone(),
+                    token,
+                    scope: scope.map(|scope| Scope {
+                        body_span: Some(token.span),
+                        ..scope
+                    }),
+                })
             })
             .collect();
-        scripts.sort_by_key(|(_, token)| token.span.start());
+        scripts.sort_by_key(|script| script.token.span.start());
         scripts
     }
 
@@ -133,73 +219,75 @@ impl Analyser {
         self.result.proc_def_in_effect_at(&name, at)
     }
 
-    fn caller_script_params(&self) -> ScriptParams {
-        let Some(registry) = self.registry.as_deref() else {
-            return ScriptParams::new();
-        };
-        let runs_in_selected_frame = |name: &str| {
-            registry
-                .frame_effect(name)
-                .is_some_and(|effect| effect.layout == FrameArgLayout::ScriptInSelectedFrame)
-        };
-        let sites: Vec<u32> = self
-            .result
-            .command_invocations
-            .iter()
-            .filter(|call| {
-                let at = call.range.start();
-                runs_in_selected_frame(self.head_identities.head_words(&call.name, at).resolved)
-            })
-            .map(|call| call.range.start())
-            .collect();
-        if sites.is_empty() {
+    fn script_params(&self) -> ScriptParams {
+        if self.registry.is_none() {
             return ScriptParams::new();
         }
+        let heads = words_before_a_brace(&self.source);
         self.result
             .all_procs
             .values()
             .chain(self.result.superseded_procs.values().flatten())
             .filter(|def| {
-                let body = def.body_span;
-                !def.params_computed
-                    && sites
-                        .iter()
-                        .any(|&at| body.start() <= at && at < body.end())
+                let called = def.name.rsplit("::").next().unwrap_or_default();
+                !def.params_computed && heads.contains(called) && self.reads_whole_param(def)
             })
             .filter_map(|def| {
-                let params = self.script_params_of(def);
+                let mut params = self.script_params_of(def);
+                if self.defines_a_procedure(def) {
+                    params.retain(|_, frame| *frame == ScriptFrame::Caller);
+                }
                 (!params.is_empty()).then(|| (def.name_span.start(), params))
             })
             .collect()
     }
 
-    /// The positions of `def`'s parameters that hold a script of its caller.
-    fn script_params_of(&self, def: &ProcDef) -> HashSet<usize> {
+    /// Whether `def` defines a procedure when it runs, which its script may
+    /// call in place of the one the document leaves.
+    fn defines_a_procedure(&self, def: &ProcDef) -> bool {
+        let body = def.body_span;
+        self.result
+            .all_procs
+            .values()
+            .chain(self.result.superseded_procs.values().flatten())
+            .any(|inner| (body.start()..body.end()).contains(&inner.name_span.start()))
+    }
+
+    /// Whether a word of `def`'s body may be one of its parameters alone.
+    fn reads_whole_param(&self, def: &ProcDef) -> bool {
+        let span = def.body_span;
+        let body = self
+            .source
+            .get(span.start() as usize..span.end() as usize)
+            .unwrap_or_default();
+        body.match_indices('$').any(|(at, _)| {
+            let word = body[at + 1..].trim_start_matches('{');
+            def.params.iter().any(|param| {
+                word.strip_prefix(param.name.as_str()).is_some_and(|rest| {
+                    !rest.starts_with(|c: char| c.is_alphanumeric() || matches!(c, '_' | '(' | ':'))
+                })
+            })
+        })
+    }
+
+    /// The positions of `def`'s parameters that hold a script it runs.
+    fn script_params_of(&self, def: &ProcDef) -> HashMap<usize, ScriptFrame> {
         let mut commands = Vec::new();
         self.commands_in(def.body_span, 0, &mut commands);
-        let mut run_by_caller = HashSet::new();
-        let mut other_use = HashSet::new();
+        let mut uses = ScriptUses::default();
         for seg in &commands {
-            self.sort_script_uses(seg, &mut run_by_caller, &mut other_use);
+            self.sort_script_uses(seg, &mut uses);
         }
         let fixed =
             def.params.len() - usize::from(crate::signature_scan::arity::is_variadic(&def.params));
         (0..fixed)
-            .filter(|&index| {
-                let name = &def.params[index].name;
-                run_by_caller.contains(name) && !other_use.contains(name)
-            })
+            .filter_map(|index| Some((index, (*uses.0.get(&def.params[index].name)?)?)))
             .collect()
     }
 
-    /// Sort the variables `seg` names into those whose value it runs one
-    /// frame up and those it writes, links or runs somewhere else.
-    fn sort_script_uses(
-        &self,
-        seg: &SegmentedCommand,
-        run_by_caller: &mut HashSet<String>,
-        other_use: &mut HashSet<String>,
-    ) {
+    /// Sort the variables `seg` names into those whose value it runs as a
+    /// script now and those it writes, links or runs in some other way.
+    fn sort_script_uses(&self, seg: &SegmentedCommand, uses: &mut ScriptUses) {
         let Some(registry) = self.registry.as_deref() else {
             return;
         };
@@ -209,35 +297,63 @@ impl Analyser {
             .resolved;
         let args: Vec<&str> = seg.args().iter().map(String::as_str).collect();
         let effect = registry.frame_effect(head);
-        if let Some(effect) = effect
-            && effect.layout == FrameArgLayout::ScriptInSelectedFrame
-        {
-            let (level, words) = effect.resolve_in(&args, registry);
-            let first = args.len() - words.len();
-            let one_word = words.len() == 1 && seg.expand_word.is_none();
-            for index in first..args.len() {
-                if let Some(name) = Self::simple_formal_word(seg, index) {
-                    if one_word && level.is_caller_frame() {
-                        run_by_caller.insert(name);
-                    } else {
-                        other_use.insert(name);
-                    }
+        let script = effect.and_then(|effect| match effect.layout {
+            FrameArgLayout::ScriptInSelectedFrame => {
+                let (level, words) = effect.resolve_in(&args, registry);
+                let frame = if level.is_caller_frame() {
+                    Some(ScriptFrame::Caller)
+                } else if level.is_global_frame() {
+                    Some(ScriptFrame::Global)
+                } else {
+                    level.is_current_frame().then_some(ScriptFrame::Own)
+                };
+                Some((args.len() - words.len(), frame))
+            }
+            FrameArgLayout::ScriptInCurrentFrame => Some((
+                effect.current_frame_script_start(&args, registry)?,
+                Some(ScriptFrame::Own),
+            )),
+            FrameArgLayout::AliasPairs | FrameArgLayout::OpaqueCallerVars => None,
+        });
+        if let Some((first, frame)) = script {
+            let whole = first + 1 == args.len() && seg.expand_word.is_none();
+            for name in (first..args.len()).filter_map(|at| Self::simple_formal_word(seg, at)) {
+                match frame.filter(|_| whole) {
+                    Some(frame) => uses.runs(name, frame),
+                    None => uses.other(name),
                 }
             }
             return;
         }
         if effect.is_some_and(|effect| effect.layout == FrameArgLayout::AliasPairs) {
-            other_use.extend(args.iter().map(|&word| word.to_owned()));
+            for &word in &args {
+                uses.other(word.to_owned());
+            }
         }
         for role in [ArgRole::VarWrite, ArgRole::VarCell, ArgRole::LoopVarList] {
             for index in registry.arg_indices_for_role(head, &args, role) {
                 let names = args.get(index).copied().unwrap_or_default();
-                other_use.extend(names.split_whitespace().map(str::to_owned));
+                for name in names.split_whitespace() {
+                    uses.other(name.to_owned());
+                }
             }
         }
+        let bodies = registry.plain_body_arg_indices(head, &args);
         for role in ArgRole::ALL.iter().filter(|role| role.carries_script()) {
             for index in registry.arg_indices_for_role(head, &args, *role) {
-                other_use.extend(Self::simple_formal_word(seg, index));
+                let Some(name) = Self::simple_formal_word(seg, index) else {
+                    continue;
+                };
+                let now = *role == ArgRole::Body
+                    && bodies.contains(&index)
+                    && seg.expand_word.is_none()
+                    && registry.script_timing(head, &args, index, None)
+                        == Some(ScriptTiming::SameInvocation);
+                if now {
+                    uses.runs(name, ScriptFrame::Own);
+                } else {
+                    uses.other(name);
+                }
             }
         }
     }
@@ -373,21 +489,88 @@ mod tests {
         }
     }
 
-    /// tclsh 8.4.20 to 9.1.0: only `uplevel 1 $p` and `uplevel $p` run the
-    /// argument where the call is written.
+    /// tclsh 8.4.20 to 9.1.0: `eval`, `catch` and a control body run the
+    /// argument in the procedure's frame, `uplevel #0` in the global one.
+    #[test]
+    fn a_script_run_in_another_frame_is_analysed_there() {
+        for body in [
+            "eval $script",
+            "catch $script",
+            "catch $script result",
+            "uplevel 0 $script",
+            "uplevel #0 $script",
+            "if {$label ne {}} $script",
+            "foreach i {1 2} $script",
+            "eval $script; catch $script",
+            "return [eval $script]",
+        ] {
+            let source = format!("proc t {{label script}} {{{body}}}\n{CALL}");
+            let found = codes(&source, "proc use");
+            assert!(
+                found.contains(&"W123".to_owned()) && found.contains(&"W001".to_owned()),
+                "{found:?} for:\n{source}"
+            );
+        }
+    }
+
+    /// The commands of a script resolve in the namespace of its frame, and
+    /// its variables are not those of the call.
+    #[test]
+    fn a_script_in_another_frame_uses_that_frames_names() {
+        let source = |body: &str, call: &str| {
+            format!(
+                "namespace eval n {{\n    proc own {{}} {{}}\n    proc t {{script}} {{{body}}}\n}}\n\
+                 proc top {{}} {{}}\n\
+                 namespace eval m {{\n    proc near {{}} {{}}\n    proc use {{}} {{\n        \
+                 set held 1\n        n::t {{{call}; set made 1}}\n        return $held\n    }}\n}}\n"
+            )
+        };
+        for (body, call, known) in [
+            ("eval $script", "own", true),
+            ("eval $script", "top", true),
+            ("eval $script", "near", false),
+            ("uplevel #0 $script", "own", false),
+            ("uplevel #0 $script", "top", true),
+            ("uplevel #0 $script", "near", false),
+            ("uplevel 1 $script", "own", false),
+            ("uplevel 1 $script", "near", true),
+        ] {
+            let source = source(body, call);
+            let found = codes(&source, "namespace eval m");
+            assert_eq!(
+                !found.contains(&"W123".to_owned()),
+                known,
+                "{found:?} for:\n{source}"
+            );
+            let result = Analyser::new().analyse(&source, "tcl8.6");
+            let at = u32::try_from(source.find("set held").unwrap()).unwrap();
+            let scope = super::super::scope::innermost_scope_at(&result.global_scope, at);
+            assert!(scope.variables.contains_key("held"), "{scope:?}");
+            assert_eq!(
+                scope.variables.contains_key("made"),
+                body == "uplevel 1 $script",
+                "{body}"
+            );
+        }
+    }
+
     #[test]
     fn any_other_use_of_the_script_leaves_the_argument_alone() {
         for body in [
-            "eval $script",
-            "uplevel #0 $script",
             "uplevel 2 $script",
+            "uplevel $label $script",
             "after 0 $script",
             "puts $script",
+            "namespace eval n $script",
             "uplevel 1 $script; eval $script",
+            "uplevel #0 $script; eval $script",
             "set script [string trim $script]; uplevel 1 $script",
-            "append script x; uplevel 1 $script",
+            "append script x; eval $script",
             "uplevel 1 $script more",
+            "eval $script more",
+            "eval $label $script",
             "uplevel 1 [list puts $script]",
+            "proc nosuchcommand {} {}; eval $script",
         ] {
             let source = format!("proc t {{label script}} {{{body}}}\n{CALL}");
             let found = codes(&source, "proc use");

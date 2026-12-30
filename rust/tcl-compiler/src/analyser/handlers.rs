@@ -8157,7 +8157,7 @@ impl Analyser {
         // so a reused analyser never carries one document's deferrals into
         // the next.
         self.replay_deferred_class_creations();
-        self.walk_caller_frame_scripts();
+        self.walk_script_arguments();
         self.record_materialised_procs();
     }
 

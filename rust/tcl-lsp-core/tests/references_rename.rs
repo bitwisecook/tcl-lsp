@@ -2028,6 +2028,36 @@ fn uplevel_nonzero_body_local_resolves_within_body() {
     );
 }
 
+/// tclsh 8.6 and 9.0 print `1 5`: `eval $script` runs in the frame of `t`, so
+/// its `held` is not the caller's, and `t` reads the `made` it sets by name.
+#[test]
+fn a_script_a_procedure_runs_keeps_its_variables_apart() {
+    let src = "proc t {script} {\n    set held 5\n    eval $script\n    return $made\n}\n\
+               proc p {} {\n    set held 1\n    set r [t {set made $held}]\n    puts \"$held $r\"\n}\n\
+               p\n";
+    let analysis = analyse(src);
+    let registry = CommandRegistry::build_default();
+    let profile = tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile();
+    let col =
+        |line: usize, text: &str| src.lines().nth(line).unwrap().find(text).unwrap() as u32 + 1;
+    let refs = references(src, profile, 6, col(6, "held"), &analysis, true);
+    assert_eq!(ref_lines(&refs), [6, 8], "{refs:?}");
+    let refs = references(src, profile, 7, col(7, "$held"), &analysis, true);
+    assert!(refs.is_empty(), "{refs:?}");
+    for (line, text) in [(7, "$held"), (7, "made")] {
+        let edits = rename(
+            src,
+            profile,
+            line,
+            col(line as usize, text),
+            "other",
+            &analysis,
+            Some(&registry),
+        );
+        assert!(edits.is_empty(), "{text}: {edits:?}");
+    }
+}
+
 // Target selection: rename / references triggered from a bareword
 // CALL SITE must resolve namespace-aware (the proc/class C Tcl would
 // dispatch), never a namespace-blind `name == word` scan that picks an
