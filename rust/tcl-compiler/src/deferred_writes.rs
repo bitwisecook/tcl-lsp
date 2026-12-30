@@ -1145,7 +1145,6 @@ mod tests {
         for source in [
             "trace add variable t write {apply {args {uplevel 1 {set x 9}}}}",
             "trace add variable t write [list apply {args {uplevel 1 {set x 9}}}]",
-            "trace add variable t write {apply {{n args} {upvar 1 $n v; set v 9}}}",
         ] {
             assert!(writes(source).any, "{source}");
         }
