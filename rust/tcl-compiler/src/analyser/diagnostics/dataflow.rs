@@ -2548,15 +2548,13 @@ fn match_ipv6_candidate(bytes: &[u8], start: usize) -> Option<usize> {
 }
 
 /// Whether nothing the source shows reads the definition: it has no use, or
-/// only merges that a call to unseen code needs and writes over it that may
-/// run another command than the builtin, with the merges those need.
+/// only writes over it that may run another command than the builtin, and the
+/// merges that those or a call to unseen code need.
 fn is_unread(
     fu: &crate::compilation_unit::FunctionUnit,
     chain: &crate::def_use::DefUseChain,
     registry: Option<&tcl_registry::CommandRegistry>,
 ) -> bool {
-    use crate::def_use::{DefKind, UseKind};
-    let name = &chain.key.0;
     let is_overwritten = |site: &crate::def_use::UseSite| {
         let Ok(index) = usize::try_from(site.statement_index) else {
             return false;
@@ -2566,30 +2564,14 @@ fn is_unread(
         block
             .and_then(|block| block.statements.get(index))
             .filter(|stmt| fu.cfg.rebound_command_bindings.contains(&stmt.span()))
-            .is_some_and(|stmt| crate::ssa::only_assigns(stmt, name, registry))
+            .is_some_and(|stmt| crate::ssa::only_assigns(stmt, &chain.key.0, registry))
     };
-    let mut is_merged = false;
-    for site in &chain.uses {
-        if site.kind == UseKind::PhiIncoming {
-            is_merged |= !fu.ssa.is_call_merge(&site.variable, site.phi_version);
-        } else if !is_overwritten(site) {
-            return false;
+    chain.uses.iter().all(|site| {
+        if site.kind == crate::def_use::UseKind::PhiIncoming {
+            fu.ssa.is_call_merge(&site.variable, site.phi_version)
+        } else {
+            is_overwritten(site)
         }
-    }
-    if !is_merged {
-        return true;
-    }
-    if fu.cfg.rebound_command_bindings.is_empty() {
-        return false;
-    }
-    // Merges exist only for a name that some block reads before it writes it.
-    let mut chains = fu.def_use.chains.values().filter(|c| c.key.0 == *name);
-    !chains.any(|c| {
-        c.uses.iter().any(|site| {
-            site.kind != UseKind::PhiIncoming
-                && (c.definition.kind != DefKind::Statement || c.definition.block != site.block)
-                && !is_overwritten(site)
-        })
     })
 }
 

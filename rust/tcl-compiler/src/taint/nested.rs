@@ -1031,6 +1031,30 @@ fn written_with_arrays(
     Some(names)
 }
 
+/// The `names` that `text` writes in a way no statement of `ssa` shows.
+fn unshown_writes(
+    names: &[String],
+    text: &str,
+    ssa: &SsaFunction,
+    registry: &CommandRegistry,
+) -> BTreeSet<String> {
+    let defined: HashSet<Symbol> = ssa
+        .blocks
+        .values()
+        .flat_map(|block| &block.statements)
+        .flat_map(|stmt| stmt.defs.keys().copied())
+        .collect();
+    names
+        .iter()
+        .filter(|name| {
+            ssa.var_symbol(name)
+                .is_none_or(|var| !defined.contains(&var))
+        })
+        .filter(|name| !destroys(text, name, registry))
+        .cloned()
+        .collect()
+}
+
 impl NestedScript {
     /// `tested` for a script in a branch's condition.
     fn new(
@@ -1115,22 +1139,11 @@ impl NestedScript {
                 }
             }
         }
-        let defined: HashSet<Symbol> = ssa
-            .blocks
-            .values()
-            .flat_map(|block| &block.statements)
-            .flat_map(|stmt| stmt.defs.keys().copied())
-            .collect();
-        let unseen = names
-            .iter()
-            .filter(|_| tested)
-            .filter(|name| {
-                ssa.var_symbol(name)
-                    .is_none_or(|var| !defined.contains(&var))
-            })
-            .filter(|name| !destroys(text, name, registry))
-            .cloned()
-            .collect();
+        let unseen = if tested {
+            unshown_writes(&names, text, &ssa, registry)
+        } else {
+            BTreeSet::new()
+        };
         let index = TaintIndex::new(&cfg, &ssa);
         entered.extend(unbound.iter().cloned());
         Some(Self {

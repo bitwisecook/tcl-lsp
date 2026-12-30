@@ -235,20 +235,20 @@ fn compute_on(
     let preds = func.predecessors_fx();
     let blocks = rpo(func);
     let mut out: FxHashMap<BlockId, State> = FxHashMap::default();
-    let mut stale: HashSet<BlockId> = blocks.iter().copied().collect();
-    while !stale.is_empty() {
+    let mut waiting: HashSet<BlockId> = blocks.iter().copied().collect();
+    while !waiting.is_empty() {
         for &block in &blocks {
-            if !stale.remove(&block) {
+            if !waiting.remove(&block) {
                 continue;
             }
             let mut state = block_entry(&model, block, func.entry, &preds, &out, executable);
             transfer_block(ssa, &model, block, &mut state, None);
             if out.get(&block) != Some(&state) {
                 out.insert(block, state);
-                stale.extend(func.block_successors(block));
+                waiting.extend(func.block_successors(block));
             }
         }
-        stale.retain(|block| out.contains_key(block));
+        waiting.retain(|block| out.contains_key(block));
     }
     let mut next_view = max_version(ssa);
     let mut reads = CellReads::new();
@@ -724,20 +724,8 @@ fn model(
         inert,
     } = links;
     let (pairs, absolute) = entry_pairs(func, ssa);
-    for site in &mut sites {
-        if spelled(&site.key).is_some() {
-            continue;
-        }
-        if let Some(spelling) = absolute.get(&site.key) {
-            site.key = (*spelling).clone();
-        } else if func.in_root_frame()
-            && let Some(twin) = root_twin(&site.key)
-            && spelled(&twin).is_some()
-        {
-            site.key = twin;
-        }
-    }
-    let computed = sites.iter().any(|site| site.any);
+    respell_targets(&mut sites, &absolute, func, &spelled);
+    let computed = sites.iter().any(|site| site.key == COMPUTED_KEY);
     let frame_names: &[String] = if computed { ssa.var_names() } else { &[] };
     let (index, home) = spellings(&sites, &pairs, frame_names, &spelled)?;
     let (arrays, any_cells) = frame_cells(ssa, frame_names, &index, &home);
@@ -777,7 +765,7 @@ fn model(
             })
         };
         let target = match spelled(&site.key) {
-            _ if site.any => Target::Any(key_cell()),
+            _ if site.key == COMPUTED_KEY => Target::Any(key_cell()),
             Some(symbol) => Target::Spelling(model.index[&symbol]),
             None => Target::Cell(key_cell()),
         };
@@ -795,17 +783,37 @@ fn model(
                 .read_points
                 .entry(at)
                 .or_insert_with(|| read_points(statement, ssa, registry).unwrap_or_default());
-        } else {
-            if !writing.contains(&at) {
-                model.binding_only.insert(at);
-            } else if !site.writes_value {
-                model.bound.insert((site.block, site.index, local_symbol));
-            }
+        } else if !writing.contains(&at) {
+            model.binding_only.insert(at);
+        } else if !site.writes_value {
+            model.bound.insert((site.block, site.index, local_symbol));
         }
     }
     place_writes(&mut model, &mut writes, sites.len(), &spelled);
     model.cell_count = cell_count;
     Some(model)
+}
+
+/// Key each target by a spelling of its cell that the frame uses.
+fn respell_targets(
+    sites: &mut [LinkSite],
+    absolute: &HashMap<String, &String>,
+    func: &CfgFunction,
+    spelled: &impl Fn(&str) -> Option<Symbol>,
+) {
+    for site in sites {
+        if spelled(&site.key).is_some() {
+            continue;
+        }
+        if let Some(spelling) = absolute.get(&site.key) {
+            site.key = (*spelling).clone();
+        } else if func.in_root_frame()
+            && let Some(twin) = root_twin(&site.key)
+            && spelled(&twin).is_some()
+        {
+            site.key = twin;
+        }
+    }
 }
 
 /// Each spelling the sites or root-frame pairs name, numbered, with the cell
@@ -956,13 +964,14 @@ fn entry_pairs<'a>(
     (pairs, first)
 }
 
+/// The key of a variable of this frame whose name is computed.
+const COMPUTED_KEY: &str = "\0computed";
+
 /// A literal local a statement links.
 struct LinkSite {
     local: String,
-    /// The cell it links to, as `cell_key` names it.
+    /// The cell it links to, as `cell_key` names it, or [`COMPUTED_KEY`].
     key: String,
-    /// It links to a variable of this frame whose name is computed.
-    any: bool,
     block: BlockId,
     index: usize,
     /// The link also writes a value (`variable x v`).
@@ -1001,6 +1010,28 @@ struct Links {
     proven: bool,
     /// Statements spelled as a link that link nothing.
     inert: HashSet<(BlockId, usize)>,
+}
+
+impl Links {
+    /// Add the names the command of `step` writes. The statement's own command
+    /// writes `own`, or any name.
+    fn add_writes(
+        &mut self,
+        step: LinkStep,
+        own: Option<&[String]>,
+        (block, index): (BlockId, usize),
+    ) {
+        let before_site = self.sites.len();
+        let writes = step.written.into_iter().map(|name| WriteSite {
+            last: own.is_none_or(|own| own.contains(&name)),
+            name,
+            block,
+            index,
+            before_site,
+            may_not_run: step.may_not_run,
+        });
+        self.writes.extend(writes);
+    }
 }
 
 /// The links of the statements in the `reached` blocks. A head that runs a
@@ -1083,7 +1114,7 @@ fn link_sites(
                     }
                     let computed = names_this_frame(&alias.target, registry);
                     let key = if computed {
-                        Some("\0computed".to_owned())
+                        Some(COMPUTED_KEY.to_owned())
                     } else {
                         cell_key(&alias.target, registry, namespace)
                     };
@@ -1097,7 +1128,6 @@ fn link_sites(
                     let site = LinkSite {
                         local: local.to_owned(),
                         key,
-                        any: computed,
                         block,
                         index,
                         writes_value: alias.writes_value,
@@ -1109,16 +1139,7 @@ fn link_sites(
                     found.sites.push(site);
                     found.sites.extend(tied);
                 }
-                for name in step.written {
-                    found.writes.push(WriteSite {
-                        last: own.as_ref().is_none_or(|own| own.contains(&name)),
-                        name,
-                        block,
-                        index,
-                        before_site: found.sites.len(),
-                        may_not_run: step.may_not_run,
-                    });
-                }
+                found.add_writes(step, own.as_deref(), (block, index));
             }
         }
     }
@@ -1168,7 +1189,7 @@ impl<'a> Elements<'a> {
     /// The links `site` makes between elements of the arrays it ties, for the
     /// keys another array of the function is spelled with.
     fn tied(&self, site: &LinkSite) -> Vec<LinkSite> {
-        if site.any || !is_scalar(&site.key) {
+        if site.key == COMPUTED_KEY || !is_scalar(&site.key) {
             return Vec::new();
         }
         self.keys

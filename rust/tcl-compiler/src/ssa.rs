@@ -276,8 +276,8 @@ pub struct SsaFunction {
     /// branch that only a merge placed for the call brings to it is not one,
     /// unless the call names the variable or may alias it.
     apparent_call_versions: HashSet<(Symbol, Version)>,
-    /// The merges placed only for such a call: nothing the source shows reads
-    /// them.
+    /// The merges placed only for such a call, or for an assignment that may
+    /// run another command: nothing the source shows reads them.
     call_merges: HashSet<(Symbol, Version)>,
     /// Reads of a cell another spelling of the same frame may have written
     /// ([`crate::cell_reads`]).
@@ -1582,7 +1582,7 @@ struct PhiCandidates {
     nonlocal_names: FxHashSet<String>,
     defsites: FxHashMap<String, FxHashSet<BlockId>>,
     /// Those of `nonlocal_names` that only a call that [`may_read_any_name`]
-    /// reads.
+    /// reads, or an assignment that may run another command.
     merged_for_calls: FxHashSet<String>,
 }
 
@@ -1593,15 +1593,13 @@ fn nonlocal_names_and_defsites(
     elems: &ArrayElems,
     config: tcl_lexer::LexerConfig,
 ) -> PhiCandidates {
-    let mut scanner = VarReferenceScanner::with_config(
-        VarScanOptions {
-            include_var_read_roles: true,
-            recurse_cmd_substitutions: true,
-            include_reads_before_write: false,
-            element_qualified: true,
-        },
-        config,
-    );
+    let options = VarScanOptions {
+        include_var_read_roles: true,
+        recurse_cmd_substitutions: true,
+        include_reads_before_write: false,
+        element_qualified: true,
+    };
+    let mut scanner = VarReferenceScanner::with_config(options, config);
     let mut nonlocal_names: FxHashSet<String> = FxHashSet::default();
     let mut defsites: FxHashMap<String, FxHashSet<BlockId>> = FxHashMap::default();
     // Each script the CFG does not lower, with the names its block defines
@@ -1610,6 +1608,8 @@ fn nonlocal_names_and_defsites(
     // The arrays that a statement only checks, which count as read where a
     // definition reaches the block.
     let mut checked: Vec<(String, BlockId)> = Vec::new();
+    // The names an assignment keeps only because it may run another command.
+    let mut overwritten: FxHashSet<String> = FxHashSet::default();
 
     for bn in reachable {
         let Some(block) = func.blocks.get(bn) else {
@@ -1631,6 +1631,10 @@ fn nonlocal_names_and_defsites(
                 .chain(may_defs.iter().cloned())
             {
                 if defined_here.contains(&u) {
+                    continue;
+                }
+                if spells_target(stmt, &u) && !direct_uses.contains(&u) {
+                    overwritten.insert(u);
                     continue;
                 }
                 if only_checks_its_array(stmt, array_of(&u), registry) {
@@ -1690,7 +1694,10 @@ fn nonlocal_names_and_defsites(
     let ahead = blocks_ahead_of_unseen_code(func, reachable);
     let merged_for_calls: FxHashSet<String> = defsites
         .iter()
-        .filter(|(name, sites)| !nonlocal_names.contains(*name) && !sites.is_disjoint(&ahead))
+        .filter(|(name, sites)| {
+            !nonlocal_names.contains(*name)
+                && (overwritten.contains(*name) || !sites.is_disjoint(&ahead))
+        })
         .map(|(name, _)| name.clone())
         .collect();
     nonlocal_names.extend(merged_for_calls.iter().cloned());
