@@ -3517,8 +3517,8 @@ STOPPED 2026-12-24T10:40Z: all work pushed
 
 ### 11 Runtimes: variables, arrays, frames and introspection
 - Owner: Claude Code (cloud) / Opus 5.6 / session_017u5g3JghmUr363WQKN5Hrc (takes over from session_017u5g3LPkqhsb9iAmojSDSd)
-- State: #3719 is done at e06ccea332 on claude/2.2.8-11-3719, one commit on 7's head e8a7aca448, all gates passed; for pull request 9, given to chunk 15.
-- Last check-in: 2026-12-30T12:44Z
+- State: global and upvar with an element name on Tcl 8.4 are repaired in both runtimes on 7's head 790fc8186e, claude/2.2.8-11-global84; gates running; for pull request 7.
+- Last check-in: 2026-12-30T17:15Z
 - Synced to rust at: `b1337f041` (#3424); `87e5bca46` (#3434 and #3347)
 - Claimed: (2.2.8) **#3355, #3296, #3338, #3345, #3347, #3297 and #3436**; then, unmarked, #3437, #3406, #3407, #3408, #3247 and #3258. #3335, #3349, #3305, #3311, #3314, #3389 and #3160 are closed.
 - Branches & PRs: every head is pushed and equals its local branch; no `-wip` branch was needed. No open review thread on any of them.
