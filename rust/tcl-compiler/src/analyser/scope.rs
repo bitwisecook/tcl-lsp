@@ -3592,6 +3592,9 @@ impl SubstitutedText<'_> {
 
 /// Collect what the index of a `$name(index)` token reads. `${name(index)}`
 /// is a literal name and reads nothing more.
+///
+/// An index may hold another reference with an index, so this recurses. Each
+/// level writes a `(`, so an index with more of them than the cap is not read.
 fn collect_index_reads(
     source: &str,
     var: Span,
@@ -3611,6 +3614,12 @@ fn collect_index_reads(
             ))
         });
     if let Some(index) = index {
+        let nested = source[index.as_range()].matches('(').count();
+        if u32::try_from(nested).map_or(true, |depth| {
+            crate::depth_guard::MAX_BRACKET_TEXT_DEPTH.exceeded(depth)
+        }) {
+            return;
+        }
         let text = SubstitutedText {
             source,
             registry,
@@ -3731,6 +3740,40 @@ mod tests {
             .children
             .push(Scope::new(ScopeKind::Namespace, ns_name));
         a
+    }
+
+    /// Nested indexes end on a default-size stack, however deep they are.
+    #[test]
+    fn nested_array_indexes_fit_a_default_stack() {
+        for (open, close) in [("$a(", ")"), ("$a([f ", "])")] {
+            for depth in [200, 5_000] {
+                let source = format!(
+                    "set a(x) 1\nset b x\nputs {}$b{}\n",
+                    open.repeat(depth),
+                    close.repeat(depth)
+                );
+                std::thread::Builder::new()
+                    .stack_size(2 * 1024 * 1024)
+                    .spawn(move || {
+                        let registry =
+                            tcl_registry::model::ingress::static_context_for("tcl9.0").commands();
+                        let start = u32::try_from(source.find("$a(").unwrap()).unwrap();
+                        let var = span(start, u32::try_from(source.len() - 1).unwrap());
+                        let mut reads = Vec::new();
+                        collect_index_reads(
+                            &source,
+                            var,
+                            registry,
+                            tcl_lexer::LexerConfig::for_profile(None),
+                            &mut reads,
+                        );
+                        assert_eq!(reads.is_empty(), depth > 256);
+                    })
+                    .unwrap()
+                    .join()
+                    .unwrap();
+            }
+        }
     }
 
     #[test]
