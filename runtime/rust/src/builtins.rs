@@ -30,7 +30,9 @@ use tcl_syntax::expr::operators::{ALL_BIN_OPS, ALL_UNARY_OPS};
 
 use crate::frame::{split_array_ref, VarError};
 use crate::interp::drop_fresh;
-use crate::interp::{obj_bytes, Code, ExpressionPlace, Interp, SubstPlace};
+#[cfg(have_tommath)]
+use crate::interp::ExpressionPlace;
+use crate::interp::{obj_bytes, Code, Interp, SubstPlace};
 use crate::obj::{self, TclObj};
 use tcl_cmd_core::{error::VarLookup, VarMiss, VarOp};
 use tcl_runtime_api::error_stack::{validate_error_stack, ErrorStackValueError};

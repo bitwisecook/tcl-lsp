@@ -33,16 +33,18 @@
 
 mod flow;
 mod leftovers;
+mod measured;
 mod new_name;
 mod ordinary;
 mod program;
+mod sources;
 
 use tcl_compiler::analyser::AnalysisResult;
 use tcl_lexer::{LineIndex, Span};
 
 use crate::definition::LspRange;
 use crate::rename_safety::RenameRefusal;
-use program::Program;
+use program::{Kind, Program};
 
 /// One file of the program and what the rename changes in it.
 pub struct RenamedDocument<'a> {
@@ -79,17 +81,23 @@ pub struct Renamed {
     pub name: String,
     /// A file with one of these words in it uses the class, wherever it is.
     pub named_by: Vec<String>,
+    /// Another set of callers can find the method under the new name, so a file
+    /// that lists the methods sees the change too.
+    pub changes_export: bool,
 }
 
 /// What the edits of `documents` rename, if it is a class, a method, a
 /// property, an instance variable or a procedure.
 #[must_use]
-pub fn renamed(documents: &[RenamedDocument<'_>]) -> Option<Renamed> {
+pub fn renamed(documents: &[RenamedDocument<'_>], new_name: &str) -> Option<Renamed> {
     let target = Program::renamed(documents)?;
     let named_by = target.kind.named_by();
+    let changes_export = matches!(target.kind, Kind::Method(_))
+        && starts_small(&target.name) != starts_small(new_name);
     Some(Renamed {
         name: target.name,
         named_by,
+        changes_export,
     })
 }
 
@@ -97,6 +105,11 @@ pub fn renamed(documents: &[RenamedDocument<'_>]) -> Option<Renamed> {
 #[must_use]
 pub fn has_word(text: &str, name: &str) -> bool {
     word_places(text, name).next().is_some()
+}
+
+/// Whether Tcl exports a method of this name unless told otherwise.
+fn starts_small(name: &str) -> bool {
+    name.starts_with(|c: char| c.is_ascii_lowercase())
 }
 
 /// Where `text` has `name` as a word of its own.
@@ -122,7 +135,9 @@ pub fn refusal(documents: &[RenamedDocument<'_>], new_name: &str) -> Option<Rena
         .or_else(|| ordinary::is_the_global_one(&program))
         .or_else(|| ordinary::edits_in_an_unknown_frame(&program))
         .or_else(|| ordinary::pattern_loses_it(&program, new_name))
-        .or_else(|| leftovers::find(&program))?;
+        .or_else(|| leftovers::find(&program))
+        .or_else(|| leftovers::uncertain_edit(&program))
+        .or_else(|| measured::find(&program))?;
     Some(finding.refusal(&program, new_name))
 }
 

@@ -131,7 +131,7 @@ pub(crate) struct Document<'a> {
 }
 
 /// The object a word names: the class it dispatches in, and the side.
-type Receiver = (String, MethodBucket);
+pub(crate) type Receiver = (String, MethodBucket);
 
 impl<'a> Document<'a> {
     pub(crate) fn new(

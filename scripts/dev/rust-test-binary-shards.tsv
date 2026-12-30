@@ -101,6 +101,7 @@
 2	tcl-syntax::expr_parser_coverage	test	tcl-syntax	expr_parser_coverage
 2	tcl-vm	lib	tcl-vm	tcl_vm
 2	tcl-vm-cli::channel_output	test	tcl-vm-cli	channel_output
+2	tcl-vm-cli::file_commands	test	tcl-vm-cli	file_commands
 2	tcl-vm-cli::library_init	test	tcl-vm-cli	library_init
 2	tcl-vm-cli::static_extensions	test	tcl-vm-cli	static_extensions
 2	tcl-vm-cli::top_level_e2e	test	tcl-vm-cli	top_level_e2e
@@ -266,6 +267,7 @@
 4	tcl-cli::target_source_reads_cli	test	tcl-cli	target_source_reads_cli
 4	tcl-cli::tcltest_corpus_cli	test	tcl-cli	tcltest_corpus_cli
 4	tcl-cli::tcltest_suites	test	tcl-cli	tcltest_suites
+4	tcl-cli::tcloo_definition_words_cli_diag	test	tcl-cli	tcloo_definition_words_cli_diag
 4	tcl-cli::tcloo_members_cli_diag	test	tcl-cli	tcloo_members_cli_diag
 4	tcl-cli::tcloo_programs	test	tcl-cli	tcloo_programs
 4	tcl-compiler::analyser	test	tcl-compiler	analyser

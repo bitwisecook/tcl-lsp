@@ -2104,7 +2104,7 @@ join $seen \n
                     p
                 }]
                 set my [info object namespace ::N::o]::my
-                list $r [expr {[info commands $my] eq $my}] [::N::o n]"#,
+                list $r [string equal [info commands $my] $my] [::N::o n]"#,
             b"OLD 1 NEW",
         );
     }

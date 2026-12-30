@@ -31,7 +31,6 @@ use tcl_registry::completion::CompletionCode;
 use tcl_registry::hooks::{AnalyserHookId, InlineCodegenHookId, LoweringHookId};
 use tcl_registry::invocation_words::InvocationArguments;
 use tcl_registry::registry::ExactInvocationCompletion;
-use tcl_registry::types::TclType;
 use tcl_registry::value_transfer::completion::ReturnDecoding;
 use tcl_registry::{ArgRole, CommandRegistry, Traits};
 
@@ -40,13 +39,13 @@ use super::program::{Kind, Program, Statement};
 use crate::member_sites::contains;
 
 /// A procedure or method: its file, and where its body starts.
-type Scope = (usize, u32);
+pub(super) type Scope = (usize, u32);
 
 /// The code outside of all procedures.
-const TOP: Scope = (usize::MAX, 0);
+pub(super) const TOP: Scope = (usize::MAX, 0);
 
 #[derive(Clone, PartialEq, Eq, Hash)]
-enum Node {
+pub(super) enum Node {
     /// The value of one word: file, statement, word.
     Word(usize, usize, usize),
     /// A variable by the last part of its name; without a scope it is one for
@@ -84,15 +83,6 @@ enum Node {
     /// Nothing gets it.
     Nowhere,
 }
-
-/// The types of results that hold no text of an argument.
-const NAMELESS: [TclType; 5] = [
-    TclType::Int,
-    TclType::Double,
-    TclType::Boolean,
-    TclType::Numeric,
-    TclType::Channel,
-];
 
 enum Names<'p> {
     All,
@@ -184,10 +174,19 @@ const DEFINING: [ArgRole; 3] = [ArgRole::Name, ArgRole::ParamList, ArgRole::Body
 
 const WRITTEN: [ArgRole; 3] = [ArgRole::VarWrite, ArgRole::VarCell, ArgRole::LoopVarList];
 
-struct Callable<'p> {
-    name: &'p str,
-    scope: Scope,
-    parameters: Vec<&'p str>,
+pub(super) struct Callable<'p> {
+    pub(super) name: &'p str,
+    pub(super) scope: Scope,
+    pub(super) parameters: Vec<&'p str>,
+}
+
+/// A statement that writes the variable `name`.
+pub(super) struct Write {
+    pub(super) file: usize,
+    pub(super) statement: usize,
+    pub(super) name: String,
+    /// The word that is the value.
+    pub(super) value: Option<usize>,
 }
 
 /// A computed name of a variable or of a command.
@@ -221,21 +220,33 @@ impl Reach {
 }
 
 pub(super) struct Flow<'p, 'a> {
-    program: &'p Program<'a>,
-    procedures: HashMap<&'p str, Vec<Callable<'p>>>,
+    pub(super) program: &'p Program<'a>,
+    pub(super) procedures: HashMap<&'p str, Vec<Callable<'p>>>,
     /// Constructors have no name.
-    methods: Vec<Callable<'p>>,
+    pub(super) methods: Vec<Callable<'p>>,
+    /// By the last part of the variable's name.
+    pub(super) writes: HashMap<String, Vec<Write>>,
+    /// The names that a body links to a variable elsewhere.
+    pub(super) links: HashSet<(usize, Scope, String)>,
+    /// The parameters that hold the name of a variable of the caller.
+    by_name: HashSet<(usize, Scope, String)>,
+    /// The statement and the word that each nested statement stands in.
+    pub(super) places: Vec<HashMap<usize, (usize, usize)>>,
     /// The bodies of each file.
     bodies: Vec<Vec<Span>>,
     /// The names of variables that another frame can use.
-    shared: HashSet<String>,
+    pub(super) shared: HashSet<String>,
     /// The ones that a procedure links with `global` or `variable`.
-    linked: HashSet<(Scope, String)>,
+    pub(super) linked: HashSet<(Scope, String)>,
     /// The words of definitions and traces, whose way isn't followed.
     always_named: HashSet<&'p str>,
     sites: Vec<Site>,
     variables: HashSet<Node>,
     edges: HashMap<Node, Vec<Node>>,
+    /// What gets the name of a method or a class from the language.
+    told: Vec<Node>,
+    /// The same, with the file and the statement that asks for it.
+    pub(super) asked: Vec<(usize, usize, Node)>,
     /// The nodes whose value can reach a word that names or runs it.
     used: HashSet<Node>,
     /// The nodes that a listed name can reach.
@@ -252,6 +263,10 @@ impl<'p, 'a> Flow<'p, 'a> {
             program,
             procedures: HashMap::new(),
             methods: Vec::new(),
+            writes: HashMap::new(),
+            links: HashSet::new(),
+            by_name: HashSet::new(),
+            places: Vec::new(),
             bodies: Vec::new(),
             shared: HashSet::new(),
             linked: HashSet::new(),
@@ -259,6 +274,8 @@ impl<'p, 'a> Flow<'p, 'a> {
             sites: Vec::new(),
             variables: HashSet::new(),
             edges: HashMap::new(),
+            told: Vec::new(),
+            asked: Vec::new(),
             used: HashSet::new(),
             listed: HashSet::new(),
             compared: HashSet::new(),
@@ -272,8 +289,32 @@ impl<'p, 'a> Flow<'p, 'a> {
             flow.add_file(file);
         }
         flow.add_unknown_names();
+        flow.add_doubtful_calls();
         flow.find_uses();
         flow
+    }
+
+    /// `$o $m`, where not every value of `o` has the class that is known.
+    fn add_doubtful_calls(&mut self) {
+        let mut found = Vec::new();
+        for (index, file) in self.program.files.iter().enumerate() {
+            let scan = Scan {
+                program: self.program,
+                file,
+            };
+            for (at, statement) in file.statements.iter().enumerate() {
+                let command = &statement.command;
+                if scan.computed_call_elsewhere(statement)
+                    && !self.is_certain(index, command.name(), command.span.start())
+                {
+                    found.push(Node::Word(index, at, 1));
+                }
+            }
+        }
+        for word in found {
+            self.uses = true;
+            self.add(word, Node::Used);
+        }
     }
 
     fn add_callables(&mut self, index: usize) {
@@ -323,6 +364,13 @@ impl<'p, 'a> Flow<'p, 'a> {
             let scope = self.scope_at(index, statement.command.span.start());
             for (word, text) in texts.iter().enumerate().skip(1) {
                 let names = text.split_whitespace().map(plain_name);
+                if links {
+                    let linked = names.clone().map(|name| (index, scope, name));
+                    self.links.extend(linked);
+                    let by_name = variables_in(text).into_iter();
+                    let by_name = by_name.map(|name| (index, scope, plain_name(&name)));
+                    self.by_name.extend(by_name);
+                }
                 if links && (declares || from_a_caller) {
                     self.shared.extend(names);
                 } else if links {
@@ -429,7 +477,7 @@ impl<'p, 'a> Flow<'p, 'a> {
             .map(move |name| self.variable(scope, name))
     }
 
-    fn scope_at(&self, file: usize, offset: u32) -> Scope {
+    pub(super) fn scope_at(&self, file: usize, offset: u32) -> Scope {
         self.bodies[file]
             .iter()
             .filter(|body| contains(**body, offset))
@@ -511,6 +559,56 @@ impl<'p, 'a> Flow<'p, 'a> {
         self.listed = listed;
     }
 
+    pub(super) fn reached(&self, start: impl IntoIterator<Item = Node>) -> HashSet<Node> {
+        let mut open: Vec<Node> = start.into_iter().collect();
+        let mut seen: HashSet<Node> = open.iter().cloned().collect();
+        while let Some(node) = open.pop() {
+            for next in self.edges.get(&node).into_iter().flatten() {
+                if seen.insert(next.clone()) {
+                    open.push(next.clone());
+                }
+            }
+        }
+        seen
+    }
+
+    /// Whether the text at `offset` can be compared with a name that the
+    /// language tells the program, such as the running method's.
+    pub(super) fn is_compared(&self, file: usize, offset: u32) -> bool {
+        if self.told.is_empty() {
+            return false;
+        }
+        let known = &self.program.files[file];
+        let Some((statement, word)) = known.statement_at(offset) else {
+            return false;
+        };
+        let Some(index) = known
+            .statements
+            .iter()
+            .position(|known| std::ptr::eq(known, statement))
+        else {
+            return false;
+        };
+        let told = self.reached(self.told.iter().cloned());
+        let texts = self.reached([Node::Word(file, index, word)]);
+        texts.iter().any(|node| {
+            let Node::Word(file, index, word) = *node else {
+                return false;
+            };
+            let scan = Scan {
+                program: self.program,
+                file: &self.program.files[file],
+            };
+            let statement = &scan.file.statements[index];
+            let meets = |other: usize| told.contains(&Node::Word(file, index, other));
+            if scan.has_role(statement, word, &[ArgRole::Expr]) {
+                return meets(word);
+            }
+            let words = 1..statement.command.argv.len();
+            scan.tells_no_name(statement) && words.filter(|other| *other != word).any(meets)
+        })
+    }
+
     /// Whether no code of the program says what the command does.
     fn is_outside_call(&self, file: usize, statement: &Statement) -> bool {
         let document = self.program.files[file].document;
@@ -555,6 +653,7 @@ impl<'p, 'a> Flow<'p, 'a> {
             .iter()
             .filter_map(|(index, outer)| Some((*index, (*outer)?)))
             .collect();
+        self.places.push(nesting.clone());
         let mut results: HashMap<usize, Node> = HashMap::new();
         for (index, outer) in places {
             // The argument of `eval [list $o m]` is a statement of its own.
@@ -595,6 +694,14 @@ impl<'p, 'a> Flow<'p, 'a> {
                     ResultOf::Unknown => Node::Script,
                 }
             });
+            if scan.tells_a_name(&statements[index]) {
+                self.told.push(result.clone());
+                let in_word = outer.map(|(outer, word)| Node::Word(file, outer, word));
+                for node in std::iter::once(result.clone()).chain(in_word.clone()) {
+                    self.asked.push((file, index, node));
+                }
+                self.told.extend(in_word);
+            }
             if statements[index].definition.is_none() {
                 self.add_statement(&scan, (file, index), &result);
             }
@@ -626,10 +733,9 @@ impl<'p, 'a> Flow<'p, 'a> {
         let statement = &scan.file.statements[index];
         let command = &statement.command;
         let scope = self.scope_at(file, command.span.start());
-        let runs_a_body = runs_a_body(scan, statement);
         for (word, (token, text)) in command.argv.iter().zip(&command.texts).enumerate() {
-            let is_value = !runs_a_body && scan.has_role(statement, word, &[ArgRole::Expr]);
-            if scan.has_role(statement, word, &[ArgRole::Expr]) {
+            let is_value = scan.has_role(statement, word, &[ArgRole::Expr]);
+            if is_value {
                 for name in variables_in(text) {
                     self.add(self.variable(scope, &name), Node::Compared(file, index));
                 }
@@ -643,7 +749,7 @@ impl<'p, 'a> Flow<'p, 'a> {
         }
     }
 
-    fn add_statement(&mut self, scan: &Scan<'_, '_>, (file, index): (usize, usize), result: &Node) {
+    fn add_statement(&mut self, scan: &Scan<'p, '_>, (file, index): (usize, usize), result: &Node) {
         let statement = &scan.file.statements[index];
         let command = &statement.command;
         let head = command.name();
@@ -657,6 +763,7 @@ impl<'p, 'a> Flow<'p, 'a> {
                 .collect();
             let results: Vec<Scope> = procedures.iter().map(|known| known.scope).collect();
             self.add_all(&words, &parameters);
+            self.add_writes_by_name((file, index), statement);
             for scope in results {
                 self.add(Node::Returned(scope), result.clone());
             }
@@ -734,6 +841,10 @@ impl<'p, 'a> Flow<'p, 'a> {
             .flat_map(|clause| clause.operands(ArgRole::LoopVarList))
             .map(|argument| argument + 1)
             .collect();
+        let links = is_scope_alias_call(registry, command.name(), &command.texts[1..]);
+        let hook = registry
+            .get(command.name())
+            .and_then(|spec| spec.lowering_hook);
         let mut written = Vec::new();
         let aliases =
             super::ordinary::traits_of(scan.file, statement).contains(Traits::ALIASES_CALLER_FRAME);
@@ -746,6 +857,17 @@ impl<'p, 'a> Flow<'p, 'a> {
         for (word, text) in command.texts.iter().enumerate().skip(1) {
             if !has(word, &WRITTEN) && !bound.contains(&word) {
                 continue;
+            }
+            let value = match hook {
+                Some(LoweringHookId::Set) => Some(2),
+                Some(LoweringHookId::Variable) => Some(word + 1),
+                _ => None,
+            }
+            .filter(|value| *value < command.texts.len());
+            if !links || value.is_some() {
+                for name in text.split_whitespace() {
+                    self.add_write((file, index), name, value);
+                }
             }
             let names = array_name(text);
             for name in names.split_whitespace() {
@@ -816,11 +938,7 @@ impl<'p, 'a> Flow<'p, 'a> {
         // `info level 0` gives a call, `info level` a number.
         let gives_a_call =
             traits.contains(Traits::REFLECTS_COMMAND_NAMES | Traits::CURRENT_FRAME_INTROSPECTION);
-        let holds_a_name = gives_a_call
-            || !registry
-                .get(command.name())
-                .and_then(|spec| spec.return_type_for_call(&args))
-                .is_some_and(|result| NAMELESS.contains(&result));
+        let holds_a_name = gives_a_call || !scan.tells_no_name(statement);
         if holds_a_name {
             self.add_all(&written, std::slice::from_ref(result));
             let reflects = traits.contains(Traits::REFLECTS_COMMAND_NAMES);
@@ -880,6 +998,43 @@ impl<'p, 'a> Flow<'p, 'a> {
                 self.add_all(&word, std::slice::from_ref(result));
             }
             self.add_all(&word, &written);
+        }
+    }
+
+    fn add_write(&mut self, (file, statement): (usize, usize), name: &str, value: Option<usize>) {
+        self.writes
+            .entry(plain_name(name))
+            .or_default()
+            .push(Write {
+                file,
+                statement,
+                name: name.to_owned(),
+                value,
+            });
+    }
+
+    /// The variables whose name a procedure gets for an `upvar`.
+    fn add_writes_by_name(&mut self, at: (usize, usize), statement: &'p Statement) {
+        let texts = &statement.command.texts;
+        let by_name = &self.by_name;
+        let procedures = &self.procedures[tcl_syntax::naming::key_tail(statement.command.name())];
+        let written: Vec<&str> = procedures
+            .iter()
+            .flat_map(|procedure| {
+                let (file, start) = procedure.scope;
+                procedure
+                    .parameters
+                    .iter()
+                    .zip(&texts[1..])
+                    .filter(move |(name, _)| {
+                        let name = (file, (file, start), (**name).to_owned());
+                        by_name.contains(&name)
+                    })
+                    .map(|(_, word)| word.as_str())
+            })
+            .collect();
+        for name in written {
+            self.add_write(at, name, None);
         }
     }
 
@@ -1098,7 +1253,7 @@ fn array_name(word: &str) -> &str {
 }
 
 /// The name in a word, without the `$` and the index of an array.
-fn bare_name(word: &str) -> String {
+pub(super) fn bare_name(word: &str) -> String {
     let name = word.trim_matches(|c: char| matches!(c, '$' | '{' | '}' | '"'));
     name.split('(').next().unwrap_or(name).to_owned()
 }

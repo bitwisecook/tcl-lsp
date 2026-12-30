@@ -47,6 +47,7 @@ use crate::realm::HeadVerdict;
 use crate::unseen_effects::Policy;
 
 mod body_writes;
+mod caught_scripts;
 mod ordered_guards;
 mod ordered_links;
 mod ordered_scripts;
@@ -1340,9 +1341,38 @@ file; this call falls through to the 'unknown' handler."
     ) {
         use std::fmt::Write as _;
 
+        let mut first = self.first_absent_reads(fu, frame);
+        if frame.initial_global {
+            self.judge_caught_scripts(fu, frame, &mut first);
+        }
+
+        let mut entries: Vec<(String, tcl_lexer::Span)> = first.into_iter().collect();
+        entries.sort_by_key(|(_, span)| span.start());
+        for (var, span) in entries {
+            let mut message = format!("Variable '{var}' is read before it is set");
+            if let Some(similar) = undefined_var_suggestion(&var, frame.defined_vars) {
+                let _ = write!(message, "; did you mean '{similar}'?");
+            }
+            self.result
+                .diagnostics
+                .push(crate::analyser::types::Diagnostic::new(
+                    DiagCode::W210,
+                    span,
+                    message,
+                    Severity::Warning,
+                ));
+        }
+    }
+
+    /// The first read of each name that the verdict reports. Reports W213 on the
+    /// way.
+    fn first_absent_reads(
+        &mut self,
+        fu: &crate::compilation_unit::FunctionUnit,
+        frame: &ReadFrame<'_>,
+    ) -> std::collections::HashMap<String, tcl_lexer::Span> {
         let mut state = self.read_state(fu, frame);
-        let mut first: std::collections::HashMap<String, tcl_lexer::Span> =
-            std::collections::HashMap::new();
+        let mut first = std::collections::HashMap::new();
         let replays = ordered_scripts::collect(self, fu, frame, &state.links, &mut first);
         for chain in fu.def_use.chains.values() {
             for site in &chain.uses {
@@ -1388,23 +1418,7 @@ file; this call falls through to the 'unknown' handler."
         }
         self.first_return_reads(fu, frame, &mut state, &replays, &mut first);
         self.first_other_frame_reads(fu, frame, &mut state, &mut first);
-
-        let mut entries: Vec<(String, tcl_lexer::Span)> = first.into_iter().collect();
-        entries.sort_by_key(|(_, span)| span.start());
-        for (var, span) in entries {
-            let mut message = format!("Variable '{var}' is read before it is set");
-            if let Some(similar) = undefined_var_suggestion(&var, frame.defined_vars) {
-                let _ = write!(message, "; did you mean '{similar}'?");
-            }
-            self.result
-                .diagnostics
-                .push(crate::analyser::types::Diagnostic::new(
-                    DiagCode::W210,
-                    span,
-                    message,
-                    Severity::Warning,
-                ));
-        }
+        first
     }
 
     /// The first `return` read of each name the verdict reports and the

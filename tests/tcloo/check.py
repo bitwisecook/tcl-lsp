@@ -1,4 +1,8 @@
 #!/usr/bin/env python3
+# tcl-lsp — a language server and toolchain for Tcl
+# Copyright (C) 2026 James Deucker (bitwisecook) <https://github.com/bitwisecook>
+#
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Compare a tcl-lsp build with tclsh on the TclOO programs. See README.md."""
 
 import argparse

@@ -24,6 +24,7 @@ use tcl_lexer::{Span, TokenType};
 
 use tcl_registry::definer::{DefinerFamily, MemberEffect, MemberRefKind};
 use tcl_registry::hooks::InlineCodegenHookId;
+use tcl_registry::types::TclType;
 use tcl_registry::{ArgRole, Traits};
 
 use super::flow::Flow;
@@ -45,6 +46,9 @@ pub(super) enum Verdict {
     Used(&'static str),
 }
 
+const UNCERTAIN: &str = "nothing proves that this call always reaches the renamed method";
+const COMPARED: &str = "the old name stands in a text that the program can compare with the name \
+                        of a class or method";
 pub(super) const RUN: &str = "the old name stands in a text that the program runs";
 pub(super) const NAMES: &str = "the old name stands here as a name that the program looks up";
 const CALLS: &str = "nothing proves that this call reaches another method";
@@ -72,7 +76,14 @@ pub(super) fn find(program: &Program<'_>) -> Option<Finding> {
         let mut lists = None;
         scan.places().find_map(|place| {
             let reason = match scan.verdict(&place) {
-                Verdict::Harmless => return None,
+                Verdict::Harmless => {
+                    let object = scan.object_before(&place)?;
+                    let flow = flow.get_or_insert_with(|| Flow::of(program));
+                    if flow.is_certain(index, object, place.span.start()) {
+                        return None;
+                    }
+                    CALLS
+                }
                 Verdict::Used(reason) => reason,
                 Verdict::Case => flow
                     .get_or_insert_with(|| Flow::of(program))
@@ -84,16 +95,14 @@ pub(super) fn find(program: &Program<'_>) -> Option<Finding> {
                         let mut statements = file.statements.iter();
                         statements.any(|statement| lists_members(file, statement))
                     });
-                    let used = compared
-                        || flow
-                            .get_or_insert_with(|| Flow::of(program))
-                            .reaches_use(index, place.span.start());
                     let flow = flow.get_or_insert_with(|| Flow::of(program));
-                    if used {
+                    let at = place.span.start();
+                    if compared || flow.reaches_use(index, at) {
                         COMPUTED
+                    } else if flow.is_compared(index, at) {
+                        COMPARED
                     } else {
-                        flow.is_compared_with_names(index, place.span.start())
-                            .then_some(LISTED)?
+                        flow.is_compared_with_names(index, at).then_some(LISTED)?
                     }
                 }
             };
@@ -105,6 +114,40 @@ pub(super) fn find(program: &Program<'_>) -> Option<Finding> {
         })
     })
 }
+
+/// A call that the rename changes, on an object that can be another one than
+/// the renamed method's.
+pub(super) fn uncertain_edit(program: &Program<'_>) -> Option<Finding> {
+    if !program.has_other_answers() {
+        return None;
+    }
+    let mut flow = None;
+    program.files.iter().enumerate().find_map(|(index, file)| {
+        let scan = Scan { program, file };
+        let edit = file.edits.iter().find(|edit| {
+            file.statement_at(edit.start())
+                .and_then(|(statement, word)| scan.object_in_front(statement, word))
+                .is_some_and(|object| {
+                    let flow = flow.get_or_insert_with(|| Flow::of(program));
+                    !flow.is_certain(index, object, edit.start())
+                })
+        })?;
+        Some(Finding {
+            file: index,
+            span: Some(*edit),
+            reason: UNCERTAIN.to_owned(),
+        })
+    })
+}
+
+/// The types of results that hold no text of an argument.
+const NAMELESS: [TclType; 5] = [
+    TclType::Int,
+    TclType::Double,
+    TclType::Boolean,
+    TclType::Numeric,
+    TclType::Channel,
+];
 
 /// One place where a file still writes the old name.
 pub(super) struct Place<'a> {
@@ -261,6 +304,38 @@ impl<'p> Scan<'p, '_> {
                 && roles
                     .iter()
                     .any(|role| registry.may_have_arg_role(head, *role))
+    }
+
+    /// Whether the result of the command can hold no name.
+    pub(super) fn tells_no_name(&self, statement: &Statement) -> bool {
+        self.file
+            .document
+            .registry
+            .get(statement.command.name())
+            .and_then(|spec| spec.return_type_for_call(&arguments(statement)))
+            .is_some_and(|result| NAMELESS.contains(&result))
+    }
+
+    /// Whether the command gives the name of a method or class that runs or
+    /// that an object has.
+    pub(super) fn tells_a_name(&self, statement: &Statement) -> bool {
+        let asked = Self::word(statement, 1);
+        let registry = self.file.document.registry;
+        if asked.is_empty() {
+            return false;
+        }
+        registry.get(statement.command.name()).is_some_and(|spec| {
+            let of_the_call = spec.traits.contains(Traits::TCLOO_INTROSPECTION)
+                && !spec.self_receiver_words.contains(&asked);
+            let of_a_class = || {
+                spec.traits.contains(Traits::REFLECTS_COMMAND_NAMES)
+                    || spec.resolve_subcommand(asked).is_some_and(|sub| {
+                        sub.traits.contains(Traits::REFLECTS_COMMAND_NAMES)
+                            || !sub.sub_subcommands.is_empty()
+                    })
+            };
+            of_the_call || matches!(self.program.target.kind, Kind::Class(_)) && of_a_class()
+        })
     }
 
     /// What a text that is no name of its own does, by the command that gets
@@ -529,6 +604,20 @@ impl<'p> Scan<'p, '_> {
         uses
     }
 
+    /// Whether the statement calls a computed method on an object that is known
+    /// by a class without the renamed one.
+    pub(super) fn computed_call_elsewhere(&self, statement: &Statement) -> bool {
+        let command = &statement.command;
+        let is_computed = command.argv.get(1).is_some_and(|token| {
+            token.kind != TokenType::Str && is_dynamic_word(Self::word(statement, 1))
+        });
+        matches!(self.program.target.kind, Kind::Method(_))
+            && statement.definition.is_none()
+            && is_computed
+            && is_object_word(command.argv[0].kind)
+            && !self.computed_uses(statement).contains(&1)
+    }
+
     /// The words of a definition statement that name something of the renamed
     /// kind.
     fn definition_names(&self, definition: &Definition, words: usize) -> Vec<usize> {
@@ -608,6 +697,22 @@ impl<'p> Scan<'p, '_> {
     /// Whether the word behind the head is the name of a method.
     fn calls_an_object(&self, statement: &Statement) -> bool {
         self.is_self(statement) || self.receiver(statement).is_some()
+    }
+
+    /// The computed object in front of a method's name.
+    fn object_before(&self, place: &Place<'p>) -> Option<&'p str> {
+        place
+            .whole
+            .then(|| self.object_in_front(place.statement, place.index))?
+    }
+
+    fn object_in_front(&self, statement: &'p Statement, index: usize) -> Option<&'p str> {
+        let is_method = matches!(self.program.target.kind, Kind::Method(_));
+        if !is_method || statement.definition.is_some() {
+            return None;
+        }
+        let object = statement.command.texts.get(index.checked_sub(1)?)?;
+        object.starts_with(['$', '[']).then_some(object.as_str())
     }
 
     pub(super) fn is_self(&self, statement: &Statement) -> bool {
