@@ -193,12 +193,18 @@ impl Analyser {
 
     /// Whether the dataflow of the body at `span` reported `name` already.
     fn is_reported_unset(&self, name: &str, span: Span) -> bool {
-        let read = format!("Variable '{name}' ");
         self.result.diagnostics.iter().any(|diagnostic| {
             diagnostic.code == tcl_core_types::DiagCode::W210
                 && span.start() <= diagnostic.span.start()
                 && diagnostic.span.end() <= span.end()
-                && diagnostic.message.starts_with(&read)
+                && self
+                    .source
+                    .get(diagnostic.span.as_range())
+                    .is_some_and(|read| {
+                        let read = read.strip_prefix('$').unwrap_or(read);
+                        let braced = read.strip_prefix('{').and_then(|r| r.strip_suffix('}'));
+                        braced.unwrap_or(read) == name
+                    })
         })
     }
 
