@@ -2232,3 +2232,14 @@ proc p {} {set x [expr {1 + 2}]; return $x}
     let text = run_tcl(&["opt", "--dialect", "tcl9.0", "--source", script]);
     assert_eq!(text.matches("return 3").count(), 2, "{text}");
 }
+
+/// Tcl's own test files import tcltest only when it isn't there yet. A `test`
+/// that runs is the imported one, so the import's condition changes nothing.
+#[test]
+fn the_import_can_be_conditional_3093() {
+    check(&[
+        right(
+            r#"if {[lsearch [namespace children] ::tcltest] == -1} {
+    package require tcltest
+    namespace import -force ::tcltest::*
+}

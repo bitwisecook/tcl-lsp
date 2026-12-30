@@ -2432,13 +2432,26 @@ fn absolute_span(span: Span, base: u32) -> Span {
 fn resolved_head(analyser: &Analyser, word: &WordExpr, base: u32) -> Option<String> {
     let value = effective_invocation_word(word, &analyser.lexer_config(), analyser.word_rules());
     let head = value.as_registry_word().literal()?;
-    let HeadVerdict::Builtin(target) = analyser
-        .head_identities
-        .verdict_at(head, base + word.source().span.start())
-    else {
-        return None;
-    };
-    Some(target)
+    called_command(analyser, head, base + word.source().span.start())
+}
+
+/// The registry command a call of `head` at `at` runs, if it runs one.
+pub(super) fn called_command(analyser: &Analyser, head: &str, at: u32) -> Option<String> {
+    let identities = &analyser.head_identities;
+    if let HeadVerdict::Builtin(target) = identities.verdict_at(head, at)
+        && target != head
+    {
+        return Some(target);
+    }
+    let target = identities.called_command_at(analyser.registry.as_deref()?, head, at)?;
+    // The realm has no fact for a procedure whose name was free.
+    let own = target != head
+        && analyser
+            .result
+            .all_procs
+            .keys()
+            .any(|name| tcl_syntax::naming::key_holder_and_tail(name).1 == head);
+    (!own).then(|| target.to_owned())
 }
 
 fn is_declared_head(declared: &FxHashSet<String>, namespace: &str, name: &str) -> bool {

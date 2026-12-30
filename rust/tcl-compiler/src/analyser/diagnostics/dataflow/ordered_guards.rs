@@ -2862,10 +2862,8 @@ impl<'a> Guards<'a> {
     }
 
     fn builtin(&self, head: &str, at: u32) -> Option<&'a CommandSpec> {
-        match self.analyser.head_identities.verdict_at(head, at) {
-            HeadVerdict::Builtin(target) => self.registry.get(&target),
-            _ => None,
-        }
+        let command = (self.analyser.head_identities).called_command_at(self.registry, head, at)?;
+        self.registry.get(command)
     }
 
     fn index(&self) -> &Index {
