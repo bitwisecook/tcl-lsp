@@ -27,6 +27,16 @@ const FORMS: &[FormSpec] = &[FormSpec {
     ..FormSpec::DEFAULT
 }];
 
+/// `append varName` with no value reads the variable, and fails where it is
+/// not set (tclsh 8.4 to 9.1). `lappend varName` creates it.
+fn append_arg_roles(args: &[&str]) -> Vec<(u8, ArgRole)> {
+    match args.len() {
+        0 => vec![],
+        1 => vec![(0, ArgRole::VarRead)],
+        _ => vec![(0, ArgRole::VarWrite)],
+    }
+}
+
 /// Command spec for `append`.
 pub fn spec() -> CommandSpec {
     CommandSpec {
@@ -52,6 +62,8 @@ pub fn spec() -> CommandSpec {
         // the pass cannot prove runtime purity, so it warns on may-coerce.
         byte_array_effect: ByteArrayEffect::Coerces,
         arg_roles: &[(0, ArgRole::VarWrite)],
+        arg_role_resolver: Some(append_arg_roles),
+        arg_role_resolver_roles: &[ArgRole::VarWrite, ArgRole::VarRead],
         assigns_variable_at: Some(0),
         // iRules embeds Tcl 8.4.6 and retains append's documented
         // auto-creation behaviour. Its bare availability point therefore needs

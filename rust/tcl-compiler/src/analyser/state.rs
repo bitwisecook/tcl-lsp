@@ -885,6 +885,9 @@ pub struct Analyser {
     /// ([`Self::resolve_loop_terminations`]): set from the compilation unit
     /// the pass reads.
     pub(super) loop_unseen_writes: super::bounds_checks::ModuleUnseenWrites,
+    /// The variables that the module's `namespace eval` bodies set, from the
+    /// same compilation unit.
+    pub(super) namespace_variables: super::diagnostics::NamespaceVariables,
     /// Proven W147 option conflicts whose `OptionRelation` is version-gated
     /// — decided post-walk by [`Self::flush_gated_option_conflicts`], which
     /// promotes the ones the resolved floor actually has onto
@@ -2071,6 +2074,7 @@ impl Analyser {
             interval_index_sites: HashSet::new(),
             deferred_diagnostics: DeferredDiagnostics::default(),
             loop_unseen_writes: super::bounds_checks::ModuleUnseenWrites::default(),
+            namespace_variables: super::diagnostics::NamespaceVariables::default(),
             pending_option_conflicts: Vec::new(),
             pending_gated_arity: Vec::new(),
             expected_failure_spans: Vec::new(),
@@ -4061,6 +4065,7 @@ impl Analyser {
         self.interval_index_sites.clear();
         self.deferred_diagnostics.loop_candidates.clear();
         self.loop_unseen_writes = super::bounds_checks::ModuleUnseenWrites::default();
+        self.namespace_variables.clear();
         self.pending_bareword_dispatch_sites = None;
         self.cached_line_index = tcl_lexer::LineIndex::new("");
         self.cached_line_index_source_len = 0;

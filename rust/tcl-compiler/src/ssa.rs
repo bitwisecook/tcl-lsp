@@ -1732,6 +1732,12 @@ fn is_braced_word(single_token_word: &[bool], argv_texts: &[String], word: usize
             .is_none_or(|text| !text.starts_with("${") && !text.starts_with('['))
 }
 
+/// Whether argument `index` of `command` is one braced word.
+pub(crate) fn is_braced_text(command: &crate::segmenter::SegmentedCommand, index: usize) -> bool {
+    is_braced_word(&command.single_token_word, &command.texts, index + 1)
+        && command.argv[index + 1].kind == tcl_lexer::TokenType::Str
+}
+
 /// Return BODY arg indices that should be excluded from local statement uses.
 ///
 /// We only exclude handler-style bodies that are lowered/analysed separately.
@@ -1748,7 +1754,7 @@ pub(crate) fn structural_body_indices(
 
 /// [`structural_body_indices`] where `braced` says which arguments are one
 /// braced word.
-fn structural_word_indices(
+pub(crate) fn structural_word_indices(
     command: &str,
     args: &[String],
     braced: &dyn Fn(usize) -> bool,
@@ -1827,7 +1833,7 @@ fn structural_word_indices(
 /// `script`, a body that runs in the enclosing frame, with the words that do
 /// not blanked: the bodies of the procedures, methods, lambdas and namespaces
 /// it defines. `catch {proc m {x} {return $x}}` reads no `x` here.
-fn in_frame_script<'s>(
+pub(crate) fn in_frame_script<'s>(
     script: &'s str,
     config: tcl_lexer::LexerConfig,
     registry: &CommandRegistry,
@@ -1843,10 +1849,7 @@ fn in_frame_script<'s>(
         let Some((head, args)) = command.texts.split_first() else {
             continue;
         };
-        let braced = |idx: usize| {
-            is_braced_word(&command.single_token_word, &command.texts, idx + 1)
-                && command.argv[idx + 1].kind == tcl_lexer::TokenType::Str
-        };
+        let braced = |idx: usize| is_braced_text(&command, idx);
         let elsewhere = structural_word_indices(head, args, &braced, registry);
         let words: Vec<&str> = args.iter().map(String::as_str).collect();
         let here = registry.arg_indices_for_role(head, &words, ArgRole::Body);
@@ -2529,7 +2532,15 @@ fn scan_command_words(
         } else {
             std::borrow::Cow::Borrowed(arg.as_str())
         };
-        for name in scanner.scan_word(&read, registry) {
+        // Text that spells a command is no read here, but something may run it.
+        let if_run = scanner.names_read_if_run(&read, registry);
+        let mut names = scanner.scan_word(&read, registry);
+        if braced {
+            names.extend(if_run);
+        } else {
+            out.quoted.extend(if_run);
+        }
+        for name in names {
             let class = braced_word_class(&BracedWordSite {
                 braced,
                 evaluated_in_frame: in_frame_braced.contains(&idx),

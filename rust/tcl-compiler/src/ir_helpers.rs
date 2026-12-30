@@ -1539,14 +1539,8 @@ pub(crate) fn variable_write_effects_from_commands<'a>(
     out
 }
 
-/// Whether the recovered command `words` names a conditional writer: the
-/// registry's `CONDITIONAL_VARIABLE_WRITE` trait on the invocation (a
-/// subcommand's included, `binary scan`'s), resolved over its literal words.
-pub(crate) fn conditionally_writes(words: &[CommandWord], registry: &CommandRegistry) -> bool {
-    carries(words, Traits::CONDITIONAL_VARIABLE_WRITE, registry)
-}
-
-/// Whether the invocation `words` name carries any of `traits`.
+/// Whether the invocation `words` name (a subcommand's included, `binary
+/// scan`'s) carries any of `traits`, resolved over its literal words.
 fn carries(words: &[CommandWord], traits: Traits, registry: &CommandRegistry) -> bool {
     let Some(head) = words.first().and_then(CommandWord::literal) else {
         return false;

@@ -1066,11 +1066,19 @@ impl Reads<'_> {
             .resolve_structured_invocation(invocation_words, self.registry.own_surface_query());
         let Some(call) = resolution.resolved() else {
             self.unknown_command(flow);
-            if self
-                .guards
-                .procedure_reaches_caller(&lookup, head.source().span.start() + base)
-            {
-                self.unknown_script(flow);
+            let at = head.source().span.start() + base;
+            let given: Option<Vec<&str>> = values.iter().map(|word| word.literal()).collect();
+            if !self.guards.procedure_reaches_caller(&lookup, at) {
+                return;
+            }
+            let reached = given.and_then(|given| self.guards.names_reached(&lookup, at, &given));
+            match (reached, flow.normal.as_mut()) {
+                (Some(names), Some(facts)) => {
+                    for name in &names {
+                        facts.write(name, Existence::Pending);
+                    }
+                }
+                _ => self.unknown_script(flow),
             }
             return;
         };
@@ -2643,15 +2651,11 @@ fn runs_ordered_scripts(
     })
 }
 
-/// The names one command in a body writes whenever it runs. A conditional
-/// writer such as `scan` keeps its own read-before-write rule.
+/// The names one command in a body writes.
 fn written_by(
     words: &Vec<crate::ir_helpers::CommandWord>,
     registry: &CommandRegistry,
 ) -> Vec<String> {
-    if crate::ir_helpers::conditionally_writes(words, registry) {
-        return Vec::new();
-    }
     crate::ir_helpers::variable_write_effects_from_commands([words], registry).names
 }
 

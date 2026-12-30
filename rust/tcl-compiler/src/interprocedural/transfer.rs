@@ -469,15 +469,18 @@ impl<'a> ModuleProcedures<'a> {
     }
 
     /// [`Self::resolve`], of a `head` a `proc` is known to have taken over
-    /// where it is called, whatever else the module imports.
+    /// where it is called, whatever else the module imports. A `rename test {}`
+    /// before it leaves the name with this procedure alone.
     pub(crate) fn resolve_taken_over(&self, head: &str, function: &str) -> Option<String> {
         let qname = super::resolve_internal_call_with(head, function, |qname| {
             self.procedures.contains_key(qname)
         })?;
-        (!self.redefined.contains(&qname)
-            && self.projection.trusts_proc_binding(&qname)
-            && !self.mutations.moves_binding(&qname))
-        .then_some(qname)
+        let several = self.mutations.moves_binding(&qname)
+            && self.mutations.may_reach_another_command(&qname);
+        let uncertain = self.redefined.contains(&qname)
+            || self.projection.has_dynamic_binding_transition()
+            || several;
+        (!uncertain).then_some(qname)
     }
 
     /// Whether the value solver may use this retained callee's body for a
@@ -708,10 +711,27 @@ impl<'a> ModuleProcedures<'a> {
     ) -> Option<Vec<bool>> {
         let procedure = if taken_over {
             self.resolve_taken_over(head, caller)?
+        } else if let Some(procedure) =
+            self.resolve(head, caller, crate::sccp::FoldTrust::ObservedBindings)
+        {
+            procedure
         } else {
-            self.resolve(head, caller, crate::sccp::FoldTrust::ObservedBindings)?
+            return self.unread_by_unknown(head, count);
         };
         self.unread_by(&procedure, count)
+    }
+
+    /// Which arguments the module's own `unknown` never looks at in a call of
+    /// `head`, a name that neither the registry nor the module gives a command.
+    fn unread_by_unknown(&self, head: &str, count: usize) -> Option<Vec<bool>> {
+        let tail = |name: &str| name.rsplit("::").next().map(str::to_owned);
+        if self.registry.get(head).is_some()
+            || self.procedures.keys().any(|name| tail(name) == tail(head))
+        {
+            return None;
+        }
+        let unread = self.unread_by("::unknown", count + 1)?;
+        Some(unread.into_iter().skip(1).collect())
     }
 
     /// Which of a call's `count` arguments `callee` never looks at, where it
@@ -1719,7 +1739,12 @@ impl<'a> ModuleProcedures<'a> {
         let mut roles = value_roles(declared);
         for (slot, (index, local)) in links.iter().enumerate() {
             let param = &declared.params[*index];
-            let outcomes = if linked_cleanly(cfg, &ssa, local, param, inputs.registry) {
+            if linked_again(cfg, local, inputs.registry) {
+                return None;
+            }
+            let outcomes = if ssa.var_symbol(local).is_none() {
+                vec![ExistenceOutcome::Preserve]
+            } else if linked_cleanly(cfg, &ssa, local, param, inputs.registry) {
                 let [bound, unbound] = facts
                     .each_ref()
                     .map(|facts| facts.as_ref().map(|facts| facts[slot]));
@@ -2273,14 +2298,16 @@ fn normal_exits(cfg: &CfgFunction, result: &SccpResult) -> Vec<crate::cfg::Block
 
 /// The fact `local` holds where a run's normal exits leave it, joined;
 /// `None` where no exit was reached or the fact waits on a callee that has
-/// not completed.
+/// not completed. A local that nothing after its link mentions holds nothing.
 fn exit_fact(
     ssa: &SsaFunction,
     result: &SccpResult,
     exits: &[crate::cfg::BlockId],
     local: &str,
 ) -> Option<Existence> {
-    let symbol = ssa.var_symbol(local)?;
+    let Some(symbol) = ssa.var_symbol(local) else {
+        return Some(Existence::MayBound);
+    };
     let fact = exits
         .iter()
         .filter_map(|block| {
@@ -2505,6 +2532,30 @@ fn links_local(statement: &Statement, local: &str, registry: &CommandRegistry) -
             .literal()
             .is_some_and(|name| crate::naming::normalise_var_name(name) == local)
     })
+}
+
+/// Whether a body gives `local` a second name of its own (`upvar 0 x z`), so
+/// that a write of the other one reaches it too.
+fn linked_again(cfg: &CfgFunction, local: &str, registry: &CommandRegistry) -> bool {
+    use tcl_registry::{CallerFrameSelection, VariableAliasTarget};
+    let statements = cfg.blocks.values().flat_map(|block| &block.statements);
+    statements
+        .flat_map(|statement| alias_facts(statement, registry))
+        .any(|alias| match &alias.target {
+            VariableAliasTarget::CallerSelectedFrame {
+                frame: CallerFrameSelection::Explicit(level),
+                variable,
+            } => {
+                let own = level
+                    .literal()
+                    .and_then(|level| FrameLevel::parse_in(level, registry))
+                    == Some(FrameLevel::Relative(0));
+                own && variable
+                    .literal()
+                    .is_none_or(|name| crate::naming::normalise_var_name(name) == local)
+            }
+            _ => false,
+        })
 }
 
 /// The outcomes a body applies to a linked place, from where the two runs

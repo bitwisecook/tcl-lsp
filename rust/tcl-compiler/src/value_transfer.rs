@@ -2804,7 +2804,14 @@ impl<'a> LatticeDriver<'a> {
                 .is_some_and(|f| f.mutations.may_reach_another_command(command)),
             _ => false,
         };
-        !through_another_name && self.trusted(statement.canonical_command_or_source())
+        let head = statement.canonical_command_or_source();
+        let renamed = || match statement {
+            Statement::Call { command, .. } => self
+                .folds
+                .is_some_and(|f| f.mutations.only_runs(command, head, f.trust)),
+            _ => false,
+        };
+        !through_another_name && (self.trusted(head) || renamed())
     }
 
     /// The first command binding a declared implementation's answer rests on
@@ -3200,6 +3207,21 @@ impl<'a> LatticeDriver<'a> {
         answers
     }
 
+    /// Whether an outcome that writes only other elements of its array leaves
+    /// the element `name` alone, as `array set a {j 1}` leaves `a(k)`.
+    fn leaves_element(&self, placed: &[(PlaceRef, &StoreOutcome)], name: &str) -> bool {
+        let Some((array, _)) = crate::naming::split_element_ref(name) else {
+            return false;
+        };
+        !placed.is_empty()
+            && placed.iter().all(|(place, store)| {
+                matches!(store, StoreOutcome::WriteElement { .. })
+                    && place.is_element()
+                    && place.base() == array
+                    && !self.is_escaping(place)
+            })
+    }
+
     /// The value one outcome leaves in each of `defs`, the statement's
     /// definitions (`docs/design/compiler/value-transfers.md` § *Storage-
     /// writing commands*). Every store's target resolves to its place
@@ -3258,6 +3280,13 @@ impl<'a> LatticeDriver<'a> {
                     .filter(|(place, _)| place.name == *name)
                     .collect();
                 let Some((place, _)) = named.first() else {
+                    if self.leaves_element(placed, name) {
+                        return DefAnswer {
+                            preserved: true,
+                            existence: ExistenceStep::PRESERVE,
+                            ..DefAnswer::untyped(*key, LatticeValue::Overdefined)
+                        };
+                    }
                     return DefAnswer {
                         existence,
                         ..DefAnswer::untyped(*key, LatticeValue::Overdefined)

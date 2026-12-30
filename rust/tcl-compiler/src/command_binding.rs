@@ -1833,6 +1833,7 @@ impl ModuleCommandBindings {
                 })
                 .map(|(name, _)| name.clone())
                 .collect(),
+            renamed_builtins: self.renamed_builtins(),
             rebound: self
                 .rebound_names
                 .keys()
@@ -1878,6 +1879,34 @@ impl ModuleCommandBindings {
             assignment_trace: AssignmentTrace::Absent,
             alias_trace: AssignmentTrace::Absent,
         }
+    }
+
+    /// The names that only ever denote a builtin of another name, in any
+    /// namespace.
+    fn renamed_builtins(&self) -> BTreeMap<String, String> {
+        let tail = |name: &str| name.rsplit("::").next().unwrap_or(name).to_owned();
+        let mut spelled: HashMap<String, usize> = HashMap::new();
+        for name in self.bindings.keys() {
+            *spelled.entry(tail(name)).or_default() += 1;
+        }
+        let only = |observed: &BTreeSet<MayBinding>| {
+            let mut present = observed
+                .iter()
+                .filter(|binding| !matches!(binding, MayBinding::Missing));
+            match (present.next(), present.next()) {
+                (Some(MayBinding::Target(target)), None)
+                    if target.registry_backed && target.prepended.is_empty() =>
+                {
+                    Some(nqn(&target.command))
+                }
+                _ => None,
+            }
+        };
+        self.bindings
+            .iter()
+            .filter_map(|(name, observed)| Some((name.clone(), only(observed)?)))
+            .filter(|(name, builtin)| name != builtin && spelled[&tail(name)] == 1)
+            .collect()
     }
 
     /// Project the prepared lattice into the narrower trust fact used when a
@@ -5454,6 +5483,9 @@ pub struct ModuleCommandMutations {
     /// lowered to one of those commands may run another
     /// ([`Self::may_reach_another_command`]).
     several_targets: std::collections::HashSet<String>,
+    /// Canonical names that only a rename or an alias gives a command, each
+    /// with the one builtin it denotes wherever it exists.
+    renamed_builtins: BTreeMap<String, String>,
     /// A body performs a dynamic `rename`/alias/proc (target not
     /// statically known) → resolution of *any* name is opaque.
     dynamic: bool,
@@ -5639,6 +5671,22 @@ impl ModuleCommandMutations {
         self.several_targets
             .iter()
             .any(|name| name.ends_with(&written))
+    }
+
+    /// Whether a call spelled `written` can only run the builtin `command`,
+    /// which a rename moved to that name. `command` itself may be gone, so
+    /// [`Self::builtin_verdict`] doesn't hold for it.
+    #[must_use]
+    pub(crate) fn only_runs(
+        &self,
+        written: &str,
+        command: &str,
+        stance: crate::sccp::FoldTrust,
+    ) -> bool {
+        self.rebinding_subjects == RebindingSubjects::AllNameable
+            && !(stance == crate::sccp::FoldTrust::WholeModule && self.dynamic)
+            && !self.import_shadowed(written)
+            && self.renamed_builtins.get(&nqn(written)) == Some(&nqn(command))
     }
 
     /// Whether a `rename` / `interp alias` / `proc` / delete ran whose
@@ -5838,6 +5886,7 @@ impl ModuleCommandMutations {
             names: std::collections::HashSet::new(),
             rebound: std::collections::HashSet::new(),
             several_targets: std::collections::HashSet::new(),
+            renamed_builtins: BTreeMap::new(),
             dynamic: true,
             dynamic_scope: DynamicMutationScope::Full,
             rebinding_subjects: RebindingSubjects::SomeUnnameable,
@@ -5864,6 +5913,7 @@ impl ModuleCommandMutations {
             untrusted_builtins,
             rebound,
             several_targets,
+            renamed_builtins: self.renamed_builtins.clone(),
             dynamic: self.dynamic,
             dynamic_scope: self.dynamic_scope,
             runtime_selected_frames: self.runtime_selected_frames,
@@ -5994,6 +6044,7 @@ pub struct CommandTrustSnapshot {
     untrusted_builtins: Vec<String>,
     rebound: Vec<String>,
     several_targets: Vec<String>,
+    renamed_builtins: BTreeMap<String, String>,
     dynamic: bool,
     dynamic_scope: DynamicMutationScope,
     /// Part of the key: a memo taken while every rebinding subject was
@@ -6036,6 +6087,7 @@ impl CommandTrustSnapshot {
             names: self.untrusted_builtins.iter().cloned().collect(),
             rebound: self.rebound.iter().cloned().collect(),
             several_targets: self.several_targets.iter().cloned().collect(),
+            renamed_builtins: self.renamed_builtins.clone(),
             dynamic: self.dynamic,
             dynamic_scope: self.dynamic_scope,
             rebinding_subjects: self.rebinding_subjects,
@@ -6577,6 +6629,7 @@ pub(crate) fn scan_module_command_mutations_with_bindings(
     names.extend(projected.names);
     rebound.extend(projected.rebound);
     let several_targets = projected.several_targets;
+    let mut renamed_builtins = projected.renamed_builtins;
     dynamic |= projected.dynamic;
     // Joined like every other axis: the source-recursive walk never sees a
     // body installed through an alias prefix, so for those the projection is
@@ -6597,6 +6650,7 @@ pub(crate) fn scan_module_command_mutations_with_bindings(
         relative.chain([nqn(name)]).collect::<Vec<_>>()
     });
     for traced in traced {
+        renamed_builtins.retain(|name, builtin| *name != traced && *builtin != traced);
         untrusted_names_for(
             &traced,
             default_binding(&traced, registry).kind,
@@ -6614,6 +6668,7 @@ pub(crate) fn scan_module_command_mutations_with_bindings(
         names,
         rebound,
         several_targets,
+        renamed_builtins,
         dynamic,
         dynamic_scope: DynamicMutationScope::of(dynamic, beyond_computed_heads),
         rebinding_subjects,
@@ -7178,6 +7233,7 @@ mod tests {
             names: std::iter::once("llength".to_owned()).collect(),
             rebound: std::iter::once("p".to_owned()).collect(),
             several_targets: std::iter::once("::add".to_owned()).collect(),
+            renamed_builtins: std::iter::once(("::put".to_owned(), "::puts".to_owned())).collect(),
             dynamic: true,
             dynamic_scope: DynamicMutationScope::Full,
             rebinding_subjects: RebindingSubjects::SomeUnnameable,
@@ -7190,7 +7246,7 @@ mod tests {
         };
         assert_eq!(every.snapshot().to_mutations(), every);
         let base = ModuleCommandMutations::default();
-        let one_field: [ModuleCommandMutations; 9] = [
+        let one_field: [ModuleCommandMutations; 10] = [
             ModuleCommandMutations {
                 names: every.names.clone(),
                 ..base.clone()
@@ -7198,6 +7254,10 @@ mod tests {
             ModuleCommandMutations {
                 rebound: every.rebound.clone(),
                 several_targets: every.several_targets.clone(),
+                ..base.clone()
+            },
+            ModuleCommandMutations {
+                renamed_builtins: every.renamed_builtins.clone(),
                 ..base.clone()
             },
             ModuleCommandMutations {
