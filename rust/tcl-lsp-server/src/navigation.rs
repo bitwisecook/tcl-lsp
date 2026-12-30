@@ -30,6 +30,7 @@ use crate::DocumentState;
 use crate::documents::DocumentPathAdmission;
 use tcl_lsp_session::positions::lift_lsp_range;
 
+mod called_names;
 mod declaration_identity;
 mod declaration_sources;
 mod definition;
@@ -43,6 +44,7 @@ mod references;
 mod requests;
 mod symbol_resolution;
 mod workspace_symbols;
+mod written_members;
 
 pub(super) use tcl_lsp_navigation::position_is_command_head;
 pub(super) use workspace_symbols::WorkspaceSymbolDiagnostic;

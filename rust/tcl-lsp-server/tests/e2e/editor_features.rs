@@ -20,6 +20,7 @@
 //! the packaged server. A cross-implementation conformance surface (raw
 //! JSON-RPC): the Rust/Zed port must meet this spec.
 
+use crate::common::helpers::lens_title;
 use crate::common::{Lsp, unique_uri};
 
 use serde_json::{Value, json};
@@ -202,7 +203,7 @@ fn test_method_lens_counts_external_obj_dispatch_issue_864() {
     let ls = lenses(&mut lsp, &uri);
     // `method get` is on line 6 (0-based).
     let command = resolve_member_lens_on_line(&mut lsp, &ls, 6);
-    assert_eq!(command["title"], json!("1 reference"), "{ls:?}");
+    assert_eq!(lens_title(&command), "1 reference", "{ls:?}");
     // The lens must resolve to a *clickable*
     // command, not the empty-id inert shape.
     assert_eq!(
@@ -232,7 +233,7 @@ fn test_method_lens_zero_when_uncalled() {
     );
     let ls = lenses(&mut lsp, &uri);
     let command = resolve_member_lens_on_line(&mut lsp, &ls, 1);
-    assert_eq!(command["title"], json!("0 references"), "{ls:?}");
+    assert_eq!(lens_title(&command), "0 references", "{ls:?}");
     assert_eq!(
         command["command"],
         json!("tcl-lsp.showReferences"),
@@ -252,7 +253,7 @@ fn test_classmethod_lens_resolves_to_clickable_command() {
     );
     let ls = lenses(&mut lsp, &uri);
     let command = resolve_member_lens_on_line(&mut lsp, &ls, 1);
-    assert_eq!(command["title"], json!("1 reference"), "{ls:?}");
+    assert_eq!(lens_title(&command), "1 reference", "{ls:?}");
     assert_eq!(
         command["command"],
         json!("tcl-lsp.showReferences"),
@@ -305,7 +306,7 @@ fn test_property_lens_counts_my_dispatch_and_resolves_clickable() {
     let ls = lenses(&mut lsp, &uri);
     // `property size` is on line 2 (0-based).
     let command = resolve_member_lens_on_line(&mut lsp, &ls, 2);
-    assert_eq!(command["title"], json!("2 references"), "{ls:?}");
+    assert_eq!(lens_title(&command), "2 references", "{ls:?}");
     assert_eq!(
         command["command"],
         json!("tcl-lsp.showReferences"),
@@ -330,7 +331,7 @@ fn test_property_lens_zero_when_unused() {
     );
     let ls = lenses(&mut lsp, &uri);
     let command = resolve_member_lens_on_line(&mut lsp, &ls, 2);
-    assert_eq!(command["title"], json!("0 references"), "{ls:?}");
+    assert_eq!(lens_title(&command), "0 references", "{ls:?}");
     assert_eq!(
         command["command"],
         json!("tcl-lsp.showReferences"),
@@ -359,18 +360,18 @@ fn test_property_method_constructor_and_class_all_get_lenses_issue_992() {
     );
 
     let class_lens = resolve_member_lens_on_line(&mut lsp, &ls, 1);
-    assert_eq!(class_lens["title"], json!("1 reference"), "{ls:?}");
+    assert_eq!(lens_title(&class_lens), "1 reference", "{ls:?}");
 
     let property_lens = resolve_member_lens_on_line(&mut lsp, &ls, 2);
-    assert_eq!(property_lens["title"], json!("0 references"), "{ls:?}");
+    assert_eq!(lens_title(&property_lens), "0 references", "{ls:?}");
     assert_eq!(property_lens["command"], json!("tcl-lsp.showReferences"));
 
     let constructor_lens = resolve_member_lens_on_line(&mut lsp, &ls, 3);
-    assert_eq!(constructor_lens["title"], json!("0 references"), "{ls:?}");
+    assert_eq!(lens_title(&constructor_lens), "0 references", "{ls:?}");
     assert_eq!(constructor_lens["command"], json!("tcl-lsp.showReferences"));
 
     let method_lens = resolve_member_lens_on_line(&mut lsp, &ls, 4);
-    assert_eq!(method_lens["title"], json!("1 reference"), "{ls:?}");
+    assert_eq!(lens_title(&method_lens), "1 reference", "{ls:?}");
     assert_eq!(method_lens["command"], json!("tcl-lsp.showReferences"));
 }
 
@@ -390,7 +391,7 @@ fn test_constructor_lens_counts_and_resolves_subclass_next_chain() {
     let ls = lenses(&mut lsp, &uri);
     // `Base`'s constructor is on line 1.
     let command = resolve_member_lens_on_line(&mut lsp, &ls, 1);
-    assert_eq!(command["title"], json!("1 reference"), "{ls:?}");
+    assert_eq!(lens_title(&command), "1 reference", "{ls:?}");
     assert_eq!(
         command["command"],
         json!("tcl-lsp.showReferences"),
@@ -648,6 +649,36 @@ fn test_formatting_param_lists_are_idempotent() {
     lsp.open_ready(&uri2, &once);
     if let Some(twice) = full_text(&lsp.formatting(&uri2, 4, true)) {
         assert_eq!(twice, once, "formatting is not idempotent");
+    }
+}
+
+/// A selection that cuts a command or a string has no formatting of its own,
+/// so it must leave the document as it is.
+#[test]
+fn issue3604_a_selection_that_cuts_a_command_changes_nothing() {
+    let mut lsp = Lsp::tcl();
+    let procedure = "proc p {} {\n  if {$a} {\n puts   1\n } else {\n puts    2\n}\n}\n";
+    let string = "set x \"one\n   two   \n  three\"\nputs   $x\n";
+    for (source, first, last) in [
+        (procedure, 3, 6),
+        (procedure, 1, 3),
+        (string, 1, 2),
+        (string, 1, 4),
+    ] {
+        let uri = unique_uri("tcl");
+        lsp.open_ready(&uri, source);
+        let edits = lsp.range_formatting(
+            &uri,
+            json!({
+                "start": {"line": first, "character": 0},
+                "end": {"line": last, "character": 0},
+            }),
+            4,
+        );
+        assert!(
+            edits.as_array().is_none_or(Vec::is_empty),
+            "lines {first} to {last}: {edits}"
+        );
     }
 }
 

@@ -437,6 +437,8 @@ fn taint_fix(lsp: &mut Lsp, sink: &str, code: &str) -> Value {
     code_actions_only(lsp, &uri, rng, json!([matching[0]]), &["quickfix"])
 }
 
+/// The helper is a procedure of the rule, which BIG-IP runs only through
+/// `call` (IRULE5005).
 #[test]
 fn irule3001_wrap_html_encode() {
     let mut lsp = Lsp::irules();
@@ -452,7 +454,7 @@ fn irule3001_wrap_html_encode() {
     assert!(
         ca_new_texts(&json!(fixes))
             .iter()
-            .any(|s| s.contains("[html_encode $raw]"))
+            .any(|s| s.contains("[call html_encode $raw]"))
     );
 }
 
@@ -483,14 +485,14 @@ fn t103_wrap_regex_quote() {
         .as_array()
         .unwrap_or(&Vec::new())
         .iter()
-        .filter(|a| action_title(a).contains("regex::quote"))
+        .filter(|a| action_title(a).contains("regex_quote"))
         .cloned()
         .collect();
     assert_eq!(fixes.len(), 1);
     assert!(
         ca_new_texts(&json!(fixes))
             .iter()
-            .any(|s| s.contains("[regex::quote $pat]"))
+            .any(|s| s.contains("[call regex_quote $pat]"))
     );
 }
 
@@ -546,7 +548,7 @@ fn braced_variable_wrapped() {
     assert!(
         ca_new_texts(&json!(fixes))
             .iter()
-            .any(|s| s.contains("[html_encode ${raw}]"))
+            .any(|s| s.contains("[call html_encode ${raw}]"))
     );
 }
 
@@ -638,7 +640,7 @@ fn irule3004_no_autofix() {
         .unwrap_or(&Vec::new())
         .iter()
         .filter(|a| {
-            ["html_encode", "URI::encode", "regex::quote"]
+            ["html_encode", "URI::encode", "regex_quote"]
                 .iter()
                 .any(|k| action_title(a).contains(k))
         })
@@ -655,12 +657,16 @@ fn t103_inserts_regex_quote_proc() {
         .as_array()
         .unwrap_or(&Vec::new())
         .iter()
-        .filter(|a| action_title(a).contains("regex::quote"))
+        .filter(|a| action_title(a).contains("regex_quote"))
         .cloned()
         .collect();
     let snippets = ca_new_texts(&json!(fixes));
-    assert!(snippets.iter().any(|s| s.contains("[regex::quote $pat]")));
-    assert!(snippets.iter().any(|s| s.contains("proc regex::quote")));
+    assert!(
+        snippets
+            .iter()
+            .any(|s| s.contains("[call regex_quote $pat]"))
+    );
+    assert!(snippets.iter().any(|s| s.contains("proc regex_quote")));
     assert!(snippets.iter().any(|s| s.contains("regsub")));
 }
 
@@ -676,7 +682,11 @@ fn irule3001_inserts_html_encode_proc() {
         .cloned()
         .collect();
     let snippets = ca_new_texts(&json!(fixes));
-    assert!(snippets.iter().any(|s| s.contains("[html_encode $raw]")));
+    assert!(
+        snippets
+            .iter()
+            .any(|s| s.contains("[call html_encode $raw]"))
+    );
     assert!(snippets.iter().any(|s| s.contains("proc html_encode")));
     assert!(snippets.iter().any(|s| s.contains("string map")));
 }
@@ -808,19 +818,23 @@ fn irule1006_bootstrap_action_is_deduplicated() {
 #[test]
 fn t103_no_proc_insert_when_already_defined() {
     let mut lsp = Lsp::irules();
-    let source = "proc regex::quote {str} { regsub -all {[][{}()*+?.\\\\^$|]} $str {\\\\&} }\n\
+    let source = "proc regex_quote {str} { regsub -all {[][{}()*+?.\\\\^$|]} $str {\\\\&} }\n\
                   regexp $pat $data\n";
     let actions = taint_fix(&mut lsp, source, "T103");
     let fixes: Vec<Value> = actions
         .as_array()
         .unwrap_or(&Vec::new())
         .iter()
-        .filter(|a| action_title(a).contains("regex::quote"))
+        .filter(|a| action_title(a).contains("regex_quote"))
         .cloned()
         .collect();
     let snippets = ca_new_texts(&json!(fixes));
-    assert!(snippets.iter().any(|s| s.contains("[regex::quote $pat]")));
-    assert!(!snippets.iter().any(|s| s.contains("proc regex::quote")));
+    assert!(
+        snippets
+            .iter()
+            .any(|s| s.contains("[call regex_quote $pat]"))
+    );
+    assert!(!snippets.iter().any(|s| s.contains("proc regex_quote")));
 }
 
 #[test]
@@ -837,7 +851,11 @@ fn irule3001_no_proc_insert_when_already_defined() {
         .cloned()
         .collect();
     let snippets = ca_new_texts(&json!(fixes));
-    assert!(snippets.iter().any(|s| s.contains("[html_encode $raw]")));
+    assert!(
+        snippets
+            .iter()
+            .any(|s| s.contains("[call html_encode $raw]"))
+    );
     assert!(!snippets.iter().any(|s| s.contains("proc html_encode")));
 }
 

@@ -205,7 +205,9 @@ impl Analyser {
     /// `self method create {name superclasses body}` puts the body at
     /// argument 3, not 2, and splices a superclass the caller never wrote.
     pub(in super::super) fn class_factory_of(&self, class: &ClassDef) -> Option<ClassFactory> {
-        let meta = self.user_metaclass_of_class(class)?;
+        let Some(meta) = self.user_metaclass_of_class(class) else {
+            return self.factory_by_name(class);
+        };
         let members =
             tcl_binding::command_binding::class_metadata::original_definition_members_for_class(
                 &self.result,
@@ -617,6 +619,7 @@ impl Analyser {
         } else {
             Some(
                 self.class_factory_for_command(args, arg_tokens, cmd_tok.span.start())
+                    .or_else(|| self.manufactured_class_factory(args, arg_tokens, cmd_tok))
                     .or_else(|| {
                         self.workspace_class_factory_at_release(args, arg_tokens, cmd_tok)
                     })?,

@@ -567,6 +567,8 @@ pub struct Analyser {
     /// resolve statically — an unknown object may be any object, so the
     /// per-object W315 abstains file-wide.
     pub(super) objdefine_unresolved_receiver: bool,
+    /// Members the class records lack, for the dispatch diagnostics.
+    pub(super) unread_members: super::diagnostics::UnreadMembers,
     /// The **interpreter-domain map**: every
     /// child interpreter this document creates with a literal path,
     /// keyed by the whitespace-normalised path list, carrying its safe

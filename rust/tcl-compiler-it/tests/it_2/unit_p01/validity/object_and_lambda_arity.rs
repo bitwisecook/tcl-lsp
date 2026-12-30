@@ -633,6 +633,16 @@ fn tcloo_nextto_arity_checked_against_named_target() {
         e00x_codes_for_in(&src("nextto ::Root 1"), "tcl8.6"),
         Vec::<String>::new()
     );
+    assert_eq!(
+        e00x_codes_for_in(&src("nextto Root 1 2"), "tcl8.6"),
+        vec!["E003".to_owned()]
+    );
+    // tclsh 9.0: "Root does not refer to an object", since the method runs in
+    // its object's namespace. Another class's signature must not answer.
+    let nested = "namespace eval N {\n\
+         oo::class create Root { method speak {a} { return $a } }\n\
+         oo::class create D { superclass Root\n method speak {a b} { nextto Root $a $b } }\n}\n";
+    assert_eq!(e00x_codes_for_in(nested, "tcl8.6"), Vec::<String>::new());
 }
 #[test]
 fn tcloo_next_arity_silent_when_no_further_provider() {

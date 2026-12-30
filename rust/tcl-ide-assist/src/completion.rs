@@ -54,6 +54,7 @@ mod original_workspace;
 mod registered_instance;
 mod scoped_environments;
 mod variables;
+mod written_call;
 
 use argument_values::{
     arg_value_completions_from, arg_value_completions_from_subcommands, boolean_value_completions,
@@ -449,14 +450,14 @@ fn variable_trigger_completions(
         Ok(None) => return None,
         Err(_) => return Some(Vec::new()),
     };
-    let mut items = original_variables::items(source, line, character, analysis, &prefix)
-        .unwrap_or_else(|| {
-            if analysis.allows_retained_logical_declaration_advice() {
-                variable_completions_in_source(source, line, character, analysis, &prefix)
-            } else {
-                Vec::new()
-            }
-        });
+    let proved = original_variables::items(source, line, character, analysis, &prefix);
+    let mut items = match proved {
+        Some(proved) => {
+            let position = (line, character);
+            variables::with_named_variables(source, position, analysis, &prefix, proved)
+        }
+        None => variable_completions_in_source(source, line, character, analysis, &prefix),
+    };
     variables::extend_special_variable_completions(source, analysis, &prefix, &index, &mut items);
     Some(items)
 }
@@ -485,8 +486,8 @@ fn variable_trigger_completions(
 ///    user-defined procs from `analysis.all_procs`, plus all
 ///    built-in commands the `registry` knows about.
 ///
-/// A command whose `[` is still open is read with the bracket closed at the
-/// cursor.
+/// A command whose `[` or body whose `{` is still open is read with the
+/// delimiter closed at the cursor.
 #[must_use]
 pub fn completions(
     source: &str,
@@ -497,7 +498,7 @@ pub fn completions(
     workspace: Option<&WorkspaceIndex>,
     _dialect: &'static tcl_dialect::DialectProfile,
 ) -> Vec<CompletionItem> {
-    let items = settled_completions(
+    let mut items = settled_completions(
         source,
         line,
         character,
@@ -505,20 +506,27 @@ pub fn completions(
         caller_registry,
         workspace,
     );
-    if !items.is_empty() {
+    // Inside an open body, the scope may hold the parameters and no local.
+    let settled = |item: &CompletionItem| item.kind != CompletionKind::Variable;
+    if items.iter().any(settled) {
         return items;
     }
     let cursor = byte_offset_at(&tcl_lexer::LineIndex::new(source), source, line, character);
-    open_command::closed_at(source, analysis, cursor).map_or(items, |(closed, analysis)| {
-        settled_completions(
+    if let Some((closed, analysis)) = open_command::closed_at(source, analysis, cursor) {
+        let more = settled_completions(
             &closed,
             line,
             character,
             &analysis,
             caller_registry,
             workspace,
-        )
-    })
+        );
+        // An edit of `items` counts the delimiters that the source has.
+        let known: std::collections::HashSet<String> =
+            items.iter().map(|item| item.label.clone()).collect();
+        items.extend(more.into_iter().filter(|item| !known.contains(&item.label)));
+    }
+    items
 }
 
 /// [`completions`] over source whose delimiters around the cursor are closed.
@@ -533,17 +541,11 @@ fn settled_completions(
     let Some(current) = CurrentSourceContext::capture(source, analysis) else {
         return Vec::new();
     };
-    if let Some(items) = original_opaque::items(
-        source,
-        line,
-        character,
-        analysis,
-        caller_registry.is_some(),
-        &current,
-    ) {
-        return items;
-    }
-    if let Some(items) = variable_trigger_completions(source, line, character, analysis) {
+    let with_builtins = caller_registry.is_some();
+    if let Some(items) =
+        original_opaque::items(source, line, character, analysis, with_builtins, &current)
+            .or_else(|| variable_trigger_completions(source, line, character, analysis))
+    {
         return items;
     }
     let line_index = tcl_lexer::LineIndex::new(source);
@@ -569,6 +571,11 @@ fn settled_completions(
         && let Some(items) = context_aware_completions(
             source, line, character, analysis, registry, &partial, profile,
         )
+    {
+        return original_word_completion_edits(source, line, &prefix, items);
+    }
+    if let Some(items) =
+        written_call::items(source, cursor, analysis, &current, workspace, &partial)
     {
         return original_word_completion_edits(source, line, &prefix, items);
     }
@@ -627,6 +634,7 @@ fn settled_completions(
             source, cursor, analysis, index, &partial,
         ));
     }
+    written_call::extend_with_members(&mut items, source, cursor, &current, &partial);
 
     extend_context_snippets(
         &mut items,

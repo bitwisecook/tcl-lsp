@@ -569,6 +569,24 @@ fn dollar_completion_offers_try_on_error_bindings() {
     assert!(ls.contains(&"$try_opts".to_owned()));
 }
 
+/// A body without its closing brace still completes the variables above the
+/// cursor, whether the brace is missing or a comment opened another one.
+#[test]
+fn dollar_completion_reads_a_body_whose_brace_is_open() {
+    let mut lsp = Lsp::tcl();
+    for source in [
+        "proc p {aa} {\n    set bb 1\n    puts $\n",
+        "namespace eval n {\n  proc p {aa} {\n    set bb 1\n    puts $\n  }\n  # ${gre\n}\n",
+    ] {
+        let uri = unique_uri("tcl");
+        lsp.open_ready(&uri, source);
+        let line = source.lines().position(|line| line.ends_with('$')).unwrap();
+        let ls = labels(&mut lsp, &uri, u32::try_from(line).unwrap(), 10);
+        assert!(ls.contains(&"$aa".to_owned()), "{source}: {ls:?}");
+        assert!(ls.contains(&"$bb".to_owned()), "{source}: {ls:?}");
+    }
+}
+
 #[test]
 fn dollar_completion_offers_dict_update_aliases() {
     let mut lsp = Lsp::tcl();

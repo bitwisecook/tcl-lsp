@@ -107,9 +107,9 @@ j17-defer.tcl	tcl9.0	analyser	W123@2
 j17-defer.tcl	tcl9.0	folder	
 j17-defer.tcl	jimtcl	analyser	
 j17-defer.tcl	jimtcl	folder	
-j18-loop-range.tcl	tcl8.6	analyser	W002@1
+j18-loop-range.tcl	tcl8.6	analyser	W002@1 W123@3
 j18-loop-range.tcl	tcl8.6	folder	
-j18-loop-range.tcl	tcl9.0	analyser	W002@1
+j18-loop-range.tcl	tcl9.0	analyser	W002@1 W123@3
 j18-loop-range.tcl	tcl9.0	folder	
 j18-loop-range.tcl	jimtcl	analyser	
 j18-loop-range.tcl	jimtcl	folder	

@@ -20,6 +20,7 @@
 
 use crate::analyser::state::{Analyser, ReceiverKind};
 use tcl_model::class_members::MemberSide;
+use tcl_registry::Arity;
 use tcl_registry::definer::MethodReach;
 
 impl Analyser {
@@ -50,12 +51,21 @@ impl Analyser {
         let external = reach == MethodReach::ObjectCommand;
         // Only an instance method is reachable from an instance: a class
         // method is called on the class object.
-        let (_, mut method_def) = hierarchy.dispatch_provider(
+        let Some((_, mut method_def)) = hierarchy.dispatch_provider(
             receiver_class,
             method_name,
             external,
             MemberSide::Instance,
-        )?;
+        ) else {
+            let class = self.result.all_classes.get(receiver_class)?;
+            if self.method_set_unknowable(class) {
+                return None;
+            }
+            let arity = self
+                .class_definer_grammar(receiver_class)?
+                .object_method_arity(method_name, reach)?;
+            return Self::method_call_arity_verdict(call, method_name, arity);
+        };
         let mut prepended_total: u16 = 0;
         let mut arity = None;
         for _ in 0..MAX_HOPS {
@@ -106,11 +116,28 @@ impl Analyser {
                     self.registry
                         .as_deref()
                         .and_then(|registry| registry.facts().get(target))
-                        .map(|spec| spec.arity)
+                        .map(|spec| match prepended.first() {
+                            // `forward length string length`: the operation's
+                            // count leaves out its own word.
+                            Some(word) if !spec.subcommands.is_empty() => {
+                                prepended_total = prepended_total.saturating_sub(1);
+                                spec.subcommand(word)
+                                    .map_or_else(Arity::any, |operation| operation.arity)
+                            }
+                            _ => spec.arity,
+                        })
                 });
             break;
         }
         let arity = super::super::validity::shift_arity(arity?, prepended_total);
+        Self::method_call_arity_verdict(call, method_name, arity)
+    }
+
+    fn method_call_arity_verdict(
+        call: super::MethodCall<'_>,
+        method_name: &str,
+        arity: Arity,
+    ) -> Option<super::super::types::Diagnostic> {
         // `argc` counts the method-name word too.
         let nargs = call.argc.saturating_sub(1);
         super::super::validity::arity_verdict(
@@ -171,7 +198,8 @@ impl Analyser {
         if !hidden && (cd.methods.contains_key(method) || cd.class_methods.contains_key(method)) {
             return true;
         }
-        if self.builtin_object_method_reachable(cd, method, (reach, receiver), hierarchy)
+        if self.unread_members.may_name(method)
+            || self.builtin_object_method_reachable(cd, method, (reach, receiver), hierarchy)
             || self.provided_before_a_drop(class_name, cd, method, hierarchy, at)
         {
             return true;
@@ -351,7 +379,10 @@ impl Analyser {
     ///
     /// [`ClassDef::inheritance_unknown`]: tcl_binding::declarations::ClassDef::inheritance_unknown
     /// [`ClassDef::member_set_incomplete`]: tcl_binding::declarations::ClassDef::member_set_incomplete
-    pub(super) fn method_set_unknowable(&self, cd: &tcl_binding::declarations::ClassDef) -> bool {
+    pub(in crate::analyser) fn method_set_unknowable(
+        &self,
+        cd: &tcl_binding::declarations::ClassDef,
+    ) -> bool {
         // A class manufactured by a user-defined metaclass whose `create`
         // override could not be read has an unknown superclass list, which is
         // the same situation as a superclass outside the index: a method it
@@ -369,7 +400,10 @@ impl Analyser {
         let mut visited = std::collections::HashSet::from([cd.qualified_name.as_str()]);
         let mut pending = vec![(cd.qualified_name.as_str(), cd)];
         while let Some((qname, class)) = pending.pop() {
-            if class.inheritance_unknown || class.member_set_incomplete || !class.filters.is_empty()
+            if class.inheritance_unknown
+                || class.member_set_incomplete
+                || !class.filters.is_empty()
+                || self.unread_members.may_add_to(qname)
             {
                 return true;
             }

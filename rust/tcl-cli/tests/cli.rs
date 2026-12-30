@@ -261,3 +261,22 @@ fn install_surfaces() {
     tcl_catalogue::install_with!(&tcl_spectcl::core_surfaces::JIM)
         .expect("the surface set installs");
 }
+
+/// `tcl diagram` reads the source with the spec packs its registry carries.
+#[test]
+fn diagram_lists_the_events_and_procedures_of_a_source() {
+    let source = "proc helper {x} { return $x }\nwhen HTTP_REQUEST {\n    if {[HTTP::uri] eq \"/\"} { pool web }\n}\n";
+    let printed = run_tcl(&[
+        "diagram",
+        "--json",
+        "--dialect",
+        "f5-irules",
+        "--source",
+        source,
+    ]);
+    let data: serde_json::Value = serde_json::from_slice(&printed).expect("diagram JSON");
+    assert_eq!(data["events"][0]["name"], "HTTP_REQUEST", "{data}");
+    let procedure = &data["procedures"][0];
+    assert_eq!(procedure["name"], "helper", "{data}");
+    assert_eq!(procedure["flow"][0]["kind"], "return", "{data}");
+}

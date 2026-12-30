@@ -510,14 +510,7 @@ pub fn method_selector_replacement(
             policy,
         )?;
         let input = tcl_binding::signature_scan::scope::SignatureSourceNameInput::OriginalWord(key);
-        let edits = crate::original_name_edit::original_name_input_edits(
-            &image,
-            &[(input, tcl_core_types::NameBytes::from(wanted))],
-        )?;
-        let [edit] = edits.as_slice() else {
-            return None;
-        };
-        return Some((edit.span(), edit.text().to_owned()));
+        return crate::original_name_edit::completed_name_edit(&image, input, wanted);
     }
     let head_end = command.words.first()?.word_span().end();
     if cursor != head_end && !instance_completion::completion_gap(source, head_end, cursor, config)

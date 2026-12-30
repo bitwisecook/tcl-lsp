@@ -74,7 +74,8 @@ impl Analyser {
     /// Walk every `Var` token in a segmented command and call
     /// [`Self::record_var_read`] for each.  This is how the
     /// analyser tracks `$x` substitutions in arg positions
-    /// (`puts $x`, `string length $name`, etc.) — without it,
+    /// (`puts $x`, `string length $name`, etc.) and as the command word
+    /// (`$object method`, #3606) — without it,
     /// `VarDef.references` would carry only the registry `VarRead`-role
     /// name words (`set x`, `info exists x`) collected at its end.
     ///
@@ -94,7 +95,6 @@ impl Analyser {
         // pass synthetic tokens against an empty source) are
         // silently skipped — they aren't reading anything
         // meaningful.
-        let head_span = cmd.argv.first().map(|t| t.span);
         let source_len = u32::try_from(self.source.len()).unwrap_or(u32::MAX);
         // Each read carries whether it used the `${…}` brace form, whose
         // content is a *literal* name: `${$n}` reads the variable called `$n`,
@@ -102,9 +102,6 @@ impl Analyser {
         let mut reads: Vec<(String, tcl_lexer::Span, bool)> = Vec::new();
         for tok in &cmd.all_tokens {
             if tok.kind != TokenType::Var {
-                continue;
-            }
-            if head_span.is_some_and(|hs| tok.span == hs) {
                 continue;
             }
             if tok.span.end() > source_len {
@@ -429,9 +426,8 @@ pub(super) fn collect_script_command_reads(
     lexer_config: tcl_lexer::LexerConfig,
     out: &mut Vec<VarReadSite>,
 ) {
-    let head_span = cmd.argv.first().map(|t| t.span);
     for tok in &cmd.all_tokens {
-        if tok.kind == tcl_lexer::TokenType::Var && Some(tok.span) != head_span {
+        if tok.kind == tcl_lexer::TokenType::Var {
             if let Some((name, braced)) =
                 tcl_binding::var_refs::original_variable_reference_form(source, *tok, lexer_config)
             {

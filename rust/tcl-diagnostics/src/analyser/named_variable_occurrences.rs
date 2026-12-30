@@ -108,6 +108,28 @@ fn operand_anchors(
 }
 
 impl AnalysisResult {
+    /// Every word that reads, writes or links a variable by a static name,
+    /// with the name it spells, whatever frame it is in. `operands` are the
+    /// words that a command takes as a variable name.
+    #[must_use]
+    pub fn written_variable_names(&self, operands: &[VariableNameOperand]) -> Vec<(Span, String)> {
+        let (Some(realm), Some(config)) = (self.retained_command_realm(), self.body_lexer_config)
+        else {
+            return Vec::new();
+        };
+        let sources = self.original_alias_source_anchors();
+        let policy = sources.first().map(|anchor| anchor.input.policy());
+        let operands = operand_anchors(realm, config, policy, operands);
+        sources
+            .into_iter()
+            .chain(operands.into_iter().map(|(anchor, _)| anchor))
+            .filter_map(|anchor| {
+                let name = std::str::from_utf8(anchor.input.bytes()).ok()?;
+                Some((anchor.span, name.to_owned()))
+            })
+            .collect()
+    }
+
     /// The words that name a variable by the rules of its frame alone and have
     /// no proved occurrence, and the proved words that write a variable nothing
     /// is proved to declare, as its declarations. Empty for a Logical source input, whose survey

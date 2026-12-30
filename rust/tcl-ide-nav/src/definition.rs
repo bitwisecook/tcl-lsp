@@ -66,14 +66,16 @@ use tcl_ide_names::call_resolution::{
     program_forced_import_abstains, resolve_called_proc, resolve_class_target_at,
     resolved_indirect_head_target,
 };
+use tcl_ide_names::called_constructor::called_constructor_at;
 use tcl_ide_names::command_invocation::invocation_reference_at;
 use tcl_ide_names::itcl_class_procs::itcl_class_proc_declaration;
-use tcl_ide_names::method_receivers::{canonicalise_class, original_instance_method_at_cursor};
+use tcl_ide_names::method_receivers::original_instance_method_at_cursor;
 use tcl_ide_names::object_dispatch::lookup_class_member;
 use tcl_ide_names::variable_queries::{
     ParamListPosition, lookup_var_read_at, parameter_list_position_at,
     substituting_var_at_position, var_def_at_declaration_offset,
 };
+use tcl_ide_names::written_member::{WrittenMember, written_member_at};
 use tcl_lexer::LineIndex;
 
 /// Compute "go-to-definition" locations for the symbol at the
@@ -217,6 +219,36 @@ fn object_method_definition(
     )
 }
 
+/// The declaration of what the second word of a call names: an ensemble's
+/// procedure, the constructor that `Class new` runs, or a written member.
+fn subcommand_declaration(source: &str, ctx: DefCtx<'_>, offset: u32) -> Option<tcl_lexer::Span> {
+    let DefCtx {
+        line,
+        character,
+        analysis,
+        resolution: view,
+    } = ctx;
+    if let Some((head, sub, false)) =
+        original_instance_method_at_cursor(source, analysis, line, character)
+        && let Some(proc_def) = ensemble_called_procedure(
+            analysis,
+            source,
+            (&head, &sub),
+            offset,
+            view.with_registry(registry_for_analysis(analysis)),
+        )
+    {
+        return Some(proc_def.name_span);
+    }
+    if let Some(called) = called_constructor_at(source, analysis, view, offset) {
+        return Some(called.constructor.name_span);
+    }
+    match written_member_at(source, analysis, offset) {
+        Some(WrittenMember::Declared(span)) => Some(span),
+        _ => None,
+    }
+}
+
 fn word_definition(
     source: &str,
     line_index: &LineIndex,
@@ -260,17 +292,8 @@ fn word_definition(
     // independently looks up `make` as a command (only the pair `widget make`
     // dispatches), so a coincidental same-named proc elsewhere in the
     // workspace must never win.
-    if let Some((head, sub, false)) =
-        original_instance_method_at_cursor(source, analysis, line, character)
-        && let Some(proc_def) = ensemble_called_procedure(
-            analysis,
-            source,
-            (&head, &sub),
-            decl_byte_offset,
-            view.with_registry(registry_for_analysis(analysis)),
-        )
-    {
-        return vec![span_to_range(source, line_index, proc_def.name_span)];
+    if let Some(span) = subcommand_declaration(source, ctx, decl_byte_offset) {
+        return vec![span_to_range(source, line_index, span)];
     }
     // `next` / `nextto` inside a method body — jump to the super-method in
     // the MRO chain that the enclosing method overrides (`next`), or to the
@@ -829,30 +852,6 @@ fn next_dispatch_target(
     character: u32,
 ) -> Option<tcl_lexer::Span> {
     let cursor = CurrentSourcePosition::capture(source, analysis, line, character)?.offset();
-    let input = analysis.resolved_input.as_ref()?;
-    let (class_q, method, body) =
-        tcl_diagnostics::analyser::class_hierarchy::original_source_member_at(
-            analysis,
-            &tcl_lexer::SourceImage::document(source),
-            input.lexer_config(),
-            cursor,
-        )?;
-    let (_, target) =
-        tcl_ide_names::next_dispatch::scan_next_dispatch_sites_with_target(source, analysis, body)
-            .into_iter()
-            .find(|(head, _)| head.start() <= cursor && cursor < head.end())?;
-    let start_from = match target {
-        Some(target) => Some(canonicalise_class(analysis, cursor, &target)?),
-        None => None,
-    };
-    let hierarchy = analysis.class_hierarchy();
-    let next_class = hierarchy.member_next_provider(
-        &class_q,
-        &method,
-        &class_q,
-        start_from.as_deref(),
-        source,
-    )?;
-    let cd = analysis.all_classes.get(next_class)?;
-    tcl_diagnostics::analyser::class_hierarchy::class_member_def(cd, &method).map(|md| md.name_span)
+    tcl_ide_names::next_dispatch::next_dispatch_method_at(source, analysis, cursor)
+        .map(|next| next.method.name_span)
 }

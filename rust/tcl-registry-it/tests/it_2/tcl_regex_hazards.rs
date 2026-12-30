@@ -18,7 +18,7 @@
 
 //! Registry queries over installed Tcl surfaces.
 
-use tcl_registry::InvocationWord::{Dynamic, Expanded, Literal};
+use tcl_registry::InvocationWord::{Dynamic, Expanded, KnownBytes, Literal};
 use tcl_registry::{InvocationArguments, InvocationWord, registry::CommandRegistry};
 
 fn possible(environment: &str, name: &str, words: &[InvocationWord<'_>]) -> Option<Vec<usize>> {
@@ -93,4 +93,20 @@ fn invalid_counts_and_missing_option_values_have_no_possible_pattern() {
         );
         assert!(possible(environment, "regexp", &[Expanded, Dynamic]).is_none());
     }
+}
+
+/// iRules words arrive as bytes: `regexp -- $pattern $text` has one pattern.
+#[test]
+fn an_end_of_options_word_given_as_bytes_leaves_one_pattern() {
+    super::install_surfaces();
+    for marker in [Literal("--"), KnownBytes(b"--")] {
+        assert_eq!(
+            possible("f5-irules", "regexp", &[marker, Dynamic, Dynamic]),
+            Some(vec![1])
+        );
+    }
+    assert_eq!(
+        possible("f5-irules", "regexp", &[KnownBytes(b"a+"), Dynamic]),
+        Some(vec![0])
+    );
 }

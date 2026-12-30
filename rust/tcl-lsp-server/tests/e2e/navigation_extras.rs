@@ -192,6 +192,35 @@ fn bare_dispatch_on_a_same_named_proc_is_not_a_classmethod_edge() {
     );
 }
 
+/// Calls that only another file's declaration answers, both ways.
+#[test]
+fn call_hierarchy_joins_two_files() {
+    let mut lsp = Lsp::tcl9();
+    let (lib, app) = (unique_uri("tcl"), unique_uri("tcl"));
+    lsp.open_ready(
+        &lib,
+        "proc xfile_helper {} { return 1 }\noo::class create XfileK {\n    method m {} { return 1 }\n}\n",
+    );
+    lsp.open_ready(
+        &app,
+        "proc xfile_use {} { xfile_helper; set k [XfileK new]; $k m }\n",
+    );
+    let names = |answer: &Value, side: &str| {
+        calls(answer)
+            .iter()
+            .map(|call| name_of(call.get(side).unwrap_or(&Value::Null)))
+            .collect::<std::collections::BTreeSet<_>>()
+    };
+    let user = items(&lsp.prepare_call_hierarchy(&app, 0, 6))[0].clone();
+    let outgoing = names(&lsp.outgoing_calls(user.clone()), "to");
+    let user = std::collections::BTreeSet::from([name_of(&user)]);
+    for (line, character) in [(0, 6), (2, 11)] {
+        let item = items(&lsp.prepare_call_hierarchy(&lib, line, character))[0].clone();
+        assert!(outgoing.contains(&name_of(&item)), "{outgoing:?}");
+        assert_eq!(names(&lsp.incoming_calls(item), "from"), user);
+    }
+}
+
 #[test]
 fn method_implementations_across_subclasses() {
     let mut lsp = Lsp::tcl();

@@ -59,3 +59,5 @@ python3 scripts/dev/extract-tcl-evidence.py evidence/tcl/<file>.md -o script.tcl
 [Jim source metadata round trip](jim-source-metadata-round-trip.md) records annotation and default metadata on pinned Jim.
 
 [Jim source copy and line width](jim-source-metadata-copy-and-line-width.md) records copying, wide line narrowing and invalid integer errors.
+
+[Class operations Tcl refuses](tcloo-refused-operations.md) records the message each release gives for the operations W159 reports, on C Tcl 8.6–9.1.

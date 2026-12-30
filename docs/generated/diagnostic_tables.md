@@ -72,6 +72,7 @@
 | W153 | warning | A valid `# tcl-lsp:` stub directive is outside a `stubs-begin` / `stubs-end` block and has no effect. | ✓ |
 | W154 | warning | Unparenthesised operator mix with no shared reading convention groups differently from how it reads — a comparison, arithmetic or other bitwise operator under `&`/`|`/`^`, arithmetic under a shift, a comparison chain, `!` before a comparison or bitwise operator, `&&` inside `||`, arithmetic as a `?:` condition, or `-` as the base of `**`. | ✓ |
 | W156 | warning | Value `binary scan` or `scan` stores as a signed integer compared with a constant outside the signed range — the comparison always has the same outcome; read it unsigned (a `u` field suffix, an `l` scan size), mask it (`$v & 0xff`) or compare with the signed value. | ✓ |
+| W159 | warning | TclOO operation that Tcl refuses every time — a class among its own superclasses or mixins, a superclass that is not a class, a name that is already in use, a bad slot operation, variable or property declaration, a call after `destroy`, or a `next` with nothing left to call. | ✓ |
 | W200 | warning | Unsigned (`u`) suffix on a `binary format`/`binary scan` field requires a newer Tcl release. | ✓ |
 | W201 | warning | Manual path concatenation — use `file join` instead. | ✓ |
 | W202 | warning | `binary format`/`binary scan` field letter requires a newer Tcl release — `t`, `n`, `m`, `r`, `R`, `q` and `Q` arrive in Tcl 8.5. | ✓ |

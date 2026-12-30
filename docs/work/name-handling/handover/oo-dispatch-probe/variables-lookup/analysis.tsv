@@ -55,16 +55,16 @@ v08-uplevel-set.tcl	tcl9.0	folded	same
 v08-uplevel-set.tcl	tcl9.0	editor	made | def=[] | refs=[] | rename=[] | hover=-
 v09-tcloo-declared.tcl	tcl8.6	analyser	
 v09-tcloo-declared.tcl	tcl8.6	folder	
-v09-tcloo-declared.tcl	tcl8.6	editor	count | def=["L2c13"] | refs=[] | rename=[] | hover=-
+v09-tcloo-declared.tcl	tcl8.6	editor	count | def=["L2c13"] | refs=["L2c13", "L3c25", "L4c27"] | rename=["L2c13", "L3c25", "L4c27"] | hover=**Variable** `count`
 v09-tcloo-declared.tcl	tcl9.0	analyser	
 v09-tcloo-declared.tcl	tcl9.0	folder	
-v09-tcloo-declared.tcl	tcl9.0	editor	count | def=["L2c13"] | refs=[] | rename=[] | hover=-
+v09-tcloo-declared.tcl	tcl9.0	editor	count | def=["L2c13"] | refs=["L2c13", "L3c25", "L4c27"] | rename=["L2c13", "L3c25", "L4c27"] | hover=**Variable** `count`
 v10-tcloo-my-variable.tcl	tcl8.6	analyser	
 v10-tcloo-my-variable.tcl	tcl8.6	folder	
-v10-tcloo-my-variable.tcl	tcl8.6	editor	x | def=[] | refs=[] | rename=[] | hover=-
+v10-tcloo-my-variable.tcl	tcl8.6	editor	x | def=["L2c33", "L3c32"] | refs=["L2c33", "L2c40", "L3c32", "L3c42"] | rename=["L2c33", "L2c40", "L3c32", "L3c42"] | hover=**Variable** `x`
 v10-tcloo-my-variable.tcl	tcl9.0	analyser	
 v10-tcloo-my-variable.tcl	tcl9.0	folder	
-v10-tcloo-my-variable.tcl	tcl9.0	editor	x | def=[] | refs=[] | rename=[] | hover=-
+v10-tcloo-my-variable.tcl	tcl9.0	editor	x | def=["L2c33", "L3c32"] | refs=["L2c33", "L2c40", "L3c32", "L3c42"] | rename=["L2c33", "L2c40", "L3c32", "L3c42"] | hover=**Variable** `x`
 v11-classvariable-90.tcl	tcl8.6	analyser	W120@3
 v11-classvariable-90.tcl	tcl8.6	folder	
 v11-classvariable-90.tcl	tcl8.6	editor	t | def=[] | refs=[] | rename=[] | hover=-

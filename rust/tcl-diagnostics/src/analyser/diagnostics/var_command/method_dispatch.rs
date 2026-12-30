@@ -180,7 +180,14 @@ impl Analyser {
                 hierarchy?,
             );
         }
-        if self.disabled_diagnostics.contains("W308") {
+        if self.disabled_diagnostics.contains("W308")
+            || self.unread_members.may_name(method)
+            || self
+                .result
+                .all_classes
+                .get(class.as_str())
+                .is_some_and(|class| self.method_set_unknowable(class))
+        {
             return None;
         }
         Some(self.w308_diagnostic(method, class, &[class], hierarchy, site.into()))

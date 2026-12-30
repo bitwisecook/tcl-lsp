@@ -18,7 +18,7 @@
 
 //! Source property declarations and the accessor methods a family generates for them.
 
-use super::{DefinitionBodyGrammar, MemberKind};
+use super::{DefinitionBodyGrammar, MemberKind, MemberSpec};
 use crate::arg_role::ArgRole;
 use crate::hover::{ArgValue, OptionSpec, OptionValue};
 use tcl_dialect::model::{SurfaceQuery, surface_admits};
@@ -128,6 +128,53 @@ pub fn resolve_tcloo_property_option(word: &[u8]) -> Result<TclOoPropertyOption,
         2 => Ok(TclOoPropertyOption::Set),
         _ => unreachable!("the registry declares exactly three TclOO property options"),
     }
+}
+
+/// The first word of a `property` member that Tcl refuses, with its message:
+/// a bad name, an unknown option, an option without its value or a bad kind.
+/// A word that is not known (`None`) ends the reading.
+#[must_use]
+pub fn tcloo_property_fault(
+    member: &MemberSpec,
+    words: &[Option<&[u8]>],
+    version: tcl_dialect::TclVersion,
+) -> Option<(usize, Vec<u8>)> {
+    if member.kind != MemberKind::FlagKeyed || version < tcl_dialect::TclVersion::V9_0 {
+        return None;
+    }
+    let dialect = tcl_native_model::InvocationDialect::of_profile(
+        crate::model::ingress::resolve_environment(version.dialect_profile_name()).unit_profile(),
+    );
+    let mut next = 0;
+    while let Some(name) = words.get(next) {
+        if let Some(Err(fault)) =
+            tcl_native_model::native_property_lookup::native_property_declaration_validity(
+                dialect,
+                (*name)?,
+            )
+        {
+            return Some((next, fault));
+        }
+        next += 1;
+        while let Some(option) = words.get(next) {
+            let option = (*option)?;
+            if option.first() != Some(&b'-') {
+                break;
+            }
+            let selected = match resolve_tcloo_property_option(option) {
+                Ok(selected) => selected,
+                Err(fault) => return Some((next, fault)),
+            };
+            let value = words.get(next + 1)?;
+            if selected == TclOoPropertyOption::Kind
+                && let Err(fault) = resolve_tcloo_property_kind((*value)?)
+            {
+                return Some((next + 1, fault));
+            }
+            next += 2;
+        }
+    }
+    None
 }
 
 /// Resolve a configurable-property kind from its registry metadata.

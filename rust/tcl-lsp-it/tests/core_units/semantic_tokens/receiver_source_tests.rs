@@ -245,9 +245,8 @@ fn original_receiver_class_receipt_cannot_be_replaced_by_foreign_hierarchy_metad
     super::super::install_surfaces();
     // naming.core.original-inlay-retained-context
     // docs/design/analysis/name-resolution-proofs/original-inlay-retained-context.md
-    let source = "oo::class create C {method ping {} {}}; [C new] ping";
+    let source = "oo::class create C {method ping {} {}}; oo::class create D {}; [D new] ping";
     let current = analyse(source, "tcl8.6");
-    assert!(method_at(source, &current, None, "ping"));
     let foreign = analyse(
         "oo::class create C {method ping {} {return FOREIGN}}",
         "tcl8.6",

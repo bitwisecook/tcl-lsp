@@ -20,6 +20,7 @@
 
 use super::DefinitionBodyGrammar;
 use super::member_effect::MemberVisibility;
+use crate::arity::Arity;
 use tcl_dialect::TclVersion;
 
 /// One method every instance of a class system's objects has without the
@@ -162,6 +163,22 @@ impl DefinitionBodyGrammar {
             return None;
         }
         self.builtin_object_method(name, reach)?.operation
+    }
+
+    /// How many words `oo::object`'s own method `name` takes after its name.
+    /// tclsh 8.6.18 and 9.0.5: `my varname` gives `wrong # args: should be
+    /// "my varname varName"`, and `$o destroy x` gives `… "o destroy"`.
+    #[must_use]
+    pub fn object_method_arity(&self, name: &str, reach: MethodReach) -> Option<Arity> {
+        if !self.profile.has_native_definition_workers() {
+            return None;
+        }
+        match self.builtin_object_method(name, reach)?.name {
+            "destroy" => Some(Arity::exact(0)),
+            "varname" | "<cloned>" => Some(Arity::exact(1)),
+            "eval" | "unknown" => Some(Arity::at_least(1)),
+            _ => None,
+        }
     }
 
     /// Whether the family's built-in implementation always terminates with a

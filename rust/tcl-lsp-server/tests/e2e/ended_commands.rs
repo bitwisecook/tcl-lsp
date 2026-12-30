@@ -269,7 +269,10 @@ fn calls_made_while_a_command_existed_keep_their_target_3100() {
                        if {0} {interp alias {} a {}}\n::a\n";
     for directive in DIRECTIVES {
         assert_eq!(answers(again, directive, 1, 45).1, [0]);
-        assert!(diagnostic_lines(&format!("{directive}{conditional}"), "W123").is_empty());
+        assert_eq!(
+            diagnostic_lines(&format!("{directive}{conditional}"), "W123"),
+            [] as [u64; 0]
+        );
     }
 }
 

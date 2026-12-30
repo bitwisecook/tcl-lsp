@@ -252,7 +252,7 @@ fn issue_3614_an_expanded_word_moves_the_positions_after_it() {
     for source in [
         "if 0 {puts y} {*}{else {puts n}}\n",
         "set words {1 {puts y}}\nif {*}$words\n",
-        "fileevent {*}{stdin readable} foo\n",
+        "proc foo {} {}\nfileevent {*}{stdin readable} foo\n",
         "string is {*}{integer -strict} 5\n",
         "fconfigure stdout -buffering {*}{line -blocking 0}\n",
     ] {

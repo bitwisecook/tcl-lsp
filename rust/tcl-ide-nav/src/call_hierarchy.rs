@@ -876,6 +876,7 @@ pub fn incoming_calls_in_program(
                 analysis,
             }],
             None,
+            &[],
         )
         .into_iter()
         .map(|(_, call)| call)
@@ -1051,6 +1052,7 @@ pub fn outgoing_calls_in_program(
                 analysis,
             }],
             None,
+            &[],
         )
         .into_iter()
         .map(|(_, call)| call)

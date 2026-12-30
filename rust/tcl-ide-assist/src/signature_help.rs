@@ -37,11 +37,16 @@
 //! command substitutions establish nested command contexts. Rich doc-comment
 //! rendering is not done — the summary is surfaced verbatim.
 
-use tcl_binding::declarations::ProcDef;
+use tcl_binding::declarations::{MethodDef, ProcDef};
 use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_ide_names::call_resolution::{
     CallResolution, program_forced_import_abstains, resolve_called_proc,
 };
+use tcl_ide_names::called_constructor::called_constructor_at;
+use tcl_ide_names::next_dispatch::next_dispatch_method_at;
+use tcl_ide_names::object_dispatch::declared_self_dispatch_at;
+use tcl_ide_names::receiver_identity::method_at_cursor;
+use tcl_model::procedure::ParamDef;
 use tcl_registry::facts::FactView;
 
 /// One element in a signature's parameter list.
@@ -175,6 +180,9 @@ pub fn signature_help_in_program_with_options(
     {
         return Some(proc_signature_help(proc_def, active_param));
     }
+    if let Some(help) = method_signature_help(source, analysis, &context, resolution) {
+        return Some(help);
+    }
     resolution.registry?;
     if let Some(words) = &context.source_words {
         return source_signature_help(analysis, words, &context, options);
@@ -277,6 +285,8 @@ fn source_signature_help(
 /// subcommand-aware signature help to dispatch on `args[0]`.
 struct SignatureCommandContext {
     command: String,
+    /// The written word after the head: a method call's selector.
+    selector: Option<(tcl_lexer::Span, String)>,
     source_words: Option<tcl_ide_model::original_invocation::OriginalRegistryWords>,
     incomplete_body_command: Option<String>,
     cursor: tcl_lexer::word_parts::ArgumentCursor,
@@ -314,14 +324,14 @@ fn command_context_with_args(
     if !cursor.matches_source(&image, extent, local_config) {
         return None;
     }
-    let head = cursor.head_word();
-    let head_offset = cursor.head_span().start();
+    let (head, head_offset) = (cursor.head_word(), cursor.head_span().start());
     let at_new_word = cursor.is_empty_boundary();
     let active_param = u32::try_from(cursor.word_index().checked_sub(1)?).ok()?;
     let arg_token_count = cursor.written_word_count().saturating_sub(1);
     let command = signature_command_name(head, profile, local_config)?;
     let mut source_words = None;
     let mut incomplete_body_command = None;
+    let selector;
     let mut argument_count = arg_token_count;
     let mut active_parameter = active_param;
     {
@@ -333,6 +343,8 @@ fn command_context_with_args(
         let segment = segments.iter().find(|segment| {
             segment.span.start() == head_offset && segment.span.end() <= cursor.command_span().end()
         })?;
+        let word = segment.argv.get(1).map(|word| word.span);
+        selector = word.zip(segment.texts.get(1).cloned());
         let mut original = tcl_binding::command_binding::ir::CommandTokens::from_segmented(
             &tcl_lexer::SourceMap::new(source),
             config,
@@ -382,6 +394,7 @@ fn command_context_with_args(
     }
     Some(SignatureCommandContext {
         command,
+        selector,
         source_words,
         incomplete_body_command,
         cursor,
@@ -574,14 +587,77 @@ fn builtin_signature_help(
     })
 }
 
+/// Signature help for `$object method ...`, `Class new ...` and `next ...`,
+/// which read the receiver as hover does.
+fn method_signature_help(
+    source: &str,
+    analysis: &AnalysisResult,
+    context: &SignatureCommandContext,
+    resolution: CallResolution<'_>,
+) -> Option<SignatureHelp> {
+    let named;
+    let view = if analysis.allows_lexical_declaration_advice() {
+        analysis
+    } else {
+        named = analysis.for_name_advice();
+        &named
+    };
+    let head = context.cursor.head_span().start();
+    if let Some(next) = next_dispatch_method_at(source, view, head) {
+        let active = context
+            .active_parameter
+            .checked_sub(next.names_class.into())?;
+        return Some(member_signature_help(
+            &context.command,
+            &next.method,
+            active,
+        ));
+    }
+    let (selector, word) = context.selector.as_ref()?;
+    let active = context.active_parameter.checked_sub(1)?;
+    if let Some(selected) = method_at_cursor(view, source, selector.start()) {
+        return Some(member_signature_help(word, selected.method(), active));
+    }
+    if let Some((_, _, method)) = declared_self_dispatch_at(source, view, selector.start()) {
+        return Some(member_signature_help(word, method, active));
+    }
+    let called = called_constructor_at(source, view, resolution, selector.start())?;
+    let active = context
+        .active_parameter
+        .checked_sub(called.manufacturer.constructor_args_from.into())?;
+    let call = match called.manufacturer.names_instance_at {
+        Some(_) => format!("{} {word} objectName", context.command),
+        None => format!("{} {word}", context.command),
+    };
+    Some(member_signature_help(&call, called.constructor, active))
+}
+
+fn member_signature_help(call: &str, method: &MethodDef, active_param: u32) -> SignatureHelp {
+    formal_signature_help(call, &method.params, &method.doc, active_param)
+}
+
 fn proc_signature_help(proc_def: &ProcDef, active_param: u32) -> SignatureHelp {
+    formal_signature_help(
+        &proc_def.name,
+        &proc_def.params,
+        &proc_def.doc,
+        active_param,
+    )
+}
+
+fn formal_signature_help(
+    name: &str,
+    params: &[ParamDef],
+    doc: &str,
+    active_param: u32,
+) -> SignatureHelp {
     // Optional (defaulted) params show
     // as `?name?` in the parameter list and `?name default?` in the signature
     // label, which itself is `<short-name> <params>` (no `proc` prefix, short
     // — not qualified — name).
-    let mut parameters: Vec<ParameterInformation> = Vec::with_capacity(proc_def.params.len());
-    let mut label_parts: Vec<String> = Vec::with_capacity(proc_def.params.len());
-    for p in &proc_def.params {
+    let mut parameters: Vec<ParameterInformation> = Vec::with_capacity(params.len());
+    let mut label_parts: Vec<String> = Vec::with_capacity(params.len());
+    for p in params {
         if p.has_default {
             let default = p.default_value.as_deref().unwrap_or("");
             parameters.push(ParameterInformation {
@@ -597,9 +673,9 @@ fn proc_signature_help(proc_def: &ProcDef, active_param: u32) -> SignatureHelp {
     }
 
     let label = if label_parts.is_empty() {
-        proc_def.name.clone()
+        name.to_owned()
     } else {
-        format!("{} {}", proc_def.name, label_parts.join(" "))
+        format!("{} {}", name, label_parts.join(" "))
     };
 
     let active_parameter = if parameters.is_empty() {
@@ -613,10 +689,10 @@ fn proc_signature_help(proc_def: &ProcDef, active_param: u32) -> SignatureHelp {
         signatures: vec![SignatureInformation {
             label,
             parameters,
-            documentation: if proc_def.doc.is_empty() {
+            documentation: if doc.is_empty() {
                 None
             } else {
-                Some(proc_def.doc.clone())
+                Some(doc.to_owned())
             },
         }],
         active_signature: 0,

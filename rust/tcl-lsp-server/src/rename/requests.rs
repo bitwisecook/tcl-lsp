@@ -25,7 +25,47 @@ use crate::{
     WorkspaceEdit, core_rename, jsonrpc, lift_lsp_range, line_col_to_byte_offset,
     readonly_reference_reports,
 };
-use tower_lsp_server::ls_types::{Position, Range, TextDocumentIdentifier, WorkDoneProgressParams};
+use tcl_diagnostics::analyser::AnalysisResult;
+use tcl_ide_edit::named_variable_rename::NamedVariable;
+use tower_lsp_server::ls_types::{
+    Position, Range, TextDocumentIdentifier, Uri, WorkDoneProgressParams,
+};
+
+/// Whether the word at `pos` calls a method that its object keeps to itself. No
+/// declaration answers that call, so there is none to rename.
+fn cursor_calls_unexported_method(source: &str, analysis: &AnalysisResult, pos: Position) -> bool {
+    line_col_to_byte_offset(source, pos.line, pos.character)
+        .and_then(|offset| u32::try_from(offset).ok())
+        .is_some_and(|offset| {
+            tcl_ide_names::receiver_identity::calls_unexported_method(analysis, source, offset)
+        })
+}
+
+/// Whether a refusal says that the sources changed while the edit was planned.
+fn refused_as_stale(refusal: &jsonrpc::Error) -> bool {
+    use tcl_ide_edit::original_command_rename::OriginalCommandRenameRefusal as Command;
+    use tcl_ide_edit::original_member_rename::OriginalMemberRenameRefusal as Member;
+    refusal
+        .data
+        .as_ref()
+        .and_then(|data| data["code"].as_str())
+        .is_some_and(|code| {
+            code == Command::StaleSource.code() || code == Member::StaleSource.code()
+        })
+}
+
+fn refuse_unexported_call(
+    source: &str,
+    analysis: &AnalysisResult,
+    pos: Position,
+) -> jsonrpc::Result<()> {
+    if cursor_calls_unexported_method(source, analysis, pos) {
+        return Err(jsonrpc::Error::invalid_params(
+            "cannot rename: the object does not export this method",
+        ));
+    }
+    Ok(())
+}
 
 impl Backend {
     pub(crate) async fn serve_prepare_rename(
@@ -54,9 +94,13 @@ impl Backend {
                     .reason,
             )
         };
-        if let std::ops::ControlFlow::Break(prepared) = self
-            .original_command_prepare_tier(&uri, &doc, &analysis, pos)
-            .await?
+        refuse_unexported_call(&doc.text, &analysis, pos)?;
+        let variable =
+            NamedVariable::instance_at(&doc.text, &analysis, pos.line, pos.character).is_some();
+        if !variable
+            && let std::ops::ControlFlow::Break(prepared) = self
+                .original_command_prepare_tier(&uri, &doc, &analysis, pos)
+                .await?
         {
             let prepared = match prepared {
                 Some(prepared) => Some(prepared),
@@ -144,6 +188,12 @@ impl Backend {
         // An index still being filled misses callers, and an edit that leaves
         // them behind breaks the program.
         self.wait_for_workspace_scan().await?;
+        if self
+            .renames_unexported_call(&params.text_document_position)
+            .await?
+        {
+            return Ok(None);
+        }
         let answer = self.settled_rename(&params).await;
         let uncovered = match &answer {
             Ok(edit) => edit.is_none(),
@@ -163,6 +213,21 @@ impl Backend {
             }));
         }
         answer
+    }
+
+    async fn renames_unexported_call(
+        &self,
+        place: &TextDocumentPositionParams,
+    ) -> jsonrpc::Result<bool> {
+        let uri = &place.text_document.uri;
+        let Some(doc) = self.read_document(uri).await? else {
+            return Ok(false);
+        };
+        let analysis = self
+            .analysis_for(uri, doc.text.clone(), doc.dialect.clone())
+            .await?;
+        let pos = tcl_lsp_session::positions::symbol_position(&doc.text, place.position);
+        Ok(cursor_calls_unexported_method(&doc.text, &analysis, pos))
     }
 
     /// Whether `edit` should change the word at `place` and does not. A plan
@@ -248,6 +313,18 @@ impl Backend {
         let analysis = self
             .analysis_for(uri, doc.text.clone(), doc.dialect.clone())
             .await?;
+        if let Some(declared) = self
+            .qualifier_declaration(&doc.text, &analysis, place.position)
+            .await?
+        {
+            return self
+                .settled_rename(&RenameParams {
+                    text_document_position: declared,
+                    new_name: params.new_name.clone(),
+                    work_done_progress_params: WorkDoneProgressParams::default(),
+                })
+                .await;
+        }
         let mut sites = self
             .reference_locations(uri, &doc, &analysis, place.position, true)
             .await?;
@@ -282,6 +359,66 @@ impl Backend {
         }))
     }
 
+    /// Where a workspace document declares the namespace that the word at
+    /// `position` names in a qualifier: `old` in the call `::a::old::p`.
+    async fn qualifier_declaration(
+        &self,
+        source: &str,
+        analysis: &AnalysisResult,
+        position: Position,
+    ) -> jsonrpc::Result<Option<TextDocumentPositionParams>> {
+        use tcl_syntax::naming::key_holder_and_tail;
+        let Some((call, at)) = line_col_to_byte_offset(source, position.line, position.character)
+            .and_then(|offset| {
+                let call = analysis.command_invocations.iter().find(|call| {
+                    let word = call.range.as_range();
+                    word.contains(&offset) && source.get(word) == Some(call.name.as_str())
+                })?;
+                Some((call, offset - call.range.as_range().start))
+            })
+        else {
+            return Ok(None);
+        };
+        let mut qualifier = call.name.as_str();
+        while at < key_holder_and_tail(qualifier).0.len() {
+            qualifier = key_holder_and_tail(qualifier).0;
+        }
+        let beneath = &call.name[qualifier.len()..];
+        if beneath.is_empty() {
+            return Ok(None);
+        }
+        let declared = {
+            let index = self.session.workspace.workspace_index.read().await;
+            call.resolution_candidates
+                .iter()
+                .filter_map(|name| name.strip_suffix(beneath))
+                .find_map(|cell| {
+                    let row = *index.namespace_declarations_qualified(cell, "").first()?;
+                    Some((row.uri.parse::<Uri>().ok()?, row.span))
+                })
+        };
+        let Some((uri, span)) = declared else {
+            return Ok(None);
+        };
+        let Some(doc) = self.read_document(&uri).await? else {
+            return Ok(None);
+        };
+        let Some(last) = doc
+            .text
+            .get(span.as_range())
+            .and_then(|word| word.char_indices().next_back())
+            .and_then(|(at, _)| u32::try_from(at).ok())
+        else {
+            return Ok(None);
+        };
+        let place = tcl_lexer::LineIndex::new_lsp(&doc.text)
+            .position_at_utf16(span.start() + last, &doc.text);
+        Ok(Some(TextDocumentPositionParams {
+            text_document: TextDocumentIdentifier { uri },
+            position: Position::new(place.line, place.character.get()),
+        }))
+    }
+
     async fn settled_rename(
         &self,
         params: &RenameParams,
@@ -299,6 +436,9 @@ impl Backend {
             }
             let mut plan = None;
             answer = self.rename_attempt(params.clone(), &mut plan).await;
+            if answer.as_ref().is_err_and(refused_as_stale) {
+                continue;
+            }
             let Some(plan) = plan else {
                 break;
             };

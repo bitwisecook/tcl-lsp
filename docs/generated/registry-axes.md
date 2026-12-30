@@ -11,10 +11,10 @@ Every site outside `tcl-registry` that compares a word the registry declares —
 | command | 6 |
 | subcommands | 14 |
 | clause_grammar | 2 |
-| definition_body | 11 |
+| definition_body | 13 |
 | options | 12 |
 | special_vars | 2 |
-| irreducible | 47 |
+| irreducible | 48 |
 
 | Axis | Until | File | Sites | Waiver | Reason |
 |---|---|---|---|---|---|
@@ -24,6 +24,8 @@ Every site outside `tcl-registry` that compares a word the registry declares —
 | command | the substitution option table offers the hardening edit | `rust/tcl-ide-edit/src/code_actions/context_diagnostics.rs` | 1 | site | the hardening edit rewrites subst's own option word |
 | command | the tokenless SCCP caller is retired | `rust/tcl-analysis/src/sccp/original_value_facts/assignment_folds.rs` | 3 | site | tokenless legacy fold; the tokened path asks the registry |
 | command | the tokenless SCCP caller is retired | `rust/tcl-analysis/src/sccp/original_value_facts/definition_values.rs` | 1 | site | tokenless legacy fold; the tokened path asks the registry |
+| definition_body | class records name their stock ancestors | `rust/tcl-diagnostics/src/analyser/diagnostics/refused_class_operations/next_calls.rs` | 1 | site | the root class of the core |
+| definition_body | class records name their stock ancestors | `rust/tcl-diagnostics/src/analyser/diagnostics/refused_class_operations/next_calls.rs` | 1 | site | the two root classes of the core, whose members `next` never reaches |
 | definition_body | member metadata carries a typed kind | `rust/tcl-ide-edit/src/original_member_rename.rs` | 1 | site | a native classmethod row's recorded kind |
 | definition_body | member metadata carries a typed kind | `rust/tcl-ide-names/src/method_symbol.rs` | 1 | site | an Itcl class-body proc member's recorded kind |
 | definition_body | member metadata carries a typed visibility | `rust/tcl-binding/src/command_binding/class_metadata.rs` | 2 | site | TclOO member visibility as the declaration records it |
@@ -37,6 +39,7 @@ Every site outside `tcl-registry` that compares a word the registry declares —
 | irreducible | never | `rust/tcl-diagnostics/src/analyser/handlers/definition_warnings.rs` | 1 | site | the variadic `args` formal is Tcl's proc grammar (`VAR_IS_ARGS` on the last formal, `tclProc.c`), no registry fact |
 | irreducible | never | `rust/tcl-diagnostics/src/analyser/recovery.rs` | 1 | site | this whole function is a switch-specific parser-repair heuristic (splicing orphaned pattern/body segments into a switch's argv when the source is missing its opening brace); no registry fact picks which command's *malformed* source this repair applies to more abstractly than its own name, and every other command's malformed source is left unrepaired |
 | irreducible | never | `rust/tcl-diagram/src/graph.rs` | 12 | file | the diagram IR's own node kinds and branch labels, not Tcl words |
+| irreducible | never | `rust/tcl-ide-edit/src/code_actions/context_diagnostics.rs` | 1 | site | the helper is an iRule `proc`; the inserted text spells the same word |
 | irreducible | never | `rust/tcl-ide-edit/src/refactor/datagroup.rs` | 1 | site | same proposal-template boundary |
 | irreducible | never | `rust/tcl-ide-edit/src/refactor/datagroup.rs` | 1 | site | this renderer accepts the literal proposal template syntax. The actual-document route independently validates each original arm's selected Set/Return operation before calling it; these spellings establish no command identity or effects |
 | irreducible | never | `rust/tcl-ide-format/src/formatting/config.rs` | 1 | site | an editor-settings spelling for `tclLsp.formatting.docstringStyle` (a stub-placement choice), not a Tcl clause-grammar keyword; "body" here coincides with the registry's `ArgRole::Body` word by English spelling only |

@@ -25,8 +25,8 @@ use tcl_binding::signature_scan::types::{SignatureCommandInvocation, SignatureCo
 use tcl_core_types::DiagCode;
 
 impl Analyser {
-    /// Report the calls that name an object this document created once and
-    /// destroyed before them, both in statements that always run.
+    /// Report the calls that name an object or a class this document created
+    /// once and destroyed before them, both in statements that always run.
     pub(super) fn emit_retired_object_calls(&mut self, cu: &tcl_unit::api::CompilationUnit) {
         if self.result.all_classes.is_empty() || self.disabled_diagnostics.contains("W123") {
             return;
@@ -53,6 +53,22 @@ impl Analyser {
                     && self.calls_retired_object(call, &retired)
             })
             .map(|call| {
+                let class = call
+                    .resolution_candidates
+                    .iter()
+                    .any(|name| self.result.all_classes.contains_key(name));
+                if class {
+                    return Diagnostic::new(
+                        DiagCode::W128,
+                        call.range,
+                        format!(
+                            "Command '{}' has no binding at this call: the class was \
+                             destroyed before it.",
+                            call.name
+                        ),
+                        Severity::Warning,
+                    );
+                }
                 Diagnostic::new(
                     DiagCode::W123,
                     call.range,
@@ -135,7 +151,14 @@ impl Analyser {
             let method = words.get(1).map_or("", String::as_str);
             let names_at = registry
                 .uniform_manufacturer_names_instance_at(method)
-                .filter(|_| self.result.all_classes.contains_key(resolved));
+                .filter(|at| {
+                    let makes_class = words.get(at + 1).is_some_and(|name| {
+                        self.result
+                            .all_classes
+                            .contains_key(&tcl_registry::rooted_command_descriptor_label(name))
+                    });
+                    makes_class || self.result.all_classes.contains_key(resolved)
+                });
             let mut passed = words.iter().skip(1).collect::<Vec<_>>();
             if let Some(at) = names_at.filter(|at| *at < passed.len()) {
                 let name = passed.remove(at);

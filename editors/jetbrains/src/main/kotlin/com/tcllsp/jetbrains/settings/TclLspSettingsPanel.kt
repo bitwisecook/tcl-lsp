@@ -271,6 +271,7 @@ class TclLspSettingsPanel {
     private val diagW153 = JBCheckBox("W153: A valid # tcl-lsp: stub directive is outside a stubs...")
     private val diagW154 = JBCheckBox("W154: Unparenthesised operator mix with no shared reading ...")
     private val diagW156 = JBCheckBox("W156: Value binary scan or scan stores as a signed integer...")
+    private val diagW159 = JBCheckBox("W159: TclOO operation that Tcl refuses every time")
     private val diagW200 = JBCheckBox("W200: Unsigned (u) suffix on a binary format/binary scan f...")
     private val diagW201 = JBCheckBox("W201: Manual path concatenation")
     private val diagW202 = JBCheckBox("W202: binary format/binary scan field letter requires a ne...")
@@ -617,9 +618,10 @@ class TclLspSettingsPanel {
                     diagW137, diagW138, diagW139, diagW140, diagW141, diagW142,
                     diagW143, diagW144, diagW145, diagW146, diagW147, diagW148,
                     diagW149, diagW150, diagW151, diagW152, diagW153, diagW154,
-                    diagW156, diagW200, diagW201, diagW202, diagW230, diagW231,
-                    diagW232, diagW233, diagW240, diagW241, diagW250, diagW308,
-                    diagW314, diagW315, diagW316, diagW317, diagW318, diagW320,
+                    diagW156, diagW159, diagW200, diagW201, diagW202, diagW230,
+                    diagW231, diagW232, diagW233, diagW240, diagW241, diagW250,
+                    diagW308, diagW314, diagW315, diagW316, diagW317, diagW318,
+                    diagW320,
                 ),
             ),
         )
@@ -911,6 +913,7 @@ class TclLspSettingsPanel {
             diagW153.isSelected != s.diagnosticW153 ||
             diagW154.isSelected != s.diagnosticW154 ||
             diagW156.isSelected != s.diagnosticW156 ||
+            diagW159.isSelected != s.diagnosticW159 ||
             diagW200.isSelected != s.diagnosticW200 ||
             diagW201.isSelected != s.diagnosticW201 ||
             diagW202.isSelected != s.diagnosticW202 ||
@@ -1246,6 +1249,7 @@ class TclLspSettingsPanel {
         s.diagnosticW153 = diagW153.isSelected
         s.diagnosticW154 = diagW154.isSelected
         s.diagnosticW156 = diagW156.isSelected
+        s.diagnosticW159 = diagW159.isSelected
         s.diagnosticW200 = diagW200.isSelected
         s.diagnosticW201 = diagW201.isSelected
         s.diagnosticW202 = diagW202.isSelected
@@ -1628,6 +1632,7 @@ class TclLspSettingsPanel {
         diagW153.isSelected = s.diagnosticW153
         diagW154.isSelected = s.diagnosticW154
         diagW156.isSelected = s.diagnosticW156
+        diagW159.isSelected = s.diagnosticW159
         diagW200.isSelected = s.diagnosticW200
         diagW201.isSelected = s.diagnosticW201
         diagW202.isSelected = s.diagnosticW202

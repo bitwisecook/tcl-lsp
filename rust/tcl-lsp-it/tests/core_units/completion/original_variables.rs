@@ -195,11 +195,8 @@ mod tests {
             if shadow {
                 assert!(relevant.is_empty(), "{relevant:?}");
             } else {
-                assert!(
-                    relevant.iter().all(|item| item.detail.as_deref()
-                        == Some("variable — conditional loop-list source candidate")),
-                    "{relevant:?}"
-                );
+                // The trace leaves `dict for` in place, so it still binds both.
+                assert_eq!(relevant.len(), 2, "{relevant:?}");
             }
             let changed = format!("{source} ");
             assert_eq!(

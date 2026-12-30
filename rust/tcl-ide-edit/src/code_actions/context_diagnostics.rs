@@ -48,6 +48,11 @@ pub(super) const HTML_ENCODE_PROC: &str =
 const REGEX_QUOTE_PROC: &str = "namespace eval regex {}\n\
     proc regex::quote {str} { regsub -all {[][{}()*+?.\\\\^$|]} $str {\\\\&} }";
 
+/// The same helper for an iRule. An iRule can't create a namespace, and
+/// `call regex::quote` would look for a rule named `regex`.
+const IRULE_REGEX_QUOTE_PROC: &str =
+    "proc regex_quote {str} { regsub -all {[][{}()*+?.\\\\^$|]} $str {\\\\&} }";
+
 /// `string map` mapping that strips CR/LF — the fix the T101 / IRULE3003 KCS
 /// docs recommend for an output/log sink (`puts $x` / `log ... $x`): a
 /// `string map` element beginning with `"` is itself list-parsed with
@@ -367,6 +372,10 @@ fn taint_subject_actions(
     // inserted command at the point it runs.
     let native = !analysis.has_original_vendor_source_names()
         && !analysis.allows_retained_logical_declaration_advice();
+    let rule = analysis
+        .resolved_profile()
+        .is_some_and(tcl_dialect::DialectProfile::is_irules)
+        && !native;
     let Some(read) = diagnostic_context::selected_read(source, analysis, command, diagnostic)
     else {
         return Vec::new();
@@ -409,13 +418,21 @@ fn taint_subject_actions(
                 ],
             )]
         }
+        "IRULE3001" if rule => {
+            let helper = ("html_encode", HTML_ENCODE_PROC);
+            irule_helper_action(source, commands, variable, read, helper)
+        }
+        "T103" if rule => {
+            let helper = ("regex_quote", IRULE_REGEX_QUOTE_PROC);
+            irule_helper_action(source, commands, variable, read, helper)
+        }
         "IRULE3001" | "IRULE3002" | "T103" if !native => {
             let (encoder, template) = match diagnostic.code.as_str() {
                 "IRULE3001" => ("html_encode", Some(HTML_ENCODE_PROC)),
                 "IRULE3002" => ("URI::encode", None),
                 _ => ("regex::quote", Some(REGEX_QUOTE_PROC)),
             };
-            let call = format!("[::{encoder} {matched}]");
+            let call = format!("[{}{encoder} {matched}]", if rule { "" } else { "::" });
             let mut edits = Vec::new();
             if let Some(template) = template {
                 let Some(proposal) = diagnostic_context::helper_publication_proposal(
@@ -444,6 +461,59 @@ fn taint_subject_actions(
         }
         _ => Vec::new(),
     }
+}
+
+/// Wrap `read` in a call of the helper procedure `name`, and define it at the
+/// top of the iRule unless the rule has it. An iRule runs its procedures only
+/// through `call`.
+///
+/// Nothing is offered where a procedure's name is not a plain word: it might
+/// be the helper's.
+fn irule_helper_action(
+    source: &str,
+    commands: &[diagnostic_context::SourceCommand],
+    variable: &str,
+    read: tcl_lexer::Span,
+    (name, template): (&str, &str),
+) -> Vec<CodeAction> {
+    let mut defined = false;
+    for command in commands
+        .iter()
+        // registry-axis-ok: irreducible — the helper is an iRule `proc`; the inserted text spells the same word; until never
+        .filter(|command| command.canonical == "proc")
+    {
+        let Some(declared) = command
+            .words
+            .get(1)
+            .and_then(diagnostic_context::source_literal)
+        else {
+            return Vec::new();
+        };
+        if tcl_syntax::naming::is_qualified(declared.as_bytes()) || declared.contains(':') {
+            return Vec::new();
+        }
+        defined |= declared == name;
+    }
+    let Some(matched) = source.get(read.as_range()) else {
+        return Vec::new();
+    };
+    let mut edits = Vec::new();
+    if !defined {
+        edits.push(source_edit(
+            source,
+            tcl_lexer::Span::new(0, 0),
+            format!("{template}\n"),
+        ));
+    }
+    edits.push(source_edit(
+        source,
+        read,
+        format!("[call {name} {matched}]"),
+    ));
+    vec![context_action(
+        format!("Wrap ${variable} with [call {name}]"),
+        edits,
+    )]
 }
 
 /// The retained command world proves `name` resolves to its own registry

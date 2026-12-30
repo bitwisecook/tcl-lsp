@@ -667,16 +667,6 @@ const INFO_CLASS_SUBS: &[SubSubCommand] = &[
     ),
 ];
 
-/// The `info object isa` categories (`InfoObjectIsACmd`, tclOOInfo.c, the same
-/// table on 8.6.18 and 9.0.4) with whether each takes a class-name word.
-const INFO_OBJECT_ISA_CATEGORIES: &[(&str, bool)] = &[
-    ("class", false),
-    ("metaclass", false),
-    ("mixin", true),
-    ("object", false),
-    ("typeof", true),
-];
-
 /// The class-name word of an `info object` call (`args` start at the operation).
 ///
 /// * `info object class OBJ CLS` requires the class to exist (`Nope does not
@@ -708,12 +698,14 @@ fn info_object_layout_roles(
         (Some("isa"), 4) => {
             let category = unique(
                 KeywordTable::new(
-                    INFO_OBJECT_ISA_CATEGORIES.iter().map(|(name, _)| *name),
+                    tcl_registry::native_tcloo_info::INFO_OBJECT_ISA_CATEGORIES
+                        .iter()
+                        .map(|(name, _)| *name),
                     PrefixMatching::Enabled,
                 ),
                 args.literal_at(1)?,
             );
-            INFO_OBJECT_ISA_CATEGORIES
+            tcl_registry::native_tcloo_info::INFO_OBJECT_ISA_CATEGORIES
                 .iter()
                 .filter(|(name, takes_class)| *takes_class && category == Some(*name))
                 .map(|_| (3, ArgRole::CommandNameProbe))

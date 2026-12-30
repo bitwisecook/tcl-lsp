@@ -174,6 +174,10 @@ fn object_dispatch_mask_at_command(
     let Some(head) = command.argv.first() else {
         return ExternalObjectDispatchMask::Unavailable;
     };
+    // `my m` reaches unexported methods too, so no visibility masks it.
+    if analysis.is_name_advice() && original_internal_dispatch(source, analysis, command, current) {
+        return ExternalObjectDispatchMask::Clear;
+    }
     let Some(realm) = analysis.retained_command_realm() else {
         return ExternalObjectDispatchMask::Unavailable;
     };

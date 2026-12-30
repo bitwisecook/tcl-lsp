@@ -294,6 +294,7 @@ impl Analyser {
                 cmd_name,
                 cmd_tok,
                 args,
+                arg_tokens,
                 method_span,
                 in_method,
                 arg_expand,
@@ -317,6 +318,7 @@ impl Analyser {
             cmd_name,
             cmd_tok,
             args,
+            arg_tokens,
             method_span,
             in_method,
             arg_expand,
@@ -333,7 +335,7 @@ impl Analyser {
             has_expand: arg_expand.iter().any(|&e| e),
             receiver,
         };
-        if self.head_is_self_dispatch_keyword(cmd_name) {
+        if self.head_names_own_method(cmd_name) {
             // Recorded whether or not a class encloses this offset: the walk
             // does not yet know (an isolated per-item body has no classes at
             // all), and abstaining is the diagnosis-time job of
@@ -342,7 +344,55 @@ impl Analyser {
                 .push(site(super::super::state::DispatchReceiver::SelfDispatch));
             return;
         }
+        if cmd_name == tcl_registry::definer::TCLOO_OWN_CLASS_COMMAND {
+            self.var_command_sites
+                .push(site(super::super::state::DispatchReceiver::OwnClass));
+            return;
+        }
+        if self.binds_method_aliases(cmd_name) {
+            for (word, token) in args.iter().zip(arg_tokens) {
+                let elements = tcl_values::expr::split_tcl_list(word, self.word_rules());
+                let ([method] | [_, method]) = elements.as_slice() else {
+                    continue;
+                };
+                self.var_command_sites
+                    .push(super::super::state::VarCommandSite {
+                        method_name: Some(method.clone()),
+                        method_span: Some(token.span),
+                        ..site(super::super::state::DispatchReceiver::SelfDispatch)
+                    });
+            }
+            return;
+        }
         self.record_bareword_instance_dispatch_site(site);
+    }
+
+    /// Whether `head` is `link`, whose words name methods of the enclosing
+    /// object.
+    fn binds_method_aliases(&self, head: &str) -> bool {
+        let generation = self.analysis_context();
+        generation
+            .context()
+            .resolve_spec(generation.commands().facts(), head)
+            .is_some_and(|spec| {
+                spec.traits
+                    .contains(tcl_registry::Traits::TCLOO_BINDS_METHOD_ALIAS)
+            })
+    }
+
+    /// Whether `head`'s next word names a method of the enclosing object:
+    /// `my`, or `callback` and `mymethod`, whose prefix calls it later.
+    fn head_names_own_method(&self, head: &str) -> bool {
+        self.head_is_self_dispatch_keyword(head) || {
+            let generation = self.analysis_context();
+            generation
+                .context()
+                .resolve_spec(generation.commands().facts(), head)
+                .is_some_and(|spec| {
+                    spec.traits
+                        .contains(tcl_registry::Traits::BUILDS_SELF_METHOD_PREFIX)
+                })
+        }
     }
 
     /// Whether `head`, written bare in command position, is a

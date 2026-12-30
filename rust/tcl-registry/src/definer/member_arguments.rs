@@ -383,13 +383,18 @@ fn slot_op_at(slot: SlotSpec, args: InvocationArguments<'_>) -> Option<SlotOp> {
 }
 
 impl DefinitionBodyGrammar {
-    /// The member grammar for `keyword`, if it is a recognised member.
+    /// The member grammar for `keyword`, if it is a recognised member. A
+    /// `TclOO` word may be shortened where every release and both sides of a
+    /// class read it as the same member.
     #[must_use]
     pub fn member(&self, keyword: &str) -> Option<&'static MemberSpec> {
-        // `members` is `&'static`, so the borrow can be handed back as static.
+        self.exact_member(keyword)
+            .or_else(|| self.shortened_member(keyword, |_| true))
+    }
+
+    fn exact_member(&self, keyword: &str) -> Option<&'static MemberSpec> {
         let keyword = self.unqualified_member_keyword(keyword);
-        let idx = self.members.iter().position(|m| m.keyword == keyword)?;
-        Some(&self.members[idx])
+        self.members.iter().find(|m| m.keyword == keyword)
     }
 
     /// Member keyword admitted by this selected definition vocabulary and the
@@ -400,11 +405,16 @@ impl DefinitionBodyGrammar {
         keyword: &[u8],
         dialect: Option<SurfaceQuery<'_>>,
     ) -> Option<&'static MemberSpec> {
-        let member = self.member(std::str::from_utf8(keyword).ok()?)?;
-        member
-            .surface
-            .is_none_or(|available| surface_admits(available, dialect.as_ref()))
-            .then_some(member)
+        let keyword = std::str::from_utf8(keyword).ok()?;
+        let admitted = |member: &MemberSpec| {
+            member
+                .surface
+                .is_none_or(|available| surface_admits(available, dialect.as_ref()))
+        };
+        match self.exact_member(keyword) {
+            Some(member) => admitted(member).then_some(member),
+            None => self.shortened_member(keyword, admitted),
+        }
     }
 
     /// What one member statement declares: its [`MemberEffect`] read against

@@ -70,7 +70,10 @@ pub const TCLOO_MEMBER_BODY_NAMESPACE_PATH: &[&str] = &["::oo::Helpers"];
 /// `info commands [info object namespace $o]::*` answers `my` on tclsh 8.6
 /// and `my myclass` on 9.0 and 9.1. Both are listed, so a consumer that does
 /// not separate the releases still treats `myclass` as possibly local.
-pub const TCLOO_RECEIVER_NAMESPACE_COMMANDS: &[&str] = &["my", "myclass"];
+pub const TCLOO_RECEIVER_NAMESPACE_COMMANDS: &[&str] = &["my", TCLOO_OWN_CLASS_COMMAND];
+
+/// The command that calls a method of the object's own class (Tcl 9.0).
+pub const TCLOO_OWN_CLASS_COMMAND: &str = "myclass";
 
 /// Which of the two `TclOO` definition vocabularies a word is read in.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -149,9 +152,13 @@ impl DefinitionBodyGrammar {
         if named != word {
             return self.member(named);
         }
-        let on_side = || self.members.iter().filter(|member| side.admits(member));
-        if let Some(exact) = on_side().find(|member| member.keyword == word) {
-            return self.member(exact.keyword);
+        let on_side = |member: &MemberSpec| side.admits(member);
+        if let Some(exact) = self
+            .members
+            .iter()
+            .find(|member| on_side(member) && member.keyword == word)
+        {
+            return Some(exact);
         }
         if !self.property_accessor_methods.is_empty() {
             return (word == "properties")
@@ -162,21 +169,57 @@ impl DefinitionBodyGrammar {
                 })
                 .flatten();
         }
-        if word.is_empty() {
-            return None;
-        }
-        let available = on_side()
-            .filter(|member| member.kind != MemberKind::FlagKeyed)
-            .filter(|member| {
-                member
+        self.shortened_member(word, |member| {
+            on_side(member)
+                && member
                     .surface
                     .is_none_or(|surface| surface_admits(surface, dialect.as_ref()))
-            })
+        })
+    }
+
+    /// The one member among those `available` that the shortened `word`
+    /// names, as `oo::define`'s unknown handler finds it.
+    ///
+    /// The handler runs only for a word that is no command, so `for` and
+    /// `rename` never stand for `forward` and `renamemethod`.
+    pub(super) fn shortened_member(
+        &self,
+        word: &str,
+        available: impl Fn(&MemberSpec) -> bool,
+    ) -> Option<&'static MemberSpec> {
+        const COMMANDS_BEFORE_MEMBERS: &[&str] = &["for", "rename"];
+        if self.family != DefinerFamily::TclOo
+            || !self.property_accessor_methods.is_empty()
+            || word.is_empty()
+            || COMMANDS_BEFORE_MEMBERS.contains(&word)
+        {
+            return None;
+        }
+        let keywords = self
+            .members
+            .iter()
+            .filter(|member| member.kind != MemberKind::FlagKeyed && available(member))
             .map(|member| member.keyword);
-        self.member(
-            KeywordTable::new(available, PrefixMatching::Enabled)
-                .resolve(word)
-                .unique()?,
-        )
+        let keyword = KeywordTable::new(keywords, PrefixMatching::Enabled)
+            .resolve(word)
+            .unique()?;
+        self.members.iter().find(|member| member.keyword == keyword)
+    }
+}
+
+/// The class methods that still make an instance of a class that `metaclass`
+/// made: `oo::abstract` hides them all and `oo::singleton` keeps `new`.
+/// `None` where the metaclass hides nothing. tclsh 9.0.5:
+///
+/// ```tcl
+/// oo::abstract create A; A new          ;# unknown method "new": must be destroy
+/// oo::singleton create B; B create b    ;# unknown method "create": must be destroy or new
+/// ```
+#[must_use]
+pub fn tcloo_instance_creators(metaclass: &str) -> Option<&'static [&'static str]> {
+    match tcl_syntax::naming::without_leading_colons(metaclass) {
+        "oo::abstract" => Some(&[]),
+        "oo::singleton" => Some(&["new"]),
+        _ => None,
     }
 }

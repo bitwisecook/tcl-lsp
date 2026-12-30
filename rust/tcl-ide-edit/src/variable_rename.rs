@@ -105,6 +105,40 @@ fn names_a_proved_variable(
         .any(|row| row.symbol() == symbol)
 }
 
+/// Whether a word names `symbol` without a proved occurrence of its own.
+fn has_unproved_word(analysis: &AnalysisResult, symbol: &SignatureSourceVariableSymbol) -> bool {
+    tcl_ide_names::named_variables::named_occurrences(analysis)
+        .iter()
+        .filter(|occurrence| occurrence.symbol() == symbol)
+        .any(|occurrence| {
+            !analysis
+                .original_variable_symbols
+                .iter()
+                .any(|proved| proved.span() == occurrence.span() && proved.symbol() == symbol)
+        })
+}
+
+/// Whether a command alias passes the symbol's name to its target, as
+/// `interp alias {} assign {} set total` does. Each call of the alias then uses
+/// the variable, and no occurrence stands for that word.
+fn is_bound_by_command_alias(
+    analysis: &AnalysisResult,
+    symbol: &SignatureSourceVariableSymbol,
+) -> bool {
+    let Some(name) = symbol
+        .rename_tail()
+        .and_then(|name| std::str::from_utf8(name).ok())
+    else {
+        return false;
+    };
+    analysis.command_aliases.values().any(|alias| {
+        alias
+            .extras
+            .iter()
+            .any(|word| tcl_syntax::naming::key_tail(word) == name)
+    })
+}
+
 /// Whether a frame that uses `symbol` has a variable `new_tail` by name.
 fn is_taken_beside(
     source: &str,
@@ -160,9 +194,8 @@ fn original_variable_rename_edits_impl(
     }
     if !conditional
         && (!analysis.original_variable_rename_is_complete_for(symbol, &proposed)
-            || tcl_ide_names::named_variables::named_occurrences(analysis)
-                .iter()
-                .any(|occurrence| occurrence.symbol() == symbol))
+            || has_unproved_word(analysis, symbol)
+            || is_bound_by_command_alias(analysis, symbol))
     {
         return Err(refuse(UNACCOUNTED));
     }
@@ -252,21 +285,13 @@ fn reanalysed_variable_rename_edits(
     {
         return Ok((edits, None));
     }
-    ReanalysedVariableRenameIntent::capture(
-        source,
-        analysis,
-        symbol,
-        tail,
-        edits,
-        mode,
-        analyse,
-    )
-    .and_then(|intent| intent.into_edits(source, analysis))
-    .map(|(edits, after)| (edits, Some(after)))
-    .ok_or_else(|| RenameRefusal {
-        reason: "the generated rename does not preserve its complete original source occurrence, alias, scope and formal topology".to_owned(),
-        range: None,
-    })
+    ReanalysedVariableRenameIntent::capture(source, analysis, symbol, tail, edits, mode, analyse)
+        .and_then(|intent| intent.into_edits(source, analysis))
+        .map(|(edits, after)| (edits, Some(after)))
+        .ok_or_else(|| RenameRefusal {
+            reason: crate::named_variable_rename::UNCONFIRMED.to_owned(),
+            range: None,
+        })
 }
 
 fn variable_root_name_edit(

@@ -1138,7 +1138,13 @@ fn inline_bound_value_replacement(
             )
         })
         .ok_or_else(|| {
-            "a bound native value cannot be written as an inert literal in the body".to_owned()
+            format!(
+                "'{}' is bound to `{}`, which is not a plain word — writing it into the body \
+                 would change how the surrounding word is parsed, so it cannot stand there as an \
+                 inert literal",
+                String::from_utf8_lossy(name),
+                String::from_utf8_lossy(bytes)
+            )
         })?;
     if expression_ranges
         .iter()

@@ -170,10 +170,12 @@ fn logical_method_colours_use_the_current_source_object_candidate_producer() {
     assert!(colours(&unit));
     let mut missing = unit.clone();
     missing.ir_module.source_metadata_input = None;
-    assert!(!colours(&missing));
+    // The current analysis names the class that `$object` was made from,
+    // whatever became of the compiled unit.
+    assert!(colours(&missing));
     let mut changed = unit.clone();
     changed.source.push(' ');
-    assert!(!colours(&changed));
+    assert!(colours(&changed));
 }
 
 #[test]

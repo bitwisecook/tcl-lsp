@@ -97,6 +97,7 @@ This index lists every per-code KCS page.
 - [W154 — operator mix groups differently from how it reads](kcs-diagnostic-w154-operator-precedence.md)
 - [W155 — non-associative grouping (off by default)](kcs-diagnostic-w155-non-associative-grouping.md)
 - [W156 — signed scan value compared with an unsigned constant](kcs-diagnostic-w156-signed-scan-comparison.md)
+- [W159 — class operation that Tcl always refuses](kcs-diagnostic-w159-refused-class-operation.md)
 - [W200 — binary format modifier needs a newer Tcl](kcs-diagnostic-w200-binary-format-modifier-needs-newer-tcl.md)
 - [W201 — manual path concatenation](kcs-diagnostic-w201-manual-path-concatenation.md)
 - [W202 — binary field letter needs a newer Tcl](kcs-diagnostic-w202-binary-field-letter-needs-newer-tcl.md)

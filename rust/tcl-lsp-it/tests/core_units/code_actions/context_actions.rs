@@ -416,17 +416,22 @@ fn original_vendor_taint_helpers_use_declarations_instead_of_comments_or_proc_te
     let body = "when HTTP_REQUEST {set x [HTTP::query]; HTTP::respond 200 content $x}\n";
     let commented = format!("# proc html_encode is only a comment\n{body}");
     let (analysis, diagnostic) = issued(&commented, "f5-irules", "IRULE3001");
-    // An inserted helper called as `[::html_encode $x]` is a direct proc
-    // call (IRULE5005: iRules procs are invoked with `call`), and hosted
-    // generation purposes remain unavailable, so nothing is offered.
-    assert_eq!(
-        actions(&commented, &analysis, &diagnostic),
-        [] as [CodeAction; 0]
-    );
+    let inserted = |offered: Vec<CodeAction>| -> Vec<String> {
+        assert_eq!(offered.len(), 1, "{offered:?}");
+        offered[0]
+            .edits
+            .iter()
+            .map(|edit| edit.new_text.clone())
+            .collect()
+    };
+    // BIG-IP runs a rule's procedure only through `call` (IRULE5005).
+    let texts = inserted(actions(&commented, &analysis, &diagnostic));
+    assert!(texts[0].starts_with("proc html_encode "), "{texts:?}");
+    assert_eq!(texts[1..], ["[call html_encode $x]"]);
     let occupied = format!("proc {{html_encode}} {{value}} {{return $value}}\n{body}");
     let (analysis, diagnostic) = issued(&occupied, "f5-irules", "IRULE3001");
     assert_eq!(
-        actions(&occupied, &analysis, &diagnostic),
-        [] as [CodeAction; 0]
+        inserted(actions(&occupied, &analysis, &diagnostic)),
+        ["[call html_encode $x]"]
     );
 }

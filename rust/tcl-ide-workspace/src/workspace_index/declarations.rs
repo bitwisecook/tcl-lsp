@@ -520,6 +520,28 @@ impl WorkspaceIndex {
         self.classes().map(|c| c.qualified_name.clone()).collect()
     }
 
+    /// The qualified names of indexed classes that their namespace exports. A
+    /// namespace that takes exports back is left out.
+    #[must_use]
+    pub fn exported_classes(&self) -> HashSet<String> {
+        self.classes()
+            .map(|class| &class.qualified_name)
+            .filter(|name| {
+                let (holder, tail) = key_holder_and_tail(name);
+                let mut exports = self.namespace_exports().filter(|export| {
+                    unroot_rooted_key(&export.ns).unwrap_or(&export.ns)
+                        == unroot_rooted_key(holder).unwrap_or(holder)
+                });
+                let mut exported = false;
+                exports.all(|export| {
+                    exported |= tcl_syntax::glob::string_match(&export.pattern, tail);
+                    !export.clears
+                }) && exported
+            })
+            .cloned()
+            .collect()
+    }
+
     /// The qualified names of indexed classes whose own command constructs an
     /// instance from a bare unrecognised word — the workspace half of Tk's
     /// `::tk::IconList .il` idiom.
