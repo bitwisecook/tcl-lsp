@@ -73,6 +73,9 @@ impl KeyShape {
 /// The frame whose variables a function's plain names are.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Frame {
+    /// That of the global namespace, in the script the file is: what it stores
+    /// itself is not there before it.
+    Script,
     /// The function's own, as in a procedure.
     Local,
     /// That of the namespace it runs in: a script or a `namespace eval` body.
@@ -99,6 +102,8 @@ pub(crate) struct SharedNames {
     /// The elements the function names of an array that it names in no other
     /// way: `data($id,done)` never reads what `data($id,buffer)` holds.
     named: FxHashMap<Symbol, Vec<KeyShape>>,
+    /// Whether it is the script the file is, which runs once.
+    is_script: bool,
 }
 
 impl SharedNames {
@@ -205,6 +210,7 @@ impl SharedNames {
             echoes,
             shapes,
             named,
+            is_script: frame == Frame::Script,
         })
     }
 
@@ -225,6 +231,8 @@ struct Stored {
     /// variable itself.
     whole: BTreeMap<Option<KeyShape>, TaintLattice>,
     elements: HashMap<String, TaintLattice>,
+    /// Whether any of it is stored by a procedure, a callback or another body.
+    by_a_body: bool,
 }
 
 impl SharedStores {
@@ -262,8 +270,10 @@ impl SharedStores {
                     stored.whole.entry(shape).or_default()
                 };
                 let joined = slot.join(*taint);
-                if joined != *slot {
-                    *slot = joined;
+                let is_new = joined != *slot;
+                *slot = joined;
+                if is_new || (!names.is_script && !stored.by_a_body) {
+                    stored.by_a_body |= !names.is_script;
                     changed.insert(place.variable.clone());
                 }
             }
@@ -372,14 +382,21 @@ impl SharedTaints<'_> {
 
     /// The tainted names, for their values at entry.
     pub(super) fn tainted(self) -> impl Iterator<Item = (Symbol, TaintLattice)> {
-        let names = self.names.places.keys();
+        let is_there = move |place: &Place| {
+            let stored = self.stores.0.get(&place.variable);
+            !self.names.is_script || stored.is_some_and(|stored| stored.by_a_body)
+        };
+        let names = self.names.places.iter();
         names
+            .filter(move |(_, places)| places.iter().any(is_there))
+            .map(|(var, _)| var)
             .map(move |&var| (var, self.of(var)))
             .filter(|(_, taint)| taint.is_tainted())
     }
 
     pub(crate) fn any(self) -> bool {
-        self.tainted().next().is_some()
+        let mut names = self.names.places.keys();
+        names.any(|&var| self.of(var).is_tainted())
     }
 }
 
@@ -407,7 +424,7 @@ fn places_of(name: &str, cfg: &CfgFunction, links: &[FrameLink], frame: Frame) -
     if variables.is_empty() {
         if variable.starts_with("::") {
             variables.push(namespace_cell_key("::", variable));
-        } else if frame == Frame::Namespace {
+        } else if frame != Frame::Local {
             variables.push(match namespace {
                 Some(namespace) => namespace_cell_key(namespace, variable),
                 None => global_key(variable),

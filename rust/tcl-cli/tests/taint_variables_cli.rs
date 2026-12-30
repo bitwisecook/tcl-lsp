@@ -672,3 +672,13 @@ fn a_text_that_is_replaced_whole_is_clean() {
     check("regsub -all . $argv0 { } blank\neval $blank\n", &[]);
     check_line("regsub -all b $argv0 { } blank\neval $blank\n", "2");
 }
+
+#[test]
+fn a_script_does_not_read_what_it_stores_later() {
+    check("eval $v\nset v [gets stdin]\neval $v\n", &["3:6"]);
+    // The callback runs while the script waits.
+    check_line(
+        "proc cb {} {set ::data [gets stdin]; set ::done 1}\nafter 0 cb\nvwait done\neval $data\n",
+        "4",
+    );
+}

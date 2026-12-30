@@ -8054,7 +8054,7 @@ mod tests {
     #[test]
     fn registry_taint_colour_bridge_preserves_every_bit_in_both_directions() {
         let registry_all = tcl_registry::TaintColour::all();
-        // The registry has no fact for the colour the compiler computes itself.
+        // What a value may be misread as is found here, not declared.
         let compiler_all = TaintColour::all() - TaintColour::NOT_MISREAD;
         assert_eq!(reg_colour(registry_all), compiler_all);
         assert_eq!(compiler_colour(compiler_all), registry_all);
