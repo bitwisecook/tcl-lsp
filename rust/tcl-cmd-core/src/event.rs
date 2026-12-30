@@ -105,7 +105,7 @@ pub fn invalid_bgerror_prefix(release: tcl_dialect::TclVersion) -> CmdError {
 }
 
 #[cfg(not(all(target_arch = "wasm32", target_os = "unknown")))]
-fn monotonic_now() -> i64 {
+pub(crate) fn monotonic_now() -> i64 {
     use std::sync::OnceLock;
     use std::time::Instant;
 
@@ -116,7 +116,7 @@ fn monotonic_now() -> i64 {
 
 // Bare WASM has neither an OS monotonic clock nor a synchronous wait.
 #[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
-const fn monotonic_now() -> i64 {
+pub(crate) const fn monotonic_now() -> i64 {
     1
 }
 

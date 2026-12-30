@@ -93,22 +93,24 @@ where
         // 8.4's `clock` is one command with an option table.
         SUBS_8_4.index_of_in(word.as_bytes(), release)?;
     }
-    let Some(index) = crate::ensemble::resolve_subcommand(CLOCK_SUBS, word.as_bytes(), true) else {
+    let subs = subcommands(release);
+    let Some(index) = crate::ensemble::resolve_subcommand(subs, word.as_bytes(), true) else {
         return Err(crate::ensemble::shipped_subcommand_error(
             "clock",
-            CLOCK_SUBS,
+            subs,
             word.as_bytes(),
             release,
         ));
     };
-    match CLOCK_SUBS[index] {
+    match subs[index] {
         "seconds" => nullary(ops, rest, "seconds", now.secs),
         "milliseconds" => nullary(ops, rest, "milliseconds", now.millis),
         "microseconds" => nullary(ops, rest, "microseconds", now.micros),
         "clicks" => clicks(ops, rest, now, release),
         "format" => format(ops, rest, now, clock, release),
         "add" => add(ops, rest, now, clock, release),
-        // Unreachable: `CLOCK_SUBS` has exactly the seven arms here.
+        "monotonic" => nullary(ops, rest, "monotonic", crate::event::monotonic_now()),
+        // `subcommands` names only `scan` beside the arms here.
         _ => scan(ops, rest, now, clock, release),
     }
 }
@@ -116,15 +118,30 @@ where
 /// `clock`'s subcommand set, alphabetical as the ensemble sorts it. C also
 /// carries `configure`, `mktime` and the internal `::tcl::clock` helpers behind
 /// its script implementation; this core names only what it dispatches.
-const CLOCK_SUBS: &[&str] = &[
-    "add",
-    "clicks",
-    "format",
-    "microseconds",
-    "milliseconds",
-    "scan",
-    "seconds",
-];
+fn subcommands(release: TclVersion) -> &'static [&'static str] {
+    if release < TclVersion::V9_1 {
+        &[
+            "add",
+            "clicks",
+            "format",
+            "microseconds",
+            "milliseconds",
+            "scan",
+            "seconds",
+        ]
+    } else {
+        &[
+            "add",
+            "clicks",
+            "format",
+            "microseconds",
+            "milliseconds",
+            "monotonic",
+            "scan",
+            "seconds",
+        ]
+    }
+}
 
 const SUBS_8_4: OptionTable =
     OptionTable::abbreviating("option", &["clicks", "format", "scan", "seconds"]);
