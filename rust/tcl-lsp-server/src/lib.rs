@@ -12135,6 +12135,15 @@ impl Backend {
         files.get(uri)?.workspace_class_factories(&*db).clone()
     }
 
+    /// The registry overlay of `uri`: packs, and what the files that load it
+    /// import.
+    async fn command_overlay_for(&self, uri: &Uri) -> u64 {
+        let config = self.resolved_db_config(uri).await;
+        let db = self.db.lock().await;
+        let file = self.db_files.lock().await.get(uri).copied();
+        command_overlay(&db, file, config)
+    }
+
     /// The widest class-factory oracle currently published anywhere in the
     /// project, for standalone analysis that may run before `uri` has its
     /// first Salsa handle.
@@ -16998,12 +17007,19 @@ impl Backend {
         // manufactures through a cross-file metaclass at all, and a method
         // lookup on one would miss where the cached tier resolves it.
         let workspace_class_factories = self.class_factories_for(uri).await;
+        let overlay = self.command_overlay_for(uri).await;
         let fingerprint = workspace_class_analysis_fingerprint(
             source,
             dialect,
             &classes.all,
             &classes.bare_word,
             workspace_class_factories.as_deref(),
+        );
+        let fingerprint = (
+            fingerprint.0 ^ overlay,
+            fingerprint.1,
+            fingerprint.2,
+            fingerprint.3,
         );
         if let Some(hit) = self
             .workspace_class_analyses
@@ -17025,6 +17041,7 @@ impl Backend {
                     .with_workspace_classes(workspace_classes)
                     .with_workspace_bare_word_classes(workspace_bare_word_classes)
                     .with_workspace_class_factories(workspace_class_factories)
+                    .with_pack_overlay(overlay)
                     .analyse_in_program(&owned_source, owned_dialect.name, &objects),
             )
         })
