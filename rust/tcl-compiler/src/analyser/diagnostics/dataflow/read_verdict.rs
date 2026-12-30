@@ -250,6 +250,18 @@ impl Analyser {
             return fact;
         }
         match place_fact_at(fu, block, index, name) {
+            // A `dict with` may have bound it, unless an `unset` came after.
+            FactView::Domain(DomainFact::Existence(Existence::Unbound | Existence::MayBound))
+                if frame
+                    .supp
+                    .written_by_dictionary_before(name, &fu.ssa, block, index)
+                    && !frame.supp.killed.contains(&(
+                        name.to_owned(),
+                        super::ordered_scripts::version_before(fu, (block, index), name),
+                    )) =>
+            {
+                Existence::Pending
+            }
             FactView::Domain(DomainFact::Existence(fact)) => fact,
             FactView::Pending if fu.ssa.var_symbol(name).is_none() => Existence::Unbound,
             _ => Existence::Pending,

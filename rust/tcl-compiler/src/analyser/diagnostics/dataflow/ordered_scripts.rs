@@ -3107,7 +3107,11 @@ impl Replays {
 }
 
 /// The version of `name` that reaches statement `index` of `block`.
-fn version_before(fu: &FunctionUnit, (block, index): (BlockId, i32), name: &str) -> Version {
+pub(super) fn version_before(
+    fu: &FunctionUnit,
+    (block, index): (BlockId, i32),
+    name: &str,
+) -> Version {
     let (Some(symbol), Some(body), Ok(index)) = (
         fu.ssa.var_symbol(name),
         fu.ssa.blocks.get(&block),
