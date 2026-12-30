@@ -17,7 +17,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 //! The programs of the issues on what a command inside `[…]` does to the frame
-//! around it (#3343, #3344, #3345, #3346, #3347, #3371, #3667, #3668, #3670),
+//! around it (#3343, #3344, #3345, #3346, #3347, #3371, #3667, #3668, #3670, #3672),
 //! as filed: `tcl opt` changes no output on the oldest or the newest `tclsh`.
 
 mod common;
@@ -607,4 +607,36 @@ fn a_lambda_that_a_trace_applies_writes_in_the_firing_frame_3670() {
     .collect();
     let programs: Vec<&str> = programs.iter().map(String::as_str).collect();
     assert_alike_from("8.5", &programs);
+}
+
+/// The element name and the command string that `trace` appends may name a
+/// variable that the callback writes.
+#[test]
+fn a_word_that_trace_appends_names_a_written_variable_3672() {
+    let programs: Vec<String> = [
+        ("a b op", "$b", "trace add variable t write h; set t(x) 1"),
+        (
+            "k a b op",
+            "$b",
+            "trace add variable t write {h k}; set t(x) 1",
+        ),
+        (
+            "k a b op",
+            "$b",
+            "trace add variable t write [list h k]; set t(x) 1",
+        ),
+        ("cmd op", "$cmd", "trace add execution x enter h; x"),
+        ("a b op", "$a", "trace add variable x read h"),
+    ]
+    .iter()
+    .map(|(formals, name, body)| {
+        format!(
+            "proc x {{}} {{}}\nproc h {{{formals}}} {{upvar 1 {name} v; set v 9}}\n\
+             proc main {{}} {{\nset x 5\n{body}\nputs $x\n\
+             if {{$x == 5}} {{puts five}}\n}}\nmain\n"
+        )
+    })
+    .collect();
+    let programs: Vec<&str> = programs.iter().map(String::as_str).collect();
+    assert_alike(&programs);
 }

@@ -59,9 +59,10 @@ use std::cell::OnceCell;
 use tcl_lexer::LexerConfig;
 use tcl_registry::frame_effect::FrameArgLayout;
 use tcl_registry::{
-    ArgRole, CommandRegistry, InvocationArguments, InvocationWord, InvocationWords,
+    AppendedArity, ArgRole, CommandRegistry, InvocationArguments, InvocationWord, InvocationWords,
     StateTransition, Traits, TransitionSubject, VariableAliasTarget,
 };
+use tcl_syntax::list::list_element;
 use tcl_syntax::word_rules::WordValueRules;
 
 use crate::cfg_builder::called_bodies::called_prefixes;
@@ -555,6 +556,10 @@ impl<'r> Scan<'r> {
         }
         let prefixes = self.registry.command_prefixes(head, &spellings);
         for &index in &indices {
+            let appended = prefixes
+                .iter()
+                .find(|&&(at, _)| at == index)
+                .map_or_default(|&(_, arity)| self.appended_words(head, &spellings, arity));
             let rest = args.get(index + 1..).unwrap_or_default();
             let builds_command = !rest.is_empty()
                 && prefixes.iter().any(|&(at, _)| at == index)
@@ -563,13 +568,35 @@ impl<'r> Scan<'r> {
                 Some(Arg::Literal(text)) if builds_command => {
                     self.prefix_command(text, rest, depth);
                 }
-                Some(Arg::Literal(text)) => self.script(text, depth),
-                Some(Arg::Substitution(inner)) => self.command_prefix(inner, depth),
+                Some(Arg::Literal(text)) => self.script(&format!("{text}{appended}"), depth),
+                Some(Arg::Substitution(inner)) => {
+                    self.command_prefix(&format!("{inner}{appended}"), depth);
+                }
                 Some(Arg::Dynamic) => self.out.any = true,
                 None => {}
             }
         }
         indices
+    }
+
+    /// The words `head` appends to a callback, as source. The run time
+    /// computes them, but the first that a variable trace appends names the
+    /// traced variable.
+    fn appended_words(&self, head: &str, spellings: &[&str], arity: AppendedArity) -> String {
+        let count = arity.max().unwrap_or(arity.min());
+        let traced = self
+            .registry
+            .arg_indices_for_role(head, spellings, ArgRole::VarWrite)
+            .first()
+            .and_then(|&index| spellings.get(index))
+            .map(|name| crate::sccp::place_base(name))
+            .filter(|name| !name.is_empty());
+        (0..count)
+            .map(|at| match traced {
+                Some(name) if at == 0 => format!(" {}", list_element(name)),
+                _ => " $_".to_owned(),
+            })
+            .collect()
     }
 
     /// An invocation with a `{*}` expansion stores any script it is given when
@@ -1155,6 +1182,30 @@ mod tests {
         }
         let own = writes("trace add variable t write {apply {args {set x 9}}}");
         assert!(!own.any && own.names.is_empty());
+    }
+
+    /// A variable trace appends the traced variable's name and words the run
+    /// time computes; any of these may name what the callback writes (#3672).
+    #[test]
+    fn a_word_that_trace_appends_may_name_a_variable() {
+        let h = "proc h {k a b op} {upvar 1 $a v; set v 9}\n";
+        for callback in [
+            "{h k}",
+            "[list h k]",
+            "{apply {{a args} {upvar 1 $a v; set v 9}}}",
+        ] {
+            let found = writes(&format!("{h}trace add variable t(e) write {callback}"));
+            assert!(!found.any && found.names.contains("t"), "{callback}");
+        }
+        for callback in [
+            "h",
+            "[list h]",
+            "{apply {{a b op} {upvar 1 $b v; set v 9}}}",
+        ] {
+            let found = writes(&format!("{h}trace add variable t write {callback}"));
+            assert!(found.any, "{callback}");
+        }
+        assert!(writes(&format!("{h}trace add execution p enter {{h k}}")).any);
     }
 
     /// Whatever the callback writes counts — a command's variable-name words,
