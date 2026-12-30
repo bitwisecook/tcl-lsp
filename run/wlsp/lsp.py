@@ -2,7 +2,7 @@
 import subprocess,json,threading,queue,os,time,re
 class S:
     def __init__(s,b,root,opts=None):
-        s.p=subprocess.Popen([os.path.expanduser('/tmp/steward/bin/lsp-')+b],stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,env={**os.environ,'XDG_CONFIG_HOME':os.path.expanduser('/tmp/steward/run/noconf')});s.n=0;s.q={};s.notes=[];s.cv=threading.Condition();s.v={}
+        s.p=subprocess.Popen([os.path.expanduser('/tmp/steward-sets/bin/lsp-')+b],stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,env={**os.environ,'XDG_CONFIG_HOME':os.path.expanduser('/tmp/steward-sets/run/noconf')});s.n=0;s.q={};s.notes=[];s.cv=threading.Condition();s.v={}
         threading.Thread(target=s.rd,daemon=True).start()
         u='file://'+root;s.root=root
         s.caps=s.rq('initialize',{'processId':None,'rootUri':u,'workspaceFolders':[{'uri':u,'name':'w'}],'initializationOptions':opts or {},'capabilities':{'workspace':{'workspaceEdit':{'documentChanges':True},'configuration':False},'textDocument':{'completion':{'completionItem':{}},'codeAction':{'codeActionLiteralSupport':{'codeActionKind':{'valueSet':['','quickfix','refactor']}},'resolveSupport':{'properties':['edit']}},'rename':{'prepareSupport':True}}}})
@@ -56,6 +56,6 @@ def apply(T,e,s):
         if 'textDocument' in d:C.setdefault(d['textDocument']['uri'],[]).extend(d['edits'])
     for u,x in C.items():
         f=u.split(s.root+'/')[-1];t=T[f]
-        for r in sorted(x,key=lambda r:-off(t,r['range']['start'])):t=t[:off(T[f],r['range']['start'])]+r['newText']+t[off(T[f],r['range']['end']):]
+        for r in sorted(x,key=lambda r:(-off(t,r["range"]["start"]),-off(t,r["range"]["end"]))):t=t[:off(T[f],r['range']['start'])]+r['newText']+t[off(T[f],r['range']['end']):]
         T[f]=t
     return T
