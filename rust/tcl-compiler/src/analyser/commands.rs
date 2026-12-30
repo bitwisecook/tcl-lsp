@@ -816,6 +816,29 @@ impl Analyser {
         self.interpreter_execution = enclosing;
     }
 
+    fn analyse_unbraced_body(&mut self, body_text: &str, body_tok: Token, scope_path: &[usize]) {
+        if let Some(name) = one_word_script(body_text, body_tok) {
+            self.process_command(
+                &[name.to_owned()],
+                &[body_tok],
+                &[true],
+                &[false],
+                &[],
+                scope_path,
+            );
+            return;
+        }
+        // A script argument *built* with `list` rather than written as a
+        // literal `{…}` block is not dynamic — `uplevel #0 [list upvar #0
+        // ::tk::Priv.$disp ::tk::Priv]` (Tk's own `library/tk.tcl`)
+        // evaluates exactly one deterministic command. Walk it, so its
+        // declarations and reads stop being invisible.
+        // Everything else keeps the opaque-barrier behaviour.
+        if !self.analyse_list_quoted_body(body_tok, body_text, scope_path) {
+            self.record_wrapped_body_head(body_tok, body_text, scope_path);
+        }
+    }
+
     /// Re-segment a body script and dispatch each command at
     /// `scope_path`.
     ///
@@ -832,15 +855,7 @@ impl Analyser {
     /// invocations.
     pub(super) fn analyse_body(&mut self, body_text: &str, body_tok: Token, scope_path: &[usize]) {
         if body_tok.kind != TokenType::Str {
-            // A script argument *built* with `list` rather than written as a
-            // literal `{…}` block is not dynamic — `uplevel #0 [list upvar #0
-            // ::tk::Priv.$disp ::tk::Priv]` (Tk's own `library/tk.tcl`)
-            // evaluates exactly one deterministic command. Walk it, so its
-            // declarations and reads stop being invisible.
-            // Everything else keeps the opaque-barrier behaviour.
-            if !self.analyse_list_quoted_body(body_tok, body_text, scope_path) {
-                self.record_wrapped_body_head(body_tok, body_text, scope_path);
-            }
+            self.analyse_unbraced_body(body_text, body_tok, scope_path);
             return;
         }
         self.body_depth += 1;
@@ -4507,6 +4522,11 @@ impl Analyser {
                 self.analyse_body(&words[0], *first_tok, scope_path);
                 return;
             }
+            if let Some(name) = one_word_script(&words[0], *first_tok) {
+                let resolved = self.resolve_command_qualified_name(name, scope_path);
+                self.push_command_reference(name.to_owned(), first_tok.span, resolved, None);
+                return;
+            }
             // Declining the walk must not lose the *reference* a `$cmd` script
             // word carries — `uplevel #0 $cmd [list x y]` still dispatches
             // whatever `$cmd` holds.
@@ -4520,10 +4540,8 @@ impl Analyser {
         self.analyse_body(&script, anchor, scope_path);
     }
 
-    /// Analyse a single body-role argument: fires `W105`, walks the script
-    /// (through a scoped command environment when `body_scope` names one),
-    /// and — for a bareword (unbraced) body — also dispatches it as a
-    /// zero-arg command call. Split out of [`Self::dispatch_body_arguments`]
+    /// Analyse a single body-role argument: fires `W105` and walks the script
+    /// (through a scoped command environment when `body_scope` names one). Split out of [`Self::dispatch_body_arguments`]
     /// purely to keep that function under the line-count lint; the two
     /// always run together, once per body-role index.
     fn dispatch_one_body_argument(
@@ -4533,35 +4551,6 @@ impl Analyser {
         scope_path: &[usize],
         body_scope: Option<&'static tcl_registry::scoped::ScopedCommandEnv>,
     ) {
-        // A bareword body (`if {$cond} mymod::foo`, `uplevel 1
-        // mymod::qux`) is a single, statically-known zero-arg command
-        // call — a legitimate alternative form real Tcl accepts
-        // identically to a braced block (the exact shape
-        // `emit_w105_unbraced_body` above already exempts from its
-        // own warning). `analyse_body` below only ever recurses into
-        // a `Str` (braced) body, so without this such a call is
-        // invisible to `command_invocations` entirely: found by
-        // hover/definition (which resolve independently off the
-        // cursor token) but missed by references/rename — silently
-        // producing an incomplete rename that breaks the program at
-        // the missed call site.
-        // Dispatched through the ordinary `process_command` path
-        // (not a hand-rolled invocation record) so it gets full
-        // treatment: arity checking, W123, nested diagnostics —
-        // everything a real call site deserves.
-        if body_tok.kind == TokenType::Esc
-            && !body_text.trim().contains(char::is_whitespace)
-            && !super::diagnostics::helpers::has_substitution(body_text.trim(), &body_tok)
-        {
-            self.process_command(
-                &[body_text.trim().to_string()],
-                &[body_tok],
-                &[true],
-                &[false],
-                &[],
-                scope_path,
-            );
-        }
         self.record_var_body_const_dispatch(body_tok, scope_path);
         // When the body runs in a scoped command environment, record its
         // region (so the post-walk W123 pass and the LSP providers can
@@ -7786,6 +7775,52 @@ fn concatenated_span(seg: &SegmentedCommand, first: usize) -> Span {
     }
 }
 
+/// The command that a script written as one bare word (`eval work`, `catch
+/// work`) runs, with no arguments.
+fn one_word_script(text: &str, token: Token) -> Option<&str> {
+    let name = text.trim();
+    (token.kind == TokenType::Esc
+        && !name.is_empty()
+        && !name.contains(char::is_whitespace)
+        && !super::diagnostics::helpers::has_substitution(name, &token))
+    .then_some(name)
+}
+
+/// The scripts among the body arguments of a nested command that hold no
+/// braced text to descend into: one bare word, or a command built with
+/// `list`. With `more`, words that cannot be read follow the script.
+fn record_unbraced_script_heads(
+    registry: &CommandRegistry,
+    name: &str,
+    seg: &SegmentedCommand,
+    args: &[&str],
+    more: bool,
+    collected: &mut NestedHeads<'_>,
+) {
+    let enclosing = collected.frame.clone();
+    for index in registry.arg_indices_for_role(name, args, ArgRole::Body) {
+        let (Some(&token), Some(&text)) = (seg.arg_tokens().get(index), args.get(index)) else {
+            continue;
+        };
+        let more = more || appends_list_words(registry, name, args, index);
+        let known = |count| (!more).then_some(count);
+        if let Some(frame) = NestedFrame::of(registry, name, seg, token.span, enclosing.as_ref()) {
+            collected.frame = Some(frame);
+        }
+        if let Some(word) = one_word_script(text, token) {
+            let end = word_end(token);
+            collected.push((word.to_owned(), token.span, known(0), None, None, Some(end)));
+        } else if let Some(built) =
+            crate::script_arg::list_quoted_script_command(registry, token, text)
+            && let (Some(head), Some(word)) = (built.argv.first(), built.texts.first())
+        {
+            let count = segment_argc(&built).and_then(known);
+            collected.push((word.clone(), head.span, count, None, None, None));
+        }
+        collected.frame.clone_from(&enclosing);
+    }
+}
+
 fn record_nested_body_invocations(
     sm: &SourceMap<'_>,
     registry: &CommandRegistry,
@@ -7796,6 +7831,19 @@ fn record_nested_body_invocations(
     collected: &mut NestedHeads<'_>,
 ) {
     let syntax = collected.syntax;
+    // The consumer of the prefix that `namespace code` returns records its head.
+    let wraps = registry
+        .invocation_traits(name, args, None)
+        .contains(tcl_registry::Traits::WRAPS_COMMAND_PREFIX);
+    if seg.expand_word.is_none() && !wraps {
+        let concatenated = concatenating_body_index(registry, name, args);
+        if concatenated
+            .is_none_or(|first| syntax.concatenated_script(sm, seg, first, config).is_none())
+        {
+            let more = concatenated.is_some();
+            record_unbraced_script_heads(registry, name, seg, args, more, collected);
+        }
+    }
     collected.caught.extend(
         written_body_arguments(registry, name, args, seg.arg_tokens())
             .into_iter()

@@ -57,6 +57,8 @@ The refactoring uses the semantic model to count references. It only fires when 
 - Variable used more than once (returns `None` — not offered).
 - Variable read via `[set var]` form (returns `None` — too complex to inline safely).
 - The use sits inside a braced word, such as an `expr {…}` body: `expr` substitutes it itself, so there is no variable token in the script to rewrite (returns `None`).
+- The use is an array index (`$a($i)`), or sits in a `subst` template (returns `None`).
+- The value would join the name before it: `$x$y` with `1` for `$y` would read `$x1` (returns `None`).
 - Inlining a brace-quoted value into an interpolated word would activate a `$`, `[` or `\` that was literal inside the braces (returns `None`).
 - Value expression has side effects that should only execute once.
 

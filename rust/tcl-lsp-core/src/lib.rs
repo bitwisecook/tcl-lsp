@@ -71,6 +71,7 @@ pub mod graphs;
 pub mod hover;
 pub mod ilx_navigation;
 pub mod implementation;
+pub mod import_rename;
 pub mod inert_text;
 pub mod inlay_hints;
 pub mod irules_context;

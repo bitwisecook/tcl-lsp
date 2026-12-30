@@ -5669,6 +5669,26 @@ impl Analyser {
         )
     }
 
+    /// Define the variables a case list fills before its action runs
+    /// (`switch -matchvar`, `-indexvar`).
+    fn define_case_captures(
+        &mut self,
+        captured: Vec<usize>,
+        args: &[String],
+        arg_tokens: &[Token],
+        scope_path: &[usize],
+    ) {
+        for index in captured {
+            let (Some(name), Some(&tok)) = (args.get(index), arg_tokens.get(index)) else {
+                continue;
+            };
+            if names_static_variable(name, tok) {
+                self.define_var(name, tok, scope_path, false, None);
+                self.clear_const_string(name, scope_path);
+            }
+        }
+    }
+
     pub(super) fn handle_switch_command_with_completion_owner(
         &mut self,
         cmd_name: &str,
@@ -5690,7 +5710,11 @@ impl Analyser {
             // subjectless Expect clause lists through the registry resolver.
             return args.len() >= 2;
         };
+        let captured = registry
+            .case_action_bindings(cmd_name, &arg_refs)
+            .unwrap_or_default();
         let invocation_is_regexp = invocation.mode == tcl_registry::spec::CaseMatchMode::Regexp;
+        self.define_case_captures(captured, args, arg_tokens, scope_path);
         if let Some(i) = invocation.clause_list_index {
             // Form 2 — single braced body containing all pairs.
             let body_text = args[i].clone();
