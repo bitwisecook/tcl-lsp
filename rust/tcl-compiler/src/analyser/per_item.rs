@@ -1097,6 +1097,7 @@ impl Analyser {
         self.result.package_requires.extend(r.package_requires);
         self.result.package_provides.extend(r.package_provides);
         self.result.test_cases.extend(r.test_cases);
+        self.result.test_names.extend(r.test_names);
         self.result
             .unlisted_definitions
             .extend(r.unlisted_definitions);
@@ -1976,6 +1977,9 @@ fn rebase_load_sites(r: &mut AnalysisResult, d: u32) {
     }
     for x in &mut r.package_provides {
         x.range = shift(x.range, d);
+    }
+    for name in &mut r.test_names {
+        name.span = shift(name.span, d);
     }
     for case in &mut r.test_cases {
         case.span = shift(case.span, d);

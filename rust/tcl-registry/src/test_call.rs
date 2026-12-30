@@ -117,6 +117,12 @@ pub struct TestCallSpec {
     /// The commands that run a script given outside the file, which can
     /// define constraints and comparisons too.
     pub loaders: &'static [&'static str],
+    /// The array with the value of each constraint, without its namespace. A
+    /// script can use it in place of the command.
+    pub constraint_array: &'static str,
+    /// The settings that choose tests by patterns of their names. Each is an
+    /// option of the configuration command, a command and a variable.
+    pub name_filters: &'static [&'static str],
 }
 
 /// How a call was written.

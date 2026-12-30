@@ -246,6 +246,18 @@ fn decorate_fuzzy_items(items: &mut [CompletionItem], typed: &str) {
     }
 }
 
+/// `items` through the shared candidate filter.
+pub(crate) fn filtered_items(partial: &str, items: Vec<CompletionItem>) -> Vec<CompletionItem> {
+    let FilteredCandidates {
+        candidates: mut items,
+        fuzzy,
+    } = filter_candidates(partial, items, |item| &item.label);
+    if fuzzy {
+        decorate_fuzzy_items(&mut items, partial);
+    }
+    items
+}
+
 /// Candidate name of an assembled completion item for fragment
 /// matching: a `::`-led fragment matches the inserted (qualified)
 /// name, anything else matches the label.  Procs label their simple
@@ -731,6 +743,12 @@ pub fn completions(
 ) -> Vec<CompletionItem> {
     let var_config = LexerConfig::from_grammar(dialect.grammar);
     if let Some(items) = variable_trigger_completions(source, line, character, analysis, var_config)
+    {
+        return items;
+    }
+    if let Some(registry) = registry
+        && let Some(items) =
+            crate::test_symbol::completions(source, line, character, analysis, registry, Vec::new)
     {
         return items;
     }

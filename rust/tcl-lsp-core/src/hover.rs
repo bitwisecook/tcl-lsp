@@ -972,6 +972,10 @@ fn hover_impl(
     }
 
     let hover_registry = registry.unwrap_or_else(|| crate::registry_for_dialect_profile(profile));
+    if let Some(name) = crate::test_symbol::test_name_at(analysis, cursor_offset) {
+        return crate::test_symbol::hover_text(source, analysis, Some(hover_registry), name, &[])
+            .map(Hover::markdown);
+    }
     if let Some(hover) = registry_pattern_format_hover(
         source,
         line,

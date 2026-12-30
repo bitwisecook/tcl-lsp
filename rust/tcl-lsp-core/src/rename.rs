@@ -235,6 +235,13 @@ pub fn prepare_rename_in_program(
             },
         );
     }
+    if let Some(name) = crate::test_symbol::test_name_at_position(source, analysis, line, character)
+    {
+        return Some(PrepareRename {
+            range: span_to_range(source, &line_index, name.span),
+            placeholder: name.name.clone(),
+        });
+    }
     // Variable?  Shared `$ref` gate: a `$name`-shaped substring in a comment
     // or a data brace is not a reference, so it is not renameable either —
     // and neither is the `$n` inside a brace-quoted *name* word.
@@ -422,6 +429,31 @@ pub fn rename_with_diagnosis(
     )
 }
 
+fn rename_test_name(
+    source: &str,
+    analysis: &AnalysisResult,
+    registry: Option<&CommandRegistry>,
+    name: &tcl_compiler::analyser::TestNameUse,
+    new_name: &str,
+) -> Result<Vec<TextEdit>, crate::rename_safety::RenameRefusal> {
+    let line_index = LineIndex::new(source);
+    let spans = crate::test_symbol::rename_in_document(
+        source,
+        analysis,
+        registry,
+        name,
+        new_name,
+        &line_index,
+    )?;
+    Ok(spans
+        .into_iter()
+        .map(|span| TextEdit {
+            range: span_to_range(source, &line_index, span),
+            new_text: new_name.to_owned(),
+        })
+        .collect())
+}
+
 /// [`rename_with_diagnosis`] with the caller's whole-program export view
 /// attached — the entry point a host with a workspace index should call.
 ///
@@ -443,7 +475,13 @@ pub fn rename_in_program(
     analysis: &AnalysisResult,
     resolution: crate::definition::CallResolution<'_>,
 ) -> Result<Vec<TextEdit>, crate::rename_safety::RenameRefusal> {
-    // Shape gate first — applies to every rename target.
+    // The names of tests, constraints and match modes have rules of their own:
+    // `io-1.2` is one, and no command or variable name.
+    if let Some(name) = crate::test_symbol::test_name_at_position(source, analysis, line, character)
+    {
+        return rename_test_name(source, analysis, resolution.registry, name, new_name);
+    }
+    // Shape gate first — applies to every other rename target.
     if !is_safe_symbol_name(new_name) {
         return Ok(Vec::new());
     }

@@ -46,6 +46,23 @@ pub(crate) struct CursorCommand {
     pub(crate) owners: Vec<String>,
 }
 
+/// The words, up to the cursor, of the innermost command at `offset`, also
+/// where the last of them is data. That one may still be open.
+pub(crate) fn words_at(
+    source: &str,
+    offset: usize,
+    registry: &CommandRegistry,
+    profile: &'static DialectProfile,
+) -> Option<Vec<String>> {
+    let mut text = source.get(..offset)?.to_owned();
+    text.push(TYPED);
+    let mut walk = Walk::new(&text, registry, profile);
+    walk.script(0, 0, registry.document_grammar());
+    let last = walk.innermost.last_mut()?;
+    last.truncate(last.len().checked_sub(TYPED.len_utf8())?);
+    Some(walk.innermost)
+}
+
 /// The command at `offset`; `None` where the text is data.
 pub(crate) fn command_at(
     source: &str,
@@ -55,13 +72,7 @@ pub(crate) fn command_at(
 ) -> Option<CursorCommand> {
     let mut text = source.get(..offset)?.to_owned();
     text.push(TYPED);
-    let mut walk = Walk {
-        text: &text,
-        registry,
-        profile,
-        config: LexerConfig::from_grammar(profile.grammar),
-        owners: Vec::new(),
-    };
+    let mut walk = Walk::new(&text, registry, profile);
     let (head, word) = walk.script(0, 0, registry.document_grammar())?;
     Some(CursorCommand {
         head,
@@ -76,9 +87,22 @@ struct Walk<'a> {
     profile: &'static DialectProfile,
     config: LexerConfig,
     owners: Vec<String>,
+    /// The words of the last command read; empty in a comment.
+    innermost: Vec<String>,
 }
 
-impl Walk<'_> {
+impl<'a> Walk<'a> {
+    fn new(text: &'a str, registry: &'a CommandRegistry, profile: &'static DialectProfile) -> Self {
+        Self {
+            text,
+            registry,
+            profile,
+            config: LexerConfig::from_grammar(profile.grammar),
+            owners: Vec::new(),
+            innermost: Vec::new(),
+        }
+    }
+
     /// The command at the end of the script that starts at `start`.
     fn script(
         &mut self,
@@ -86,6 +110,7 @@ impl Walk<'_> {
         depth: u32,
         grammar: Option<&'static DefinitionBodyGrammar>,
     ) -> Option<(String, usize)> {
+        self.innermost.clear();
         if depth > MAX_DEPTH {
             return None;
         }
@@ -105,6 +130,7 @@ impl Walk<'_> {
             return None;
         }
         let last = command.argv.len().checked_sub(1)?;
+        self.innermost.clone_from(&command.texts);
         if let Some(open) = self.open_bracket(&command) {
             self.owners.push(command.name().to_owned());
             return self.script(open + 1, depth + 1, None);

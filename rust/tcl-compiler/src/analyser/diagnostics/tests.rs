@@ -15361,6 +15361,7 @@ fn workspace_index_analysis_matches_full_index_facts() {
             all_classes,
             all_defined_symbols,
             test_cases,
+            test_names,
             command_invocations,
             package_requires,
             package_provides,
