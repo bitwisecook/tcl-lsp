@@ -3919,6 +3919,38 @@ fn w210_a_script_run_in_a_loop_may_set_a_variable_3724() {
     }
 }
 
+/// Where nothing before the write in a caught script of the global frame can
+/// fail, a nested `catch` included, the write happens (#3673).
+#[test]
+fn w210_a_nested_catch_does_not_stop_a_caught_global_script() {
+    let bodies = [
+        ("catch {open /no/such}; set a 1", false),
+        ("catch {error e} m; append a 1", false),
+        ("set zz [catch {error e}]; incr a 2", false),
+        ("catch {return}; lappend a 1", false),
+        ("catch {set a 1; error e}", false),
+        ("open /no/such; set a 1", true),
+        ("catch {open /no/such}; incr a x", true),
+        ("catch {open /no/such}; set a [open /no/such]", true),
+        ("catch {open /no/such}; error e; set a 1", true),
+        ("catch {error e; set a 1}", true),
+        ("catch {open /no/such}; set a 1; unset a", true),
+    ];
+    for (body, unset) in bodies {
+        for host in ["namespace eval ::", "uplevel #0"] {
+            let source = format!("catch {{{host} {{{body}}}}}\nputs $a\n");
+            let found = w210_positions(&source, "tcl8.6");
+            assert_eq!(!found.is_empty(), unset, "{source}");
+            for (series, tclsh) in tclshs_from("8.6") {
+                let run = common::run_tclsh_file(std::path::Path::new(&tclsh), &source)
+                    .expect("run the control");
+                let missing = String::from_utf8_lossy(&run.stderr).contains("can't read");
+                assert_eq!(missing, unset, "tclsh{series}: {source}");
+            }
+        }
+    }
+}
+
 /// #3228: a helper binds the name it is given where its other path raises, or
 /// where only a loop that makes no pass leaves it unset.
 #[test]
