@@ -1,0 +1,36 @@
+@@ 3574-1 +W210:4:14;+W213 tcl8.6
+proc m {n t body} {
+    for {set i 0} {$i < $n} {incr i} {
+        catch {unset f}
+        puts $f
+        set r [switch $t $body]
+    }
+    return $r
+}
+puts [catch {m 2 a {a {set f 1}}} e]:$e
+@@ 3574-2 +W210:4:14 tcl8.6
+proc m {n t body} {
+    for {set i 0} {$i < $n} {incr i} {
+        unset -nocomplain f
+        puts $f
+        set r [switch $t $body]
+    }
+    return $r
+}
+puts [catch {m 2 a {a {set f 1}}} e]:$e
+@@ 3574-3 +W210:4:14 tcl8.6
+proc m {n t body} {
+    for {set i 0} {$i < $n} {incr i} {
+        catch {unset f}
+        puts $f
+        set r [if {$t} $body]
+    }
+    return $r
+}
+puts [catch {m 2 a {a {set f 1}}} e]:$e
+@@ 3574-4 -W210: tcl8.6
+proc m {t body} {
+    unset -nocomplain f
+    set r [switch $t $body]; puts $f
+}
+m a {a {set f 1}}

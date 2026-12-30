@@ -1,0 +1,10 @@
+@@ 3609-8.4 +W149 tcl8.4
+package vsatisfies 8.4 8.4 7.3
+@@ 3609-8.5 -E003 tcl8.5
+package vsatisfies 8.4 8.4 7.3
+@@ 3609-8.6 -E003 tcl8.6
+package vsatisfies 8.4 8.4 7.3
+@@ 3609-9.0 -E003 tcl9.0
+package vsatisfies 8.4 8.4 7.3
+@@ 3609-9.1 -E003 tcl9.1
+package vsatisfies 8.4 8.4 7.3

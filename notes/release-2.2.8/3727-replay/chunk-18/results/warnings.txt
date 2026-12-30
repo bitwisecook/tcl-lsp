@@ -1,0 +1,219 @@
+BAD  3093-1 +W210:'k' | tclsh:  /  / ==== a d FAILED / ==== Contents of test case: / array set a {k 1}; unset a(k); array set a {other 2}; list $a(k) / ---- Test generated error; Return code was: 1 / ---- Return code should have been one of: 0 2 / ---- errorInfo: can't read 
+       2:87: warning W210     Variable 'a(k)' is read before it is set
+ok   3093-2 -W210 | tclsh: 
+ok   3093-3 +W210:'x' | tclsh:  /  / ==== a d FAILED / ==== Contents of test case: / foreach i {} {set x 1}; set x / ---- Test generated error; Return code was: 1 / ---- Return code should have been one of: 0 2 / ---- errorInfo: can't read "x": no such variable /     while exe
+ok   3093-4 -W210 | tclsh: 
+ok   3093-5 -W210 | tclsh:  /  / ==== a d FAILED / ==== Contents of test case: / dict with {} {}; set d {k 1}; dict with d {set k} / ---- Test generated error; Return code was: 1 / ---- Return code should have been one of: 0 2 / ---- errorInfo: can't read "": no such var
+ok   3093-6 -W210 | tclsh: 
+ok   3093-7 -W210 | tclsh: 
+ok   3093-8 -W210 | tclsh: 
+ok   3093-9 +W210:'found' | tclsh:  /  / ==== a d FAILED / ==== Contents of test case: / set found; fill found / ---- Test generated error; Return code was: 1 / ---- Return code should have been one of: 0 2 / ---- errorInfo: can't read "found": no such variable /     while executi
+ok   3093-10 -W210 | tclsh: 
+ok   3093-11 -W210 | tclsh: 
+ok   3171-1 +W230:3: | tclsh: 
+ok   3171-2 +W230:3: | tclsh: 
+ok   3171-3 +W230:3: | tclsh: 
+ok   3171-4 +W230:3: | tclsh: 
+ok   3171-5 +W230:3: | tclsh: 
+ok   3171-6 +W230:3: | tclsh: 
+ok   3171-7 +W230:3: | tclsh: 
+ok   3171-8 +W230:3: | tclsh: 
+ok   3171-9 -W230 | tclsh: 
+ok   3171-10 -W230 | tclsh: 
+ok   3250-1 +W210:'x' | tclsh:  /  / ==== t d FAILED / ==== Contents of test case: / puts $x / ---- Test generated error; Return code was: 1 / ---- Return code should have been one of: 0 2 / ---- errorInfo: can't read "x": no such variable /     while executing / "puts $x" /     (
+ok   3250-2 +W210:'x' | tclsh:  /  / ==== t d FAILED / ==== Contents of test case: / puts $x / ---- Test generated error; Return code was: 1 / ---- Return code should have been one of: 0 2 / ---- errorInfo: can't read "x": no such variable /     while executing / "puts $x" /     (
+ok   3250-3 +W210:'x' | tclsh:  /  / ==== t d FAILED / ==== Contents of test case: / puts $x / ---- Test generated error; Return code was: 1 / ---- Return code should have been one of: 0 2 / ---- errorInfo: can't read "x": no such variable /     while executing / "puts $x" /     (
+ok   3250-4 +W210:'x' | tclsh:  /  / ==== t d FAILED / ==== Contents of test case: / puts $x / ---- Test generated error; Return code was: 1 / ---- Return code should have been one of: 0 2 / ---- errorInfo: can't read "x": no such variable /     while executing / "puts $x" /     (
+ok   3251-1 +W210:'x' | tclsh:  /  / ==== t d FAILED / ==== Contents of test case: / puts $x / ---- Test generated error; Return code was: 1 / ---- Return code should have been one of: 0 2 / ---- errorInfo: can't read "x": no such variable /     while executing / "puts $x" /     (
+ok   3251-2 +W210:'x' | tclsh:  /  / ==== t d FAILED / ==== Contents of test case: / puts $x / ---- Test generated error; Return code was: 1 / ---- Return code should have been one of: 0 2 / ---- errorInfo: can't read "x": no such variable /     while executing / "puts $x" /     (
+ok   3251-3 +W210:'x' | tclsh:  /  / ==== s d FAILED / ==== Contents of test case: / ::tcltest::testConstraint c 1 / ---- Result was: / 1 / ---- Result should have been (exact matching): /  / ==== s FAILED /  /  /  / ==== t d FAILED / ==== Contents of test case: / puts $x / ---- Test generate
+ok   3251-4 +W210:'x' | tclsh:  /  / ==== t d FAILED / ==== Contents of test case: / puts $x / ---- Test generated error; Return code was: 1 / ---- Return code should have been one of: 0 2 / ---- errorInfo: can't read "x": no such variable /     while executing / "puts $x" /     (
+ok   3284-1 -W210:'m' | tclsh: 
+ok   3284-1b +W210:'m' | tclsh: can't read "m": no such variable /     while executing / "puts $m" /     (procedure "p" line 1) /     invoked from within / "p" /     (file "3284-1b.tcl" line 3) / 
+ok   3284-1c -W210 | tclsh: a / 
+ok   3284-2 +W210:'n' | tclsh: can't read "n": no such variable /     while executing / "puts $n" /     (procedure "p" line 1) /     invoked from within / "p" /     (file "3284-2.tcl" line 4) / 
+ok   3284-3 +W210:'n' | tclsh: can't read "n": no such variable /     while executing / "puts $n[add n]" /     (procedure "p" line 1) /     invoked from within / "p" /     (file "3284-3.tcl" line 3) / 
+ok   3404-1 +W210:'b' | tclsh: 
+ok   3404-2 +W210:'b' | tclsh: 
+ok   3404-3 +W210:'zz' | tclsh:  / can't read "zz": no such variable /     while executing / "puts $zz " /     (procedure "p" line 1) /     invoked from within / "p 0" /     (file "3404-3.tcl" line 2) / 
+ok   3404-4 +W210:'zz' | tclsh: can't read "zz": no such variable /     while executing / "puts [if 0 {regexp a a zz}]$zz " /     (procedure "p" line 1) /     invoked from within / "p" /     (file "3404-4.tcl" line 2) / 
+ok   3548-1 +T100:5: | tclsh: 
+ok   3548-2 +T100:4: | tclsh: 
+ok   3564-1 +W210:'x' | tclsh:  /  / ==== t d FAILED / ==== Contents of test case: / puts $x / ---- Test generated error; Return code was: 1 / ---- Return code should have been one of: 0 2 / ---- errorInfo: can't read "x": no such variable /     while executing / "puts $x" /     (
+ok   3564-2 +W210:'x' | tclsh:  /  / ==== t d FAILED / ==== Contents of test case: / puts $x / ---- Test generated error; Return code was: 1 / ---- Return code should have been one of: 0 2 / ---- errorInfo: can't read "x": no such variable /     while executing / "puts $x" /     (
+ok   3564-3 +W210:'x' | tclsh:  /  / ==== t d FAILED / ==== Contents of test case: / puts $x / ---- Test generated error; Return code was: 1 / ---- Return code should have been one of: 0 2 / ---- errorInfo: can't read "x": no such variable /     while executing / "puts $x" /     (
+BAD  3574-1 +W210:4:14;+W213 | tclsh: 1:can't read "f": no such variable / 
+       4:14: warning W210     Variable 'f' is read before it is set
+ok   3574-2 +W210:4:14 | tclsh: 1:can't read "f": no such variable / 
+ok   3574-3 +W210:4:14 | tclsh: 1:can't read "f": no such variable / 
+ok   3574-4 -W210: | tclsh: 1 / 
+ok   3575-1 +W210:'a' | tclsh: can't read "a": no such variable /     while executing / "puts $a" /     (procedure "p" line 3) /     invoked from within / "p" /     (file "3575-1.tcl" line 6) / 
+ok   3575-2 +W210:'a' | tclsh: can't read "a": no such variable /     while executing / "puts $a" /     (procedure "p" line 3) /     invoked from within / "p" /     (file "3575-2.tcl" line 6) / 
+ok   3575-3 +W210:'a' | tclsh: can't read "a": no such variable /     while executing / "append a" /     (procedure "p" line 2) /     invoked from within / "p" /     (file "3575-3.tcl" line 5) / 
+ok   3575-4 +W210:'a' | tclsh: can't read "a": no such variable /     while executing / "append a" /     (procedure "p" line 2) /     invoked from within / "p" /     (file "3575-4.tcl" line 5) / 
+ok   3575-5 +W210:'a' | tclsh: can't read "a": no such variable /     while executing / "lset a 0 1" /     (procedure "p" line 2) /     invoked from within / "p" /     (file "3575-5.tcl" line 5) / 
+ok   3575-6 +W210:'a' | tclsh: can't read "a": no such variable /     while executing / "lset a 0 1" /     (procedure "p" line 2) /     invoked from within / "p" /     (file "3575-6.tcl" line 5) / 
+ok   3575-7 +W210:'a' | tclsh: can't read "a": no such variable /     while executing / "puts $a" /     (procedure "p" line 3) /     invoked from within / "p" /     (file "3575-7.tcl" line 5) / 
+ok   3575-8 +W210:'d' | tclsh: can't read "a": no such variable /     while executing / "puts $a" /     (procedure "p" line 3) /     invoked from within / "p" /     (file "3575-8.tcl" line 5) / 
+ok   3590-1 +W210:'x' | tclsh: 
+ok   3590-2 +W210:'x' | tclsh: 
+ok   3590-3 +W210:'x' | tclsh: 
+ok   3590-4 +W210:'x' | tclsh: 
+ok   3590-5 +W210:'x' | tclsh: 
+ok   3590-6 +W210:'x' | tclsh: 
+ok   3590-7 +W210:'x' | tclsh: 
+ok   3590-8 -W210 | tclsh: 1 / 
+BAD  3590-9 -W210 | tclsh: 1 / 
+       1:1: hint    W302     catch without a result variable silently swallows errors. Consider capturing the result: catch {…} result
+       2:6: warning W210     Variable 'x' is read before it is set
+ok   3593-1 -W210 | tclsh: hello / 
+BAD  3593-2 -W210 | tclsh: hi / 
+       4:1: warning W210     Variable 'text' is read before it is set
+       9:1: hint    W123     Unknown command 'show'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub show {…} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set.
+BAD  3593-3 +W210:'text' | tclsh: can't read "text": no such variable /     while executing / "puts $text" /     ("uplevel" body line 2) /     invoked from within / "uplevel 1 $body" /     (procedure "run" line 2) /     invoked from within / "run show {text} { /     puts $text / }" /  
+       1:11: hint    W214     Parameter 'name' of proc '::run' is unused
+       1:16: hint    W214     Parameter 'params' of proc '::run' is unused
+ok   3593-4 +W210:'text' | tclsh: can't read "text": no such variable /     while executing / "puts $text" /     ("uplevel" body line 2) /     invoked from within / "uplevel 1 $body" /     (procedure "run" line 2) /     invoked from within / "run { /     puts $text / }" /     (file "/t
+BAD  3593-5 +W210:'text' | tclsh: show / can't read "text": no such variable /     while executing / "puts $text" /     ("uplevel" body line 1) /     invoked from within / "uplevel 1 $body" /     (procedure "run" line 2) /     invoked from within / "run show {puts $text}" /     (proc
+       no diagnostics
+ok   3598-1 -E003 | tclsh: 3598-1.tcl:	Total	0	Passed	0	Skipped	0	Failed	0 / Sourced 0 Test Files. / 
+ok   3598-2 -E003 | tclsh: 3598-2.tcl:	Total	0	Passed	0	Skipped	0	Failed	0 / 
+ok   3598-3 +E003 | tclsh: wrong # args: should be "cleanupTests ?calledFromAllFile?" /     while executing / "cleanupTests 1 2" /     (file "3598-3.tcl" line 3) / 
+ok   3598-4 -E003 | tclsh: 
+ok   3598-5 +E003 | tclsh: wrong # args: should be "runAllTests ?shell?" /     while executing / "runAllTests a b" /     (procedure "x" line 1) /     invoked from within / "x" /     (file "3598-5.tcl" line 4) / 
+ok   3599-1 +hint    E002:(expected | tclsh: 
+ok   3599-2 +hint    E002:(expected | tclsh: 
+ok   3599-3 +error | tclsh: 
+ok   3599-4 +error | tclsh:  /  / ==== a-3  FAILED / ==== Contents of test case: / string length / ---- Test generated error; Return code was: 1 / ---- Return code should have been one of: 0 2 / ---- errorInfo: wrong # args: should be "string length string" /     while exec
+ok   3600-1 -W210 | tclsh: 
+ok   3601-1 +E002 | tclsh:  /  / ==== a-1  FAILED / ==== Contents of test case: / helper / ---- Test generated error; Return code was: 1 / ---- Return code should have been one of: 0 2 / ---- errorInfo: wrong # args: should be "helper x" /     while executing / "helper" /     
+ok   3601-2 -E00 | tclsh: 
+ok   3602-1 -E003 | tclsh: 
+ok   3602-2 +E003 | tclsh: wrong # args: should be "foo" /     while executing / "foo 1 2" /     (file "3602-2.tcl" line 4) / 
+BAD  3608-1 +W140 | tclsh: could not find interpreter "c" /     while executing / "interp eval c {set y 1}" /     ("a" arm line 1) /     invoked from within / "switch a {a {interp eval c {set y 1}}}" /     (file "3608-1.tcl" line 4) / 
+       4:11: info    I231     Switch condition 'a eq {a}' is always true here; subsequent switch arms are unreachable
+BAD  3608-2 +W140 | tclsh: could not find interpreter "c" /     while executing / "interp eval c {set y 1}" /     ("try ... finally" body line 1) /     (file "3608-2.tcl" line 1) / 
+       4:10: hint    W211     Variable 'q' is set but never used
+BAD  3608-3 +W140 | tclsh: 
+       4:5: hint    W211     Variable 'r' is set but never used
+BAD  3608-4 +W140 | tclsh: could not find interpreter "c" / 
+       no diagnostics
+ok   3609-8.4 +W149 | tclsh: wrong # args: should be "package vsatisfies version1 version2" /     while executing / "package vsatisfies 8.4 8.4 7.3" /     (file "3609-8.4.tcl" line 1) / 
+ok   3609-8.5 -E003 | tclsh: 
+ok   3609-8.6 -E003 | tclsh: 
+ok   3609-9.0 -E003 | tclsh: 
+ok   3609-9.1 -E003 | tclsh: 
+ok   3610-1 -E002 | tclsh: 
+ok   3610-2 -E002 | tclsh: 
+ok   3610-3 -E002 | tclsh: 
+ok   3610-4 -E002 | tclsh: 
+ok   3610-5 +E00 | tclsh: wrong # args: should be "namespace which ?-command? ?-variable? name" /     while executing / "namespace which -command" /     (file "3610-5.tcl" line 1) / 
+ok   3610-6 -E002 | tclsh: 
+ok   3610-7 -E002 | tclsh: 
+ok   3610-8 -E002 | tclsh: 
+ok   3610-9 -E002 | tclsh: 
+ok   3610-10 +E00 | tclsh: wrong # args: should be "namespace which ?-command? ?-variable? name" /     while executing / "namespace which -variable" /     (file "3610-10.tcl" line 1) / 
+ok   3610-11 -E002 | tclsh: 
+ok   3610-12 -E002 | tclsh: 
+ok   3610-13 -E002 | tclsh: 
+ok   3610-14 -E002 | tclsh: 
+ok   3610-15 -E002 | tclsh: 
+ok   3610-16 -E002 | tclsh: 
+ok   3610-17 -E002 | tclsh: 
+ok   3610-18 -E002 | tclsh: 
+ok   3610-19 -E002 | tclsh: 
+ok   3610-20 -E002 | tclsh: 
+ok   3610-21 -E002 | tclsh: 
+ok   3610-22 -E002 | tclsh: 
+ok   3610-23 -E002 | tclsh: 
+ok   3610-24 -E002 | tclsh: 
+ok   3610-25 -E002 | tclsh: 
+ok   3610-26 -E002 | tclsh: 
+ok   3610-27 -E002 | tclsh: 
+ok   3610-28 -E002 | tclsh: 
+ok   3610-29 -E002 | tclsh: 
+ok   3610-30 -E002 | tclsh: 
+ok   3610-31 -E002 | tclsh: 
+ok   3610-32 -E002 | tclsh: 
+ok   3610-33 -E002 | tclsh: 
+ok   3610-34 +E002 | tclsh: wrong # args: should be "namespace which ?-command? ?-variable? name" /     while executing / "namespace which" /     (file "3610-34.tcl" line 1) / 
+ok   3610-35 +E002 | tclsh: wrong # args: should be "namespace which ?-command? ?-variable? name" /     while executing / "namespace which" /     (file "3610-35.tcl" line 1) / 
+ok   3610-36 +E002 | tclsh: wrong # args: should be "string equal ?-nocase? ?-length int? string1 string2" /     while executing / "string equal -nocase" /     (file "3610-36.tcl" line 1) / 
+ok   3610-37 +E00 | tclsh: wrong # args: should be "namespace which ?-command? ?-variable? name" /     while executing / "namespace which -command puts x" /     (file "3610-37.tcl" line 1) / 
+ok   3611-38 -E004 | tclsh: y / 
+ok   3611-39 -E004 | tclsh: y / 
+ok   3611-40 -E004 | tclsh: y / 
+ok   3611-41 -E004 | tclsh: y / 
+ok   3611-42 -E004 | tclsh: n / 
+ok   3611-43 -E004 | tclsh: n / 
+ok   3611-44 -E004 | tclsh: y / 
+ok   3611-45 -E004 | tclsh: y / 
+ok   3611-46 +E004 | tclsh: wrong # args: no script following "1" argument /     while executing / "if {*}{1}" /     (file "3611-46.tcl" line 1) / 
+ok   3611-47 +E00 | tclsh: wrong # args: no expression after "if" argument /     while executing / "if {*}{}" /     (file "3611-47.tcl" line 1) / 
+ok   3612-48 -W127 | tclsh: 
+ok   3612-49 -W127 | tclsh: 
+ok   3612-50 -W127 | tclsh: 
+ok   3612-51 -W127 | tclsh: 
+ok   3612-52 -W127 | tclsh: 
+ok   3612-53 -W127 | tclsh: 
+ok   3612-54 -W127 | tclsh: 
+ok   3612-55 -W127 | tclsh: 
+ok   3612-56 -W127 | tclsh: 
+ok   3612-57 -W127 | tclsh: 
+ok   3612-58 -W127 | tclsh: 
+ok   3612-59 -W127 | tclsh: 
+ok   3612-60 -W127 | tclsh: 
+ok   3612-61 -W127 | tclsh: 
+ok   3612-62 -W127 | tclsh: 
+ok   3612-63 -W127 | tclsh: 
+ok   3612-64 -W127 | tclsh: 
+ok   3612-65 -W127 | tclsh: 
+ok   3612-66 -W127 | tclsh: 
+ok   3612-67 -W127 | tclsh: 
+ok   3612-68 -W127 | tclsh: 
+ok   3612-69 -W127 | tclsh: 
+ok   3612-70 -W127 | tclsh: 
+ok   3612-71 -W127 | tclsh: 
+ok   3612-72 -W127 | tclsh: 
+ok   3612-73 -W127 | tclsh: 
+ok   3612-74 -W127 | tclsh: 
+ok   3612-75 -W127 | tclsh: 
+ok   3612-76 -W127 | tclsh: 
+ok   3612-77 -W127 | tclsh: 
+ok   3612-78 -W127 | tclsh: 
+ok   3612-79 -W127 | tclsh: 
+ok   3612-80 -W127 | tclsh: 
+ok   3612-81 -W127 | tclsh: 
+ok   3612-82 -W127 | tclsh: 
+ok   3612-83 -W127 | tclsh: 
+ok   3612-84 -W127 | tclsh: 
+ok   3612-85 -W127 | tclsh: 
+ok   3612-86 -W127 | tclsh: 
+ok   3612-87 -W127 | tclsh: 
+ok   3612-88 -W127 | tclsh: 
+ok   3612-89 -W127 | tclsh: 
+ok   3612-90 -W127 | tclsh: ::oo::Obj12::C / 
+ok   3612-91 -W127 | tclsh: ::oo::Obj22::C / 
+ok   3612-92 +W127 | tclsh: ambiguous mode "d": must be compress, decompress, deflate, gunzip, gzip, or inflate /     while executing / "zlib stream d" /     (file "3612-92.tcl" line 2) / 
+ok   3612-93 +W127 | tclsh: bad event name "x": must be readable or writable /     while executing / "fileevent $f x" /     (file "3612-93.tcl" line 2) / 
+ok   3612-94 + | tclsh: ambiguous event name "": must be readable or writable /     while executing / "fileevent $f {}" /     (file "3612-94.tcl" line 2) / 
+ok   3612-95 + | tclsh: unknown subcommand "h": must be base64, hex, or uuencode /     while executing / "binary encode h abc" /     (file "3612-95.tcl" line 2) / 
+ok   3613-1 -W127 | tclsh: can't find package Tk /     while executing / "package require Tk" /     (file "3613-1.tcl" line 1) / 
+ok   3613-2 +W127 | tclsh: can't find package Tk /     while executing / "package require Tk" /     (file "3613-2.tcl" line 1) / 
+ok   3613-3 -W127 | tclsh: can't find package Tk /     while executing / "package require Tk" /     (file "3613-3.tcl" line 1) / 
+ok   3614-1 -W12 | tclsh: n / 
+ok   3614-2 -W100 | tclsh: y / 
+ok   3614-3 -W12 | tclsh: 
+ok   3614-4 -W127 | tclsh: 
+ok   3614-5 -W127 | tclsh: 
+ok   3623-1 -E00 | tclsh: 
+ok   3623-2 -E00 | tclsh: 1 / 2 / 
+ok   3623-3 -E00 | tclsh: 
+ok   3623-4 -E00 | tclsh: 
+ok   3623-5 -E00 | tclsh: 
+ok   3623-6 -E00 | tclsh: 
+ok   3623-7 -E00 | tclsh: 
+ok   3623-8 -E00 | tclsh: y / 
+ok   3623-9 +E00 | tclsh: wrong # args: should be "p a b" /     while executing / "p 1 2 3" /     ("uplevel" body line 1) /     invoked from within / "uplevel 1 [list p 1 2 3 {*}$vs]" /     (procedure "g" line 1) /     invoked from within / "g {}" /     (file "/tmp/tmpc75qv
+ok   3656-1 -W210 | tclsh: 5 / 
+ok   3656-2 +W210:'r' | tclsh: can't read "r": no such variable /     while executing / "list $r" /     (procedure "p" line 2) /     invoked from within / "p {r 5}" /     invoked from within / "puts [p {r 5}]" /     (file "3656-2.tcl" line 5) / 

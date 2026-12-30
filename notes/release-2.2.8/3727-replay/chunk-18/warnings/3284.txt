@@ -1,0 +1,21 @@
+@@ 3284-1 -W210:'m' tcl8.6
+rename regexp zz
+proc p {} {if {[zz a b m]} {puts $m}}
+p
+@@ 3284-1b +W210:'m' tcl8.6
+rename regexp zz
+proc p {} {zz a b m; puts $m}
+p
+@@ 3284-1c -W210 tcl8.6
+rename regexp zz
+proc p {} {zz a a m; puts $m}
+p
+@@ 3284-2 +W210:'n' tcl8.6
+rename unset via
+rename via add
+proc p {} {add -nocomplain n; puts $n}
+p
+@@ 3284-3 +W210:'n' tcl8.6
+if {[clock seconds] > 0} {rename incr add}
+proc p {} {puts $n[add n]}
+p

@@ -1,0 +1,146 @@
+@@ 3612-48 -W127 tcl8.4
+set f stdin
+fileevent $f r {}
+@@ 3612-49 -W127 tcl8.5
+set f stdin
+fileevent $f r {}
+@@ 3612-50 -W127 tcl8.6
+set f stdin
+fileevent $f r {}
+@@ 3612-51 -W127 tcl9.0
+set f stdin
+fileevent $f r {}
+@@ 3612-52 -W127 tcl9.1
+set f stdin
+fileevent $f r {}
+@@ 3612-53 -W127 tcl8.4
+set f stdin
+fileevent stdout w {}
+@@ 3612-54 -W127 tcl8.5
+set f stdin
+fileevent stdout w {}
+@@ 3612-55 -W127 tcl8.6
+set f stdin
+fileevent stdout w {}
+@@ 3612-56 -W127 tcl9.0
+set f stdin
+fileevent stdout w {}
+@@ 3612-57 -W127 tcl9.1
+set f stdin
+fileevent stdout w {}
+@@ 3612-58 -W127 tcl8.4
+set f stdin
+fileevent stdout wr {}
+@@ 3612-59 -W127 tcl8.5
+set f stdin
+fileevent stdout wr {}
+@@ 3612-60 -W127 tcl8.6
+set f stdin
+fileevent stdout wr {}
+@@ 3612-61 -W127 tcl9.0
+set f stdin
+fileevent stdout wr {}
+@@ 3612-62 -W127 tcl9.1
+set f stdin
+fileevent stdout wr {}
+@@ 3612-63 -W127 tcl8.5
+set f stdin
+chan event stdout w {}
+@@ 3612-64 -W127 tcl8.6
+set f stdin
+chan event stdout w {}
+@@ 3612-65 -W127 tcl9.0
+set f stdin
+chan event stdout w {}
+@@ 3612-66 -W127 tcl9.1
+set f stdin
+chan event stdout w {}
+@@ 3612-67 -W127 tcl8.5
+set f stdin
+chan pending i $f
+@@ 3612-68 -W127 tcl8.6
+set f stdin
+chan pending i $f
+@@ 3612-69 -W127 tcl9.0
+set f stdin
+chan pending i $f
+@@ 3612-70 -W127 tcl9.1
+set f stdin
+chan pending i $f
+@@ 3612-71 -W127 tcl8.6
+set f stdin
+chan pending inp $f
+@@ 3612-72 -W127 tcl9.0
+set f stdin
+chan pending inp $f
+@@ 3612-73 -W127 tcl8.5
+set f stdin
+package prefer l
+@@ 3612-74 -W127 tcl8.6
+set f stdin
+package prefer l
+@@ 3612-75 -W127 tcl9.0
+set f stdin
+package prefer l
+@@ 3612-76 -W127 tcl9.1
+set f stdin
+package prefer l
+@@ 3612-77 -W127 tcl8.6
+set f stdin
+package prefer s
+@@ 3612-78 -W127 tcl8.6
+set f stdin
+package prefer la
+@@ 3612-79 -W127 tcl8.6
+set f stdin
+zlib stream c
+@@ 3612-80 -W127 tcl9.0
+set f stdin
+zlib stream c
+@@ 3612-81 -W127 tcl9.1
+set f stdin
+zlib stream c
+@@ 3612-82 -W127 tcl8.6
+set f stdin
+zlib stream comp
+@@ 3612-83 -W127 tcl8.6
+set f stdin
+zlib stream i
+@@ 3612-84 -W127 tcl8.6
+set f stdin
+try {} o ok {} {}
+@@ 3612-85 -W127 tcl9.0
+set f stdin
+try {} o ok {} {}
+@@ 3612-86 -W127 tcl9.1
+set f stdin
+try {} o ok {} {}
+@@ 3612-87 -W127 tcl8.6
+set f stdin
+try {} t X {} {}
+@@ 3612-88 -W127 tcl8.6
+set f stdin
+try {} fin {}
+@@ 3612-89 -W127 tcl9.0
+set f stdin
+try {} fin {}
+@@ 3612-90 -W127 tcl8.6
+set f stdin
+oo::class create C {method m {} {puts [self o][self cl]}}
+[C new] m
+@@ 3612-91 -W127 tcl9.0
+set f stdin
+oo::class create C {method m {} {puts [self o][self cl]}}
+[C new] m
+@@ 3612-92 +W127 tcl8.6
+set f stdin
+zlib stream d
+@@ 3612-93 +W127 tcl8.6
+set f stdin
+fileevent $f x
+@@ 3612-94 + tcl8.6
+set f stdin
+fileevent $f {}
+@@ 3612-95 + tcl8.6
+set f stdin
+binary encode h abc

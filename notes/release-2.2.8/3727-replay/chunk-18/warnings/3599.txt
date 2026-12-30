@@ -1,0 +1,16 @@
+@@ 3599-1 +hint    E002:(expected tcl9.0
+package require tcltest
+namespace import ::tcltest::*
+test a-1 {} -body {string length} -errorCode {TCL WRONGARGS} -result {wrong # args: should be "string length string"}
+@@ 3599-2 +hint    E002:(expected tcl9.0
+package require tcltest
+namespace import ::tcltest::*
+test a-2 {} {list [catch {string length} msg] $msg} {1 {wrong # args: should be "string length string"}}
+@@ 3599-3 +error tcl9.0
+package require tcltest
+namespace import ::tcltest::*
+catch {string length} msg
+@@ 3599-4 +error tcl9.0
+package require tcltest
+namespace import ::tcltest::*
+test a-3 {} -body {string length} -result 1

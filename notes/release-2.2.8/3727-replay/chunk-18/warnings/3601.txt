@@ -1,0 +1,16 @@
+@@ 3601-1 +E002 tcl8.6
+package require tcltest
+namespace import ::tcltest::*
+proc helper {x} {return $x}
+test a-1 {} {
+    -body {helper}
+    -result 1
+}
+@@ 3601-2 -E00 tcl8.6
+package require tcltest
+namespace import ::tcltest::*
+proc helper {x} {return $x}
+test a-1 {} {
+    -body {helper 1}
+    -result 1
+}

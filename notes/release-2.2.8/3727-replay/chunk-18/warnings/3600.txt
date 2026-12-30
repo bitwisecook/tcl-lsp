@@ -1,0 +1,4 @@
+@@ 3600-1 -W210 tcl8.6
+package require tcltest
+namespace import ::tcltest::*
+customMatch same {apply {{e a} {string equal $e $a}}}

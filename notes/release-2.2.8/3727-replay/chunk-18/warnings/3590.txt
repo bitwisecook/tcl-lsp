@@ -1,0 +1,22 @@
+@@ 3590-1 +W210:'x' tcl8.6
+catch {after 0 {puts $x}}
+@@ 3590-2 +W210:'x' tcl8.6
+catch {after idle {puts $x}}
+@@ 3590-3 +W210:'x' tcl8.6
+catch {uplevel #0 {puts $x}}
+@@ 3590-4 +W210:'x' tcl8.6
+catch {namespace eval q {puts $x}}
+@@ 3590-5 +W210:'x' tcl8.6
+catch {puts $x}
+@@ 3590-6 +W210:'x' tcl8.6
+proc p {} {catch {uplevel #0 {puts $x}}}
+p
+@@ 3590-7 +W210:'x' tcl8.6
+proc p {} {catch {namespace eval q {puts $x}}}
+p
+@@ 3590-8 -W210 tcl8.6
+catch {namespace eval q {variable x 1}}
+puts $q::x
+@@ 3590-9 -W210 tcl8.6
+catch {uplevel #0 {set x 1}}
+puts $x

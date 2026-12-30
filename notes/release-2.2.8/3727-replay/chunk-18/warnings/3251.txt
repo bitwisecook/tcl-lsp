@@ -1,0 +1,20 @@
+@@ 3251-1 +W210:'x'
+package require tcltest
+::tcltest::testConstraint c [info exists ::x]
+::tcltest::testConstraint [format c] 1
+::tcltest::test t d -constraints c -body {puts $x}
+@@ 3251-2 +W210:'x'
+package require tcltest
+::tcltest::testConstraint c [info exists ::x]
+proc r {} {::tcltest::testConstraint c 1}; r
+::tcltest::test t d -constraints c -body {puts $x}
+@@ 3251-3 +W210:'x'
+package require tcltest
+::tcltest::testConstraint c [info exists ::x]
+::tcltest::test s d -body {::tcltest::testConstraint c 1}
+::tcltest::test t d -constraints c -body {puts $x}
+@@ 3251-4 +W210:'x'
+package require tcltest
+::tcltest::testConstraint c [info exists ::x]
+expr "\[::tcltest::testConstraint c \"1\"\]"
+::tcltest::test t d -constraints c -body {puts $x}

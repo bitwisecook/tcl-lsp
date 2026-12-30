@@ -1,0 +1,74 @@
+@@ 3610-1 -E002 tcl8.5
+namespace which -command
+@@ 3610-2 -E002 tcl8.6
+namespace which -command
+@@ 3610-3 -E002 tcl9.0
+namespace which -command
+@@ 3610-4 -E002 tcl9.1
+namespace which -command
+@@ 3610-5 +E00 tcl8.4
+namespace which -command
+@@ 3610-6 -E002 tcl8.5
+namespace which -variable
+@@ 3610-7 -E002 tcl8.6
+namespace which -variable
+@@ 3610-8 -E002 tcl9.0
+namespace which -variable
+@@ 3610-9 -E002 tcl9.1
+namespace which -variable
+@@ 3610-10 +E00 tcl8.4
+namespace which -variable
+@@ 3610-11 -E002 tcl8.4
+string equal -nocase x
+@@ 3610-12 -E002 tcl8.5
+string equal -nocase x
+@@ 3610-13 -E002 tcl8.6
+string equal -nocase x
+@@ 3610-14 -E002 tcl9.0
+string equal -nocase x
+@@ 3610-15 -E002 tcl9.1
+string equal -nocase x
+@@ 3610-16 -E002 tcl8.4
+string compare -length x
+@@ 3610-17 -E002 tcl8.5
+string compare -length x
+@@ 3610-18 -E002 tcl8.6
+string compare -length x
+@@ 3610-19 -E002 tcl9.0
+string compare -length x
+@@ 3610-20 -E002 tcl9.1
+string compare -length x
+@@ 3610-21 -E002 tcl8.4
+string match -nocase x
+@@ 3610-22 -E002 tcl8.5
+string match -nocase x
+@@ 3610-23 -E002 tcl8.6
+string match -nocase x
+@@ 3610-24 -E002 tcl9.0
+string match -nocase x
+@@ 3610-25 -E002 tcl9.1
+string match -nocase x
+@@ 3610-26 -E002 tcl8.6
+tcl::prefix match -exact -exact
+@@ 3610-27 -E002 tcl9.0
+tcl::prefix match -exact -exact
+@@ 3610-28 -E002 tcl9.1
+tcl::prefix match -exact -exact
+@@ 3610-29 -E002 tcl9.0
+encoding convertfrom -profile
+@@ 3610-30 -E002 tcl9.1
+encoding convertfrom -profile
+@@ 3610-31 -E002 tcl9.0
+encoding convertto -failindex
+@@ 3610-32 -E002 tcl9.1
+encoding convertto -failindex
+@@ 3610-33 -E002 tcl9.1
+unicode tonfc -profile
+@@ 3610-34 +E002 tcl8.6
+namespace which
+@@ 3610-35 +E002 tcl9.0
+namespace which
+@@ 3610-36 +E002 tcl8.6
+string equal -nocase
+@@ 3610-37 +E00 tcl8.6
+namespace which -command puts x

@@ -1,0 +1,9 @@
+@@ 3613-1 -W127 tcl8.6
+package require Tk
+label .l -anchor c -relief sun -justify l
+@@ 3613-2 +W127 tcl8.6
+package require Tk
+label .l -anchor nort
+@@ 3613-3 -W127 tcl8.6
+package require Tk
+pack .l -anchor c

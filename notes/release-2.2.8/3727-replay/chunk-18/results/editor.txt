@@ -1,0 +1,20 @@
+3539-1 same | before: a | after: a
+3539-2 same | before: q | after: q
+3539-3 same | before: q | after: q
+3539-4 BROKEN | before: dd2 | after: unknown method "draw": must be destroy, fresh or two
+    while executing
+"$w draw"
+    invoked from within
+"puts [$w draw][$w two]"
+    (file "a.tcl" line 3)
+{"a.tcl": "oo::class create Widget {method fresh {} {return d}; method two {} {return [my draw]2}}\nset w [Widget new]\nputs [$w draw][$w two]\n"}
+3539-5 same | before: 1 | after: 1
+3539-6 def same | before: 11111 | after: 11111
+3539-6 call same | before: 11111 | after: 11111
+3539-6 export REFUSED/none: None
+ completion 1 ['-body']
+ signature ['tcltest::customMatch mode command']
+ references [3, 4]
+ rename ['proc fresh {e a} {return 1}', 'customMatch close fresh']
+ rename b None ['proc fresh {x} {return $x}', 'test a-1 {} {', '    -body {fresh 1}']
+ tokens on lines [1, 2, 3, 4, 5, 6]

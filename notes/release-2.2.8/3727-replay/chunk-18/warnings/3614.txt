@@ -1,0 +1,11 @@
+@@ 3614-1 -W12 tcl8.6
+if 0 {puts y} {*}{else {puts n}}
+@@ 3614-2 -W100 tcl8.6
+set words {1 {puts y}}
+if {*}$words
+@@ 3614-3 -W12 tcl8.6
+fileevent {*}{stdin readable} foo
+@@ 3614-4 -W127 tcl8.6
+string is {*}{integer -strict} 5
+@@ 3614-5 -W127 tcl8.6
+fconfigure stdout -buffering {*}{line -blocking 0}

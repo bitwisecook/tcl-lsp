@@ -1,0 +1,10 @@
+@@ 3404-1 +W210:'b'
+proc p {x} { puts $b; puts [if 1 $x] }
+@@ 3404-2 +W210:'b'
+proc p {x} { puts $b; puts [switch a [list a {set b 1}]] }
+@@ 3404-3 +W210:'zz'
+proc p {c} { puts [if {$c} {set zz 1}]; puts $zz }
+p 0
+@@ 3404-4 +W210:'zz'
+proc p {} { puts [if 0 {regexp a a zz}]$zz }
+p

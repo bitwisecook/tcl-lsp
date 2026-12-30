@@ -1,0 +1,30 @@
+@@ 3623-1 -E00 tcl8.6
+namespace eval m {variable a 1}
+proc g {ns vs} {uplevel 1 [list namespace upvar $ns {*}$vs]}
+g ::m {a b}
+@@ 3623-2 -E00 tcl8.6
+proc g vs {uplevel 1 [list foreach {*}$vs]}
+g {x {1 2} {puts $x}}
+@@ 3623-3 -E00 tcl8.6
+set vs {a b}
+eval [list string equal {*}$vs]
+@@ 3623-4 -E00 tcl8.6
+set vs {a b}
+after 1 [list string equal {*}$vs]
+@@ 3623-5 -E00 tcl8.6
+set vs {a b}
+interp eval {} [list string equal {*}$vs]
+@@ 3623-6 -E00 tcl8.6
+set vs {a b}
+namespace eval n [list string equal {*}$vs]
+@@ 3623-7 -E00 tcl8.6
+proc p {a b} {}
+proc g vs {uplevel 1 [list p {*}$vs]}
+g {1 2}
+@@ 3623-8 -E00 tcl8.6
+proc g vs {uplevel 1 [list if {*}$vs]}
+g {1 {puts y}}
+@@ 3623-9 +E00 tcl8.6
+proc p {a b} {}
+proc g vs {uplevel 1 [list p 1 2 3 {*}$vs]}
+g {}

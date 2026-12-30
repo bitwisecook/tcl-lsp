@@ -1,0 +1,13 @@
+@@ 3548-1 +T100:5: tcl9.0
+package require tcltest
+proc p {} {}
+::tcltest::test t d -body {
+    set x [gets stdin]
+    eval $x
+}
+@@ 3548-2 +T100:4: tcl9.0
+package require tcltest
+::tcltest::test t d -body {
+    set x [gets stdin]
+    eval $x
+}

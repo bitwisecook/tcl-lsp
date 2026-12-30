@@ -1,0 +1,21 @@
+@@ 3598-1 -E003 tcl8.6
+package require tcltest
+namespace import ::tcltest::*
+cleanupTests 1
+@@ 3598-2 -E003 tcl8.6
+package require tcltest
+namespace import ::tcltest::*
+cleanupTests
+@@ 3598-3 +E003 tcl8.6
+package require tcltest
+namespace import ::tcltest::*
+cleanupTests 1 2
+@@ 3598-4 -E003 tcl8.6
+package require tcltest
+namespace import ::tcltest::*
+proc x {} {runAllTests tclsh}
+@@ 3598-5 +E003 tcl8.6
+package require tcltest
+namespace import ::tcltest::*
+proc x {} {runAllTests a b}
+x

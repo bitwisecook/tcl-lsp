@@ -1,0 +1,13 @@
+@@ 3656-1 -W210 tcl8.6
+proc p d {
+    dict with d {}
+    set r [list $r]
+    return $r
+}
+puts [p {r 5}]
+@@ 3656-2 +W210:'r' tcl8.6
+proc p d {
+    set r [list $r]
+    return $r
+}
+puts [p {r 5}]

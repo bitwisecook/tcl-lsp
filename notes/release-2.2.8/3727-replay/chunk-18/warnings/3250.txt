@@ -1,0 +1,16 @@
+@@ 3250-1 +W210:'x'
+package require tcltest
+::tcltest::testConstraint c [expr {[info exists ::x] == 0}]
+::tcltest::test t d -constraints c -body {puts $x}
+@@ 3250-2 +W210:'x'
+package require tcltest
+::tcltest::testConstraint c [expr {[info exists ::x] || 1}]
+::tcltest::test t d -constraints c -body {puts $x}
+@@ 3250-3 +W210:'x'
+package require tcltest
+::tcltest::testConstraint c [catch {expr {[info exists ::x] + [error e]}}]
+::tcltest::test t d -constraints c -body {puts $x}
+@@ 3250-4 +W210:'x'
+package require tcltest
+::tcltest::testConstraint c [subst {[return 1][info exists ::x]}]
+::tcltest::test t d -constraints c -body {puts $x}

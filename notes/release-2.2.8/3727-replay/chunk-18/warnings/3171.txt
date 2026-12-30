@@ -1,0 +1,40 @@
+@@ 3171-1 +W230:3: tcl8.6
+set l {a b c}
+set i 5
+list [set i 5] [lindex $l $i]
+@@ 3171-2 +W230:3: tcl8.6
+set l {a b c}
+set i 5
+list [lappend l d e] [lindex $l $i]
+@@ 3171-3 +W230:3: tcl8.6
+set l {a b c}
+set i 5
+subst {[lindex $l $i]}
+@@ 3171-4 +W230:3: tcl8.6
+set l {a b c}
+set i 5
+list [incr i 4] [lindex $l $i]
+@@ 3171-5 +W230:3: tcl8.6
+set l {a b c}
+set i 5
+list [append i 0] [lindex $l $i]
+@@ 3171-6 +W230:3: tcl8.6
+set l {a b c}
+set i 5
+list [scan 5 %d i] [lindex $l $i]
+@@ 3171-7 +W230:3: tcl8.6
+set l {a b c}
+set i 5
+list [lassign {5} i] [lindex $l $i]
+@@ 3171-8 +W230:3: tcl8.6
+set l {a b c}
+set i 5
+list [set l {}] [lindex $l $i]
+@@ 3171-9 -W230 tcl8.6
+set l {a b c}
+set i 5
+list [set i 1] [lindex $l $i]
+@@ 3171-10 -W230 tcl8.6
+set l {a b c}
+set i 5
+list [lappend l d e f] [lindex $l $i]

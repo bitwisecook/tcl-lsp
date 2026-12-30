@@ -1,0 +1,50 @@
+@@ 3575-1 +W210:'a' tcl8.6
+proc never {v} {upvar 1 $v x; return 1}
+proc p {} {
+    never a
+    puts $a
+}
+p
+@@ 3575-2 +W210:'a' tcl8.6
+proc never {v} {upvar 1 $v x; return 1}
+proc p {} {
+    set r [never a]
+    puts $a
+}
+p
+@@ 3575-3 +W210:'a' tcl8.6
+proc p {} {
+    append a
+    puts $a
+}
+p
+@@ 3575-4 +W210:'a' tcl8.6
+proc p {} {
+    set r [if 1 {append a}]
+    puts $a
+}
+p
+@@ 3575-5 +W210:'a' tcl8.6
+proc p {} {
+    lset a 0 1
+    puts $a
+}
+p
+@@ 3575-6 +W210:'a' tcl8.6
+proc p {} {
+    set r [if 1 {lset a 0 1}]
+    puts $a
+}
+p
+@@ 3575-7 +W210:'a' tcl8.6
+proc p {} {
+    catch {dict with d {set a 1}}
+    puts $a
+}
+p
+@@ 3575-8 +W210:'d' tcl8.6
+proc p {} {
+    set r [catch {dict with d {set a 1}}]
+    puts $a
+}
+p

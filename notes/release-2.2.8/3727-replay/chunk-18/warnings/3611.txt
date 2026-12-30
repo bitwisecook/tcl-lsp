@@ -1,0 +1,22 @@
+@@ 3611-38 -E004 tcl8.5
+if {*}{1 {puts y}}
+@@ 3611-39 -E004 tcl8.6
+if {*}{1 {puts y}}
+@@ 3611-40 -E004 tcl9.0
+if {*}{1 {puts y}}
+@@ 3611-41 -E004 tcl9.1
+if {*}{1 {puts y}}
+@@ 3611-42 -E004 tcl8.6
+if 0 {puts y} {*}{else {puts n}}
+@@ 3611-43 -E004 tcl9.0
+if 0 {puts y} {*}{else {puts n}}
+@@ 3611-44 -E004 tcl8.6
+set words {1 {puts y}}
+if {*}$words
+@@ 3611-45 -E004 tcl9.0
+set words {1 {puts y}}
+if {*}$words
+@@ 3611-46 +E004 tcl8.6
+if {*}{1}
+@@ 3611-47 +E00 tcl8.6
+if {*}{}

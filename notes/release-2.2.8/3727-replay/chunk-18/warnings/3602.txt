@@ -1,0 +1,15 @@
+@@ 3602-1 -E003 tcl8.6
+proc foo {} {return 1}
+foo
+rename foo {}
+oo::class create foo
+foo create bar
+foo destroy
+proc foo {x} {return $x}
+foo 3
+rename foo {}
+@@ 3602-2 +E003 tcl8.6
+proc foo {} {return 1}
+rename foo {}
+proc foo {} {return 2}
+foo 1 2

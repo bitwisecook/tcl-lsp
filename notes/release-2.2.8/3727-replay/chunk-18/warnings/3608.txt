@@ -1,0 +1,20 @@
+@@ 3608-1 +W140 tcl8.6
+interp create c
+proc drop {} {interp delete c}
+drop
+switch a {a {interp eval c {set y 1}}}
+@@ 3608-2 +W140 tcl8.6
+interp create c
+proc drop {} {interp delete c}
+drop
+try {set q 1} finally {interp eval c {set y 1}}
+@@ 3608-3 +W140 tcl8.6
+interp create c
+proc drop {} {interp delete c}
+drop
+set r [catch {interp eval c {set y 1}} m]
+@@ 3608-4 +W140 tcl8.6
+interp create c
+proc drop {} {interp delete c}
+drop
+if {[catch {interp eval c {set y 1}} m]} {puts $m}
