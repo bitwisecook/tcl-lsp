@@ -1,0 +1,17 @@
+p10b files 166 total CPU 170 s over the limit []
+p9 files 166 total CPU 170 s over the limit []
+  macOSXLoad.test          p10b 1.0 p9 0.8
+  ioCmd.test               p10b 4.1 p9 4.0
+  cmdIL.test               p10b 1.2 p9 1.1
+  history.test             p10b 0.8 p9 0.7
+  platform.test            p10b 0.9 p9 0.8
+  env.test                 p10b 1.1 p9 1.0
+  exec.test                p10b 1.4 p9 1.4
+  word.test                p10b 0.7 p9 0.6
+  fileSystemEncoding.test  p10b 0.8 p9 0.7
+  if.test                  p10b 0.8 p9 0.8
+  trace.test               p10b 1.4 p9 1.3
+  indexObj.test            p10b 0.7 p9 0.6
+  error.test               p10b 0.9 p9 0.9
+  cmdInfo.test             p10b 0.6 p9 0.6
+  for.test                 p10b 0.9 p9 0.9

@@ -1,0 +1,17 @@
+p10b files 132 total CPU 93 s over the limit []
+p9 files 132 total CPU 93 s over the limit []
+  testutils.tcl            p10b 1.7 p9 1.6
+  scale.test               p10b 0.7 p9 0.6
+  canvPsArc.tcl            p10b 0.7 p9 0.6
+  canvPs.test              p10b 0.7 p9 0.6
+  button.test              p10b 0.9 p9 0.8
+  msgbox.test              p10b 0.7 p9 0.6
+  message.test             p10b 0.7 p9 0.6
+  grid.test                p10b 0.8 p9 0.8
+  textBTree.test           p10b 0.7 p9 0.7
+  textDisp.test            p10b 1.9 p9 1.9
+  util.test                p10b 0.6 p9 0.6
+  unixMenu.test            p10b 0.7 p9 0.7
+  pack.test                p10b 0.7 p9 0.7
+  butGeom.tcl              p10b 0.7 p9 0.6
+  textImage.test           p10b 0.7 p9 0.6

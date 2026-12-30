@@ -1,0 +1,17 @@
+p10b files 134 total CPU 97 s over the limit []
+p9 files 134 total CPU 98 s over the limit []
+  winSend.test             p10b 0.9 p9 0.7
+  all.tcl                  p10b 0.8 p9 0.6
+  bell.test                p10b 0.7 p9 0.6
+  unixButton.test          p10b 0.8 p9 0.7
+  text.test                p10b 1.1 p9 1.1
+  winfo.test               p10b 0.7 p9 0.7
+  cluster.test             p10b 0.7 p9 0.6
+  panedwindow.test         p10b 1.0 p9 0.9
+  menu.test                p10b 1.0 p9 1.0
+  panedwindow.test         p10b 0.7 p9 0.7
+  unixSelect.test          p10b 0.7 p9 0.7
+  imgPhoto.test            p10b 0.9 p9 0.9
+  imgPhInstance.test       p10b 0.7 p9 0.7
+  entry.test               p10b 0.7 p9 0.7
+  config.test              p10b 0.8 p9 0.8

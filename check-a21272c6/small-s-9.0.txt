@@ -1,0 +1,7 @@
+TOTAL 18 programs {'ok': 10, 'none': 21, 'refused': 25}
+REFUSED to a free name; True: a plain replacement of the word everywhere keeps the output
+{True: 12, False: 0}
+6 True LSP error -N: cannot rename Q to Q: the old name stands in a text that the program can compare with the name of a class or method (main.tcl, line N). | selfclass-eq C main.tcl:1:18 LSP error -32600: cannot rename `C` to `Zfresh`: the old name stands in a text that the program can compare with the name of a class or method (main.tcl, line 1
+3 True LSP error -N: cannot rename Q: nothing proves which class Q has, so this call may run the method (main.tcl, line N). | copy-direct work main.tcl:1:28 LSP error -32600: cannot rename `work`: nothing proves which class `[oo::copy [C new]]` has, so this call may run the method (main.tcl, line 2).
+2 True LSP error -N: cannot rename Q to Q: the old name stands in a text that the program runs (main.tcl, line N). | selfclass-sw C main.tcl:1:18 LSP error -32600: cannot rename `C` to `Zfresh`: the old name stands in a text that the program runs (main.tcl, line 3).
+1 True LSP error -N: cannot rename Q: Q is dispatched here on a receiver whose class is not tracked, so the rename can neither prove this call reaches Q nor  | copy-new work main.tcl:1:28 LSP error -32600: cannot rename `work`: `work` is dispatched here on a receiver whose class is not tracked, so the rename can neither prove this call reaches `w

@@ -1,0 +1,5 @@
+TOTAL 12 programs {'ok': 9, 'refused': 30}
+REFUSED to a free name; True: a plain replacement of the word everywhere keeps the output
+{True: 30, False: 0}
+25 True LSP error -N: cannot rename Q to Q: nothing proves that this call always reaches the renamed method (main.tcl, line N). | two-destroy sum main.tcl:3:9 LSP error -32600: cannot rename `sum` to `zfresh`: nothing proves that this call always reaches the renamed method (main.tcl, line 6).
+5 True LSP error -N: cannot rename Q to Q: nothing proves that this call reaches another method (main.tcl, line N). | two-two sum lib.tcl:2:9 LSP error -32600: cannot rename `sum` to `zfresh`: nothing proves that this call reaches another method (main.tcl, line 6).

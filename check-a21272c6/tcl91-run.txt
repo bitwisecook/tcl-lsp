@@ -1,0 +1,17 @@
+p10b files 194 total CPU 280 s over the limit []
+p9 files 194 total CPU 251 s over the limit []
+  clock-ivm.test           p10b 24.9 p9 12.8
+  clock-no-tzdata.test     p10b 24.5 p9 12.6
+  clock.test               p10b 14.4 p9 14.1
+  httpProxy.test           p10b 2.5 p9 2.2
+  listTypes.test           p10b 3.4 p9 3.1
+  linsert.test             p10b 0.9 p9 0.6
+  winDde.test              p10b 1.4 p9 1.2
+  macOSXLoad.test          p10b 1.0 p9 0.8
+  zlib.test                p10b 2.1 p9 1.9
+  unixInit.test            p10b 1.1 p9 0.9
+  platform.test            p10b 1.1 p9 0.9
+  interp.test              p10b 5.1 p9 4.9
+  grapheme.test            p10b 1.4 p9 1.2
+  fileName.test            p10b 2.5 p9 2.3
+  binary.test              p10b 3.5 p9 3.3

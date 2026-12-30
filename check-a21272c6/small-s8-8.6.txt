@@ -1,0 +1,13 @@
+BASE two-cm-after   invalid command name "classmethod" None
+BASE two-cm-before   invalid command name "classmethod" None
+BASE two-in-cm   invalid command name "classmethod" None
+BASE two-cm-list   invalid command name "classmethod" None
+BASE two-private   invalid command name "private" None
+BASE two-init   invalid command name "initialise" None
+BASE one-cm-after   invalid command name "classmethod" None
+BASE one-cm-before   invalid command name "classmethod" None
+BASE one-in-cm   invalid command name "classmethod" None
+BASE one-cm-list   invalid command name "classmethod" None
+BASE one-private   invalid command name "private" None
+BASE one-init   invalid command name "initialise" None
+TOTAL 18 programs {'ok': 6, 'none': 9, 'BASE': 12}

@@ -1,0 +1,17 @@
+p10b files 122 total CPU 114 s over the limit []
+p9 files 122 total CPU 114 s over the limit []
+  select.test              p10b 1.2 p9 1.1
+  button.test              p10b 2.1 p9 2.0
+  entry.test               p10b 2.1 p9 2.0
+  winWm.test               p10b 0.9 p9 0.8
+  spinbox.test             p10b 2.1 p9 2.1
+  dialog.test              p10b 0.7 p9 0.6
+  choosedir.test           p10b 0.8 p9 0.7
+  menu.test                p10b 2.4 p9 2.3
+  ttk.test                 p10b 0.9 p9 0.9
+  textIndex.test           p10b 1.1 p9 1.1
+  event.test               p10b 1.0 p9 1.0
+  textWind.test            p10b 1.3 p9 1.3
+  textBTree.test           p10b 1.1 p9 1.0
+  spinbox.test             p10b 0.7 p9 0.7
+  unixMenu.test            p10b 1.0 p9 1.0

@@ -1,0 +1,6 @@
+p10b vs p9 REMOVED modules/amazon-s3/S3.test.tcl 109 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk.
+p10b vs p9 ADDED modules/yaml/rb.test.tcl 648 W100 Expression argument to 'if' is not braced: may cause double substitution. Use braces: {[info exists selfrun]}
+p10b vs p9 REMOVED modules/yaml/rb.test.tcl 648 W100 Expression argument to 'if' is not braced: may cause double substitution. Use braces: {[info exists selfrun}
+p10b vs p9 ADDED modules/yaml/yaml.test.tcl 785 W100 Expression argument to 'if' is not braced: may cause double substitution. Use braces: {[info exists selfrun]}
+p10b vs p9 REMOVED modules/yaml/yaml.test.tcl 785 W100 Expression argument to 'if' is not braced: may cause double substitution. Use braces: {[info exists selfrun}
+== p10b against p9 {('REMOVED', 'W304'): 1, ('ADDED', 'W100'): 2, ('REMOVED', 'W100'): 2} totals 32007 32008 780 files

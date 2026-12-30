@@ -1,0 +1,7 @@
+TOTAL 20 programs {'refused': 46, 'none': 23, 'ok': 19}
+REFUSED to a free name; True: a plain replacement of the word everywhere keeps the output
+{True: 46, False: 0}
+27 True LSP error -N: cannot rename Q: Q is dispatched here on a receiver whose class is not tracked, so the rename can neither prove this call reaches Q nor  | twice go main.tcl:2:9 LSP error -32600: cannot rename `go`: `go` is dispatched here on a receiver whose class is not tracked, so the rename can neither prove this call reaches `go` n
+13 True LSP error -N: cannot rename Q to Q: nothing proves that this call reaches another method (main.tcl, line N). | twice-if sum main.tcl:3:9 LSP error -32600: cannot rename `sum` to `zfresh`: nothing proves that this call reaches another method (main.tcl, line 9).
+4 True LSP error -N: cannot rename Q to Q: nothing proves that this call always reaches the renamed method (main.tcl, line N). | return go main.tcl:6:9 LSP error -32600: cannot rename `go` to `zfresh`: nothing proves that this call always reaches the renamed method (main.tcl, line 10).
+2 True LSP error -N: cannot rename Q: a member name computed at run time is dispatched here on a receiver of this class, so no edit can keep this call consis | run go main.tcl:6:9 LSP error -32600: cannot rename `go`: a member name computed at run time is dispatched here on a receiver of this class, so no edit can keep this call consisten

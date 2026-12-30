@@ -1,0 +1,169 @@
+GONE chanio.test 1049:11 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injecti
+GONE chanio.test 1050:11 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injecti
+GONE chanio.test 1057:11 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injecti
+GONE chanio.test 1058:11 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injecti
+GONE chanio.test 1113:11 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injecti
+GONE chanio.test 1117:11 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injecti
+GONE chanio.test 1148:11 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injecti
+GONE chanio.test 1151:11 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injecti
+GONE chanio.test 1370:11 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injecti
+GONE chanio.test 1375:11 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injecti
+GONE chanio.test 1399:11 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injecti
+GONE chanio.test 1401:11 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injecti
+GONE chanio.test 1404:11 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injecti
+GONE chanio.test 1406:11 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injecti
+GONE chanio.test 1409:11 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injecti
+GONE chanio.test 1410:11 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injecti
+GONE chanio.test 1485:11 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injecti
+GONE chanio.test 1488:11 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injecti
+GONE chanio.test 2083:8 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injecti
+GONE chanio.test 2158:8 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injecti
+GONE chanio.test 2215:11 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injecti
+GONE chanio.test 2253:11 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injecti
+GONE chanio.test 2733:8 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injecti
+GONE chanio.test 2775:8 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injecti
+GONE chanio.test 2828:11 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injecti
+GONE chanio.test 2833:11 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injecti
+GONE chanio.test 4880:11 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injecti
+GONE chanio.test 4916:11 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injecti
+GONE chanio.test 5215:11 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injecti
+GONE chanio.test 5217:11 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injecti
+GONE chanio.test 5219:11 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injecti
+GONE chanio.test 5221:11 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injecti
+GONE chanio.test 5223:11 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injecti
+GONE chanio.test 5225:11 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injecti
+GONE chanio.test 5596:11 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injecti
+GONE chanio.test 5614:11 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injecti
+GONE chanio.test 5634:11 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injecti
+GONE chanio.test 5635:11 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injecti
+GONE chanio.test 5636:11 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injecti
+GONE chanio.test 5653:11 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injecti
+GONE chanio.test 5673:11 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injecti
+GONE chanio.test 5674:11 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injecti
+GONE chanio.test 5695:11 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injecti
+GONE chanio.test 5711:11 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injecti
+GONE chanio.test 5910:11 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injecti
+GONE chanio.test 5934:11 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injecti
+GONE chanio.test 5977:11 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injecti
+GONE chanio.test 6006:11 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injecti
+GONE chanio.test 6030:11 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injecti
+GONE chanio.test 6054:11 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injecti
+GONE chanio.test 6078:11 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injecti
+GONE chanio.test 6102:11 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injecti
+GONE chanio.test 6126:11 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injecti
+GONE chanio.test 6150:11 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injecti
+GONE chanio.test 6174:11 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injecti
+GONE chanio.test 6198:11 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injecti
+GONE chanio.test 6222:11 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injecti
+GONE chanio.test 6246:11 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injecti
+GONE chanio.test 6270:11 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injecti
+GONE chanio.test 6605:11 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injecti
+GONE chanio.test 6609:11 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injecti
+GONE chanio.test 6613:11 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injecti
+GONE chanio.test 6617:11 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injecti
+GONE chanio.test 6873:11 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injecti
+GONE chanio.test 6949:11 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injecti
+GONE chanio.test 6977:8 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injecti
+GONE chanio.test 6997:8 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injecti
+GONE chanio.test 7046:8 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injecti
+GONE chanio.test 7279:12 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injecti
+GONE chanio.test 7303:11 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injecti
+GONE chanio.test 7309:11 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injecti
+GONE chanio.test 7358:11 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injecti
+GONE chanio.test 7388:11 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injecti
+GONE chanio.test 7404:11 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injecti
+GONE chanio.test 7405:11 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injecti
+GONE chanio.test 7410:11 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injecti
+GONE chanio.test 7424:11 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injecti
+GONE chanio.test 7431:11 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injecti
+GONE chanio.test 7433:11 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injecti
+GONE chanio.test 7449:11 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injecti
+GONE chanio.test 7456:11 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injecti
+GONE chanio.test 7458:11 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injecti
+GONE chanio.test 7489:11 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injecti
+GONE chanio.test 7528:11 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injecti
+NEW compile.test 136:6 W100 Expression argument to 'if' is not braced: may cause double substitution. Use braces: { … }
+GONE compile.test 136:6 W100 Expression argument to 'if' is not braced: may cause double substitution. Use braces: {b}
+GONE event.test 219:11 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injecti
+GONE event.test 607:18 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injecti
+NEW expr.test 1534:9 W100 Expression argument to 'if' is not braced: may cause double substitution. Use braces: { … }
+NEW expr.test 1538:9 W100 Expression argument to 'if' is not braced: may cause double substitution. Use braces: { … }
+GONE expr.test 1534:9 W100 Expression argument to 'if' is not braced: may cause double substitution. Use braces: {(\$ieeeValues
+GONE expr.test 1538:9 W100 Expression argument to 'if' is not braced: may cause double substitution. Use braces: {(\$ieeeValues
+NEW info.test 1857:5 W100 Expression argument to 'if' is not braced: may cause double substitution. Use braces: { … }
+GONE info.test 1857:5 W100 Expression argument to 'if' is not braced: may cause double substitution. Use braces: {$$y != 1}
+GONE interp.test 3659:15 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injecti
+GONE ioTrans.test 2170:11 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injecti
+GONE ioTrans.test 2172:11 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injecti
+GONE iogt.test 632:8 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injecti
+GONE iogt.test 682:8 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injecti
+GONE main.test 617:8 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injecti
+GONE main.test 640:8 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injecti
+GONE msgcat.test 1008:12 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injecti
+NEW oo.test 3844:36 W315 this class definition cannot run: invalid declared variable name "bad::var": must not contain namesp
+NEW oo.test 3847:36 W315 this class definition cannot run: invalid declared variable name "bad(var)": must not refer to an ar
+GONE socket.test 749:11 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injecti
+GONE var.test 976:11 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injecti
+NEW compile.test 137:6 W100 Expression argument to 'if' is not braced: may cause double substitution. Use braces: { … }
+GONE compile.test 137:6 W100 Expression argument to 'if' is not braced: may cause double substitution. Use braces: {b}
+NEW expr.test 1519:9 W100 Expression argument to 'if' is not braced: may cause double substitution. Use braces: { … }
+NEW expr.test 1523:9 W100 Expression argument to 'if' is not braced: may cause double substitution. Use braces: { … }
+GONE expr.test 1519:9 W100 Expression argument to 'if' is not braced: may cause double substitution. Use braces: {(\$ieeeValues
+GONE expr.test 1523:9 W100 Expression argument to 'if' is not braced: may cause double substitution. Use braces: {(\$ieeeValues
+NEW info.test 1857:5 W100 Expression argument to 'if' is not braced: may cause double substitution. Use braces: { … }
+GONE info.test 1857:5 W100 Expression argument to 'if' is not braced: may cause double substitution. Use braces: {$$y != 1}
+NEW oo.test 2433:32 W315 this class definition cannot run: class should only be a direct mixin once
+NEW oo.test 4163:36 W315 this class definition cannot run: invalid declared variable name "bad::var": must not contain namesp
+NEW oo.test 4166:36 W315 this class definition cannot run: invalid declared variable name "bad(var)": must not refer to an ar
+NEW ooProp.test 437:11 W315 this class definition cannot run: bad property name "-x": must not begin with -
+NEW ooProp.test 457:11 W315 this class definition cannot run: bad property name "::x": must not contain namespace separators
+NEW ooProp.test 467:11 W315 this class definition cannot run: bad property name "x(": must not contain parentheses
+NEW ooProp.test 477:11 W315 this class definition cannot run: bad property name "x)": must not contain parentheses
+NEW ooProp.test 487:13 W315 this class definition cannot run: missing body to go with -get option
+NEW ooProp.test 497:13 W315 this class definition cannot run: missing body to go with -set option
+NEW ooProp.test 507:13 W315 this class definition cannot run: missing kind value to go with -kind option
+NEW ooProp.test 517:21 W315 this class definition cannot run: missing body to go with -set option
+NEW ooProp.test 538:19 W315 this class definition cannot run: bad kind "gorp": must be readable, readwrite, or writable
+NEW ooProp.test 762:45 W315 this class definition cannot run: bad property name "-x": must not begin with -
+NEW ooProp.test 777:47 W315 this class definition cannot run: missing body to go with -get option
+NEW ooProp.test 792:47 W315 this class definition cannot run: missing body to go with -set option
+NEW ooProp.test 807:47 W315 this class definition cannot run: missing kind value to go with -kind option
+NEW ooProp.test 822:53 W315 this class definition cannot run: bad kind "gorp": must be readable, readwrite, or writable
+NEW ooProp.test 837:47 W315 this class definition cannot run: bad option "-gorp": must be -get, -kind, or -set
+GONE ooProp.test 361:23 W127 Unknown property '-y' for class '::Point'; must be -x
+GONE ooProp.test 361:50 W127 Unknown property '-y' for class '::Point'; must be -x (expected: the enclosing test catches errors f
+GONE ooProp.test 378:37 W127 Unknown property '-y' for class '::Point'; must be -x
+GONE ooProp.test 378:61 W127 Unknown property '-y' for class '::Point'; must be -x (expected: the enclosing test catches errors f
+NEW compile.test 137:6 W100 Expression argument to 'if' is not braced: may cause double substitution. Use braces: { … }
+GONE compile.test 137:6 W100 Expression argument to 'if' is not braced: may cause double substitution. Use braces: {b}
+NEW expr.test 1519:9 W100 Expression argument to 'if' is not braced: may cause double substitution. Use braces: { … }
+NEW expr.test 1523:9 W100 Expression argument to 'if' is not braced: may cause double substitution. Use braces: { … }
+GONE expr.test 1519:9 W100 Expression argument to 'if' is not braced: may cause double substitution. Use braces: {(\$ieeeValues
+GONE expr.test 1523:9 W100 Expression argument to 'if' is not braced: may cause double substitution. Use braces: {(\$ieeeValues
+NEW info.test 1857:5 W100 Expression argument to 'if' is not braced: may cause double substitution. Use braces: { … }
+GONE info.test 1857:5 W100 Expression argument to 'if' is not braced: may cause double substitution. Use braces: {$$y != 1}
+NEW oo.test 2393:32 W315 this class definition cannot run: class should only be a direct mixin once
+NEW oo.test 4124:36 W315 this class definition cannot run: invalid declared variable name "bad::var": must not contain namesp
+NEW oo.test 4127:36 W315 this class definition cannot run: invalid declared variable name "bad(var)": must not refer to an ar
+NEW ooProp.test 437:11 W315 this class definition cannot run: bad property name "-x": must not begin with -
+NEW ooProp.test 457:11 W315 this class definition cannot run: bad property name "::x": must not contain namespace separators
+NEW ooProp.test 467:11 W315 this class definition cannot run: bad property name "x(": must not contain parentheses
+NEW ooProp.test 477:11 W315 this class definition cannot run: bad property name "x)": must not contain parentheses
+NEW ooProp.test 487:13 W315 this class definition cannot run: missing body to go with -get option
+NEW ooProp.test 497:13 W315 this class definition cannot run: missing body to go with -set option
+NEW ooProp.test 507:13 W315 this class definition cannot run: missing kind value to go with -kind option
+NEW ooProp.test 517:21 W315 this class definition cannot run: missing body to go with -set option
+NEW ooProp.test 538:19 W315 this class definition cannot run: bad kind "gorp": must be readable, readwrite, or writable
+NEW ooProp.test 762:45 W315 this class definition cannot run: bad property name "-x": must not begin with -
+NEW ooProp.test 777:47 W315 this class definition cannot run: missing body to go with -get option
+NEW ooProp.test 792:47 W315 this class definition cannot run: missing body to go with -set option
+NEW ooProp.test 807:47 W315 this class definition cannot run: missing kind value to go with -kind option
+NEW ooProp.test 822:53 W315 this class definition cannot run: bad kind "gorp": must be readable, readwrite, or writable
+NEW ooProp.test 837:47 W315 this class definition cannot run: bad option "-gorp": must be -get, -kind, or -set
+GONE ooProp.test 361:23 W127 Unknown property '-y' for class '::Point'; must be -x
+GONE ooProp.test 361:50 W127 Unknown property '-y' for class '::Point'; must be -x (expected: the enclosing test catches errors f
+GONE ooProp.test 378:37 W127 Unknown property '-y' for class '::Point'; must be -x
+GONE ooProp.test 378:61 W127 Unknown property '-y' for class '::Point'; must be -x (expected: the enclosing test catches errors f
+GONE constraints.tcl 107:13 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injecti
+GONE select.test 978:11 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injecti
+{('GONE', 'W304'): 98, ('NEW', 'W100'): 12, ('GONE', 'W100'): 12, ('NEW', 'W315'): 38, ('GONE', 'W127'): 8} one side empty: []

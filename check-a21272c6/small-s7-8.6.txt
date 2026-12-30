@@ -1,0 +1,7 @@
+BASE one   invalid command name "initialise" None
+BASE two   invalid command name "initialise" None
+BASE two-unused   invalid command name "initialise" None
+BASE two-define   invalid command name "initialise" None
+BASE two-code   invalid command name "initialise" None
+BASE two-code-used   invalid command name "initialise" None
+TOTAL 6 programs {'BASE': 6}

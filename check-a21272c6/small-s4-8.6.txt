@@ -1,0 +1,3 @@
+BREAK error-text Hid case=zfresh main.tcl:2:9 (('8.6', '54\n'), ['main.tcl:2:9'])
+BREAK error-text go case=Zfresh main.tcl:3:9 (('8.6', '40\n'), ['main.tcl:3:9'])
+TOTAL 6 programs {'refused': 10, 'BREAK': 2}

@@ -1,0 +1,43 @@
+p10b vs p9 REMOVED modules/aes/aes.tcl 603 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk.
+p10b vs p9 REMOVED modules/amazon-s3/S3.tcl 702 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk.
+p10b vs p9 REMOVED modules/amazon-s3/S3.tcl 724 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk.
+p10b vs p9 REMOVED modules/blowfish/blowfish.tcl 716 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk.
+p10b vs p9 REMOVED modules/crc/sum.tcl 196 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk.
+p10b vs p9 REMOVED modules/cron/cron.tcl 321 W304 '::vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk.
+p10b vs p9 REMOVED modules/des/des.tcl 248 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk.
+p10b vs p9 ADDED modules/dicttool/dicttool.tcl 22 W100 Expression argument to 'if' is not braced: may cause double substitution. Use braces: {![info exists var]}
+p10b vs p9 ADDED modules/dicttool/dicttool.tcl 8 W100 Expression argument to 'if' is not braced: may cause double substitution. Use braces: {![info exists var]}
+p10b vs p9 REMOVED modules/dicttool/dicttool.tcl 22 W100 Expression argument to 'if' is not braced: may cause double substitution. Use braces: {![info exists var}
+p10b vs p9 REMOVED modules/dicttool/dicttool.tcl 8 W100 Expression argument to 'if' is not braced: may cause double substitution. Use braces: {![info exists var}
+p10b vs p9 REMOVED modules/dns/dns.tcl 465 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk.
+p10b vs p9 REMOVED modules/http/autoproxy.tcl 461 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk.
+p10b vs p9 ADDED modules/json/tests/support.tcl 9 W100 Expression argument to 'while' is not braced: may cause double substitution. Use braces: {[llength $spec]}
+p10b vs p9 REMOVED modules/json/tests/support.tcl 9 W100 Expression argument to 'while' is not braced: may cause double substitution. Use braces: {[llength $spec}
+p10b vs p9 REMOVED modules/ldap/ldap.tcl 807 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk.
+p10b vs p9 REMOVED modules/md4/md4.tcl 473 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk.
+p10b vs p9 REMOVED modules/md4/md4.tcl 538 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk.
+p10b vs p9 REMOVED modules/md5/md5x.tcl 641 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk.
+p10b vs p9 REMOVED modules/md5/md5x.tcl 706 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk.
+p10b vs p9 REMOVED modules/mime/smtp.tcl 1340 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk.
+p10b vs p9 ADDED modules/nettool/build/build.tcl 10 W100 Expression argument to 'if' is not braced: may cause double substitution. Use braces: {![info exists var]}
+p10b vs p9 REMOVED modules/nettool/build/build.tcl 10 W100 Expression argument to 'if' is not braced: may cause double substitution. Use braces: {![info exists var}
+p10b vs p9 ADDED modules/nettool/build/core.tcl 17 W100 Expression argument to 'if' is not braced: may cause double substitution. Use braces: {![info exists var]}
+p10b vs p9 REMOVED modules/nettool/build/core.tcl 17 W100 Expression argument to 'if' is not braced: may cause double substitution. Use braces: {![info exists var}
+p10b vs p9 ADDED modules/nettool/nettool.tcl 30 W100 Expression argument to 'if' is not braced: may cause double substitution. Use braces: {![info exists var]}
+p10b vs p9 REMOVED modules/nettool/nettool.tcl 30 W100 Expression argument to 'if' is not braced: may cause double substitution. Use braces: {![info exists var}
+p10b vs p9 REMOVED modules/ntp/time.tcl 293 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk.
+p10b vs p9 REMOVED modules/rc4/rc4.tcl 361 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk.
+p10b vs p9 REMOVED modules/ripemd/ripemd128.tcl 623 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk.
+p10b vs p9 REMOVED modules/ripemd/ripemd128.tcl 688 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk.
+p10b vs p9 REMOVED modules/ripemd/ripemd160.tcl 766 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk.
+p10b vs p9 REMOVED modules/ripemd/ripemd160.tcl 831 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk.
+p10b vs p9 REMOVED modules/sha1/sha1.tcl 706 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk.
+p10b vs p9 REMOVED modules/sha1/sha1.tcl 779 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk.
+p10b vs p9 REMOVED modules/sha1/sha1v1.tcl 605 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk.
+p10b vs p9 REMOVED modules/sha1/sha1v1.tcl 678 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk.
+p10b vs p9 REMOVED modules/sha1/sha256.tcl 722 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk.
+p10b vs p9 REMOVED modules/sha1/sha256.tcl 798 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk.
+p10b vs p9 REMOVED modules/term/imenu.tcl 57 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk.
+p10b vs p9 REMOVED modules/term/ipager.tcl 57 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk.
+p10b vs p9 REMOVED modules/websocket/websocket.tcl 1340 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk.
+== p10b against p9 {('REMOVED', 'W304'): 30, ('ADDED', 'W100'): 6, ('REMOVED', 'W100'): 6} totals 48507 48537 882 files
