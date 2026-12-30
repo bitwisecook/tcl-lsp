@@ -1605,6 +1605,19 @@ impl DefinerFamily {
             Self::Snit | Self::Itcl | Self::JimClass | Self::SpecTcl | Self::SslicTcl => &[],
         }
     }
+
+    /// The built-in object methods (each one of the family grammar's
+    /// [`DefinitionBodyGrammar::builtin_object_methods`]) whose result is the
+    /// fully qualified name of an object variable, which no local of the
+    /// caller answers to (tclsh 8.6.18, 9.0.4: `my varname v` ->
+    /// `::oo::Obj22::v`).
+    #[must_use]
+    pub const fn object_variable_name_methods(self) -> &'static [&'static str] {
+        match self {
+            Self::TclOo => &["varname"],
+            Self::Snit | Self::Itcl | Self::JimClass | Self::SpecTcl | Self::SslicTcl => &[],
+        }
+    }
 }
 
 /// The grammar of a definer command's definition body: its recognised member
@@ -3928,6 +3941,20 @@ mod tests {
             if family.member_current_namespace() == super::MemberCurrentNamespace::DefinedEntity {
                 assert!(family.receiver_namespace_script_methods().is_empty());
             }
+        }
+    }
+
+    #[test]
+    fn object_variable_name_methods_are_builtin_object_methods() {
+        let names = DefinerFamily::TclOo.object_variable_name_methods();
+        assert!(!names.is_empty());
+        for name in names {
+            assert!(
+                TCLOO_GRAMMAR
+                    .builtin_object_method(name, super::MethodReach::SelfDispatch)
+                    .is_some(),
+                "{name}"
+            );
         }
     }
 

@@ -48,7 +48,7 @@ use crate::unseen_effects::Policy;
 mod ordered_guards;
 mod ordered_scripts;
 mod read_verdict;
-mod same_frame_links;
+pub(super) mod same_frame_links;
 
 pub(super) use ordered_guards::GuardCache;
 use read_verdict::{Read, Verdict};

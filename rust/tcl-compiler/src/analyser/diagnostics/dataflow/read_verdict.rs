@@ -824,7 +824,7 @@ fn root_twin_existence(
     index: i32,
     name: &str,
 ) -> Option<Existence> {
-    if !fu.cfg.root_frame {
+    if !fu.cfg.in_root_frame() {
         return None;
     }
     let base = crate::naming::split_element_ref(name).map(|(base, _)| base);

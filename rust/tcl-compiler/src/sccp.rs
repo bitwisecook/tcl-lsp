@@ -404,17 +404,17 @@ pub struct SccpResult {
     pub completion: RunCompletion,
 }
 
+/// Blocks a run may reach, and edges it may take.
+pub type TakenEdges<'a> = (
+    Cow<'a, HashSet<BlockId>>,
+    Cow<'a, HashSet<(BlockId, BlockId)>>,
+);
+
 impl SccpResult {
     /// The blocks a run from `entry` may reach and the edges it may take:
     /// the executable ones less [`Self::never_taken`].
     #[must_use]
-    pub fn taken_edges(
-        &self,
-        entry: BlockId,
-    ) -> (
-        Cow<'_, HashSet<BlockId>>,
-        Cow<'_, HashSet<(BlockId, BlockId)>>,
-    ) {
+    pub fn taken_edges(&self, entry: BlockId) -> TakenEdges<'_> {
         if self.never_taken.is_empty() {
             return (
                 Cow::Borrowed(&self.executable_blocks),

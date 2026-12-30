@@ -1840,6 +1840,20 @@ impl CfgBuilder<'_> {
         }
     }
 
+    /// The variables handler `index` binds, and those it may, as definitions
+    /// in its block.
+    fn bind_handler(
+        &mut self,
+        handlers: &[crate::ir::TryHandler],
+        index: usize,
+        block: &str,
+        span: Span,
+    ) {
+        let (bound, maybe_bound) = handler_var_defs(handlers, index);
+        self.push_handler_var_defs(block, bound, false, span);
+        self.push_handler_var_defs(block, maybe_bound, true, span);
+    }
+
     /// Flatten `Statement::Try` into body → handlers → finally → end CFG.
     pub(super) fn lower_try(&mut self, stmt: &Statement, block_name: &str) -> String {
         let Statement::Try {
@@ -1867,11 +1881,10 @@ impl CfgBuilder<'_> {
 
         self.ensure_goto(block_name, &body_block, Some(*span));
 
-        // Where does control go after body succeeds?
-        let post_body = if handlers.is_empty() {
-            end_block.clone()
-        } else {
-            self.new_block("try_ok")
+        // Where control goes after the body succeeds.
+        let post_body = match handlers.as_slice() {
+            [] => end_block.clone(),
+            _ => self.new_block("try_ok"),
         };
 
         let first_body_id = self.block_ids.len();
@@ -1904,9 +1917,7 @@ impl CfgBuilder<'_> {
                 (body_terminal.as_deref(), body.statements.first()),
             );
 
-            let (bound, maybe_bound) = handler_var_defs(handlers, index);
-            self.push_handler_var_defs(&handler_block, bound, false, *span);
-            self.push_handler_var_defs(&handler_block, maybe_bound, true, *span);
+            self.bind_handler(handlers, index, &handler_block, *span);
 
             if let Some(tail) = self.lower_script(&handler.body, &handler_block) {
                 self.ensure_goto(&tail, &end_block, Some(handler.body_span));
@@ -1932,7 +1943,6 @@ impl CfgBuilder<'_> {
             first_handler_id,
         );
 
-        // Finally block.
         let Some(fb) = finally_body else {
             return end_block;
         };
