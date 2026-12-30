@@ -294,6 +294,9 @@ impl HandingPass<'_> {
         if info.runs_computed_command() && unit.info.computed_command != ComputedCommand::Runs {
             info.computed_command = ComputedCommand::Handed;
         }
+        if scripts.applies_an_unread_lambda(&unit.params) {
+            info.note_called_command(ComputedCommand::InText);
+        }
         for (lambdas, selected) in [(&scripts.lambdas, false), (&scripts.selected_lambdas, true)] {
             for lambda in lambdas {
                 let Some(key) = self.lambda(lambda) else {
