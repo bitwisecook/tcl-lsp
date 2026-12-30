@@ -56416,11 +56416,8 @@ proc p {} {
             new_name: "do_it".to_owned(),
             work_done_progress_params: WorkDoneProgressParams::default(),
         };
-        let edit = backend.rename(params).await.expect("ok");
-        assert!(
-            edit.is_none(),
-            "a collision with an existing workspace command must refuse: {edit:?}"
-        );
+        let refusal = backend.rename(params).await.expect_err("a taken name");
+        assert!(refusal.message.contains("already exists"), "{refusal:?}");
     }
 
     #[tokio::test]
