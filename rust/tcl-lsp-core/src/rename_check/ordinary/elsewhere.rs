@@ -369,10 +369,8 @@ impl Scan<'_, '_> {
         let is_ours = found.is_none_or(|name| {
             let mut files = self.program.files.iter();
             files.any(|file| {
-                let procedures = &file.document.analysis.all_procs;
-                procedures
-                    .get(&name)
-                    .is_some_and(|procedure| overlap(procedure.body_span, *body))
+                let mut definitions = file.document.analysis.proc_declarations(&name);
+                definitions.any(|procedure| overlap(procedure.body_span, *body))
             })
         });
         is_ours.then_some(index)
@@ -418,8 +416,7 @@ impl Scan<'_, '_> {
         let name = &self.program.target.name;
         let mut files = self.program.files.iter().filter(|file| file.uri == uri);
         files.any(|file| {
-            let mut procedures = file.document.analysis.all_procs.values();
-            procedures.any(|procedure| {
+            file.procedures().any(|procedure| {
                 procedure.body_span == *body
                     && procedure.params.iter().any(|param| param.name == *name)
             })

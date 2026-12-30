@@ -378,7 +378,9 @@ impl Scan<'_, '_> {
         if source[place.span.end() as usize..].starts_with("::") {
             let before = &source[..start as usize];
             let is_reference = before.ends_with('$') || before.ends_with("${");
-            return if is_reference || !matches!(self.text_verdict(place), Verdict::Harmless) {
+            let defines = self.has_role(place.statement, place.index, &[ArgRole::Name]);
+            let is_text = || !matches!(self.text_verdict(place), Verdict::Harmless);
+            return if is_reference || defines || is_text() {
                 Verdict::Used(NAMES)
             } else {
                 self.names_variable(place)

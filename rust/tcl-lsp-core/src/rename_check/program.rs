@@ -23,7 +23,7 @@ use std::collections::{HashMap, HashSet};
 
 use tcl_compiler::analyser::class_hierarchy::{ClassHierarchy, build_class_hierarchy};
 use tcl_compiler::analyser::program_objects::is_in_this_document;
-use tcl_compiler::analyser::{ClassDef, MethodDef};
+use tcl_compiler::analyser::{ClassDef, MethodDef, ProcDef};
 use tcl_compiler::naming::is_dynamic_word;
 use tcl_compiler::segmenter::SegmentedCommand;
 use tcl_lexer::{LineIndex, Span, TokenType};
@@ -526,6 +526,14 @@ impl<'a> File<'a> {
 }
 
 impl File<'_> {
+    /// Every procedure that the file defines, with those that a later
+    /// definition replaces.
+    pub(super) fn procedures(&self) -> impl Iterator<Item = &ProcDef> {
+        let analysis = self.document.analysis;
+        let replaced = analysis.superseded_procs.values().flatten();
+        analysis.all_procs.values().chain(replaced)
+    }
+
     pub(super) fn offset_at(&self, line: u32, character: u32) -> u32 {
         let source = self.document.source;
         byte_offset_at(&LineIndex::new(source), source, line, character)

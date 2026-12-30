@@ -318,12 +318,11 @@ impl Scan<'_, '_> {
     }
 
     fn procedure_around(&self, offset: u32) -> Option<String> {
-        let procedures = &self.file.document.analysis.all_procs;
-        procedures
-            .iter()
-            .filter(|(_, procedure)| contains(procedure.body_span, offset))
-            .min_by_key(|(_, procedure)| procedure.body_span.end() - procedure.body_span.start())
-            .map(|(name, _)| name.clone())
+        self.file
+            .procedures()
+            .filter(|procedure| contains(procedure.body_span, offset))
+            .min_by_key(|procedure| procedure.body_span.end() - procedure.body_span.start())
+            .map(|procedure| procedure.qualified_name.clone())
     }
 
     /// Whether the code that sees the variable calls the procedure `name`.
@@ -404,17 +403,11 @@ impl Scan<'_, '_> {
     fn reaches_its_caller(&self, procedure: &str, cell: &Cell) -> bool {
         let sees_globals = matches!(cell, Cell::Shared(cell) if holder(cell) == "::");
         self.program.files.iter().any(|file| {
-            let Some(body) = file
-                .document
-                .analysis
-                .all_procs
-                .get(procedure)
-                .map(|procedure| procedure.body_span)
-            else {
-                return false;
-            };
+            let definitions = file.document.analysis.proc_declarations(procedure);
+            let bodies: Vec<Span> = definitions.map(|procedure| procedure.body_span).collect();
+            let is_inside = |offset| bodies.iter().any(|body| contains(*body, offset));
             file.statements.iter().any(|statement| {
-                contains(body, statement.command.span.start())
+                is_inside(statement.command.span.start())
                     && traits_of(file, statement).intersects(
                         Traits::ALIASES_CALLER_FRAME | Traits::EVALUATES_IN_SHIFTED_FRAME,
                     )
