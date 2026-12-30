@@ -165,8 +165,8 @@ const INI_CMDS: &[Row] = &[
     ),
     (
         "ini::comment",
-        Arity::new(2, 4),
-        &["ini::comment ini section ?key? ?text?"],
+        Arity::at_least(3),
+        &["ini::comment ini section key ?text ...?"],
         "Get or set the comment for a section or key.",
         true,
     ),
@@ -215,7 +215,7 @@ const COUNTER_CMDS: &[Row] = &[
     ),
     (
         "counter::count",
-        Arity::new(1, 3),
+        Arity::at_least(1),
         &["counter::count tag ?delta? ?instance?"],
         "Increment a counter by a delta (default 1).",
         true,
@@ -229,8 +229,8 @@ const COUNTER_CMDS: &[Row] = &[
     ),
     (
         "counter::stop",
-        Arity::exact(2),
-        &["counter::stop tag instance"],
+        Arity::new(2, 3),
+        &["counter::stop tag instance ?func?"],
         "Stop a timing interval and record the elapsed time.",
         true,
     ),

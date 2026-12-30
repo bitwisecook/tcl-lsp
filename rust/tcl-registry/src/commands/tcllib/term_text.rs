@@ -113,8 +113,8 @@ const TU_REPEAT_CMDS: &[Row] = &[
 const TU_SPLIT_CMDS: &[Row] = &[
     (
         "textutil::split::splitn",
-        Arity::at_least(1),
-        &["textutil::split::splitn string"],
+        Arity::new(1, 2),
+        &["textutil::split::splitn str ?len?"],
         "This command splits the given string into chunks of len characters and returns a list containing these chunks.",
     ),
     (
@@ -179,7 +179,7 @@ const ANSI_CODE_CMDS: &[Row] = &[
 const ANSI_SEND_CMDS: &[Row] = &[
     (
         "term::ansi::send::import",
-        Arity::at_least(1),
+        Arity::any(),
         &["term::ansi::send::import ..."],
         "Imports the commands of this package into the namespace ns.",
     ),

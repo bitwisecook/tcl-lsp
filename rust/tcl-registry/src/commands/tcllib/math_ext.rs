@@ -56,13 +56,13 @@ const MATH_CMDS: &[Row] = &[
     ),
     (
         "math::choose",
-        Arity::exact(1),
+        Arity::exact(2),
         &["math::choose n k"],
         "Returns the binomial coefficient C(n, k) [example { C(n,k) = n!.",
     ),
     (
         "math::Beta",
-        Arity::exact(1),
+        Arity::exact(2),
         &["math::Beta z w"],
         "Returns the Beta function of the parameters z and w.",
     ),
@@ -312,14 +312,14 @@ const MATH__CALCULUS_CMDS: &[Row] = &[
     ),
     (
         "math::calculus::qk15",
-        Arity::exact(4),
-        &["math::calculus::qk15 xstart xend func nosteps"],
+        Arity::new(3, 4),
+        &["math::calculus::qk15 xstart xend func ?nosteps?"],
         "Determine the integral of the given function using the Gauss-Kronrod 15 points quadrature rule.",
     ),
     (
         "math::calculus::qk15_detailed",
-        Arity::exact(4),
-        &["math::calculus::qk15_detailed xstart xend func nosteps"],
+        Arity::new(3, 4),
+        &["math::calculus::qk15_detailed xstart xend func ?nosteps?"],
         "Determine the integral of the given function using the Gauss-Kronrod 15 points quadrature rule.",
     ),
     (
@@ -366,32 +366,32 @@ const MATH__CALCULUS_CMDS: &[Row] = &[
     ),
     (
         "math::calculus::regula_falsi",
-        Arity::exact(4),
-        &["math::calculus::regula_falsi f xb xe eps"],
+        Arity::new(3, 4),
+        &["math::calculus::regula_falsi f xb xe ?eps?"],
         "Return an estimate of the zero or one of the zeros of the function contained in the interval .",
     ),
     (
         "math::calculus::root_bisection",
-        Arity::exact(4),
-        &["math::calculus::root_bisection f xb xe eps"],
+        Arity::new(3, 4),
+        &["math::calculus::root_bisection f xb xe ?eps?"],
         "Return an estimate of the zero or one of the zeros of the function contained in the interval .",
     ),
     (
         "math::calculus::root_secant",
-        Arity::exact(4),
-        &["math::calculus::root_secant f xb xe eps"],
+        Arity::new(3, 4),
+        &["math::calculus::root_secant f xb xe ?eps?"],
         "Return an estimate of the zero or one of the zeros of the function contained in the interval .",
     ),
     (
         "math::calculus::root_brent",
-        Arity::exact(4),
-        &["math::calculus::root_brent f xb xe eps"],
+        Arity::new(3, 4),
+        &["math::calculus::root_brent f xb xe ?eps?"],
         "Return an estimate of the zero or one of the zeros of the function contained in the interval .",
     ),
     (
         "math::calculus::root_chandrupatla",
-        Arity::exact(4),
-        &["math::calculus::root_chandrupatla f xb xe eps"],
+        Arity::new(3, 4),
+        &["math::calculus::root_chandrupatla f xb xe ?eps?"],
         "Return an estimate of the zero or one of the zeros of the function contained in the interval .",
     ),
 ];
@@ -558,8 +558,8 @@ const MATH__DECIMAL_CMDS: &[Row] = &[
     ),
     (
         "math::decimal::add",
-        Arity::exact(2),
-        &["math::decimal::add a b"],
+        Arity::new(2, 3),
+        &["math::decimal::add a b ?rescale?"],
         "tcllib command.",
     ),
     (
@@ -570,14 +570,14 @@ const MATH__DECIMAL_CMDS: &[Row] = &[
     ),
     (
         "math::decimal::multiply",
-        Arity::exact(2),
-        &["math::decimal::multiply a b"],
+        Arity::new(2, 3),
+        &["math::decimal::multiply a b ?rescale?"],
         "tcllib command.",
     ),
     (
         "math::decimal::divide",
-        Arity::exact(2),
-        &["math::decimal::divide a b"],
+        Arity::new(2, 3),
+        &["math::decimal::divide a b ?rescale?"],
         "tcllib command.",
     ),
     (
@@ -1194,8 +1194,8 @@ const MATH__GEOMETRY_CMDS: &[Row] = &[
     ),
     (
         "math::geometry::overlapBBox",
-        Arity::at_least(2),
-        &["math::geometry::overlapBBox polyline1 polyline2 strict"],
+        Arity::new(2, 3),
+        &["math::geometry::overlapBBox polyline1 polyline2 ?strict?"],
         "Check if the bounding boxes of two polylines overlap or not.",
     ),
     (
@@ -1332,26 +1332,26 @@ const MATH__GEOMETRY_CMDS: &[Row] = &[
     ),
     (
         "math::geometry::intersectionPolylines",
-        Arity::at_least(2),
-        &["math::geometry::intersectionPolylines polyline1 polyline2 mode granularity"],
+        Arity::new(2, 4),
+        &["math::geometry::intersectionPolylines polyline1 polyline2 ?mode? ?granularity?"],
         "Return the first point or all points where the two polylines intersect.",
     ),
     (
         "math::geometry::intersectionPolylineCircle",
-        Arity::at_least(2),
-        &["math::geometry::intersectionPolylineCircle polyline circle mode granularity"],
+        Arity::new(2, 4),
+        &["math::geometry::intersectionPolylineCircle polyline circle ?mode? ?granularity?"],
         "Return the first point or all points where the polyline intersects the circle.",
     ),
     (
         "math::geometry::polylineCutOrigin",
-        Arity::at_least(2),
-        &["math::geometry::polylineCutOrigin polyline1 polyline2 granularity"],
+        Arity::new(2, 3),
+        &["math::geometry::polylineCutOrigin polyline1 polyline2 ?granularity?"],
         "Return the part of the first polyline from the origin up to the first intersection with the second.",
     ),
     (
         "math::geometry::polylineCutEnd",
-        Arity::at_least(2),
-        &["math::geometry::polylineCutEnd polyline1 polyline2 granularity"],
+        Arity::new(2, 3),
+        &["math::geometry::polylineCutEnd polyline1 polyline2 ?granularity?"],
         "Return the part of the first polyline from the last intersection point with the second to the end.",
     ),
     (
@@ -1394,8 +1394,8 @@ const MATH__INTERPOLATE_CMDS: &[Row] = &[
 const MATH__LINEARALGEBRA_CMDS: &[Row] = &[
     (
         "math::linearalgebra::mkVector",
-        Arity::exact(2),
-        &["math::linearalgebra::mkVector ndim value"],
+        Arity::new(1, 2),
+        &["math::linearalgebra::mkVector ndim ?value?"],
         "Create a vector with ndim elements, each with the value value.",
     ),
     (
@@ -1406,32 +1406,32 @@ const MATH__LINEARALGEBRA_CMDS: &[Row] = &[
     ),
     (
         "math::linearalgebra::mkMatrix",
-        Arity::exact(3),
-        &["math::linearalgebra::mkMatrix nrows ncols value"],
+        Arity::new(2, 3),
+        &["math::linearalgebra::mkMatrix nrows ncols ?value?"],
         "Create a matrix with nrows rows and ncols columns.",
     ),
     (
         "math::linearalgebra::getrow",
-        Arity::at_least(2),
-        &["math::linearalgebra::getrow matrix row imin imax"],
+        Arity::new(2, 4),
+        &["math::linearalgebra::getrow matrix row ?imin? ?imax?"],
         "Returns a single row of a matrix as a list Matrix in question Index of the row to return Minimum index of the col",
     ),
     (
         "math::linearalgebra::setrow",
-        Arity::at_least(3),
-        &["math::linearalgebra::setrow matrix row newvalues imin imax"],
+        Arity::new(3, 5),
+        &["math::linearalgebra::setrow matrix row newvalues ?imin? ?imax?"],
         "Set a single row of a matrix to new values (this list must have the same number of elements as the number of colu",
     ),
     (
         "math::linearalgebra::getcol",
-        Arity::at_least(2),
-        &["math::linearalgebra::getcol matrix col imin imax"],
+        Arity::new(2, 4),
+        &["math::linearalgebra::getcol matrix col ?imin? ?imax?"],
         "Returns a single column of a matrix as a list Matrix in question Index of the column to return Minimum index of t",
     ),
     (
         "math::linearalgebra::setcol",
-        Arity::at_least(3),
-        &["math::linearalgebra::setcol matrix col newvalues imin imax"],
+        Arity::new(3, 5),
+        &["math::linearalgebra::setcol matrix col newvalues ?imin? ?imax?"],
         "Set a single column of a matrix to new values (this list must have the same number of elements as the number of r",
     ),
     (
@@ -1448,20 +1448,20 @@ const MATH__LINEARALGEBRA_CMDS: &[Row] = &[
     ),
     (
         "math::linearalgebra::swaprows",
-        Arity::at_least(3),
-        &["math::linearalgebra::swaprows matrix irow1 irow2 imin imax"],
+        Arity::new(3, 5),
+        &["math::linearalgebra::swaprows matrix irow1 irow2 ?imin? ?imax?"],
         "Swap two rows in a matrix completely or only a selected part name of the matrix in question Index of first row In",
     ),
     (
         "math::linearalgebra::swapcols",
-        Arity::at_least(3),
-        &["math::linearalgebra::swapcols matrix icol1 icol2 imin imax"],
+        Arity::new(3, 5),
+        &["math::linearalgebra::swapcols matrix icol1 icol2 ?imin? ?imax?"],
         "Swap two columns in a matrix completely or only a selected part name of the matrix in question Index of first col",
     ),
     (
         "math::linearalgebra::show",
-        Arity::at_least(1),
-        &["math::linearalgebra::show obj format rowsep colsep"],
+        Arity::new(1, 4),
+        &["math::linearalgebra::show obj ?format? ?rowsep? ?colsep?"],
         "Return a string representing the vector or matrix, for easy printing.",
     ),
     (
@@ -1484,14 +1484,14 @@ const MATH__LINEARALGEBRA_CMDS: &[Row] = &[
     ),
     (
         "math::linearalgebra::symmetric",
-        Arity::at_least(1),
-        &["math::linearalgebra::symmetric matrix eps"],
+        Arity::new(1, 2),
+        &["math::linearalgebra::symmetric matrix ?eps?"],
         "Checks if the given (square) matrix is symmetric.",
     ),
     (
         "math::linearalgebra::norm",
-        Arity::exact(2),
-        &["math::linearalgebra::norm vector type"],
+        Arity::new(1, 2),
+        &["math::linearalgebra::norm vector ?type?"],
         "Returns the norm of the given vector.",
     ),
     (
@@ -1508,14 +1508,14 @@ const MATH__LINEARALGEBRA_CMDS: &[Row] = &[
     ),
     (
         "math::linearalgebra::norm_max",
-        Arity::at_least(1),
-        &["math::linearalgebra::norm_max vector index"],
+        Arity::new(1, 2),
+        &["math::linearalgebra::norm_max vector ?index?"],
         "Returns the Linf norm of the given vector, the maximum absolute coefficient Vector, list of coefficients (optiona",
     ),
     (
         "math::linearalgebra::normMatrix",
-        Arity::exact(2),
-        &["math::linearalgebra::normMatrix matrix type"],
+        Arity::new(1, 2),
+        &["math::linearalgebra::normMatrix matrix ?type?"],
         "Returns the norm of the given matrix.",
     ),
     (
@@ -1610,8 +1610,8 @@ const MATH__LINEARALGEBRA_CMDS: &[Row] = &[
     ),
     (
         "math::linearalgebra::mkTriangular",
-        Arity::at_least(1),
-        &["math::linearalgebra::mkTriangular size uplo value"],
+        Arity::new(1, 3),
+        &["math::linearalgebra::mkTriangular size ?uplo? ?value?"],
         "Create a triangular matrix with non-zero elements in the upper or lower part, depending on argument uplo.",
     ),
     (
@@ -1664,8 +1664,8 @@ const MATH__LINEARALGEBRA_CMDS: &[Row] = &[
     ),
     (
         "math::linearalgebra::solveTriangular",
-        Arity::at_least(2),
-        &["math::linearalgebra::solveTriangular matrix bvect uplo"],
+        Arity::new(2, 3),
+        &["math::linearalgebra::solveTriangular matrix bvect ?uplo?"],
         "Solve a system of linear equations (Ax=b) by backward substitution.",
     ),
     (
@@ -1682,20 +1682,20 @@ const MATH__LINEARALGEBRA_CMDS: &[Row] = &[
     ),
     (
         "math::linearalgebra::determineSVD",
-        Arity::exact(2),
-        &["math::linearalgebra::determineSVD A eps"],
+        Arity::new(1, 2),
+        &["math::linearalgebra::determineSVD A ?eps?"],
         "Determines the Singular Value Decomposition of a matrix: A = U S Vtrans.",
     ),
     (
         "math::linearalgebra::eigenvectorsSVD",
-        Arity::exact(2),
-        &["math::linearalgebra::eigenvectorsSVD A eps"],
+        Arity::new(1, 2),
+        &["math::linearalgebra::eigenvectorsSVD A ?eps?"],
         "Determines the eigenvectors and eigenvalues of a real symmetric matrix, using SVD.",
     ),
     (
         "math::linearalgebra::leastSquaresSVD",
-        Arity::exact(4),
-        &["math::linearalgebra::leastSquaresSVD A y qmin eps"],
+        Arity::new(2, 4),
+        &["math::linearalgebra::leastSquaresSVD A y ?qmin? ?eps?"],
         "Determines the solution to a least-sqaures problem Ax ~ y via singular value decomposition.",
     ),
     (
@@ -1718,8 +1718,8 @@ const MATH__LINEARALGEBRA_CMDS: &[Row] = &[
     ),
     (
         "math::linearalgebra::dger",
-        Arity::at_least(4),
-        &["math::linearalgebra::dger matrix alpha x y scope"],
+        Arity::new(4, 5),
+        &["math::linearalgebra::dger matrix alpha x y ?scope?"],
         "Perform the rank 1 operation A + alpha*x*y' inline (that is: the matrix A is adjusted).",
     ),
     (
@@ -1730,14 +1730,14 @@ const MATH__LINEARALGEBRA_CMDS: &[Row] = &[
     ),
     (
         "math::linearalgebra::det",
-        Arity::exact(1),
-        &["math::linearalgebra::det matrix"],
+        Arity::new(1, 2),
+        &["math::linearalgebra::det matrix ?ipiv?"],
         "Returns the determinant of the given matrix, based on PA=LU decomposition, i.e.",
     ),
     (
         "math::linearalgebra::largesteigen",
-        Arity::exact(3),
-        &["math::linearalgebra::largesteigen matrix tolerance maxiter"],
+        Arity::new(1, 3),
+        &["math::linearalgebra::largesteigen matrix ?tolerance? ?maxiter?"],
         "Returns a list made of the largest eigenvalue (in magnitude) and associated eigenvector.",
     ),
     (
@@ -1868,31 +1868,31 @@ const MATH__POLYNOMIALS_CMDS: &[Row] = &[
 const MATH__PROBOPT_CMDS: &[Row] = &[
     (
         "math::probopt::pso",
-        Arity::at_least(3),
+        Arity::at_least(2),
         &["math::probopt::pso function bounds args"],
         "The particle swarm optimisation algorithm uses the idea that the candidate optimum points should swarm around the",
     ),
     (
         "math::probopt::sce",
-        Arity::at_least(3),
+        Arity::at_least(2),
         &["math::probopt::sce function bounds args"],
         "The shuffled complex evolution algorithm is an extension of the Nelder-Mead algorithm that uses multiple complexe",
     ),
     (
         "math::probopt::diffev",
-        Arity::at_least(3),
+        Arity::at_least(2),
         &["math::probopt::diffev function bounds args"],
         "The differential evolution algorithm uses a number of initial points that are then updated using randomly selecte",
     ),
     (
         "math::probopt::lipoMax",
-        Arity::at_least(3),
+        Arity::at_least(2),
         &["math::probopt::lipoMax function bounds args"],
         "The Lipschitz optimisation algorithm uses the Lipschitz property of the given function to find a maximum in the g",
     ),
     (
         "math::probopt::adaLipoMax",
-        Arity::at_least(3),
+        Arity::at_least(2),
         &["math::probopt::adaLipoMax function bounds args"],
         "The adaptive Lipschitz optimisation algorithm uses the Lipschitz property of the given function to find a maximum",
     ),
@@ -2044,8 +2044,8 @@ const MATH__SPECIAL_CMDS: &[Row] = &[
     ),
     (
         "math::special::I_n",
-        Arity::exact(1),
-        &["math::special::I_n x"],
+        Arity::exact(2),
+        &["math::special::I_n n x"],
         "Compute the modified Bessel function of the first kind of order n for the argument x Positive integer order of th",
     ),
     (
@@ -2080,14 +2080,14 @@ const MATH__SPECIAL_CMDS: &[Row] = &[
     ),
     (
         "math::special::exponential_Ei",
-        Arity::exact(1),
-        &["math::special::exponential_Ei x"],
+        Arity::new(1, 2),
+        &["math::special::exponential_Ei x ?eps?"],
         "Compute the exponential integral of the second kind for the argument x Argument for the function (x != 0).",
     ),
     (
         "math::special::exponential_En",
-        Arity::exact(2),
-        &["math::special::exponential_En n x"],
+        Arity::new(2, 3),
+        &["math::special::exponential_En n x ?epsilon?"],
         "Compute the exponential integral of the first kind for the argument x and order n Order of the integral (n >= 0) ",
     ),
     (
@@ -2168,26 +2168,26 @@ const MATH__SPECIAL_CMDS: &[Row] = &[
 const MATH__STATISTICS_CMDS: &[Row] = &[
     (
         "math::statistics::bootstrap",
-        Arity::at_least(2),
-        &["math::statistics::bootstrap data sampleSize numberSamples"],
+        Arity::new(2, 3),
+        &["math::statistics::bootstrap data sampleSize ?numberSamples?"],
         "Create a subsample or subsamples from a given list of data.",
     ),
     (
         "math::statistics::tstat",
-        Arity::at_least(1),
-        &["math::statistics::tstat dof alpha"],
+        Arity::new(1, 2),
+        &["math::statistics::tstat dof ?alpha?"],
         "Returns the value of the t-distribution t* satisfying [example { P(t*) = 1 - alpha/2 P(-t*) = alpha/2 }] for the ",
     ),
     (
         "math::statistics::incompleteGamma",
-        Arity::at_least(2),
-        &["math::statistics::incompleteGamma x p tol"],
+        Arity::new(2, 3),
+        &["math::statistics::incompleteGamma x p ?tol?"],
         "Evaluate the incomplete Gamma integral [example { 1 / x p-1 P(p,x) = -------- | dt exp(-t) * t Gamma(p) / 0 }] - ",
     ),
     (
         "math::statistics::incompleteBeta",
-        Arity::at_least(3),
-        &["math::statistics::incompleteBeta a b x tol"],
+        Arity::new(3, 4),
+        &["math::statistics::incompleteBeta a b x ?tol?"],
         "Evaluate the incomplete Beta integral - First shape parameter - Second shape parameter - Value of x (limit of the",
     ),
     (

@@ -27,7 +27,7 @@ pub fn spec() -> CommandSpec {
     CommandSpec {
         name: "fileutil::writeFile",
         surface: None,
-        arity: Arity::new(2, 4),
+        arity: Arity::at_least(2),
         hover: Some(HoverSnippet {
             summary: "Write data to a file, replacing any existing content.",
             synopsis: &["fileutil::writeFile ?-encoding enc? ?--? file data"],
