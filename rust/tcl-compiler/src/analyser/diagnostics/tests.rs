@@ -15496,6 +15496,7 @@ fn workspace_index_analysis_matches_full_index_facts() {
             all_procs,
             all_classes,
             all_defined_symbols,
+            test_cases,
             command_invocations,
             package_requires,
             package_provides,
@@ -17968,6 +17969,26 @@ fn an_import_wins_over_the_command_of_a_package_not_required() {
         }
     }
     assert_eq!(code_sevs("debug 1", "W120"), ["Warning"]);
+}
+
+#[test]
+fn a_test_shell_command_is_known_to_need_its_shell() {
+    // In `tclsh` each unguarded call fails with `invalid command name`; in the
+    // `tcltest` shell of 8.4-9.1 the command is there from the start.
+    let call = "test t-1 {} -constraints testobj -body {testobj freeallvars} -result {}";
+    assert_eq!(tcltest_sevs(call, "W120"), ["Warning"]);
+    for guard in [
+        "testConstraint testobj [llength [info commands testobj]]",
+        "testConstraint testobj [expr {[info commands testobj] ne {}}]",
+        "if {[info commands testobj] eq {}} {return}",
+        "catch [list package require -exact Tcltest [info patchlevel]]",
+        "load {} Tcltest",
+    ] {
+        assert!(
+            tcltest_sevs(&format!("{guard}\n{call}"), "W120").is_empty(),
+            "{guard}"
+        );
+    }
 }
 
 #[test]

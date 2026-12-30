@@ -282,6 +282,8 @@
 4	tcl-debugger	lib	tcl-debugger	tcl_debugger
 4	tcl-debugger::bin/tcl-debug	bin	tcl-debugger	tcl-debug
 4	tcl-diagram	lib	tcl-diagram	tcl_diagram
+4	tcl-test-runner	lib	tcl-test-runner	tcl_test_runner
+4	tcl-cli::test_verb	test	tcl-cli	test_verb
 4	tcl-dialect	lib	tcl-dialect	tcl_dialect
 4	tcl-engine-api	lib	tcl-engine-api	tcl_engine_api
 4	tcl-host-native	lib	tcl-host-native	tcl_host_native

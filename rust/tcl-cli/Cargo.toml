@@ -35,6 +35,7 @@ path = "src/main.rs"
 tcl-dialect = { path = "../tcl-dialect" }
 tcl-version = { path = "../tcl-version" }
 tcl-diagram = { path = "../tcl-diagram" }
+tcl-test-runner = { path = "../tcl-test-runner" }
 clap = { version = "4", features = ["derive", "wrap_help"] }
 clap_complete = "4"
 anyhow = "1"
@@ -71,6 +72,8 @@ ratatui = { version = "0.30", optional = true, default-features = false, feature
 ] }
 
 [dev-dependencies]
+# Test files and stand-in shells for `tcl test` (tests/test_verb.rs).
+tempfile = "3"
 # The shared reference-interpreter lookup the output witnesses compare
 # under (`witness_tclsh`), which fails a test whose release
 # `TCL_LSP_REQUIRE_TCLSH` requires and reports any other it skips.
