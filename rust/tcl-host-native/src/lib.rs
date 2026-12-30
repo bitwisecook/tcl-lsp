@@ -494,7 +494,7 @@ impl Filesystem for NativeFs {
                 std::fs::remove_dir(path)
             }
         } else {
-            std::fs::remove_file(path)
+            although_read_only(path, || std::fs::remove_file(path))
         }
         .map_err(|e| map_io(&e))
     }
@@ -511,7 +511,7 @@ impl Filesystem for NativeFs {
     }
 
     fn rename(&self, source: &str, target: &str) -> Result<(), HostError> {
-        std::fs::rename(source, target).map_err(|e| map_io(&e))
+        although_read_only(target, || std::fs::rename(source, target)).map_err(|e| map_io(&e))
     }
 
     fn copy(&self, source: &str, target: &str) -> Result<(), HostError> {
@@ -637,6 +637,40 @@ impl Filesystem for NativeFs {
     }
 }
 
+/// Replace or delete the file `path` through `action`, which a file's own mode
+/// does not prevent on Unix.
+#[cfg(not(windows))]
+fn although_read_only(
+    _path: &str,
+    action: impl FnOnce() -> std::io::Result<()>,
+) -> std::io::Result<()> {
+    action()
+}
+
+/// Replace or delete the file `path` through `action`. Windows refuses both
+/// for a read-only file, so `tclWinFCmd.c` clears the attribute first, and sets
+/// it again after a failure.
+#[cfg(windows)]
+fn although_read_only(
+    path: &str,
+    action: impl FnOnce() -> std::io::Result<()>,
+) -> std::io::Result<()> {
+    let permissions = match std::fs::symlink_metadata(path) {
+        Ok(meta) if meta.is_file() && meta.permissions().readonly() => meta.permissions(),
+        _ => return action(),
+    };
+    let mut writable = permissions.clone();
+    #[expect(
+        clippy::permissions_set_readonly_false,
+        reason = "clears a single attribute on Windows"
+    )]
+    writable.set_readonly(false);
+    std::fs::set_permissions(path, writable)?;
+    action().inspect_err(|_| {
+        let _ = std::fs::set_permissions(path, permissions);
+    })
+}
+
 /// Six characters nothing else is likely to choose, as `mkstemp` picks them.
 fn random_characters() -> String {
     use std::hash::{BuildHasher, Hasher};
@@ -674,9 +708,7 @@ fn create_link(
         }
         #[cfg(windows)]
         {
-            let is_dir = std::fs::metadata(target)
-                .map(|m| m.is_dir())
-                .unwrap_or(false);
+            let is_dir = std::fs::metadata(target).is_ok_and(|m| m.is_dir());
             if is_dir {
                 std::os::windows::fs::symlink_dir(target, link).map_err(|e| map_io(&e))
             } else {

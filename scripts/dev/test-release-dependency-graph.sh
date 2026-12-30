@@ -131,6 +131,27 @@ if ! printf '%s\n' "$matrix_without_comments" | grep -Eq '^[[:space:]]+retention
     exit 1
 fi
 
+# The Windows file tests belong to the proof alone: a tag's legs only build.
+windows_tests=$(printf '%s\n' "$matrix_without_comments" | awk '
+    /^      - / { reading = 0 }
+    /^      - name: Test the runtimes. file commands on Windows$/ { reading = 1 }
+    reading { print }
+')
+for expected in \
+    "github.event_name == 'workflow_dispatch' && inputs.native_release_build_proof &&" \
+    "!startsWith(github.ref, 'refs/tags/v') &&" \
+    'cargo test --locked -p tcl-vm-cli --test file_commands' \
+    'cargo test --locked --manifest-path runtime/rust/Cargo.toml'; do
+    if ! printf '%s\n' "$windows_tests" | grep -Fq -- "$expected"; then
+        echo "the Windows file tests must run in the proof only: missing $expected" >&2
+        exit 1
+    fi
+done
+if [ "$(printf '%s\n' "$matrix_without_comments" | grep -cF 'cargo test')" -ne 2 ]; then
+    echo "build-server-matrix must run no tests but the Windows file tests" >&2
+    exit 1
+fi
+
 # The setup action caches target directories by default. Those contain host
 # build scripts, which cannot cross safely into the UBI 8 build environment or
 # between platform legs. Registry caching remains useful and safe.

@@ -543,6 +543,8 @@ pub struct CommandRegistry {
     object_surface_specs: OnceLock<Vec<&'static CommandSpec>>,
     /// See [`Self::rebinding_commands`].
     rebinding_commands: OnceLock<Vec<(&'static str, &'static CommandSpec)>>,
+    /// See [`Self::variable_tracers`].
+    variable_tracers: OnceLock<Vec<&'static CommandSpec>>,
     availability_windows: tcl_dialect::model::AvailabilityWindows,
     /// The workspace pack overlay this registry was built with
     /// ([`crate::registry_for_profile_with_overlay`]), when it was one.
@@ -1771,6 +1773,7 @@ impl CommandRegistry {
             construction_specs: OnceLock::new(),
             object_surface_specs: OnceLock::new(),
             rebinding_commands: OnceLock::new(),
+            variable_tracers: OnceLock::new(),
             availability_windows: tcl_dialect::model::AvailabilityWindows::default(),
             overlay: None,
             pack_origins: FxHashMap::default(),
@@ -2115,6 +2118,7 @@ impl CommandRegistry {
             construction_specs: OnceLock::new(),
             object_surface_specs: OnceLock::new(),
             rebinding_commands: OnceLock::new(),
+            variable_tracers: OnceLock::new(),
             availability_windows: tcl_dialect::model::AvailabilityWindows::default(),
             overlay: overlaid.overlay,
             pack_origins: overlaid.pack_origins.clone(),
@@ -3408,6 +3412,7 @@ impl CommandRegistry {
         self.construction_specs = OnceLock::new();
         self.object_surface_specs = OnceLock::new();
         self.rebinding_commands = OnceLock::new();
+        self.variable_tracers = OnceLock::new();
         self.generation = next_registry_generation();
     }
 
@@ -4104,12 +4109,19 @@ impl CommandRegistry {
 
     /// Every command with a subcommand whose traits include `t`.
     #[must_use]
-    pub fn commands_with_subcommand_trait(&self, t: Traits) -> Vec<&CommandSpec> {
+    pub fn commands_with_subcommand_trait(&self, t: Traits) -> Vec<&'static CommandSpec> {
         self.by_name
             .values()
             .filter_map(|specs| specs.last().copied())
             .filter(|spec| spec.subcommands.iter().any(|sub| sub.traits.contains(t)))
             .collect()
+    }
+
+    /// Every command with a subcommand that installs a variable trace. Each
+    /// lowering asks, so the walk over the registry happens once.
+    pub fn variable_tracers(&self) -> &[&'static CommandSpec] {
+        self.variable_tracers
+            .get_or_init(|| self.commands_with_subcommand_trait(Traits::ESTABLISHES_VARIABLE_TRACE))
     }
 
     /// Every instance method some registered metaclass **generates** from a
@@ -7525,6 +7537,10 @@ impl std::fmt::Debug for CommandRegistry {
                 "rebinding_commands_cached",
                 &self.rebinding_commands.get().is_some(),
             )
+            .field(
+                "variable_tracers_cached",
+                &self.variable_tracers.get().is_some(),
+            )
             .field("availability_windows", &self.availability_windows)
             .field("overlay", &self.overlay)
             .field("pack_origins", &self.pack_origins.len())
@@ -8196,6 +8212,31 @@ mod tests {
     }
 
     use super::*;
+
+    #[test]
+    fn a_command_added_later_is_among_the_variable_tracers() {
+        const SUBCOMMANDS: &[crate::SubCommand] = &[crate::SubCommand {
+            name: "watch",
+            traits: Traits::ESTABLISHES_VARIABLE_TRACE,
+            ..crate::SubCommand::DEFAULT
+        }];
+        let names = |reg: &CommandRegistry| -> Vec<&'static str> {
+            reg.variable_tracers()
+                .iter()
+                .map(|spec| spec.name)
+                .collect()
+        };
+        let mut reg = CommandRegistry::build_default();
+        assert_eq!(names(&reg), ["trace"]);
+        reg.insert(CommandSpec {
+            name: "observer",
+            subcommands: SUBCOMMANDS,
+            ..CommandSpec::DEFAULT
+        });
+        let mut found = names(&reg);
+        found.sort_unstable();
+        assert_eq!(found, ["observer", "trace"]);
+    }
 
     #[test]
     fn get_for_dialect_picks_the_most_specific_visible_spec() {
