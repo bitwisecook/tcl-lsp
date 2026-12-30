@@ -553,7 +553,7 @@ fn the_name_of_a_channel_is_clean() {
 /// Two elements with computed keys that end differently are never the same.
 #[test]
 fn an_element_with_a_computed_key_is_judged_by_how_it_ends() {
-    let source = "proc p t {\n set d($t,line) [gets stdin]\n set d($t,size) 1\n if {$d($t,size) > 2} {puts big}\n}\np a\n";
+    let source = "proc p t {\n set d($t,line) [gets stdin]\n set d($t,size) 1\n eval $d($t,size)\n}\np a\n";
     check(source, &[]);
     check_line(&source.replace("$d($t,size)", "$d($t,line)"), "4");
 }
