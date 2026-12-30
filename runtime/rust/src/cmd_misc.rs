@@ -157,10 +157,15 @@ pub(crate) fn encoding_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         b"dirs" if argv.len() > 3 => interp.wrong_args(b"encoding dirs ?dirList?"),
         b"names" if argv.len() > 2 => interp.wrong_args(b"encoding names"),
         b"profiles" if argv.len() > 2 => interp.wrong_args(b"encoding profiles"),
-        // `encoding dirs ?list?` — we don't search encoding files; accept + ignore.
         b"dirs" => {
-            interp.set_result_bytes(b"");
-            Code::Ok
+            let release = interp.runtime_version();
+            match tcl_cmd_core::encoding::directories(interp, argv.get(2), release) {
+                Ok(dirs) => {
+                    interp.set_result(dirs);
+                    Code::Ok
+                }
+                Err(error) => interp.report_cmd_error(error),
+            }
         }
         b"system" => match argv {
             [_, _] => {

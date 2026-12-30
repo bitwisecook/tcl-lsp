@@ -15153,10 +15153,13 @@ impl Vm {
         self.system_encoding
     }
 
-    /// Set the system encoding used by channels opened in the future. Existing
-    /// standard and file channel handles retain their current configuration.
+    /// Set the system encoding used by channels opened in the future. File
+    /// channels and standard ones already used keep their configuration.
     pub(crate) fn set_system_encoding(&mut self, encoding: tcl_cmd_core::encoding::Encoding) {
         self.system_encoding = encoding;
+        self.standard_channels
+            .borrow_mut()
+            .follow_system(self.runtime_version, encoding);
     }
 
     pub(crate) fn write_output_bytes(&mut self, bytes: &[u8]) -> io::Result<()> {
@@ -15567,6 +15570,8 @@ impl Vm {
     /// `numLevels == 0`. Its literals stay alive while `tclsh`'s history
     /// keeps the command ([`Self::record_history`]).
     pub fn eval_interactive(&mut self, src: &str) -> Completion<Value> {
+        // Reading a command from stdin uses the standard channels.
+        let _ = self.standard_channels.borrow().get("stdin");
         self.pending.record_history = true;
         let completion = self
             .eval_source_in_role(

@@ -1,0 +1,96 @@
+==== 8.4 file ====
+skipped
+==== 8.4 stdin ====
+skipped
+--- stderr
+invalid command name "::tcl::unsupported::representation"
+invalid command name "::tcl::unsupported::representation"
+invalid command name "::tcl::unsupported::representation"
+invalid command name "::tcl::unsupported::representation"
+invalid command name "::tcl::unsupported::representation"
+invalid command name "::tcl::unsupported::representation"
+bad option "reverse": must be bytelength, compare, equal, first, index, is, last, length, map, match, range, repeat, replace, tolower, toupper, totitle, trim, trimleft, trimright, wordend, or wordstart
+invalid command name "::tcl::unsupported::representation"
+invalid command name "::tcl::unsupported::representation"
+bad option "cat": must be bytelength, compare, equal, first, index, is, last, length, map, match, range, repeat, replace, tolower, toupper, totitle, trim, trimleft, trimright, wordend, or wordstart
+==== 8.5 file ====
+skipped
+==== 8.5 stdin ====
+skipped
+--- stderr
+invalid command name "::tcl::unsupported::representation"
+invalid command name "::tcl::unsupported::representation"
+invalid command name "::tcl::unsupported::representation"
+invalid command name "::tcl::unsupported::representation"
+invalid command name "::tcl::unsupported::representation"
+invalid command name "::tcl::unsupported::representation"
+invalid command name "::tcl::unsupported::representation"
+invalid command name "::tcl::unsupported::representation"
+invalid command name "::tcl::unsupported::representation"
+unknown or ambiguous subcommand "cat": must be bytelength, compare, equal, first, index, is, last, length, map, match, range, repeat, replace, reverse, tolower, totitle, toupper, trim, trimleft, trimright, wordend, or wordstart
+==== 8.6 file ====
+range: bytearray
+index: bytearray
+head: bytearray bytearray
+middle: bytearray bytearray
+tail: bytearray bytearray hel
+none: bytearray bytearray hello
+reverse: bytearray bytearray
+repeat: bytearray {pure string}
+map: string string
+cat: bytearray
+==== 8.6 stdin ====
+range: bytearray
+index: bytearray
+head: bytearray bytearray
+middle: bytearray bytearray
+tail: bytearray bytearray hel
+none: bytearray bytearray hello
+reverse: bytearray bytearray
+repeat: bytearray {pure string}
+map: string string
+cat: bytearray
+==== 9.0 file ====
+range: bytearray
+index: bytearray
+head: bytearray bytearray
+middle: bytearray bytearray
+tail: bytearray bytearray hel
+none: bytearray bytearray hello
+reverse: bytearray bytearray
+repeat: bytearray bytearray
+map: string string
+cat: bytearray
+==== 9.0 stdin ====
+range: bytearray
+index: bytearray
+head: bytearray bytearray
+middle: bytearray bytearray
+tail: bytearray bytearray hel
+none: bytearray bytearray hello
+reverse: bytearray bytearray
+repeat: bytearray bytearray
+map: string string
+cat: bytearray
+==== 9.1 file ====
+range: bytearray
+index: bytearray
+head: bytearray bytearray
+middle: bytearray bytearray
+tail: bytearray bytearray hel
+none: bytearray bytearray hello
+reverse: bytearray bytearray
+repeat: bytearray bytearray
+map: string string
+cat: bytearray
+==== 9.1 stdin ====
+range: bytearray
+index: bytearray
+head: bytearray bytearray
+middle: bytearray bytearray
+tail: bytearray bytearray hel
+none: bytearray bytearray hello
+reverse: bytearray bytearray
+repeat: bytearray bytearray
+map: string string
+cat: bytearray

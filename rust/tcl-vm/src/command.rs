@@ -2253,8 +2253,8 @@ fn cmd_timerate(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
 /// `encoding subcommand ?arg …?` — matches the tree-walking runtime
 /// (`runtime/rust`): `convertto`/`convertfrom` convert through
 /// `tcl_cmd_core::encoding` for the encodings `names` lists, `system` reports
-/// the host's typed locale fact, and `dirs` is accepted and ignored (no
-/// encoding-file search).
+/// the host's typed locale fact, and `dirs` keeps its list (no encoding-file
+/// search).
 ///
 /// `encoding`'s subcommand set, alphabetical as `TclMakeEnsemble` sorts it.
 /// `dirs` arrives in 8.5, `profiles` and `user` in 9.0.
@@ -2295,7 +2295,13 @@ fn cmd_encoding(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     match canon {
         "dirs" if args.len() > 2 => err_wrong_args("encoding dirs ?dirList?"),
         "names" | "profiles" if args.len() > 1 => err_wrong_args(&format!("encoding {canon}")),
-        "dirs" => ok(Value::empty()),
+        "dirs" => {
+            let release = vm.runtime_version();
+            match tcl_cmd_core::encoding::directories(vm, args.get(1), release) {
+                Ok(dirs) => ok(dirs),
+                Err(error) => vm.cmd_error(error),
+            }
+        }
         "system" => match args {
             [_] => ok(Value::string(vm.system_encoding().name())),
             [_, value] => match tcl_cmd_core::channel::resolve_system_encoding(

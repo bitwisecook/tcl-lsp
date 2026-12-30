@@ -24,6 +24,8 @@
 //! the mutable configuration beside their handles and supply only the raw byte
 //! sink.
 
+use std::cell::Cell;
+
 use tcl_dialect::TclVersion;
 use tcl_platform::HostError;
 use tcl_syntax::text::TclText;
@@ -942,6 +944,9 @@ pub struct StandardChannelConfigs {
     stdin: ChannelConfig,
     stdout: ChannelConfig,
     stderr: ChannelConfig,
+    /// Whether a handle was used. C makes the three channels when a script
+    /// first names one, with the system encoding of that moment.
+    used: Cell<bool>,
 }
 
 impl StandardChannelConfigs {
@@ -953,12 +958,21 @@ impl StandardChannelConfigs {
             stdin: ChannelConfig::standard(version, system, "stdin"),
             stdout: ChannelConfig::standard(version, system, "stdout"),
             stderr: ChannelConfig::standard(version, system, "stderr"),
+            used: Cell::new(false),
+        }
+    }
+
+    /// Take a changed system encoding, unless a script has used the handles.
+    pub fn follow_system(&mut self, version: TclVersion, system: impl Into<Encoding>) {
+        if !self.used.get() {
+            *self = Self::new(version, system);
         }
     }
 
     /// Read a standard handle's configuration by its Tcl channel name.
     #[must_use]
     pub fn get(&self, name: &str) -> Option<ChannelConfig> {
+        self.used.set(true);
         match name {
             "stdin" => Some(self.stdin),
             "stdout" => Some(self.stdout),

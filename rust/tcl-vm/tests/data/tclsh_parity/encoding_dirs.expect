@@ -1,0 +1,81 @@
+==== 8.4 file ====
+skipped
+==== 8.4 stdin ====
+skipped
+1 {bad option "dirs": must be convertfrom, convertto, names, or system}
+1 {bad option "dirs": must be convertfrom, convertto, names, or system}
+1 {bad option "dirs": must be convertfrom, convertto, names, or system}
+1 {bad option "dirs": must be convertfrom, convertto, names, or system}
+1 {bad option "dirs": must be convertfrom, convertto, names, or system}
+1 {bad option "dirs": must be convertfrom, convertto, names, or system}
+1 {bad option "dirs": must be convertfrom, convertto, names, or system}
+==== 8.5 file ====
+0 {/a {/b c}}
+0 {/a {/b c}}
+1 expected\ directory\ list\ but\ got\ \"\{x\"
+1 {wrong # args: should be "encoding dirs ?dirList?"}
+0 {/a {/b c}}
+0 {}
+0 {}
+==== 8.5 stdin ====
+0 {/a {/b c}}
+0 {/a {/b c}}
+1 expected\ directory\ list\ but\ got\ \"\{x\"
+1 {wrong # args: should be "encoding dirs ?dirList?"}
+0 {/a {/b c}}
+0 {}
+0 {}
+==== 8.6 file ====
+0 {/a {/b c}}
+0 {/a {/b c}}
+1 expected\ directory\ list\ but\ got\ \"\{x\"
+TCL OPERATION ENCODING BADPATH
+1 {wrong # args: should be "encoding dirs ?dirList?"}
+0 {/a {/b c}}
+0 {}
+0 {}
+==== 8.6 stdin ====
+0 {/a {/b c}}
+0 {/a {/b c}}
+1 expected\ directory\ list\ but\ got\ \"\{x\"
+TCL OPERATION ENCODING BADPATH
+1 {wrong # args: should be "encoding dirs ?dirList?"}
+0 {/a {/b c}}
+0 {}
+0 {}
+==== 9.0 file ====
+0 {/a {/b c}}
+0 {/a {/b c}}
+1 expected\ directory\ list\ but\ got\ \"\{x\"
+TCL OPERATION ENCODING BADPATH
+1 {wrong # args: should be "encoding dirs ?dirList?"}
+0 {/a {/b c}}
+0 {}
+0 {}
+==== 9.0 stdin ====
+0 {/a {/b c}}
+0 {/a {/b c}}
+1 expected\ directory\ list\ but\ got\ \"\{x\"
+TCL OPERATION ENCODING BADPATH
+1 {wrong # args: should be "encoding dirs ?dirList?"}
+0 {/a {/b c}}
+0 {}
+0 {}
+==== 9.1 file ====
+0 {/a {/b c}}
+0 {/a {/b c}}
+1 expected\ directory\ list\ but\ got\ \"\{x\"
+TCL OPERATION ENCODING BADPATH
+1 {wrong # args: should be "encoding dirs ?dirList?"}
+0 {/a {/b c}}
+0 {}
+0 {}
+==== 9.1 stdin ====
+0 {/a {/b c}}
+0 {/a {/b c}}
+1 expected\ directory\ list\ but\ got\ \"\{x\"
+TCL OPERATION ENCODING BADPATH
+1 {wrong # args: should be "encoding dirs ?dirList?"}
+0 {/a {/b c}}
+0 {}
+0 {}

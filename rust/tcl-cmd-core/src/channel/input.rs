@@ -27,9 +27,7 @@ use tcl_dialect::TclVersion;
 use tcl_syntax::text::{TclText, push_codepoint};
 
 use super::{ChannelConfig, ChannelEncoding, ConfigOption, OutputTranslation};
-use crate::encoding::{
-    DecodeStep, Encoding, LONGEST_SEQUENCE, decode_step, push_decoded, sequence_limit,
-};
+use crate::encoding::{DecodeStep, Encoding, LONGEST_SEQUENCE, decode_step, sequence_limit};
 
 /// What one channel remembers between reads.
 #[derive(Debug, Clone, Copy, Default)]
@@ -379,7 +377,7 @@ impl<R: BufRead + Seek + ?Sized> Reader<'_, R> {
             }
             self.count += width;
         }
-        push_decoded(&mut self.out, point, self.config.version);
+        push_codepoint(&mut self.out, point);
     }
 }
 

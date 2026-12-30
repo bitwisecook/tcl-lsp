@@ -196,8 +196,12 @@ impl Value {
     /// The concatenation `INST_STR_CONCAT1` makes (`TclStringCat` from 9.0,
     /// which builds a string-typed value).
     pub(crate) fn concatenate(parts: &[Self], release: tcl_dialect::TclVersion) -> Self {
-        let arrays: Option<Vec<Rc<[u8]>>> = parts.iter().map(Self::pure_bytes).collect();
-        if let Some(arrays) = arrays.filter(|arrays| !arrays.is_empty()) {
+        let arrays: Vec<Rc<[u8]>> = parts.iter().filter_map(Self::pure_bytes).collect();
+        let binary = !arrays.is_empty()
+            && parts
+                .iter()
+                .all(|part| part.pure_bytes().is_some() || part.to_text().as_bytes().is_empty());
+        if binary {
             return Self::byte_array(&arrays.concat());
         }
         let mut bytes = Vec::new();

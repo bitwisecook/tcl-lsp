@@ -114,8 +114,9 @@ impl ChannelTable {
         self.system_encoding.get()
     }
 
-    pub(crate) fn set_system_encoding(&self, encoding: Encoding) {
+    pub(crate) fn set_system_encoding(&self, version: tcl_dialect::TclVersion, encoding: Encoding) {
         self.system_encoding.set(encoding);
+        self.standard.borrow_mut().follow_system(version, encoding);
     }
 
     /// Every channel the interpreter can name, the standard ones first.

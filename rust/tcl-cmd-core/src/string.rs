@@ -42,7 +42,7 @@ use tcl_dialect::{CharacterClass, StringCharacterModel, TclVersion};
 use tcl_syntax::backslash::runtime_characters;
 use tcl_syntax::number::NumberSyntax;
 use tcl_syntax::stored_text::StoredText;
-use tcl_syntax::text::TclText;
+use tcl_syntax::text::{TclText, push_codepoint};
 use tcl_syntax::value::ValueOps;
 
 use crate::error::CmdError;
@@ -186,8 +186,13 @@ pub fn index_with_model<O: ValueOps>(
         let i = index::resolve_with(&word, length, numbers)?;
         return Ok(match usize::try_from(i).ok().filter(|&i| i < length) {
             Some(i) => {
-                let character = stored.slice(i, i + 1);
-                ops.new_text(character)
+                if let StoredText::Bytes(bytes) = stored {
+                    let byte = bytes[i];
+                    ops.new_byte_array(&[byte])
+                } else {
+                    let character = stored.slice(i, i + 1);
+                    ops.new_text(character)
+                }
             }
             None => ops.empty(),
         });
@@ -195,8 +200,17 @@ pub fn index_with_model<O: ValueOps>(
     let text = ops.as_character_text(s);
     let i = index::resolve_with(&word, text.char_len(model), numbers)?;
     match usize::try_from(i).ok().and_then(|i| text.unit_at(model, i)) {
-        Some(point) => Ok(ops.new_text(TclText::from_codepoints([point]))),
+        Some(point) => Ok(unit_value(ops, s, point)),
         None => Ok(ops.empty()),
+    }
+}
+
+/// The one-character value of `source`'s unit `point`: a byte array of a pure
+/// byte array, and otherwise text.
+pub fn unit_value<O: ValueOps>(ops: &mut O, source: &O::Value, point: u32) -> O::Value {
+    match (u8::try_from(point), ops.pure_bytes(source)) {
+        (Ok(byte), Some(_)) => ops.new_byte_array(&[byte]),
+        _ => ops.new_text(TclText::from_codepoints([point])),
     }
 }
 
@@ -286,8 +300,9 @@ pub fn reverse<O: ValueOps>(ops: &mut O, s: &O::Value) -> O::Value {
         let reversed: Vec<u8> = bytes.iter().rev().copied().collect();
         return ops.new_byte_array(&reversed);
     }
-    let out: String = ops.as_chars(s).chars().rev().collect();
-    ops.new_characters(TclText::utf8(out))
+    let mut points: Vec<u32> = ops.as_character_text(s).codepoints().collect();
+    points.reverse();
+    ops.new_characters(TclText::from_codepoints(points))
 }
 
 /// `string reverse` under 8.5, which reverses a supplementary character's
@@ -353,7 +368,14 @@ pub fn repeat_count<O: ValueOps>(ops: &mut O, s: &O::Value, n: i64) -> Result<O:
     if n <= 0 {
         return Ok(ops.empty());
     }
-    let src = ops.as_str(s);
+    let array = (ops.string_character_model() == StringCharacterModel::UnicodeScalars)
+        .then(|| ops.pure_bytes(s))
+        .flatten();
+    let text = array.is_none().then(|| ops.as_text(s));
+    let src = array
+        .as_deref()
+        .or(text.as_ref().map(TclText::as_bytes))
+        .unwrap_or_default();
     let len = i64::try_from(src.len()).unwrap_or(i64::MAX);
     if len == 0 {
         return Ok(ops.empty());
@@ -387,7 +409,7 @@ pub fn repeat_count<O: ValueOps>(ops: &mut O, s: &O::Value, n: i64) -> Result<O:
     // recover from (the unbounded `str::repeat` this replaces aborted the
     // process with `memory allocation of 200000000000 bytes failed`).
     let capacity = usize::try_from(total).map_err(|_| overflow())?;
-    repeated(ops, &src, n, capacity, overflow)
+    repeated(ops, src, array.is_some(), n, capacity, overflow)
 }
 
 /// `string repeat` as `release` runs it: [`repeat`] from 9.0. Before it
@@ -419,7 +441,8 @@ pub fn repeat_in<O: ValueOps>(
     if n < 1 {
         return Ok(ops.empty());
     }
-    let src = ops.as_str(s);
+    let text = ops.as_text(s);
+    let src = text.as_bytes();
     if src.is_empty() {
         return Ok(ops.empty());
     }
@@ -442,7 +465,7 @@ pub fn repeat_in<O: ValueOps>(
     }
     let total = n * len;
     let capacity = usize::try_from(total).unwrap_or(usize::MAX);
-    repeated(ops, &src, i64::from(n), capacity, || {
+    repeated(ops, src, false, i64::from(n), capacity, || {
         unallocated_before_9(total, release)
     })
 }
@@ -463,26 +486,32 @@ fn unallocated_before_9(total: i32, release: TclVersion) -> CmdError {
     )
 }
 
-/// `times` copies of `src` in one value of `capacity` bytes, charged to the
+/// `times` copies of `src`, a byte array's bytes or Tcl text, in one value of
+/// `capacity` bytes, charged to the
 /// value-size limit and asked of the allocator before anything is written;
 /// `refusal` answers the allocator's refusal.
 fn repeated<O: ValueOps>(
     ops: &mut O,
-    src: &str,
+    src: &[u8],
+    is_array: bool,
     times: i64,
     capacity: usize,
     refusal: impl FnOnce() -> CmdError,
 ) -> Result<O::Value, CmdError> {
     value_size::charge(ops, |_, _| capacity as u64)?;
-    let mut out = String::new();
+    let mut out = Vec::new();
     out.try_reserve_exact(capacity).map_err(|_| refusal())?;
     for _ in 0..times {
-        out.push_str(src);
+        out.extend_from_slice(src);
     }
+    if is_array {
+        return Ok(ops.new_byte_array(&out));
+    }
+    let text = TclText::from_bytes(out);
     if ops.string_character_model() == StringCharacterModel::UnicodeScalars {
-        return Ok(ops.new_characters(TclText::utf8(out)));
+        return Ok(ops.new_characters(text));
     }
-    Ok(ops.new_string(out))
+    Ok(ops.new_text(text))
 }
 
 /// The result form of [`compare`].
@@ -947,18 +976,21 @@ pub fn insert<O: ValueOps>(
             "string insert string index insertString",
         ));
     };
-    let chars: Vec<char> = ops.as_str(s).chars().collect();
-    let len = chars.len();
+    let points: Vec<u32> = ops.as_text(s).codepoints().collect();
+    let len = points.len();
     let at = index::resolve_with(&ops.as_str(idx), len + 1, numbers)?;
     let at = if at < 0 {
         0
     } else {
         usize::try_from(at).unwrap_or(len).min(len)
     };
-    let mut out: String = chars[..at].iter().collect();
-    out.push_str(&ops.as_str(ins));
-    out.extend(chars[at..].iter());
-    Ok(ops.new_string(out))
+    let inserted = ops.as_text(ins);
+    let points = points[..at]
+        .iter()
+        .copied()
+        .chain(inserted.codepoints())
+        .chain(points[at..].iter().copied());
+    Ok(ops.new_text(TclText::from_codepoints(points)))
 }
 
 /// `string cat ?arg ...?` — concatenate the string reps of all arguments.
@@ -971,9 +1003,16 @@ pub fn cat<O: ValueOps>(ops: &mut O, args: &[O::Value]) -> Result<O::Value, CmdE
         return Ok(only.clone());
     }
     value_size::charge(ops, |ops, cap| value_size::joined(ops, args, 0, cap))?;
-    let parts: Option<Vec<Rc<[u8]>>> = args.iter().map(|arg| ops.pure_bytes(arg)).collect();
-    if let Some(parts) = parts.filter(|parts| !parts.is_empty()) {
-        return Ok(ops.new_byte_array(&parts.concat()));
+    // Byte arrays make a byte array, whatever empty strings are among them.
+    let parts: Vec<Option<Rc<[u8]>>> = args.iter().map(|arg| ops.pure_bytes(arg)).collect();
+    let binary = parts.iter().any(Option::is_some)
+        && args
+            .iter()
+            .zip(&parts)
+            .all(|(arg, part)| part.is_some() || ops.as_text(arg).as_bytes().is_empty());
+    if binary {
+        let bytes: Vec<Rc<[u8]>> = parts.into_iter().flatten().collect();
+        return Ok(ops.new_byte_array(&bytes.concat()));
     }
     let mut out = Vec::new();
     for arg in args {
@@ -1018,19 +1057,37 @@ pub fn trim<O: ValueOps>(
     left: bool,
     right: bool,
 ) -> O::Value {
-    let string = ops.as_str(s).to_string();
-    let custom: Option<Vec<char>> = chars.map(|c| ops.as_str(c).chars().collect());
-    let pred = |c: char| match &custom {
-        Some(set) => set.contains(&c),
-        None => runtime_trim_set().contains(c),
-    };
-    let trimmed = match (left, right) {
-        (true, true) => string.trim_matches(pred),
-        (true, false) => string.trim_start_matches(pred),
-        (false, true) => string.trim_end_matches(pred),
-        (false, false) => string.as_str(),
-    };
-    ops.new_string(trimmed.to_string())
+    let text = ops.as_text(s);
+    let custom = chars.map(|chars| ops.as_text(chars));
+    let set = custom
+        .as_ref()
+        .map_or(Some(runtime_trim_set()), TclText::as_utf8);
+    if let (Some(string), Some(set)) = (text.as_utf8(), set) {
+        let pred = |c: char| set.contains(c);
+        let trimmed = match (left, right) {
+            (true, true) => string.trim_matches(pred),
+            (true, false) => string.trim_start_matches(pred),
+            (false, true) => string.trim_end_matches(pred),
+            (false, false) => string,
+        };
+        return ops.new_string(trimmed.to_string());
+    }
+    let set: Vec<u32> = custom.map_or_else(
+        || runtime_trim_set().chars().map(u32::from).collect(),
+        |set| set.codepoints().collect(),
+    );
+    let mut points: Vec<u32> = text.codepoints().collect();
+    if right {
+        while points.last().is_some_and(|point| set.contains(point)) {
+            points.pop();
+        }
+    }
+    let kept = points
+        .iter()
+        .position(|point| !left || !set.contains(point));
+    ops.new_text(TclText::from_codepoints(
+        points.split_off(kept.unwrap_or(points.len())),
+    ))
 }
 
 /// `string first needleString haystackString ?startIndex?`.
@@ -1277,7 +1334,12 @@ fn is_nocase(opt: &str) -> bool {
 /// `key value ...` map, scanning left-to-right and taking the first matching key
 /// at each position (advancing past it), else copying one character.
 pub fn map<O: ValueOps>(ops: &mut O, args: &[O::Value]) -> Result<O::Value, CmdError> {
-    let fold = |chars: &[char]| -> Vec<char> { chars.iter().map(|&c| fold_lower(c)).collect() };
+    let fold = |points: &[u32]| -> Vec<u32> {
+        points
+            .iter()
+            .map(|&point| char::from_u32(point).map_or(point, |c| u32::from(fold_lower(c))))
+            .collect()
+    };
     let (nocase, pairs, text) = match args {
         [m, s] => (false, m, s),
         [opt, m, s] if is_nocase(&ops.as_str(opt)) => (true, m, s),
@@ -1304,38 +1366,40 @@ pub fn map<O: ValueOps>(ops: &mut O, args: &[O::Value]) -> Result<O::Value, CmdE
     if items.is_empty() {
         return Ok(text.clone());
     }
-    let string = ops.as_chars(text).to_string();
-    if string.is_empty() {
+    let by_character = |ops: &mut O, value: &O::Value| {
+        ops.as_chars(value);
+        ops.as_text(value)
+    };
+    let string = by_character(ops, text);
+    let src: Vec<u32> = string.codepoints().collect();
+    if src.is_empty() {
         return Ok(ops.empty());
     }
-    let mut map: Vec<(String, String)> = Vec::with_capacity(items.len() / 2);
+    let mut map: Vec<(Vec<u32>, TclText)> = Vec::with_capacity(items.len() / 2);
     for c in items.as_chunks::<2>().0 {
-        let key = ops.as_chars(&c[0]).to_string();
-        let reads_value =
-            items.len() > 2 || (!key.is_empty() && key.chars().count() <= string.chars().count());
+        let key: Vec<u32> = by_character(ops, &c[0]).codepoints().collect();
+        let reads_value = items.len() > 2 || (!key.is_empty() && key.len() <= src.len());
         let value = if reads_value {
-            ops.as_chars(&c[1])
+            by_character(ops, &c[1])
         } else {
-            ops.as_str(&c[1])
+            ops.as_text(&c[1])
         };
-        map.push((key, value.to_string()));
+        map.push((key, value));
     }
 
     // Case-insensitive matching folds full Unicode case (like `string equal
     // -nocase` and `tolower`), not just ASCII, and matches/advances by
     // *character* so a key whose case fold changes byte length stays aligned
     // with C's `Tcl_UniCharNcasecmp` over `length2` characters.
-    let keys: Vec<(Vec<char>, Vec<char>, &str)> = map
+    let keys: Vec<(&[u32], Vec<u32>, &[u8])> = map
         .iter()
         .filter(|(from, _)| !from.is_empty())
         .map(|(from, to)| {
-            let chars: Vec<char> = from.chars().collect();
-            let folded = if nocase { fold(&chars) } else { Vec::new() };
-            (chars, folded, to.as_str())
+            let folded = if nocase { fold(from) } else { Vec::new() };
+            (from.as_slice(), folded, to.as_bytes())
         })
         .collect();
-    let src: Vec<char> = string.chars().collect();
-    let mut out = String::with_capacity(string.len());
+    let mut out = Vec::with_capacity(string.as_bytes().len());
     let limit = ops.value_size_limit();
     let mut i = 0;
     'outer: while i < src.len() {
@@ -1348,10 +1412,10 @@ pub fn map<O: ValueOps>(ops: &mut O, args: &[O::Value]) -> Result<O::Value, CmdE
             let hit = if nocase {
                 fold(region) == *folded_key
             } else {
-                region == key.as_slice()
+                region == *key
             };
             if hit {
-                out.push_str(to);
+                out.extend_from_slice(to);
                 // A short key mapped to a long value multiplies the input, so
                 // the limit is charged as the result grows.
                 if limit.is_some_and(|limit| out.len() as u64 > limit) {
@@ -1361,10 +1425,10 @@ pub fn map<O: ValueOps>(ops: &mut O, args: &[O::Value]) -> Result<O::Value, CmdE
                 continue 'outer;
             }
         }
-        out.push(src[i]);
+        push_codepoint(&mut out, src[i]);
         i += 1;
     }
-    Ok(ops.new_characters(TclText::utf8(out)))
+    Ok(ops.new_characters(TclText::from_bytes(out)))
 }
 
 /// Arity-check (`string ?chars?`) wrapper shared by the three `trim` arms.
