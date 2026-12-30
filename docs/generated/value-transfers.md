@@ -344,7 +344,7 @@ Every command, subcommand, and declaring form, resolved through the value-transf
 | `WS::response version` | subcommand | f5-irules | declared (subcommand) · `no-route:declared` | none (declared) | — | no | — | — | — |
 | `^` | command | bpf, expect, intel-quartus-eda-tcl, mentor-eda-tcl, microchip-libero-eda-tcl, spectcl, sslictcl, synopsys-eda-tcl, tcl8.5, tcl8.6, tcl9.0, tcl9.1, tk, xilinx-eda-tcl | declared (command) · `no-route:unauthored` | none (unauthored) | — | no | — | — | — |
 | `after info` | subcommand | bpf, cadence-eda-tcl, expect, f5-iapps, f5-tmsh, intel-quartus-eda-tcl, mentor-eda-tcl, microchip-libero-eda-tcl, spectcl, sslictcl, synopsys-eda-tcl, tcl8.4, tcl8.5, tcl8.6, tcl9.0, tcl9.1, tk, xilinx-eda-tcl | declared (subcommand) · `no-route:declared` | none (declared) | — | no | — | — | — |
-| `append` | command | bpf, cadence-eda-tcl, expect, f5-iapps, f5-irules, f5-tmsh, intel-quartus-eda-tcl, mentor-eda-tcl, microchip-libero-eda-tcl, spectcl, sslictcl, synopsys-eda-tcl, tcl8.4, tcl8.5, tcl8.6, tcl9.0, tcl9.1, tk, xilinx-eda-tcl | derived · `cell-update:append` | direct `cell-append` | registry | yes | `VarWrite@0`, `assigns_variable_at 0` | — | — |
+| `append` | command | bpf, cadence-eda-tcl, expect, f5-iapps, f5-irules, f5-tmsh, intel-quartus-eda-tcl, mentor-eda-tcl, microchip-libero-eda-tcl, spectcl, sslictcl, synopsys-eda-tcl, tcl8.4, tcl8.5, tcl8.6, tcl9.0, tcl9.1, tk, xilinx-eda-tcl | derived · `cell-update:append` | direct `cell-append` | registry | yes | `VarWrite@0`, `VarWrite` (resolver), `assigns_variable_at 0` | — | — |
 | `append_to_collection` | command | cadence-eda-tcl, intel-quartus-eda-tcl, mentor-eda-tcl, microchip-libero-eda-tcl, synopsys-eda-tcl, xilinx-eda-tcl | declared (command) · `append_to_collection` | none (declared) | — | no | `VarWrite@0` | descriptor without a route | — |
 | `array default` | subcommand | bpf, spectcl, sslictcl, tcl9.0, tcl9.1, tk | declared (subcommand) · `may_write` | none (declared) | — | no | `VarWrite@1` | descriptor without a route | — |
 | `array set` | subcommand | bpf, cadence-eda-tcl, expect, f5-iapps, f5-irules, f5-tmsh, intel-quartus-eda-tcl, mentor-eda-tcl, microchip-libero-eda-tcl, spectcl, sslictcl, synopsys-eda-tcl, tcl8.4, tcl8.5, tcl8.6, tcl9.0, tcl9.1, tk, xilinx-eda-tcl | declared (subcommand) · `array-set` | direct `array-set` | registry | yes | `VarWrite@0` | — | — |
@@ -1191,7 +1191,7 @@ Commands and subcommands that declare no semantics, write no variable, and decla
 | intel-quartus-eda-tcl | 2482 |
 | mentor-eda-tcl | 2734 |
 | microchip-libero-eda-tcl | 2663 |
-| spectcl | 2709 |
+| spectcl | 2710 |
 | sslictcl | 2654 |
 | synopsys-eda-tcl | 2639 |
 | tcl8.4 | 902 |
@@ -1226,8 +1226,8 @@ Every reviewed site the source lint found, with the waiver that names the axis i
 | irreducible | `rust/tcl-compiler/src/uri_split.rs:879` | site | choose the message for the URI extractor and getter already resolved by the analysis. |
 | irreducible | `rust/tcl-lsp-core/src/document_links.rs:362` | site | the pack grammar's own statements |
 | irreducible | `rust/tcl-lsp-core/src/document_links.rs:377` | site | the pack grammar's own statements |
-| options | `rust/tcl-compiler/src/analyser/diagnostics/usage.rs:430` | site | W311 reads the encoding option's position, which `option_placement` on the registry will carry |
-| options | `rust/tcl-compiler/src/analyser/diagnostics/usage.rs:433` | site | W311 reads the encoding option's position, which `option_placement` on the registry will carry |
+| options | `rust/tcl-compiler/src/analyser/diagnostics/usage.rs:406` | site | W311 reads the encoding option's position, which `option_placement` on the registry will carry |
+| options | `rust/tcl-compiler/src/analyser/diagnostics/usage.rs:409` | site | W311 reads the encoding option's position, which `option_placement` on the registry will carry |
 
 ## The ratchet
 

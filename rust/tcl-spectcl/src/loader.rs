@@ -285,6 +285,10 @@ impl Log {
         self.since(line, word, "2.3");
     }
 
+    fn v24(&mut self, line: u32, word: &str) {
+        self.since(line, word, "2.4");
+    }
+
     fn say(&mut self, line: u32, message: impl Into<String>) {
         self.notices.push(Notice {
             context: self.context.clone(),
@@ -1460,11 +1464,12 @@ fn finish_pack_cores(pack: &mut Pack, log: &mut Log) {
 /// pack declaring a newer minor loads maximally and reports words this build
 /// does not know. Only an unsupported major fails closed (see
 /// [`check_vocabulary_version`]).
-pub const KNOWN_VOCABULARY_VERSIONS: &[&str] =
-    &["1", "1.0", "1.1", "1.2", "2", "2.0", "2.1", "2.2", "2.3"];
+pub const KNOWN_VOCABULARY_VERSIONS: &[&str] = &[
+    "1", "1.0", "1.1", "1.2", "2", "2.0", "2.1", "2.2", "2.3", "2.4",
+];
 
 /// The newest vocabulary this loader speaks, for the notice below.
-pub const NEWEST_VOCABULARY_VERSION: &str = "2.3";
+pub const NEWEST_VOCABULARY_VERSION: &str = "2.4";
 
 /// The newest `speclib` **major** this loader supports.
 ///
@@ -4220,6 +4225,10 @@ fn option_row(
                 }
             }
             "-closed" => arg.get_or_insert(OptionArg::DEFAULT).closed = true,
+            "-accept-prefix" => {
+                log.v24(stmt.line, "-accept-prefix");
+                arg.get_or_insert(OptionArg::DEFAULT).accept_prefix = true;
+            }
             "-taints-var-write" => {
                 log.v12(stmt.line, "-taints-var-write");
                 wrote_taints_var_write = true;
@@ -6640,6 +6649,10 @@ fn apply_command_stmt(
         "reserved_trailing_words" => {
             spec.reserved_trailing_words = value.parse().unwrap_or(0);
         }
+        "arg_values_accept_prefix" => {
+            log.v24(stmt.line, "arg_values_accept_prefix");
+            spec.arg_values_accept_prefix = parse_flag(stmt.tail());
+        }
         "assigns_variable_at" => spec.assigns_variable_at = value.parse().ok(),
         "creates_instance_at" => spec.creates_instance_at = value.parse().ok(),
         "defines_command_at" => spec.defines_command_at = value.parse().ok(),
@@ -6681,16 +6694,17 @@ fn apply_command_stmt(
         }
         "self_receiver_words" => spec.self_receiver_words = leak_strs(&list_words(&value)),
         "expected_completion" => match list_words(&value).as_slice() {
-            [codes, script] => {
+            [codes, script, error_code @ ..] if error_code.len() <= 1 => {
                 spec.expected_completion = Some(tcl_registry::ExpectedCompletion {
                     codes_option: leak_str(codes),
                     script_option: leak_str(script),
+                    error_code_option: error_code.first().map(|option| leak_str(option)),
                 });
             }
             _ => log.say(
                 stmt.line,
                 format!(
-                    "expected_completion needs CODES-OPTION SCRIPT-OPTION, got `{value}`; dropped"
+                    "expected_completion needs CODES-OPTION SCRIPT-OPTION ?ERRORCODE-OPTION?, got `{value}`; dropped"
                 ),
             ),
         },
@@ -8425,6 +8439,14 @@ fn apply_subcommand_stmt(
         "cfg_rewrite_name" => sub.cfg_rewrite_name = Some(leak_str(&value)),
         "min_abbrev" => sub.min_abbrev = value.parse().ok(),
         "max_leading_option_words" => sub.max_leading_option_words = value.parse().ok(),
+        "reserved_trailing_words" => {
+            log.v24(stmt.line, "reserved_trailing_words");
+            sub.reserved_trailing_words = value.parse().unwrap_or(0);
+        }
+        "reserved_trailing_surface" => {
+            log.v24(stmt.line, "reserved_trailing_surface");
+            sub.reserved_trailing_surface = parse_dialects(&value, stmt.line, log);
+        }
         "creates_instance_at" => sub.creates_instance_at = value.parse().ok(),
         "defines_command_at" => sub.defines_command_at = value.parse().ok(),
         "body_arg_implicit_args" => sub.body_arg_implicit_args = value.parse().unwrap_or(0),
@@ -10146,7 +10168,7 @@ mod tests {
                 .map(|notice| notice.message.as_str())
                 .collect::<Vec<_>>(),
             vec![
-                "pack declares SpecTcl vocabulary 2.9; this loader knows 2.3 — \
+                "pack declares SpecTcl vocabulary 2.9; this loader knows 2.4 — \
                  newer words may be dropped"
             ]
         );
@@ -10163,7 +10185,7 @@ mod tests {
                 .collect::<Vec<_>>(),
             vec![
                 "`0.15` is not a SpecTcl vocabulary version (this loader knows \
-                 2.3); if it is the library's own version, it belongs in \
+                 2.4); if it is the library's own version, it belongs in \
                  `introduced_version`, not the `speclib` slot"
             ]
         );
@@ -10535,6 +10557,43 @@ mod tests {
             "declaring 1.2 clears every vocabulary notice: {:?}",
             declared.notices
         );
+    }
+
+    #[test]
+    fn prefix_values_and_reserved_words_load_at_both_levels() {
+        let body = "{\n command demo {\n \
+             arity 1\n \
+             arg 0 -values {readable writable} -closed\n \
+             arg_values_accept_prefix\n \
+             option -relief -takes relief -values {raised sunken} -closed -accept-prefix\n \
+             }\n command group {\n \
+             subcommand which {\n \
+             arity 1\n \
+             reserved_trailing_words 1\n \
+             reserved_trailing_surface tcl8.5+\n \
+             }\n }\n }\n";
+        let pack = evaluate_pack(&format!("speclib probe 2.4 {body}"));
+        assert!(pack.notices.is_empty(), "{:?}", pack.notices);
+        let command = |name: &str| pack.command(name).expect("the command loads").spec;
+        assert!(command("demo").arg_values_accept_prefix);
+        assert!(command("demo").options[0].value_accepts_prefix());
+        let sub = &command("group").subcommands[0];
+        assert_eq!(sub.reserved_trailing_words, 1);
+        for (release, words) in [("8.4", 0), ("8.5", 1), ("9.1", 1)] {
+            let query = SurfaceQuery::core(Family::Tcl, release);
+            assert_eq!(
+                sub.reserved_trailing_words_at(Some(query)),
+                words,
+                "{release}"
+            );
+        }
+
+        let older = evaluate_pack(&format!("speclib probe 2.3 {body}"));
+        let noticed = older
+            .notices
+            .iter()
+            .filter(|notice| notice.message.contains("is SpecTcl 2.4 vocabulary"));
+        assert_eq!(noticed.count(), 4, "{:?}", older.notices);
     }
 
     /// An `arity` row without lifecycle flags is the command's plain arity,

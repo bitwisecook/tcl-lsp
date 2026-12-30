@@ -416,7 +416,7 @@ const CASES_3250: &[Case] = &[
 ::tcltest::test t d -constraints c -body {puts $x}",
         &["x"],
     ),
-    missed(
+    right(
         r"package require tcltest
 ::tcltest::testConstraint c [subst {[return 1][info exists ::x]}]
 ::tcltest::test t d -constraints c -body {puts $x}",
@@ -464,7 +464,7 @@ const CASES_3250: &[Case] = &[
 ::tcltest::test t d -constraints c -body {puts $x}",
         &[],
     ),
-    missed(
+    right(
         r"package require tcltest
 ::tcltest::testConstraint c [catch {expr {1/[info exists ::x]}}]
 ::tcltest::test t d -constraints c -body {puts $x}",
@@ -554,7 +554,7 @@ proc r {} {::tcltest::testConstraint c 1}; r
 ::tcltest::test t d -constraints c -body {puts $x}",
         &["x"],
     ),
-    missed(
+    right(
         r#"package require tcltest
 ::tcltest::testConstraint c [info exists ::x]
 expr "\[::tcltest::testConstraint c \"1\"\]"
@@ -753,6 +753,96 @@ unset -nocomplain zz
             &[],
         ),
     ]);
+}
+
+const CASES_3564: &[Case] = &[
+    right(
+        r"package require tcltest
+::tcltest::testConstraint c [subst {1[info exists ::x]}]
+::tcltest::test t d -constraints c -body {puts $x}",
+        &["x"],
+    ),
+    right(
+        r"package require tcltest
+::tcltest::testConstraint c [subst {[info exists ::x]}]
+::tcltest::test t d -constraints c -body {puts $x}",
+        &[],
+    ),
+    right(
+        r"package require tcltest
+::tcltest::testConstraint c [subst {0[info exists ::x]}]
+::tcltest::test t d -constraints c -body {puts $x}",
+        &[],
+    ),
+    right(
+        r"package require tcltest
+::tcltest::testConstraint c [subst {[return 0][info exists ::x]}]
+::tcltest::test t d -constraints c -body {puts $x}",
+        &[],
+    ),
+    right(
+        r"package require tcltest
+::tcltest::testConstraint c [catch {expr {1%[info exists ::x]}}]
+::tcltest::test t d -constraints c -body {puts $x}",
+        &["x"],
+    ),
+    right(
+        r"package require tcltest
+::tcltest::testConstraint c [catch {expr {1/![info exists ::x]}}]
+::tcltest::test t d -constraints c -body {puts $x}",
+        &[],
+    ),
+    right(
+        r"package require tcltest
+::tcltest::testConstraint c [catch {expr {1+[info exists ::x]}}]
+::tcltest::test t d -constraints c -body {puts $x}",
+        &[],
+    ),
+    right(
+        r"package require tcltest
+::tcltest::testConstraint c [expr {5+[info exists ::x]}]
+::tcltest::test t d -constraints c -body {puts $x}",
+        &["x"],
+    ),
+    right(
+        r"package require tcltest
+::tcltest::testConstraint c [expr {[info exists ::x]-1}]
+::tcltest::test t d -constraints c -body {puts $x}",
+        &["x"],
+    ),
+    right(
+        r"package require tcltest
+::tcltest::testConstraint c [expr {[info exists ::x]*2}]
+::tcltest::test t d -constraints c -body {puts $x}",
+        &[],
+    ),
+    right(
+        r#"package require tcltest
+::tcltest::testConstraint c [info exists ::x]
+expr "\[::tcltest::testConstraint c \"0\"\]"
+::tcltest::test t d -constraints c -body {puts $x}"#,
+        &[],
+    ),
+    right(
+        r#"package require tcltest
+::tcltest::testConstraint c 1
+expr "\[::tcltest::testConstraint c \"0\"\]"
+::tcltest::test t d -constraints c -body {puts $x}"#,
+        &[],
+    ),
+    right(
+        r#"package require tcltest
+::tcltest::testConstraint c [info exists ::x]
+expr "0 && \[::tcltest::testConstraint c \"1\"\]"
+::tcltest::test t d -constraints c -body {puts $x}"#,
+        &[],
+    ),
+];
+
+/// A constraint is worked out for either answer to whether the variable is set.
+#[test]
+fn a_constraint_that_holds_either_way_3564() {
+    check(CASES_3564);
 }
 
 const CASES_3253: &[Case] = &[
@@ -2247,4 +2337,51 @@ puts $a",
 #[test]
 fn a_name_that_code_in_another_frame_touches_3347() {
     check(CASES_3347);
+}
+
+/// The scripts of a test get the checks and rewrites of a procedure's body.
+#[test]
+fn a_test_body_is_checked_for_taint_3548() {
+    let script = "package require tcltest
+namespace import ::tcltest::*
+proc p {} {
+    set x [gets stdin]
+    eval $x
+}
+test t d -setup {set x [gets stdin]} -body {
+    eval $x
+} -cleanup {unset x}
+";
+    let args = [
+        "diag",
+        "--json",
+        "--fail-on",
+        "none",
+        "--dialect",
+        "tcl9.0",
+        "--source",
+        script,
+    ];
+    let reports: serde_json::Value = serde_json::from_str(&run_tcl(&args)).expect("diag JSON");
+    let lines: Vec<u64> = reports[0]["diagnostics"]
+        .as_array()
+        .expect("diagnostics")
+        .iter()
+        .filter(|diagnostic| diagnostic["code"] == "T100")
+        .filter_map(|diagnostic| diagnostic["line"].as_u64())
+        .collect();
+    assert_eq!(lines, [5, 8]);
+}
+
+#[test]
+fn a_test_body_is_optimised_3548() {
+    let script = "package require tcltest
+proc p {} {set x [expr {1 + 2}]; return $x}
+::tcltest::test t d -body {
+    set x [expr {1 + 2}]
+    return $x
+} -result 3
+";
+    let text = run_tcl(&["opt", "--dialect", "tcl9.0", "--source", script]);
+    assert_eq!(text.matches("return 3").count(), 2, "{text}");
 }

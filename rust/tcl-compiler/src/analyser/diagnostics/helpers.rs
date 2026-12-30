@@ -1440,6 +1440,9 @@ pub(super) struct UndefSuppression {
     dict_with_any_unknown: bool,
     /// Keys provably unpacked by some known-literal dict-with target.
     dict_with_known_keys: FxHashMap<String, Vec<(BlockId, usize)>>,
+    /// Where `dict with` unpacks a dictionary whose keys are not known, and so
+    /// may set any variable.
+    dict_with_unknown_keys: Vec<(BlockId, usize)>,
     /// The dict-with target variable names themselves.
     dict_vars: HashSet<String>,
     /// Names with a concrete (version > 0) statement/phi definition.
@@ -1610,6 +1613,8 @@ impl UndefSuppression {
         })
     }
 
+    /// Whether a `dict with` or `dict update` that may set `name` runs before
+    /// the read at `index` of `block` on every path.
     pub(super) fn written_by_dictionary_before(
         &self,
         name: &str,
@@ -1617,15 +1622,12 @@ impl UndefSuppression {
         block: BlockId,
         index: i32,
     ) -> bool {
-        self.dict_with_known_keys.get(name).is_some_and(|sites| {
-            sites.iter().any(|&(site, at)| {
-                if site == block {
-                    usize::try_from(index).map_or(true, |index| at < index)
-                } else {
-                    crate::loops::dominates(ssa, site, block)
-                }
-            })
-        })
+        self.dict_with_known_keys
+            .get(name)
+            .into_iter()
+            .flatten()
+            .chain(&self.dict_with_unknown_keys)
+            .any(|&site| crate::unseen_effects::site_precedes(ssa, site, (block, index)))
     }
 
     /// The name-level suppressions, none of them a substitution's write.
@@ -1942,6 +1944,21 @@ fn harvest_dict_with_suppression(
                 .and_then(|literal| dict_body(registry, command, args, literal))
             else {
                 s.dict_with_any_unknown = true;
+                // `dict update` names the variables it may set.
+                let binders = dict_body(registry, command, args, "").unwrap_or_default();
+                for binder in &binders {
+                    if let DictBinder::Variable { variable, .. } = binder
+                        && let Some(word) = args.get(*variable)
+                    {
+                        s.dict_with_known_keys
+                            .entry(crate::naming::normalise_var_name(word).to_owned())
+                            .or_default()
+                            .push((bn, idx));
+                    }
+                }
+                if binders.is_empty() {
+                    s.dict_with_unknown_keys.push((bn, idx));
+                }
                 continue;
             };
             for binder in binders {

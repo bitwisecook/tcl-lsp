@@ -2303,6 +2303,16 @@ fn w127_fires_on_invalid_option_enum_value() {
         "`raised` is a valid relief; got {:?}",
         good.diagnostics
     );
+    // Tk reads a keyword value as a unique prefix; `s` is sunken or solid.
+    for (value, reported) in [("sun", false), ("s", true)] {
+        let found = Analyser::new().analyse(&format!("button .b -relief {value}"), "tk");
+        assert_eq!(
+            found.diagnostics.iter().any(|d| d.code == DiagCode::W127),
+            reported,
+            "`-relief {value}`; got {:?}",
+            found.diagnostics
+        );
+    }
     // A dynamic value is skipped (can't be checked statically).
     let dynamic = Analyser::new().analyse("button .b -relief $r", "tk");
     assert!(
@@ -4124,6 +4134,132 @@ fn irules_arity_accepts_documented_pool_log_and_class_iteration_forms() {
             vec!["E003".to_owned()],
             "{src:?}"
         );
+    }
+}
+
+/// Every row was run on tclsh 8.4.20, 8.5.19, 8.6.18, 9.0.5 and 9.1.0: the
+/// first list names the releases that raise an error, and the code is the one
+/// that reports it there.
+#[test]
+fn calls_real_tcl_accepts_are_not_reported() {
+    const ALL: &[&str] = &["8.4", "8.5", "8.6", "9.0", "9.1"];
+    const NONE: &[&str] = &[];
+    const OLD: &[&str] = &["8.4"];
+    let rows: &[(&str, &[&str], &str)] = &[
+        ("package vsatisfies 8.4 8.4", NONE, ""),
+        ("package vsatisfies 8.4 8.4 7.3", OLD, "W149"),
+        ("package vsatisfies 8.4", ALL, "E002"),
+        ("namespace which -command", OLD, "E002"),
+        ("namespace which -variable", OLD, "E002"),
+        ("namespace which -command puts", NONE, ""),
+        ("namespace which", ALL, "E002"),
+        ("namespace which -command puts x", ALL, "E003"),
+        ("string equal -nocase x", NONE, ""),
+        ("string compare -length x", NONE, ""),
+        ("string match -nocase -nocase x", NONE, ""),
+        ("string equal -nocase", ALL, "E002"),
+        ("string compare -length 10 10", ALL, "E002"),
+        ("lsearch -start 1 x", ALL, "E002"),
+        ("fileevent stdin r {}", NONE, ""),
+        ("fileevent stdin writ {}", NONE, ""),
+        ("fileevent stdin x {}", ALL, "W127"),
+        ("fileevent stdin readablex {}", ALL, "W127"),
+        ("fileevent stdin {} {}", ALL, "W127"),
+    ];
+    let relevant = ["E002", "E003", "E004", "W127", "W149"];
+    for release in ALL {
+        for (command, errors, code) in rows {
+            let found: Vec<String> = codes_for_dialect(command, &format!("tcl{release}"))
+                .into_iter()
+                .filter(|found| relevant.contains(&found.as_str()))
+                .collect();
+            let expected: &[&str] = if errors.contains(release) {
+                &[code]
+            } else {
+                &[]
+            };
+            assert_eq!(found, expected, "tcl{release}: {command}");
+        }
+    }
+    for (command, code) in [
+        ("chan event stdin w {}", None),
+        ("chan event stdin x {}", Some("W127")),
+        ("chan pending i stdin", None),
+        ("chan pending x stdin", Some("W127")),
+        ("package prefer l", None),
+        ("package prefer x", Some("W127")),
+        ("zlib stream comp", None),
+        ("zlib stream d", Some("W127")),
+        ("zlib push gz stdout", None),
+        ("try {puts a} fin {puts b}", None),
+        ("try {puts a} x {puts b}", Some("W127")),
+        ("binary encode h abc", Some("W127")),
+    ] {
+        let found = codes_for_dialect(command, "tcl9.0");
+        assert_eq!(
+            found.iter().any(|found| found == "W127"),
+            code.is_some(),
+            "{command}: {found:?}"
+        );
+    }
+}
+
+/// The verdicts are tclsh 8.5-9.1's; 8.4 reads `{*}` as text and rejects the
+/// close-brace.
+#[test]
+fn if_shape_reads_the_words_an_expansion_supplies() {
+    for (command, expected) in [
+        ("if {*}{1 {puts y}}", None),
+        ("if {*}{1 {puts y} else {puts n}}", None),
+        ("if {*}{1 {puts y}} else {puts n}", None),
+        ("if 0 {puts y} {*}{else {puts n}}", None),
+        ("if 0 {puts y} elseif {*}{1 {puts n}}", None),
+        ("if {*}$words", None),
+        ("if 0 {puts y} else {*}$words", None),
+        ("if 1 {puts y} {*}{}", None),
+        (
+            "if {*}{1}",
+            Some(("{1}", "No script following \"1\" argument")),
+        ),
+        (
+            "if {*}{}",
+            Some(("if", "No expression after \"if\" argument")),
+        ),
+        (
+            "if 1 {puts y} {*}{else}",
+            Some(("{else}", "No script following \"else\" argument")),
+        ),
+        (
+            "if 1 {a} else {b} c {*}$words",
+            Some((
+                "c {*}$words",
+                "Extra words after \"else\" clause in \"if\" command",
+            )),
+        ),
+    ] {
+        for dialect in ["tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1"] {
+            let found = Analyser::new().analyse(command, dialect).diagnostics;
+            let found: Vec<_> = found.iter().filter(|d| d.code == DiagCode::E004).collect();
+            let seen: Vec<(&str, &str)> = found
+                .iter()
+                .map(|d| {
+                    let span = d.span.start() as usize..d.span.end() as usize;
+                    (&command[span], d.message.as_str())
+                })
+                .collect();
+            assert_eq!(seen, Vec::from_iter(expected), "{dialect}: {command}");
+            if command.contains("{*}") {
+                assert!(found.iter().all(|d| d.fixes.is_empty()), "{command}");
+            }
+        }
+        if expected.is_none() {
+            let old = Analyser::new().analyse(command, "tcl8.4").diagnostics;
+            assert!(
+                old.iter()
+                    .any(|d| matches!(d.code, DiagCode::E004 | DiagCode::E204)),
+                "tcl8.4: {command}: {old:?}"
+            );
+        }
     }
 }
 
@@ -17700,6 +17836,118 @@ fn an_error_a_test_expects_is_a_hint() {
 }
 
 #[test]
+fn an_error_code_a_test_asks_for_admits_an_error() {
+    // tcltest 2.5-2.6: `-errorCode` other than `*` makes code 1 the only one
+    // accepted, so these pass in tclsh 8.6-9.1.
+    for (options, severity) in [
+        ("-errorCode {TCL WRONGARGS}", "Hint"),
+        ("-errorCode {TCL WRONGARGS} -returnCodes ok", "Hint"),
+        ("-errorCode *", "Error"),
+        ("-errorCode $code", "Error"),
+    ] {
+        assert_eq!(
+            tcltest_sevs(
+                &format!("test t-1 {{}} -body {{set}} {options} -result x"),
+                "E002"
+            ),
+            [severity],
+            "{options}"
+        );
+    }
+}
+
+#[test]
+fn an_error_a_test_catches_is_a_hint() {
+    // tclsh 8.4-9.1 pass each of these: the caught message is the result.
+    for src in [
+        "test t-1 {} {list [catch {set} msg] $msg} {1 x}",
+        "test t-1 {} {catch {set}} 1",
+        "test t-1 {} -body {\n    catch {set} msg\n    set msg\n} -result x",
+        "test t-1 {} -setup {catch {set}} -body {} -result {}",
+        "test t-1 {} {if {[catch {set}]} {return 1}} 1",
+    ] {
+        assert_eq!(tcltest_sevs(src, "E002"), ["Hint"], "{src}");
+    }
+    for src in ["catch {set}", "proc p {} {catch {set}}\ntest t-1 {} {p} 1"] {
+        assert_eq!(tcltest_sevs(src, "E002"), ["Error"], "{src}");
+    }
+}
+
+#[test]
+fn an_imported_matcher_lambda_binds_its_parameters() {
+    for head in ["customMatch", "::tcltest::customMatch"] {
+        assert!(
+            tcltest_sevs(
+                &format!("{head} same {{apply {{{{e a}} {{string equal $e $a}}}}}}"),
+                "W210"
+            )
+            .is_empty(),
+            "{head}"
+        );
+    }
+}
+
+#[test]
+fn tcltest_entry_points_take_their_optional_argument() {
+    // `cleanupTests ?calledFromAllFile?` and `runAllTests ?shell?`, tcltest
+    // 2.2-2.6.
+    for src in [
+        "cleanupTests 1",
+        "cleanupTests",
+        "runAllTests tclsh",
+        "runAllTests",
+    ] {
+        assert!(tcltest_sevs(src, "E003").is_empty(), "{src}");
+    }
+    assert_eq!(tcltest_sevs("cleanupTests 1 2", "E003"), ["Error"]);
+}
+
+#[test]
+fn a_command_each_test_removes_does_not_reach_the_next_test() {
+    // tclsh 8.6-9.1 pass all three tests.
+    let tests = "test t-1 {} -body {proc foo {} {return 1}; foo} -cleanup {rename foo {}} -result 1\n\
+         test t-2 {} -setup {oo::class create foo} -body {foo create bar} -cleanup {foo destroy} -result ::bar\n\
+         test t-3 {} -setup {proc foo {x} {return $x}} -body {foo 3} -cleanup {rename foo {}} -result 3";
+    assert!(tcltest_sevs(tests, "E003").is_empty());
+    let plain = "proc foo {} {return 1}\nfoo\nrename foo {}\n\
+         oo::class create foo\nfoo create bar\nfoo destroy\n\
+         proc foo {x} {return $x}\nfoo 3\nrename foo {}\n";
+    assert!(code_sevs(plain, "E003").is_empty());
+    let wrong = "proc foo {} {return 1}\nfoo 2\nrename foo {}\nproc foo {x} {}\nrename foo {}\n";
+    assert_eq!(code_sevs(wrong, "E003"), ["Error"]);
+}
+
+#[test]
+fn a_test_written_as_one_word_is_checked_like_one_written_as_words() {
+    for (options, severity) in [
+        ("-body {set} -result x", "Error"),
+        ("-body {set} -returnCodes error -result x", "Hint"),
+        (
+            "\n  -setup {set a 1}\n  -body {\n    catch {set}\n  }\n  -result 1\n",
+            "Hint",
+        ),
+    ] {
+        for head in ["test", "::tcltest::test"] {
+            let src = format!("{head} t-1 {{}} {{{options}}}");
+            assert_eq!(tcltest_sevs(&src, "E002"), [severity], "{src}");
+        }
+    }
+    assert!(tcltest_sevs("test t-1 {} {-body {set x 1; set x} -result 1}", "W123").is_empty());
+}
+
+#[test]
+fn an_import_wins_over_the_command_of_a_package_not_required() {
+    // tcltest exports `debug`; Tcllib has a package `debug` with a command of
+    // that name.
+    for call in ["debug", "debug 1"] {
+        for code in ["E001", "W001", "W120"] {
+            assert!(tcltest_sevs(call, code).is_empty(), "{call} {code}");
+        }
+    }
+    assert_eq!(code_sevs("debug 1", "W120"), ["Warning"]);
+}
+
+#[test]
 fn an_error_a_test_does_not_expect_stays_an_error() {
     for src in [
         "test t-1 {} -body {set} -result x",
@@ -18237,6 +18485,51 @@ fn a_return_value_reads_its_array_index_3337() {
     }
 }
 
+/// tclsh 8.5.19 to 9.1.0 run the calls without a code.
+#[test]
+fn an_expanded_word_is_not_read_as_one_word() {
+    let watched = [
+        "E002", "E003", "E004", "E005", "W100", "W105", "W123", "W125", "W126", "W127",
+    ];
+    for (source, expected) in [
+        ("if 0 {puts y} {*}{else {puts n}}", &[][..]),
+        ("if {*}$words", &[]),
+        ("if {*}$words elseif $x {puts y}", &[]),
+        ("if $x {*}$rest", &["W100"]),
+        ("while {*}$words {nosuch}", &["W123"]),
+        ("expr {*}$words", &["W100"]),
+        ("fileevent {*}{stdin readable} foo", &[]),
+        ("fileevent {*}{stdin bogus} foo", &["W127"]),
+        ("fileevent {*}$call foo", &[]),
+        ("fileevent stdin bogus {*}$script", &["W127"]),
+        ("chan event {*}{stdin readable} foo", &[]),
+        ("string is {*}{integer -strict} 5", &[]),
+        ("string is {*}{bogus -strict} 5", &["W127"]),
+        ("fconfigure stdout -buffering {*}{line -blocking 0}", &[]),
+        ("fconfigure stdout {*}{-buffering bogus}", &["W127"]),
+        ("fconfigure stdout {*}$options -buffering bogus", &["W127"]),
+        ("fconfigure stdout -buffering {*}$options", &[]),
+        ("proc p s {puts bogus {*}$s}", &["W126"]),
+        ("eval {*}{undefined_command}", &["W123"]),
+        ("uplevel 1 [list namespace upvar $ns {*}$vs]", &[]),
+        ("uplevel 1 [list foreach {*}$vs]", &[]),
+        ("uplevel 1 [list if {*}$vs]", &[]),
+        ("eval [list string equal {*}$vs]", &[]),
+        ("after 10 [list string equal {*}$vs]", &[]),
+        ("namespace eval ::a [list string equal {*}$vs]", &[]),
+        ("uplevel 1 [list fileevent stdin {*}{r x}]", &[]),
+        ("proc p {a b} {}; uplevel 1 [list p {*}$vs]", &[]),
+        ("proc p {a b} {}; uplevel 1 [list p 1]", &["E002"]),
+        ("uplevel 1 [list string index a b c {*}$vs]", &["E003"]),
+    ] {
+        let found: Vec<String> = codes_for_dialect(source, "tcl9.0")
+            .into_iter()
+            .filter(|found| watched.contains(&found.as_str()))
+            .collect();
+        assert_eq!(found, expected, "{source}");
+    }
+}
+
 /// A script inside a substitution runs in the frame its command names, so a
 /// name in it is looked up there, as in the plain statement (#3631). Each
 /// verdict is what tclsh 9.0 raises.
@@ -18258,6 +18551,11 @@ fn a_nested_script_resolves_names_in_its_own_namespace() {
         (one, "f 1", Some("W123")),
         (one, "namespace inscope n {f 1}", None),
         (one, "namespace inscope n {f} 1", None),
+        (one, "namespace inscope n f 1", None),
+        (one, "namespace eval n g", Some("W123")),
+        (one, "namespace eval n [list f 1]", None),
+        (one, "namespace eval n [list g 1]", Some("W123")),
+        (one, "eval f", Some("W123")),
         (one, "namespace eval n {if 1 {f 1}}", None),
         (one, "namespace eval n {list [f 1]}", None),
         (one, "namespace eval m {namespace eval ::n {f 1}}", None),
@@ -18323,7 +18621,17 @@ fn a_script_in_an_unknown_namespace_may_reach_any_definition() {
     for script in [
         "uplevel 1 {@ 1}",
         "uplevel {@ 1}",
+        "uplevel 1 @",
+        "uplevel @",
+        "uplevel 1 @ 1",
+        "uplevel @ 1",
+        "uplevel 1 @ $ns",
+        "uplevel 1 [list @ $ns]",
         "namespace eval $ns {@ 1}",
+        "namespace eval $ns @",
+        "namespace eval $ns @ 1",
+        "namespace eval $ns @ $ns",
+        "namespace eval $ns [list @ $ns]",
     ] {
         for host in ["%", "puts [%]"] {
             for (name, expected) in [("f", 0), ("g", 1)] {

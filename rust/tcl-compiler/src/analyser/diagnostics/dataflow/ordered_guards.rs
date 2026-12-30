@@ -328,6 +328,23 @@ fn containers(name: &str) -> impl Iterator<Item = &str> {
     std::iter::once(name).chain((array != name).then_some(array))
 }
 
+/// Whether the constant `expr` is certain to divide by zero.
+fn divides_by_zero(expr: &ExprNode, policy: FoldPolicy) -> bool {
+    let value = |expr: &ExprNode| eval_tcl_expr_with_policy(expr, &Env::new(), policy);
+    match expr {
+        ExprNode::Binary {
+            op: BinOp::Div | BinOp::Mod,
+            left,
+            right,
+        } => {
+            matches!(value(left), Some(TclValue::Int(_)))
+                && matches!(value(right), Some(TclValue::Int(0)))
+        }
+        ExprNode::Unary { operand, .. } => divides_by_zero(operand, policy),
+        _ => false,
+    }
+}
+
 /// Whether `script` spells the variable `name`, in whatever namespace.
 fn mentions(script: &str, name: &str) -> bool {
     let variable = key_holder_and_tail(base(name)).1;
@@ -1082,6 +1099,17 @@ impl<'a> Guards<'a> {
         if !self.is_verbatim(command, 1) {
             return Says::MayBeSet;
         }
+        let truth = |set| {
+            let value = |script: &str| self.queried(script, set, &read.names, definer);
+            self.truth(command, at, &value)
+        };
+        if let (Some(set), Some(unset)) = (truth("1"), truth("0")) {
+            return match (set == holds, unset == holds) {
+                (true, true) => Says::Nothing,
+                (false, true) => Says::Unset,
+                _ => Says::MayBeSet,
+            };
+        }
         if spec.lowering_hook == Some(LoweringHookId::Catch) {
             let raises = matches!(
                 self.script_leaves(body, at, 0),
@@ -1113,6 +1141,109 @@ impl<'a> Guards<'a> {
             }
         })
         .unwrap_or(Says::MayBeSet)
+    }
+
+    /// What `script` gives where it asks whether one of `names` is set and the
+    /// answer is `set`, or where nothing variable decides it.
+    fn queried(
+        &self,
+        script: &str,
+        set: &str,
+        names: &[String],
+        definer: &Definer,
+    ) -> Option<String> {
+        let (at, namespace) = (definer.start(), &definer.namespace);
+        let word = format!("[{script}]");
+        if self.proves_unset(&word, true, names, at, namespace) == Some(false) {
+            return Some(set.to_owned());
+        }
+        let commands = self.commands(script, 0);
+        let [command] = commands.as_slice() else {
+            return None;
+        };
+        // A `return` gives a template its value.
+        if self.leaves(command, at, 0)
+            == Some(ExactInvocationCompletion::Tcl(CompletionCode::Return))
+            && command.texts.len() == 2
+            && let (value, true) = self.name_word(command, 1)
+        {
+            return Some(value.into_owned());
+        }
+        self.folded(&word, definer)
+    }
+
+    /// Whether the value of `command`, an `expr`, a template or a `catch` of
+    /// an `expr`, is true once each bracket in it has the `value` of its
+    /// script. `None` where that does not settle it.
+    fn truth(
+        &self,
+        command: &SegmentedCommand,
+        at: u32,
+        value: &dyn Fn(&str) -> Option<String>,
+    ) -> Option<bool> {
+        let policy = FoldPolicy::from_registry(self.registry);
+        let spec = self.builtin(command.texts.first()?, at)?;
+        let [head, body] = command.texts.as_slice() else {
+            return None;
+        };
+        let parse = |text: &str| crate::parse_expr_for_profile(text, self.registry.profile());
+        if self.is_template(Some(spec), command) {
+            let ended = self.template_end(body, at, 0).is_some();
+            let text = self.filled(body, value).filter(|_| !ended)?;
+            return constant_condition(&parse(&text), policy);
+        }
+        let is_expression = |head: &str, body: &str| {
+            self.registry
+                .call_traits(head, &[body])
+                .contains(Traits::EXPR_CONCATENATES_ARGS)
+        };
+        // A string's brackets are its own.
+        let expression = |body: &str| {
+            let text = self.filled(body, value);
+            text.filter(|_| !body.contains(['{', '"']))
+                .map(|text| parse(&text))
+        };
+        if is_expression(head, body) {
+            return constant_condition(&expression(body)?, policy);
+        }
+        if spec.lowering_hook != Some(LoweringHookId::Catch) {
+            return None;
+        }
+        let commands = self.commands(body, 0);
+        let [caught] = commands.as_slice() else {
+            return None;
+        };
+        self.builtin(caught.texts.first()?, at)?;
+        let [head, body] = caught.texts.as_slice() else {
+            return None;
+        };
+        if !is_expression(head, body) || !self.is_verbatim(caught, 1) {
+            return None;
+        }
+        let expr = expression(body)?;
+        if eval_tcl_expr_with_policy(&expr, &Env::new(), policy).is_some() {
+            Some(false)
+        } else {
+            divides_by_zero(&expr, policy).then_some(true)
+        }
+    }
+
+    /// `text` with each bracket replaced by the `value` of its script, if it
+    /// substitutes nothing else.
+    fn filled(&self, text: &str, value: &dyn Fn(&str) -> Option<String>) -> Option<String> {
+        if text.contains(['$', '\\']) {
+            return None;
+        }
+        let mut filled = String::new();
+        let mut rest = text;
+        for script in command_subst_texts_with_config(text, self.analyser.lexer_config()) {
+            let bracket = format!("[{script}]");
+            let (before, after) = rest.split_once(&bracket)?;
+            filled.push_str(before);
+            filled.push_str(&value(&script)?);
+            rest = after;
+        }
+        Some(filled + rest)
     }
 
     /// What `expr`, over constraints' values, being `holds` says of `read`.
@@ -1358,7 +1489,12 @@ impl<'a> Guards<'a> {
             let Role::Constraint(Some(value)) = index.definers[id].role else {
                 return None;
             };
-            Some((id, Some(self.slice(value))))
+            let value = self.slice(value);
+            // In a quoted script, its quotes are escaped.
+            let quoted = value
+                .strip_prefix("\\\"")
+                .and_then(|value| value.strip_suffix("\\\""));
+            Some((id, Some(quoted.unwrap_or(value))))
         });
         // A procedure given the name may be the one that registers it.
         let through = index
@@ -3212,14 +3348,18 @@ impl<'a> Guards<'a> {
                     _ => Some(Certain::Nothing),
                 };
                 let rest = &spelled[from..];
-                let Some(at) = rest
-                    .find(&format!("[{script}]"))
-                    .or_else(|| rest.find(&format!("[{script}\\]")))
+                let plain = |close| {
+                    let at = rest.find(&format!("[{script}{close}"))?;
+                    Some(at..at + 1 + script.len())
+                };
+                let Some(found) = plain("]")
+                    .or_else(|| plain("\\]"))
+                    .or_else(|| self.escaped(rest, &script))
                 else {
                     continue;
                 };
-                let start = from + at + 1;
-                from = start + script.len();
+                let start = from + found.start + 1;
+                from += found.end;
                 if let (Some(runs), Ok(start), Ok(end)) =
                     (runs, u32::try_from(start), u32::try_from(from))
                 {
@@ -3229,6 +3369,29 @@ impl<'a> Guards<'a> {
             }
         }
         scripts
+    }
+
+    /// Where `text`, a quoted word, has the bracket whose `script` it spells
+    /// with escapes, less its closing one. Only words a script would read the
+    /// same with its escapes as without.
+    fn escaped(&self, text: &str, script: &str) -> Option<std::ops::Range<usize>> {
+        if script.contains(['[', '$', '{', '\\', ';', '\n']) {
+            return None;
+        }
+        let config = self.analyser.lexer_config();
+        let ends = || text.match_indices("\\]").map(|(at, _)| at);
+        text.match_indices('[').find_map(|(start, _)| {
+            let end = ends().find(|&end| {
+                text.get(start + 1..end)
+                    .and_then(|text| config.read_escapes(text))
+                    .is_some_and(|text| text == script)
+            })?;
+            let words = |script: &str| {
+                let commands = self.commands(script, 0);
+                commands.first().map(|command| command.texts.len())
+            };
+            (words(&text[start + 1..end]) == words(script)).then_some(start..end)
+        })
     }
 
     /// The braced scripts of `command`, each with the word it is in: any

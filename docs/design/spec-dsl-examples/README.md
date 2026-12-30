@@ -55,8 +55,8 @@ it gates hard breaks (a word whose *meaning* changed), never additions.
 It is the **only** loader directive; a `pragma` statement is an unknown
 property, dropped with a logged notice.
 
-The current vocabulary is **2.3**. `1`, `1.0`, `1.1`, `1.2`, `2.0`, `2.1`,
-`2.2` and `2.3` all name a vocabulary the loader reads in full. A pack declaring a newer
+The current vocabulary is **2.4**. `1`, `1.0`, `1.1`, `1.2`, `2.0`, `2.1`,
+`2.2`, `2.3` and `2.4` all name a vocabulary the loader reads in full. A pack declaring a newer
 *minor* of a major the loader knows still loads, with a notice saying
 which vocabulary the loader knows — it only loses the words that server
 has never heard of. A newer **major** is the one case that fails closed;
@@ -75,6 +75,7 @@ Additive only, so nothing written against 1.0 has to change.
 | **2.1** | `arg_role_resolver_roles {ROLE …}` at command and subcommand scope; the non-empty closed set is required whenever `arg_role_resolver` is present so every consumer can conservatively cache the roles a dynamic resolver may emit |
 | **2.2** | the value-transfer statements at command, subcommand, and `refine` scope, innermost winning: `semantics -native ID` / `semantics { effects … result … stores … iterate … }` / `semantics none`; `evaluate -direct ID` / `-expression ID` / `-native ID` / `-implementation ID -host bounded_tcl { inputs … depends … budget … body {params} {…} }` / `-implementation ID -host wasm_extension { extension FILE PREFIX inputs … depends … budget … }` / `evaluate none`; `facts -native ID` / `facts { … }` / `facts none`; the option-row flags `-evaluate none` and `-evaluate-reason WORD`; the three lifecycle flags on `codegen_hook`, `inline_codegen_hook` and `semantic_operation` at command and subcommand scope, each flagged row one window of the stamp |
 | **2.3** | the `arg N -plus-appends` row flag at command and subcommand scope: a script at that index may begin with `+` to append to the existing script (Tk `bind tag sequence +script`) |
+| **2.4** | `arg_values_accept_prefix` at command scope (it was subcommand-only): a closed value may be a unique prefix; and `reserved_trailing_words` / `reserved_trailing_surface` at subcommand scope (the first was command-only); and the option-row flag `-accept-prefix`: a unique prefix selects one of the option's closed values |
 
 Every 1.1 word is one the option row already spelled, moved outward: the
 flags are `Lifecycle`'s own three releases, on the entity's own package
@@ -236,7 +237,7 @@ option is a flag. The value's own fields are flags on the same row:
 `-script-timing SameInvocation|ConditionalInvocation|Deferred|ReferenceOnly`,
 `-callback-taint-inputs {%P …}`,
 `-variable-scope CurrentFrame|Global`,
-`-values` / `-values-from`, `-closed`, `-integer`, `-appends`,
+`-values` / `-values-from`, `-closed`, `-accept-prefix`, `-integer`, `-appends`,
 `-taints-var-write`. The last flag marks only a variable-valued option whose
 linked variable can receive external input; it does not taint display-only
 links. `-script-timing` applies to `Body`, `LambdaLiteral`, and
@@ -1414,6 +1415,7 @@ schema order. "excluded" rows carry the reason.
 | `excluded_events` | `excluded_events {EVENT …}` |  |
 | `unsafe_command` | `unsafe_command ?yes\|no?` |  |
 | `closed_value_args` | `arg N -closed` |  |
+| `arg_values_accept_prefix` | `arg_values_accept_prefix ?yes\|no?` |  |
 | `event_requires` | `event_requires NAME\|{ … }` | block of the eight plain-data fields |
 | `event_requirement_forms` | `event_requirement_form {word …} ?-only-in {E …}? ?{ … }?` | trailing block is a nested `event_requires` |
 | `data_collection` | `data_collection -native ID` | reference-only: the collect/release descriptor is paired with protocol machinery outside the registry |
@@ -1465,7 +1467,7 @@ schema order. "excluded" rows carry the reason.
 | `case_list` | `case_list NAME\|{ … }` | `switch` / `expect` by name, or the plain-data fields inline (the match-mode, case-folding and terminator switches are option rows' effects) |
 | `oo_context_facts` | `oo_context_fact WORD FACT` | one row per fact |
 | `self_receiver_words` | `self_receiver_words {WORD …}` |  |
-| `expected_completion` | `expected_completion {CODES-OPTION SCRIPT-OPTION}` | a test-definition command: the option listing the completion codes a script may finish with, then that script option (`tcltest::test`: `{-returnCodes -body}`) |
+| `expected_completion` | `expected_completion {CODES-OPTION SCRIPT-OPTION ?ERRORCODE-OPTION?}` | a test-definition command: the option listing the completion codes a script may finish with, then that script option, then the option whose pattern the error code must match (`tcltest::test`: `{-returnCodes -body -errorCode}`) |
 | `object_class` | `object_class NAME` \| `object_class NAME ?-superclass {…}? ?-allow-unknown? ?-method-prefix-matching Enabled\|Strict? { method … }` | `method` rows reuse the `subcommand` body grammar; method matching defaults to `Strict` |
 | `defines_symbol` | `defines_symbol -name-arg N ?-detail-arg N? ?-requires-arg N? -kind KIND` |  |
 | `body_scope` | `body_scope NAME\|{ … }` | a shipped environment by name, a pack `descriptor`, or the inline block; **spelled from `ScopedCommandEnv`, not exercised by a port** |
@@ -1561,3 +1563,5 @@ schema order. "excluded" rows carry the reason.
 | `sub_subcommands` | `sub_subcommand NAME ?-detail {…}? ?-synopsis {…}? ?-dialects {…}? ?-introduced V? ?-deprecated V? ?-retired V? ?-returns-object-class? ?{ option … }?` | one row per second-level word; the three releases are `SubSubCommand.lifecycle`; `-returns-object-class` sets `SubSubCommand.returns_object_class` (`info object class OBJ` names OBJ's class, so `[info object class $o] m` is a class-side dispatch). The optional trailing block holds `option` rows and is `SubSubCommand.options` — write it only where the operation's option table genuinely differs from its siblings' (`namespace ensemble create` has `-command`, `configure` has `-namespace`), because a consumer that can read the dispatch word takes this table *instead of* the subcommand's, not merged with it. Omitting the block leaves the field unset and inherits; an **empty** block `{}` declares that the operation takes no options at all (`namespace ensemble exists`) |
 | `defines_command_at` | `defines_command_at N` |  |
 | `max_leading_option_words` | `max_leading_option_words N` |  |
+| `reserved_trailing_words` | `reserved_trailing_words N` |  |
+| `reserved_trailing_surface` | `reserved_trailing_surface {SET …}` | the releases the reservation holds in; absent = all |

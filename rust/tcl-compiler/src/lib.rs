@@ -86,6 +86,7 @@ pub mod analyses;
 pub mod auto_path_eval;
 pub mod backend_registry;
 pub mod bounded_set;
+mod caller_scripts;
 pub mod carried;
 pub mod cell_reads;
 mod certain_writes;
@@ -149,6 +150,7 @@ pub mod object_types;
 // `crate::naming::*` resolves across the compiler.
 pub use tcl_syntax::naming;
 pub mod optimiser;
+pub mod packed_options;
 pub mod parsing;
 pub mod path_concat;
 pub mod place;

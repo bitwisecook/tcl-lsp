@@ -1013,11 +1013,11 @@ fn a_script_known_only_at_run_time_hides_no_earlier_read() {
         "puts $a; foreach w {1 2} {puts [@]}",
         "puts $a[@]",
         "if {$c} {puts $a} else {puts [@]}",
+        "foreach w {1 2} {puts $a; puts [@]}",
     ] {
         assert_reads_unset(host, &scripts, true);
     }
     assert_reads_unset("puts [@]; puts $a", &scripts, false);
-    assert_reads_unset("foreach w {1 2} {puts $a; puts [@]}", &scripts, false);
     let body = "puts $a\nset t [time $c]\nreturn $t";
     assert_counts(body, &[("W210", 1)]);
 }

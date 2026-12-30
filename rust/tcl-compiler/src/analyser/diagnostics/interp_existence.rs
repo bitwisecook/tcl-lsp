@@ -30,6 +30,8 @@
 //!   definite deletion in between. A creation inside a procedure body can
 //!   count when it may run before the eval, through an eager invocation
 //!   ([`EagerInvocations::may_run_from`]) or a stored procedure name ([`StoredRuns`]).
+//! - In a loop that may skip the eval on its first pass, everything in the loop
+//!   counts as earlier ([`repetition`]).
 //!
 //! Tcl 8.6.18 and 9.0.5 both fail `proc New {} {interp create c}` followed
 //! by a load-time `interp eval c {}`: a creator nobody calls creates nothing.
@@ -42,6 +44,7 @@
 
 mod computed;
 mod deletion;
+mod repetition;
 
 use std::collections::{HashMap, HashSet};
 
@@ -55,6 +58,7 @@ use crate::interprocedural::EagerInvocations;
 
 use computed::{ComputedScripts, last_name};
 use deletion::Deletions;
+use repetition::repeated_until;
 
 /// The built unit and the registry it was built under.
 type Unit<'u> = (&'u CompilationUnit, &'u tcl_registry::CommandRegistry);
@@ -89,7 +93,18 @@ impl Analyser {
             let deletions = std::cell::OnceCell::new();
             pending
                 .into_iter()
-                .filter_map(|site| {
+                .filter_map(|mut site| {
+                    if !site.live && self.tcl_may_have_named(&site) {
+                        return None;
+                    }
+                    if !site.live
+                        && !site.in_body
+                        && let Some(end) = unit.and_then(|(cu, registry)| {
+                            repeated_until(&cu.ir_module, registry, &site)
+                        })
+                    {
+                        site.evaluated_arguments_at = site.evaluated_arguments_at.max(end);
+                    }
                     if !site.live && !self.child_may_exist_at(&site, &order) {
                         let created = unit.is_some_and(|(cu, registry)| {
                             computed
@@ -111,6 +126,8 @@ impl Analyser {
         for (site, deleted) in missing {
             let state = if deleted {
                 "is deleted before this call"
+            } else if self.created_interp_keys.contains(&site.key) {
+                "is not created before this call"
             } else {
                 "is never created in this file"
             };
@@ -125,6 +142,17 @@ impl Analyser {
                 Severity::Warning,
             ));
         }
+    }
+
+    /// Whether the site's child has a name, `interpN`, that an `interp create`
+    /// without a path in this file may have taken.
+    fn tcl_may_have_named(&self, site: &PendingInterpEval) -> bool {
+        let name = site.key.rsplit(' ').next().unwrap_or_default();
+        self.unnamed_interp_created
+            && site.load_deletion_epoch == 0
+            && name
+                .strip_prefix("interp")
+                .is_some_and(|n| !n.is_empty() && n.bytes().all(|b| b.is_ascii_digit()))
     }
 
     /// Whether some procedure body deletes the site's child.

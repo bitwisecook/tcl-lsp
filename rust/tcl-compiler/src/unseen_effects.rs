@@ -222,6 +222,91 @@ impl UnspelledSites {
                 .iter()
                 .any(|&(site, last)| site == block && last < index)
     }
+
+    /// Whether one runs on every path that may reach a read with `name` not
+    /// set: from the start of the function, or from an `unset` of it.
+    fn may_supply(
+        &self,
+        name: &str,
+        (block, index): (BlockId, i32),
+        code: &FunctionCode<'_>,
+    ) -> bool {
+        if !self.may_precede(block, index) {
+            return false;
+        }
+        let predecessors = code.cfg.predecessors();
+        let mut seen = HashSet::new();
+        let mut work = vec![(block, usize::try_from(index).unwrap_or(usize::MAX))];
+        while let Some((block, end)) = work.pop() {
+            let statements = code.ssa.blocks.get(&block).map(|block| &block.statements);
+            let before = statements.map_or(&[][..], |all| &all[..end.min(all.len())]);
+            let met = before.iter().enumerate().rev().find_map(|(at, found)| {
+                (self.sites.contains(&(block, at)))
+                    .then_some(Met::Known)
+                    .or_else(|| code.met(name, found))
+            });
+            match met {
+                Some(Met::Unset) => return false,
+                Some(Met::Known) => continue,
+                None if block == code.cfg.entry => return false,
+                None => {}
+            }
+            for &from in predecessors.get(&block).into_iter().flatten() {
+                let runs = code.executable.contains(&from)
+                    && !self.sites.contains(&(from, usize::MAX))
+                    && !Self::fails_in_script(from, block, code.cfg);
+                if runs && seen.insert(from) {
+                    work.push((from, usize::MAX));
+                }
+            }
+        }
+        true
+    }
+
+    /// Whether an edge is only the failure of the first command of a `catch`
+    /// or `try` body, and that command runs one of the scripts.
+    fn fails_in_script(from: BlockId, to: BlockId, cfg: &CfgFunction) -> bool {
+        !cfg.blocks[&from].successors().contains(&to)
+            && cfg
+                .region_entries
+                .iter()
+                .filter(|entry| entry.source == from && entry.handler == to)
+                .all(|entry| {
+                    let statements = &cfg.blocks[&entry.first].statements;
+                    let first = statements.first().map(Statement::span);
+                    first.is_some_and(|first| cfg.opaque_scripts.contains(&first))
+                })
+    }
+}
+
+/// What a path back from a read of a name meets.
+#[derive(Clone, Copy)]
+enum Met {
+    /// An `unset` of it.
+    Unset,
+    /// A store, or a script that may be one.
+    Known,
+}
+
+/// The code of a function, for a question about one of its names.
+#[derive(Clone, Copy)]
+pub(crate) struct FunctionCode<'a> {
+    pub(crate) cfg: &'a CfgFunction,
+    pub(crate) ssa: &'a crate::ssa::SsaFunction,
+    pub(crate) registry: &'a CommandRegistry,
+    pub(crate) executable: &'a HashSet<BlockId>,
+}
+
+impl FunctionCode<'_> {
+    fn met(&self, name: &str, found: &crate::ssa::SsaStatement) -> Option<Met> {
+        let unsets = crate::cfg_builder::destroyed_names(&found.statement, self.registry);
+        if unsets.is_some_and(|names| names.iter().any(|unset| unset == name)) {
+            return Some(Met::Unset);
+        }
+        let symbol = self.ssa.var_symbol(name)?;
+        (found.defs.contains_key(&symbol) && !found.may_defs.contains(&symbol))
+            .then_some(Met::Known)
+    }
 }
 
 impl UnseenEffects {
@@ -522,6 +607,25 @@ impl<'a> UnseenView<'a> {
             || (effects.by_name.writes
                 && !effects.spelled_writes_only
                 && scripts.is_none_or(|scripts| scripts.may_precede(block, index)))
+    }
+
+    /// Whether such a write may be what sets `name` for a read there, on every
+    /// path that would find it unset. A script that is run-time data counts as
+    /// a store of any name, where it stands.
+    #[must_use]
+    pub(crate) fn may_supply_by_name(
+        self,
+        name: &str,
+        (block, index): (BlockId, i32),
+        code: &FunctionCode<'_>,
+    ) -> bool {
+        self.may_write_by_name_before(block, index)
+            && (matches!(self.policy, Policy::Sound)
+                || self
+                    .effects
+                    .scripts
+                    .as_ref()
+                    .is_none_or(|scripts| scripts.may_supply(name, (block, index), code)))
     }
 }
 

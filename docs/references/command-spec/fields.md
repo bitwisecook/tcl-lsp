@@ -362,6 +362,12 @@ The command's `-flag` switches and the literal values specific argument position
 
 Argument positions whose legal values are *exactly* the ones declared under argument values — a closed set, like an enum. A value outside the set is then a diagnostic, not just a missing completion. Only close a position when the real command genuinely accepts nothing else.
 
+### `arg_values_accept_prefix` — Values accept a prefix
+
+*command and subcommand* — Whether a closed value is accepted as a unique prefix rather than an exact match.
+
+Whether the closed argument values accept unique prefixes the way keyword tables do — `fileevent $f r` for `readable`, `persist add u` for `uie`. Off means exact spellings only.
+
 ### `options` — Options
 
 *command and subcommand* — Declared option flags, their values, roles, and dialect gates.
@@ -390,7 +396,7 @@ Where this command's declared options may be found. `Leading` — the default, a
 
 ### `reserved_trailing_words` — Reserved trailing words
 
-*command only* — Trailing words C Tcl's own option scan never treats as option candidates.
+*command and subcommand* — Trailing words C Tcl's own option scan never treats as option candidates.
 
 How many words at the *end* of the call are never option candidates, matching how C Tcl scans options only up to a point. `lsearch ?options? list pattern` reserves the final 2: a pattern that happens to start with `-` is data there, not a flag.
 
@@ -424,17 +430,17 @@ Which template mini-language the command's format argument uses: printf-style (`
 
 Unique-prefix abbreviation is computed automatically; this field is only for the rare subcommand whose *documented* minimum abbreviation is longer than uniqueness requires. Leave unset almost always.
 
-### `arg_values_accept_prefix` — Values accept a prefix
-
-*subcommand only* — Whether a closed value is accepted as a unique prefix rather than an exact match.
-
-Whether this subcommand's closed argument values accept unique prefixes the way keyword tables do — `persist add u` for `uie`. Off means exact spellings only.
-
 ### `max_leading_option_words` — Max leading option words
 
 *subcommand only* — Cap on leading option words consumed; further option-shaped words are positional.
 
 A cap on how many leading words the option scan will consume for this subcommand; anything past the cap is positional even if it starts with `-`. Matches commands whose C implementation stops looking for options after a fixed count.
+
+### `reserved_trailing_surface` — Reserved trailing words apply in
+
+*subcommand only* — Dialects where the trailing words are reserved; unset means all of them.
+
+The releases in which the reserved trailing words are operands whatever they look like. `namespace which -command` looks up a command named `-command` from Tcl 8.5 and is an error in 8.4. Leave it unset when every release agrees.
 
 ### `OptionArg.taints_var_write` — External input link
 
@@ -986,9 +992,9 @@ TclOO fine print: keyword words whose value is fixed by the enclosing method fra
 
 ### `expected_completion` — Expected completion
 
-*command only* — Two option names: the one listing the completion codes a script may finish with, then that script option (`-returnCodes -body`). An error-admitting value marks the script's failures as the test's subject.
+*command only* — Option names: the one listing the completion codes a script may finish with, that script option, and optionally the error-code pattern (`-returnCodes -body -errorCode`). An error-admitting value marks the script's failures as the test's subject.
 
-For a test-definition command: the option listing the completion codes a script may finish with, then that script option (`tcltest::test`'s `-returnCodes -body`). When the codes admit an error, the script's own failures are what the test checks, so they are reported as hints.
+For a test-definition command: the option listing the completion codes a script may finish with, then that script option, then optionally the option whose pattern the error code must match (`tcltest::test`'s `-returnCodes -body -errorCode`). When the codes or that pattern admit an error, the script's own failures are what the test checks, so they are reported as hints.
 
 ### `ordered_caller_scripts` — Ordered caller scripts
 

@@ -437,7 +437,7 @@ interp eval vectorCoreChild {set value VALUE}
 
 /// Lines of the W140 sites in `source`, from the whole-file walk and the
 /// per-item path, which must agree.
-fn w140_lines(source: &str) -> Vec<usize> {
+pub(super) fn w140_lines(source: &str) -> Vec<usize> {
     let lines = |result: crate::analyser::types::AnalysisResult| -> Vec<usize> {
         result
             .diagnostics
@@ -1021,7 +1021,7 @@ const FOLLOWS_A_DELETION_IN_A_CALLED_PROCEDURE: &[(&str, &[usize])] = &[
          proc Remove {} {interp delete child}\n\
          Remove\n\
          namespace eval app {puts [interp eval child {set x 1}]}\n",
-        &[],
+        &[4],
     ),
     (
         "interp create p\n\
@@ -1043,7 +1043,7 @@ const FOLLOWS_A_DELETION_IN_A_CALLED_PROCEDURE: &[(&str, &[usize])] = &[
          proc Remove {} {interp delete child}\n\
          Remove\n\
          foreach i {1 2} {puts [interp eval child {foo $i}]}\n",
-        &[],
+        &[4],
     ),
     (
         "interp create child\n\

@@ -550,6 +550,7 @@ pub fn push_taint_checks(
             out.push(shift(fu, Diagnostic::from_taint(&w)));
         }
     }
+    crate::caller_scripts::push_taint_checks(cu, registry, dialect, out);
 }
 
 /// Append the checks that read no taint: the iRules `*::uri` decomposition

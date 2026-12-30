@@ -131,6 +131,7 @@ pub fn spec() -> CommandSpec {
         return_type: Some(TclType::String),
         arg_values: &[(0, SELF_SUBCOMMAND_VALUES)],
         closed_value_args: &[0],
+        arg_values_accept_prefix: true,
         // `class` is the one word of the nine whose value the *source* fixes:
         // the defining class is the class whose definition body lexically
         // encloses the method, unchanged by inheritance, mixins, and `next`

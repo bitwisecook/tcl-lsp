@@ -464,6 +464,43 @@ pub fn lookup_var_in_namespace<'a>(
     walk("::", root, target_ns, base_name)
 }
 
+/// The path of the first scope that binds `name` in the namespace whose
+/// `namespace eval` body is at `path`, or `None` when no body of it does.
+fn path_of_reopened_variable(root: &Scope, path: &[usize], name: &str) -> Option<Vec<usize>> {
+    fn walk(
+        (ns, node): (&str, &Scope),
+        (target, name): (&str, &str),
+        path: &mut Vec<usize>,
+    ) -> bool {
+        if ns == target
+            && matches!(node.kind, ScopeKind::Namespace | ScopeKind::Global)
+            && node.variables.contains_key(name)
+        {
+            return true;
+        }
+        node.children.iter().enumerate().any(|(index, child)| {
+            path.push(index);
+            let child_ns = advance_command_resolution_namespace(ns, child);
+            let found = walk((&child_ns, child), (target, name), path);
+            if !found {
+                path.pop();
+            }
+            found
+        })
+    }
+    let mut node = root;
+    let mut target = "::".to_owned();
+    for &index in path {
+        node = node.children.get(index)?;
+        target = advance_command_resolution_namespace(&target, node);
+    }
+    if node.kind != ScopeKind::Namespace {
+        return None;
+    }
+    let mut found = Vec::new();
+    walk(("::", root), (&target, name), &mut found).then_some(found)
+}
+
 /// One recursive step of [`Analyser::attach_qualified_var_references`]:
 /// append the occurrence spans `by_cell` holds for each namespace cell in
 /// `node`'s subtree to that cell's [`VarDef`].  `ns` is `node`'s accumulated
@@ -917,7 +954,6 @@ impl Analyser {
         // pass synthetic tokens against an empty source) are
         // silently skipped — they aren't reading anything
         // meaningful.
-        let head_span = cmd.argv.first().map(|t| t.span);
         let source_len = u32::try_from(self.source.len()).unwrap_or(u32::MAX);
         // Each read carries whether it used the `${…}` brace form, whose
         // content is a *literal* name: `${$n}` reads the variable called `$n`,
@@ -925,9 +961,6 @@ impl Analyser {
         let mut reads: Vec<(String, tcl_lexer::Span, bool)> = Vec::new();
         for tok in &cmd.all_tokens {
             if tok.kind != tcl_lexer::TokenType::Var {
-                continue;
-            }
-            if head_span.is_some_and(|hs| tok.span == hs) {
                 continue;
             }
             if tok.span.end() > source_len {
@@ -992,6 +1025,9 @@ impl Analyser {
                     .as_mut()
                     .filter(|_| matches!(tok.kind, TokenType::Cmd | TokenType::Var))
                     .map(EventSubstitutionCapture::reborrow);
+                if tok.kind == TokenType::Var {
+                    collect_index_reads(&self.source, tok.span, registry, lexer_config, &mut extra);
+                }
                 if tok.kind == TokenType::Cmd {
                     collect_cmd_subst_reads(
                         &self.source,
@@ -1047,6 +1083,7 @@ impl Analyser {
             // `$m` is, and one the `$`-token walk above cannot see because
             // there is no `$` to see.
             collect_name_role_reads(cmd, registry, &mut extra);
+            collect_template_reads(&self.source, cmd, registry, lexer_config, &mut extra);
             if runtime_eval == Some(true) {
                 self.result.irules_runtime_eval_seen = true;
                 self.clear_event_substitution_commands();
@@ -1898,6 +1935,7 @@ impl Analyser {
             && self.result.ns_var_global_fallback()
             && scope_at(&self.result.global_scope, &path)
                 .is_some_and(|s| s.kind == ScopeKind::Namespace)
+            && path_of_reopened_variable(&self.result.global_scope, &path, &base_owned).is_none()
             && let Some(var) = self.result.global_scope.variables.get_mut(&base_owned)
         {
             // TIP 278 — at a **namespace frame**, Tcl 8.x resolves a bare
@@ -1911,6 +1949,33 @@ impl Analyser {
             var.push_reference(read_span);
             if let Some(e) = element {
                 var.array_indices.insert(e);
+            }
+        } else if !base_owned.contains("::") {
+            self.early_var_reads.push(EarlyVarRead {
+                scope_path: path,
+                name: base_owned,
+                element,
+                span: read_span,
+            });
+        }
+    }
+
+    /// Attach each read written above the first command that binds its
+    /// variable (`if {[info exists v]} {…}; set v 1` in a loop), or in another
+    /// `namespace eval` than the one that does, once the walk has bound every
+    /// variable of the frame.
+    pub(super) fn attach_early_var_reads(&mut self) {
+        for read in std::mem::take(&mut self.early_var_reads) {
+            let root = &self.result.global_scope;
+            let path = scope_at(root, &read.scope_path)
+                .filter(|scope| !scope.variables.contains_key(&read.name))
+                .and_then(|_| path_of_reopened_variable(root, &read.scope_path, &read.name))
+                .unwrap_or(read.scope_path);
+            if let Some(var) = scope_at_mut(&mut self.result.global_scope, &path)
+                .and_then(|scope| scope.variables.get_mut(&read.name))
+            {
+                var.push_reference(read.span);
+                var.array_indices.extend(read.element);
             }
         }
     }
@@ -2356,6 +2421,15 @@ pub(super) fn inner_of(source: &str, tok: Token) -> Option<(&str, u32)> {
     Some((&source[s..e], tok.span.start() + off))
 }
 
+/// A read of a name its frame had not bound yet when the walk reached it.
+#[derive(Debug)]
+pub(in crate::analyser) struct EarlyVarRead {
+    scope_path: Vec<usize>,
+    name: String,
+    element: Option<String>,
+    span: Span,
+}
+
 /// One collected read site: the variable word as written, where it is, and
 /// whether its braces make the content a literal name (`[set {$n}]` reads the
 /// cell called `$n`, not `n`).
@@ -2366,6 +2440,15 @@ pub(super) struct VarReadSite {
 }
 
 impl VarReadSite {
+    /// A variable named by a word of a command.
+    fn named(word: crate::var_refs::NameRoleWord) -> Self {
+        Self {
+            name: word.word,
+            span: word.span,
+            braced_literal: word.braced_literal,
+        }
+    }
+
     /// A read written as an ordinary `$`-substitution or expression term,
     /// whose text is already the bare name.
     fn substituted(name: &str, span: Span) -> Self {
@@ -2386,7 +2469,8 @@ impl VarReadSite {
 /// contributes its use sites to `VarDef::references`, which is what
 /// Find References / document-highlight / the minifier's rename pass consume.
 /// Write roles are excluded — a write is a *declaration* site, recorded by
-/// the declaring handler, not a reference.
+/// the declaring handler, not a reference — but for a command that destroys
+/// the variable (`unset m`), which declares nothing.
 ///
 /// [`ArgRole::VarRead`]: tcl_registry::ArgRole::VarRead
 fn collect_name_role_reads(
@@ -2394,16 +2478,16 @@ fn collect_name_role_reads(
     registry: &tcl_registry::CommandRegistry,
     out: &mut Vec<VarReadSite>,
 ) {
-    for w in crate::var_refs::variable_name_role_words(cmd, registry) {
-        if w.role != tcl_registry::ArgRole::VarRead {
-            continue;
-        }
-        out.push(VarReadSite {
-            name: w.word,
-            span: w.span,
-            braced_literal: w.braced_literal,
-        });
-    }
+    let destroys = registry.get(cmd.name()).is_some_and(|spec| {
+        spec.traits
+            .contains(tcl_registry::Traits::DESTROYS_VARIABLE)
+    });
+    let words = crate::var_refs::variable_name_role_words(cmd, registry).into_iter();
+    out.extend(
+        words
+            .filter(|word| destroys || word.role == tcl_registry::ArgRole::VarRead)
+            .map(VarReadSite::named),
+    );
 }
 
 pub(super) fn written_control_head(
@@ -3257,13 +3341,11 @@ fn collect_word_reads(
     mut event_sites: Option<EventSubstitutionCapture<'_>>,
     runtime_eval: &mut Option<bool>,
 ) {
-    let head_span = cmd.argv.first().map(|t| t.span);
     for tok in &cmd.all_tokens {
         if tok.kind == tcl_lexer::TokenType::Var {
-            if Some(tok.span) != head_span
-                && let Some(name) = var_name_from_span(source, tok.span)
-            {
+            if let Some(name) = var_name_from_span(source, tok.span) {
                 out.push(VarReadSite::substituted(name, tok.span));
+                collect_index_reads(source, tok.span, registry, lexer_config, out);
             }
             if let Some(capture) = event_sites.as_mut() {
                 capture_array_index_substitutions(
@@ -3327,6 +3409,7 @@ fn collect_script_command_reads(
     // The substituted command's own `VarRead`-role name words — `puts [set
     // m]` and `puts [info exists m]` read `m`, which nothing else here sees.
     collect_name_role_reads(cmd, registry, out);
+    collect_template_reads(source, cmd, registry, lexer_config, out);
     let cmd_name = cmd.texts.first().map_or("", String::as_str);
     let post: Vec<&str> = cmd.texts.iter().skip(1).map(String::as_str).collect();
     let expr_idx = registry.arg_indices_for_role(cmd_name, &post, tcl_registry::ArgRole::Expr);
@@ -3393,6 +3476,152 @@ fn collect_script_command_reads(
     }
 }
 
+/// Text Tcl substitutes in place, and the kinds of substitution it performs.
+struct SubstitutedText<'a> {
+    source: &'a str,
+    registry: &'a tcl_registry::CommandRegistry,
+    lexer_config: tcl_lexer::LexerConfig,
+    kinds: tcl_registry::substitution::SubstitutionKinds,
+}
+
+impl SubstitutedText<'_> {
+    /// Collect what the text at `range` reads, written as the inside of a
+    /// quoted word.
+    fn collect(&self, range: Span, out: &mut Vec<VarReadSite>) {
+        let Some(text) = self.source.get(range.as_range()) else {
+            return;
+        };
+        let Ok(tokens) = tcl_lexer::Lexer::with_config(text, self.lexer_config)
+            .as_quoted_body()
+            .tokenise_all()
+        else {
+            return;
+        };
+        for tok in tokens {
+            let base = range.start();
+            let span = Span::new(tok.span.start() + base, tok.span.end() + base);
+            match tok.kind {
+                TokenType::Var if self.kinds.variables => {
+                    if let Some(name) = var_name_from_span(self.source, span) {
+                        out.push(VarReadSite::substituted(name, span));
+                        collect_index_reads(
+                            self.source,
+                            span,
+                            self.registry,
+                            self.lexer_config,
+                            out,
+                        );
+                    }
+                }
+                TokenType::Cmd if self.kinds.commands => {
+                    let substitution = Token { span, ..tok };
+                    collect_cmd_subst_reads(
+                        self.source,
+                        substitution,
+                        self.registry,
+                        self.lexer_config,
+                        out,
+                        None,
+                        &mut None,
+                    );
+                    self.collect_writes(substitution, out);
+                }
+                // An ordinary bracket: what follows it is still substituted.
+                TokenType::Cmd if tok.content_offset > 0 => self.collect(
+                    Span::new(span.start() + u32::from(tok.content_offset), span.end()),
+                    out,
+                ),
+                _ => {}
+            }
+        }
+    }
+
+    /// Collect the names `[incr x]` writes: the walk that declares variables
+    /// does not enter this text.
+    fn collect_writes(&self, substitution: Token, out: &mut Vec<VarReadSite>) {
+        let Some((script, base)) = inner_of(self.source, substitution) else {
+            return;
+        };
+        for cmd in crate::segmenter::segment_commands_with_offset_and_config(
+            script,
+            base,
+            self.lexer_config,
+        ) {
+            let words = crate::var_refs::variable_name_role_words(&cmd, self.registry).into_iter();
+            out.extend(
+                words
+                    .filter(|word| word.role != tcl_registry::ArgRole::VarRead)
+                    .map(VarReadSite::named),
+            );
+            for tok in cmd.all_tokens {
+                if tok.kind == TokenType::Cmd {
+                    self.collect_writes(tok, out);
+                }
+            }
+        }
+    }
+}
+
+/// Collect what the index of a `$name(index)` token reads. `${name(index)}`
+/// is a literal name and reads nothing more.
+fn collect_index_reads(
+    source: &str,
+    var: Span,
+    registry: &tcl_registry::CommandRegistry,
+    lexer_config: tcl_lexer::LexerConfig,
+    out: &mut Vec<VarReadSite>,
+) {
+    let index = source
+        .get(var.as_range())
+        .and_then(|written| tcl_lexer::whole_var_ref(written, lexer_config))
+        .filter(|extent| !extent.braced)
+        .and_then(|extent| extent.index)
+        .and_then(|index| {
+            Some(Span::new(
+                var.start() + u32::try_from(index.start).ok()?,
+                var.start() + u32::try_from(index.end).ok()?,
+            ))
+        });
+    if let Some(index) = index {
+        let text = SubstitutedText {
+            source,
+            registry,
+            lexer_config,
+            kinds: tcl_registry::substitution::SubstitutionKinds::ALL,
+        };
+        text.collect(index, out);
+    }
+}
+
+/// Collect what the braced template of a substituting command reads
+/// (`subst {$x [f $y]}`).
+fn collect_template_reads(
+    source: &str,
+    cmd: &crate::segmenter::SegmentedCommand,
+    registry: &tcl_registry::CommandRegistry,
+    lexer_config: tcl_lexer::LexerConfig,
+    out: &mut Vec<VarReadSite>,
+) {
+    let Some(template) = cmd
+        .argv
+        .last()
+        .filter(|word| word.kind == TokenType::Str && cmd.argv.len() > 1)
+    else {
+        return;
+    };
+    let args: Vec<&str> = cmd.texts.iter().skip(1).map(String::as_str).collect();
+    if let Some(kinds) = registry.substitutions_performed(cmd.name(), &args) {
+        let text = SubstitutedText {
+            source,
+            registry,
+            lexer_config,
+            kinds,
+        };
+        let start = template.span.start() + u32::from(template.content_offset);
+        text.collect(Span::new(start, template.span.end()), out);
+    }
+}
+
 /// Collect `$var` reads inside a braced `expr` argument or Jim's `$(…)`:
 /// every `Var` token plus any command substitution nested in the
 /// expression.
@@ -3427,6 +3656,7 @@ fn collect_expr_reads(
             tcl_lexer::TokenType::Var => {
                 if let Some(name) = var_name_from_span(source, abs) {
                     out.push(VarReadSite::substituted(name, abs));
+                    collect_index_reads(source, abs, registry, lexer_config, out);
                 }
             }
             tcl_lexer::TokenType::Cmd => {

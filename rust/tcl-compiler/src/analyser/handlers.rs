@@ -2640,16 +2640,17 @@ impl Analyser {
     ) {
         let enclosing = self.replace_event_control_body(body_tok, completion_owner);
         // A call runs the body from its start, however its `proc` was reached.
-        let execution = self.interpreter_execution;
-        if execution != super::state::InterpreterExecution::Skipped {
+        let execution = (self.interpreter_execution, self.branch_execution);
+        if self.execution() != super::state::InterpreterExecution::Skipped {
             self.interpreter_execution = super::state::InterpreterExecution::Definite;
+            self.branch_execution = super::state::InterpreterExecution::Definite;
         }
         if no_statics {
             self.analyse_irules_proc_body(body_text, body_tok, child_path);
         } else {
             self.analyse_body(body_text, body_tok, child_path);
         }
-        self.interpreter_execution = execution;
+        (self.interpreter_execution, self.branch_execution) = execution;
         self.event_control_body = enclosing;
     }
 
@@ -3321,7 +3322,7 @@ impl Analyser {
         }
         // The scope's `body_span` is what offset-keyed lookups resolve
         // *against* the namespace frame, so it may only cover text that runs
-        // in that frame.  A literal `{…}` block does.  A `[…]` substitution
+        // in that frame.  A literal script does.  A `[…]` substitution
         // does **not**: Tcl evaluates it in the *calling* frame and hands
         // `namespace eval` the resulting value, so `namespace eval ::
         // [list source [file join $::tk_library $file.tcl]]` (Tk's
@@ -3330,10 +3331,10 @@ impl Analyser {
         // the namespace made the scope-chain lookup stop there and answer
         // nothing for that read.
         let body_tok = arg_tokens.get(2).copied();
-        let body_span = body_tok
-            .filter(|t| t.kind == TokenType::Str)
-            .map(|t| t.span);
         let body_text = args.get(2).cloned();
+        let body_span = body_tok.and_then(|tok| {
+            super::commands::script_frame_span(self.registry.as_deref(), tok, &args[2])
+        });
         // `namespace eval $ns [list namespace unknown $handler]` — the
         // list-wrapped installer idiom `analyse_body`'s literal-`{...}`
         // -only gate below never sees.
@@ -3516,6 +3517,8 @@ impl Analyser {
             // discarding every proc and variable the namespace declares.
             if first_tok.kind == TokenType::Str {
                 self.analyse_body(&words[0], *first_tok, child_path);
+            } else {
+                self.record_one_word_script(&words[0], *first_tok, child_path);
             }
             return;
         };
@@ -3574,10 +3577,18 @@ impl Analyser {
         if (literal_path || resolved_dynamic.is_some())
             && let Some(tok) = arg_tokens.get(1)
         {
+            let deleted_in_branch = self
+                .interp_branches
+                .iter()
+                .rev()
+                .find_map(|deleted| deleted.get(&key))
+                .filter(|_| !in_body)
+                .map(|deletion| deletion.offset);
             let live = self
                 .interpreters
                 .values()
-                .any(|state| state.path == key && (in_body || state.load_time));
+                .any(|state| state.path == key && (in_body || state.load_time))
+                && deleted_in_branch.is_none();
             let load_deletion_epoch = self.interp_load_deletion_epoch(&key);
             self.deferred_diagnostics
                 .pending_w140
@@ -3590,10 +3601,10 @@ impl Analyser {
                         .rfind(|word| word.kind != TokenType::Str)
                         .map_or(tok.span.start(), |word| word.span.end()),
                     load_deletion_epoch,
+                    deleted_in_branch,
                     in_body,
                     live,
-                    deferred: self.interpreter_execution
-                        == super::state::InterpreterExecution::Deferred,
+                    deferred: self.execution() == super::state::InterpreterExecution::Deferred,
                 });
         }
         // Multiple script words concatenate at run time (`Tcl_ConcatObj`),
@@ -3869,8 +3880,8 @@ impl Analyser {
     /// registry resolver scans the options as Tcl does (the scan continues
     /// past the path, `-safe` and `--` match by prefix, and a shape Tcl
     /// rejects states no creation). A computed path makes interpreter
-    /// existence unknowable file-wide; a missing path auto-generates a name
-    /// this file cannot reference literally, so nothing is recorded.
+    /// existence unknowable file-wide; a missing path makes Tcl choose the
+    /// name `interpN`, which [`Self::unnamed_interp_created`] records.
     ///
     /// Dispatched via [`tcl_registry::hooks::AnalyserHookId::InterpCreate`],
     /// with the transitions the call states over its source words.
@@ -3889,7 +3900,8 @@ impl Analyser {
             Some((Some(tcl_registry::TransitionSubject::Unknown { .. }), _)) => {
                 self.dynamic_interp_ops = true;
             }
-            Some((None, _)) | None => {}
+            Some((None, _)) => self.unnamed_interp_created = true,
+            None => {}
         }
     }
 
@@ -3996,11 +4008,13 @@ impl Analyser {
     ) {
         use tcl_registry::{InterpreterTransition, StateTransition, TransitionSubject};
 
-        if self.interpreter_execution == super::state::InterpreterExecution::Skipped {
+        if self.execution() == super::state::InterpreterExecution::Skipped {
             return;
         }
         let load_time = !self.scope_path_in_proc_body(scope_path);
-        let mut reached = self.interpreter_execution.is_definite();
+        let mut reached = self.execution().is_definite();
+        let mut reached_in_branch =
+            load_time && !reached && self.interpreter_execution.is_definite();
         let config = self.lexer_config();
         for fact in transitions.facts() {
             let StateTransition::Interpreter(InterpreterTransition::Delete { interpreter }) =
@@ -4021,7 +4035,10 @@ impl Analyser {
                 break;
             }
             let key = self.qualified_interp_key(word);
-            let succeeds = reached && self.interp_path_proven_live(&key);
+            let live = self.interp_path_proven_live(&key);
+            if reached_in_branch {
+                self.delete_interp_in_branch(&key, words.start());
+            }
             if reached {
                 self.record_interp_event(
                     key.clone(),
@@ -4031,16 +4048,14 @@ impl Analyser {
                 );
             }
             self.retire_interp_target(&key, reached, load_time);
-            reached = succeeds;
+            reached &= live;
+            reached_in_branch &= live;
         }
     }
 
     fn retire_interp_target(&mut self, key: &str, reached: bool, load_time: bool) {
         if reached && load_time {
-            *self
-                .interp_load_deletion_epochs
-                .entry(key.to_owned())
-                .or_default() += 1;
+            self.start_interp_deletion_epoch(key);
         }
         let before = self.interpreters.len();
         self.interpreters.retain(|_, state| {
@@ -4062,6 +4077,79 @@ impl Analyser {
         if self.interpreters.len() != before {
             *self.interp_epochs.entry(key.to_owned()).or_default() += 1;
         }
+    }
+
+    fn start_interp_deletion_epoch(&mut self, key: &str) {
+        self.interp_load_deletions += 1;
+        self.interp_load_deletion_epochs
+            .insert(key.to_owned(), self.interp_load_deletions);
+    }
+
+    /// Record a load-time deletion that the body of a loop or a branch surely
+    /// reaches. It holds up to the end of that body.
+    fn delete_interp_in_branch(&mut self, key: &str, offset: u32) {
+        let before = self.interp_load_deletion_epoch(key);
+        if let Some(deleted) = self.interp_branches.last_mut() {
+            deleted
+                .entry(key.to_owned())
+                .and_modify(|deletion| deletion.offset = offset)
+                .or_insert(super::state::BranchDeletion {
+                    epoch_before: before,
+                    offset,
+                });
+            self.start_interp_deletion_epoch(key);
+        }
+    }
+
+    /// Enter a body the enclosing script runs as `entry` says. Within one that
+    /// may not run, execution counts from the body's own start.
+    pub(super) fn enter_body(
+        &mut self,
+        entry: super::state::InterpreterExecution,
+    ) -> super::state::EnclosingBody {
+        use super::state::InterpreterExecution::{Definite, Possible};
+        let enclosing = super::state::EnclosingBody {
+            execution: self.interpreter_execution,
+            branch: self.branch_execution,
+            depth: self.interp_branches.len(),
+        };
+        if entry == Possible {
+            self.branch_execution = Possible.within(self.execution());
+            self.interpreter_execution = Definite;
+            self.interp_branches.push(std::collections::HashMap::new());
+        } else {
+            self.interpreter_execution = entry.within(self.interpreter_execution);
+        }
+        enclosing
+    }
+
+    /// Leave a body [`Self::enter_body`] entered. After a branch that may not
+    /// have run, its deletions no longer hold, and a creation that followed
+    /// the last of them may have happened.
+    pub(super) fn leave_body(&mut self, enclosing: super::state::EnclosingBody) {
+        self.interpreter_execution = enclosing.execution;
+        self.branch_execution = enclosing.branch;
+        for (key, deletion) in self.interp_branches.drain(enclosing.depth..).flatten() {
+            let before = deletion.epoch_before;
+            let within = self.interp_load_deletion_epochs.insert(key.clone(), before);
+            let Some(creations) = self.possible_interp_creates.get_mut(&key) else {
+                continue;
+            };
+            let lasting: Vec<_> = creations
+                .iter()
+                .filter(|creation| Some(creation.load_deletion_epoch) == within)
+                .map(|&creation| super::state::PossibleInterpCreation {
+                    load_deletion_epoch: before,
+                    ..creation
+                })
+                .collect();
+            creations.extend(lasting);
+        }
+    }
+
+    /// How surely the load reaches the command being walked.
+    pub(super) const fn execution(&self) -> super::state::InterpreterExecution {
+        self.interpreter_execution.within(self.branch_execution)
     }
 
     fn interp_load_deletion_epoch(&self, key: &str) -> u32 {
@@ -4391,14 +4479,15 @@ impl Analyser {
         // can distinguish the `#0` global frame (resolve outward) from a
         // non-`#0` unknown caller frame (abstain outward).
         let mut child = super::types::Scope::new(super::types::ScopeKind::Uplevel, level_word);
-        // Only a literal `{…}` block may claim the token bytes as the
+        // Only a literal script may claim the token bytes as the
         // frame's `body_span` — same rule as `namespace eval` above.  A
         // `[list …]` build substitutes its elements in the *calling*
         // frame before `uplevel` changes frames, so an offset-keyed
         // lookup on (say) `$file` in `uplevel #0 [list source [file join
         // $file]]` must keep resolving lexically to the proc's own
         // parameter, not stop at this frame.
-        child.body_span = (body_tok.kind == TokenType::Str).then_some(body_tok.span);
+        child.body_span =
+            super::commands::script_frame_span(self.registry.as_deref(), body_tok, &body_text);
         let Some(child_path) = self.open_child_scope(child, scope_path) else {
             return false;
         };
@@ -4831,7 +4920,7 @@ impl Analyser {
     ) {
         use tcl_cmd_core::ensemble::ConfigOption;
 
-        if self.interpreter_execution == InterpreterExecution::Skipped
+        if self.execution() == InterpreterExecution::Skipped
             || Self::namespace_ensemble_operation(args)
                 != Some(NamespaceEnsembleOperation::Configure)
             || single_words.get(2) != Some(&true)
@@ -4900,7 +4989,7 @@ impl Analyser {
             match option {
                 ConfigOption::Subcommands | ConfigOption::Parameters => {
                     let clears = single && value.bytes().all(tcl_syntax::list::is_list_space);
-                    if clears && self.interpreter_execution != InterpreterExecution::Definite {
+                    if clears && self.execution() != InterpreterExecution::Definite {
                         continue;
                     }
                     let map = self.load_time_ensemble_maps.entry(key.clone()).or_default();
@@ -4914,7 +5003,7 @@ impl Analyser {
                     let enables = single
                         && !word_substitutes(value, tok)
                         && tcl_registry::abbrev::resolve_boolean(value) == Some(true);
-                    if !enables || self.interpreter_execution.is_definite() {
+                    if !enables || self.execution().is_definite() {
                         self.load_time_ensemble_maps
                             .entry(key.clone())
                             .or_default()
@@ -4936,7 +5025,7 @@ impl Analyser {
     /// An executable map setter can restore or replace an earlier map.
     /// Only a definite load-time write supplies new literal keys.
     fn record_ensemble_overlay(&mut self, key: &str, value: Option<Token>) {
-        let definite = self.interpreter_execution.is_definite()
+        let definite = self.execution().is_definite()
             && self.conditional_depth == 0
             && self.control_flow_body_depth == 0;
         let keys = if definite {
@@ -5291,7 +5380,6 @@ impl Analyser {
         // defined inside the loop land in the enclosing scope.
         if let (Some(body_text), Some(body_tok)) = (args.last(), arg_tokens.last().copied()) {
             self.control_flow_body_depth += 1;
-            let enclosing = self.interpreter_execution;
             let entry = if literal_binding
                 .as_ref()
                 .is_some_and(|(_, elements)| elements.is_empty())
@@ -5300,9 +5388,9 @@ impl Analyser {
             } else {
                 InterpreterExecution::Possible
             };
-            self.interpreter_execution = entry.within(enclosing);
+            let enclosing = self.enter_body(entry);
             self.analyse_body(body_text, body_tok, scope_path);
-            self.interpreter_execution = enclosing;
+            self.leave_body(enclosing);
             if let Some((var, elements)) = &literal_binding {
                 self.simulate_remaining_foreach_iterations(var, elements, body_tok, scope_path);
             }
@@ -5584,6 +5672,26 @@ impl Analyser {
         )
     }
 
+    /// Define the variables a case list fills before its action runs
+    /// (`switch -matchvar`, `-indexvar`).
+    fn define_case_captures(
+        &mut self,
+        captured: Vec<usize>,
+        args: &[String],
+        arg_tokens: &[Token],
+        scope_path: &[usize],
+    ) {
+        for index in captured {
+            let (Some(name), Some(&tok)) = (args.get(index), arg_tokens.get(index)) else {
+                continue;
+            };
+            if names_static_variable(name, tok) {
+                self.define_var(name, tok, scope_path, false, None);
+                self.clear_const_string(name, scope_path);
+            }
+        }
+    }
+
     pub(super) fn handle_switch_command_with_completion_owner(
         &mut self,
         cmd_name: &str,
@@ -5605,7 +5713,11 @@ impl Analyser {
             // subjectless Expect clause lists through the registry resolver.
             return args.len() >= 2;
         };
+        let captured = registry
+            .case_action_bindings(cmd_name, &arg_refs)
+            .unwrap_or_default();
         let invocation_is_regexp = invocation.mode == tcl_registry::spec::CaseMatchMode::Regexp;
+        self.define_case_captures(captured, args, arg_tokens, scope_path);
         if let Some(i) = invocation.clause_list_index {
             // Form 2 — single braced body containing all pairs.
             let body_text = args[i].clone();
@@ -5752,6 +5864,7 @@ impl Analyser {
         // `conditional_depth` for the walk, matching `if`/`try` bodies (and this
         // handler's own contract — see the doc comment above).
         if let Some(body_tok) = arg_tokens.first().copied() {
+            self.caught_script_spans.push(body_tok.span);
             self.conditional_depth += 1;
             self.analyse_protected_body(&args[0], body_tok, scope_path);
             self.conditional_depth -= 1;
@@ -6310,7 +6423,7 @@ impl Analyser {
     }
 
     fn in_straight_line_script(&self) -> bool {
-        self.control_flow_body_depth == 0 && self.interpreter_execution.is_definite()
+        self.control_flow_body_depth == 0 && self.execution().is_definite()
     }
 
     /// Whether a load-level `rename OLD NEW` at `offset` certainly fails

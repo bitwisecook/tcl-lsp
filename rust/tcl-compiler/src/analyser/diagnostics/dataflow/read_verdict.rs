@@ -179,8 +179,8 @@ enum Gate {
 
 /// Registry-owned startup lifecycle facts for one SSA variable version.
 #[derive(Clone, Copy)]
-struct StartupReadFacts {
-    readable: bool,
+pub(super) struct StartupReadFacts {
+    pub(super) readable: bool,
     initially_bound: bool,
     lazy_read: bool,
 }
@@ -241,6 +241,7 @@ impl Analyser {
                     || frame.extra_known_defined.contains(array)
             })
             || frame.supp.suppresses(name)
+            || set_by_dictionary(fu, frame, block, index, name)
             || frame.unseen.ran_before_must(&fu.ssa, block, index)
             || frame.unseen.callee_may_write_before(&fu.ssa, block, index)
         {
@@ -457,9 +458,10 @@ impl Analyser {
     /// The W210 read verdict: whether `read` may find its variable absent.
     ///
     /// In order: code that writes a name it computes may define any name
-    /// read after it; the read's version must reach an undef origin, and the name
-    /// must not be bound by its frame ([`Self::read_name_facts`]); the path
-    /// to the read must not write it ([`read_path_writes`]); the
+    /// that no path leaves unset after it; the read's version must reach an
+    /// undef origin, and the name must not be bound by its frame
+    /// ([`Self::read_name_facts`]); the path to the read must not write it
+    /// ([`Self::read_path_writes`]); the
     /// statement must really read it, outside a guard that proves it bound
     /// ([`Self::read_point_tolerates`]); a destroying read is W213's; a
     /// self-initialising one and a startup binding read nothing absent; and
@@ -471,9 +473,15 @@ impl Analyser {
         state: &mut ReadState<'_>,
         read: &Read<'_>,
     ) -> Verdict {
+        let code = crate::unseen_effects::FunctionCode {
+            cfg: &fu.cfg,
+            ssa: &fu.ssa,
+            registry: self.verdict_registry(),
+            executable: frame.considered,
+        };
         if frame
             .unseen
-            .may_write_by_name_before(read.block, read.index)
+            .may_supply_by_name(read.name, (read.block, read.index), &code)
             || read.class == UseClass::Quoted
         {
             return Verdict::Silent;
@@ -773,7 +781,7 @@ impl Analyser {
     /// value after `unset`; an eager startup binding (`argv`) does not. Both
     /// apply only to the initial global frame's version zero, a qualified
     /// global, or a registry-declared global alias, never a local shadow.
-    fn startup_read_facts(
+    pub(super) fn startup_read_facts(
         &self,
         frame: &ReadFrame<'_>,
         name: &str,
@@ -982,6 +990,47 @@ fn place_fact_at(fu: &FunctionUnit, block: BlockId, index: i32, name: &str) -> F
     fu.existence(symbol, point)
 }
 
+/// The version of a place before `index` of `block`; a negative index is the
+/// block's terminator.
+fn version_before(
+    fu: &FunctionUnit,
+    block: BlockId,
+    index: i32,
+    symbol: crate::ssa::Symbol,
+) -> Option<Version> {
+    let body = fu.ssa.blocks.get(&block)?;
+    let before = usize::try_from(index).unwrap_or(body.statements.len());
+    let written = body.statements[..before]
+        .iter()
+        .rev()
+        .find_map(|statement| statement.defs.get(&symbol));
+    let version = written.or_else(|| body.entry_versions.get(&symbol));
+    Some(version.copied().unwrap_or_default())
+}
+
+/// Whether a `dict with` ahead of `index` may have set `name`, with no
+/// `unset` of it as the last thing that names it.
+fn set_by_dictionary(
+    fu: &FunctionUnit,
+    frame: &ReadFrame<'_>,
+    block: BlockId,
+    index: i32,
+    name: &str,
+) -> bool {
+    let unset = fu
+        .ssa
+        .var_symbol(name)
+        .and_then(|symbol| {
+            let version = version_before(fu, block, index, symbol)?;
+            Some(fu.ssa.binding_version(symbol, version))
+        })
+        .is_some_and(|version| frame.supp.killed.contains(&(name.to_owned(), version)));
+    !unset
+        && frame
+            .supp
+            .written_by_dictionary_before(name, &fu.ssa, block, index)
+}
+
 /// What the root frame's `::name` says of `name` before `index` of `block`:
 /// `None` when nothing there has written, unset or tested it.
 fn root_twin_existence(
@@ -1003,15 +1052,7 @@ fn root_twin_existence(
         let Some(symbol) = fu.ssa.var_symbol(&twin) else {
             continue;
         };
-        let body = fu.ssa.blocks.get(&block)?;
-        let before = usize::try_from(index).unwrap_or(body.statements.len());
-        let version = body.statements[..before]
-            .iter()
-            .rev()
-            .find_map(|statement| statement.defs.get(&symbol))
-            .or_else(|| body.entry_versions.get(&symbol))
-            .copied()
-            .unwrap_or_default();
+        let version = version_before(fu, block, index, symbol)?;
         let binding = frame.supp.made_here(&fu.ssa, &twin, version);
         let key = (twin, binding);
         // A merge some path reaches without a write says no more than none.

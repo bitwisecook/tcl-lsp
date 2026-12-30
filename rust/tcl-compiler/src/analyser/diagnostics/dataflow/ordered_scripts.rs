@@ -2651,15 +2651,11 @@ fn runs_ordered_scripts(
     })
 }
 
-/// The names one command in a body writes whenever it runs. A conditional
-/// writer such as `scan` keeps its own read-before-write rule.
+/// The names one command in a body writes.
 fn written_by(
     words: &Vec<crate::ir_helpers::CommandWord>,
     registry: &CommandRegistry,
 ) -> Vec<String> {
-    if crate::ir_helpers::conditionally_writes(words, registry) {
-        return Vec::new();
-    }
     crate::ir_helpers::variable_write_effects_from_commands([words], registry).names
 }
 

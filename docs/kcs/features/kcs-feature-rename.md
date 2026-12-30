@@ -68,6 +68,17 @@ Renaming the alias's *target* rewrites the target's header and the alias's
 own target word, and leaves the call site alone — it spells the alias's
 name, which does not change.
 
+An import takes the name a command has when it runs, so renaming a command
+also rewrites the `namespace export`, `namespace import` and `namespace forget`
+words that spell its name, and every call through such an import, in every file.
+A pattern stays as it is. The rename is refused, and says why, when an export or
+import pattern doesn't match the new name, when the importing namespace already
+has a command of that name, when a later `namespace forget` makes it uncertain
+what a call runs, and when one export word also serves another command that had
+the name before or after. A procedure that took a freed name is not the one
+that an earlier import runs, so **Find References** lists that import with the
+first procedure only.
+
 Renaming a `TclOO` method rewrites the declaration plus every `my method`
 dispatch site (however deeply nested in `[…]` substitutions or same-frame
 control-flow / `eval` bodies — see [Find References](kcs-feature-references.md)),

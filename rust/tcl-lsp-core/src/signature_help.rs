@@ -190,7 +190,7 @@ pub fn signature_help_in_program_with_options(
         return Some(proc_signature_help(proc_def, active_param));
     }
     let registry = registry?;
-    let spec = registry.get(&command)?;
+    let (_, spec) = crate::command_head::spec_at(registry, &command, analysis, cursor_off)?;
     let canonical_spec_name = tcl_syntax::naming::normalise_qualified_name(spec.name);
     if options
         .disabled_builtin_commands
@@ -580,6 +580,20 @@ mod tests {
         let analysis = analyse(src);
         // Cursor mid-command name — should not surface signature help.
         assert!(signature_help(src, 1, 3, &analysis, None).is_none());
+    }
+
+    #[test]
+    fn an_imported_command_has_the_help_of_its_qualified_name() {
+        let registry = CommandRegistry::build_default();
+        let help = |line: &str| {
+            let src = format!("package require tcltest\nnamespace import ::tcltest::*\n{line} \n");
+            let column = u32::try_from(line.len()).expect("a column") + 1;
+            signature_help(&src, 2, column, &analyse(&src), Some(&registry))
+                .map(|help| help.signatures[0].label.clone())
+        };
+        let imported = help("customMatch");
+        assert!(imported.is_some());
+        assert_eq!(imported, help("::tcltest::customMatch"));
     }
 
     #[test]

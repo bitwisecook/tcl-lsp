@@ -559,6 +559,7 @@ static SUBCOMMANDS: &[SubCommand] = &[
         arg_roles: &[(0, ArgRole::Channel), (2, ArgRole::Body)],
         arg_values: &[(1, EVENT_VALUES)],
         closed_value_args: &[1],
+        arg_values_accept_prefix: true,
         // The script fires later, when the channel event occurs — a
         // different call frame than the one that registered it (same
         // reasoning as `after`'s `body_kind`, which see).
@@ -650,6 +651,7 @@ static SUBCOMMANDS: &[SubCommand] = &[
         arg_roles: &[(1, ArgRole::Channel)],
         arg_values: &[(0, PENDING_MODE_VALUES)],
         closed_value_args: &[0],
+        arg_values_accept_prefix: true,
         return_type: Some(TclType::Int),
         side_effects: &[SideEffect {
             target: SideEffectTarget::FileIo,

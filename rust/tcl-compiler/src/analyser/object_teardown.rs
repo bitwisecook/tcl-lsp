@@ -58,7 +58,7 @@ impl Analyser {
         let [word] = args else {
             return;
         };
-        if self.interpreter_execution != InterpreterExecution::Definite
+        if self.execution() != InterpreterExecution::Definite
             || self.control_flow_body_depth > 0
             || crate::naming::is_dynamic_word(command)
             || !self

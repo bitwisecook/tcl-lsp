@@ -85,19 +85,22 @@ only what decides a registered `expr` or `catch` outright: a constant operand
 (`[info exists x] || 1`), a comparison of a 0-or-1 operand with 0 or 1
 (`[info exists x] == 0`), and a caught script that is certain not to complete
 (`[catch {expr {[info exists x] + [error e]}}]`), whose value is discarded.
+An `expr`, a `subst` template or a caught `expr` whose only substitutions are
+that query and constant commands is worked out for both answers
+(`1[info exists x]` always holds, `[catch {expr {1/[info exists x]}}]` only
+where `x` is unset).
 Where it cannot tell which value is in force it stays silent: a
 value only one branch replaces, a write an earlier command in the same `catch`
-or template may prevent, one element of a list or dictionary, a `subst`
-template whose text happens to be true, or a caught expression that only fails
-for some values (`1/[info exists x]`).
+or template may prevent, or one element of a list or dictionary.
 
 A registration replaces the earlier ones where it is certain to be made and
 its name is known: spelled out, held by a variable with that one value, or
 folded from a constant command (`[format c]`). Besides the document's own
 commands, that holds for one a procedure always makes, when a command of the
 document's own calls it without arguments, and for one in a phase of an
-earlier test that has no constraint. One in a quoted script with escapes
-(`expr "\[testConstraint c \"1\"\]"`) replaces nothing. The walk does not look through
+earlier test that has no constraint. One in a quoted script counts too where
+its words read the same without their escapes
+(`expr "\[testConstraint c \"1\"\]"`). The walk does not look through
 command aliases, renames, traces or sourced files. A constraint that holds only where the
 variable is unset, or that says nothing of it, leaves the read alone, as does
 an `||` with such a side or an `unset` of the variable after the

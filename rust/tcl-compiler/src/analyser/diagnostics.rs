@@ -87,6 +87,7 @@ pub(super) use super::{class_hierarchy, confusables_table, dispatch, state, type
 
 // Re-export the family helpers exercised by this module's unit tests so the
 // `tests` submodule reaches them through its `use super::*`.
+pub(in crate::analyser) use dataflow::NamespaceVariables;
 #[cfg(test)]
 pub(in crate::analyser::diagnostics) use dataflow::{body_references_param, find_ipv6_candidates};
 #[cfg(test)]
@@ -109,6 +110,7 @@ pub(in crate::analyser) use usage::{BodyPosition, W110Anchor};
 
 mod const_dispatch;
 mod dataflow;
+mod delivered;
 pub(in crate::analyser) mod helpers;
 mod interp_existence;
 mod irules_advisory;
@@ -443,6 +445,8 @@ impl Analyser {
         self.produce_object_handle_facts(cu, registry);
         self.emit_irules_hostname_alias_diagnostics(cu);
         path_normalization::refine(self, cu, registry);
+        self.loop_unseen_writes = super::bounds_checks::ModuleUnseenWrites::of(&cu.ir_module);
+        self.namespace_variables = dataflow::namespace_variables(cu);
     }
 
     /// The **one** producer of
@@ -505,7 +509,6 @@ impl Analyser {
         if !self.deferred_diagnostics.pending_w140.is_empty() && !self.dynamic_interp_ops {
             self.flush_w140_diagnostics(Some((cu, registry)));
         }
-        self.loop_unseen_writes = super::bounds_checks::ModuleUnseenWrites::of(&cu.ir_module);
 
         // **W128.** Flag calls to commands renamed or
         // deleted earlier in the file via the flow-sensitive
@@ -626,6 +629,9 @@ impl Analyser {
             &guards,
         );
         self.emit_channel_diagnostics(&cu.top_level, registry);
+        self.emit_other_frame_reads(cu, registry, &top_level_known_defined, &|command| {
+            unit_commands.resolves(command)
+        });
         for (qname, fu) in &cu.procedures {
             // For ``::when::*`` procs, threaded
             // ``cross_event_defs | cross_event_imports`` from the
@@ -1212,6 +1218,8 @@ impl Analyser {
     }
 }
 
+#[cfg(test)]
+mod interp_existence_reports;
 #[cfg(test)]
 mod oo_definition_arity_tests;
 #[cfg(test)]

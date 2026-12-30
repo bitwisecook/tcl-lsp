@@ -29,6 +29,8 @@
 //! - From the deletion to the eval, only plain commands run. A condition, a
 //!   loop or a `catch` may ask whether the child exists, in ways no fact here
 //!   lists, and an earlier eval of the child has already failed.
+//! - The eval may stand in the script of another command that surely starts it
+//!   ([`Deletions::entered_body`]). The proof then goes on before that command.
 //! - The source names the child only where the walk read the name. Anywhere
 //!   else, an alias, a trace or a quoted script may create it.
 //! - A called procedure is the one the module shows: its name is written only
@@ -44,8 +46,10 @@ use tcl_registry::{ArgRole, CommandRegistry, Traits};
 
 use crate::analyser::Analyser;
 use crate::analyser::state::{InterpEvent, InterpreterExecution, PendingInterpEval};
+use crate::expr_ast::ExprNode;
 use crate::interprocedural::{Reach, RunWindow};
 use crate::ir::{ExecutionNamespace, Module, Script, Statement};
+use crate::tcl_expr_eval::{FoldPolicy, constant_condition};
 
 pub(super) struct Deletions<'a> {
     analyser: &'a Analyser,
@@ -63,8 +67,13 @@ pub(super) struct Deletions<'a> {
 }
 
 /// A script whose statements run in order in one frame.
+#[derive(Clone)]
 struct Frame<'a> {
     script: &'a Script,
+    /// Where a `namespace eval` holds the script, which runs in its place.
+    in_place: Option<Span>,
+    /// The `namespace eval` script inside this one that holds the eval.
+    holds: Option<Span>,
     namespace: ExecutionNamespace,
     /// The procedure the script belongs to.
     owner: Option<&'a str>,
@@ -96,6 +105,21 @@ struct Proof<'a, 'd> {
     deletions: &'d Deletions<'a>,
     key: &'d str,
     child: &'d Child<'a>,
+}
+
+impl<'a> Frame<'a> {
+    /// The frame of `body`, a script of `statement`.
+    fn within(&self, statement: &Statement, body: &'a Script) -> Self {
+        let namespace = match statement {
+            Statement::Block { namespace, .. } => ExecutionNamespace::exact(namespace.as_str()),
+            _ => self.namespace.clone(),
+        };
+        Self {
+            script: body,
+            namespace,
+            ..self.clone()
+        }
+    }
 }
 
 impl<'a> Deletions<'a> {
@@ -247,11 +271,18 @@ impl<'a> Deletions<'a> {
 
     /// The innermost script that holds `site`.
     fn frame(&self, site: &PendingInterpEval) -> Frame<'a> {
-        let at = site.span;
+        self.frame_around(site.span, site.in_body)
+    }
+
+    /// The innermost script that holds `at` and more, and runs in a body where
+    /// `in_body` says so.
+    fn frame_around(&self, at: Span, in_body: bool) -> Frame<'a> {
         let procedures = self.module.procedures.iter().map(|(name, procedure)| {
             let namespace = ExecutionNamespace::exact(procedure.execution_namespace.as_str());
             let frame = Frame {
                 script: &procedure.body,
+                in_place: None,
+                holds: None,
                 namespace,
                 owner: Some(name.as_str()),
                 in_body: true,
@@ -261,35 +292,147 @@ impl<'a> Deletions<'a> {
         let methods = self.module.methods.values().filter_map(|method| {
             let frame = Frame {
                 script: &method.body,
+                in_place: None,
+                holds: None,
                 namespace: method.execution_namespace.clone(),
                 owner: None,
                 in_body: true,
             };
             Some((method.span?, frame))
         });
-        let units = self.module.body_units.values().map(|unit| {
+        let units = self.module.body_units.iter().map(|(name, unit)| {
+            let lambda = self.module.lambda_body_units.contains(name);
             let frame = Frame {
                 script: &unit.body,
+                in_place: (!lambda).then_some(unit.span),
+                holds: None,
                 namespace: ExecutionNamespace::exact(unit.execution_namespace.as_str()),
                 owner: self.window.owner(unit.span),
-                in_body: site.in_body,
+                in_body,
             };
             (unit.span, frame)
         });
         procedures
             .chain(methods)
             .chain(units)
-            .filter(|(span, _)| span.start() <= at.start() && at.end() <= span.end())
+            .filter(|(span, _)| *span != at && span.start() <= at.start() && at.end() <= span.end())
             .min_by_key(|(span, _)| span.end() - span.start())
             .map_or_else(
                 || Frame {
                     script: &self.module.top_level,
+                    in_place: None,
+                    holds: None,
                     namespace: ExecutionNamespace::exact(self.module.top_level_command_namespace()),
                     owner: None,
                     in_body: false,
                 },
                 |(_, frame)| frame,
             )
+    }
+
+    /// The script of `statement` that holds the command at `at`, where the
+    /// statement surely starts it with nothing before it but constants.
+    fn entered_body(&self, statement: &'a Statement, at: u32) -> Option<&'a Script> {
+        let holding = |script: &&'a Script| {
+            script
+                .statements
+                .iter()
+                .any(|inner| holds(inner.span(), at))
+        };
+        match statement {
+            Statement::Block { body, .. } => Some(body),
+            Statement::If {
+                clauses, else_body, ..
+            } => {
+                for clause in clauses {
+                    if self.is_constant(&clause.condition)? {
+                        return Some(&clause.body).filter(holding);
+                    }
+                }
+                else_body.as_ref()
+            }
+            Statement::While {
+                condition, body, ..
+            } if self.is_constant(condition) == Some(true) => Some(body),
+            Statement::For {
+                init,
+                condition,
+                body,
+                ..
+            } => (init.statements.is_empty() && self.is_constant(condition) == Some(true))
+                .then_some(body),
+            Statement::Foreach {
+                iterators,
+                body,
+                is_array_iteration: false,
+                is_file_iteration: false,
+                ..
+            } => iterators
+                .iter()
+                .all(|iterator| {
+                    let list = iterator.list_arg.trim();
+                    !list.is_empty() && (iterator.list_braced || !list.contains(['$', '[', '\\']))
+                })
+                .then_some(body),
+            Statement::Catch { body, raw_args, .. } => raw_args
+                .iter()
+                .skip(1)
+                .all(|word| !word.contains('['))
+                .then_some(body),
+            Statement::Try { body, handlers, .. } => handlers
+                .iter()
+                .all(|handler| !handler.match_arg.contains('['))
+                .then_some(body),
+            _ => None,
+        }
+        .filter(holding)
+    }
+
+    fn is_constant(&self, condition: &ExprNode) -> Option<bool> {
+        constant_condition(condition, FoldPolicy::from_registry(self.registry))
+    }
+
+    /// The script `statement` runs, where it is a `namespace eval`.
+    fn namespace_script(&self, statement: &Statement) -> Option<Frame<'a>> {
+        let (Statement::Call { .. } | Statement::Barrier { .. }) = statement else {
+            return None;
+        };
+        let span = statement.span();
+        self.module
+            .body_units
+            .iter()
+            .filter(|(name, _)| !self.module.lambda_body_units.contains(*name))
+            .find(|(_, unit)| self.runs_in_its_place(span, unit.span))
+            .map(|(_, unit)| Frame {
+                script: &unit.body,
+                in_place: Some(unit.span),
+                holds: None,
+                namespace: ExecutionNamespace::exact(unit.execution_namespace.as_str()),
+                owner: self.window.owner(unit.span),
+                in_body: self.window.owner(unit.span).is_some(),
+            })
+    }
+
+    /// Whether `statement` is the `namespace eval` that holds the eval.
+    fn is_namespace_eval(&self, statement: &Statement, frame: &Frame<'a>) -> bool {
+        matches!(
+            statement,
+            Statement::Call { .. } | Statement::Barrier { .. }
+        ) && frame
+            .holds
+            .is_some_and(|script| self.runs_in_its_place(statement.span(), script))
+    }
+
+    /// Whether the command at `command` is the one that takes the script at
+    /// `script`, and none of its words is substituted.
+    fn runs_in_its_place(&self, command: Span, script: Span) -> bool {
+        command.start() <= script.start()
+            && script.end() <= command.end() + 1
+            && self
+                .module
+                .source
+                .get(command.start() as usize..script.start().saturating_sub(1) as usize)
+                .is_some_and(|words| !words.contains(['[', '{']))
     }
 
     /// What `statement` runs by itself.
@@ -380,34 +523,100 @@ impl<'a> Deletions<'a> {
 
 impl<'a> Proof<'a, '_> {
     fn absent_at(&self, site: &PendingInterpEval) -> bool {
-        let frame = self.deletions.frame(site);
-        let statements = &frame.script.statements;
-        let at = site.span.start();
-        let Some(index) = statements
-            .iter()
-            .position(|statement| holds(statement.span(), at))
-        else {
-            return false;
-        };
-        if frame.in_body != site.in_body || !self.deletions.is_plain(&statements[index]) {
+        let mut frame = self.deletions.frame(site);
+        let mut at = site.span.start();
+        if frame.in_body != site.in_body {
             return false;
         }
-        match self.step_to(&statements[index], &frame, at) {
-            Step::Removes => return true,
-            Step::Unknown => return false,
-            Step::Keeps => {}
-        }
-        for statement in statements[..index].iter().rev() {
-            if self.evaluates_child(statement) {
+        loop {
+            match self.removed_before(frame.script, &frame, at) {
+                Some(false) => {}
+                known => return known == Some(true),
+            }
+            let Some(span) = frame.in_place else {
                 return false;
+            };
+            at = span.start();
+            frame = self.deletions.frame_around(span, frame.in_body);
+            frame.holds = Some(span);
+        }
+    }
+
+    /// Whether `script`, from its start to the command at `at`, removes the
+    /// child. `None` leaves the eval alone.
+    fn removed_before(&self, script: &'a Script, frame: &Frame<'a>, at: u32) -> Option<bool> {
+        let index = script
+            .statements
+            .iter()
+            .position(|statement| holds(statement.span(), at))?;
+        let statement = &script.statements[index];
+        if self.deletions.is_plain(statement) {
+            match self.step_to(statement, frame, at) {
+                Step::Removes => return Some(true),
+                Step::Unknown => return None,
+                Step::Keeps => {}
             }
-            match self.step(statement, &frame) {
-                Step::Removes => return true,
+        } else if let Some(body) = self.deletions.entered_body(statement, at) {
+            if self.may_create_around(statement, body, frame) {
+                return None;
+            }
+            let inner = frame.within(statement, body);
+            if self.removed_before(body, &inner, at)? {
+                return Some(true);
+            }
+        } else if !self.deletions.is_namespace_eval(statement, frame) {
+            return None;
+        }
+        self.removed_by_all(&script.statements[..index], frame)
+    }
+
+    /// Whether `statements` leave no child. `None` leaves the eval alone.
+    fn removed_by_all(&self, statements: &'a [Statement], frame: &Frame<'a>) -> Option<bool> {
+        for statement in statements.iter().rev() {
+            if self.evaluates_child(statement) {
+                return None;
+            }
+            match self.step(statement, frame) {
+                Step::Removes => return Some(true),
                 Step::Keeps if self.deletions.is_plain(statement) => {}
-                _ => return false,
+                _ => return None,
             }
         }
-        false
+        Some(false)
+    }
+
+    /// Whether `statement` may create the child, or ask about it, before it
+    /// starts `body` or, in a loop, before it starts it again.
+    fn may_create_around(
+        &self,
+        statement: &'a Statement,
+        body: &Script,
+        frame: &Frame<'a>,
+    ) -> bool {
+        if is_loop(statement) {
+            return self.may_create_by_call(&self.reach(statement, frame))
+                || self
+                    .events_in(statement, frame)
+                    .any(|event| !event.deletes(self.key));
+        }
+        let held = |at| body.statements.iter().any(|inner| holds(inner.span(), at));
+        self.events_in(statement, frame)
+            .any(|event| !event.deletes(self.key) && !held(event.offset))
+    }
+
+    /// Whether `statement` surely runs a script that leaves no child: the first
+    /// branch of a constant `if`, or the script of a `namespace eval`.
+    fn removes_in_a_body(&self, statement: &'a Statement, frame: &Frame<'a>) -> bool {
+        let deletions = self.deletions;
+        if let Statement::If { clauses, .. } = statement {
+            return clauses.first().is_some_and(|clause| {
+                deletions.is_constant(&clause.condition) == Some(true)
+                    && self.removed_by_all(&clause.body.statements, frame) == Some(true)
+            });
+        }
+        deletions.namespace_script(statement).is_some_and(|inner| {
+            self.removed_by_all(&inner.script.statements, &inner) == Some(true)
+        })
     }
 
     fn evaluates_child(&self, statement: &Statement) -> bool {
@@ -438,6 +647,9 @@ impl<'a> Proof<'a, '_> {
     }
 
     fn step(&self, statement: &'a Statement, frame: &Frame<'a>) -> Step {
+        if self.removes_in_a_body(statement, frame) {
+            return Step::Removes;
+        }
         let deleted = self
             .events_in(statement, frame)
             .filter(|event| event.deletes(self.key))
@@ -513,6 +725,8 @@ impl<'a> Proof<'a, '_> {
         }
         let frame = Frame {
             script: &procedure.body,
+            in_place: None,
+            holds: None,
             namespace: ExecutionNamespace::exact(procedure.execution_namespace.as_str()),
             owner: Some(name.as_str()),
             in_body: true,
@@ -596,6 +810,13 @@ impl<'a> Proof<'a, '_> {
                 && self.deletions.window.owner(point(event.offset)) == frame.owner
         })
     }
+}
+
+const fn is_loop(statement: &Statement) -> bool {
+    matches!(
+        statement,
+        Statement::For { .. } | Statement::While { .. } | Statement::Foreach { .. }
+    )
 }
 
 const fn holds(span: Span, at: u32) -> bool {

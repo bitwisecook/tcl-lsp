@@ -188,7 +188,9 @@ fn titled_lenses(
     let line_index = LineIndex::new(source);
     let mut lenses: Vec<(CodeLens, SiteCount<'_>)> = Vec::new();
 
-    for (qname, proc_def) in &analysis.all_procs {
+    let superseded = (analysis.superseded_procs.iter())
+        .flat_map(|(qname, earlier)| earlier.iter().map(move |def| (qname, def)));
+    for (qname, proc_def) in analysis.all_procs.iter().chain(superseded) {
         if unresolved_name(qname) {
             continue;
         }
@@ -701,6 +703,28 @@ mod tests {
             "",
         );
         assert_eq!(lenses.len(), 2, "{lenses:?}");
+    }
+
+    /// The import runs the first `p` (tclsh 8.6.18 and 9.0.5 print `one`), and
+    /// the second `p` has no call.
+    #[test]
+    fn each_declaration_of_a_replaced_proc_has_a_lens_3196() {
+        let src = "namespace eval a {proc p {} {return one}; namespace export p}\n\
+                   namespace eval b {namespace import ::a::p}\n\
+                   puts [b::p]\n\
+                   namespace eval a {proc p {} {return two}}\n";
+        let analysis = analyse(src);
+        let mut lenses = code_lenses(
+            src,
+            tcl_registry::model::ingress::resolve_environment("tcl").analyser_profile(),
+            Some(&analysis),
+            None,
+            "",
+        );
+        lenses.sort_by_key(|lens| lens.range.start_line);
+        let lines: Vec<u32> = lenses.iter().map(|lens| lens.range.start_line).collect();
+        assert_eq!(lines, [0, 3], "{lenses:?}");
+        assert_ne!(lenses[0].command_title, "0 references");
     }
 
     #[test]

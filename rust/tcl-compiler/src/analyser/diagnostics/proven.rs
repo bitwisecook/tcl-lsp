@@ -452,6 +452,17 @@ impl ProvenSite {
         (!words.at.is_empty()).then_some(words)
     }
 
+    /// The whole written span of each proven command substitution.
+    fn substituted_word_spans(&self, words: &ProvenWords<'_>, source: &str) -> Vec<Span> {
+        words
+            .at
+            .iter()
+            .filter_map(|&at| self.arg_tokens.get(at))
+            .filter(|token| token.kind == TokenType::Cmd)
+            .map(|token| tcl_lexer::word_span_at(source, token.span))
+            .collect()
+    }
+
     /// A single source span must account for every reaching definition.
     /// Check the witness against the independently proven runtime value.
     fn proven_literal_origin(
@@ -593,8 +604,13 @@ impl Analyser {
         );
         self.record_dsl_format_sites(cmd_name, site.cmd_tok, &words.args, &words.arg_tokens);
         self.emit_w121_invalid_subnet_mask(cmd_name, &words.args, &words.arg_tokens);
-        self.emit_w127_closed_value_args(cmd_name, &words.args, &words.arg_tokens, site.cmd_tok);
-        self.emit_w127_closed_option_values(cmd_name, &words.args, &words.arg_tokens, site.cmd_tok);
+        self.emit_w127_closed_values(
+            cmd_name,
+            &words.args,
+            &words.arg_tokens,
+            site.arg_expand_in.get(1..).unwrap_or(&[]),
+            site.cmd_tok,
+        );
         self.emit_w146_literal_argument_validation(
             cmd_name,
             &words.args,
@@ -621,13 +637,7 @@ impl Analyser {
         );
         // A check that anchors at the whole written word covers a command
         // substitution's closing `]`, which its token's span stops short of.
-        let whole: Vec<Span> = words
-            .at
-            .iter()
-            .filter_map(|&at| site.arg_tokens.get(at))
-            .filter(|token| token.kind == TokenType::Cmd)
-            .map(|token| tcl_lexer::word_span_at(&self.source, token.span))
-            .collect();
+        let whole = site.substituted_word_spans(words, &self.source);
         let at_proven = |code: DiagCode, span: Span| {
             PROVEN_CODES.contains(&code) && (words.proven.contains(&span) || whole.contains(&span))
         };

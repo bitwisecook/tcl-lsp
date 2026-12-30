@@ -16358,7 +16358,28 @@ impl Backend {
                 Vec::new()
             };
             let mut t: Vec<(String, tcl_lexer::Span)> = Vec::new();
+            // Other files run after this one, so only a name `rename` gave an
+            // earlier procedure of a reused name reaches that one there.
+            let life = core_references::proc_life_at(
+                source,
+                pos.line,
+                pos.character,
+                analysis,
+                core_definition::CallResolution::document_only(),
+            );
+            let is_last = life.as_ref().is_none_or(|life| life.last);
             for qualified in &symbols {
+                let earlier: Vec<String> = life
+                    .iter()
+                    .flat_map(|_| core_references::proc_lives(analysis, qualified))
+                    .filter(|other| !other.last)
+                    .flat_map(|other| other.moved_to)
+                    .collect();
+                let runs_it = |candidates: &[String]| match &life {
+                    None => true,
+                    Some(life) if life.last => !index.reaches_through(candidates, &earlier),
+                    Some(life) => index.reaches_through(candidates, &life.moved_to),
+                };
                 let scope = navigation.symbol(qualified, origin);
                 let matches = |uri: &str, span: tcl_lexer::Span, body| {
                     scope.as_ref().is_none_or(|scope| {
@@ -16375,8 +16396,12 @@ impl Backend {
                         .linked_invocations_of(qualified, exclude_uri)
                         .into_iter()
                         .filter(|i| matches(&i.uri, i.range, i.enclosing_body))
+                        .filter(|i| runs_it(&i.resolution_candidates))
                         .map(|i| (i.uri.clone(), i.range)),
                 );
+                if !is_last {
+                    continue;
+                }
                 t.extend(
                     own_calls
                         .iter()
@@ -16435,33 +16460,68 @@ impl Backend {
             .await
     }
 
-    /// Every reference [`Location`] for the symbol at `position`: the
-    /// single-document hits, the cross-document call sites (declarations too
-    /// when `include_declaration`), and the `TclOO` method / classmethod
-    /// cross-file layer — override family, inheritors, and pure consumers.
-    ///
-    /// The **one** path behind both `textDocument/references` and the code
-    /// lens's click target.  They must not re-derive it separately: the lens
-    /// listing fewer sites than the peek on the same symbol is a defect.
-    async fn reference_locations(
+    /// The declaration of the procedure that the call at `pos` runs, when
+    /// another file declares that name more than once (#3569). Only that file's
+    /// analysis tells its declarations apart.
+    async fn owner_of_redeclared_name(
+        &self,
+        uri: &Uri,
+        doc: &DocumentState,
+        analysis: &AnalysisResult,
+        pos: Position,
+    ) -> Option<(Uri, DocumentState, Arc<AnalysisResult>, Position)> {
+        let offset = offset_at(&doc.text, pos);
+        let candidates = &analysis
+            .command_invocations
+            .iter()
+            .find(|inv| inv.range.start() <= offset && offset < inv.range.end())?
+            .resolution_candidates;
+        let symbols = self
+            .resolve_workspace_symbols_indexed(uri, &doc.text, analysis, pos)
+            .await;
+        let [qualified] = &symbols[..] else {
+            return None;
+        };
+        let owner = {
+            let index = self.workspace_index.read().await;
+            let owner = index.document_redeclaring(qualified)?;
+            Uri::from_str(owner).ok().filter(|owner| owner != uri)?
+        };
+        let owner_doc = self.read_document(&owner).await?;
+        let owner_analysis = self
+            .analysis_for(&owner, owner_doc.text.clone(), owner_doc.dialect.clone())
+            .await;
+        let lives = core_references::proc_lives(&owner_analysis, qualified);
+        let index = self.workspace_index.read().await;
+        let declared = lives
+            .iter()
+            .find(|life| index.reaches_through(candidates, &life.moved_to))
+            .or_else(|| lives.iter().find(|life| life.last))
+            .map_or_else(
+                || {
+                    owner_analysis
+                        .all_procs
+                        .get(qualified)
+                        .map(|def| def.name_span.start())
+                },
+                |life| Some(life.declared),
+            )?;
+        let at = owner_doc
+            .line_index
+            .position_at_utf16(declared, &owner_doc.text);
+        let declared = Position::new(at.line, at.character.get());
+        Some((owner, owner_doc, owner_analysis, declared))
+    }
+
+    /// The single-document hits of [`Self::reference_locations`].
+    async fn document_reference_ranges(
         &self,
         uri: &Uri,
         doc: &DocumentState,
         analysis: &Arc<AnalysisResult>,
         position: Position,
         include_declaration: bool,
-    ) -> Vec<Location> {
-        // A namespace-name argument is answered here, in full.  It must not
-        // reach the tiers below: the position is definitive, and an *empty*
-        // local set — which is what asking for references without
-        // declarations from a namespace's only declaring block produces —
-        // would otherwise route the query to `workspace_resolved_references`,
-        // the proc/class tier.
-        if let Some(cell) = Self::namespace_cell(&doc.text, analysis, position) {
-            return self
-                .namespace_reference_locations(uri, analysis, &cell, include_declaration)
-                .await;
-        }
+    ) -> Vec<CoreLspRange> {
         let text = doc.text.clone();
         let dialect = doc.dialect.clone();
         let analysis_for_worker = Arc::clone(analysis);
@@ -16484,7 +16544,7 @@ impl Backend {
         } else {
             WorkspaceCommandView::default()
         };
-        let ranges = crate::rt::spawn_blocking(move || {
+        crate::rt::spawn_blocking(move || {
             let profile = tcl_lsp_core::profile_for_dialect(&dialect);
             let mut ranges = core_references::references_in_program(
                 &text,
@@ -16514,7 +16574,52 @@ impl Backend {
             ranges
         })
         .await
-        .unwrap_or_default();
+        .unwrap_or_default()
+    }
+
+    /// Every reference [`Location`] for the symbol at `position`: the
+    /// single-document hits, the cross-document call sites (declarations too
+    /// when `include_declaration`), and the `TclOO` method / classmethod
+    /// cross-file layer — override family, inheritors, and pure consumers.
+    ///
+    /// The **one** path behind both `textDocument/references` and the code
+    /// lens's click target.  They must not re-derive it separately: the lens
+    /// listing fewer sites than the peek on the same symbol is a defect.
+    async fn reference_locations(
+        &self,
+        uri: &Uri,
+        doc: &DocumentState,
+        analysis: &Arc<AnalysisResult>,
+        position: Position,
+        include_declaration: bool,
+    ) -> Vec<Location> {
+        // A namespace-name argument is answered here, in full.  It must not
+        // reach the tiers below: the position is definitive, and an *empty*
+        // local set — which is what asking for references without
+        // declarations from a namespace's only declaring block produces —
+        // would otherwise route the query to `workspace_resolved_references`,
+        // the proc/class tier.
+        if let Some(cell) = Self::namespace_cell(&doc.text, analysis, position) {
+            return self
+                .namespace_reference_locations(uri, analysis, &cell, include_declaration)
+                .await;
+        }
+        if let Some((owner, owner_doc, owner_analysis, declared)) = self
+            .owner_of_redeclared_name(uri, doc, analysis, position)
+            .await
+        {
+            return Box::pin(self.reference_locations(
+                &owner,
+                &owner_doc,
+                &owner_analysis,
+                declared,
+                include_declaration,
+            ))
+            .await;
+        }
+        let ranges = self
+            .document_reference_ranges(uri, doc, analysis, position, include_declaration)
+            .await;
         // A pure-consumer document has no local
         // declaration to anchor the single-document pass on, so an empty
         // `ranges` here does not mean "genuinely zero" — see
@@ -17359,6 +17464,15 @@ impl Backend {
         let analysis = self
             .analysis_for(&uri, doc.text.clone(), doc.dialect.clone())
             .await;
+        if let Some((owner, _, _, declared)) = self
+            .owner_of_redeclared_name(&uri, &doc, &analysis, pos)
+            .await
+        {
+            let mut params = params.clone();
+            params.text_document_position.text_document.uri = owner;
+            params.text_document_position.position = declared;
+            return Box::pin(self.rename_in(&params, index)).await;
+        }
         // The gated tiers, before any ordinary edit is built: the `TclOO`
         // member safety gate and the workspace namespace-variable rename.
         if let Some(gated) = self
@@ -18449,6 +18563,18 @@ impl Backend {
             }
             refuse_lost_ensemble_export(index, &symbols, new_name)?;
             refuse_a_taken_name(index, &symbols, new_name)?;
+            // No other file calls an earlier procedure of a reused name by it.
+            if core_references::proc_life_at(
+                source,
+                pos.line,
+                pos.character,
+                analysis,
+                core_definition::CallResolution::document_only(),
+            )
+            .is_some_and(|life| !life.last)
+            {
+                return Ok(false);
+            }
             let own_calls = index.own_ensemble_calls(uri.as_str(), analysis);
             let mut intents: Vec<core_rename::WorkspaceTextEdit> = Vec::new();
             for (at, qualified) in symbols.iter().enumerate() {
@@ -18483,7 +18609,8 @@ impl Backend {
                             new_text: new_name.to_owned(),
                         }),
                 );
-                let Some(edits) = navigation.filter_rename(qualified, new_name, origin, edits)
+                let Some(edits) =
+                    navigation.filter_rename(qualified, new_name, origin, covered, edits)?
                 else {
                     return Ok(true);
                 };
@@ -18561,7 +18688,7 @@ impl Backend {
                     return Ok(());
                 };
                 let Some(edits) =
-                    navigation.filter_rename(qualified, new_name, origin, symbol_intents)
+                    navigation.filter_rename(qualified, new_name, origin, "", symbol_intents)?
                 else {
                     return Ok(());
                 };
@@ -18677,8 +18804,9 @@ impl Backend {
                 });
             }
             let line_index = target_doc.line_index.clone();
-            let start = line_index.position_at_utf16(intent.span.start(), &target_doc.text);
-            let end = line_index.position_at_utf16(intent.span.end(), &target_doc.text);
+            let span = core_rename::name_in_word(&target_doc.text, intent.span);
+            let start = line_index.position_at_utf16(span.start(), &target_doc.text);
+            let end = line_index.position_at_utf16(span.end(), &target_doc.text);
             let edit = TextEdit {
                 range: Range {
                     start: Position {

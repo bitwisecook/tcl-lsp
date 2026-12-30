@@ -226,6 +226,7 @@ pub fn witness_command_spec(spec: &CommandSpec) {
         excluded_events: _,
         unsafe_command: _,
         closed_value_args: _,
+        arg_values_accept_prefix: _,
         event_requires: _,
         event_requirement_forms: _,
         event_emits: _, event_emission_forms: _,
@@ -288,6 +289,7 @@ pub fn witness_command_spec(spec: &CommandSpec) {
         oo_context_facts: _,
         self_receiver_words: _,
         expected_completion: _,
+        packed_options_at: _,
         ordered_caller_scripts: _,
     } = spec;
 }
@@ -399,6 +401,10 @@ pub const COMMAND_SPEC: &[Field] = &[
     f("excluded_events", Surface::Key("excluded_events")),
     f("unsafe_command", Surface::Key("unsafe_command")),
     f("closed_value_args", Surface::Key("closed_value_args")),
+    f(
+        "arg_values_accept_prefix",
+        Surface::Key("arg_values_accept_prefix"),
+    ),
     f("event_requires", Surface::Key("event_requires")),
     f(
         "event_requirement_forms",
@@ -517,6 +523,10 @@ pub const COMMAND_SPEC: &[Field] = &[
     f("self_receiver_words", Surface::Key("self_receiver_words")),
     f("expected_completion", Surface::Key("expected_completion")),
     f(
+        "packed_options_at",
+        Surface::Excluded("compiler-internal: the shared model of a test call replaces it"),
+    ),
+    f(
         "ordered_caller_scripts",
         Surface::Key("ordered_caller_scripts"),
     ),
@@ -613,6 +623,8 @@ pub fn witness_sub_command(sub: &SubCommand) {
         creates_instance_at: _,
         defines_command_at: _,
         max_leading_option_words: _,
+        reserved_trailing_words: _,
+        reserved_trailing_surface: _,
     } = sub;
 }
 
@@ -747,6 +759,14 @@ pub const SUB_COMMAND: &[Field] = &[
         "max_leading_option_words",
         Surface::Key("max_leading_option_words"),
     ),
+    f(
+        "reserved_trailing_words",
+        Surface::Key("reserved_trailing_words"),
+    ),
+    f(
+        "reserved_trailing_surface",
+        Surface::Key("reserved_trailing_surface"),
+    ),
 ];
 
 // The nested types a draft carries structurally.
@@ -818,6 +838,7 @@ pub fn witness_option_arg(arg: &OptionArg) {
         callback_taint_inputs: _,
         values: _,
         closed: _,
+        accept_prefix: _,
         integer: _,
         hint: _,
         appended_arity: _,
@@ -840,6 +861,7 @@ pub const OPTION_ARG: &[Field] = &[
     ),
     f("values", Surface::Key("values")),
     f("closed", Surface::Key("closed")),
+    f("accept_prefix", Surface::Key("accept_prefix")),
     f("integer", Surface::Key("integer")),
     f("hint", Surface::Key("hint")),
     f("appended_arity", Surface::Key("appended_arity")),

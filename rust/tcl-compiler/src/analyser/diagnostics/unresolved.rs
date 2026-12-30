@@ -1858,7 +1858,7 @@ impl Analyser {
             let Some(spec) = generation.context().resolve_spec(registry, &inv.name) else {
                 continue;
             };
-            if spec.required_package.is_none() {
+            if spec.required_package.is_none() || self.is_imported_registry_command(&inv.name) {
                 continue;
             }
             // A head resolved by a scoped command environment at its call

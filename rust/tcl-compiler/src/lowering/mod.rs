@@ -150,10 +150,22 @@ impl Lowerer<'_> {
         if dialect.is_none() {
             return false;
         }
-        self.registry
+        let Some(resolved) = self
+            .registry
             .resolve_invocation(command, &arg_refs, dialect)
-            .and_then(|resolved| resolved.semantics.safe_on_uninit)
-            .is_none_or(|allowed| surface_admits(allowed, dialect.as_ref()))
+        else {
+            return true;
+        };
+        resolved.semantics.safe_on_uninit.map_or_else(
+            // `lset` and `lpop` fail on a variable that isn't set.
+            || {
+                !resolved
+                    .semantics
+                    .traits
+                    .contains(tcl_registry::Traits::READS_BEFORE_WRITE)
+            },
+            |allowed| surface_admits(allowed, dialect.as_ref()),
+        )
     }
 
     /// Classify one command as a statically-extractable definer call, from
@@ -2420,33 +2432,8 @@ impl<'r> Lowerer<'r> {
         lowered.statement
     }
 
-    /// Lower a single command.
-    fn lower_command(&mut self, seg: &SegmentedCommand, namespace: &str) -> Option<Statement> {
-        if seg.texts.is_empty() {
-            return None;
-        }
-
-        let cmd_name = seg.name();
-        let args = seg.args();
-
-        if self.is_rebound_root_command(seg, namespace) {
-            return Some(self.lower_rebound_call(seg));
-        }
-
-        if self.irules_execution_context == IrulesExecutionContext::TopLevel {
-            let arg_refs: Vec<&str> = args.iter().map(String::as_str).collect();
-            if let Some(resolved) = self.registry.resolve_invocation(
-                cmd_name,
-                &arg_refs,
-                self.registry.own_surface_query(),
-            ) && let Some(tcl_registry::events::IrulesTopLevelDeclaration::Priority { value }) =
-                self.registry
-                    .irules_top_level_effect(resolved.canonical_command, &arg_refs)
-            {
-                self.irules_priority = value;
-            }
-        }
-
+    /// Note the names that `interp alias` and `rename` give to commands.
+    fn record_command_names(&mut self, cmd_name: &str, args: &[String], namespace: &str) {
         // Detect `interp alias {} name {} target ?args?` and static
         // `rename oldName newName` — both feed the same alias table, since
         // calling through a renamed name and calling through an `interp
@@ -2461,12 +2448,11 @@ impl<'r> Lowerer<'r> {
         // already-`::`-qualified NEW rooted globally, matching how
         // `resolve_alias` looks the name back up (current namespace, then
         // global) and `command_binding`'s own namespace-relative candidates.
-        let args_owned: Vec<String> = args.to_vec();
         // What the call did to the command table is registry data, read
         // through the one transition vocabulary (ledger C8); the alias
         // table is this pass's *index* over those facts.
         for transition in
-            command_table_transitions(self.registry, cmd_name, &args_owned).command_bindings()
+            command_table_transitions(self.registry, cmd_name, args).command_bindings()
         {
             match transition {
                 tcl_registry::CommandBindingTransition::Alias {
@@ -2502,8 +2488,16 @@ impl<'r> Lowerer<'r> {
                     let (Some(old), Some(new)) = (from.literal(), to.literal()) else {
                         continue;
                     };
-                    self.aliases
-                        .insert(join_namespace(namespace, new), (old.to_owned(), Vec::new()));
+                    // `rename unset a; rename a b` leaves `b` as `unset`.
+                    let old_name = join_namespace(namespace, old);
+                    let renamed = self
+                        .aliases
+                        .get(&old_name)
+                        .filter(|_| !self.module.procedures.contains_key(&old_name));
+                    let target = renamed
+                        .cloned()
+                        .unwrap_or_else(|| (old.to_owned(), Vec::new()));
+                    self.aliases.insert(join_namespace(namespace, new), target);
                 }
                 // A definition feeds the alias table nothing — it is lowered
                 // by its own hook below — and a deletion or an unknown
@@ -2513,7 +2507,36 @@ impl<'r> Lowerer<'r> {
                 | tcl_registry::CommandBindingTransition::Unknown { .. } => {}
             }
         }
+    }
 
+    /// Lower a single command.
+    fn lower_command(&mut self, seg: &SegmentedCommand, namespace: &str) -> Option<Statement> {
+        if seg.texts.is_empty() {
+            return None;
+        }
+
+        let cmd_name = seg.name();
+        let args = seg.args();
+
+        if self.is_rebound_root_command(seg, namespace) {
+            return Some(self.lower_rebound_call(seg));
+        }
+
+        if self.irules_execution_context == IrulesExecutionContext::TopLevel {
+            let arg_refs: Vec<&str> = args.iter().map(String::as_str).collect();
+            if let Some(resolved) = self.registry.resolve_invocation(
+                cmd_name,
+                &arg_refs,
+                self.registry.own_surface_query(),
+            ) && let Some(tcl_registry::events::IrulesTopLevelDeclaration::Priority { value }) =
+                self.registry
+                    .irules_top_level_effect(resolved.canonical_command, &arg_refs)
+            {
+                self.irules_priority = value;
+            }
+        }
+
+        self.record_command_names(cmd_name, args, namespace);
         self.record_namespace_directives(cmd_name, args, seg, namespace);
 
         // Trace-visible compilation (`CompileTarget::BytecodeTraced`)
@@ -2578,7 +2601,18 @@ impl<'r> Lowerer<'r> {
                 self.root_bindings.resolve(seg.name(), before).is_rebound()
             })
             && self.structured_dispatch(seg.name(), seg.args()).is_some_and(|(hook, _, _)| {
-                matches!(hook, LoweringHookId::If | LoweringHookId::Switch)
+                matches!(
+                    hook,
+                    LoweringHookId::If
+                        | LoweringHookId::Switch
+                        | LoweringHookId::For
+                        | LoweringHookId::While
+                        | LoweringHookId::Foreach
+                        | LoweringHookId::ForeachLine
+                        | LoweringHookId::Lmap
+                        | LoweringHookId::Catch
+                        | LoweringHookId::Try
+                )
             })
     }
 
@@ -3772,10 +3806,9 @@ impl<'r> Lowerer<'r> {
             && let crate::realm::HeadVerdict::Builtin(target) =
                 self.root_bindings.verdict_at(cmd_name, seg.span.start())
             && target != cmd_name
-            && self
-                .registry
-                .get(&target)
-                .is_some_and(|spec| spec.ordered_caller_scripts.is_some())
+            && self.registry.get(&target).is_some_and(|spec| {
+                spec.ordered_caller_scripts.is_some() || !spec.command_prefixes.is_empty()
+            })
             && !self
                 .cmd_tokens(seg)
                 .word_exprs
