@@ -1410,29 +1410,29 @@ All 15 questions were answered on 2026-12-24 on BIG-IP VE 21.1.0.4. [`notes/rele
 
 ## Unassigned pool
 
-The pool is empty: every open issue has an owner. This table is the complete list (2026-12-30T19:43Z, 121 open, 27 block 2.2.8). Where a prompt or an older entry differs, the table wins. Two chunks may swap an issue in their `Questions`; tell @00. All of them are worked on before the release, except those of `maintainer` and #3231.
+The pool is empty: every open issue has an owner. This table is the complete list (2026-12-30T22:33Z, 84 open, 18 block 2.2.8). Where a prompt or an older entry differs, the table wins. Two chunks may swap an issue in their `Questions`; tell @00. All of them are worked on before the release, except those of `maintainer` and #3231.
 
 | Chunk | Blocks 2.2.8 | Other open issues |
 | --- | --- | --- |
 | 01 | — | #3592 |
-| 02 | — | #3126 #3143 #3471 #3593 #3651 #3663 #3673 #3677 #3716 #3718 #3724 #3729 #3734 |
-| 03 | #3691 | #3675 |
+| 02 | — | #3126 #3471 #3673 #3677 #3716 #3718 #3724 #3729 #3734 |
+| 03 | — | #3675 |
 | 04 | #3736 | #3688 #3689 #3726 |
 | 05 | — | #3608 #3574 |
 | 06 | — | — |
-| 07 | — | #3093 #3106 |
+| 07 | — | #3093 |
 | 08 | — | #3539 #3720 #3721 #3722 |
-| 09 | — | #3147 #3669 #3671 |
-| 10 | — | #3259 #3260 |
-| 11 | — | #3008 #3519 #3267 #3530 #3573 #3634 #3635 #3659 #3685 #3719 #3730 |
-| 12 | #3645 #3647 #3650 #3653 | #2998 #3000 #3701 |
-| 13 | #3684 #3702 #3703 #3704 #3705 #3706 #3707 #3708 #3709 #3710 #3711 #3712 #3713 | #3014 #3639 #3714 #3715 #3735 |
-| 14 | #3683 | #2551 #3010 #3681 #3692 |
-| 15 | — | #3628 |
-| 16 | #3664 #3665 | #2978 #3620 #3621 #3622 #3625 #3641 #3640 #3694 #3728 |
-| 17 | — | #2546 #2950 #2969 #3657 |
+| 09 | — | #3669 |
+| 10 | — | — |
+| 11 | — | #3008 #3659 #3719 #3730 |
+| 12 | #3650 #3738 | #3701 |
+| 13 | #3702 #3703 #3704 #3705 #3706 #3707 #3708 #3709 #3710 #3711 #3712 #3713 | #3014 #3714 #3715 #3735 |
+| 14 | — | #2551 #3010 #3692 |
+| 15 | — | — |
+| 16 | — | #2978 #3625 #3728 |
+| 17 | — | #2546 #2950 #2969 |
 | 18 | — | #3231 |
-| TclOO | #3615 #3616 #3617 #3618 #3619 | #3731 |
+| TclOO | #3617 #3618 #3619 | #3731 |
 | tcltest | — | — |
 | maintainer | — | #2559 #2577 #2723 #2740 #2741 #2742 #2743 #2744 #2745 #2746 #2747 #2748 #2749 #2750 #2751 #2752 #2753 #2754 #2755 #2756 #2757 #2758 #2759 #3203 |
 
@@ -1477,7 +1477,7 @@ Notes for the successors:
 
 ## Status
 
-Checked 2026-12-30T22:04Z on `rust` `a059a8b845`. The titles with "(2.2.8)" decide what blocks 2.2.8: 27 of 121 open issues. Issues by chunk: [owners table](#unassigned-pool). Numbers 2 to 10 are the pull requests. **2 to 5 (#3643 #3661 #3687 #3693) were merged at 11:36Z, 6 (#3727) at 17:36Z, 7 (#3732) at 22:02Z.** 8 opens next.
+Checked 2026-12-30T22:33Z on `rust` `a059a8b845`. The titles with "(2.2.8)" decide what blocks 2.2.8: 27 of 121 open issues. Issues by chunk: [owners table](#unassigned-pool). Numbers 2 to 10 are the pull requests. **2 to 5 (#3643 #3661 #3687 #3693) were merged at 11:36Z, 6 (#3727) at 17:36Z, 7 (#3732) at 22:02Z.** 8 opens next.
 
 | Chunk | State | Current work | Pull request and exact-head CI | Next |
 | --- | --- | --- | --- | --- |
