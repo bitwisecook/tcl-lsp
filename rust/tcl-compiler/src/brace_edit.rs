@@ -131,7 +131,10 @@ pub(crate) fn gives_a_list(
 ) -> bool {
     match fragment.token.kind {
         TokenType::Var => tcl_lexer::whole_var_ref(&fragment.text, config).is_some_and(|extent| {
-            extent.index.is_none() && extent.name_in(&fragment.text) == "args"
+            extent.index.is_none()
+                && crate::signature_scan::arity::is_variadic_formal_name(
+                    extent.name_in(&fragment.text),
+                )
         }),
         TokenType::Cmd => {
             let script = fragment.text.trim_start_matches('[').trim_end_matches(']');

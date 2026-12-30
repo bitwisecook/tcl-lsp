@@ -90,6 +90,7 @@ use std::collections::BTreeSet;
 
 use tcl_compiler::analyser::AnalysisResult;
 use tcl_compiler::segmenter::{SegmentedCommand, segment_commands_with_offset_and_config};
+use tcl_compiler::signature_scan::arity::is_variadic_formal_name;
 use tcl_registry::{CommandRegistry, Traits};
 
 use tcl_lexer::LexerConfig;
@@ -247,7 +248,7 @@ impl Parameters {
         for name in &inputs {
             // An unknown command can change a global that the selection reads
             // later, and `args` as a last parameter collects a list.
-            if *name == "args"
+            if is_variadic_formal_name(name)
                 || uses.deferred.contains(*name)
                 || (uses.calls_unknown && around.linked.contains(*name))
             {

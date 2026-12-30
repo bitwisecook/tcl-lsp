@@ -4142,14 +4142,8 @@ impl Analyser {
             return;
         };
 
-        // `vwait` takes options, and so `--`, only from Tcl 9.0.
         let context = self.analysis_context();
-        let query = context.context().authoring_query();
-        if profile
-            .options
-            .iter()
-            .any(|option| option.name == "--" && !option.supports_dialect(Some(query), None))
-        {
+        if !profile.is_supported(context.context().authoring_query()) {
             return;
         }
 

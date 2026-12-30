@@ -51,7 +51,9 @@ pub fn is_variadic(params: &[ParamDef]) -> bool {
         .is_some_and(|parameter| is_variadic_formal_name(&parameter.name))
 }
 
-pub(crate) fn is_variadic_formal_name(name: &str) -> bool {
+/// Whether `name` is the formal that collects the arguments past the others.
+#[must_use]
+pub fn is_variadic_formal_name(name: &str) -> bool {
     name == "args"
 }
 

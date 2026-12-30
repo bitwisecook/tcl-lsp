@@ -7016,6 +7016,17 @@ pub struct ResolvedTerminator {
     pub reserved_trailing_words: usize,
 }
 
+impl ResolvedTerminator {
+    /// Whether the command takes the terminator in the queried release:
+    /// `vwait` takes options, and so `--`, only from Tcl 9.0.
+    #[must_use]
+    pub fn is_supported(&self, dialect: SurfaceQuery<'_>) -> bool {
+        self.options
+            .iter()
+            .any(|option| option.name == "--" && option.supports_dialect(Some(dialect), None))
+    }
+}
+
 /// One format-string word of a concrete call — the answer
 /// [`CommandRegistry::format_string_args`] returns.
 ///
