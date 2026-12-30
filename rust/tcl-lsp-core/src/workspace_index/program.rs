@@ -461,9 +461,9 @@ impl WorkspaceIndex {
 
     /// The imported commands that `entry` gets from the files that load it,
     /// when it gets them from every program it is in: `test` in a file of tests
-    /// that a main file runs with `source`. A file that calls none of them has
-    /// no use for them. One that does gets all, because the script of a test
-    /// shows its calls only once `test` is known.
+    /// that a main file runs with `source`. A file that calls none of them, or
+    /// imports what it calls itself, has no use for them. Any other gets all,
+    /// because the script of a test shows its calls only once `test` is known.
     fn loader_imports<'a>(
         &'a self,
         entry: usize,
@@ -479,6 +479,12 @@ impl WorkspaceIndex {
             .collect();
         for name in self.defined_in(entry) {
             called.remove(name);
+        }
+        let own = (self.docs[entry].global_imports()).filter(|import| import.body.is_none());
+        for import in own {
+            for (name, _) in registry.importable_commands(import.source, import.pattern) {
+                called.remove(name);
+            }
         }
         if called.is_empty() || !registry.has_importable(&called) {
             return BTreeMap::new();
@@ -756,11 +762,15 @@ mod tests {
             ("/w/lib.tcl", "customMatch near cmp\nproc cmp {a b} {}\n"),
             ("/w/a.test", "test a-1 {} {} {}\nsource deep.test\n"),
             ("/w/deep.test", "namespace eval n {test b-1 {} {} {}}\n"),
+            (
+                "/w/self.test",
+                "if {$x} {namespace import ::tcltest::*}\ntest c-1 {} {} {}\n",
+            ),
             ("/w/quiet.tcl", "puts x\n"),
             ("/w/own.tcl", "proc test args {}\ntest a\n"),
             (
                 "/w/other.tcl",
-                &format!("{main}source quiet.tcl\nsource own.tcl\n"),
+                &format!("{main}source quiet.tcl\nsource own.tcl\nsource self.test\n"),
             ),
             // One of the two programs has a `test` of its own.
             ("/w/app.tcl", "proc test args {}\nsource both.tcl\n"),
@@ -779,7 +789,13 @@ mod tests {
         // `own.tcl` defines `test` in the other program that loads this file.
         let lib = imports("/w/lib.tcl");
         assert!(lib.len() > 10 && !lib.contains(&test));
-        for none in ["/w/main.tcl", "/w/quiet.tcl", "/w/own.tcl", "/w/both.tcl"] {
+        for none in [
+            "/w/main.tcl",
+            "/w/self.test",
+            "/w/quiet.tcl",
+            "/w/own.tcl",
+            "/w/both.tcl",
+        ] {
             assert!(imports(none).is_empty(), "{none}");
         }
     }
