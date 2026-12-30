@@ -54,8 +54,8 @@ use tcl_lexer::ExprTokenType;
 
 use crate::compilation_unit::FunctionUnit;
 use crate::depth_guard::MAX_EXPR_NODE_DEPTH;
-use crate::expr_ast::{BinOp, ExprNode, ExprOffset, render_expr};
-use crate::expr_parser::parse_expr_for_profile;
+use crate::expr_ast::{BinOp, ExprNode, ExprOffset, render_expr, render_result_expr};
+use crate::expr_parser::{parse_expr_for_profile, parse_result_expr_for_profile};
 use crate::naming::normalise_var_name;
 use crate::sccp::BuiltinFoldInputs;
 use crate::tcl_expr_eval::{FoldPolicy, leading_zero_is_octal};
@@ -434,7 +434,7 @@ pub fn try_fold_expr(expr: &str, folds: BuiltinFoldInputs<'_>) -> Option<String>
     if trimmed.is_empty() {
         return None;
     }
-    let node = parse_expr_for_profile(trimmed, folds.dialect);
+    let node = parse_result_expr_for_profile(trimmed, folds.dialect);
     if matches!(node, ExprNode::Raw { .. }) {
         return None;
     }
@@ -472,7 +472,7 @@ pub fn try_fold_expr_with_constants<S: std::hash::BuildHasher>(
     if trimmed.is_empty() {
         return None;
     }
-    let node = parse_expr_for_profile(trimmed, folds.dialect);
+    let node = parse_result_expr_for_profile(trimmed, folds.dialect);
     if matches!(node, ExprNode::Raw { .. }) {
         return None;
     }
@@ -706,12 +706,19 @@ pub fn instcombine_expr_typed(
     dialect: Option<&'static tcl_dialect::DialectProfile>,
 ) -> (String, bool) {
     let trimmed = expr.trim();
-    let parsed = crate::expr_parser::parse_expr_for_profile(trimmed, dialect);
+    let parsed = if bool_context {
+        parse_expr_for_profile(trimmed, dialect)
+    } else {
+        parse_result_expr_for_profile(trimmed, dialect)
+    };
     if matches!(parsed, ExprNode::Raw { .. }) || expr_has_command_subst(&parsed) {
         return (expr.to_owned(), false);
     }
     let simplified = simplify_to_fixpoint(&parsed, bool_context, numeric);
-    let rendered = render_expr(&simplified);
+    if respells_a_result(&parsed, &simplified) {
+        return (expr.to_owned(), false);
+    }
+    let rendered = render_result_expr(&simplified);
     // Suppress O110 noise. When the canonical re-render differs from the
     // input only in whitespace (e.g. `$x<0` → `$x < 0`), it is a spacing
     // preference, not a real finding — report no change. Structural
@@ -852,6 +859,58 @@ fn drops_the_computation(node: &ExprNode, rewritten: &ExprNode) -> bool {
                 .parse::<i64>()
                 .map_or(true, |value| value.to_string() != *text)
     })
+}
+
+/// Whether a result of the choice `node` may be spelled otherwise once it is
+/// `rewritten`. Tcl converts all results to numbers or none
+/// ([`ExprNode::is_computed`]): `$a ? (5.) : -$a` may be `5.`, and
+/// `$a ? (5.) : $a` is `5.0`.
+fn respells_a_result(node: &ExprNode, rewritten: &ExprNode) -> bool {
+    /// Whether the result reads the same converted or not.
+    fn is_canonical(node: &ExprNode) -> bool {
+        match node {
+            ExprNode::Unary { .. } => true,
+            ExprNode::Binary { op, .. } => *op != BinOp::Pow,
+            ExprNode::Literal { text, .. } => !tcl_syntax::expr::parser::is_respelled(text),
+            _ => false,
+        }
+    }
+    if !matches!(node, ExprNode::Ternary { .. }) {
+        return false;
+    }
+    let mut after = Vec::new();
+    choice_results(rewritten, &mut after, 0);
+    if after.iter().all(|result| is_canonical(result)) {
+        return false;
+    }
+    let as_written = rewritten.is_computed() || matches!(rewritten, ExprNode::CompiledWord { .. });
+    match (node.is_computed(), as_written) {
+        (false, false) => false,
+        (true, true) => {
+            let mut before = Vec::new();
+            choice_results(node, &mut before, 0);
+            let before: Vec<String> = before.into_iter().map(render_expr).collect();
+            after
+                .iter()
+                .any(|result| !is_canonical(result) && !before.contains(&render_expr(result)))
+        }
+        _ => true,
+    }
+}
+
+/// The expressions one of which gives the value of `node`.
+fn choice_results<'n>(node: &'n ExprNode, out: &mut Vec<&'n ExprNode>, depth: u32) {
+    match node {
+        ExprNode::Ternary {
+            true_branch,
+            false_branch,
+            ..
+        } if !MAX_EXPR_NODE_DEPTH.exceeded(depth) => {
+            choice_results(true_branch, out, depth + 1);
+            choice_results(false_branch, out, depth + 1);
+        }
+        _ => out.push(node),
+    }
 }
 
 /// The operands `node` may return as they are written.
@@ -1130,7 +1189,7 @@ pub fn try_strength_reduce_expr_typed(
     dialect: Option<&'static tcl_dialect::DialectProfile>,
 ) -> (String, bool) {
     let trimmed = expr.trim();
-    let parsed = crate::expr_parser::parse_expr_for_profile(trimmed, dialect);
+    let parsed = parse_result_expr_for_profile(trimmed, dialect);
     if matches!(parsed, ExprNode::Raw { .. }) || expr_has_command_subst(&parsed) {
         return (expr.to_owned(), false);
     }
@@ -1139,7 +1198,10 @@ pub fn try_strength_reduce_expr_typed(
     let Some(rewritten) = strength_reduce_node(&parsed, false, numeric) else {
         return (expr.to_owned(), false);
     };
-    let rendered = render_expr(&rewritten);
+    if respells_a_result(&parsed, &rewritten) {
+        return (expr.to_owned(), false);
+    }
+    let rendered = render_result_expr(&rewritten);
     let changed = rendered != trimmed;
     (rendered, changed)
 }
@@ -1311,14 +1373,14 @@ fn reduce_unary(
         return Some((**inner_operand).clone());
     }
 
-    // `~~x` → `x` — drops both bitwise negations, so `x` must be provably
-    // numeric or the coercion error would be lost.
+    // `~~x` → `x` — `~` takes integers only (`~1.5` raises), so `x` must be
+    // provably one or the error would be lost.
     if matches!(op, UnaryOp::BitNot)
         && let ExprNode::Unary {
             op: UnaryOp::BitNot,
             operand: inner_operand,
         } = operand
-        && node_provably_numeric(inner_operand, numeric)
+        && node_provably_integer(inner_operand, numeric)
     {
         return Some((**inner_operand).clone());
     }

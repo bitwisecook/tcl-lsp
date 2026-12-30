@@ -6021,8 +6021,7 @@ const MEMOIZED_DIAGNOSTIC_SNIPPETS: [&str; 6] = [
 #[test]
 fn memoized_compilation_unit_diagnostics_match_whole_file() {
     use crate::compilation_unit::{CompilationUnit, FunctionUnit};
-    use std::collections::HashMap;
-    use std::sync::Arc;
+    use std::{collections::HashMap, sync::Arc};
     let profile = tcl_registry::model::ingress::resolve_environment("tcl").analyser_profile();
     for src in MEMOIZED_DIAGNOSTIC_SNIPPETS {
         // The permissive `tcl` profile loads no pack of its own.

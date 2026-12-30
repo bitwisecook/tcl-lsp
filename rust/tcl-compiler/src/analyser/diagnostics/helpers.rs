@@ -839,6 +839,7 @@ pub(super) struct UndefIndexMaps {
     pub killed: FxHashSet<(String, crate::ssa::Version)>,
     pub may_defs: MayDefMap,
     pub binding_arms: FxHashSet<(String, crate::ssa::Version)>,
+    pub elsewhere: FxHashMap<(String, crate::ssa::Version), crate::ssa::Version>,
 }
 
 /// Record as may-definitions the versions of the places a statement's nested
@@ -977,6 +978,36 @@ fn add_nested_skipped_writes(
             may_defs
                 .entry((name.to_owned(), version))
                 .or_insert((block, prior));
+        }
+    }
+}
+
+/// Record as may-definitions the places a statement defines only because code
+/// in another frame may touch them. Where that code surely sets one, the
+/// ordered walk of the scripts says so.
+fn add_elsewhere_writes(
+    fu: &crate::compilation_unit::FunctionUnit,
+    block: BlockId,
+    sblock: &crate::ssa::SsaBlock,
+    index: usize,
+    may_defs: &mut MayDefMap,
+    elsewhere: &mut FxHashMap<(String, crate::ssa::Version), crate::ssa::Version>,
+) {
+    let s = &sblock.statements[index];
+    let Some(names) = fu.cfg.elsewhere_writes.get(&s.statement.span()) else {
+        return;
+    };
+    // An assignment's own definition is not its words'.
+    if !matches!(s.statement, crate::ir::Statement::Call { .. }) {
+        return;
+    }
+    for (&symbol, &version) in &s.defs {
+        let name = fu.ssa.var_name(symbol);
+        if names.contains(name) {
+            let prior = crate::sccp::prior_version(sblock, index, symbol);
+            let key = (name.to_owned(), version);
+            elsewhere.insert(key.clone(), prior);
+            may_defs.entry(key).or_insert((block, prior));
         }
     }
 }
@@ -1268,6 +1299,13 @@ fn index_phis(
     }
 }
 
+fn destroys_variable(commands: &tcl_registry::CommandRegistry, name: &str) -> bool {
+    commands.get(name).is_some_and(|spec| {
+        spec.traits
+            .contains(tcl_registry::Traits::DESTROYS_VARIABLE)
+    })
+}
+
 /// Build the `(name, version) → Phi` index, the `(name, version) → block`
 /// index, and the set of `unset`-killed versions for [`phi_can_undef`],
 /// restricted to `considered` (executable) blocks.
@@ -1287,6 +1325,7 @@ pub(super) fn build_phi_undef_index(
     let mut killed: FxHashSet<(String, crate::ssa::Version)> = FxHashSet::default();
     let mut may_defs: MayDefMap = FxHashMap::default();
     let mut binding_arms = FxHashSet::default();
+    let mut elsewhere = FxHashMap::default();
     let commands = registry.unwrap_or_else(|| tcl_registry::default_registry());
     let caught_failures = caught_callee_writes(fu, considered, steps, commands);
     let caught_writes = CaughtWrites {
@@ -1326,6 +1365,7 @@ pub(super) fn build_phi_undef_index(
             // is (#2263).
             add_nested_unbind_may_defs(fu, bn, &sblock.statements, index, registry, &mut may_defs);
             add_nested_skipped_writes(fu, bn, sblock, index, &caught_writes, &mut may_defs);
+            add_elsewhere_writes(fu, bn, sblock, index, &mut may_defs, &mut elsewhere);
             let Statement::Call {
                 command,
                 canonical_command,
@@ -1337,12 +1377,7 @@ pub(super) fn build_phi_undef_index(
             };
             // A killing call is one the registry declares
             // `DESTROYS_VARIABLE`, under its canonical or its source spelling.
-            let destroys = |name: &str| {
-                commands.get(name).is_some_and(|spec| {
-                    spec.traits
-                        .contains(tcl_registry::Traits::DESTROYS_VARIABLE)
-                })
-            };
+            let destroys = |name: &str| destroys_variable(commands, name);
             if !(canonical_command.as_deref().is_some_and(destroys) || destroys(command)) {
                 continue;
             }
@@ -1390,6 +1425,7 @@ pub(super) fn build_phi_undef_index(
         killed,
         may_defs,
         binding_arms,
+        elsewhere,
     }
 }
 
@@ -1444,6 +1480,9 @@ pub(super) struct UndefSuppression {
     /// The may-definitions of an opaque statement whose scripts write the
     /// name and never unset it: bound wherever the version before is.
     pub(super) binding_arms: FxHashSet<(String, crate::ssa::Version)>,
+    /// The versions only code in another frame makes, each with the one
+    /// before it ([`crate::cfg::Function::elsewhere_writes`]).
+    elsewhere: FxHashMap<(String, crate::ssa::Version), crate::ssa::Version>,
     /// Phi versions that can be undefined on some executable path
     /// (a one-branch `set y 1` merge, or a try-handler merge). A statement
     /// read of one is read-before-set; the def-use pass can't express this
@@ -1472,6 +1511,33 @@ pub(super) struct UndefSuppression {
 }
 
 impl UndefSuppression {
+    /// Whether only code in another frame makes `version` of `name`.
+    pub(super) fn is_made_elsewhere(&self, name: &str, version: crate::ssa::Version) -> bool {
+        !self.elsewhere.is_empty() && self.elsewhere.contains_key(&(name.to_owned(), version))
+    }
+
+    /// The last version up to `version` that something in this frame made.
+    pub(super) fn made_here(
+        &self,
+        ssa: &crate::ssa::SsaFunction,
+        name: &str,
+        version: crate::ssa::Version,
+    ) -> crate::ssa::Version {
+        let Some(symbol) = ssa.var_symbol(name) else {
+            return version;
+        };
+        let mut version = ssa.binding_version(symbol, version);
+        if self.elsewhere.is_empty() {
+            return version;
+        }
+        let mut key = (name.to_owned(), version);
+        while let Some(&prior) = self.elsewhere.get(&key) {
+            version = ssa.binding_version(symbol, prior);
+            key.1 = version;
+        }
+        version
+    }
+
     /// True when a read of `name` is suppressed by an alias declaration or a
     /// `dict with` / `dict update` unpack.  Blanket variant: an unknown-shape
     /// dict suppresses every non-concrete name (the conservative
@@ -1929,11 +1995,15 @@ pub(super) struct UndefSuppressionSemantics<'a> {
 fn concretely_defined(
     fu: &crate::compilation_unit::FunctionUnit,
     considered: &HashSet<BlockId>,
+    supp: &UndefSuppression,
 ) -> HashSet<String> {
     let mut names = HashSet::default();
     for block in considered.iter().filter_map(|bn| fu.ssa.blocks.get(bn)) {
         let defs = block.statements.iter().flat_map(|st| &st.defs);
-        for (&name, _) in defs.filter(|(_, version)| **version > 0) {
+        for (&name, &version) in defs.filter(|(_, version)| **version > 0) {
+            if supp.is_made_elsewhere(fu.ssa.var_name(name), version) {
+                continue;
+            }
             names.insert(fu.ssa.var_name(name).to_owned());
         }
         for phi in block.phis.iter().filter(|phi| phi.version > 0) {
@@ -1964,6 +2034,7 @@ pub(super) fn build_undef_suppression(
         killed,
         may_defs,
         binding_arms,
+        elsewhere,
     } = build_phi_undef_index(fu, considered, registry, &call_steps, module);
     // Phi versions that can reach an undef origin on some executable path —
     // a statement read of one is read-before-set. The per-use existence
@@ -2036,6 +2107,7 @@ pub(super) fn build_undef_suppression(
         phi_block,
         may_defs,
         binding_arms,
+        elsewhere,
         can_undef,
         preserved_undef,
         loop_entry_only_undef,
@@ -2046,7 +2118,7 @@ pub(super) fn build_undef_suppression(
     }
 
     if s.has_dict_with {
-        s.explicitly_defined = concretely_defined(fu, considered);
+        s.explicitly_defined = concretely_defined(fu, considered, &s);
     }
 
     s.alias_tails = collect_qualified_variable_alias_tails(fu, considered, commands);

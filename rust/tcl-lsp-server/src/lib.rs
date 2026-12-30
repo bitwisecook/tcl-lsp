@@ -15139,30 +15139,26 @@ impl Backend {
         cell: &str,
         include_declaration: bool,
     ) -> Vec<Location> {
-        let rehoming_guard = self.rehomed_index_guard().await;
+        let index = self.settled_workspace().await.index;
         let mut targets: Vec<(String, tcl_lexer::Span)> =
             core_namespace_symbol::namespace_all_spans(analysis, cell, include_declaration)
                 .into_iter()
                 .map(|span| (uri.as_str().to_owned(), span))
                 .collect();
-        {
-            let index = self.workspace_index.read().await;
+        targets.extend(
+            index
+                .namespace_refs_of(cell, "")
+                .into_iter()
+                .map(|n| (n.uri.clone(), n.span)),
+        );
+        if include_declaration {
             targets.extend(
                 index
-                    .namespace_refs_of(cell, "")
+                    .namespace_declarations_qualified(cell, "")
                     .into_iter()
                     .map(|n| (n.uri.clone(), n.span)),
             );
-            if include_declaration {
-                targets.extend(
-                    index
-                        .namespace_declarations_qualified(cell, "")
-                        .into_iter()
-                        .map(|n| (n.uri.clone(), n.span)),
-                );
-            }
         }
-        drop(rehoming_guard);
         dedup_span_targets(&mut targets);
         self.resolve_target_locations(targets).await
     }
@@ -16343,9 +16339,7 @@ impl Backend {
         exclude_uri: &str,
     ) -> Vec<Location> {
         let prefer = self.default_package_prefer().await;
-        let (rehoming_guard, symbols) = self
-            .resolved_symbol_index_snapshot(uri, source, analysis, pos)
-            .await;
+        let (settled, symbols) = self.settled_symbol_index(uri, source, analysis, pos).await;
         if symbols.is_empty() {
             return Vec::new();
         }
@@ -16355,8 +16349,8 @@ impl Backend {
         // caller both surface from the one physical declaration.
         let targets: Vec<(String, tcl_lexer::Span)> = {
             let resolver = self.package_resolver.read().await;
-            let index = self.workspace_index.read().await;
-            let navigation = package_navigation::Navigation::new(&index, &resolver, prefer);
+            let index = &settled.index;
+            let navigation = package_navigation::Navigation::new(index, &resolver, prefer);
             let origin = symbol_point(uri, source, analysis, pos);
             let own_calls = if exclude_uri == uri.as_str() {
                 index.own_ensemble_calls(exclude_uri, analysis)
@@ -16417,7 +16411,6 @@ impl Backend {
             t
         };
         let library = self.location_library_sources(&targets).await;
-        drop(rehoming_guard);
         self.resolve_target_locations_with_sources(targets, &library)
             .await
     }
@@ -16616,9 +16609,8 @@ impl Backend {
         ) else {
             return Vec::new();
         };
-        let rehoming_guard = self.rehomed_index_guard().await;
+        let index = self.settled_workspace().await.index;
         let targets: Vec<(String, tcl_lexer::Span)> = {
-            let index = self.workspace_index.read().await;
             let declarations: Vec<(String, tcl_lexer::Span)> = index
                 .variable_definitions_qualified(&cell, "")
                 .into_iter()
@@ -16637,7 +16629,6 @@ impl Backend {
             t.dedup();
             t
         };
-        drop(rehoming_guard);
         self.resolve_target_locations(targets).await
     }
 
@@ -55808,6 +55799,79 @@ proc p {} {
         assert_eq!(result.len(), 3, "{result:?}");
         assert!(result.iter().any(|l| l.uri == consumer));
         assert_eq!(result.iter().filter(|l| l.uri == lib).count(), 2);
+    }
+
+    /// The packs of a workspace may load after its open documents were first
+    /// indexed. References inside the script a pack command takes are found
+    /// before the next publish indexes them again.
+    #[tokio::test]
+    async fn references_read_the_open_documents_under_packs_that_load_late_3567() {
+        let packs = tcl_spectcl::pack::load_in_memory(vec![(
+            tcl_spectcl::PackFile::new(
+                tcl_spectcl::Tier::Workspace,
+                std::path::PathBuf::from("/references-3567/.tcl-lsp/mylib.tclspec"),
+                tcl_spectcl::discovery::Origin::DotDir,
+                None,
+            ),
+            "speclib mylib 1.0 {\n    command custom {\n        arity 1\n        \
+             arg 0 -role Body\n    }\n}\n"
+                .to_owned(),
+        )]);
+        assert!(packs.notices.is_empty(), "{:#?}", packs.notices);
+        let backend = test_backend();
+        let declaring = Uri::from_str("file:///references-3567/a.tcl").unwrap();
+        let caller = Uri::from_str("file:///references-3567/b.tcl").unwrap();
+        register(
+            &backend,
+            &declaring,
+            "namespace eval ::pkg {\n    variable version 1\n    proc helper {} {}\n}\n",
+        )
+        .await;
+        register(
+            &backend,
+            &caller,
+            "custom {puts [::pkg::helper]$::pkg::version; namespace delete ::pkg}\n",
+        )
+        .await;
+
+        let _registry = tcl_spectcl::install::registry_for_dialect_with_packs("tcl8.6", &packs);
+        *backend.spec_packs.lock().await = PublishedPackSet {
+            seq: 1,
+            packs: Arc::new(packs),
+        };
+        backend.sync_db_config().await;
+        backend.invalidate_diag_inputs();
+        for doc in backend.documents.lock("test").await.values_mut() {
+            doc.indexed_revision = DocumentState::NOT_INDEXED;
+        }
+
+        for (name, position) in [
+            ("namespace", Position::new(0, 18)),
+            ("variable", Position::new(1, 15)),
+            ("procedure", Position::new(2, 11)),
+        ] {
+            let found = backend
+                .references(ReferenceParams {
+                    text_document_position: TextDocumentPositionParams {
+                        text_document: TextDocumentIdentifier {
+                            uri: declaring.clone(),
+                        },
+                        position,
+                    },
+                    work_done_progress_params: WorkDoneProgressParams::default(),
+                    partial_result_params: PartialResultParams::default(),
+                    context: ReferenceContext {
+                        include_declaration: true,
+                    },
+                })
+                .await
+                .expect("ok")
+                .unwrap_or_default();
+            assert!(
+                found.iter().any(|location| location.uri == caller),
+                "{name}: {found:?}"
+            );
+        }
     }
 
     #[tokio::test]

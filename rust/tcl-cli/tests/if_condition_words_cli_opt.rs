@@ -137,12 +137,19 @@ fn a_condition_that_only_reads_keeps_the_clauses() {
     assert_eq!(lines("[string equal $a $b]"), braced);
 }
 
+/// A parameter may hold `[set i 1]`, which the condition then runs (#3338).
 #[test]
 fn a_store_moves_into_a_branch_past_a_condition_that_only_reads() {
-    let program = |condition: &str| {
-        "proc p {b} {\n\tset i 7\n\tif {$b == 3} {\n\t\tputs a\n\t} elseif CONDITION {\n\t\tputs $i\n\t}\n}\np 1\n"
+    let program = |first: &str, condition: &str| {
+        "proc p {a} {\n\tFIRST\n\tset i 7\n\tif {$b == 3} {\n\t\tputs a\n\t} elseif CONDITION {\n\t\tputs $i\n\t}\n}\np {[set i 1]}\n"
+            .replace("FIRST", first)
             .replace("CONDITION", condition)
     };
-    assert!(opt_under(&program("$b==1"), "8.6").contains("set i 7; puts $i"));
-    assert!(!opt_under(&program("[incr i]"), "8.6").contains("set i 7; puts $i"));
+    let moves = |first: &str, condition: &str| {
+        opt_under(&program(first, condition), "8.6").contains("set i 7; puts $i")
+    };
+    assert!(moves("set b [string length $a]", "$b==1"));
+    assert!(!moves("set b [string length $a]", "[incr i]"));
+    assert!(!moves("set b $a", "$b==1"));
+    assert_rewrites_behave_alike(&[("8.4", &program("set b $a", "$b==1"))]);
 }

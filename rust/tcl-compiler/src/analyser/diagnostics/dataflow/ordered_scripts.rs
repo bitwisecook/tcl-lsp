@@ -3115,7 +3115,11 @@ impl Replays {
 }
 
 /// The version of `name` that reaches statement `index` of `block`.
-fn version_before(fu: &FunctionUnit, (block, index): (BlockId, i32), name: &str) -> Version {
+pub(super) fn version_before(
+    fu: &FunctionUnit,
+    (block, index): (BlockId, i32),
+    name: &str,
+) -> Version {
     let (Some(symbol), Some(body), Ok(index)) = (
         fu.ssa.var_symbol(name),
         fu.ssa.blocks.get(&block),
@@ -3521,6 +3525,7 @@ impl Hosts<'_> {
                 let fact = call.entry_existence(analyser, fu, frame, registry, name, &replayed);
                 let bound_elsewhere = || {
                     let version = version_before(fu, at, name);
+                    let version = frame.supp.made_here(&fu.ssa, name, version);
                     projected.may_have_bound(fu, registry, &frame.supp.killed, at, (name, version))
                         || (version == 0 && guards.script_elsewhere_may_set(fu, at, name))
                         || guards.caught_link_may_set(fu, at, name)

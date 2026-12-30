@@ -2583,31 +2583,76 @@ fn match_ipv6_candidate(bytes: &[u8], start: usize) -> Option<usize> {
 }
 
 /// Whether nothing the source shows reads the definition: it has no use, or
-/// only writes over it that may run another command than the builtin, and the
-/// merges that those or a call to unseen code need.
+/// only merges that a call to unseen code needs, and writes that may not
+/// happen, or may run another command than the builtin, and leave a version
+/// nothing reads either.
 fn is_unread(
     fu: &crate::compilation_unit::FunctionUnit,
     chain: &crate::def_use::DefUseChain,
     registry: Option<&tcl_registry::CommandRegistry>,
 ) -> bool {
-    let is_overwritten = |site: &crate::def_use::UseSite| {
-        let Ok(index) = usize::try_from(site.statement_index) else {
-            return false;
-        };
-        let registry = registry.unwrap_or_else(|| tcl_registry::default_registry());
-        let block = fu.cfg.block_by_name(&site.block);
-        block
-            .and_then(|block| block.statements.get(index))
-            .filter(|stmt| fu.cfg.rebound_command_bindings.contains(&stmt.span()))
-            .is_some_and(|stmt| crate::ssa::only_assigns(stmt, &chain.key.0, registry))
-    };
-    chain.uses.iter().all(|site| {
-        if site.kind == crate::def_use::UseKind::PhiIncoming {
-            fu.ssa.is_call_merge(&site.variable, site.phi_version)
-        } else {
-            is_overwritten(site)
+    let registry = registry.unwrap_or_else(|| tcl_registry::default_registry());
+    let mut pending = vec![chain];
+    let mut seen = HashSet::new();
+    while let Some(chain) = pending.pop() {
+        if !seen.insert(&chain.key) {
+            continue;
         }
-    })
+        for site in &chain.uses {
+            if site.kind == crate::def_use::UseKind::PhiIncoming {
+                if fu.ssa.is_call_merge(&site.variable, site.phi_version) {
+                    continue;
+                }
+                return false;
+            }
+            if is_overwritten(fu, &chain.key.0, site, registry) {
+                continue;
+            }
+            let Some(left) = version_left_by_kept_read(fu, &chain.key.0, site) else {
+                return false;
+            };
+            pending.extend(fu.def_use.chains.get(&(chain.key.0.clone(), left)));
+        }
+    }
+    true
+}
+
+/// Whether the statement at `site` only writes `name`, by a command that may
+/// be another than the builtin.
+fn is_overwritten(
+    fu: &crate::compilation_unit::FunctionUnit,
+    name: &str,
+    site: &crate::def_use::UseSite,
+    registry: &tcl_registry::CommandRegistry,
+) -> bool {
+    let Ok(index) = usize::try_from(site.statement_index) else {
+        return false;
+    };
+    let block = fu.cfg.block_by_name(&site.block);
+    block
+        .and_then(|block| block.statements.get(index))
+        .filter(|stmt| fu.cfg.rebound_command_bindings.contains(&stmt.span()))
+        .is_some_and(|stmt| crate::ssa::only_assigns(stmt, name, registry))
+}
+
+/// The version of `name` that the statement at `site` leaves, where it reads
+/// the one before only because its write may not happen.
+fn version_left_by_kept_read(
+    fu: &crate::compilation_unit::FunctionUnit,
+    name: &str,
+    site: &crate::def_use::UseSite,
+) -> Option<crate::ssa::Version> {
+    if site.kind != crate::def_use::UseKind::VariableName || fu.cfg.kept_reads.is_empty() {
+        return None;
+    }
+    let index = usize::try_from(site.statement_index).ok()?;
+    let block = fu.ssa.blocks.get(&fu.ssa.block_id(&site.block)?)?;
+    let statement = block.statements.get(index)?;
+    let kept = fu.cfg.kept_reads.get(&statement.statement.span())?;
+    if !kept.contains(name) {
+        return None;
+    }
+    statement.defs.get(&fu.ssa.var_symbol(name)?).copied()
 }
 
 /// The names some version of which a call to a command the module cannot see

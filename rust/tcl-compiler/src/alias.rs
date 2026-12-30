@@ -81,7 +81,16 @@ pub fn command_table_transitions(
     args: &[String],
 ) -> StateTransitions {
     let words: Vec<InvocationWord<'_>> = args.iter().map(|arg| source_word(arg)).collect();
-    let invocation = InvocationWords::structured(InvocationWord::Literal(head), &words);
+    invocation_transitions(registry, head, &words)
+}
+
+/// [`command_table_transitions`] of words already classified.
+pub(crate) fn invocation_transitions(
+    registry: &CommandRegistry,
+    head: &str,
+    words: &[InvocationWord<'_>],
+) -> StateTransitions {
+    let invocation = InvocationWords::structured(InvocationWord::Literal(head), words);
     if let Some(context) = source_binding_context(registry) {
         resolve_invocation_words_in_context(registry, Some(context), invocation)
             .map_or_else(StateTransitions::default, |resolved| {
