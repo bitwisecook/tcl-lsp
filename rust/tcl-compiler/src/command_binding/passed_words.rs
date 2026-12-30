@@ -103,7 +103,7 @@ mod tests {
 
     #[test]
     fn a_variable_counts_only_where_it_is_data_too() {
-        let registry = tcl_registry::CommandRegistry::default();
+        let registry = tcl_registry::CommandRegistry::build_default();
         let names = |source: &str| {
             variables_spelled_as_data(source, &registry)
                 .into_iter()
@@ -117,7 +117,7 @@ mod tests {
             ["total"]
         );
         assert_eq!(
-            names(&format!("foreach which {{a b}} {{{call}}}\nputs $a(1)")),
+            names(&format!("set a(1) 2; set b 3; lappend l a(1)\n{call}")),
             ["a"]
         );
         assert!(names("set total 4; set which total; f $which").is_empty());
