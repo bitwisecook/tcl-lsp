@@ -2102,6 +2102,14 @@ impl Analyser {
         }
     }
 
+    /// Whether the scoped environment of the body being walked has a command
+    /// `cmd_name` of its own, which hides the global or imported one.
+    fn body_scope_owns(&self, cmd_name: &str) -> bool {
+        self.body_scope_stack
+            .last()
+            .is_some_and(|env| env.is_command(cmd_name))
+    }
+
     fn note_data_word(&mut self, value: &str, at: u32) {
         let name = crate::naming::normalise_qualified_name(value);
         self.data_word_offsets
@@ -2135,6 +2143,9 @@ impl Analyser {
     ) {
         let arg_single = words.single;
         self.note_data_words((cmd_name, cmd_tok), args, arg_tokens, words, scope_path);
+        if self.body_scope_owns(cmd_name) {
+            return;
+        }
         if self.dispatch_analyser_hook(cmd_name, args, arg_tokens, words, cmd_tok, scope_path) {
             return;
         }
@@ -4421,7 +4432,10 @@ impl Analyser {
         cmd_name: &str,
         scope_path: &[usize],
     ) -> Option<String> {
-        if self.result.namespace_imports.is_empty() || cmd_name.contains("::") {
+        if self.result.namespace_imports.is_empty()
+            || cmd_name.contains("::")
+            || self.body_scope_owns(cmd_name)
+        {
             return None;
         }
         let registry = self.registry.as_deref()?;

@@ -57,6 +57,11 @@ for `interp alias`, `renamed_commands` / `rename_offsets` for `rename`.
   `rename greet hello` raises `invalid command name "hello"`; written after,
   it returns `greet`'s body — while `greet` itself then raises
   `invalid command name "greet"`.
+- **Tests run in turn.** Several tests may define a `proc` of one name. A body
+  in a test reaches its own test's declaration, else the last one before the
+  test, never a later test's (`AnalysisResult::proc_def_for_test`). The arity
+  check may not assume that an earlier test ran, so without a declaration in the
+  same test it reports only a call that none of the reachable ones accepts.
 - **Latest binding wins.** A name may carry both a `rename` record and an
   `interp alias` record; the later-written one is what the slot holds. Oracle:
   `proc a …; proc b …; rename a x; interp alias {} x {} b; x` → `B`.

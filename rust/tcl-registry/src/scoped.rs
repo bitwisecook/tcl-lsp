@@ -339,6 +339,156 @@ pub const REPORT_DEFSTYLE_ENV: ScopedCommandEnv = ScopedCommandEnv {
     allow_unknown_commands: false,
 };
 
+// snit — the `snit::macro name arglist body` environment.
+//
+// snit(n) + main2.tcl `Comp.Init`: a macro body runs in the type compiler's own
+// interpreter, whose aliases are the type definition statements. They replace
+// `proc` and `variable` there. Argument counts from tclsh 8.6.18 and 9.0.5.
+
+/// A type definition statement, as a macro body calls it.
+const fn snit_statement(
+    name: &'static str,
+    arity: Arity,
+    detail: &'static str,
+    synopsis: &'static str,
+) -> ScopedCommand {
+    ScopedCommand {
+        name,
+        arity,
+        subcommands: &[],
+        allow_unknown_subcommands: false,
+        detail,
+        hover: Some(HoverSnippet {
+            summary: detail,
+            synopsis: &[],
+            snippet: synopsis,
+            source: "tcllib snit package",
+            examples: "",
+            return_value: "",
+        }),
+    }
+}
+
+const SNIT_STATEMENTS: &[ScopedCommand] = &[
+    snit_statement(
+        "pragma",
+        Arity::at_least(0),
+        "set code-generation options",
+        "pragma ?option value...?",
+    ),
+    snit_statement(
+        "widgetclass",
+        Arity::exact(1),
+        "set the option-database class of a widget",
+        "widgetclass name",
+    ),
+    snit_statement(
+        "hulltype",
+        Arity::exact(1),
+        "set the kind of hull a widget has",
+        "hulltype type",
+    ),
+    snit_statement(
+        "constructor",
+        Arity::exact(2),
+        "define the instance constructor",
+        "constructor arglist body",
+    ),
+    snit_statement(
+        "destructor",
+        Arity::exact(1),
+        "define the instance destructor",
+        "destructor body",
+    ),
+    snit_statement(
+        "option",
+        Arity::at_least(1),
+        "declare an instance option",
+        "option namespec ?defaultValue? ?-key value...?",
+    ),
+    snit_statement(
+        "oncget",
+        Arity::exact(2),
+        "define an option's cget handler",
+        "oncget option body",
+    ),
+    snit_statement(
+        "onconfigure",
+        Arity::exact(3),
+        "define an option's configure handler",
+        "onconfigure option arglist body",
+    ),
+    snit_statement(
+        "method",
+        Arity::exact(3),
+        "define an instance method",
+        "method name arglist body",
+    ),
+    snit_statement(
+        "typemethod",
+        Arity::exact(3),
+        "define a type method",
+        "typemethod name arglist body",
+    ),
+    snit_statement(
+        "typeconstructor",
+        Arity::exact(1),
+        "define the type constructor",
+        "typeconstructor body",
+    ),
+    snit_statement(
+        "proc",
+        Arity::exact(3),
+        "define a procedure in the type's namespace",
+        "proc name arglist body",
+    ),
+    snit_statement(
+        "typevariable",
+        Arity::at_least(1),
+        "declare a type variable",
+        "typevariable name ?-array? ?value?",
+    ),
+    snit_statement(
+        "variable",
+        Arity::at_least(1),
+        "declare an instance variable",
+        "variable name ?-array? ?value?",
+    ),
+    snit_statement(
+        "typecomponent",
+        Arity::at_least(1),
+        "declare a type component",
+        "typecomponent name ?-public typemethod? ?-inherit flag?",
+    ),
+    snit_statement(
+        "component",
+        Arity::at_least(1),
+        "declare an instance component",
+        "component name ?-public method? ?-inherit flag?",
+    ),
+    snit_statement(
+        "delegate",
+        Arity::at_least(2),
+        "delegate methods, type methods or options to a component",
+        "delegate what name ?arg...?",
+    ),
+    snit_statement(
+        "expose",
+        Arity::new(1, 3),
+        "expose a component as a method",
+        "expose component ?as? ?method?",
+    ),
+];
+
+/// The command environment of a `snit::macro` body. Other macros of the
+/// document are commands there too.
+pub const SNIT_MACRO_ENV: ScopedCommandEnv = ScopedCommandEnv {
+    name: "snit macro",
+    commands: SNIT_STATEMENTS,
+    include_sibling_definitions: true,
+    allow_unknown_commands: false,
+};
+
 // tclpkg — the `tclpkg.tcl` package-manifest directive environment.
 //
 // A manifest is a Tcl script evaluated in a deprivileged interpreter that

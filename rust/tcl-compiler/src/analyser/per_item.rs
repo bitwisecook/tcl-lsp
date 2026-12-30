@@ -2915,6 +2915,18 @@ mod tests {
     }
 
     #[test]
+    fn snit_bodies_and_test_local_procedures_match_3628() {
+        eq("package require tcltest\nnamespace import ::tcltest::*\n\
+            package require snit\nnamespace import ::snit::*\n\
+            proc c {} {}\n\
+            test s-1 {} -body {type dog {\nproc c {x} {return $x}\n\
+            typemethod t {} {c 1; c 1 2}\n}\ndog t}\n\
+            test s-2 {} -body {proc b {} {c 1}\nproc c {a b} {}\nb}\n\
+            proc late {} {snit::macro m {n} {method $n {} {}\nproc c {} {}\nmethod a}}\n\
+            snit::macro k {} {option -a 1\nvariable v 2\ntypemethod b}\n");
+    }
+
+    #[test]
     fn proc_calling_proc() {
         eq("proc a {x} { return $x }\nproc b {} { a 1 }\n");
     }
