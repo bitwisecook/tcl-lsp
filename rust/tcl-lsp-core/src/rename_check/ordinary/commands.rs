@@ -117,10 +117,16 @@ pub(in crate::rename_check) fn edits_a_call_of_another(program: &Program<'_>) ->
                 return false;
             };
             let word = format!("{path}{}", key_tail(command));
+            let is_call = file.statement_at(edit.start()).is_some_and(|found| {
+                let (statement, index) = found;
+                statement.command.texts.get(index) == Some(&word)
+            });
+            if is_defined || !is_call {
+                return false;
+            }
             let exists = |name: &str| name == command || defines(program, name);
             let found = file.command_named(&word, edit.start(), exists);
-            !is_defined
-                && found.is_some_and(|found| defines(program, &found) && found != *command)
+            found.is_some_and(|found| defines(program, &found) && found != *command)
                 && !scan.names_command(command, &word, edit.start())
         })
     })

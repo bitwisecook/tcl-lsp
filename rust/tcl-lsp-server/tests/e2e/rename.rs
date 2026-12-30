@@ -912,7 +912,10 @@ fn a_procedure_of_another_file_is_not_renamed_with_one_of_a_namespace() {
         "eval [list work 3]\nnamespace eval app {proc work a {return new$a}}\n",
     );
     let refusal = lsp.rename_error(&main, 0, 12, "fresh").to_string();
-    assert!(refusal.contains("line 2"), "{refusal}");
+    assert!(
+        refusal.contains("another command with this name"),
+        "{refusal}"
+    );
 }
 
 #[test]
@@ -925,8 +928,11 @@ fn a_call_that_finds_a_command_of_another_file_by_a_namespace_path_is_refused() 
     );
     lsp.open_ready(
         &main,
-        "namespace eval pp {\n    namespace path ::appp\n    workp 1\n}\n",
+        "proc run {} {namespace eval pp {\n    namespace path ::appp\n    workp 1\n}}\nrun\n",
     );
-    let refusal = lsp.rename_error(&lib, 0, 5, "fresh").to_string();
-    assert!(refusal.contains("line 3"), "{refusal}");
+    let refusal = lsp.rename_error(&main, 2, 4, "fresh").to_string();
+    assert!(
+        refusal.contains("another command with the same name"),
+        "{refusal}"
+    );
 }
