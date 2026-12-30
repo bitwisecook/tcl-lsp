@@ -772,10 +772,13 @@ mod tests {
             index.loaded_imports(uri, environment.default_context_registry().commands())
         };
         let test = ("test".to_owned(), "tcltest::test".to_owned());
-        for some in ["/w/lib.tcl", "/w/a.test", "/w/deep.test"] {
+        for some in ["/w/a.test", "/w/deep.test"] {
             assert!(imports(some).contains(&test), "{some}");
             assert!(imports(some).len() > 10, "{some}");
         }
+        // `own.tcl` defines `test` in the other program that loads this file.
+        let lib = imports("/w/lib.tcl");
+        assert!(lib.len() > 10 && !lib.contains(&test));
         for none in ["/w/main.tcl", "/w/quiet.tcl", "/w/own.tcl", "/w/both.tcl"] {
             assert!(imports(none).is_empty(), "{none}");
         }

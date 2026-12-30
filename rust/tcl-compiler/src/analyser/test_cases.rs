@@ -267,7 +267,8 @@ mod tests {
              namespace eval n {tcltest::test a d -constraints {$fast && [mk]} -body {} }\n";
         let result = Analyser::new().analyse(source, "tcl9.0").clone();
         let call = (result.command_invocations.iter()).find(|call| call.name == "mk");
-        assert_eq!(call.expect("the call").resolved_qualified_name, "::mk");
+        let resolved = call.expect("the call").resolved_qualified_name.as_deref();
+        assert_eq!(resolved, Some("::mk"));
         assert_eq!(result.global_scope.variables["fast"].references.len(), 1);
     }
 

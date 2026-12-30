@@ -153,3 +153,42 @@ fn a_rename_names_the_file_it_would_leave_behind() {
     );
     assert!(message.contains(&lost), "{error}");
 }
+
+/// The main file loads tcltest and imports its commands, so the files it runs
+/// use them by their short names. No diagnostics are awaited: a rename has to
+/// wait for the files itself.
+#[test]
+fn a_file_gets_the_commands_that_the_file_loading_it_imports() {
+    let mut lsp = Lsp::tcl();
+    let [helper, suite, main] = [(); 3].map(|()| unique_uri("tcl"));
+    let [helper_name, suite_name] =
+        [&helper, &suite].map(|uri| uri.rsplit('/').next().expect("a file name"));
+    lsp.open_ready(
+        &helper,
+        "testConstraint net 1\nproc mk {} {return 1}\nproc web {} {}\n",
+    );
+    lsp.open_ready(
+        &suite,
+        "test a-1 d -constraints net -body {mk; testConstraint net} -result 1\n\
+         test a-2 d -constraints {[mk]} -body {web}\n",
+    );
+    lsp.open_ready(
+        &main,
+        &format!(
+            "package require tcltest\nnamespace import ::tcltest::*\n\
+             source {helper_name}\nsource {suite_name}\n"
+        ),
+    );
+    for (line, column, new_name, in_suite) in
+        [(0, 16, "network", 2), (1, 6, "make", 2), (2, 6, "netto", 1)]
+    {
+        let edits = rename_edits(&lsp.rename(&helper, line, column, new_name));
+        assert_eq!(edits.get(&helper).map(Vec::len), Some(1), "{new_name}");
+        assert_eq!(
+            edits.get(&suite).map(Vec::len),
+            Some(in_suite),
+            "{new_name}"
+        );
+        assert!(!edits.contains_key(&main), "{new_name}");
+    }
+}

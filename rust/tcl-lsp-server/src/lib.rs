@@ -17696,13 +17696,7 @@ impl Backend {
         {
             return Ok(None);
         }
-        let here: Vec<CoreLspRange> = changes
-            .get(&uri)
-            .into_iter()
-            .flatten()
-            .map(|edit| core_lsp_range(edit.range))
-            .collect();
-        if !core_rename::changes_the_word_at(&doc.text, pos.line, pos.character, &here) {
+        if changes.is_empty() {
             return Ok(None);
         }
         Ok(Some(WorkspaceEdit {
@@ -18865,7 +18859,6 @@ impl Backend {
             let navigation = package_navigation::Navigation::new(&index, &resolver, prefer);
             let origin = symbol_point(uri, source, analysis, pos);
             refuse_lost_ensemble_export(&index, &symbols, new_name)?;
-            refuse_a_taken_name(&index, &symbols, new_name)?;
             // Every identity of a multi-seeded declaration must accept the
             // rename (no collision, no unwritable indirect dispatch) — a
             // partial multi-symbol edit would leave the views inconsistent,
@@ -30759,15 +30752,6 @@ fn position_is_command_head(
         let (start, end) = (inv.range.start() as usize, inv.range.end() as usize);
         offset >= start && offset < end
     })
-}
-
-fn core_lsp_range(range: Range) -> CoreLspRange {
-    CoreLspRange {
-        start_line: range.start.line,
-        start_character: range.start.character,
-        end_line: range.end.line,
-        end_character: range.end.character,
-    }
 }
 
 fn lift_lsp_range(r: CoreLspRange) -> Range {
