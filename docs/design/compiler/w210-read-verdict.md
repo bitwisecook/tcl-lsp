@@ -50,7 +50,9 @@ The registry can select an ordered script sequence for a resolved
 invocation. The tcltest spec supplies the setup, body and cleanup positions
 for its positional and option forms. The option form uses the last occurrence
 of each phase. The analyser resolves imported and qualified names through
-the positioned command binding.
+the positioned command binding. An import that may not have been made, as in
+`if {"::tcltest" ni [namespace children]} {…}`, still selects the scripts when
+nothing else in the document binds the name: without it the call fails.
 
 `ordered_scripts` starts from the caller's existence facts at the call site.
 It follows eager words before the scripts, the body after normal setup
