@@ -71,6 +71,7 @@ impl SourceCommandBindings {
             return finish_source_loop(&mut outcomes, state);
         };
         if let Some(finite) = operands.finite
+            && finite.iterations() != 0
             && self.admit_finite_unrolling(finite.iterations())
         {
             self.walk_finite_source_iterations(
@@ -84,7 +85,10 @@ impl SourceCommandBindings {
             return finish_source_loop(&mut outcomes, state);
         }
         match operands.entry {
-            IterationEntry::Empty => join_source_loop_exit(&mut outcomes, &head),
+            IterationEntry::Empty => {
+                join_source_loop_exit(&mut outcomes, &head);
+                self.walk_unentered_loop_bodies(operands, scripts, &head, context);
+            }
             IterationEntry::Invalid => outcomes.add_abrupt(Route::Tcl(Code::Error), &head),
             IterationEntry::Required | IterationEntry::Unknown => {
                 let mut required = operands.entry == IterationEntry::Required;
@@ -105,6 +109,9 @@ impl SourceCommandBindings {
                         join_source_loop_exit(&mut outcomes, &iteration);
                     }
                     if truth == Some(false) {
+                        if initial {
+                            self.walk_unentered_loop_bodies(operands, scripts, &iteration, context);
+                        }
                         break;
                     }
                     if !required && truth != Some(true) {
@@ -150,6 +157,21 @@ impl SourceCommandBindings {
             }
         }
         finish_source_loop(&mut outcomes, state)
+    }
+
+    /// The bodies of a loop whose first condition is false are compiled but
+    /// never entered.
+    #[inline(never)]
+    fn walk_unentered_loop_bodies(
+        &mut self,
+        operands: SourceLoopOperands<'_>,
+        scripts: SourceScriptOperands<'_>,
+        incoming: &ModuleCommandBindings,
+        context: &SourceExecutionContext<'_>,
+    ) {
+        for &body in operands.repeated {
+            self.walk_unreached_body(body, scripts, incoming, *context);
+        }
     }
 
     /// Spend `iterations` of the walk's exact-unrolling budget, if it allows.

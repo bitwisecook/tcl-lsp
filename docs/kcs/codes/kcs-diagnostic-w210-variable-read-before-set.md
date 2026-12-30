@@ -147,8 +147,9 @@ behaves on real data. Two cases still fire:
   first-iteration read-before-set: `foreach x $items { puts $y; set y $x }`.
 
 A body that assigns the variable only under an inner condition
-(`foreach x $items { if {$x} { set y 1 } }; puts $y`) is also still flagged —
-the variable can be unset even when the loop runs.
+(`foreach x $items { if {$x} { set y 1 } }; puts $y`), or after a `continue`
+that may skip it, is also still flagged: the variable can be unset even when the
+loop runs.
 
 ## Commands that set a variable inside a condition
 
@@ -187,6 +188,17 @@ proc main {} {
 }
 ```
 
+A command that rewrites a variable needs it set first, so the variable it
+names is itself a read: `lset`, `lpop`, `ledit`, `dict with`, and `incr` under
+Tcl 8.4. `append`, `lappend` and, from Tcl 8.5, `incr` create it instead:
+
+```tcl
+proc p {} {
+    lset a 0 x         ;# flagged — lset fails when a is not set
+    lappend b x        ;# not flagged — lappend creates b
+}
+```
+
 ## A `regexp` or `scan` that does not match still keeps what was there
 
 `regexp`, `scan`, and `binary scan` leave a target exactly as it was when
@@ -203,8 +215,9 @@ proc f {s} {
 }
 ```
 
-Without the `set a before` line first, `$a` is still flagged: a no-match
-preserves whatever was there, and an unset variable stays unset.
+Without the `set a before` line first, `$a` is not flagged either. A no-match
+does leave `a` unset, but the call may be known to match, or its result may be
+tested somewhere the analyser cannot connect to the read.
 
 ## A `dict with` or `dict update` body sees the keys the dictionary holds then
 
@@ -347,7 +360,14 @@ puts $x            ;# flagged — the body may stop before it sets x
 
 A name set before the `catch`, and the variables the `catch` itself assigns (its
 result and options variables), are set however the body ends and are not
-flagged.
+flagged. Nor is a read that a check of the `catch` result guards, because the
+body then ran to its end:
+
+```tcl
+if {![catch { set fd [open $path] }]} {
+    close $fd      ;# not flagged — the body set fd
+}
+```
 
 ## Code the analyser cannot see may have set the name
 
@@ -449,6 +469,25 @@ in a namespace is never flagged, because the package may set it.
 
 `errorCode` and `errorInfo` are not flagged after a `catch` or a `try`, which
 record the errors they catch.
+
+A constraint the file sets to a constant false, with nothing else setting it,
+keeps its tests from ever running, so nothing in them is flagged.
+
+## A method is checked like a procedure
+
+A name a TclOO method reads before any command in that method sets it is
+flagged, as in a procedure. The variables the class or the method declares
+(`variable`, `my variable`) belong to the object, and are flagged only where
+the file shows every write there could be and none sets the name.
+
+## iRules handlers run in event order
+
+A variable one handler sets is set in the handlers of later events on the same
+connection. Handlers of one event run by `priority`, then in source order, so
+a read in an earlier handler of a name only a later one sets is flagged, even
+for an event that can happen again on the connection: the first time, nothing
+has set the name. [`W211`](kcs-diagnostic-w211-variable-set-not-used.md) does
+count such a read as a use.
 
 ## A `return` value is read like any other word
 

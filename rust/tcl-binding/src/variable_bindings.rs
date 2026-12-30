@@ -124,6 +124,20 @@ impl OriginalVariableInvocation {
         self
     }
 
+    /// The first operand alone, in a command of `count` arguments.
+    pub(crate) fn first_of(&self, count: usize) -> Self {
+        fn first<T: Clone>(operands: &[Option<T>], count: usize) -> Vec<Option<T>> {
+            let mut kept = operands.iter().take(1).cloned().collect::<Vec<_>>();
+            kept.resize(count, None);
+            kept
+        }
+        Self {
+            compiled_operands: first(&self.compiled_operands, count),
+            inputs: first(&self.inputs, count),
+            compiled_locals: first(&self.compiled_locals, count),
+        }
+    }
+
     /// The activation the compiled words were read in.
     pub(crate) fn activation(&self) -> Option<&String> {
         self.compiled_operands
@@ -944,10 +958,16 @@ fn refresh_source_context(state: &mut ResolveContext, statement: &Statement, cfg
     }) {
         return;
     }
+    // The effects of a loop's condition sit at the condition, and its variables
+    // resolve as they do for the loop command.
+    let owner = cfg
+        .condition_owners
+        .get(&statement.span())
+        .map_or_else(|| statement.span(), |owner| owner.command);
     let site = cfg
         .command_binding_sites
         .iter()
-        .find(|site| site.span == statement.span());
+        .find(|site| site.span == owner);
     if let Some(context) = site.and_then(|site| site.variable_context.as_ref()) {
         replace_source_context(state, context);
         return;

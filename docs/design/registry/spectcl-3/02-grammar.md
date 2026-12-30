@@ -394,7 +394,7 @@ option-flag := '-takes' HINT | '-detail' TEXT | '-value-role' ROLE-NAME
              | '-deprecation-fix' FIX | '-arity' ARITY | '-arity-hook' NATIVE-ID
              | '-also-role' ROLE-NAME | '-body-kind' ID | '-script-timing' ID
              | '-variable-scope' SCOPE | '-values-from' ID | '-closed' | '-integer' INT-DOMAIN
-             | arg-flag
+             | '-accept-prefix' | arg-flag
 subcommand  := 'subcommand' NAME ('-exported' ('instance'|'class'))? '{' cmd-row* '}'
 form        := 'form' NAME TEXT ('{' cmd-row* '}')?
 ROLE-SPEC   := ROLE | '{' ROLE+ '}'

@@ -157,7 +157,7 @@ impl Interp {
                 target: target.to_vec(),
                 external,
             });
-            // `unknown` without a method name reports the words that reached it.
+            // Usage errors report the words that reached the method.
             let code = match &original_argv {
                 Some(words)
                     if args.is_empty()
@@ -167,6 +167,9 @@ impl Interp {
                             ) =>
                 {
                     self.wrong_args_for_prefix(words, words.len(), b"method ?arg ...?")
+                }
+                Some(words) if args.len() != 1 && method == b"<cloned>" => {
+                    self.wrong_args_for_prefix(words, words.len() - args.len(), b"originObject")
                 }
                 Some(words)
                     if !args.is_empty()

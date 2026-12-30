@@ -22,11 +22,11 @@ use super::diag_findings::diag_messages;
 use super::*;
 
 /// The messages of `tcl diag` for `source`, each led by its code.
-fn diagnose(dialect: &str, source: &str) -> Vec<String> {
+pub(super) fn diagnose(dialect: &str, source: &str) -> Vec<String> {
     diag_messages(&["diag", "--json", "--dialect", dialect, "--source", source])
 }
 
-fn assert_reported(dialect: &str, source: &str, code: &str, needle: &str) {
+pub(super) fn assert_reported(dialect: &str, source: &str, code: &str, needle: &str) {
     let messages = diagnose(dialect, source);
     assert!(
         messages
@@ -36,7 +36,7 @@ fn assert_reported(dialect: &str, source: &str, code: &str, needle: &str) {
     );
 }
 
-fn assert_silent(dialect: &str, source: &str, codes: &[&str]) {
+pub(super) fn assert_silent(dialect: &str, source: &str, codes: &[&str]) {
     let messages = diagnose(dialect, source);
     assert!(
         !messages

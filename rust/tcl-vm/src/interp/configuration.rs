@@ -223,7 +223,7 @@ impl Vm {
         // (M16.4) must not survive a version flip.
         self.bump_cmd_epoch();
         if profile_changed {
-            self.profile_generation = self.profile_generation.wrapping_add(1);
+            self.advance_profile_generation();
             // Dynamic modules and their precompiled-proc sidecars may contain
             // profile-sensitive lowerings. ProcDef retains source and is
             // rebuilt lazily; these cache-only forms do not, so discard them.
@@ -333,6 +333,12 @@ impl Vm {
             &tcl_lexer::SourceImage::document(source),
             self.lexer_config(),
         )
+    }
+
+    /// Give the changed configuration a generation of its own.
+    pub(crate) fn advance_profile_generation(&mut self) {
+        self.last_profile_generation = self.last_profile_generation.wrapping_add(1);
+        self.profile_generation = self.last_profile_generation;
     }
 
     /// Generation of the dialect profile used to compile dynamic bytecode.

@@ -872,6 +872,9 @@ pub struct InterpState {
     /// alone never changes user command grammar.
     pub(crate) framework_builtins: Vec<crate::embed::FrameworkBuiltinCapability>,
     pub(crate) active_native_profile: Option<&'static tcl_dialect::DialectProfile>,
+    /// The activation a framework builtin was called from. A `catch` body
+    /// belongs to that caller: only the command's own grammar is the host's.
+    pub(crate) framework_caller: Option<crate::embed::FrameworkCaller>,
     /// The actual embedding engine, explicitly selected independently of source
     /// grammar, logical emulation and command availability. An absent explicit
     /// engine supplies no measured Native execution point; availability cannot set it.
@@ -923,11 +926,16 @@ pub struct InterpState {
     /// mask for every profile an ingress can produce, pinned by the seam's own
     /// sweep.
     command_surface_point: Option<SurfaceQuery<'static>>,
-    /// Monotonic invalidation generation for bytecode that depends on the
-    /// selected profile's grammar or command surface. It is deliberately
+    /// Invalidation generation for bytecode that depends on the selected
+    /// profile's grammar or command surface: a number no other configuration
+    /// of this interpreter has had. It is deliberately
     /// independent of `cmd_epoch`: command resolution can be recomputed from
     /// names, whereas specialised bytecode must be recompiled from source.
     profile_generation: u64,
+    /// The highest [`Self::profile_generation`] given out.
+    last_profile_generation: u64,
+    /// The generation measured event inputs replaced, and the one they gave.
+    unobserved_profile_generation: Option<(u64, u64)>,
     /// Monotonic invalidation generation for the injected compile service.
     compiler_generation: u64,
     /// Call-frame stack; `frames[0]` is the global scope.

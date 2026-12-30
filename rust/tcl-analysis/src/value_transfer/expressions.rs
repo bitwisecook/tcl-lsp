@@ -124,30 +124,13 @@ impl LatticeDriver<'_> {
                     .get()
                     .and_then(|span| self.expression_preparations.get(&span).copied().flatten());
                 let admitted = preparation.is_some_and(|preparation| {
-                    outcomes.iter().all(|outcome| {
-                        let ExactValueOrUnavailable::Exact(value) = &outcome.result else {
-                            return false;
-                        };
-                        let numeric = match value.numeric {
-                            Some(NumericValue::Int(value)) => {
-                                Some(tcl_values::expr::TclValue::Int(value))
-                            }
-                            Some(NumericValue::Float(value)) => {
-                                Some(tcl_values::expr::TclValue::Float(value))
-                            }
-                            Some(NumericValue::Bool(_)) | None => None,
-                        };
-                        numeric.as_ref().map_or_else(
-                            || crate::expression_rewrite::expression_result_protocol_equivalence(
-                                &preparation.witness,
-                                None,
-                            ),
-                            |numeric| crate::expression_rewrite::contents_only_result_equivalence(
-                                &preparation.witness,
-                                numeric,
-                            ),
-                        ).is_ok()
-                    })
+                    crate::expression_rewrite::contents_only_result_equivalence(
+                        &preparation.witness,
+                    )
+                    .is_ok()
+                        && outcomes.iter().all(|outcome| {
+                            matches!(outcome.result, ExactValueOrUnavailable::Exact(_))
+                        })
                 });
                 if admitted {
                     lattice_of_outcomes(&outcomes, result_of)

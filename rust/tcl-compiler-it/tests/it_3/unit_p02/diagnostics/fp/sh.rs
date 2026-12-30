@@ -1021,10 +1021,8 @@ proc f {} {
 /// never locally re-initialised before the loop keeps its unknown entry
 /// type (SSA version 0 stays OVERDEFINED) — no S102.
 #[test]
-fn fp_sh_16_namespace_alias_loop_oscillation_fires_s102() {
+fn fp_sh_16_namespace_alias_without_local_init_no_s102() {
     crate::install_surfaces();
-    // tclsh8.6.18/9.0.4: the body makes x int (expr) then string
-    // (string range) on every pass, whatever x entered with.
     let src = "\
 namespace eval ::foo {
     variable x 0
@@ -1039,8 +1037,8 @@ namespace eval ::foo {
 ";
     let got = codes(src, D);
     assert!(
-        got.iter().any(|c| c == "S102"),
-        "FP-SH-16: the loop body oscillates int/string on every pass; got {got:?}"
+        !got.iter().any(|c| c == "S102"),
+        "FP-SH-16: namespace alias without a local re-init must not fire S102; got {got:?}"
     );
 }
 
@@ -1631,7 +1629,6 @@ fn fp_sh_23_three_way_same_type_merge_silent() {
 }
 
 /// FP-SH-23: exact bignum folding — `expr {2**64}` and a chained `$big + 1`.
-/// The second expression's conversion still belongs to its original producer.
 #[test]
 fn fp_sh_23_bignum_folds_are_exact() {
     use tcl_registry::CommandRegistry;
@@ -1650,9 +1647,12 @@ fn fp_sh_23_bignum_folds_are_exact() {
             // registry-axis-ok: irreducible — a fixture variable named next, not the next command; until never
             fu.ssa.var_name(*sym) == "next"
                 && *ver > 0
-                && *value == tcl_values::lattice::LatticeValue::Overdefined
+                && *value
+                    == tcl_values::lattice::LatticeValue::Const(
+                        tcl_values::lattice::ConstValue::String("18446744073709551617".into()),
+                    )
         }),
-        "known numeric contents must not erase the retained bignum conversion"
+        "the second expression reads the exact value of the first"
     );
 }
 

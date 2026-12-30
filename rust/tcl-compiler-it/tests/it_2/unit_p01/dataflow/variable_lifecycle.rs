@@ -747,3 +747,22 @@ fn w210_w213_follow_same_frame_upvar_alias_2658() {
         assert_eq!(codes(src), [DiagCode::W210], "{src}");
     }
 }
+#[test]
+fn w210_a_renamed_unset_removes_the_variable_3284() {
+    crate::install_surfaces();
+    let missing = |src: &str| !w210_codes_in_dialect(src, "tcl8.6").is_empty();
+    for src in [
+        "set n 1; rename unset via; via -nocomplain n; puts $n",
+        "set n 1; rename unset via; rename via w; w n; puts $n",
+        "set n 1; interp alias {} via {} unset; via n; puts $n",
+    ] {
+        assert!(missing(src), "{src}");
+    }
+    for src in [
+        "set n 1; rename unset via; via -nocomplain n; set n 2; puts $n",
+        "set n 1; rename eval via; via $n; puts $m",
+        "if {$argc} {rename unset via}; set n 1; via n; puts $n",
+    ] {
+        assert!(!missing(src), "{src}");
+    }
+}

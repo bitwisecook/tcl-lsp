@@ -53,6 +53,10 @@ const FORMS: &[FormSpec] = &[FormSpec {
 pub fn spec() -> CommandSpec {
     CommandSpec {
         name: "tell",
+        // tclsh 8.5 to 9.1: a reflected channel handler that breaks raises an error.
+        completion: tcl_registry::knowledge::Knowledge::Partial(
+            tcl_registry::completion::CompletionDescriptor::NORMAL_OR_ERROR,
+        ),
         // Native compileProc registration: pinned C Tcl 8.4.20–9.1.0 tclBasic.c.
         native_compilation: Some(tcl_registry::native_compilation::NativeCompilationSpec {
             grammar: tcl_registry::native_compilation::NativeCompilationGrammar::NoHook,

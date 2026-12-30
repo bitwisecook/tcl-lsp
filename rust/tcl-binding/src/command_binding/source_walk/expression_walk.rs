@@ -505,12 +505,61 @@ impl SourceCommandBindings {
                         return source_representation::scalar_math_result(state, protocol, input.closed);
                     }
                 }
+                if let Some(outcomes) =
+                    Self::walk_stock_fixed_math_function(function, input, state, context.registry)
+                {
+                    return outcomes;
+                }
                 state.mark_opaque_binding_mutation();
                 return SourceOutcomes::invocation(state, Route::Unknown);
             }
             NativeMathFunctionDispatch::CommandTable => {}
         }
         self.walk_command_table_math_function(function, input, site, state, context)
+    }
+
+    /// A stock function of a release whose table no script can change. It
+    /// converts its operands and touches nothing else.
+    fn walk_stock_fixed_math_function(
+        function: &str,
+        input: source_representation::SourceMathInput,
+        state: &mut ModuleCommandBindings,
+        registry: FactView<'_>,
+    ) -> Option<SourceOutcomes> {
+        use tcl_registry::completion::CompletionCode;
+        use tcl_registry::completion_route::InvocationCompletionRoute as Route;
+        let dialect = state.baseline.dialect?;
+        if state.baseline.native_entry.is_some()
+            || state.baseline.unknown_entry
+            || state.opaque_domain
+            || tcl_registry::mathfunc::fresh_fixed_function_presence(dialect, function)
+                != Some(true)
+        {
+            return None;
+        }
+        let identity = tcl_registry::mathfunc::qualified_name(function);
+        if let Some(protocol) = registry.fixed_scalar_math_protocol(
+            dialect,
+            tcl_syntax::naming::unroot_rooted_key(&identity).unwrap_or(&identity),
+            Some(input.arity),
+            input.arity,
+        ) {
+            return Some(source_representation::scalar_math_result(
+                state,
+                protocol,
+                input.closed,
+            ));
+        }
+        if !input.closed {
+            state.mark_opaque_binding_mutation();
+        }
+        Arc::make_mut(&mut state.source_variables).invalidate_math_numeric_operand_representations(
+            tcl_registry::mathfunc::NativeMathNumericOperandPolicy::WeakenToNumeric,
+        );
+        Some(SourceOutcomes::invocation(
+            state,
+            Route::TclAlternatives(&[CompletionCode::Ok, CompletionCode::Error]),
+        ))
     }
 
     fn walk_command_table_math_function(

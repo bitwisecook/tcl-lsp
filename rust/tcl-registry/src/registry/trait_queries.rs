@@ -26,7 +26,7 @@ use crate::state_transition::StateTransitions;
 use crate::traits::Traits;
 use crate::{InvocationArguments, InvocationWords};
 use std::collections::HashMap;
-use tcl_dialect::model::SurfaceQuery;
+use tcl_dialect::model::{SurfaceQuery, surface_admits};
 
 impl CommandRegistry {
     /// Return the names of `command`'s subcommands whose traits include
@@ -387,6 +387,24 @@ impl CommandRegistry {
             .then(|| args.first().and_then(|word| spec.resolve_subcommand(word)))
             .flatten();
         sub.map_or(spec.traits, |sub| spec.traits.union(sub.semantic_traits()))
+    }
+
+    /// Whether this call reads the variable it writes and fails when that
+    /// variable is unset: `lset`, but not `lappend`, which creates it.
+    #[must_use]
+    pub fn needs_its_target_set(&self, name: &str, args: &[&str]) -> bool {
+        let query = self.own_surface_query();
+        self.resolve_invocation(name, args, query)
+            .is_some_and(|resolved| {
+                resolved
+                    .semantics
+                    .traits
+                    .contains(Traits::READS_BEFORE_WRITE)
+                    && !resolved
+                        .semantics
+                        .safe_on_uninit
+                        .is_some_and(|rows| surface_admits(rows, query.as_ref()))
+            })
     }
 
     /// The **command-table transitions** one invocation establishes — the

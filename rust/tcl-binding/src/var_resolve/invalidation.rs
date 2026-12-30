@@ -61,13 +61,13 @@ impl ResolveContext {
                     self.invocation_dialect,
                 );
                 let kept = match (proof, representation) {
-                    (Some(proof), _) => {
-                        StoredNativeRepresentation::IntegerConvertibleContents(proof)
-                    }
-                    (None, StoredNativeRepresentation::StockLiteralObject(object)) => {
+                    (_, StoredNativeRepresentation::StockLiteralObject(object)) => {
                         StoredNativeRepresentation::StockLiteralObject(
                             object.converted(tcl_syntax::value::ValueRepresentation::Unknown),
                         )
+                    }
+                    (Some(proof), _) => {
+                        StoredNativeRepresentation::IntegerConvertibleContents(proof)
                     }
                     (None, _) => return None,
                 };

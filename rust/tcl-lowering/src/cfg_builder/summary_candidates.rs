@@ -70,6 +70,17 @@ impl OriginalProcedureSummaryOwners {
             .then_some(module)
     }
 
+    /// Whether the words of `tokens` always fail before its command runs.
+    pub(super) fn never_runs(&self, tokens: &CommandTokens, registry: FactView<'_>) -> bool {
+        self.module(registry).is_some_and(|module| {
+            module
+                .facts
+                .retained_source_bindings
+                .as_ref()
+                .is_some_and(|owner| owner.words_always_fail(module, registry, tokens))
+        })
+    }
+
     pub(super) fn calls(
         &self,
         tokens: &CommandTokens,
@@ -82,6 +93,9 @@ impl OriginalProcedureSummaryOwners {
     > {
         let binding = tokens.source_binding()?;
         let module = self.module(registry);
+        if self.never_runs(tokens, registry) {
+            return Some(Vec::new());
+        }
         let metadata = match module {
             Some(module) => {
                 binding.original_invocation_metadata_for_module(tokens, module, registry)?

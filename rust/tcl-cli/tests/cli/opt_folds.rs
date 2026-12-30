@@ -276,8 +276,8 @@ fn run_on_source_without_panic(verb_args: &[&str], dialect: Option<&str>, source
 /// math-call shape can carry. `tcl opt` and `tcl diag` aborted on it in every
 /// dialect. The call is left to run — tclsh 8.5 to 9.1 print
 /// `9223372036854775808`, 8.4 raises `ARITH IOVERFLOW`, and jimsh 0.84 wraps
-/// to `-9223372036854775808`, so no single folded constant is right — and the
-/// same holds wherever the operand reaches `abs` by another spelling.
+/// to `-9223372036854775808`, which only a Jim file may state. The same
+/// holds wherever the operand reaches `abs` by another spelling.
 #[test]
 fn opt_and_diag_decline_abs_of_the_most_negative_wide_in_every_dialect() {
     for expr in [
@@ -289,8 +289,12 @@ fn opt_and_diag_decline_abs_of_the_most_negative_wide_in_every_dialect() {
         for dialect in FOLD_DIALECTS {
             let optimised =
                 run_on_source_without_panic(&["opt", "--profile", "full"], dialect, &program);
+            // jimsh wraps, and the difference is a number it computes itself.
+            let wraps = dialect == Some("jim")
+                && expr == "abs(-9223372036854775807-1)"
+                && optimised.contains("set x -9223372036854775808");
             assert!(
-                optimised.contains(&format!("expr {{{expr}}}")),
+                wraps || optimised.contains(&format!("expr {{{expr}}}")),
                 "`{expr}` must be left to run under {dialect:?}: {optimised}"
             );
         }

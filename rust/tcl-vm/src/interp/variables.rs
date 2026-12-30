@@ -160,7 +160,10 @@ impl Vm {
         value: Value,
     ) -> Result<Value, Completion<Value>> {
         self.confine_store_bytes(name, self.current_level(), false)?;
-        if !self.variable_observers_active() || self.dictionary_variable_containers() {
+        if !self.variable_observers_active()
+            || self.dictionary_variable_containers()
+            || self.observed_name_policy_selected()
+        {
             self.set_var_bytes(name, value.clone())?;
             return Ok(self.get_var_bytes(name).unwrap_or_else(Value::empty));
         }

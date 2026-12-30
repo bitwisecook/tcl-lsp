@@ -197,21 +197,6 @@ fn private_dispatcher_retirement_stops_the_next_binding_and_preserves_first_caus
             assert_eq!(observed.calls.get(), 1);
             if mode == 0 {
                 assert!(result.is_ok());
-                assert!(
-                    matches!(interpreter.namespaces().command_in(namespace, b"my"), Some(Command::OoMy(id)) if id == object)
-                );
-                let myclass = interpreter.namespaces().command_in(namespace, b"myclass");
-                if version == "tcl8.6" {
-                    assert!(myclass.is_none());
-                } else {
-                    assert!(matches!(myclass, Some(Command::OoMyClass(id)) if id == object));
-                    assert_ne!(
-                        interpreter
-                            .namespaces()
-                            .command_generation(namespace, b"myclass"),
-                        later
-                    );
-                }
             } else {
                 let failure = result.err().unwrap();
                 let first = interpreter.native_execution_refusal().unwrap();
@@ -227,6 +212,21 @@ fn private_dispatcher_retirement_stops_the_next_binding_and_preserves_first_caus
             assert_eq!(interpreter.get_obj_result(), prior.as_ptr());
             assert_eq!(interpreter.entered_native_operation_count(), 0);
             OWNER.with(|owner| *owner.borrow_mut() = None);
+            if mode == 0 {
+                // The names reach the helpers: `myclass`, from 9.0, calls the class.
+                let script = b"oo::objdefine oo::object method tag {} {return TAG}
+                    oo::objdefine PublicationObject method ask {} {
+                        list [my eval {self}] [catch {myclass tag} result] $result
+                    }
+                    PublicationObject ask";
+                assert_eq!(interpreter.eval_str(script), Code::Ok);
+                let expected: &[u8] = if version == "tcl8.6" {
+                    b"::PublicationObject 1 {invalid command name \"myclass\"}"
+                } else {
+                    b"::PublicationObject 0 TAG"
+                };
+                assert_eq!(interpreter.result_bytes(), expected, "{version}");
+            }
         }
     }
 }

@@ -186,7 +186,9 @@ fn prove_integer_read_store(
     let (_, source) = preparation.original_variable_source(operand)?;
     let mut accesses = tokens.facts.variable_accesses.iter().filter(|access| {
         access.source == source
-            && matches!(&access.owner, tcl_binding::command_binding::SourceVariableEvaluationOwner::NativeExpression { invocation, .. } if invocation == &preparation.invocation)
+            && access
+                .owner
+                .evaluates_expression_of(&preparation.invocation)
     });
     let read = accesses.next()?;
     if accesses.next().is_some()
@@ -262,6 +264,9 @@ fn prove_observed_integer_conversion(
         && dialect.arithmetic() == Some(tcl_dialect::NativeArithmetic::TclBignum)
     {
         return Some(OperandNormalisation::AlreadyInteger);
+    }
+    if before.contents_stock_cache_unknown_at(place) {
+        return None;
     }
     if before
         .contents_integer_increment_conversion_at(place, registry)
@@ -340,16 +345,17 @@ fn prospective_increment(
         segment,
     );
     proposed.facts.source_binding = Some(increment_binding);
-    let native =
-        tcl_binding::registry_invocation::normal_transfer_invocation_with_metadata_context(
-            registry, metadata, &proposed,
-        )?;
-    native.numeric_store_production()?;
-    let outputs = native.mutation_places(&binding.variable_context, registry);
     let original =
         tcl_binding::registry_invocation::normal_transfer_invocation_with_metadata_context(
             registry, metadata, tokens,
         )?;
+    let native =
+        tcl_binding::registry_invocation::normal_transfer_invocation_with_metadata_context(
+            registry, metadata, &proposed,
+        )?
+        .with_variable_word_of(&original)?;
+    native.numeric_store_production()?;
+    let outputs = native.mutation_places(&binding.variable_context, registry);
     if outputs != original.mutation_places(&binding.variable_context, registry)
         || !binding
             .sole_rhs_read_store_observations()?

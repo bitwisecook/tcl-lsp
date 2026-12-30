@@ -189,6 +189,9 @@ pub(in super::super) struct ShippedCommands<'a> {
     moved: &'a HashSet<String>,
     /// The package commands the module declares a procedure over.
     replaced: HashSet<String>,
+    /// The simple names of the module's procedures. One declared where a
+    /// command was imported takes its place.
+    declared: HashSet<String>,
     /// Each namespace the module imports from, with the pattern.
     imports: Vec<(String, String)>,
 }
@@ -206,6 +209,11 @@ impl<'a> ShippedCommands<'a> {
             .filter(|name| analysis.all_procs.contains_key(name.as_str()))
             .cloned()
             .collect();
+        let declared = analysis
+            .all_procs
+            .keys()
+            .map(|name| tcl_syntax::naming::key_holder_and_tail(name).1.to_owned())
+            .collect();
         let imports = analysis
             .namespace_imports
             .iter()
@@ -217,6 +225,7 @@ impl<'a> ShippedCommands<'a> {
             mutations,
             moved,
             replaced,
+            declared,
             imports,
         })
     }
@@ -230,6 +239,9 @@ impl<'a> ShippedCommands<'a> {
         head: &str,
     ) -> Option<&'static tcl_registry::spec::CommandSpec> {
         self.unmoved(head).or_else(|| {
+            if self.declared.contains(head) {
+                return None;
+            }
             self.imports.iter().find_map(|(namespace, pattern)| {
                 (!is_qualified(head.as_bytes()) && string_match(pattern, head))
                     .then(|| self.unmoved(&tcl_syntax::naming::qualify(namespace, head)))

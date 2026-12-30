@@ -748,7 +748,7 @@ impl SourceCommandBindings {
     /// when its condition is not a compile-time constant. Its commands bind in
     /// the incoming command world as never entered; no outcome reaches the
     /// successor.
-    fn walk_unreached_body(
+    pub(in super::super) fn walk_unreached_body(
         &mut self,
         body: usize,
         operands: SourceScriptOperands<'_>,

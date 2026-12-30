@@ -8,11 +8,9 @@ e02-unrepresentable.tcl	tcl8.6	folder
 e02-unrepresentable.tcl	tcl9.0	analyser	W155@3 W155@4
 e02-unrepresentable.tcl	tcl9.0	folder	
 e03-invalid-utf8-from.tcl	tcl8.6	analyser	
-e03-invalid-utf8-from.tcl	tcl8.6	folder	O116
-e03-invalid-utf8-from.tcl	tcl8.6	folded	same
+e03-invalid-utf8-from.tcl	tcl8.6	folder	
 e03-invalid-utf8-from.tcl	tcl9.0	analyser	
-e03-invalid-utf8-from.tcl	tcl9.0	folder	O116
-e03-invalid-utf8-from.tcl	tcl9.0	folded	same
+e03-invalid-utf8-from.tcl	tcl9.0	folder	
 e04-profiles-90.tcl	tcl8.6	analyser	W002@2 W004@5 W004@9 W004@13 W004@15 W004@17
 e04-profiles-90.tcl	tcl8.6	folder	
 e04-profiles-90.tcl	tcl9.0	analyser	

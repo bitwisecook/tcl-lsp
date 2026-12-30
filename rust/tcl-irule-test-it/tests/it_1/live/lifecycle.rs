@@ -314,7 +314,7 @@ fn live_session_class_match_honours_every_operator() {
 /// rides along here rather than paying for a fourth bootstrap).
 #[test]
 fn embedded_session_scenarios() {
-    let mut s = LiveSession::embedded().expect("embedded session");
+    let mut s = embedded_session();
 
     // embedded_session_routes_request: the bundled framework stands up and
     // routes a request just like the on-disk one.

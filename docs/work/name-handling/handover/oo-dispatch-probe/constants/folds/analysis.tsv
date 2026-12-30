@@ -56,10 +56,10 @@ c11-redefined.tcl	tcl8.6	folder
 c11-redefined.tcl	tcl9.0	analyser	
 c11-redefined.tcl	tcl9.0	folder	
 c12-renamed-builtin.tcl	tcl8.6	analyser	W113@4
-c12-renamed-builtin.tcl	tcl8.6	folder	O129,O103
+c12-renamed-builtin.tcl	tcl8.6	folder	O129
 c12-renamed-builtin.tcl	tcl8.6	folded	same
 c12-renamed-builtin.tcl	tcl9.0	analyser	W113@4
-c12-renamed-builtin.tcl	tcl9.0	folder	O129,O103
+c12-renamed-builtin.tcl	tcl9.0	folder	O129
 c12-renamed-builtin.tcl	tcl9.0	folded	same
 c13-number-forms.tcl	tcl8.6	analyser	
 c13-number-forms.tcl	tcl8.6	folder	hint:O119,hint:O119,hint:O119

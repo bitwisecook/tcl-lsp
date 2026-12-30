@@ -97,6 +97,8 @@ struct W210ChainCtx<'a> {
     pub(super) exists_guards: &'a [super::super::helpers::ExistenceGuard],
     pub(super) supp: &'a UndefSuppression,
     startup: StartupReadFacts,
+    /// What the conditions of branches write, or tell of.
+    conditions: &'a super::super::helpers::ConditionWrites,
 }
 
 impl Analyser {
@@ -149,10 +151,9 @@ impl Analyser {
         // Unknown writers retire physical absence proofs. Declaration advice
         // must establish a particular original read; ownership of the whole
         // body does not close an unknown option grammar or caller frame.
-        if !fu
-            .authored_name_writes(self.profile_registry().facts())
-            .is_empty()
-        {
+        let writes = fu.authored_name_writes(self.profile_registry().facts());
+        if !writes.is_empty() {
+            self.collect_reads_before_writes(fu, ctx, (&writes, &exists_guards), &mut w210_min);
             let potential = ir_proc.and_then(|procedure| {
                 let declaration = rbs_read_option(
                     "read_recipe",
@@ -179,9 +180,11 @@ impl Analyser {
                     ),
                 )
             });
-            suppress_declared_read_warnings(fu, ctx, declared_flow.as_deref(), &mut w210_min);
+            self.suppress_declared_read_warnings(fu, ctx, declared_flow.as_deref(), &mut w210_min);
+            self.collect_failed_helper_reads(fu, ir_proc, ctx, &mut w210_min);
             if let Some(procedure) = ir_proc {
-                self.collect_failed_helper_reads(fu, procedure, ctx, &mut w210_min);
+                self.retain_reads_still_unset(fu, procedure, ctx, &mut w210_min);
+                self.collect_reads_after_unset(fu, procedure, &mut w210_min);
             }
             rbs_trace_count("map_dynamic", w210_min.len());
             return self.emit_single_pass_reads(fu, ir_proc, ctx, w210_min, potential);
@@ -203,14 +206,9 @@ impl Analyser {
             declaration_advice.as_ref(),
             &mut w210_min,
         );
-        if fu.dynamic_names.writes || ctx.initial_global {
-            w210_min.retain(|name, read| {
-                physical.contains(name) || self.text_leaves_unset(fu, ir_proc, ctx, name, *read)
-            });
-        }
-
+        self.retain_chain_reads(fu, ir_proc, ctx, &physical, &mut w210_min);
+        self.collect_failed_helper_reads(fu, ir_proc, ctx, &mut w210_min);
         if let Some(procedure) = ir_proc {
-            self.collect_failed_helper_reads(fu, procedure, ctx, &mut w210_min);
             self.collect_unplaced_reads(fu, procedure, ctx, &exists_guards, &mut w210_min);
         }
 
@@ -243,12 +241,12 @@ impl Analyser {
                 ),
             )
         });
-        suppress_declared_read_warnings(fu, ctx, declared_flow.as_deref(), &mut w210_min);
+        self.suppress_declared_read_warnings(fu, ctx, declared_flow.as_deref(), &mut w210_min);
         rbs_trace_count("map_chain", w210_min.len());
         self.emit_single_pass_reads(fu, ir_proc, ctx, w210_min, potential)
     }
 
-    fn collect_declared_chain_read_spans<'a, 'b>(
+    pub(super) fn collect_declared_chain_read_spans<'a, 'b>(
         &mut self,
         fu: &'a tcl_unit::api::FunctionUnit,
         ir_proc: Option<&'b tcl_binding::command_binding::ir::Procedure>,
@@ -298,6 +296,7 @@ impl Analyser {
         // visits *every* version-0 use, so record the earliest passing span
         // per variable here and emit after the walk (W213, a distinct code,
         // stays inline).
+        let conditions = self.condition_writes(fu);
         for chain in fu.def_use.chains.values() {
             let Some(physical_key) = fu.def_use.physical_value_key(&fu.ssa, chain.key) else {
                 continue;
@@ -414,6 +413,7 @@ impl Analyser {
                     exists_guards,
                     supp: ctx.supp,
                     startup,
+                    conditions: &conditions,
                 },
                 declaration,
                 w210_min,
@@ -443,9 +443,31 @@ impl Analyser {
                     && !self.set_out_of_sight(fu, ir_proc, ctx.initial_global, name, *read)
             });
             Self::retain_single_pass_reads(fu, ctx, potential);
+            if !potential.is_empty() {
+                let conditions = self.condition_writes(fu);
+                potential.retain(|name, read| {
+                    super::super::helpers::original_read_at_span(fu, *read).is_none_or(
+                        |(value, block)| {
+                            value.1 == 0
+                                || ctx.supp.killed.contains(&value)
+                                || !conditions.covers(name, &fu.ssa, block, true)
+                        },
+                    )
+                });
+            }
         }
         self.emit_declaration_potential_reads(potential);
         reported
+    }
+
+    pub(super) fn condition_writes(
+        &self,
+        fu: &tcl_unit::api::FunctionUnit,
+    ) -> super::super::helpers::ConditionWrites {
+        let registry = self.profile_registry();
+        super::super::helpers::collect_condition_writes(fu, |text| {
+            spelled_reads::set_names(text, registry.facts(), self.lexer_config().nested())
+        })
     }
 
     /// Leaves out the reads that miss their variable only in a second run of
@@ -495,25 +517,34 @@ impl Analyser {
         spans: std::collections::HashMap<String, tcl_lexer::Span>,
         ctx: &ReadBeforeSetCtx<'_>,
     ) {
-        use std::fmt::Write as _;
         let mut entries: Vec<(String, tcl_lexer::Span)> = spans.into_iter().collect();
         entries.retain(|(name, read)| !self.may_hold_a_caught_error(ctx, name, *read));
         entries.sort_by_key(|(_, s)| s.start());
         for (var, span) in entries {
             rbs_trace_read("emit_read_map", &var, span);
-            let mut message = format!("Variable '{var}' is read before it is set");
-            if let Some(similar) = undefined_var_suggestion(&var, ctx.defined_vars) {
-                let _ = write!(message, "; did you mean '{similar}'?");
-            }
-            self.result
-                .diagnostics
-                .push(crate::analyser::types::Diagnostic::new(
-                    DiagCode::W210,
-                    span,
-                    message,
-                    Severity::Warning,
-                ));
+            self.report_unset_read(&var, span, ctx.defined_vars);
         }
+    }
+
+    pub(super) fn report_unset_read(
+        &mut self,
+        var: &str,
+        span: tcl_lexer::Span,
+        defined: &HashSet<String>,
+    ) {
+        use std::fmt::Write as _;
+        let mut message = format!("Variable '{var}' is read before it is set");
+        if let Some(similar) = undefined_var_suggestion(var, defined) {
+            let _ = write!(message, "; did you mean '{similar}'?");
+        }
+        self.result
+            .diagnostics
+            .push(crate::analyser::types::Diagnostic::new(
+                DiagCode::W210,
+                span,
+                message,
+                Severity::Warning,
+            ));
     }
 
     /// Whether a statement of `fu` names an element of `array` whose key it
@@ -549,24 +580,28 @@ impl Analyser {
     ) -> bool {
         let (text, at) = match ir_proc {
             Some(procedure) => {
-                let Some(body) = &procedure.body_source else {
+                let Some(body) = self.text_of(fu, procedure) else {
                     return true;
                 };
                 if self.declares_static(fu.abs_span(procedure.span), name) {
                     return false;
                 }
-                (body.as_str(), procedure.body_offset)
+                (body, procedure.body_offset)
             }
-            None if ctx.initial_global => (&*self.source, 0),
+            None if ctx.initial_global => (std::borrow::Cow::Borrowed(&*self.source), 0),
             None => return true,
         };
         let registry = self.profile_registry();
         let sets_by_name = |head: &str, naming| self.setting_in_caller(head, naming, name);
+        let skips = |script| ctx.constrained.never_runs(self, ctx.frame(), script);
         let mut spelled = SpelledReads::new(name, registry.facts(), self.lexer_config(), false)
             .with_procedures(&sets_by_name)
+            .without(&skips)
+            .with_imports(ctx.constrained.shipped.as_ref())
+            .with_loops_that_run(!super::declared_reads::passes_a_loop_by(fu))
             .vouching();
         spelled
-            .first_unset(text, fu.abs_span(tcl_lexer::Span::new(at, at)).start())
+            .first_unset(&text, fu.abs_span(tcl_lexer::Span::new(at, at)).start())
             .is_some()
             // Or it is in a script the walk does not follow, and nothing the
             // walk followed sets the name or ends the function ahead of it.
@@ -638,7 +673,7 @@ impl Analyser {
         let mut spelled = SpelledReads::new(name, registry.facts(), self.lexer_config(), false)
             .with_procedures(&sets_by_name);
         let unset = spelled.first_unset(text, fu.abs_span(tcl_lexer::Span::new(at, at)).start());
-        spelled.was_helped()
+        (spelled.was_helped() || spelled.took_a_first_pass())
             && unset.is_none_or(|unset| read.start() < unset.start())
             && !spelled.knows_nothing_before(read)
     }
@@ -892,54 +927,6 @@ impl Analyser {
             })
     }
 
-    /// Where the text at `span` first reads the value of `var` while it is not
-    /// set, given whether it is `bound` where the text starts.
-    fn spelled_value_read(
-        &self,
-        span: tcl_lexer::Span,
-        var: &str,
-        bound: bool,
-    ) -> Option<tcl_lexer::Span> {
-        let Some(text) = super::super::helpers::source_slice(&self.source, span) else {
-            return (!bound).then_some(span);
-        };
-        let registry = self.profile_registry();
-        SpelledReads::new(var, registry.facts(), self.lexer_config().nested(), bound)
-            .first_unset(&text, span.start())
-    }
-
-    /// Reads after an `unset` inside a loop the CFG keeps as one statement.
-    fn collect_opaque_loop_unset_reads(
-        &self,
-        fu: &tcl_unit::api::FunctionUnit,
-        reads: &mut std::collections::HashMap<String, tcl_lexer::Span>,
-    ) {
-        let registry = self.profile_registry();
-        for (id, block) in &fu.cfg.blocks {
-            if !fu.sccp.executable_blocks.contains(id) {
-                continue;
-            }
-            for statement in &block.statements {
-                if !is_opaque_loop(statement, registry.facts()) {
-                    continue;
-                }
-                let span = fu.abs_span(statement.span());
-                let Some(text) = super::super::helpers::source_slice(&self.source, span) else {
-                    continue;
-                };
-                for name in spelled_reads::unset_names(
-                    &text,
-                    registry.facts(),
-                    self.lexer_config().nested(),
-                ) {
-                    if let Some(read) = self.spelled_value_read(span, &name, true) {
-                        reads.entry(name).or_insert(read);
-                    }
-                }
-            }
-        }
-    }
-
     /// Record the earliest read-before-set span for one undef def-use chain
     /// (and emit any W213 `unset`-without-`-nocomplain`).  Walks the chain's
     /// uses, skipping phi-incoming pseudo-uses, auto-creating read-modify-write
@@ -972,6 +959,16 @@ impl Analyser {
             if matches!(use_site.kind, UseKind::PhiIncoming) {
                 continue;
             }
+            // A terminator whose read has no version of its own uses them all.
+            if use_site.kind == UseKind::Terminator
+                && fu
+                    .ssa
+                    .block_id(&use_site.block)
+                    .and_then(|block| fu.ssa.blocks.get(&block)?.exit_versions.get(&symbol))
+                    .is_some_and(|&version| version != 0 && version != chain.key.1)
+            {
+                continue;
+            }
             // A `UseClass::Quoted` use is carried only by a brace-quoted word
             // the statement does not substitute (`puts {$y}` prints `$y` and
             // reads nothing). The use exists so liveness stays conservative
@@ -989,6 +986,16 @@ impl Analyser {
                     .cfg
                     .block_id(&use_site.block)
                     .is_none_or(|id| !fu.sccp.executable_blocks.contains(&id))
+            {
+                continue;
+            }
+            // A branch on what the same statement set may tell whether it wrote
+            // this one too (`set rc [catch {set fd [open $f]}]; if {!$rc} …`).
+            if ctx.supp.can_undef.contains(&physical_key)
+                && fu
+                    .cfg
+                    .block_id(&use_site.block)
+                    .is_some_and(|block| ctx.conditions.covers(var, &fu.ssa, block, true))
             {
                 continue;
             }
@@ -1053,16 +1060,29 @@ impl Analyser {
             // The effects a statement's substitutions state read each name
             // they may write, so the store before stays live where the write
             // does not happen (`set rc [catch {set fd [open $f]}]`); that use
-            // is no read the source makes (#2323).
-            if let Some(Statement::Call { defs, .. }) = stmt_opt
-                && matches!(
-                    stmt_opt.and_then(Statement::synthetic_marker),
-                    Some(
-                        tcl_binding::command_binding::ir::SyntheticMarker::WordEffects(_)
-                            | tcl_binding::command_binding::ir::SyntheticMarker::Condition
-                    )
-                )
+            // is no read the source makes (#2323), unless the text has one.
+            let word_effects = matches!(
+                stmt_opt.and_then(Statement::synthetic_marker),
+                Some(tcl_binding::command_binding::ir::SyntheticMarker::WordEffects(_))
+            );
+            let spelled = word_effects
+                .then(|| self.spelled_value_read(span, var, false))
+                .flatten();
+            if spelled.is_none()
+                && let Some(Statement::Call { defs, .. }) = stmt_opt
+                && (word_effects
+                    || matches!(
+                        stmt_opt.and_then(Statement::synthetic_marker),
+                        Some(tcl_binding::command_binding::ir::SyntheticMarker::Condition)
+                    ))
                 && defs.iter().any(|defined| defined == var)
+            {
+                continue;
+            }
+            // `array set a {…}` uses every element of `a`, and reads none.
+            if var.ends_with(')')
+                && matches!(stmt_opt, Some(Statement::Call { .. }))
+                && self.spelled_value_read(span, var, false).is_none()
             {
                 continue;
             }
@@ -1177,7 +1197,7 @@ impl Analyser {
             // Recording them made W210 fire on
             // `if {[info exists q]} {…} else {…}`, which tclsh runs cleanly
             // (#2132).
-            if stmt_opt.is_some_and(statement_is_synthetic_effect) {
+            if spelled.is_none() && stmt_opt.is_some_and(statement_is_synthetic_effect) {
                 continue;
             }
             // Skip the existence-query word itself and
@@ -1311,14 +1331,10 @@ impl Analyser {
             let read_span = if use_index == usize::MAX
                 && matches!(
                     block.terminator.as_ref(),
-                    Some(
-                        tcl_binding::command_binding::cfg::Terminator::Branch { .. }
-                            | tcl_binding::command_binding::cfg::Terminator::Return {
-                                expr: Some(_),
-                                ..
-                            }
-                    )
-                ) {
+                    Some(tcl_binding::command_binding::cfg::Terminator::Branch { .. })
+                )
+                || super::super::helpers::expression_at(fu, (use_id, use_index)).is_some()
+            {
                 let original: Vec<_> = source_view
                     .source_tokens()
                     .into_iter()
@@ -1326,7 +1342,17 @@ impl Analyser {
                     .filter(|access| {
                         source_view
                             .read_reference(&access.source, &access.original_spelling)
-                            .is_some_and(|read| fu.ssa.cell_key(read.symbol) == Some(cell_name))
+                            .map_or_else(
+                                || {
+                                    super::super::helpers::original_read_cell(
+                                        access,
+                                        self.profile_registry().facts(),
+                                    )
+                                    .as_ref()
+                                        == Some(cell_name)
+                                },
+                                |read| fu.ssa.cell_key(read.symbol) == Some(cell_name),
+                            )
                     })
                     .collect();
                 let surviving = original
@@ -1340,7 +1366,7 @@ impl Analyser {
                         .is_some_and(|cell| {
                             super::super::helpers::original_condition_read_is_guarded(
                                 fu,
-                                use_id,
+                                (use_id, use_index),
                                 read,
                                 &cell,
                                 self.profile_registry().facts(),
@@ -1446,25 +1472,6 @@ impl Analyser {
     }
 }
 
-/// A declared alias or a defined original diagnostic path can suppress a
-/// local-absence warning. Known physical unset versions still report; runtime
-/// zero-trip/callback alternatives and all variable/SSA state remain unchanged.
-fn suppress_declared_read_warnings(
-    fu: &tcl_unit::api::FunctionUnit,
-    ctx: &ReadBeforeSetCtx<'_>,
-    report: Option<&tcl_binding::command_binding::DeclarationFlowReport>,
-    reads: &mut std::collections::HashMap<String, tcl_lexer::Span>,
-) {
-    let Some(report) = report else {
-        return;
-    };
-    reads.retain(|name, span| {
-        !(report.has_declared_alias(name) || report.declared_read_is_defined(name, *span))
-            || super::super::helpers::original_read_occurrence_at_span(fu, *span)
-                .is_some_and(|value| ctx.supp.killed.contains(&value))
-    });
-}
-
 /// Whether anything in `fu` may make `element`, other than writes of the
 /// array's other elements that name them.
 fn array_may_hold(
@@ -1547,7 +1554,10 @@ fn written_under_another_key(
 }
 
 /// Whether `stmt` is a loop whose body the CFG keeps as text.
-fn is_opaque_loop(stmt: &Statement, registry: tcl_registry::facts::FactView<'_>) -> bool {
+pub(super) fn is_opaque_loop(
+    stmt: &Statement,
+    registry: tcl_registry::facts::FactView<'_>,
+) -> bool {
     matches!(
         stmt,
         Statement::Barrier { command, args, .. }
@@ -1588,9 +1598,12 @@ fn writes_ahead_of_its_arms(
         })
 }
 
-/// Synthetic effect statements have no original argv for a diagnostic anchor.
+/// Synthetic effect statements have no original argv for a diagnostic anchor,
+/// save the one that evaluates the words of a call that runs scripts.
 fn statement_is_synthetic_effect(stmt: &Statement) -> bool {
-    stmt.synthetic_marker().is_some()
+    use tcl_binding::command_binding::ir::SyntheticMarker;
+    stmt.synthetic_marker()
+        .is_some_and(|marker| marker != SyntheticMarker::EvaluatedArguments)
 }
 
 /// Suppress a lexical body read when unchanged conditional source advice
@@ -1696,12 +1709,31 @@ fn existence_query_cells(
             queries.push(query);
         }
     }
-    queries
+    let mut names = Vec::new();
+    for (query, context) in queries {
+        // Asking about an element does not read its array either.
+        if let Some((array, _)) = tcl_syntax::naming::split_element_ref(&query.var) {
+            names.push((array.to_owned(), std::sync::Arc::clone(&context)));
+        }
+        names.push((query.var, context));
+    }
+    if let tcl_binding::command_binding::ir::Statement::Call { args, .. } = stmt
+        && let Some(array) =
+            tcl_binding::existence_query::computed_element_array_with_metadata_context(
+                tokens, args, registry, metadata,
+            )
+        && let Some(binding) = tokens.source_binding()
+    {
+        names.push((
+            array.to_owned(),
+            std::sync::Arc::clone(&binding.variable_context),
+        ));
+    }
+    names
         .into_iter()
-        .filter_map(|(query, context)| {
-            let place = tcl_binding::var_resolve::resolve_literal_place(
-                &query.var, &context, false, registry,
-            );
+        .filter_map(|(name, context)| {
+            let place =
+                tcl_binding::var_resolve::resolve_literal_place(&name, &context, false, registry);
             tcl_binding::var_resolve::canonical_place_key(&place)
         })
         .collect()

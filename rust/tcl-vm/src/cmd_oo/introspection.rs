@@ -19,17 +19,18 @@
 //! `info object` and `info class`, and the object lookups the `TclOO` opcodes share with them.
 
 use super::configurable_properties::{slot_ref_class, slot_ref_obj};
-use super::method_invocation::is_object_builtin;
+use super::method_invocation::{is_object_builtin, object_builtin_step};
 use super::{
     Method, Step, StepRole, display_oo_bytes, err_code, method_list_value, native_context,
-    object_message, original_name_operands, resolve_class_value, resolve_object_value,
+    original_name_operands, resolve_class_value, resolve_object_value,
 };
 use crate::command::Param;
 use crate::interp::{Vm, err, ok};
 use crate::value::Value;
 use std::collections::BTreeSet;
 use tcl_native_model::native_tcloo_info::{
-    InfoOoEnsembleKind, InfoOoPropertiesOption, resolve_info_oo_properties_option_original,
+    InfoOoEnsembleKind, InfoOoPropertiesOption, info_oo_arity_error,
+    resolve_info_oo_properties_option_original,
 };
 use tcl_registry::info_oo_subcommands;
 use tcl_runtime_api::{Code, Completion, OoId};
@@ -182,23 +183,21 @@ pub(crate) fn info_object(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
         if sub == "isa" {
             return info_object_isa(vm, rest);
         }
+        if let Some(usage) = info_oo_arity_error(InfoOoEnsembleKind::Object, sub, rest.len()) {
+            return crate::command::native_wrong_args(vm, usage);
+        }
         let private_variables = sub == "variables"
             && match variable_info_options(vm, InfoOoEnsembleKind::Object, rest) {
                 Ok(private) => private,
                 Err(completion) => return completion,
             };
         let Some(obj_arg) = rest.first() else {
-            if sub == "methods" {
-                return crate::command::native_wrong_args(
-                    vm,
-                    tcl_native_model::native_tcloo_info::NativeTclooMethodInfoProtocol::usage(
-                        InfoOoEnsembleKind::Object,
-                    ),
-                );
-            }
-            return err(format!(
-                "wrong # args: should be \"info object {sub} object ?arg ...?\""
-            ));
+            return crate::command::native_wrong_args(
+                vm,
+                tcl_native_model::native_tcloo_info::NativeTclooMethodInfoProtocol::usage(
+                    InfoOoEnsembleKind::Object,
+                ),
+            );
         };
         let obj = match object_key(vm, obj_arg) {
             Ok(k) => k,
@@ -211,15 +210,17 @@ pub(crate) fn info_object(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
         match sub {
             "class" => {
                 if let Some(cls) = extra.first() {
-                    let class = match resolve_class_value(vm, cls) {
+                    let class = match object_key(vm, cls) {
                         Ok(class) => class,
                         Err(completion) => return completion,
                     };
                     if let Err(error) = original_names.check_target(vm) {
                         return crate::command::completion_from_cmd_error(vm, error);
                     }
-                    let is_a = class.is_some_and(|class| vm.oo.is_a(obj, class));
-                    ok(Value::int(i64::from(is_a)))
+                    if !vm.oo.classes.contains_key(&class) {
+                        return not_class(vm, cls);
+                    }
+                    ok(Value::int(i64::from(vm.oo.is_a(obj, class))))
                 } else {
                     ok(object_class_name(vm, obj))
                 }
@@ -248,7 +249,10 @@ pub(crate) fn info_object(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
             "methods" => info_object_methods(vm, obj, extra),
             "properties" => info_object_properties(vm, obj, extra),
             "filters" => ok(filter_names(&vm.oo.objects[&obj].filters)),
-            "call" => info_call(vm, &vm.oo.object_precedence(obj), extra, false),
+            "call" => info_call(vm, &vm.oo.object_precedence(obj), &extra[0]),
+            "definition" | "forward" | "methodtype" => {
+                info_method(vm, &Step::declared_by(obj, true), sub, &extra[0])
+            }
             _ => err(format!("unsupported info object subcommand \"{sub}\"")),
         }
     })
@@ -386,9 +390,7 @@ fn info_object_isa(vm: &mut Vm, rest: &[Value]) -> Completion<Value> {
         _ => (2, " objName"),
     };
     if rest.len() != want {
-        return err(format!(
-            "wrong # args: should be \"info object isa {kind}{tail}\""
-        ));
+        return crate::command::native_wrong_args(vm, &format!("info object isa {kind}{tail}"));
     }
     let obj = match resolve_object_value(vm, obj_arg) {
         Ok(object) => object,
@@ -477,30 +479,23 @@ pub(crate) fn info_class(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
                 Ok(private) => private,
                 Err(completion) => return completion,
             };
-        if sub == "definitionnamespace" && !(1..=2).contains(&rest.len()) {
-            return err(
-                "wrong # args: should be \"info class definitionnamespace className ?kind?\"",
-            );
+        if let Some(usage) = info_oo_arity_error(InfoOoEnsembleKind::Class, sub, rest.len()) {
+            return crate::command::native_wrong_args(vm, usage);
         }
         let Some(cls_arg) = rest.first() else {
-            if sub == "methods" {
-                return crate::command::native_wrong_args(
-                    vm,
-                    tcl_native_model::native_tcloo_info::NativeTclooMethodInfoProtocol::usage(
-                        InfoOoEnsembleKind::Class,
-                    ),
-                );
-            }
-            return err(format!(
-                "wrong # args: should be \"info class {sub} class ?arg ...?\""
-            ));
+            return crate::command::native_wrong_args(
+                vm,
+                tcl_native_model::native_tcloo_info::NativeTclooMethodInfoProtocol::usage(
+                    InfoOoEnsembleKind::Class,
+                ),
+            );
         };
         let cls = match object_key(vm, cls_arg) {
             Ok(cls) => cls,
             Err(completion) => return completion,
         };
         if !vm.oo.classes.contains_key(&cls) {
-            return err(object_message(vm, cls, b"\"", b"\" is not a class"));
+            return not_class(vm, cls_arg);
         }
         if let Err(error) = original_names.select_target(vm, true, cls) {
             return crate::command::completion_from_cmd_error(vm, error);
@@ -542,7 +537,10 @@ pub(crate) fn info_class(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
             }
             "properties" => info_class_properties(vm, cls, extra),
             "filters" => ok(filter_names(&vm.oo.classes[&cls].filters)),
-            "call" => info_call(vm, &vm.oo.class_linear_of(cls), extra, true),
+            "call" => info_call(vm, &vm.oo.class_linear_of(cls), &extra[0]),
+            "definition" | "forward" | "methodtype" => {
+                info_method(vm, &Step::declared_by(cls, false), sub, &extra[0])
+            }
             "definitionnamespace" => info_class_definition_namespace(vm, cls, extra),
             _ => err(format!("unsupported info class subcommand \"{sub}\"")),
         }
@@ -825,18 +823,12 @@ pub(super) fn render_call_chain(
                 .as_ref()
                 .map(|owner| owner.borrow().clone())
                 .or_else(|| vm.oo.step_method(step, name));
-            let method_type = match record {
-                Some(m) if m.forward.is_some() => Value::string("forward"),
-                Some(m) if m.intrinsic.is_some() => {
-                    let mut text = b"core method: \"".to_vec();
-                    text.extend_from_slice(vm.oo.method_name_bytes(name));
-                    text.push(b'"');
-                    Value::from_native_string_bytes(text)
-                }
-                None if step.role == StepRole::Method && is_object_builtin(name) => {
-                    Value::string(format!("core method: \"{name}\""))
-                }
-                _ => Value::string("method"),
+            let builtin =
+                record.is_none() && step.role == StepRole::Method && is_object_builtin(name);
+            let method_type = if record.is_some() || builtin {
+                method_type(vm, name, record.as_ref())
+            } else {
+                Value::string("method")
             };
             let declarer = if step.is_object {
                 Value::string("object")
@@ -864,32 +856,33 @@ pub(super) fn render_call_chain(
     out
 }
 
-/// `info object call obj method` / `info class call cls method`: the chain a
-/// call would run — filters, then the implementations, or the `unknown`
-/// handlers when there are none.
-fn info_call(vm: &mut Vm, precedence: &[Step], extra: &[Value], class: bool) -> Completion<Value> {
-    let [method] = extra else {
-        let usage = if class {
-            "info class call className methodName"
-        } else {
-            "info object call objName methodName"
-        };
-        return crate::command::native_wrong_args(vm, usage);
-    };
+/// `info object call obj method` / `info class call cls method`: the chain an
+/// external call would run — filters, then the implementations, or the
+/// `unknown` handlers when there are none it may name.
+fn info_call(vm: &mut Vm, precedence: &[Step], method: &Value) -> Completion<Value> {
     let method = match super::native_method_key(vm, method) {
         Ok(method) => method,
         Err(completion) => return completion,
     };
     let mut chain = vm.oo.active_filters(precedence);
-    let steps: Vec<Step> = precedence
+    let visible = precedence
+        .iter()
+        .find(|step| vm.oo.step_declares_visibility(step, &method))
+        .is_some_and(|step| vm.oo.step_exported(step, &method));
+    let mut steps: Vec<Step> = precedence
         .iter()
         .filter(|s| {
-            vm.oo
-                .step_method(s, &method)
-                .is_some_and(|m| !m.visibility_only)
+            visible
+                && vm
+                    .oo
+                    .step_method(s, &method)
+                    .is_some_and(|m| !m.visibility_only && !m.private)
         })
         .cloned()
         .collect();
+    if visible && is_object_builtin(&method) {
+        steps.extend(object_builtin_step(vm));
+    }
     let unknown = steps.is_empty();
     if unknown {
         chain.extend(vm.oo.unknown_handlers(precedence));
@@ -898,4 +891,103 @@ fn info_call(vm: &mut Vm, precedence: &[Step], extra: &[Value], class: bool) -> 
     }
     let name = if unknown { "unknown" } else { method.as_str() };
     ok(Value::list(render_call_chain(vm, &chain, name, unknown)))
+}
+
+/// `info object|class definition|forward|methodtype target method`: one method
+/// declared by the object or class that `step` stands for.
+fn info_method(vm: &mut Vm, step: &Step, query: &str, name: &Value) -> Completion<Value> {
+    let key = match super::native_method_key(vm, name) {
+        Ok(key) => key,
+        Err(completion) => return completion,
+    };
+    let method = vm
+        .oo
+        .step_method(step, &key)
+        .filter(|method| !method.visibility_only);
+    let builtin = method.is_none()
+        && !step.is_object
+        && Some(step.provider) == vm.oo.object_root
+        && super::OBJECT_BUILTINS.contains(&key.as_str());
+    let written = vm.oo.method_name_bytes(&key).to_vec();
+    if method.is_none() && !builtin {
+        return lookup_error(
+            &[b"unknown method \"", &written, b"\""],
+            b"METHOD",
+            &written,
+        );
+    }
+    let unavailable = |vm: &Vm, part: &str| {
+        let message = format!("{part} not available for this kind of method");
+        if vm.runtime_version() >= tcl_dialect::TclVersion::V9_1 {
+            err_code(message, &["TCL", "OO", "METHOD_TYPE"])
+        } else {
+            lookup_error(&[message.as_bytes()], b"METHOD", &written)
+        }
+    };
+    match (query, method) {
+        ("methodtype", method) => ok(method_type(vm, &key, method.as_ref())),
+        (
+            "forward",
+            Some(Method {
+                forward: Some(prefix),
+                ..
+            }),
+        ) => ok(Value::list(prefix)),
+        ("forward", _) => unavailable(vm, "prefix argument list"),
+        (_, Some(method))
+            if method.intrinsic.is_none()
+                && method.forward.is_none()
+                && method.property.is_none() =>
+        {
+            lifecycle_definition(Some(&method), true)
+        }
+        _ => unavailable(vm, "definition"),
+    }
+}
+
+fn not_class(vm: &mut Vm, name: &Value) -> Completion<Value> {
+    original_name_operands::run(vm, None, |vm, original_names| {
+        match original_names.read(vm, name) {
+            Ok(name) => {
+                let name = tcl_core_types::c_string_extent(&name);
+                lookup_error(&[b"\"", name, b"\" is not a class"], b"CLASS", name)
+            }
+            Err(error) => crate::command::completion_from_cmd_error(vm, error),
+        }
+    })
+}
+
+/// An error with the code `TCL LOOKUP kind name`.
+fn lookup_error(message: &[&[u8]], kind: &[u8], name: &[u8]) -> Completion<Value> {
+    let code = [b"TCL".as_slice(), b"LOOKUP", kind, name]
+        .map(|word| Value::from_native_string_bytes(word.to_vec()));
+    Completion::new_error_metadata(
+        Code::Error,
+        Value::from_native_string_bytes(message.concat()),
+        Value::list(vec![Value::string("-errorcode"), Value::list(code.into())]),
+    )
+}
+
+/// What `info … methodtype` and `info … call` call the implementation of
+/// `name`; one with no record is built into `oo::object`.
+fn method_type(vm: &Vm, name: &str, method: Option<&Method>) -> Value {
+    if let Some(method) = method {
+        if method.forward.is_some() {
+            return Value::string("forward");
+        }
+        if let Some(property) = &method.property {
+            return Value::string(if property.writable {
+                "PropertySetter"
+            } else {
+                "PropertyGetter"
+            });
+        }
+        if method.intrinsic.is_none() {
+            return Value::string("method");
+        }
+    }
+    let mut text = b"core method: \"".to_vec();
+    text.extend_from_slice(vm.oo.method_name_bytes(name));
+    text.push(b'"');
+    Value::from_native_string_bytes(text)
 }

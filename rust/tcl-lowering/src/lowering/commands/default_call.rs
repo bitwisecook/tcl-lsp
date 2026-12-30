@@ -50,7 +50,7 @@ impl Lowerer<'_> {
                 resolved
                     .semantics
                     .safe_on_uninit
-                    .is_none_or(|allowed| surface_admits(allowed, dialect.as_ref()))
+                    .is_some_and(|allowed| surface_admits(allowed, dialect.as_ref()))
             })
     }
 }

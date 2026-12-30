@@ -1,0 +1,134 @@
+=== a condition that sets the variable its loop reads
+proc next {name} {upvar 1 $name v; global left; if {![llength $left]} {return -1}; set v [lindex $left 0]; set left [lrange $left 1 end]; return 1}
+set left {a b c}; set c 2; set line none
+while {[next line] >= 0} {puts $line$c}
+puts $line; puts $c
+=== a bare command as the condition
+proc more {} {global n; incr n -1; return [expr {$n > 0}]}
+set n 4; set c 2; set seen {}
+while {[more]} {lappend seen $n$c}
+puts $seen; puts $n; puts $c
+=== a condition that counts
+set n 0; set c 7
+while {[incr n] < 4} {puts $n; set c $n}
+puts $n; puts $c
+for {set i 0} {[incr i] < 3} {} {puts $i}
+puts $i
+=== a bare command that counts down
+set n 3; set last none
+while {[incr n -1]} {set last $n; puts $n}
+puts $n; puts $last
+for {set i 3} {[incr i -1]} {} {puts $i}
+puts $i
+=== a condition run once before the loop
+set n 0; set c 2; set k 0
+while [incr n] {incr k; if {$k > 2} {set c 5; break}}
+puts $n; puts $k; puts $c
+set n 1; set k 9
+while [incr n -1] {set k 0}
+puts $n; puts $k
+for {set i 0} [incr n] {incr i} {if {$i > 1} {set k $i; break}}
+puts $n; puts $k
+=== a quoted condition
+set n 0; set c 2
+while "[incr n]" {set c 3; if {[incr c] > 3} break}
+puts $n; puts $c
+=== a body that changes what a bare condition reads
+set stack {a b c}; set top none; set c 1
+while {[llength $stack]} {set top [lindex $stack end]; set stack [lrange $stack 0 end-1]; incr c}
+puts $top; puts [llength $stack]; puts $c
+=== break and continue under a bare condition
+set c 1; set i 0; set out {}
+while {[string length $c]} {
+    incr i
+    if {$i == 2} {set c 3; continue}
+    if {$i > 4} {set c 4; break}
+    lappend out $i$c
+}
+puts $out; puts $c; puts $i
+=== a bare condition that is false at once
+set c 1
+while {[string equal a b]} {set c 2; puts never}
+puts $c
+for {set i 0} {[string equal a b]} {incr i} {set c 3}
+puts $c$i
+=== a catch as the condition
+set c 1; set m old; set n 0
+while {[catch {if {$n < 2} {error e$n}} m]} {incr n; set c $m; puts $m$c}
+puts $m; puts $c; puts $n
+=== a condition that names its variable at run time
+set c 1; set v c
+while {[incr $v] < 4} {puts $c}
+puts $c
+set c 1
+while {[set $v [expr {$c - 1}]]} {puts $c}
+puts $c
+=== a condition that evaluates a script
+set c 1; set s {incr c}
+while {[eval $s] < 4} {puts $c}
+puts $c
+=== a loop that redefines the command it tests
+proc t {} {return 1}
+set c 1; set n 0
+while {[t]} {incr n; if {$n == 2} {proc t {} {global c; set c 9; return 0}}; puts $c}
+puts $c; puts $n
+=== a loop that renames a builtin it uses
+set c 1; set n 0
+while {[string length $c] == 1} {if {[incr n] == 2} {rename set old; proc set {name args} {uplevel 1 [list old $name 10]}}; set c 2; puts $c}
+puts $c
+=== a trace on a value the condition reads
+set c 1; set n 0
+proc w {args} {global c; incr c}
+trace variable n w w
+while {[incr n] < 4} {puts $c}
+puts $c
+=== a condition beside short circuits
+set c 1; set n 0
+while {$n < 5 && [incr n] < 3 || [incr c] < 3} {puts $n$c}
+puts $n; puts $c
+=== the same loops inside a procedure
+proc p {limit} {
+    set c 2; set n 0; set x 1
+    while {[incr n] < $limit} {puts $c$x}
+    while {[incr n -1]} {set c $n}
+    while {[string length $x] == 3} {set x 0}
+    puts $c; puts $n; puts $x
+}
+p 3
+p 5
+=== nested loops with bare conditions
+set c 1; set a 3; set out {}
+while {[incr a -1]} {set b 3; while {[incr b -1]} {lappend out $a$b$c}; incr c}
+puts $out; puts $c; puts $a; puts $b
+=== reading a file line by line
+set f [open [info script]]; set c 2; set lines 0; set line {}
+while {[gets $f line] >= 0} {incr lines}
+close $f
+puts [expr {$lines > 0}]; puts $c; puts [string length $line]
+set f [open [info script]]; set lines 0
+while {![eof $f]} {gets $f line; incr lines}
+close $f; puts [expr {$lines > 1}]; puts $c
+=== a body that links the name its condition writes
+proc p {} {
+    set m old; set z zero; set n 0
+    while {[regexp . [incr n] m] && $n < 4} {
+        if {$n == 2} {unset m; upvar 0 z m}
+        puts $m$z
+    }
+    puts $m; puts $z
+}
+p
+=== a loop entered with a linked name
+proc p {name} {
+    upvar 1 $name m
+    set m start; set k 1
+    while {[regexp {^.(.*)$} abc$k all m] && $k < 3} {incr k; puts $m}
+    puts $m; puts $k
+}
+set v 1; p v; puts $v
+proc q {} {global m; set m g; while {[catch {error [clock seconds]x} m] == 1} {set m done; break}; puts $m}
+q; puts $m
+=== a condition that writes an array element
+set a(x) 1; set a(y) 2
+while {[regexp {^(.)} $a(y) a(x)] && $a(y) < 5} {incr a(y); puts $a(x)}
+puts $a(x)$a(y)

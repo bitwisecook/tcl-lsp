@@ -51,6 +51,18 @@ pub struct PendingUserCallArity {
     /// Original command-head request position; the shared source issuer must
     /// independently authenticate the complete current source/input at this site.
     pub call_off: u32,
+    /// The source of a command built by `[list …]`, which has no call of its
+    /// own there. `None` for a command written directly.
+    pub built: Option<BuiltCallWords>,
+}
+
+/// The command word that builds a call, and the extents of the call's words.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct BuiltCallWords {
+    /// The builder as written, such as `list`.
+    pub builder: String,
+    /// The built head and its operands.
+    pub words: Vec<tcl_lexer::Span>,
 }
 
 /// Queued genuine source factory/call signature, with no runtime receiver.

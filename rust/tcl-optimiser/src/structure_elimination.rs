@@ -59,12 +59,12 @@ use tcl_core_types::DiagCode;
 use tcl_analysis::sccp::BranchFactKind;
 use tcl_binding::command_binding::ir::{Script, Statement, SwitchArm};
 use tcl_expr::ast::ExprNode;
+use tcl_lexer::Span;
 use tcl_lowering::ssa::SsaSourceView;
 use tcl_registry::value_transfer::ExactValue;
 use tcl_unit::api::{CompilationUnit, FunctionUnit};
 use tcl_values::expr::{
-    Env, EnvValue, FoldPolicy, TclValue, const_to_env_value, eval_tcl_expr_with_math_bindings,
-    leading_zero_is_octal,
+    Env, EnvValue, FoldPolicy, TclValue, const_to_env_value, leading_zero_is_octal,
 };
 use tcl_values::lattice::{ConstValue, LatticeValue};
 
@@ -174,6 +174,45 @@ fn decide(ctx: &PassContext<'_>, condition: &ExprNode, env: &Env) -> Option<bool
     )
 }
 
+/// The truth of `condition` where dropping its evaluation drops nothing else:
+/// it runs no command, and calls only functions proved to be the native ones.
+/// The solver's own branch at `span` answers when the variables read there
+/// hold other values elsewhere in the function.
+fn decide_droppable(
+    ctx: &PassContext<'_>,
+    (condition, span, base): (&ExprNode, Span, Option<u32>),
+    source: &Script,
+    facts: &Facts<'_>,
+) -> Option<bool> {
+    let bindings = tcl_binding::math_function_binding::ExpressionMathBindings::new(source, base);
+    let mut pending = vec![condition];
+    while let Some(node) = pending.pop() {
+        match node {
+            ExprNode::Command { .. } | ExprNode::Raw { .. } => return None,
+            ExprNode::String { text, .. }
+            | ExprNode::Var { text, .. }
+            | ExprNode::CompiledWord {
+                text,
+                braced: false,
+            } if !text.starts_with('{') && text.contains('[') => return None,
+            ExprNode::Call {
+                function, start, ..
+            } if !bindings.proves_intrinsic_for_erasure(function, *start) => return None,
+            _ => pending.extend(node.slotted_children().into_iter().map(|(_, child)| child)),
+        }
+    }
+    decide(ctx, condition, facts.env).or_else(|| {
+        let mut branches = facts.fu.sccp.constant_branches.iter().filter(|branch| {
+            branch.kind == BranchFactKind::Applied
+                && branch.span.map(|at| facts.fu.abs_span(at)) == Some(span)
+        });
+        let value = branches.next()?.value;
+        branches
+            .all(|branch| branch.value == value)
+            .then_some(value)
+    })
+}
+
 /// Recursively walk `script`'s statements, trying to eliminate
 /// each compound statement and then descending into its bodies.
 /// `depth` is the nesting level of `script` — see
@@ -246,7 +285,7 @@ fn visit_if(
     else {
         return;
     };
-    try_eliminate_if(ctx, stmt, source, facts.env, result_observed);
+    try_eliminate_if(ctx, stmt, source, facts, result_observed);
     for clause in clauses {
         walk_script(ctx, &clause.body, facts, depth + 1);
     }
@@ -266,6 +305,7 @@ fn visit_while(
     let Statement::While {
         span,
         condition,
+        condition_span,
         condition_base,
         body,
         ..
@@ -273,15 +313,8 @@ fn visit_while(
     else {
         return;
     };
-    let bindings =
-        tcl_binding::math_function_binding::ExpressionMathBindings::new(source, *condition_base);
-    if let Some(val) = eval_tcl_expr_with_math_bindings(
-        condition,
-        facts.env,
-        ctx.fold_policy(),
-        &|function, start| bindings.proves_intrinsic_for_erasure(function, start),
-    ) && !val.is_truthy()
-        && decide(ctx, condition, facts.env) == Some(false)
+    let test = (condition, *condition_span, *condition_base);
+    if decide_droppable(ctx, test, source, facts) == Some(false)
         && !result_observed
         && let Some(rewrite_span) = original_statement_rewrite_span(ctx, *span)
     {
@@ -308,6 +341,7 @@ fn visit_for(
         init,
         init_span,
         condition,
+        condition_span,
         condition_base,
         next,
         body,
@@ -316,15 +350,8 @@ fn visit_for(
     else {
         return;
     };
-    let bindings =
-        tcl_binding::math_function_binding::ExpressionMathBindings::new(source, *condition_base);
-    if let Some(val) = eval_tcl_expr_with_math_bindings(
-        condition,
-        facts.env,
-        ctx.fold_policy(),
-        &|function, start| bindings.proves_intrinsic_for_erasure(function, start),
-    ) && !val.is_truthy()
-        && decide(ctx, condition, facts.env) == Some(false)
+    let test = (condition, *condition_span, *condition_base);
+    if decide_droppable(ctx, test, source, facts) == Some(false)
         && !result_observed
         && let Some(rewrite_span) = original_statement_rewrite_span(ctx, *span)
     {
@@ -381,7 +408,7 @@ fn try_eliminate_if(
     ctx: &mut PassContext<'_>,
     statement: &Statement,
     source: &Script,
-    env: &Env,
+    facts: &Facts<'_>,
     result_observed: bool,
 ) {
     let Statement::If {
@@ -400,22 +427,15 @@ fn try_eliminate_if(
     let else_body = else_body.as_ref();
     let else_span = *else_span;
     for clause in clauses {
-        let bindings = tcl_binding::math_function_binding::ExpressionMathBindings::new(
-            source,
+        let test = (
+            &clause.condition,
+            clause.condition_span,
             clause.condition_base,
         );
-        let Some(val) = eval_tcl_expr_with_math_bindings(
-            &clause.condition,
-            env,
-            ctx.fold_policy(),
-            &|function, start| bindings.proves_intrinsic_for_erasure(function, start),
-        ) else {
+        let Some(holds) = decide_droppable(ctx, test, source, facts) else {
             return;
         };
-        if decide(ctx, &clause.condition, env) != Some(val.is_truthy()) {
-            return;
-        }
-        if val.is_truthy() {
+        if holds {
             let Some(replacement) =
                 extract_body_text(ctx.source, clause.body_span, ctx.lexer_config())
             else {

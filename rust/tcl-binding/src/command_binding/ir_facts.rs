@@ -131,6 +131,9 @@ pub struct FunctionFacts {
     pub authored_frame_writes: HashSet<(BlockId, u32)>,
     /// Such a call that no block owns.
     pub authored_frame_writes_unplaced: bool,
+    /// Where each call starts whose words always fail before the command runs
+    /// (`list $unset`), so that it touches no name.
+    pub calls_that_never_run: HashSet<u32>,
 }
 
 impl Default for FunctionFacts {
@@ -150,6 +153,7 @@ impl Default for FunctionFacts {
             caller_frame_barrier_unplaced: crate::dynamic_names::DynamicNameBarrier::default(),
             authored_frame_writes: HashSet::new(),
             authored_frame_writes_unplaced: false,
+            calls_that_never_run: HashSet::new(),
         }
     }
 }
@@ -176,6 +180,25 @@ impl FunctionFacts {
                     .push(requirement.clone());
             }
         }
+    }
+
+    /// Move the source offsets kept beside the statements they belong to.
+    pub fn rebase_offsets(&mut self, delta: i64) {
+        let moved = |offset: u32| {
+            let mut span = tcl_lexer::Span::new(offset, offset);
+            tcl_ir::rebase::rebase_span(&mut span, delta);
+            span.start()
+        };
+        self.calls_that_never_run = self
+            .calls_that_never_run
+            .iter()
+            .map(|&start| moved(start))
+            .collect();
+        self.authored_frame_writes = self
+            .authored_frame_writes
+            .iter()
+            .map(|&(block, end)| (block, moved(end)))
+            .collect();
     }
 
     /// [`Self::caller_frame_barrier`] over the blocks `executable` admits,

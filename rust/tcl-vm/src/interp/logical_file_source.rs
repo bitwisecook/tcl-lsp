@@ -105,7 +105,7 @@ impl Vm {
         self.advance_native_operation_context();
         self.logical_providers.source_file = provider;
         self.bump_cmd_epoch();
-        self.profile_generation = self.profile_generation.wrapping_add(1);
+        self.advance_profile_generation();
         self.eval_cache.clear();
         self.eval_cache_plain.clear();
         self.module_procs.clear();

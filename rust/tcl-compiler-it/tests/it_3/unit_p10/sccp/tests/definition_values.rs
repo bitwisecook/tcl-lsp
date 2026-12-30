@@ -234,14 +234,17 @@ fn value_and_constant(dialect: &str, source: &str, name: &str) -> (LatticeValue,
 fn assert_value_and_constant_rows<const N: usize>(
     rows: [(&str, &str, LatticeValue, bool, &str); N],
 ) {
+    let mut wrong = Vec::new();
     for (dialect, body, value, constant, printed) in rows {
         let source = format!("proc p {{}} {{{body}; return $r}}");
-        assert_eq!(
-            value_and_constant(dialect, &source, "r"),
-            (value, constant),
-            "{dialect}: {body} (tclsh prints {printed})"
-        );
+        let found = value_and_constant(dialect, &source, "r");
+        if found != (value, constant) {
+            wrong.push(format!(
+                "{dialect}: {body} (tclsh prints {printed}): {found:?}"
+            ));
+        }
     }
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
 }
 
 /// One row per input: the value the semantic facts hold, and whether the
@@ -257,13 +260,12 @@ fn a_fused_expression_has_a_value_and_maybe_an_execution_constant() {
     let float = |value: f64| LatticeValue::Const(ConstValue::float(value));
     let none = LatticeValue::Overdefined;
     let rows: [(&str, &str, LatticeValue, bool, &str); 16] = [
-        // A comparison of two string variables is false, but the numeric
-        // comparison may change the operands' representations.
+        // Neither operand is a number, so the comparison is of strings.
         (
             "tcl8.6",
             "set a alpha; set b beta; set r [expr {$a == $b}]",
             int(0),
-            false,
+            true,
             "0",
         ),
         // A quoted word is substituted before the expression is parsed.
@@ -299,20 +301,14 @@ fn a_fused_expression_has_a_value_and_maybe_an_execution_constant() {
             "tcl8.6",
             "set r [expr {\"true\"}]",
             text("true"),
-            false,
+            true,
             "true",
         ),
-        ("tcl8.6", "set r [expr {\" 5 \"}]", int(5), false, "5"),
-        ("tcl9.0", "set r [expr {\"0x10\"}]", int(16), false, "16"),
-        (
-            "tcl8.6",
-            "set r [expr {\"1.50\"}]",
-            float(1.5),
-            false,
-            "1.5",
-        ),
-        ("tcl8.6", "set r [expr {\"010\"}]", int(8), false, "8"),
-        ("tcl9.0", "set r [expr {\"010\"}]", int(10), false, "10"),
+        ("tcl8.6", "set r [expr {\" 5 \"}]", int(5), true, "5"),
+        ("tcl9.0", "set r [expr {\"0x10\"}]", int(16), true, "16"),
+        ("tcl8.6", "set r [expr {\"1.50\"}]", float(1.5), true, "1.5"),
+        ("tcl8.6", "set r [expr {\"010\"}]", int(8), true, "8"),
+        ("tcl9.0", "set r [expr {\"010\"}]", int(10), true, "10"),
         (
             "tcl9.0",
             "set r [expr {1/0}]",
@@ -334,13 +330,12 @@ fn a_fused_expression_has_a_value_and_maybe_an_execution_constant() {
             false,
             "0",
         ),
-        // A double from an executed operator keeps its operation under
-        // 8.4, whose spelling follows `tcl_precision`.
+        // 8.4 spells a double under `tcl_precision`, which nothing here writes.
         (
             "tcl8.4",
             "set r [expr {1 / 4.0}]",
             float(0.25),
-            false,
+            true,
             "0.25",
         ),
         (

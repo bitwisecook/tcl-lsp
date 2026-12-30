@@ -258,7 +258,7 @@ impl CfgBuilder<'_> {
         span: Span,
         current: &str,
     ) {
-        self.push_condition_effects(condition, span, current);
+        self.push_condition_effects(condition, span, span, current);
         self.push_statement(
             current,
             Statement::Barrier {

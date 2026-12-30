@@ -90,19 +90,14 @@ fn push_spellings(out: &mut Vec<CommandSpec>, spec: &mathfunc::MathFuncSpec) {
             runtime_backing: RuntimeBacking::shipped(name),
             surface: tcl_dialect::release_facts::reference_command_surface(name),
             // Selected native scalar conversion contracts; other functions
-            // require their own result and completion descriptors.
+            // require their own result descriptors.
             native_result: scalar_operation
                 .map(tcl_registry::native_result::NativeResultContract::ScalarMath),
             successful_handler: scalar_operation
                 .map(|_| tcl_registry::native_compilation::SuccessfulHandlerSpec::Leaf),
-            completion: tcl_registry::knowledge::Knowledge::from_stated(scalar_operation.map(
-                |_| {
-                    tcl_registry::completion::CompletionDescriptor::exact(&[
-                        tcl_registry::completion::CompletionCode::Ok,
-                        tcl_registry::completion::CompletionCode::Error,
-                    ])
-                },
-            )),
+            completion: tcl_registry::knowledge::Knowledge::Partial(
+                tcl_registry::completion::CompletionDescriptor::NORMAL_OR_ERROR,
+            ),
             // Native operand updateStringProc/freeIntRepProc can change the
             // interpreter. The handler body effect and original object-hook
             // obligation are deliberately separate authored descriptors.

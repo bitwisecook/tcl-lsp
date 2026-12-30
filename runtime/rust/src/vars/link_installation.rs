@@ -249,6 +249,12 @@ pub(crate) fn select_tcloo_compiled_variable(
     Ok((target, source))
 }
 
+/// What `variable name` does to the namespace: the variable exists there, with
+/// or without a value.
+pub(crate) fn declare_namespace_variable(ns: &mut Namespaces, target_ns: NsId, name: &[u8]) {
+    let _ = declared_namespace_variable(ns, target_ns, name);
+}
+
 fn declared_namespace_variable(ns: &mut Namespaces, target_ns: NsId, name: &[u8]) -> Link {
     if ns.var_table(target_ns).cell(name).is_none() {
         ns.var_table_mut(target_ns).insert_link(

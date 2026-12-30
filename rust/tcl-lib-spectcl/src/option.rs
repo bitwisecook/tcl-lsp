@@ -94,6 +94,11 @@ const OPTIONS: &[OptionSpec] = &[
         ..OptionSpec::DEFAULT
     },
     OptionSpec {
+        name: "-accept-prefix",
+        detail: "a unique prefix of a value is accepted as that value",
+        ..OptionSpec::DEFAULT
+    },
+    OptionSpec {
         name: "-taints-var-write",
         detail: "the named variable is writable by external/user input",
         ..OptionSpec::DEFAULT

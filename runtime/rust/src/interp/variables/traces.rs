@@ -289,6 +289,45 @@ impl Interp {
         Some(self.var_trace_error(&display, b"read", &msg))
     }
 
+    /// Fire the read traces of a variable of `namespace`, or of one element of
+    /// it, reported by its simple name. The message of a trace that failed is
+    /// returned.
+    pub(crate) fn fire_namespace_read_trace(
+        &mut self,
+        namespace: crate::namespace::NsId,
+        name: &[u8],
+        element: Option<&[u8]>,
+    ) -> Result<Option<Vec<u8>>, Code> {
+        let home = {
+            let namespaces = self.namespaces();
+            let table = namespaces.var_table(namespace);
+            let binding_id = table.trace_binding_identity(name);
+            crate::vars::TraceHome {
+                binding_id,
+                selected_member: element.and_then(|key| {
+                    let member = table.native_trace_element_identity(binding_id?, key)?;
+                    Some((key.to_vec(), member))
+                }),
+                ns: Some(namespace),
+                level: None,
+                base: name.to_vec(),
+                link_elem: None,
+            }
+        };
+        let access = self.trace_access(name, name, element, &home, false);
+        match self.fire_var_trace_resolved(&home, &access, b"read") {
+            Ok(VariableTraceGuestOutcome::Complete) => Ok(None),
+            Ok(VariableTraceGuestOutcome::GuestError) => Ok(Some(
+                self.traces
+                    .borrow_mut()
+                    .pending_err
+                    .take()
+                    .unwrap_or_default(),
+            )),
+            Err(first) => Err(self.refuse_native_execution(first)),
+        }
+    }
+
     /// Read a variable's current value for a **read-modify-write** command
     /// (`lappend`, `incr`), firing its read trace but **swallowing** any error
     /// the trace raises — the value simply reads as absent.

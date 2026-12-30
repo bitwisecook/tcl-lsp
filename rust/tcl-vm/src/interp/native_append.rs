@@ -188,6 +188,16 @@ impl Vm {
         self.append_selected_bytes(name, key, sources, None)
     }
 
+    /// The engine's append rules, or the authored ones where no engine is
+    /// selected.
+    pub(crate) fn object_append_protocol(
+        &self,
+    ) -> Option<tcl_native_model::native_object_append::NativeObjectAppendProtocol> {
+        use tcl_native_model::native_object_append::LogicalAppendProvider;
+        self.storage_dialect()
+            .native_object_append_protocol(Some(LogicalAppendProvider::Tcl84CoreSimulation))
+    }
+
     pub(super) fn append_selected_bytes(
         &mut self,
         name: &[u8],
@@ -195,14 +205,9 @@ impl Vm {
         sources: &[Value],
         selected: Option<ResolvedVar>,
     ) -> Result<Value, Completion<Value>> {
-        let issued = self
-            .native_invocation_dialect()
-            .native_object_append_protocol(Some(
-                tcl_native_model::native_object_append::LogicalAppendProvider::Tcl84CoreSimulation,
-            ))
-            .ok_or_else(|| {
-                self.refuse_host_command("native object append protocol is unavailable".into())
-            })?;
+        let issued = self.object_append_protocol().ok_or_else(|| {
+            self.refuse_host_command("native object append protocol is unavailable".into())
+        })?;
         self.append_selected_bytes_using(name, key, sources, selected, None, issued.recipe())
     }
 

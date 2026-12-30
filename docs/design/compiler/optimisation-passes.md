@@ -33,7 +33,14 @@ under `rust/tcl-optimiser/src/`, with GVN in `src/gvn.rs`.
   summary serves every caller, so `bump n; bump other` leaves `bump`'s body
   as written; a constant argument is propagated into a callee's body only
   where every call site — a command substitution nested in a word among
-  them (#2134) — passes it.
+  them (#2134) — passes it. A body no call in the file reaches is read in the
+  command table the loaded file leaves, so it is rewritten only when each
+  top-level command is known to finish or raise and to replace no command.
+  `pwd`, `open`, `variable` and `package require Tcl` do; `eval`, `source`,
+  `trace add` and `lsort -command` do not. A known variable inside an
+  expression whose result is unknown is written as its value, a loop that
+  never runs keeps the values before it, and a read of a namespace variable
+  the file never sets may succeed or raise.
 - `expr_simplify.rs`, `branch_folding.rs`, and `pattern_recognition.rs`
   implement expression and structural rewrites.
 - `elimination.rs` owns dead-code, dead-store, and scope-aware elimination;

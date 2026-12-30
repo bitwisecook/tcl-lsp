@@ -19,7 +19,8 @@
 //! W210 on a `return $v` read whose reaching version may be undefined.
 
 use super::super::helpers::{
-    PhiUndefMemo, block_dominated_by, build_phi_undef_index, phi_can_undef,
+    PhiUndefMemo, block_dominated_by, build_phi_undef_index, original_condition_read_is_guarded,
+    original_read_cell, phi_can_undef,
 };
 use super::{ReturnUndefCtx, reportable, undefined_var_suggestion};
 use crate::analyser::state::Analyser;
@@ -74,6 +75,23 @@ fn return_value_scanner(
         },
         config,
     )
+}
+
+/// Whether `fu` runs a literal script in the frame of a caller.
+fn runs_a_script_further_out(fu: &tcl_unit::api::FunctionUnit) -> bool {
+    use tcl_binding::command_binding::ir::Statement;
+    fu.cfg.blocks.values().any(|data| {
+        data.statements.iter().any(|statement| {
+            matches!(
+                statement,
+                Statement::UpFrame {
+                    frame_shift: 1..,
+                    absolute: false,
+                    ..
+                }
+            )
+        })
+    })
 }
 
 impl Analyser {
@@ -157,7 +175,7 @@ impl Analyser {
             );
 
             for name in reads {
-                if reported.contains(&name) {
+                if reported.contains(&name) || self.return_guards(fu, bn, &name) {
                     continue;
                 }
                 let ver = fu
@@ -203,6 +221,37 @@ impl Analyser {
         }
     }
 
+    /// Whether every read of `name` in the expression `block` returns follows
+    /// an existence check there, as in `[info exists x] ? $x : 0`.
+    fn return_guards(
+        &self,
+        fu: &tcl_unit::api::FunctionUnit,
+        block: tcl_binding::command_binding::cfg::BlockId,
+        name: &str,
+    ) -> bool {
+        let registry = self.profile_registry();
+        let registry = registry.facts();
+        let grammar = self.lexer_config().braced_var;
+        let view = tcl_lowering::ssa::SsaSourceView::at_statement(&fu.ssa, block, usize::MAX);
+        let mut reads = view
+            .source_tokens()
+            .into_iter()
+            .flat_map(|tokens| &tokens.facts.variable_accesses)
+            .filter(|access| {
+                let spelled = &access.original_spelling;
+                tcl_syntax::naming::var_reference_for_style(spelled, grammar) == name
+            })
+            .peekable();
+        reads.peek().is_some()
+            && reads.all(|access| {
+                let span = fu.abs_span(access.source.span);
+                original_read_cell(access, registry).is_some_and(|cell| {
+                    let point = (block, usize::MAX);
+                    original_condition_read_is_guarded(fu, point, span, &cell, registry)
+                })
+            })
+    }
+
     /// The variable names a `return` value's word and parsed expression read.
     /// The value is one extracted word, not a script, so it scans in
     /// value-body mode. A braced one is literal, so the caller leaves it out.
@@ -226,7 +275,9 @@ impl Analyser {
     /// Adds the plain names the SSA form gives no version, whose definition no
     /// chain holds, so the function's text decides whether one is missing: a
     /// name a `return` reads after a call whose writes are unknown, and every
-    /// read of a declaration whose variables the SSA form does not place.
+    /// read of a declaration whose variables the SSA form does not place. So
+    /// does it for every read of a procedure that runs a script in a caller's
+    /// frame, which leaves the facts of its own variables open (#2684).
     pub(super) fn collect_unplaced_reads(
         &self,
         fu: &tcl_unit::api::FunctionUnit,
@@ -242,17 +293,18 @@ impl Analyser {
         }
         let nothing_placed = procedure.body_kind == ProcedureBodyKind::OriginalDeclaration
             && fu.def_use.chains.is_empty();
+        let by_text = nothing_placed || runs_a_script_further_out(fu);
         for &block in fu.diagnostic_value_facts().executable_blocks() {
             let Some(data) = fu.cfg.blocks.get(&block) else {
                 continue;
             };
             let returns = matches!(data.terminator, Some(Terminator::Return { .. }));
-            let statements = if nothing_placed {
+            let statements = if by_text {
                 0..data.statements.len()
             } else {
                 0..0
             };
-            for index in statements.chain((nothing_placed || returns).then_some(usize::MAX)) {
+            for index in statements.chain((by_text || returns).then_some(usize::MAX)) {
                 let view = tcl_lowering::ssa::SsaSourceView::at_statement(&fu.ssa, block, index);
                 let Some(tokens) = view.source_tokens() else {
                     continue;
@@ -268,14 +320,8 @@ impl Analyser {
                                     .keys()
                                     .any(|(symbol, _)| *symbol == read.symbol)
                         });
-                    if unplaced {
-                        self.collect_unplaced_read(
-                            fu,
-                            procedure,
-                            ctx,
-                            (access, nothing_placed),
-                            missing,
-                        );
+                    if unplaced || by_text {
+                        self.collect_unplaced_read(fu, procedure, ctx, (access, by_text), missing);
                     }
                 }
             }
@@ -287,7 +333,7 @@ impl Analyser {
         fu: &tcl_unit::api::FunctionUnit,
         procedure: &tcl_binding::command_binding::ir::Procedure,
         ctx: &super::ReadBeforeSetCtx<'_>,
-        (access, nothing_placed): (&tcl_binding::command_binding::SourceVariableAccess, bool),
+        (access, by_text): (&tcl_binding::command_binding::SourceVariableAccess, bool),
         missing: &mut std::collections::HashMap<String, tcl_lexer::Span>,
     ) {
         let grammar = self.lexer_config().braced_var;
@@ -303,7 +349,7 @@ impl Analyser {
         }
         let span = fu.abs_span(access.source.span);
         if ctx.constrained.may_bind(self, ctx.frame(), name, span)
-            || !if nothing_placed {
+            || !if by_text {
                 self.text_misses(fu, procedure, name, span)
             } else {
                 self.text_leaves_unset(fu, Some(procedure), ctx, name, span)
@@ -311,10 +357,7 @@ impl Analyser {
         {
             return;
         }
-        missing
-            .entry(name.to_owned())
-            .and_modify(|old| *old = super::declared_reads::earlier_span(*old, span))
-            .or_insert(span);
+        super::declared_reads::note_earliest(missing, name.to_owned(), span);
     }
 
     /// Decide whether a single `return`-value read of `(name, ver)` in block

@@ -36,6 +36,42 @@ pub enum DefinitionReceiver {
     Class,
 }
 
+/// The formal parameter of the `<cloned>` method of `oo::object`.
+pub const OBJECT_CLONED_PARAMETERS: &str = "originObject";
+
+/// `clonedBody` of tclOO.c 8.6. Being a script, it overwrites variables the
+/// copy already has and runs their traces.
+const OBJECT_CLONED_BODY: &str = concat!(
+    "foreach p [info procs [info object namespace $originObject]::*] {",
+    "    set args [info args $p];",
+    "    set idx -1;",
+    "    foreach a $args {",
+    "        lset args [incr idx]",
+    "             [if {[info default $p $a d]} {list $a $d} {list $a}]    };",
+    "    set b [info body $p];",
+    "    set p [namespace tail $p];",
+    "    proc $p $args $b;",
+    "};",
+    "foreach v [info vars [info object namespace $originObject]::*] {",
+    "    upvar 0 $v vOrigin;",
+    "    namespace upvar [namespace current] [namespace tail $v] vNew;",
+    "    if {[info exists vOrigin]} {",
+    "        if {[array exists vOrigin]} {",
+    "            array set vNew [array get vOrigin];",
+    "        } else {",
+    "            set vNew $vOrigin;",
+    "        }",
+    "    }",
+    "}",
+);
+
+/// The script of `oo::object`'s `<cloned>` method, for a release that has it as
+/// one. From 9.0 the method is C code, which keeps variables the copy has.
+#[must_use]
+pub fn object_cloned_body(dialect: InvocationDialect) -> Option<&'static str> {
+    (dialect.tcl_version == Some(TclVersion::V8_6)).then_some(OBJECT_CLONED_BODY)
+}
+
 /// Whether a bare stock class-definition `self` returns its class name.
 /// This pure release recipe grants no definition frame or object identity.
 #[must_use]

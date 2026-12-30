@@ -24,13 +24,16 @@
 //! where every path that goes on sets it, by a write, a link or a satisfied
 //! `[info exists x]`. A loop's first pass is the one read, and it may not run.
 
+use std::borrow::Cow;
+
 use tcl_binding::existence_query::QueryReading;
+use tcl_lexer::variable_names::split_element_ref;
 use tcl_lexer::{LexerConfig, Span, TokenType};
 use tcl_registry::clause_grammar::{ClauseTiming, LoopPhase};
 use tcl_registry::evaluation_context::ScriptFrame;
 use tcl_registry::facts::FactView as Registry;
 use tcl_registry::hover::ScriptTiming;
-use tcl_registry::registry::ControlArmSemantics;
+use tcl_registry::registry::{ControlArmSemantics, MethodDispatchKind};
 use tcl_registry::{ArgRole, CaseListSpec, Traits};
 use tcl_source::limits::MAX_BRACKET_TEXT_DEPTH;
 use tcl_source::segment::{SegmentedCommand, segment_commands_with_offset_and_config};
@@ -38,10 +41,12 @@ use tcl_syntax::case_list::split_case_list;
 use tcl_syntax::naming::{is_qualified, key_tail, without_leading_colons};
 use tcl_syntax::word_rules::WordValueRules;
 
+use super::super::helpers::ShippedCommands;
 use super::super::helpers::bound_atoms;
+use super::spelled_calls::{Answer, CallShape, CallWalk, Departure, Protected, handled_codes};
 
 /// The variable `name` is of, without its element or a leading `::`.
-fn variable_base(name: &str) -> &str {
+pub(super) fn variable_base(name: &str) -> &str {
     tcl_syntax::naming::split_array_name_braced(without_leading_colons(name), true).0
 }
 
@@ -190,6 +195,34 @@ pub(super) fn writes_global(
         })
 }
 
+fn defines_a_procedure(registry: Registry<'_>, head: &str, words: &[&str]) -> bool {
+    registry
+        .call_traits(head, words)
+        .contains(Traits::DEFINES_PROCEDURE)
+}
+
+/// The script words the call runs where it is, before it returns.
+pub(super) fn scripts_in_frame(registry: Registry<'_>, head: &str, words: &[&str]) -> Vec<usize> {
+    if defines_a_procedure(registry, head, words) {
+        return Vec::new();
+    }
+    let mut scripts = registry.arg_indices_for_role(head, words, ArgRole::Body);
+    if !scripts.is_empty()
+        && let Some(invocation) =
+            registry.resolve_invocation(head, words, registry.own_surface_query())
+    {
+        scripts.retain(|&index| {
+            invocation
+                .script_argument_context(index)
+                .is_none_or(|context| {
+                    context.frame == ScriptFrame::Relative(0)
+                        && context.timing == ScriptTiming::SameInvocation
+                })
+        });
+    }
+    scripts
+}
+
 /// How a command head the document defines behaves, `None` for one it leaves
 /// alone.
 type OwnCommand<'a> = dyn Fn(&str) -> Option<Ending> + 'a;
@@ -293,18 +326,37 @@ pub(super) fn names_given_to(
     own: &dyn Fn(&str) -> bool,
 ) -> Vec<String> {
     let mut names = Vec::new();
-    collect_given_names(text, registry, config, own, &mut names, (false, 0));
+    for (command, caught) in calls_of(text, registry, config, own) {
+        if caught {
+            names.extend(command.texts.into_iter().skip(1).filter(|word| {
+                tcl_syntax::naming::is_bare_var_name(word) && !is_qualified(word.as_bytes())
+            }));
+        }
+    }
     names.sort_unstable();
     names.dedup();
     names
 }
 
-fn collect_given_names(
+/// The calls the script at `text` makes of the commands `own` answers for, at
+/// any depth, and whether it catches each.
+pub(super) fn calls_of(
     text: &str,
     registry: Registry<'_>,
     config: LexerConfig,
     own: &dyn Fn(&str) -> bool,
-    names: &mut Vec<String>,
+) -> Vec<(SegmentedCommand, bool)> {
+    let mut calls = Vec::new();
+    collect_calls(text, registry, config, own, &mut calls, (false, 0));
+    calls
+}
+
+fn collect_calls(
+    text: &str,
+    registry: Registry<'_>,
+    config: LexerConfig,
+    own: &dyn Fn(&str) -> bool,
+    calls: &mut Vec<(SegmentedCommand, bool)>,
     (caught, depth): (bool, u32),
 ) {
     if MAX_BRACKET_TEXT_DEPTH.exceeded(depth) {
@@ -315,16 +367,7 @@ fn collect_given_names(
             continue;
         };
         if own(head) {
-            if caught {
-                names.extend(
-                    args.iter()
-                        .filter(|word| {
-                            tcl_syntax::naming::is_bare_var_name(word)
-                                && !is_qualified(word.as_bytes())
-                        })
-                        .cloned(),
-                );
-            }
+            calls.push((command, caught));
             continue;
         }
         let words: Vec<&str> = args.iter().map(String::as_str).collect();
@@ -333,14 +376,14 @@ fn collect_given_names(
                 let caught = caught
                     || registry.control_arm_semantics(head, &words, index)
                         == Some(ControlArmSemantics::CompletionBoundary);
-                collect_given_names(body, registry, config, own, names, (caught, depth + 1));
+                collect_calls(body, registry, config, own, calls, (caught, depth + 1));
             }
         }
     }
 }
 
 /// The variables and elements `text` substitutes, as it spells them.
-pub(super) fn spelled_names(text: &str, config: LexerConfig) -> Vec<String> {
+pub(in super::super) fn spelled_names(text: &str, config: LexerConfig) -> Vec<String> {
     text.match_indices('$')
         .filter_map(|(at, _)| {
             let reference = tcl_lexer::scan_var_ref(text.as_bytes(), at, config)
@@ -352,83 +395,6 @@ pub(super) fn spelled_names(text: &str, config: LexerConfig) -> Vec<String> {
         .collect()
 }
 
-/// What a call's grammar says of the variable and of the words it runs.
-struct CallShape {
-    /// The clause timing of each script word.
-    timings: Vec<(usize, ClauseTiming)>,
-    /// The script a loop runs after its body.
-    next: Option<usize>,
-    /// Whether a loop variable list may name the variable.
-    loops_over: bool,
-    /// Whether a handler's names may. One whose script is the next handler's
-    /// leaves its own names set.
-    handles: bool,
-    /// Whether a list looped over is not a literal empty one, if any is.
-    iterates: Option<bool>,
-    scripts: Vec<usize>,
-    expressions: Vec<usize>,
-}
-
-impl CallShape {
-    /// Whether what gives a script of this `timing` its variables may name it.
-    const fn names_in(&self, timing: Option<ClauseTiming>) -> bool {
-        match timing {
-            Some(ClauseTiming::PerIteration) => self.loops_over,
-            Some(ClauseTiming::Selected) => self.handles,
-            _ => false,
-        }
-    }
-
-    /// The words of a call of `count` words in the order they run: a `for`
-    /// runs its next script after its body.
-    fn order(&self, count: usize) -> impl Iterator<Item = usize> + use<> {
-        let next = self.next.map(|next| next + 1);
-        (0..count)
-            .filter(move |word| next != Some(*word))
-            .chain(next)
-    }
-
-    fn timing(&self, index: usize) -> Option<ClauseTiming> {
-        let mut timings = self.timings.iter();
-        timings
-            .find(|(word, _)| *word == index)
-            .map(|(_, timing)| *timing)
-    }
-}
-
-/// What the constant conditions of a call settle.
-#[derive(Default)]
-struct Constants {
-    /// The outcome of the last condition.
-    last: Option<bool>,
-    /// Whether one before chose its script, and so no later one.
-    chosen: bool,
-}
-
-impl Constants {
-    /// Whether the next script may run: one of a loop that `iterates` over
-    /// something, or one the last condition chooses if `conditional`.
-    fn run(
-        &mut self,
-        timing: Option<ClauseTiming>,
-        conditional: bool,
-        iterates: Option<bool>,
-    ) -> bool {
-        match timing {
-            Some(ClauseTiming::Selected) => {
-                let refused = conditional && self.last == Some(false);
-                let runs = !self.chosen && !refused;
-                self.chosen |= conditional && self.last == Some(true);
-                runs
-            }
-            Some(ClauseTiming::PerIteration | ClauseTiming::LoopFixture(LoopPhase::Next)) => {
-                iterates != Some(false) && self.last != Some(false)
-            }
-            _ => true,
-        }
-    }
-}
-
 /// How a walk leaves the scripts it is in.
 #[derive(Default)]
 struct Exit {
@@ -438,6 +404,8 @@ struct Exit {
     command: bool,
     /// Where the command that leaves the outermost script ends.
     after: Option<u32>,
+    /// How that command leaves it.
+    how: Departure,
 }
 
 /// How a call names the variable.
@@ -465,6 +433,19 @@ pub(super) enum Setting {
 /// What a call of the head it is given may do to the variable.
 type SetsVariable<'a> = dyn Fn(&str, Naming) -> Setting + 'a;
 
+/// How the walk takes the loops around it.
+#[derive(Default)]
+struct Loops {
+    /// Whether one is taken to run, so what it sets is set after it.
+    run: bool,
+    /// What their variables hold on the first pass, while that is the pass
+    /// being walked, and whether it settled a condition.
+    first_pass: Vec<(String, String)>,
+    settled: std::cell::Cell<bool>,
+    /// Whether the body being walked may end a pass with the variable unset.
+    cut_short: bool,
+}
+
 /// What one variable's text says of it so far.
 pub(super) struct SpelledReads<'a> {
     base: &'a str,
@@ -491,6 +472,11 @@ pub(super) struct SpelledReads<'a> {
     bound_at: Option<u32>,
     /// The calls that define a procedure, whose body has its own variables.
     definitions: Vec<Span>,
+    loops: Loops,
+    /// Whether the script at a place is one its call never runs.
+    skips: Option<&'a dyn Fn(Span) -> bool>,
+    /// The commands the document imports.
+    imports: Option<&'a ShippedCommands<'a>>,
 }
 
 impl<'a> SpelledReads<'a> {
@@ -514,7 +500,41 @@ impl<'a> SpelledReads<'a> {
             seen_at: None,
             bound_at: None,
             definitions: Vec::new(),
+            loops: Loops::default(),
+            skips: None,
+            imports: None,
         }
+    }
+
+    pub(super) const fn with_loops_that_run(mut self, run: bool) -> Self {
+        self.loops.run = run;
+        self
+    }
+
+    pub(super) const fn without(mut self, skips: &'a dyn Fn(Span) -> bool) -> Self {
+        self.skips = Some(skips);
+        self
+    }
+
+    pub(super) const fn with_imports(mut self, from: Option<&'a ShippedCommands<'a>>) -> Self {
+        self.imports = from;
+        self
+    }
+
+    /// The commands of `script`, an imported one under its full name.
+    fn commands(&self, script: &str) -> Vec<SegmentedCommand> {
+        let mut commands = commands(script, self.config);
+        if let Some(imports) = self.imports {
+            for command in &mut commands {
+                if let Some(head) = command.texts.first_mut()
+                    && self.registry.get(without_leading_colons(head)).is_none()
+                    && let Some(spec) = imports.spec(head)
+                {
+                    spec.name.clone_into(head);
+                }
+            }
+        }
+        commands
     }
 
     pub(super) const fn with_procedures(mut self, sets: &'a SetsVariable<'a>) -> Self {
@@ -543,7 +563,7 @@ impl<'a> SpelledReads<'a> {
 
     /// Runs `script` to its end, for what it leaves set.
     pub(super) fn run(&mut self, script: &str) {
-        for command in commands(script, self.config) {
+        for command in self.commands(script) {
             self.in_command(&command, script, 0, 0);
         }
     }
@@ -555,6 +575,11 @@ impl<'a> SpelledReads<'a> {
     /// Whether a caught call that sets the variable by name, or a template, set it.
     pub(super) const fn was_helped(&self) -> bool {
         self.helped
+    }
+
+    /// Whether the first pass of a loop settled a condition.
+    pub(super) const fn took_a_first_pass(&self) -> bool {
+        self.loops.settled.get()
     }
 
     /// Whether the walk came to nothing about the variable ahead of `read`.
@@ -582,7 +607,8 @@ impl<'a> SpelledReads<'a> {
         if MAX_BRACKET_TEXT_DEPTH.exceeded(depth) {
             return None;
         }
-        for command in commands(script, self.config) {
+        let mut first = true;
+        for command in self.commands(script) {
             self.exit.command = false;
             self.note_definition(&command, at);
             let read = self.in_command(&command, script, at, depth);
@@ -591,13 +617,16 @@ impl<'a> SpelledReads<'a> {
             } else if depth == 0 {
                 self.bound_at = None;
             }
-            self.exit.script = std::mem::take(&mut self.exit.command)
-                || command.texts.split_first().is_some_and(|(head, args)| {
-                    let words: Vec<&str> = args.iter().map(String::as_str).collect();
-                    self.registry
-                        .call_traits(head, &words)
-                        .intersects(Traits::TERMINATES_BLOCK | Traits::TRANSFERS_CONTROL)
-                });
+            self.exit.script = std::mem::take(&mut self.exit.command);
+            if !self.exit.script
+                && let Some(how) = Departure::of(&command, first, self.registry)
+            {
+                self.exit.script = true;
+                self.exit.how = how;
+                self.loops.cut_short |=
+                    !self.bound && self.caught == 0 && how.starts_the_next_pass();
+            }
+            first = false;
             if read.is_some() || self.exit.script {
                 if self.exit.script && depth == 0 {
                     self.exit.after = Some(at.saturating_add(command.span.end()));
@@ -627,7 +656,25 @@ impl<'a> SpelledReads<'a> {
             .filter_map(|clause| words.get(clause.operand(ArgRole::Value)?))
             .map(|list| rules.split_list_tolerant(list).len())
             .collect();
+        let first_pass = clauses()
+            .filter_map(|clause| {
+                let names = words.get(clause.operand(ArgRole::LoopVarList)?)?;
+                let values = words.get(clause.operand(ArgRole::Value)?)?;
+                let literal = |text: &str| !text.contains(['$', '[', '\\']);
+                (literal(names) && literal(values)).then_some((names, values))
+            })
+            .flat_map(|(names, values)| {
+                let names = rules.split_list_tolerant(names).into_iter();
+                names.map(Cow::into_owned).zip(
+                    rules
+                        .split_list_tolerant(values)
+                        .into_iter()
+                        .map(Cow::into_owned),
+                )
+            })
+            .collect();
         CallShape {
+            first_pass,
             next: timings
                 .iter()
                 .filter(|(_, timing)| *timing == ClauseTiming::LoopFixture(LoopPhase::Next))
@@ -644,10 +691,14 @@ impl<'a> SpelledReads<'a> {
                 .filter_map(|clause| words.get(clause.operand(ArgRole::LoopVarList)?))
                 .any(|names| lists(names)),
             iterates: (!lengths.is_empty()).then(|| lengths.iter().any(|&length| length > 0)),
-            scripts: self.scripts_in_frame(head, words),
+            scripts: scripts_in_frame(self.registry, head, words),
             expressions: self
                 .registry
                 .arg_indices_for_role(head, words, ArgRole::Expr),
+            handlers: plan
+                .iter()
+                .flat_map(|plan| handled_codes(plan, words, self.registry))
+                .collect(),
             timings,
         }
     }
@@ -661,89 +712,45 @@ impl<'a> SpelledReads<'a> {
     ) -> Option<Span> {
         let (head, args) = command.texts.split_first()?;
         let words: Vec<&str> = args.iter().map(String::as_str).collect();
-        let shape = self.shape(head, &words);
-        let next = shape.next;
-        // Whether the last condition shows the variable set, by its outcome.
-        let (mut met, mut refused) = (false, false);
-        // Whether every branch so far that goes on sets it, and whether the
-        // last one is chosen where no other is.
-        let (mut arms, mut conditional) = (None, true);
-        let (mut passed, mut constants) = (false, Constants::default());
-        for word in shape.order(command.argv.len()) {
+        let mut call = CallWalk::new(head, &words, self.shape(head, &words));
+        for word in call.shape.order(command.argv.len()) {
             let token = command.argv.get(word)?;
             let text = command.texts.get(word)?;
             let start = token.span.start() as usize;
             let raw = raw_word(command, word, script)?;
             let argument = word.checked_sub(1);
             let is = |roles: &[usize]| argument.is_some_and(|index| roles.contains(&index));
-            let braced = token.kind == TokenType::Str;
             let content = u32::try_from(start + raw.find(text.as_str()).unwrap_or(0)).ok()?;
-            let read = if !braced {
+            let last = word + 1 == command.argv.len();
+            // `if {$x} continue` runs its last word as a script.
+            let is_bare_script = !raw.contains(['$', '[', '\\'])
+                && argument.is_some_and(|index| call.shape.timing(index).is_some());
+            let read = if token.kind != TokenType::Str && !is_bare_script {
                 let read = self.in_word(raw, at + token.span.start(), depth);
                 if self.exit.command {
                     return read;
                 }
-                self.bound |= is(&shape.scripts) && self.computed_script_sets(raw, &words);
+                let case = self.registry.get(head).and_then(|spec| spec.case_list);
+                let runs = is(&call.shape.scripts) || last && case.is_some();
+                self.bound |= runs && self.computed_script_sets(raw, &words);
+                if is(&call.shape.expressions) {
+                    call.constants.last = self.constant(text);
+                }
                 read
             } else if let Some(case) = self.case_list(head, &words, argument) {
                 self.in_case_list(&case, text, at + content, depth)
-            } else if is(&shape.scripts) {
-                let timing = shape.timing(argument?);
-                if !constants.run(timing, conditional, shape.iterates) {
-                    conditional = false;
-                    continue;
-                }
-                let outside = self.bound;
-                self.bound |= if conditional { met } else { refused };
-                self.bound |= next == argument && passed;
-                self.bound |= shape.names_in(timing);
-                let caught = u32::from(timing == Some(ClauseTiming::Protected));
-                self.caught += caught;
-                let read = self.in_script(text, at + content, depth + 1);
-                self.caught -= caught;
-                match timing {
-                    Some(ClauseTiming::Selected) => {
-                        if !self.exit.script {
-                            arms = Some(arms.unwrap_or(true) && self.bound);
-                        }
-                        if !conditional {
-                            refused = true;
-                        }
-                        self.bound = outside;
-                    }
-                    Some(ClauseTiming::PerIteration) => {
-                        passed = self.bound;
-                        self.bound &= outside;
-                    }
-                    _ => self.bound |= outside,
-                }
-                conditional = false;
-                read
-            } else if is(&shape.expressions) {
-                conditional = true;
-                self.bound |= refused;
-                let asks;
-                (met, refused, asks) = self.conditions(text);
-                constants.last = self.constant(text);
-                let outside = self.bound;
-                self.bound |= asks;
-                let read = self.in_word(text, at + content, depth);
-                self.exit.command &= !text.contains(['&', '|', '?']);
-                if self.exit.command {
-                    return read;
-                }
-                self.bound = outside || (self.bound && !asks);
-                read
+            } else if is(&call.shape.scripts) {
+                self.in_script_word(&mut call, argument?, text, (at + content, depth))
+            } else if is(&call.shape.expressions) {
+                self.in_expression_word(&mut call, text, (at + content, depth))
             } else if argument.is_some_and(|index| self.is_namespace_script(head, &words, index)) {
                 // What leaves the script leaves the one it is written in.
                 let mut inner = Self::new(self.base, self.registry, self.config, true);
                 inner.in_script(text, at + content, depth + 1);
-                if inner.exit.script {
-                    self.exit.command = true;
-                    return None;
-                }
+                self.exit.command = inner.exit.script;
+                self.exit.how = inner.exit.how;
                 None
-            } else if word + 1 == command.argv.len() && self.runs_template(head, &words) {
+            } else if last && self.runs_template(head, &words) {
                 let bound = self.bound;
                 let read = self.in_word(text, at + content, depth);
                 self.helped |= !bound && self.bound;
@@ -751,16 +758,157 @@ impl<'a> SpelledReads<'a> {
             } else {
                 None
             };
-            if read.is_some() {
+            if read.is_some() || self.exit.command {
                 return read;
             }
         }
-        self.bound = match arms {
-            Some(arms) => arms && (self.bound || refused || constants.chosen),
-            None => self.bound || (refused && !shape.scripts.is_empty()),
-        };
-        self.bound |= shape.loops_over && shape.iterates == Some(true);
+        if let Protected::LeftBy(how) = call.protected {
+            self.exit.command = true;
+            self.exit.how = how;
+            return None;
+        }
+        self.bound = call.leaves_bound(self.bound);
         self.names(command, &words, script, at)
+    }
+
+    /// Runs argument `index` of `call`, the script `text`.
+    fn in_script_word(
+        &mut self,
+        call: &mut CallWalk<'_>,
+        index: usize,
+        text: &str,
+        (at, depth): (u32, u32),
+    ) -> Option<Span> {
+        let timing = call.shape.timing(index);
+        let conditional = call.conditional;
+        let handles = call.protected == Protected::HandledBy(index);
+        let runs = call.constants.run(timing, conditional, call.shape.iterates);
+        call.conditional = false;
+        let skipped = self
+            .skips
+            .is_some_and(|skips| skips(authored_span(at, 0, text.len())));
+        if !runs || skipped || timing == Some(ClauseTiming::Selected) && call.passes_by(index) {
+            return None;
+        }
+        let outside = self.bound;
+        self.bound |= if conditional {
+            call.answer.met
+        } else {
+            call.answer.refused
+        };
+        self.bound |= call.shape.next == Some(index) && call.passed;
+        self.bound |= call.shape.names_in(timing);
+        let caught = u32::from(timing == Some(ClauseTiming::Protected));
+        self.caught += caught;
+        let outer_cut = self.loops.cut_short;
+        self.loops.cut_short &= timing != Some(ClauseTiming::PerIteration);
+        let read =
+            if timing == Some(ClauseTiming::PerIteration) && !call.shape.first_pass.is_empty() {
+                self.in_first_pass(&call.shape.first_pass, text, (at, depth))
+            } else {
+                self.in_script(text, at, depth + 1)
+            };
+        self.caught -= caught;
+        if read.is_some() {
+            return read;
+        }
+        if self.exit.script {
+            self.exit.command = call.leaves_with(index, timing, self.exit.how, self.registry);
+            if self.exit.command {
+                return None;
+            }
+        }
+        match timing {
+            None | Some(ClauseTiming::Always) => {}
+            _ if handles => {}
+            Some(ClauseTiming::Selected) => {
+                if !self.exit.script {
+                    call.arms = Some(call.arms.unwrap_or(true) && self.bound);
+                }
+                call.answer.refused |= !conditional && call.shape.handlers.is_empty();
+                self.bound = outside;
+            }
+            Some(ClauseTiming::PerIteration) => {
+                let cut_short = std::mem::replace(&mut self.loops.cut_short, outer_cut);
+                call.passed = self.bound;
+                self.bound &= outside || !cut_short && self.taken_to_run(call);
+            }
+            Some(ClauseTiming::Protected)
+                if self.only_unsets(text) || call.protected != Protected::MayGoOn => {}
+            _ => self.bound |= outside,
+        }
+        None
+    }
+
+    /// Whether the loop `call` is taken to run its body.
+    fn taken_to_run(&self, call: &CallWalk<'_>) -> bool {
+        self.loops.run && !call.answer.asked || call.shape.iterates == Some(true)
+    }
+
+    /// Runs the loop body `text` as its first pass does, given what the loop's
+    /// variables hold then, and again where another pass may go another way.
+    fn in_first_pass(
+        &mut self,
+        values: &[(String, String)],
+        text: &str,
+        (at, depth): (u32, u32),
+    ) -> Option<Span> {
+        let written = set_names(text, self.registry, self.config);
+        if values.iter().any(|(name, _)| written.contains(name)) {
+            return self.in_script(text, at, depth + 1);
+        }
+        let outer = self.loops.first_pass.len();
+        let settled = self.loops.settled.replace(false);
+        self.loops.first_pass.extend_from_slice(values);
+        let read = self.in_script(text, at, depth + 1);
+        self.loops.first_pass.truncate(outer);
+        let decided = self.loops.settled.get();
+        self.loops.settled.set(settled || decided);
+        if read.is_some() || self.exit.script || !decided {
+            return read;
+        }
+        self.in_script(text, at, depth + 1)
+    }
+
+    /// `condition` with what the loop variables hold on the first pass.
+    fn on_first_pass<'t>(&self, condition: &'t str) -> Cow<'t, str> {
+        let mut text = Cow::Borrowed(condition);
+        if self.loops.first_pass.is_empty() {
+            return text;
+        }
+        for (at, _) in condition.match_indices('$').rev() {
+            let reference = tcl_lexer::scan_var_ref(condition.as_bytes(), at, self.config);
+            if let Ok(Some(reference)) = reference
+                && let Some((_, value)) = self
+                    .loops
+                    .first_pass
+                    .iter()
+                    .rfind(|(name, _)| name.as_bytes() == reference.name)
+            {
+                text.to_mut()
+                    .replace_range(at..reference.next, &format!("{{{value}}}"));
+            }
+        }
+        text
+    }
+
+    /// Reads the condition `text` of `call`.
+    fn in_expression_word(
+        &mut self,
+        call: &mut CallWalk<'_>,
+        text: &str,
+        (at, depth): (u32, u32),
+    ) -> Option<Span> {
+        call.conditional = true;
+        self.bound |= call.answer.refused;
+        call.answer = self.conditions(text);
+        call.constants.last = self.constant(text);
+        let outside = self.bound;
+        self.bound |= call.answer.asked;
+        let read = self.in_word(text, at, depth);
+        self.exit.command &= !text.contains(['&', '|', '?']);
+        self.bound = outside || (self.bound && !call.answer.asked);
+        read
     }
 
     /// The shape of the case list word `index` is, where a call has one.
@@ -819,6 +967,26 @@ impl<'a> SpelledReads<'a> {
         None
     }
 
+    /// Whether all `script` does is destroy the variable, which leaves none
+    /// whether it succeeds or not.
+    fn only_unsets(&self, script: &str) -> bool {
+        let commands = commands(script, self.config);
+        let [command] = commands.as_slice() else {
+            return false;
+        };
+        let Some((head, args)) = command.texts.split_first() else {
+            return false;
+        };
+        let words: Vec<&str> = args.iter().map(String::as_str).collect();
+        let targets = self
+            .registry
+            .arg_indices_for_role(head, &words, ArgRole::VarWrite);
+        self.registry
+            .call_traits(head, &words)
+            .contains(Traits::DESTROYS_VARIABLE)
+            && matches!(targets[..], [target] if words.get(target) == Some(&self.base))
+    }
+
     /// Whether a script not written in braces may set the variable: one built
     /// as a list, or given in several words, only where a word names it.
     fn computed_script_sets(&self, raw: &str, words: &[&str]) -> bool {
@@ -868,48 +1036,24 @@ impl<'a> SpelledReads<'a> {
     fn note_definition(&mut self, command: &SegmentedCommand, at: u32) {
         let words: Vec<&str> = command.texts.iter().map(String::as_str).collect();
         if let Some((head, words)) = words.split_first()
-            && self.defines_a_procedure(head, words)
+            && defines_a_procedure(self.registry, head, words)
         {
             let (start, end) = (command.span.start(), command.span.end());
             self.definitions.push(Span::new(at + start, at + end));
         }
     }
 
-    fn defines_a_procedure(&self, head: &str, words: &[&str]) -> bool {
-        self.registry
-            .call_traits(head, words)
-            .contains(Traits::DEFINES_PROCEDURE)
-    }
-
-    /// The script words the call runs where it is, before it returns.
-    fn scripts_in_frame(&self, head: &str, words: &[&str]) -> Vec<usize> {
-        if self.defines_a_procedure(head, words) {
-            return Vec::new();
-        }
-        let mut scripts = self
-            .registry
-            .arg_indices_for_role(head, words, ArgRole::Body);
-        if !scripts.is_empty()
-            && let Some(invocation) =
-                self.registry
-                    .resolve_invocation(head, words, self.registry.own_surface_query())
-        {
-            scripts.retain(|&index| {
-                invocation
-                    .script_argument_context(index)
-                    .is_none_or(|context| {
-                        context.frame == ScriptFrame::Relative(0)
-                            && context.timing == ScriptTiming::SameInvocation
-                    })
-            });
-        }
-        scripts
+    fn dispatches_on_the_object(&self, head: &str) -> bool {
+        self.registry.method_dispatch_keyword(head) == Some(MethodDispatchKind::SelfDispatch)
     }
 
     /// What a call of a command the registry does not ship does to the variable.
     fn setting(&self, head: &str, naming: Naming) -> Setting {
         match self.sets_by_name {
-            Some(sets) if self.registry.get(without_leading_colons(head)).is_none() => {
+            Some(sets)
+                if self.registry.get(without_leading_colons(head)).is_none()
+                    || self.dispatches_on_the_object(head) =>
+            {
                 sets(head, naming)
             }
             _ => Setting::No,
@@ -926,6 +1070,8 @@ impl<'a> SpelledReads<'a> {
     ) -> Option<Span> {
         let head = command.texts.first()?;
         let traits = self.registry.call_traits(head, words);
+        // A sourced file runs where the call stands, and may set any name.
+        self.bound |= traits.contains(Traits::SOURCES_FILE);
         self.bound |= traits.contains(Traits::CREATES_SCOPE_ALIAS)
             && words
                 .iter()
@@ -969,11 +1115,18 @@ impl<'a> SpelledReads<'a> {
             return None;
         };
         if traits.contains(Traits::DESTROYS_VARIABLE) {
-            self.bound = false;
+            let whole =
+                |index: &usize| split_element_ref(words[*index]).is_none() || self.key.is_some();
+            self.bound &= !named.iter().any(whole);
             return None;
         }
+        let rewrites = self
+            .registry
+            .needs_its_target_set(head, words)
+            .then_some(ArgRole::VarWrite);
         let read = [ArgRole::VarRead, ArgRole::VarCell]
             .into_iter()
+            .chain(rewrites)
             .flat_map(|role| self.registry.arg_indices_for_role(head, words, role))
             .find(|index| named.contains(index))
             // A call with the wrong number of words fails before it reads.
@@ -1011,15 +1164,18 @@ impl<'a> SpelledReads<'a> {
     }
 
     fn constant(&self, condition: &str) -> Option<bool> {
-        let expr =
-            tcl_expr::expr::parser::parse_expr_for_profile(condition, self.registry.profile());
+        let first = self.on_first_pass(condition);
+        let expr = tcl_expr::expr::parser::parse_expr_for_profile(&first, self.registry.profile());
         let policy = tcl_values::expr::FoldPolicy::from_registry(self.registry);
-        tcl_values::expr::constant_condition(&expr, policy)
+        let constant = tcl_values::expr::constant_condition(&expr, policy);
+        if constant.is_some() && matches!(first, Cow::Owned(_)) {
+            self.loops.settled.set(true);
+        }
+        constant
     }
 
-    /// Whether the variable is known set where `condition` is true, where it
-    /// is false, and whether it asks about the variable at all.
-    fn conditions(&self, condition: &str) -> (bool, bool, bool) {
+    /// What `condition` says of the variable.
+    fn conditions(&self, condition: &str) -> Answer {
         let expr =
             tcl_expr::expr::parser::parse_expr_for_profile(condition, self.registry.profile());
         let queries = QueryReading::for_authored_text(self.registry, self.config);
@@ -1036,8 +1192,18 @@ impl<'a> SpelledReads<'a> {
             })
         };
         let met = known(true);
-        let unmet = known(false);
-        (met, unmet, asks)
+        let refused = known(false);
+        // As the condition of a `?:`, a question settles only part of the text.
+        asks |= expr.command_texts().iter().any(|text| {
+            queries
+                .in_text(text)
+                .is_some_and(|query| self.is_ours(&query.var))
+        });
+        Answer {
+            met,
+            refused,
+            asked: asks,
+        }
     }
 
     fn in_word(&mut self, word: &str, at: u32, depth: u32) -> Option<Span> {

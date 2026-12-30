@@ -216,6 +216,7 @@ fn option_row(option: &OptionShape) -> Value {
             "body_kind": "Plain",
             "values": [],
             "closed": false,
+            "values_accept_prefix": false,
             "integer": Value::Null,
             "hint": "value",
             "appended_arity": { "kind": "Unknown" },

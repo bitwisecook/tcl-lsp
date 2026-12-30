@@ -12,7 +12,7 @@ rust/tcl-compile/src/inlining/parameter_bindings.rs	source-reader	list_clean_for
 rust/tcl-compile/src/inlining/splice.rs	source-walk	walk_local_writes:walk_local_writes	-	1
 rust/tcl-diagnostics/src/analyser/bounds_checks.rs	source-reader	any_command_recursive:segment_commands_with_offset_and_config	-	1
 rust/tcl-diagnostics/src/analyser/bounds_checks.rs	source-reader	body_step:segment_commands_with_offset_and_config	-	1
-rust/tcl-diagnostics/src/analyser/bounds_checks.rs	source-reader	infer_list_length_from_recent_set:segment_commands_with_offset_and_config	-	1
+rust/tcl-diagnostics/src/analyser/bounds_checks.rs	source-reader	literal_list_before:segment_commands_with_offset_and_config	-	1
 rust/tcl-diagnostics/src/analyser/bounds_checks.rs	source-reader	sole_command:segment_commands_with_offset_and_config	-	1
 rust/tcl-diagnostics/src/analyser/class_hierarchy.rs	name-resolution	resolve_class_name:resolve_class_name	-	1
 rust/tcl-diagnostics/src/analyser/class_hierarchy.rs	name-resolution	resolve_retained_logical_class_name:resolve_retained_logical_class_name	-	1

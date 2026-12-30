@@ -369,6 +369,7 @@ pub(crate) struct CfgBuilder<'a> {
     /// The calls that write unenumerable names as spelled, each by its block
     /// and where its text ends.
     authored_frame_writes: HashSet<(String, u32)>,
+    calls_that_never_run: HashSet<u32>,
     /// The block the statements now being invalidated are pushed into.
     barrier_block: Option<String>,
     /// Caller-frame names a callee may touch through an `upvar` alias or
@@ -550,6 +551,7 @@ impl<'a> CfgBuilder<'a> {
             caller_frame_barrier: tcl_binding::dynamic_names::DynamicNameBarrier::default(),
             caller_frame_barriers: HashMap::new(),
             authored_frame_writes: HashSet::new(),
+            calls_that_never_run: HashSet::new(),
             caller_frame_barrier_unplaced: tcl_binding::dynamic_names::DynamicNameBarrier::default(
             ),
             barrier_block: None,
@@ -740,6 +742,7 @@ impl<'a> CfgBuilder<'a> {
                 }
             }
         }
+        func.facts.calls_that_never_run = std::mem::take(&mut self.calls_that_never_run);
         for (block, end) in std::mem::take(&mut self.authored_frame_writes) {
             match self.block_ids.get(&block) {
                 Some(id) => {

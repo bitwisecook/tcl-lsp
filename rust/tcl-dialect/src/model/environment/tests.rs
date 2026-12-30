@@ -333,6 +333,29 @@ fn plain_tcl_environments_host_tk_without_shipping_it() {
     }
 }
 
+/// The versions the vendored `pkgIndex.tcl` files provide.
+#[test]
+fn tcl_9_environments_pin_the_packages_their_releases_ship_2742() {
+    let registry = EnvironmentRegistry::compiled();
+    for (id, package, shipped) in [
+        ("tcl9.0", "http", "2.10.3"),
+        ("tcl9.0", "msgcat", "1.7.2"),
+        ("tcl9.0", "tcltest", "2.6.1"),
+        ("tcl9.1", "http", "2.10.2"),
+        ("tcl9.1", "msgcat", "1.7.1"),
+        ("tcl9.1", "tcltest", "2.6.0"),
+    ] {
+        let definition = registry.resolve(id).expect(id);
+        let placement = definition
+            .expected_packages
+            .iter()
+            .find(|placement| *placement.package == *package)
+            .expect(package);
+        let expected = Placement::Pinned(Version::parse(shipped).expect("version"));
+        assert_eq!(placement.version, expected, "{id} {package}");
+    }
+}
+
 #[test]
 fn ladder_targets_are_single_release_lines() {
     let registry = EnvironmentRegistry::compiled();

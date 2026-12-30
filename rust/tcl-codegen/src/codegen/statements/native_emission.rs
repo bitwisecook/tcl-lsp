@@ -900,13 +900,11 @@ impl CodegenCtx<'_> {
                 // An authored naming simulation never matches a native compiler
                 // recipe, so its bracket scripts compile as top-level commands
                 // under that entry do: generic dispatch under the VM's policy.
-                if self.native_entry.is_none_or(authored_name_policy) {
-                    if let Ok(text) = std::str::from_utf8(&image.bytes()[region.as_range()]) {
-                        self.emit_inline_cmd_subst(text);
-                    } else {
-                        self.refuse_native_dependency();
-                        self.push_lit_bytes_exact(b"");
-                    }
+                // One that is not UTF-8 text dispatches from its own words below.
+                if self.native_entry.is_none_or(authored_name_policy)
+                    && let Ok(text) = std::str::from_utf8(&image.bytes()[region.as_range()])
+                {
+                    self.emit_inline_cmd_subst(text);
                     return;
                 }
                 let Ok(plan) = tcl_lexer::native_script_words_in(image, region, config) else {

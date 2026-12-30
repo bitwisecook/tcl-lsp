@@ -300,6 +300,9 @@ fn option_value_expr(value: &Value, inner: &str) -> Option<String> {
     if as_bool(&value["closed"]) {
         arg_parts.push(format!("{arg_indent}    closed: true,"));
     }
+    if as_bool(&value["values_accept_prefix"]) {
+        arg_parts.push(format!("{arg_indent}    values_accept_prefix: true,"));
+    }
     if let Some(domain) = integer_domain_expr(&value["integer"]) {
         arg_parts.push(format!("{arg_indent}    integer: Some({domain}),"));
     }

@@ -256,7 +256,14 @@ pub(super) fn uses_of_classified_with_source(
         return reads;
     }
     let mut selected = ClassifiedUses::default();
-    selected_handler_name_reads(tokens, &[], selection, &mut selected, &mut BTreeSet::new());
+    selected_handler_name_reads(
+        tokens,
+        &[],
+        &[],
+        selection,
+        &mut selected,
+        &mut BTreeSet::new(),
+    );
     for name in selected.by_name {
         if let Some((_, class)) = reads.iter_mut().find(|(existing, _)| *existing == name) {
             if *class == UseClass::Quoted {
@@ -339,7 +346,7 @@ fn uses_in_barrier(
         .as_ref()
         .is_some_and(|tokens| selection.source_structure(tokens).is_some())
     {
-        selected_handler_name_reads(tokens.as_ref(), &[], selection, found, reads_own_def);
+        selected_handler_name_reads(tokens.as_ref(), args, &[], selection, found, reads_own_def);
         return;
     }
     // Scope-alias subcommands (`dict with` / `dict update` — any
@@ -513,10 +520,19 @@ pub(super) fn set_value_reads(
     selection.word_reads(scanner, value)
 }
 
+/// The array whose element a computed name argument reads: any element may be
+/// the one it names, so the read is of the whole array.
+fn computed_element_array(args: &[String], argument: usize) -> Option<String> {
+    args.get(argument)
+        .and_then(|name| tcl_binding::existence_query::computed_element_base(name))
+        .map(str::to_owned)
+}
+
 /// Named reads from the independently selected Normal or conditional Logical
 /// role owner. Literal operand data keeps empty names and dollar sigils.
 fn selected_handler_name_reads(
     tokens: Option<&CommandTokens>,
+    args: &[String],
     defs: &[String],
     selection: SsaInvocationContext<'_>,
     found: &mut ClassifiedUses,
@@ -539,6 +555,8 @@ fn selected_handler_name_reads(
                 if defs.contains(&name) {
                     reads_own_def.insert(name);
                 }
+            } else if let Some(array) = computed_element_array(args, argument) {
+                found.by_name.insert(array);
             }
         }
         return;
@@ -559,6 +577,8 @@ fn selected_handler_name_reads(
                 if defs.contains(&name) {
                     reads_own_def.insert(name);
                 }
+            } else if let Some(array) = computed_element_array(args, index) {
+                found.by_name.insert(array);
             }
         }
     }
@@ -641,7 +661,7 @@ fn uses_in_call(
             reads_own_def.insert(name.clone());
         }
     }
-    selected_handler_name_reads(tokens.as_ref(), defs, selection, found, reads_own_def);
+    selected_handler_name_reads(tokens.as_ref(), args, defs, selection, found, reads_own_def);
     // A destroying command (`unset a(k)`) consumes the target's *existence*:
     // the killed store is not dead — deleting it would make the unset error
     // on every call. Record the prior version as a read (DESTROYS_VARIABLE,

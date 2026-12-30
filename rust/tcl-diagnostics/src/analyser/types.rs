@@ -777,8 +777,8 @@ pub use class_members::ObjectMemberState;
 pub use code_loading::LoadTarget;
 pub use diagnostic::{AnalyserEvidence, Diagnostic, SignedDataGroupComparison};
 pub use procedures::{
-    EnsembleSubcommandTarget, PendingCtorArity, PendingNextArity, PendingUserCallArity,
-    UnknownProcInfo,
+    BuiltCallWords, EnsembleSubcommandTarget, PendingCtorArity, PendingNextArity,
+    PendingUserCallArity, UnknownProcInfo,
 };
 pub use result_caches::{HierarchyCache, SourceWordsMemo};
 pub(super) use scopes::InterpreterSourceBody;

@@ -21,7 +21,7 @@
 | Code | Reports | Registry drivers |
 |---|---|---|
 | W004 | Option not in this dialect | `OptionSpec::dialects` / `lifecycle` failing the profile causes |
-| W127 | Value outside a closed set | `closed_value_args` + `arg_values` causes (positional); a closed `OptionValue::enumerated` causes (option values); `arg_values_accept_prefix` accepts prefixes |
+| W127 | Value outside a closed set | `closed_value_args` + `arg_values` causes (positional); a closed `OptionValue::enumerated` causes (option values); `arg_values_accept_prefix` and `OptionValue::enumerated_by_prefix` accept unique prefixes |
 | W141 | Option value fails a shape check | An option-arity hook returning invalid causes |
 | W146 | Literal-argument relationship violated | `literal_argument_validator` returning Invalid causes; a `replacement_value` adds the quick fix |
 | W147 | Mutually exclusive options together, or a directional exclusion | an `option_conflict` / `option_forbids` row in `option_relations` causes; `option_placement` decides where the options are looked for |

@@ -1202,6 +1202,9 @@ const fn namespace_named_compilation(
 static SUBCOMMANDS: &[SubCommand] = &[
     SubCommand {
         name: "children",
+        completion: tcl_registry::knowledge::Knowledge::Partial(
+            tcl_registry::completion::CompletionDescriptor::NORMAL_OR_ERROR,
+        ),
         evaluation_contexts: Some(tcl_registry::evaluation_context::EvaluationContextSpec::CALLER),
         native_compilation: Some(namespace_named_compilation(0, Arity::new(0, 2))),
         arity: Arity::new(0, 2),
@@ -1415,6 +1418,9 @@ static SUBCOMMANDS: &[SubCommand] = &[
     },
     SubCommand {
         name: "exists",
+        completion: tcl_registry::knowledge::Knowledge::Partial(
+            tcl_registry::completion::CompletionDescriptor::NORMAL_OR_ERROR,
+        ),
         evaluation_contexts: Some(tcl_registry::evaluation_context::EvaluationContextSpec::CALLER),
         native_compilation: Some(namespace_named_compilation(2, Arity::exact(1))),
         arity: Arity::exact(1),
@@ -1430,6 +1436,9 @@ static SUBCOMMANDS: &[SubCommand] = &[
     },
     SubCommand {
         name: "export",
+        completion: tcl_registry::knowledge::Knowledge::Partial(
+            tcl_registry::completion::CompletionDescriptor::NORMAL_OR_ERROR,
+        ),
         evaluation_contexts: Some(tcl_registry::evaluation_context::EvaluationContextSpec::CALLER),
         native_compilation: Some(namespace_named_compilation(3, Arity::any())),
         arity: Arity::any(),
@@ -1565,6 +1574,9 @@ static SUBCOMMANDS: &[SubCommand] = &[
     },
     SubCommand {
         name: "origin",
+        completion: tcl_registry::knowledge::Knowledge::Partial(
+            tcl_registry::completion::CompletionDescriptor::NORMAL_OR_ERROR,
+        ),
         evaluation_contexts: Some(tcl_registry::evaluation_context::EvaluationContextSpec::CALLER),
         // C8.6+ registers TclCompileNamespaceOriginCmd on this exact worker;
         // the original visit accepts one operand and emits ORIGIN_COMMAND.
@@ -1589,6 +1601,9 @@ static SUBCOMMANDS: &[SubCommand] = &[
     },
     SubCommand {
         name: "parent",
+        completion: tcl_registry::knowledge::Knowledge::Partial(
+            tcl_registry::completion::CompletionDescriptor::NORMAL_OR_ERROR,
+        ),
         evaluation_contexts: Some(tcl_registry::evaluation_context::EvaluationContextSpec::CALLER),
         native_compilation: Some(namespace_named_compilation(6, Arity::new(0, 1))),
         arity: Arity::new(0, 1),
@@ -1602,6 +1617,9 @@ static SUBCOMMANDS: &[SubCommand] = &[
     },
     SubCommand {
         name: "path",
+        completion: tcl_registry::knowledge::Knowledge::Partial(
+            tcl_registry::completion::CompletionDescriptor::NORMAL_OR_ERROR,
+        ),
         evaluation_contexts: Some(tcl_registry::evaluation_context::EvaluationContextSpec::CALLER),
         native_compilation: Some(namespace_named_compilation(7, Arity::new(0, 1))),
         arity: Arity::new(0, 1),
@@ -1776,6 +1794,9 @@ static SUBCOMMANDS: &[SubCommand] = &[
     },
     SubCommand {
         name: "which",
+        completion: tcl_registry::knowledge::Knowledge::Partial(
+            tcl_registry::completion::CompletionDescriptor::NORMAL_OR_ERROR,
+        ),
         evaluation_contexts: Some(tcl_registry::evaluation_context::EvaluationContextSpec::CALLER),
         native_compilation: Some(tcl_registry::native_compilation::NativeCompilationSpec {
             grammar: tcl_registry::native_compilation::NativeCompilationGrammar::NamespaceWhich,

@@ -71,7 +71,7 @@ impl InterpState {
     /// The installed F5 object-string simulation, independent of any active
     /// native host activation. Authored logical providers interpret their
     /// operands under this one recipe whichever realm calls them.
-    pub(crate) fn authored_logical_object_materialization(&self) -> Option<ObjectMaterialization> {
+    fn authored_logical_object_materialization(&self) -> Option<ObjectMaterialization> {
         let provider = self.logical_providers.names?;
         let dialect =
             tcl_native_model::InvocationDialect::of_profile(self.logical_execution_profile());
@@ -98,10 +98,17 @@ impl InterpState {
                 .native_string_materialization(None)
                 .map(ObjectMaterialization::Native);
         }
-        if self.logical_providers.names.is_some() {
-            return self.authored_logical_object_materialization();
+        // An installed authored simulation has to serve the current source
+        // dialect, but the engine stores every value of the session: the
+        // simulation's own recipe applies only where no engine is selected.
+        let authored = self.authored_logical_object_materialization();
+        if self.logical_providers.names.is_some() && authored.is_none() {
+            return None;
         }
-        tcl_native_model::InvocationDialect::of_profile(self.actual_engine_profile?)
+        let Some(engine) = self.actual_engine_profile else {
+            return authored;
+        };
+        tcl_native_model::InvocationDialect::of_profile(engine)
             .native_string_materialization(None)
             .map(ObjectMaterialization::Native)
     }
@@ -120,6 +127,34 @@ impl crate::Vm {
         } else {
             self.actual_native_string_protocol()
         }
+    }
+
+    /// The dialect of the engine that stores this session's values and works on
+    /// them, or the invoked one where no engine is selected.
+    pub(crate) fn storage_dialect(&self) -> tcl_native_model::InvocationDialect {
+        let engine = self.actual_native_invocation_dialect();
+        if engine.native_string_protocol().is_some() {
+            engine
+        } else {
+            self.native_invocation_dialect()
+        }
+    }
+
+    /// The recipe that stores and counts a value's characters. A value belongs
+    /// to the engine that runs the script, so authored source rules decide only
+    /// where no engine is selected.
+    pub(crate) fn character_storage(
+        &self,
+    ) -> Option<(
+        NativeStringProtocol,
+        tcl_native_model::native_string_length::NativeStringLengthRepresentation,
+    )> {
+        let dialect = self.storage_dialect();
+        let provider = Some(LogicalStringProvider::Tcl84CoreSimulation);
+        Some((
+            dialect.native_string_materialization(provider)?.protocol(),
+            dialect.string_length_representation_with_provider(provider)?,
+        ))
     }
 
     /// `value` as a list under the selected object recipe.

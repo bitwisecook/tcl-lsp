@@ -20,7 +20,7 @@
 //! command, no user code, and no read another can observe.
 
 use super::{ExpressionMathBindings, ResolvedMathFunctionCall};
-use crate::command_binding::{SourceVariableEvaluationOwner, SourceVariableReadResidual};
+use crate::command_binding::SourceVariableReadResidual;
 use tcl_expr::ast::ExprNode;
 
 /// The first reason an expression may run more than its arithmetic.
@@ -107,7 +107,9 @@ impl<'a> ExpressionMathBindings<'a> {
                         .ok_or(OpenExpression::OpenRead)?;
                     let mut reads = self.reads.iter().filter(|access| {
                         access.source == source
-                            && matches!(&access.owner, SourceVariableEvaluationOwner::NativeExpression { invocation, .. } if invocation == &preparation.invocation)
+                            && access
+                                .owner
+                                .evaluates_expression_of(&preparation.invocation)
                     });
                     let read = reads.next().ok_or(OpenExpression::OpenRead)?;
                     if reads.next().is_some()

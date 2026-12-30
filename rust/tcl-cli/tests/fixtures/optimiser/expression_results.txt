@@ -1,0 +1,33 @@
+=== comparisons, choices and decimals of known values
+set a 5; set b 1.5; set s abc
+puts [expr {$a == 5}],[expr {$a < 2}],[expr {!$a}],[expr {$a > 3 ? "big" : "small"}]
+puts [expr {$b * 2}],[expr {$b + $a}],[expr {$a / 2.0}],[expr {$b > 1 && $a < 9}]
+puts [expr {$s eq "abc"}],[expr {$s ne "abc"}],[expr {$s < "b"}]
+set b 2; puts [expr {1.0 / $b}],[expr {$b == 2.0}]
+=== maths functions of known values
+set b 5
+puts [expr {!$b}]
+puts [expr {double($b) / 2}],[expr {double($b)}],[expr {abs(-$b) + 2}],[expr {round($b * 1.5)}]
+puts [expr {int(2.9)}],[expr {sqrt(16)}],[expr {pow(2, 3)}],[expr {hypot(3, 4)}],[expr {!$b}]
+=== a precision the program sets
+set tcl_precision 3; set a 1
+puts [expr {$a / 3.0}]; set c [expr {2.0 / 3}]; puts $c
+proc p {} {set x 7.0; return [expr {$x / 3}]}
+puts [p]; append s [expr {1 / 3.0}] x; puts $s
+=== a precision set by a procedure
+proc fewer {} {global tcl_precision; set tcl_precision 4}
+fewer; set a 10.0; puts [expr {$a / 3}]
+set c {}; lappend c [expr {$a / 7}]; puts $c
+=== a precision set under a computed name
+set n tcl_precision; set $n 5; puts [expr {2.0 / 3}]
+=== expressions in arguments, returns and bodies
+proc p {x} {return [expr {$x * 2}]}
+proc q {} {set y 4; return [expr {$y < 5 ? $y + 1 : 0}]}
+set a 3; puts [p [expr {$a + 1}]][q]; puts [p [expr {$a > 1}]]
+if {$a > 2} {puts [expr {$a * 1.5}]}
+=== a result whose printed form is another number in Tcl 8.4
+proc third {} {return [expr {1.0 / 3.0}]}
+proc kept {} {set r [expr {0.1 + 0.2}]; return $r}
+proc last {} {expr {1.1 * 1.1}}
+puts [expr {[third] * 3 == 1}],[expr {[kept] == 0.1 + 0.2}],[expr {[last] == 1.1 * 1.1}]
+set t [expr {1.23456789012345 + 0}]; puts [expr {$t == 1.23456789012345}]

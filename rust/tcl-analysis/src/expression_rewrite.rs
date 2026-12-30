@@ -21,7 +21,7 @@
 use tcl_binding::math_function_binding::ExpressionMathBindings;
 use tcl_binding::native_numeric::SourceOperandProofs;
 use tcl_expr::ast::ExprNode;
-use tcl_values::expr::{Env, FoldPolicy, analyse_tcl_expr_with_retained_operands};
+use tcl_values::expr::{Env, EnvValue, FoldPolicy, analyse_tcl_expr_with_retained_operands};
 
 /// Why mathematical simplification cannot establish executable equivalence.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -73,28 +73,18 @@ pub fn expression_result_protocol_equivalence(
     }
 }
 
-/// A contents-only replacement for an evaluated normal result. Beyond
-/// [`expression_result_protocol_equivalence`], an arithmetic operator whose
-/// evaluated result is an integer is admitted: C then produces an integer
-/// object with the same canonical spelling. A double keeps its operation,
-/// since its spelling follows `tcl_precision` when its string is generated;
-/// comparison and logical results, operand normalisation and unknown
-/// recipes keep theirs too.
+/// A contents-only replacement for an evaluated normal result: the result's
+/// string stands in for the object whichever operator produced it. The
+/// evaluator owns the string: it answers none for a double whose string reads
+/// back as another number (`1.0 / 3.0` in Tcl 8.4), and none where the program
+/// may change how a computed double is spelled.
 pub fn contents_only_result_equivalence(
     original: &tcl_registry::runtime_expr_validation::PreparedExpressionWitness,
-    value: &tcl_values::expr::TclValue,
 ) -> Result<(), ExpressionRewriteDecline> {
-    use tcl_registry::runtime_expr_validation::NativeExpressionResultRecipe as Recipe;
-    use tcl_values::expr::TclValue;
-    match expression_result_protocol_equivalence(original, None) {
-        Err(ExpressionRewriteDecline::NativeResultAllocation)
-            if original.numeric_result_recipe() == Recipe::NumericOperation
-                && original.normal_numeric_result_production().is_some()
-                && matches!(value, TclValue::Int(_) | TclValue::Big(_)) =>
-        {
-            Ok(())
-        }
-        result => result,
+    if original.context().native_syntax == tcl_syntax::expr::parser::NativeExprSyntax::Unknown {
+        Err(ExpressionRewriteDecline::PreparationUnknown)
+    } else {
+        Ok(())
     }
 }
 
@@ -181,6 +171,120 @@ pub fn expression_rewrite_equivalence(
         == tcl_binding::native_numeric::SourceNativeNumber::from_value(&after.value))
     .then_some(())
     .ok_or(Decline::ValueChanged)
+}
+
+/// Whether `proposed` is `original` with some variable operands written as the
+/// constants they hold. The other operands, the operators and the order they
+/// run in stay, so the value, the errors and the result's protocol do too.
+#[must_use]
+pub fn writes_constant_operands(
+    original: &ExprNode,
+    proposed: &str,
+    environment: &Env,
+    policy: FoldPolicy,
+) -> bool {
+    use tcl_registry::runtime_expr_validation::{
+        ExpressionPreparationProof, prepare_expression_witness,
+    };
+    let Some(context) = policy.preparation_context() else {
+        return false;
+    };
+    let ExpressionPreparationProof::Prepared(proposed) =
+        prepare_expression_witness(proposed, &context, None)
+    else {
+        return false;
+    };
+    // A lone operand is the result itself, which keeps its own object.
+    !matches!(original, ExprNode::Var { .. })
+        && same_operation_with_constants(original, proposed.tree(), environment)
+}
+
+fn same_operation_with_constants(before: &ExprNode, after: &ExprNode, environment: &Env) -> bool {
+    let same = |before, after| same_operation_with_constants(before, after, environment);
+    match (before, after) {
+        (ExprNode::Var { text: before, .. }, ExprNode::Var { text: after, .. })
+        | (ExprNode::Literal { text: before, .. }, ExprNode::Literal { text: after, .. })
+        | (ExprNode::String { text: before, .. }, ExprNode::String { text: after, .. })
+        | (ExprNode::Command { text: before, .. }, ExprNode::Command { text: after, .. }) => {
+            before == after
+        }
+        (ExprNode::Var { name, .. }, constant) => {
+            let Some(EnvValue::Str(value)) = environment.get(name) else {
+                return false;
+            };
+            constant_operand_text(constant).is_some_and(|text| value.bytes == text)
+        }
+        (
+            ExprNode::Binary { op, left, right },
+            ExprNode::Binary {
+                op: after_op,
+                left: after_left,
+                right: after_right,
+            },
+        ) => op == after_op && same(left, after_left) && same(right, after_right),
+        (
+            ExprNode::Unary { op, operand },
+            ExprNode::Unary {
+                op: after_op,
+                operand: after_operand,
+            },
+        ) => op == after_op && same(operand, after_operand),
+        (
+            ExprNode::Ternary {
+                condition,
+                true_branch,
+                false_branch,
+            },
+            ExprNode::Ternary {
+                condition: after_condition,
+                true_branch: after_true,
+                false_branch: after_false,
+            },
+        ) => {
+            same(condition, after_condition)
+                && same(true_branch, after_true)
+                && same(false_branch, after_false)
+        }
+        (
+            ExprNode::Call { function, args, .. },
+            ExprNode::Call {
+                function: after_function,
+                args: after_args,
+                ..
+            },
+        ) => {
+            function == after_function
+                && args.len() == after_args.len()
+                && std::iter::zip(args, after_args).all(|(before, after)| same(before, after))
+        }
+        _ => false,
+    }
+}
+
+/// The string value of a literal operand: a quoted word without substitutions,
+/// or a decimal integer in its canonical spelling.
+fn constant_operand_text(operand: &ExprNode) -> Option<String> {
+    let canonical = |text: &str| {
+        text.parse::<i64>()
+            .is_ok_and(|value| value >= 0 && value.to_string() == text)
+            .then(|| text.to_owned())
+    };
+    match operand {
+        ExprNode::Literal { text, .. } => canonical(text),
+        ExprNode::String { text, .. } => {
+            tcl_syntax::expr::fixed_string_operand(text).map(str::to_owned)
+        }
+        ExprNode::Unary {
+            op: tcl_expr::ast::UnaryOp::Neg,
+            operand,
+        } => match operand.as_ref() {
+            ExprNode::Literal { text, .. } if text != "0" => {
+                canonical(text).map(|text| format!("-{text}"))
+            }
+            _ => None,
+        },
+        _ => None,
+    }
 }
 
 /// A closed comparison rewrite preserves both original operands and one

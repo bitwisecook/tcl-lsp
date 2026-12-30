@@ -196,7 +196,7 @@ pub(super) fn is_object_builtin(method: &str) -> bool {
 }
 
 /// The chain step that runs a built-in of `oo::object`.
-fn object_builtin_step(vm: &Vm) -> Option<Step> {
+pub(super) fn object_builtin_step(vm: &Vm) -> Option<Step> {
     Some(Step {
         method_owner: None,
         provider: vm.oo.object_root?,

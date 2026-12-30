@@ -132,8 +132,15 @@ impl CfgBuilder<'_> {
         }
         let spellings: Vec<&str> = args.iter().map(String::as_str).collect();
         let lookup = canonical_command.as_deref().unwrap_or(command.as_str());
+        // The bindings in force hold a renamed command by the name the call
+        // spells, which is not the one the statement keeps.
+        let (head, written) = tokens
+            .as_ref()
+            .and_then(|tokens| tokens.argv_texts.split_first())
+            .map_or((command, args.as_slice()), |(head, args)| (head, args));
+        let written: Vec<&str> = written.iter().map(String::as_str).collect();
         self.sources_a_file(lookup, &spellings)
-            || self.head_is_unseen(self.bindings_before_call(stmt.span()), command, &spellings)
+            || self.head_is_unseen(self.bindings_before_call(stmt.span()), head, &written)
     }
 
     /// Whether the command `head args…` sources a file, which runs in the

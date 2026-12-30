@@ -20,7 +20,8 @@
 
 use super::UserResolutionFacts;
 use crate::analyser::state::Analyser;
-use crate::analyser::types::{PendingUserCallArity, Severity};
+use crate::analyser::types::{BuiltCallWords, PendingUserCallArity, Severity};
+use tcl_binding::registry_invocation::source_structure::OriginalRegistryWords;
 use tcl_core_types::DiagCode;
 use tcl_registry::Arity;
 
@@ -611,7 +612,7 @@ impl Analyser {
         // Reborrow the original positioned source-call recipe after the walk.
         // Its declared header and retained alias prefix give conditional source
         // signature advice; report maps never reconstruct selection or argv.
-        let user_pending = std::mem::take(&mut self.pending_user_call_arity);
+        let user_pending = self.settle_built_user_calls(&facts);
         for cand in user_pending {
             let bare = core::str::from_utf8(tcl_syntax::naming::written_command_tail(
                 cand.cmd_name.as_bytes(),
@@ -782,7 +783,169 @@ impl Analyser {
         self.pending_user_call_arity.push(PendingUserCallArity {
             cmd_name: cmd_name.to_owned(),
             call_off: cmd_tok.span.start(),
+            built: None,
         });
+    }
+
+    /// Check the shape of a built-in command that `[list …]` builds for a
+    /// script position: its subcommand, clauses and argument count.
+    pub(in crate::analyser) fn emit_built_command_shape(
+        &mut self,
+        words: OriginalRegistryWords,
+        display_name: &str,
+    ) {
+        let Some(original) =
+            crate::analyser::diagnostic_registry::OriginalDiagnosticInvocation::new(
+                words,
+                self.analysis_context(),
+            )
+        else {
+            return;
+        };
+        self.emit_w001_unknown_subcommand(Some(&original));
+        self.emit_e004_clause_shape_diagnostic(Some(&original));
+        self.emit_source_signature_arity(&original, display_name);
+    }
+
+    /// Queue the call that `producer` builds, in case its head is one of this
+    /// file's procedures. A builder with an expanded word leaves the count open.
+    pub(in crate::analyser) fn queue_built_user_call(
+        &mut self,
+        producer: &tcl_source::segment::SegmentedCommand,
+    ) {
+        let context = self.analysis_context();
+        let Some(built) =
+            crate::script_arg::list_build_effective_command(context.commands().facts(), producer)
+        else {
+            return;
+        };
+        let (Some(name), Some(head), Some(builder)) = (
+            built.texts.first(),
+            built.argv.first(),
+            producer.texts.first(),
+        ) else {
+            return;
+        };
+        let builder = builder.clone();
+        let Some(words) = self.original_built_words(producer) else {
+            return;
+        };
+        self.pending_user_call_arity.push(PendingUserCallArity {
+            cmd_name: name.clone(),
+            call_off: head.span.start(),
+            built: Some(BuiltCallWords { builder, words }),
+        });
+    }
+
+    /// Report the queued calls that `[list …]` builds, and return the written
+    /// ones.
+    fn settle_built_user_calls(
+        &mut self,
+        facts: &UserResolutionFacts,
+    ) -> Vec<PendingUserCallArity> {
+        let (built, written) = std::mem::take(&mut self.pending_user_call_arity)
+            .into_iter()
+            .partition::<Vec<_>, _>(|call| call.built.is_some());
+        for call in built {
+            let verdict = call
+                .built
+                .and_then(|built| self.built_user_call_verdict(facts, &call.cmd_name, &built));
+            self.result.diagnostics.extend(verdict);
+        }
+        written
+    }
+
+    /// The extents of the words that `producer` builds a command from, or
+    /// `None` when one of them is expanded.
+    fn original_built_words(
+        &self,
+        producer: &tcl_source::segment::SegmentedCommand,
+    ) -> Option<Vec<tcl_lexer::Span>> {
+        let config = self.file_lexer_config();
+        let image = tcl_lexer::SourceImage::document(&self.source);
+        let tokens = tcl_binding::command_binding::ir::CommandTokens::from_segmented(
+            &tcl_lexer::SourceMap::from_image(&image),
+            config,
+            producer,
+        );
+        let words = tcl_binding::registry_invocation::original_native_compiler_words(
+            &image,
+            tokens.words(),
+            producer.argv.first()?.span.start(),
+            config,
+        )?;
+        let built = words.get(1..)?;
+        (!built.iter().any(|word| word.group().expand))
+            .then(|| built.iter().map(tcl_lexer::NativeWord::span).collect())
+    }
+
+    /// Whether the file gives a command that `counted` accepts the same tail
+    /// as `name`, in any namespace.
+    fn declares_tail(
+        &self,
+        facts: &UserResolutionFacts,
+        name: &str,
+        counted: impl Fn(&String) -> bool,
+    ) -> bool {
+        let tail = tcl_syntax::naming::written_command_tail(name.as_bytes());
+        facts
+            .non_proc_qnames
+            .iter()
+            .chain(self.renamed_commands.keys())
+            .chain(self.result.all_procs.keys())
+            .any(|other| {
+                counted(other) && tcl_syntax::naming::written_command_tail(other.as_bytes()) == tail
+            })
+    }
+
+    /// The verdict for a built call of a procedure this file declares once.
+    /// The frame that runs the script may be in any namespace, so only a name
+    /// that means the same procedure from everywhere is judged.
+    fn built_user_call_verdict(
+        &self,
+        facts: &UserResolutionFacts,
+        name: &str,
+        built: &BuiltCallWords,
+    ) -> Option<crate::analyser::types::Diagnostic> {
+        let target = tcl_syntax::naming::qualify("::", name);
+        let absolute = tcl_syntax::naming::is_absolute(name);
+        let tail = tcl_syntax::naming::written_command_tail(name.as_bytes());
+        let words = &built.words;
+        let (head, operands) = words.split_first()?;
+        if std::str::from_utf8(tail).is_ok_and(|tail| facts.stub_names.contains(tail))
+            || self.site_in_child_interp(head.start())
+            || facts.non_proc_qnames.contains(&target)
+            || self.renamed_commands.contains_key(&target)
+            || self.deleted_commands.contains_key(&target)
+            || self.renamed_commands.values().any(|old| *old == target)
+            || (!absolute && self.declares_tail(facts, name, |other| *other != target))
+            || self.declares_tail(facts, &built.builder, |_| true)
+        {
+            return None;
+        }
+        let mut declarations = self.result.proc_declarations(&target);
+        let arity = declarations.next()?.arity();
+        if declarations.next().is_some() {
+            return None;
+        }
+        let end = words.last()?.end();
+        let max = usize::from(arity.max);
+        let excess = operands
+            .get(max)
+            .filter(|_| !arity.is_unlimited())
+            .map(|first| ExcessArgs {
+                span: tcl_lexer::Span::new(first.start(), end),
+                delete_from: words[max].end(),
+            });
+        arity_verdict(
+            name,
+            arity,
+            operands.len(),
+            false,
+            tcl_lexer::Span::new(head.start(), end),
+            excess,
+            None,
+        )
     }
 
     /// Queue only a retained original class-factory call. Alias captures and

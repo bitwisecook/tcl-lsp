@@ -184,7 +184,7 @@ impl Vm {
         self.authored_packages = provider.map(AuthoredPackageState::new);
         register_provider(self);
         self.bump_cmd_epoch();
-        self.profile_generation = self.profile_generation.wrapping_add(1);
+        self.advance_profile_generation();
         self.eval_cache.clear();
         self.eval_cache_plain.clear();
         self.module_procs.clear();
@@ -299,7 +299,7 @@ pub(super) fn register_provider(vm: &mut Vm) {
 }
 
 fn namespace_member(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
-    super::original_authored_operands::with_authored_logical_operands(vm, |vm, operands| {
+    super::original_authored_operands::with_original_authored_operands(vm, |vm, operands| {
         Ok(namespace_member_in_original(vm, args, operands))
     })
 }

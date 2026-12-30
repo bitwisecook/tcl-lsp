@@ -52,7 +52,7 @@ impl Vm {
             self.authored_rule_providers.callables = true;
             register_provider(self);
             self.bump_cmd_epoch();
-            self.profile_generation = self.profile_generation.wrapping_add(1);
+            self.advance_profile_generation();
             self.eval_cache.clear();
             self.eval_cache_plain.clear();
             self.module_procs.clear();
@@ -75,7 +75,7 @@ impl Vm {
             self.authored_rule_providers.counted_strings = true;
             register_provider(self);
             self.bump_cmd_epoch();
-            self.profile_generation = self.profile_generation.wrapping_add(1);
+            self.advance_profile_generation();
             self.eval_cache.clear();
             self.eval_cache_plain.clear();
             self.module_procs.clear();
@@ -256,17 +256,32 @@ fn counted_length_in_original(
     if let Err(error) = operands.current_for_value(vm, original) {
         return crate::command::completion_from_cmd_error(vm, error);
     }
-    let bytes = if original.is_pure_byte_array() {
+    // TMM counts a character of the Basic Multilingual Plane once and any
+    // other as its four UTF-8 bytes (BIG-IP check 11).
+    let length = if original.is_pure_byte_array() {
         original
             .byte_array_representation()
             .expect("pure byte array")
+            .len()
     } else {
-        match operands.string(vm, original) {
+        let bytes = match operands.string(vm, original) {
             Ok(bytes) => bytes,
             Err(error) => return crate::command::completion_from_cmd_error(vm, error),
-        }
+        };
+        let Some(version) = vm
+            .storage_dialect()
+            .native_string_protocol()
+            .and_then(tcl_syntax::native_string::NativeStringProtocol::tcl_version)
+        else {
+            return vm.refuse_host_command("counted string engine is unavailable".into());
+        };
+        tcl_syntax::native_tcl_utf::NativeTclUtf::for_version(version)
+            .decode_units(&bytes)
+            .into_iter()
+            .map(|unit| if unit > 0xffff { 4 } else { 1 })
+            .sum()
     };
-    match i64::try_from(bytes.len()) {
+    match i64::try_from(length) {
         Ok(length) => ok(Value::int(length)),
         Err(error) => vm.refuse_host_command(error.to_string()),
     }

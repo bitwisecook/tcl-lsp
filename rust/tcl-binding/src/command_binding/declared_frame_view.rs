@@ -50,6 +50,35 @@ impl DeclaredFrameView {
     }
 }
 
+/// Whose commands keep observations that a site holds once for all frames. A
+/// declared-frame walk also enters the bodies its procedures call, and a
+/// callee's site must not join its caller's activation with its own frame.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub(super) enum DeclaredFrameObservation {
+    /// Every frame the walk enters.
+    #[default]
+    Any,
+    /// The declared frame being walked; none until a walk enters one.
+    Declared(Option<VariableExecutionFrame>),
+}
+
+impl DeclaredFrameObservation {
+    /// Enter the declared frame `frame`, where only declared frames count.
+    pub(super) fn enter(&mut self, frame: &VariableExecutionFrame) {
+        if let Self::Declared(entered) = self {
+            *entered = Some(frame.clone());
+        }
+    }
+
+    /// Whether a command run in `frame` keeps its observations.
+    pub(super) fn keeps(&self, frame: &VariableExecutionFrame) -> bool {
+        match self {
+            Self::Any => true,
+            Self::Declared(entered) => entered.as_ref() == Some(frame),
+        }
+    }
+}
+
 /// The activation identity of a procedure frame.
 fn activation(frame: &VariableExecutionFrame) -> Option<&str> {
     match frame {

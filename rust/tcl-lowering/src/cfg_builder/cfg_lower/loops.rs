@@ -313,7 +313,7 @@ impl CfgBuilder<'_> {
         // body: tclsh 9.0.4 prints `1` then `2`, the optimised program printed
         // `0` then `0` (#2132).
         if expr_has_command(condition) {
-            self.push_condition_effects(condition, *condition_span, &header);
+            self.push_condition_effects(condition, stmt.span(), *condition_span, &header);
         }
 
         let body_id = self.bid(&body_block);
@@ -466,7 +466,7 @@ impl CfgBuilder<'_> {
             // As `lower_if`: the loop condition's substitutions write result
             // variables each iteration, and read the ones they
             // read-modify-write.
-            self.push_condition_effects(condition, *condition_span, &header);
+            self.push_condition_effects(condition, stmt.span(), *condition_span, &header);
         }
         let body_id = self.bid(&body_block);
         let end_id = self.bid(&end_block);

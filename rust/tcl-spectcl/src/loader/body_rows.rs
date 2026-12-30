@@ -674,6 +674,10 @@ pub(super) fn option_row(
                 }
             }
             "-closed" => arg.get_or_insert(OptionArg::DEFAULT).closed = true,
+            "-accept-prefix" => {
+                log.since(stmt.line, "-accept-prefix", "2.3");
+                arg.get_or_insert(OptionArg::DEFAULT).values_accept_prefix = true;
+            }
             "-taints-var-write" => {
                 log.v12(stmt.line, "-taints-var-write");
                 wrote_taints_var_write = true;

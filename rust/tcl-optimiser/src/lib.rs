@@ -391,7 +391,8 @@ impl<'a> PassContext<'a> {
             self.dialect
                 .and_then(tcl_values::expr::leading_zero_is_octal),
             self.dialect,
-        );
+        )
+        .with_precision_unwritten(!self.command_mutations.may_set_precision());
         self.ir_module
             .and_then(|module| module.source_entry().invocation_dialect)
             .map_or(policy, |dialect| policy.with_invocation_dialect(dialect))
@@ -510,12 +511,84 @@ impl<'a> PassContext<'a> {
                 .then_some(evaluation.value)
         })?;
         // The folded literal replaces the original result object.
-        tcl_analysis::expression_rewrite::contents_only_result_equivalence(
-            &preparation.witness,
-            &value,
-        )
-        .ok()?;
+        tcl_analysis::expression_rewrite::contents_only_result_equivalence(&preparation.witness)
+            .ok()?;
         Some(value)
+    }
+
+    /// The text of `expression`'s value where the variables hold `constants`.
+    /// `braced` says `expr` reads those variables itself; otherwise the word
+    /// substitutes them first, so only a number is sure to stay one operand.
+    pub(crate) fn folded_expression_text(
+        &self,
+        expression: &tcl_expr::ast::ExprNode,
+        constants: &std::collections::HashMap<String, String>,
+        span: tcl_lexer::Span,
+        braced: bool,
+    ) -> Option<String> {
+        let environment = constants
+            .iter()
+            .map(|(name, value)| {
+                (
+                    name.clone(),
+                    tcl_values::expr::EnvValue::text(value.as_str()),
+                )
+            })
+            .collect();
+        let policy = self.fold_policy();
+        if let Some(value) = self.eval_expression_at(expression, &environment, span) {
+            return tcl_values::expr::format_tcl_value_with_policy(&value, policy);
+        }
+        let numbers = policy.numbers_or_inferred();
+        let bound = constants
+            .iter()
+            .filter(|(_, value)| {
+                braced
+                    || tcl_analysis::literal_numbers::is_numeric_string_under(value, Some(numbers))
+            })
+            .map(|(name, value)| {
+                (
+                    name.clone(),
+                    tcl_registry::value_transfer::ExactValue::from_literal(value),
+                )
+            })
+            .collect();
+        let value = tcl_analysis::value_transfer::evaluate_expression_detached(
+            expression,
+            &bound,
+            self.rewrite_folds(),
+            policy,
+        )?;
+        String::from_utf8(value.bytes).ok()
+    }
+
+    /// `text`, whose tree is `original`, with the variables `constants` knows
+    /// written as their values, when only those operands change.
+    pub(crate) fn with_constant_operands(
+        &self,
+        original: &tcl_expr::ast::ExprNode,
+        text: &str,
+        constants: &std::collections::HashMap<String, String>,
+    ) -> Option<String> {
+        let substitution =
+            helpers::expr_simplify::substitute_expr_constants(text, constants, self.dialect);
+        let environment = constants
+            .iter()
+            .map(|(name, value)| {
+                (
+                    name.clone(),
+                    tcl_values::expr::EnvValue::text(value.as_str()),
+                )
+            })
+            .collect();
+        (substitution.changed
+            && tcl_analysis::expression_rewrite::writes_constant_operands(
+                original,
+                &substitution.text,
+                &environment,
+                self.fold_policy(),
+            ))
+        .then_some(substitution.text)
     }
 
     /// License an executable expression rewrite from its original source tree.
@@ -539,6 +612,14 @@ impl<'a> PassContext<'a> {
             )
             .is_ok()
         {
+            return Ok(());
+        }
+        if tcl_analysis::expression_rewrite::writes_constant_operands(
+            original,
+            proposed,
+            environment,
+            policy,
+        ) {
             return Ok(());
         }
         let numeric = bindings.and_then(|bindings| {

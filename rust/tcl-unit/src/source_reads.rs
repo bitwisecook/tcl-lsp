@@ -73,6 +73,10 @@ pub(crate) fn original_hidden_reads_outside(
             ..Default::default()
         };
     };
+    let never_runs = |tokens: &tcl_binding::command_binding::ir::CommandTokens| {
+        tcl_binding::dynamic_names::call_start(tokens)
+            .is_some_and(|start| function.cfg.facts.calls_that_never_run.contains(&start))
+    };
     let mut out = OriginalReadFootprint::default();
     for (block_id, block) in &function.cfg.blocks {
         for index in (0..block.statements.len()).chain(std::iter::once(usize::MAX)) {
@@ -112,7 +116,7 @@ pub(crate) fn original_hidden_reads_outside(
             if let Some(reads) = parent_reads {
                 out.opaque |= reads.opaque;
                 out.names.extend(reads.read_names);
-            } else {
+            } else if !never_runs(tokens) {
                 out.opaque = true;
             }
             for (_, binding) in tokens.nested_bindings() {
@@ -120,6 +124,9 @@ pub(crate) fn original_hidden_reads_outside(
                     out.opaque = true;
                     continue;
                 };
+                if never_runs(&nested) {
+                    continue;
+                }
                 let Some(site) = binding.invocation_site() else {
                     out.opaque = true;
                     continue;

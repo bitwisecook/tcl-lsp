@@ -1011,7 +1011,6 @@ fn vectors_match_real_tclsh() {
 
 #[test]
 fn command_trace_rename_and_retirement_match_all_five_native_engines() {
-    crate::install_surfaces();
     const SOURCE: &str = "set log {}\nproc cb {old new op} {lappend ::log [list $old $new $op]}\nproc p {} {return OLD}\ntrace add command p {rename delete} cb\nrename p moved\nrename moved {}\nputs $log\n";
     const EXPECTED: &str = "{::p ::moved rename} {::moved {} delete}";
     crate::install_surfaces();

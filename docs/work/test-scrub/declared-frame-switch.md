@@ -13,6 +13,9 @@ The declared-frame view then loses facts that hold for every entry; for example 
 These are gaps in what `declared_frame_walk` retains (dataflow).
 The switch lands after the collector keeps them, re-measured to new 0.
 
+Used instead for the bodies the switch was needed for: `Module::declared_frame_bodies` keeps the second lowering beside the called one, and the compiler reads it only for a procedure whose activations join, where no single frame identity remains.
+Procedures called from one place keep the called body, which taint and diagnostics read.
+
 Narrow fix landed instead: `ExpressionMathBindings::for_module_statement` reads the declared-frame body, which removes the `add` → `return 7` rewrite.
 The `info exists` fold (`value_transfer_witnesses::try_and_errors::a_body_that_ends_in_an_error_may_have_failed_at_its_start`) stays open, blocked on this.
 

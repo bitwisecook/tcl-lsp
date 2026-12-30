@@ -1,0 +1,1298 @@
+==== 8.4 file ====
+no TclOO
+==== 8.4 stdin ====
+no TclOO
+==== 8.5 file ====
+no TclOO
+==== 8.5 stdin ====
+no TclOO
+==== 8.6 file ====
+class definition Base shown: 0 {a {b 2} args} {return $a}
+object definition object shown: 1 unknown method "shown" <TCL LOOKUP METHOD shown>
+class definition Base Hidden: 0 {} {}
+object definition object Hidden: 1 unknown method "Hidden" <TCL LOOKUP METHOD Hidden>
+class definition Base both: 0 {} {}
+object definition object both: 1 unknown method "both" <TCL LOOKUP METHOD both>
+class definition Base ahead: 1 definition not available for this kind of method <TCL LOOKUP METHOD ahead>
+object definition object ahead: 1 unknown method "ahead" <TCL LOOKUP METHOD ahead>
+class definition Base own: 1 unknown method "own" <TCL LOOKUP METHOD own>
+object definition object own: 0 x {return $x}
+class definition Base toward: 1 unknown method "toward" <TCL LOOKUP METHOD toward>
+object definition object toward: 1 definition not available for this kind of method <TCL LOOKUP METHOD toward>
+class definition Base nosuch: 1 unknown method "nosuch" <TCL LOOKUP METHOD nosuch>
+object definition object nosuch: 1 unknown method "nosuch" <TCL LOOKUP METHOD nosuch>
+class definition Base eval: 1 unknown method "eval" <TCL LOOKUP METHOD eval>
+object definition object eval: 1 unknown method "eval" <TCL LOOKUP METHOD eval>
+class definition Base <cloned>: 1 unknown method "<cloned>" <TCL LOOKUP METHOD <cloned>>
+object definition object <cloned>: 1 unknown method "<cloned>" <TCL LOOKUP METHOD <cloned>>
+class forward Base shown: 1 prefix argument list not available for this kind of method <TCL LOOKUP METHOD shown>
+object forward object shown: 1 unknown method "shown" <TCL LOOKUP METHOD shown>
+class forward Base Hidden: 1 prefix argument list not available for this kind of method <TCL LOOKUP METHOD Hidden>
+object forward object Hidden: 1 unknown method "Hidden" <TCL LOOKUP METHOD Hidden>
+class forward Base both: 1 prefix argument list not available for this kind of method <TCL LOOKUP METHOD both>
+object forward object both: 1 unknown method "both" <TCL LOOKUP METHOD both>
+class forward Base ahead: 0 list 1 2
+object forward object ahead: 1 unknown method "ahead" <TCL LOOKUP METHOD ahead>
+class forward Base own: 1 unknown method "own" <TCL LOOKUP METHOD own>
+object forward object own: 1 prefix argument list not available for this kind of method <TCL LOOKUP METHOD own>
+class forward Base toward: 1 unknown method "toward" <TCL LOOKUP METHOD toward>
+object forward object toward: 0 list
+class forward Base nosuch: 1 unknown method "nosuch" <TCL LOOKUP METHOD nosuch>
+object forward object nosuch: 1 unknown method "nosuch" <TCL LOOKUP METHOD nosuch>
+class forward Base eval: 1 unknown method "eval" <TCL LOOKUP METHOD eval>
+object forward object eval: 1 unknown method "eval" <TCL LOOKUP METHOD eval>
+class forward Base <cloned>: 1 unknown method "<cloned>" <TCL LOOKUP METHOD <cloned>>
+object forward object <cloned>: 1 unknown method "<cloned>" <TCL LOOKUP METHOD <cloned>>
+class methodtype Base shown: 0 method
+object methodtype object shown: 1 unknown method "shown" <TCL LOOKUP METHOD shown>
+class methodtype Base Hidden: 0 method
+object methodtype object Hidden: 1 unknown method "Hidden" <TCL LOOKUP METHOD Hidden>
+class methodtype Base both: 0 method
+object methodtype object both: 1 unknown method "both" <TCL LOOKUP METHOD both>
+class methodtype Base ahead: 0 forward
+object methodtype object ahead: 1 unknown method "ahead" <TCL LOOKUP METHOD ahead>
+class methodtype Base own: 1 unknown method "own" <TCL LOOKUP METHOD own>
+object methodtype object own: 0 method
+class methodtype Base toward: 1 unknown method "toward" <TCL LOOKUP METHOD toward>
+object methodtype object toward: 0 forward
+class methodtype Base nosuch: 1 unknown method "nosuch" <TCL LOOKUP METHOD nosuch>
+object methodtype object nosuch: 1 unknown method "nosuch" <TCL LOOKUP METHOD nosuch>
+class methodtype Base eval: 1 unknown method "eval" <TCL LOOKUP METHOD eval>
+object methodtype object eval: 1 unknown method "eval" <TCL LOOKUP METHOD eval>
+class methodtype Base <cloned>: 1 unknown method "<cloned>" <TCL LOOKUP METHOD <cloned>>
+object methodtype object <cloned>: 1 unknown method "<cloned>" <TCL LOOKUP METHOD <cloned>>
+class methodtype oo::object destroy: 0 core method: "destroy"
+class methodtype oo::object eval: 0 core method: "eval"
+class methodtype oo::object variable: 0 core method: "variable"
+class methodtype oo::object varname: 0 core method: "varname"
+class methodtype oo::object unknown: 0 core method: "unknown"
+class methodtype oo::object <cloned>: 0 method
+class methodtype oo::class create: 0 core method: "create"
+class definition oo::class create: 1 definition not available for this kind of method <TCL LOOKUP METHOD create>
+class forward oo::class create: 1 prefix argument list not available for this kind of method <TCL LOOKUP METHOD create>
+class methodtype oo::class createWithNamespace: 0 core method: "createWithNamespace"
+class definition oo::class createWithNamespace: 1 definition not available for this kind of method <TCL LOOKUP METHOD createWithNamespace>
+class forward oo::class createWithNamespace: 1 prefix argument list not available for this kind of method <TCL LOOKUP METHOD createWithNamespace>
+class methodtype oo::class new: 0 core method: "new"
+class definition oo::class new: 1 definition not available for this kind of method <TCL LOOKUP METHOD new>
+class forward oo::class new: 1 prefix argument list not available for this kind of method <TCL LOOKUP METHOD new>
+class methodtype oo::class destroy: 1 unknown method "destroy" <TCL LOOKUP METHOD destroy>
+class definition oo::class destroy: 1 unknown method "destroy" <TCL LOOKUP METHOD destroy>
+class forward oo::class destroy: 1 unknown method "destroy" <TCL LOOKUP METHOD destroy>
+class call Derived shown: 0 {method shown ::Base method}
+object call object shown: 0 {method shown ::Base method}
+object call Derived shown: 0 {unknown unknown ::oo::object {core method: "unknown"}}
+class call Derived Hidden: 0 {method Hidden ::Base method}
+object call object Hidden: 0 {method Hidden ::Base method}
+object call Derived Hidden: 0 {unknown unknown ::oo::object {core method: "unknown"}}
+class call Derived both: 0 {unknown unknown ::oo::object {core method: "unknown"}}
+object call object both: 0 {unknown unknown ::oo::object {core method: "unknown"}}
+object call Derived both: 0 {unknown unknown ::oo::object {core method: "unknown"}}
+class call Derived ahead: 0 {method ahead ::Base forward}
+object call object ahead: 0 {method ahead ::Base forward}
+object call Derived ahead: 0 {unknown unknown ::oo::object {core method: "unknown"}}
+class call Derived own: 0 {unknown unknown ::oo::object {core method: "unknown"}}
+object call object own: 0 {method own object method}
+object call Derived own: 0 {unknown unknown ::oo::object {core method: "unknown"}}
+class call Derived nosuch: 0 {unknown unknown ::oo::object {core method: "unknown"}}
+object call object nosuch: 0 {unknown unknown ::oo::object {core method: "unknown"}}
+object call Derived nosuch: 0 {unknown unknown ::oo::object {core method: "unknown"}}
+class call Derived eval: 0 {method eval ::oo::object {core method: "eval"}}
+object call object eval: 0 {method eval ::oo::object {core method: "eval"}}
+object call Derived eval: 0 {unknown unknown ::oo::object {core method: "unknown"}}
+class call Derived destroy: 0 {method destroy ::oo::object {core method: "destroy"}}
+object call object destroy: 0 {method destroy ::oo::object {core method: "destroy"}}
+object call Derived destroy: 0 {method destroy ::oo::object {core method: "destroy"}}
+class call Derived variable: 0 {unknown unknown ::oo::object {core method: "unknown"}}
+object call object variable: 0 {unknown unknown ::oo::object {core method: "unknown"}}
+object call Derived variable: 0 {unknown unknown ::oo::object {core method: "unknown"}}
+class call Derived <cloned>: 0 {unknown unknown ::oo::object {core method: "unknown"}}
+object call object <cloned>: 0 {unknown unknown ::oo::object {core method: "unknown"}}
+object call Derived <cloned>: 0 {unknown unknown ::oo::object {core method: "unknown"}}
+class call Derived unknown: 0 {unknown unknown ::oo::object {core method: "unknown"}}
+object call object unknown: 0 {unknown unknown ::oo::object {core method: "unknown"}}
+object call Derived unknown: 0 {unknown unknown ::oo::object {core method: "unknown"}}
+class call Derived create: 0 {unknown unknown ::oo::object {core method: "unknown"}}
+object call object create: 0 {unknown unknown ::oo::object {core method: "unknown"}}
+object call Derived create: 0 {method create ::oo::class {core method: "create"}}
+class constructor Base: 0 {q {r 1}} {set ::made $q}
+class destructor Base: 0 set ::gone 1
+class constructor oo::object: 0 
+class constructor oo::class: 1 definition not available for this kind of method <TCL OO METHOD_TYPE>
+class destructor oo::class: 0 
+class call: 1 wrong # args: should be "info class call className methodName" <TCL WRONGARGS>
+class call object x: 1 "object" is not a class <TCL LOOKUP CLASS object>
+class call nosuch x: 1 nosuch does not refer to an object <TCL LOOKUP OBJECT nosuch>
+class call Base x y: 1 wrong # args: should be "info class call className methodName" <TCL WRONGARGS>
+class constructor: 1 wrong # args: should be "info class constructor className" <TCL WRONGARGS>
+class constructor object x: 1 wrong # args: should be "info class constructor className" <TCL WRONGARGS>
+class constructor nosuch x: 1 wrong # args: should be "info class constructor className" <TCL WRONGARGS>
+class constructor Base x y: 1 wrong # args: should be "info class constructor className" <TCL WRONGARGS>
+class definition: 1 wrong # args: should be "info class definition className methodName" <TCL WRONGARGS>
+class definition object x: 1 "object" is not a class <TCL LOOKUP CLASS object>
+class definition nosuch x: 1 nosuch does not refer to an object <TCL LOOKUP OBJECT nosuch>
+class definition Base x y: 1 wrong # args: should be "info class definition className methodName" <TCL WRONGARGS>
+class destructor: 1 wrong # args: should be "info class destructor className" <TCL WRONGARGS>
+class destructor object x: 1 wrong # args: should be "info class destructor className" <TCL WRONGARGS>
+class destructor nosuch x: 1 wrong # args: should be "info class destructor className" <TCL WRONGARGS>
+class destructor Base x y: 1 wrong # args: should be "info class destructor className" <TCL WRONGARGS>
+class filters: 1 wrong # args: should be "info class filters className" <TCL WRONGARGS>
+class filters object x: 1 wrong # args: should be "info class filters className" <TCL WRONGARGS>
+class filters nosuch x: 1 wrong # args: should be "info class filters className" <TCL WRONGARGS>
+class filters Base x y: 1 wrong # args: should be "info class filters className" <TCL WRONGARGS>
+class forward: 1 wrong # args: should be "info class forward className methodName" <TCL WRONGARGS>
+class forward object x: 1 "object" is not a class <TCL LOOKUP CLASS object>
+class forward nosuch x: 1 nosuch does not refer to an object <TCL LOOKUP OBJECT nosuch>
+class forward Base x y: 1 wrong # args: should be "info class forward className methodName" <TCL WRONGARGS>
+class instances: 1 wrong # args: should be "info class instances className ?pattern?" <TCL WRONGARGS>
+class instances object x: 1 "object" is not a class <TCL LOOKUP CLASS object>
+class instances nosuch x: 1 nosuch does not refer to an object <TCL LOOKUP OBJECT nosuch>
+class instances Base x y: 1 wrong # args: should be "info class instances className ?pattern?" <TCL WRONGARGS>
+class methods: 1 wrong # args: should be "info class methods className ?-option value ...?" <TCL WRONGARGS>
+class methods object x: 1 "object" is not a class <TCL LOOKUP CLASS object>
+class methods nosuch x: 1 nosuch does not refer to an object <TCL LOOKUP OBJECT nosuch>
+class methods Base x y: 1 bad option "x": must be -all, -localprivate, or -private <TCL LOOKUP INDEX option x>
+class methodtype: 1 wrong # args: should be "info class methodtype className methodName" <TCL WRONGARGS>
+class methodtype object x: 1 "object" is not a class <TCL LOOKUP CLASS object>
+class methodtype nosuch x: 1 nosuch does not refer to an object <TCL LOOKUP OBJECT nosuch>
+class methodtype Base x y: 1 wrong # args: should be "info class methodtype className methodName" <TCL WRONGARGS>
+class mixins: 1 wrong # args: should be "info class mixins className" <TCL WRONGARGS>
+class mixins object x: 1 wrong # args: should be "info class mixins className" <TCL WRONGARGS>
+class mixins nosuch x: 1 wrong # args: should be "info class mixins className" <TCL WRONGARGS>
+class mixins Base x y: 1 wrong # args: should be "info class mixins className" <TCL WRONGARGS>
+class subclasses: 1 wrong # args: should be "info class subclasses className ?pattern?" <TCL WRONGARGS>
+class subclasses object x: 1 "object" is not a class <TCL LOOKUP CLASS object>
+class subclasses nosuch x: 1 nosuch does not refer to an object <TCL LOOKUP OBJECT nosuch>
+class subclasses Base x y: 1 wrong # args: should be "info class subclasses className ?pattern?" <TCL WRONGARGS>
+class superclasses: 1 wrong # args: should be "info class superclasses className" <TCL WRONGARGS>
+class superclasses object x: 1 wrong # args: should be "info class superclasses className" <TCL WRONGARGS>
+class superclasses nosuch x: 1 wrong # args: should be "info class superclasses className" <TCL WRONGARGS>
+class superclasses Base x y: 1 wrong # args: should be "info class superclasses className" <TCL WRONGARGS>
+class variables: 1 wrong # args: should be "info class variables className" <TCL WRONGARGS>
+class variables object x: 1 wrong # args: should be "info class variables className" <TCL WRONGARGS>
+class variables nosuch x: 1 wrong # args: should be "info class variables className" <TCL WRONGARGS>
+class variables Base x y: 1 wrong # args: should be "info class variables className" <TCL WRONGARGS>
+object call: 1 wrong # args: should be "info object call objName methodName" <TCL WRONGARGS>
+object call nosuch x: 1 nosuch does not refer to an object <TCL LOOKUP OBJECT nosuch>
+object call object x y: 1 wrong # args: should be "info object call objName methodName" <TCL WRONGARGS>
+object class: 1 wrong # args: should be "info object class objName ?className?" <TCL WRONGARGS>
+object class nosuch x: 1 nosuch does not refer to an object <TCL LOOKUP OBJECT nosuch>
+object class object x y: 1 wrong # args: should be "info object class objName ?className?" <TCL WRONGARGS>
+object definition: 1 wrong # args: should be "info object definition objName methodName" <TCL WRONGARGS>
+object definition nosuch x: 1 nosuch does not refer to an object <TCL LOOKUP OBJECT nosuch>
+object definition object x y: 1 wrong # args: should be "info object definition objName methodName" <TCL WRONGARGS>
+object filters: 1 wrong # args: should be "info object filters objName" <TCL WRONGARGS>
+object filters nosuch x: 1 wrong # args: should be "info object filters objName" <TCL WRONGARGS>
+object filters object x y: 1 wrong # args: should be "info object filters objName" <TCL WRONGARGS>
+object forward: 1 wrong # args: should be "info object forward objName methodName" <TCL WRONGARGS>
+object forward nosuch x: 1 nosuch does not refer to an object <TCL LOOKUP OBJECT nosuch>
+object forward object x y: 1 wrong # args: should be "info object forward objName methodName" <TCL WRONGARGS>
+object isa: 1 wrong # args: should be "info object isa category objName ?arg ...?" <TCL WRONGARGS>
+object isa nosuch x: 1 bad category "nosuch": must be class, metaclass, mixin, object, or typeof <TCL LOOKUP INDEX category nosuch>
+object isa object x y: 1 wrong # args: should be "info object isa object objName" <TCL WRONGARGS>
+object methods: 1 wrong # args: should be "info object methods objName ?-option value ...?" <TCL WRONGARGS>
+object methods nosuch x: 1 nosuch does not refer to an object <TCL LOOKUP OBJECT nosuch>
+object methods object x y: 1 bad option "x": must be -all, -localprivate, or -private <TCL LOOKUP INDEX option x>
+object methodtype: 1 wrong # args: should be "info object methodtype objName methodName" <TCL WRONGARGS>
+object methodtype nosuch x: 1 nosuch does not refer to an object <TCL LOOKUP OBJECT nosuch>
+object methodtype object x y: 1 wrong # args: should be "info object methodtype objName methodName" <TCL WRONGARGS>
+object mixins: 1 wrong # args: should be "info object mixins objName" <TCL WRONGARGS>
+object mixins nosuch x: 1 wrong # args: should be "info object mixins objName" <TCL WRONGARGS>
+object mixins object x y: 1 wrong # args: should be "info object mixins objName" <TCL WRONGARGS>
+object namespace: 1 wrong # args: should be "info object namespace objName" <TCL WRONGARGS>
+object namespace nosuch x: 1 wrong # args: should be "info object namespace objName" <TCL WRONGARGS>
+object namespace object x y: 1 wrong # args: should be "info object namespace objName" <TCL WRONGARGS>
+object variables: 1 wrong # args: should be "info object variables objName" <TCL WRONGARGS>
+object variables nosuch x: 1 wrong # args: should be "info object variables objName" <TCL WRONGARGS>
+object variables object x y: 1 wrong # args: should be "info object variables objName" <TCL WRONGARGS>
+object vars: 1 wrong # args: should be "info object vars objName ?pattern?" <TCL WRONGARGS>
+object vars nosuch x: 1 nosuch does not refer to an object <TCL LOOKUP OBJECT nosuch>
+object vars object x y: 1 wrong # args: should be "info object vars objName ?pattern?" <TCL WRONGARGS>
+object class object Base: 0 1
+object class object object: 1 "object" is not a class <TCL LOOKUP CLASS object>
+object class object ::object: 1 "::object" is not a class <TCL LOOKUP CLASS ::object>
+object class object nosuch: 1 nosuch does not refer to an object <TCL LOOKUP OBJECT nosuch>
+object class object oo::class: 0 0
+==== 8.6 stdin ====
+class definition Base shown: 0 {a {b 2} args} {return $a}
+object definition object shown: 1 unknown method "shown" <TCL LOOKUP METHOD shown>
+class definition Base Hidden: 0 {} {}
+object definition object Hidden: 1 unknown method "Hidden" <TCL LOOKUP METHOD Hidden>
+class definition Base both: 0 {} {}
+object definition object both: 1 unknown method "both" <TCL LOOKUP METHOD both>
+class definition Base ahead: 1 definition not available for this kind of method <TCL LOOKUP METHOD ahead>
+object definition object ahead: 1 unknown method "ahead" <TCL LOOKUP METHOD ahead>
+class definition Base own: 1 unknown method "own" <TCL LOOKUP METHOD own>
+object definition object own: 0 x {return $x}
+class definition Base toward: 1 unknown method "toward" <TCL LOOKUP METHOD toward>
+object definition object toward: 1 definition not available for this kind of method <TCL LOOKUP METHOD toward>
+class definition Base nosuch: 1 unknown method "nosuch" <TCL LOOKUP METHOD nosuch>
+object definition object nosuch: 1 unknown method "nosuch" <TCL LOOKUP METHOD nosuch>
+class definition Base eval: 1 unknown method "eval" <TCL LOOKUP METHOD eval>
+object definition object eval: 1 unknown method "eval" <TCL LOOKUP METHOD eval>
+class definition Base <cloned>: 1 unknown method "<cloned>" <TCL LOOKUP METHOD <cloned>>
+object definition object <cloned>: 1 unknown method "<cloned>" <TCL LOOKUP METHOD <cloned>>
+class forward Base shown: 1 prefix argument list not available for this kind of method <TCL LOOKUP METHOD shown>
+object forward object shown: 1 unknown method "shown" <TCL LOOKUP METHOD shown>
+class forward Base Hidden: 1 prefix argument list not available for this kind of method <TCL LOOKUP METHOD Hidden>
+object forward object Hidden: 1 unknown method "Hidden" <TCL LOOKUP METHOD Hidden>
+class forward Base both: 1 prefix argument list not available for this kind of method <TCL LOOKUP METHOD both>
+object forward object both: 1 unknown method "both" <TCL LOOKUP METHOD both>
+class forward Base ahead: 0 list 1 2
+object forward object ahead: 1 unknown method "ahead" <TCL LOOKUP METHOD ahead>
+class forward Base own: 1 unknown method "own" <TCL LOOKUP METHOD own>
+object forward object own: 1 prefix argument list not available for this kind of method <TCL LOOKUP METHOD own>
+class forward Base toward: 1 unknown method "toward" <TCL LOOKUP METHOD toward>
+object forward object toward: 0 list
+class forward Base nosuch: 1 unknown method "nosuch" <TCL LOOKUP METHOD nosuch>
+object forward object nosuch: 1 unknown method "nosuch" <TCL LOOKUP METHOD nosuch>
+class forward Base eval: 1 unknown method "eval" <TCL LOOKUP METHOD eval>
+object forward object eval: 1 unknown method "eval" <TCL LOOKUP METHOD eval>
+class forward Base <cloned>: 1 unknown method "<cloned>" <TCL LOOKUP METHOD <cloned>>
+object forward object <cloned>: 1 unknown method "<cloned>" <TCL LOOKUP METHOD <cloned>>
+class methodtype Base shown: 0 method
+object methodtype object shown: 1 unknown method "shown" <TCL LOOKUP METHOD shown>
+class methodtype Base Hidden: 0 method
+object methodtype object Hidden: 1 unknown method "Hidden" <TCL LOOKUP METHOD Hidden>
+class methodtype Base both: 0 method
+object methodtype object both: 1 unknown method "both" <TCL LOOKUP METHOD both>
+class methodtype Base ahead: 0 forward
+object methodtype object ahead: 1 unknown method "ahead" <TCL LOOKUP METHOD ahead>
+class methodtype Base own: 1 unknown method "own" <TCL LOOKUP METHOD own>
+object methodtype object own: 0 method
+class methodtype Base toward: 1 unknown method "toward" <TCL LOOKUP METHOD toward>
+object methodtype object toward: 0 forward
+class methodtype Base nosuch: 1 unknown method "nosuch" <TCL LOOKUP METHOD nosuch>
+object methodtype object nosuch: 1 unknown method "nosuch" <TCL LOOKUP METHOD nosuch>
+class methodtype Base eval: 1 unknown method "eval" <TCL LOOKUP METHOD eval>
+object methodtype object eval: 1 unknown method "eval" <TCL LOOKUP METHOD eval>
+class methodtype Base <cloned>: 1 unknown method "<cloned>" <TCL LOOKUP METHOD <cloned>>
+object methodtype object <cloned>: 1 unknown method "<cloned>" <TCL LOOKUP METHOD <cloned>>
+class methodtype oo::object destroy: 0 core method: "destroy"
+class methodtype oo::object eval: 0 core method: "eval"
+class methodtype oo::object variable: 0 core method: "variable"
+class methodtype oo::object varname: 0 core method: "varname"
+class methodtype oo::object unknown: 0 core method: "unknown"
+class methodtype oo::object <cloned>: 0 method
+class methodtype oo::class create: 0 core method: "create"
+class definition oo::class create: 1 definition not available for this kind of method <TCL LOOKUP METHOD create>
+class forward oo::class create: 1 prefix argument list not available for this kind of method <TCL LOOKUP METHOD create>
+class methodtype oo::class createWithNamespace: 0 core method: "createWithNamespace"
+class definition oo::class createWithNamespace: 1 definition not available for this kind of method <TCL LOOKUP METHOD createWithNamespace>
+class forward oo::class createWithNamespace: 1 prefix argument list not available for this kind of method <TCL LOOKUP METHOD createWithNamespace>
+class methodtype oo::class new: 0 core method: "new"
+class definition oo::class new: 1 definition not available for this kind of method <TCL LOOKUP METHOD new>
+class forward oo::class new: 1 prefix argument list not available for this kind of method <TCL LOOKUP METHOD new>
+class methodtype oo::class destroy: 1 unknown method "destroy" <TCL LOOKUP METHOD destroy>
+class definition oo::class destroy: 1 unknown method "destroy" <TCL LOOKUP METHOD destroy>
+class forward oo::class destroy: 1 unknown method "destroy" <TCL LOOKUP METHOD destroy>
+class call Derived shown: 0 {method shown ::Base method}
+object call object shown: 0 {method shown ::Base method}
+object call Derived shown: 0 {unknown unknown ::oo::object {core method: "unknown"}}
+class call Derived Hidden: 0 {method Hidden ::Base method}
+object call object Hidden: 0 {method Hidden ::Base method}
+object call Derived Hidden: 0 {unknown unknown ::oo::object {core method: "unknown"}}
+class call Derived both: 0 {unknown unknown ::oo::object {core method: "unknown"}}
+object call object both: 0 {unknown unknown ::oo::object {core method: "unknown"}}
+object call Derived both: 0 {unknown unknown ::oo::object {core method: "unknown"}}
+class call Derived ahead: 0 {method ahead ::Base forward}
+object call object ahead: 0 {method ahead ::Base forward}
+object call Derived ahead: 0 {unknown unknown ::oo::object {core method: "unknown"}}
+class call Derived own: 0 {unknown unknown ::oo::object {core method: "unknown"}}
+object call object own: 0 {method own object method}
+object call Derived own: 0 {unknown unknown ::oo::object {core method: "unknown"}}
+class call Derived nosuch: 0 {unknown unknown ::oo::object {core method: "unknown"}}
+object call object nosuch: 0 {unknown unknown ::oo::object {core method: "unknown"}}
+object call Derived nosuch: 0 {unknown unknown ::oo::object {core method: "unknown"}}
+class call Derived eval: 0 {method eval ::oo::object {core method: "eval"}}
+object call object eval: 0 {method eval ::oo::object {core method: "eval"}}
+object call Derived eval: 0 {unknown unknown ::oo::object {core method: "unknown"}}
+class call Derived destroy: 0 {method destroy ::oo::object {core method: "destroy"}}
+object call object destroy: 0 {method destroy ::oo::object {core method: "destroy"}}
+object call Derived destroy: 0 {method destroy ::oo::object {core method: "destroy"}}
+class call Derived variable: 0 {unknown unknown ::oo::object {core method: "unknown"}}
+object call object variable: 0 {unknown unknown ::oo::object {core method: "unknown"}}
+object call Derived variable: 0 {unknown unknown ::oo::object {core method: "unknown"}}
+class call Derived <cloned>: 0 {unknown unknown ::oo::object {core method: "unknown"}}
+object call object <cloned>: 0 {unknown unknown ::oo::object {core method: "unknown"}}
+object call Derived <cloned>: 0 {unknown unknown ::oo::object {core method: "unknown"}}
+class call Derived unknown: 0 {unknown unknown ::oo::object {core method: "unknown"}}
+object call object unknown: 0 {unknown unknown ::oo::object {core method: "unknown"}}
+object call Derived unknown: 0 {unknown unknown ::oo::object {core method: "unknown"}}
+class call Derived create: 0 {unknown unknown ::oo::object {core method: "unknown"}}
+object call object create: 0 {unknown unknown ::oo::object {core method: "unknown"}}
+object call Derived create: 0 {method create ::oo::class {core method: "create"}}
+class constructor Base: 0 {q {r 1}} {set ::made $q}
+class destructor Base: 0 set ::gone 1
+class constructor oo::object: 0 
+class constructor oo::class: 1 definition not available for this kind of method <TCL OO METHOD_TYPE>
+class destructor oo::class: 0 
+class call: 1 wrong # args: should be "info class call className methodName" <TCL WRONGARGS>
+class call object x: 1 "object" is not a class <TCL LOOKUP CLASS object>
+class call nosuch x: 1 nosuch does not refer to an object <TCL LOOKUP OBJECT nosuch>
+class call Base x y: 1 wrong # args: should be "info class call className methodName" <TCL WRONGARGS>
+class constructor: 1 wrong # args: should be "info class constructor className" <TCL WRONGARGS>
+class constructor object x: 1 wrong # args: should be "info class constructor className" <TCL WRONGARGS>
+class constructor nosuch x: 1 wrong # args: should be "info class constructor className" <TCL WRONGARGS>
+class constructor Base x y: 1 wrong # args: should be "info class constructor className" <TCL WRONGARGS>
+class definition: 1 wrong # args: should be "info class definition className methodName" <TCL WRONGARGS>
+class definition object x: 1 "object" is not a class <TCL LOOKUP CLASS object>
+class definition nosuch x: 1 nosuch does not refer to an object <TCL LOOKUP OBJECT nosuch>
+class definition Base x y: 1 wrong # args: should be "info class definition className methodName" <TCL WRONGARGS>
+class destructor: 1 wrong # args: should be "info class destructor className" <TCL WRONGARGS>
+class destructor object x: 1 wrong # args: should be "info class destructor className" <TCL WRONGARGS>
+class destructor nosuch x: 1 wrong # args: should be "info class destructor className" <TCL WRONGARGS>
+class destructor Base x y: 1 wrong # args: should be "info class destructor className" <TCL WRONGARGS>
+class filters: 1 wrong # args: should be "info class filters className" <TCL WRONGARGS>
+class filters object x: 1 wrong # args: should be "info class filters className" <TCL WRONGARGS>
+class filters nosuch x: 1 wrong # args: should be "info class filters className" <TCL WRONGARGS>
+class filters Base x y: 1 wrong # args: should be "info class filters className" <TCL WRONGARGS>
+class forward: 1 wrong # args: should be "info class forward className methodName" <TCL WRONGARGS>
+class forward object x: 1 "object" is not a class <TCL LOOKUP CLASS object>
+class forward nosuch x: 1 nosuch does not refer to an object <TCL LOOKUP OBJECT nosuch>
+class forward Base x y: 1 wrong # args: should be "info class forward className methodName" <TCL WRONGARGS>
+class instances: 1 wrong # args: should be "info class instances className ?pattern?" <TCL WRONGARGS>
+class instances object x: 1 "object" is not a class <TCL LOOKUP CLASS object>
+class instances nosuch x: 1 nosuch does not refer to an object <TCL LOOKUP OBJECT nosuch>
+class instances Base x y: 1 wrong # args: should be "info class instances className ?pattern?" <TCL WRONGARGS>
+class methods: 1 wrong # args: should be "info class methods className ?-option value ...?" <TCL WRONGARGS>
+class methods object x: 1 "object" is not a class <TCL LOOKUP CLASS object>
+class methods nosuch x: 1 nosuch does not refer to an object <TCL LOOKUP OBJECT nosuch>
+class methods Base x y: 1 bad option "x": must be -all, -localprivate, or -private <TCL LOOKUP INDEX option x>
+class methodtype: 1 wrong # args: should be "info class methodtype className methodName" <TCL WRONGARGS>
+class methodtype object x: 1 "object" is not a class <TCL LOOKUP CLASS object>
+class methodtype nosuch x: 1 nosuch does not refer to an object <TCL LOOKUP OBJECT nosuch>
+class methodtype Base x y: 1 wrong # args: should be "info class methodtype className methodName" <TCL WRONGARGS>
+class mixins: 1 wrong # args: should be "info class mixins className" <TCL WRONGARGS>
+class mixins object x: 1 wrong # args: should be "info class mixins className" <TCL WRONGARGS>
+class mixins nosuch x: 1 wrong # args: should be "info class mixins className" <TCL WRONGARGS>
+class mixins Base x y: 1 wrong # args: should be "info class mixins className" <TCL WRONGARGS>
+class subclasses: 1 wrong # args: should be "info class subclasses className ?pattern?" <TCL WRONGARGS>
+class subclasses object x: 1 "object" is not a class <TCL LOOKUP CLASS object>
+class subclasses nosuch x: 1 nosuch does not refer to an object <TCL LOOKUP OBJECT nosuch>
+class subclasses Base x y: 1 wrong # args: should be "info class subclasses className ?pattern?" <TCL WRONGARGS>
+class superclasses: 1 wrong # args: should be "info class superclasses className" <TCL WRONGARGS>
+class superclasses object x: 1 wrong # args: should be "info class superclasses className" <TCL WRONGARGS>
+class superclasses nosuch x: 1 wrong # args: should be "info class superclasses className" <TCL WRONGARGS>
+class superclasses Base x y: 1 wrong # args: should be "info class superclasses className" <TCL WRONGARGS>
+class variables: 1 wrong # args: should be "info class variables className" <TCL WRONGARGS>
+class variables object x: 1 wrong # args: should be "info class variables className" <TCL WRONGARGS>
+class variables nosuch x: 1 wrong # args: should be "info class variables className" <TCL WRONGARGS>
+class variables Base x y: 1 wrong # args: should be "info class variables className" <TCL WRONGARGS>
+object call: 1 wrong # args: should be "info object call objName methodName" <TCL WRONGARGS>
+object call nosuch x: 1 nosuch does not refer to an object <TCL LOOKUP OBJECT nosuch>
+object call object x y: 1 wrong # args: should be "info object call objName methodName" <TCL WRONGARGS>
+object class: 1 wrong # args: should be "info object class objName ?className?" <TCL WRONGARGS>
+object class nosuch x: 1 nosuch does not refer to an object <TCL LOOKUP OBJECT nosuch>
+object class object x y: 1 wrong # args: should be "info object class objName ?className?" <TCL WRONGARGS>
+object definition: 1 wrong # args: should be "info object definition objName methodName" <TCL WRONGARGS>
+object definition nosuch x: 1 nosuch does not refer to an object <TCL LOOKUP OBJECT nosuch>
+object definition object x y: 1 wrong # args: should be "info object definition objName methodName" <TCL WRONGARGS>
+object filters: 1 wrong # args: should be "info object filters objName" <TCL WRONGARGS>
+object filters nosuch x: 1 wrong # args: should be "info object filters objName" <TCL WRONGARGS>
+object filters object x y: 1 wrong # args: should be "info object filters objName" <TCL WRONGARGS>
+object forward: 1 wrong # args: should be "info object forward objName methodName" <TCL WRONGARGS>
+object forward nosuch x: 1 nosuch does not refer to an object <TCL LOOKUP OBJECT nosuch>
+object forward object x y: 1 wrong # args: should be "info object forward objName methodName" <TCL WRONGARGS>
+object isa: 1 wrong # args: should be "info object isa category objName ?arg ...?" <TCL WRONGARGS>
+object isa nosuch x: 1 bad category "nosuch": must be class, metaclass, mixin, object, or typeof <TCL LOOKUP INDEX category nosuch>
+object isa object x y: 1 wrong # args: should be "info object isa object objName" <TCL WRONGARGS>
+object methods: 1 wrong # args: should be "info object methods objName ?-option value ...?" <TCL WRONGARGS>
+object methods nosuch x: 1 nosuch does not refer to an object <TCL LOOKUP OBJECT nosuch>
+object methods object x y: 1 bad option "x": must be -all, -localprivate, or -private <TCL LOOKUP INDEX option x>
+object methodtype: 1 wrong # args: should be "info object methodtype objName methodName" <TCL WRONGARGS>
+object methodtype nosuch x: 1 nosuch does not refer to an object <TCL LOOKUP OBJECT nosuch>
+object methodtype object x y: 1 wrong # args: should be "info object methodtype objName methodName" <TCL WRONGARGS>
+object mixins: 1 wrong # args: should be "info object mixins objName" <TCL WRONGARGS>
+object mixins nosuch x: 1 wrong # args: should be "info object mixins objName" <TCL WRONGARGS>
+object mixins object x y: 1 wrong # args: should be "info object mixins objName" <TCL WRONGARGS>
+object namespace: 1 wrong # args: should be "info object namespace objName" <TCL WRONGARGS>
+object namespace nosuch x: 1 wrong # args: should be "info object namespace objName" <TCL WRONGARGS>
+object namespace object x y: 1 wrong # args: should be "info object namespace objName" <TCL WRONGARGS>
+object variables: 1 wrong # args: should be "info object variables objName" <TCL WRONGARGS>
+object variables nosuch x: 1 wrong # args: should be "info object variables objName" <TCL WRONGARGS>
+object variables object x y: 1 wrong # args: should be "info object variables objName" <TCL WRONGARGS>
+object vars: 1 wrong # args: should be "info object vars objName ?pattern?" <TCL WRONGARGS>
+object vars nosuch x: 1 nosuch does not refer to an object <TCL LOOKUP OBJECT nosuch>
+object vars object x y: 1 wrong # args: should be "info object vars objName ?pattern?" <TCL WRONGARGS>
+object class object Base: 0 1
+object class object object: 1 "object" is not a class <TCL LOOKUP CLASS object>
+object class object ::object: 1 "::object" is not a class <TCL LOOKUP CLASS ::object>
+object class object nosuch: 1 nosuch does not refer to an object <TCL LOOKUP OBJECT nosuch>
+object class object oo::class: 0 0
+==== 9.0 file ====
+class definition Base shown: 0 {a {b 2} args} {return $a}
+object definition object shown: 1 unknown method "shown" <TCL LOOKUP METHOD shown>
+class definition Base Hidden: 0 {} {}
+object definition object Hidden: 1 unknown method "Hidden" <TCL LOOKUP METHOD Hidden>
+class definition Base both: 0 {} {}
+object definition object both: 1 unknown method "both" <TCL LOOKUP METHOD both>
+class definition Base ahead: 1 definition not available for this kind of method <TCL LOOKUP METHOD ahead>
+object definition object ahead: 1 unknown method "ahead" <TCL LOOKUP METHOD ahead>
+class definition Base own: 1 unknown method "own" <TCL LOOKUP METHOD own>
+object definition object own: 0 x {return $x}
+class definition Base toward: 1 unknown method "toward" <TCL LOOKUP METHOD toward>
+object definition object toward: 1 definition not available for this kind of method <TCL LOOKUP METHOD toward>
+class definition Base nosuch: 1 unknown method "nosuch" <TCL LOOKUP METHOD nosuch>
+object definition object nosuch: 1 unknown method "nosuch" <TCL LOOKUP METHOD nosuch>
+class definition Base eval: 1 unknown method "eval" <TCL LOOKUP METHOD eval>
+object definition object eval: 1 unknown method "eval" <TCL LOOKUP METHOD eval>
+class definition Base <cloned>: 1 unknown method "<cloned>" <TCL LOOKUP METHOD <cloned>>
+object definition object <cloned>: 1 unknown method "<cloned>" <TCL LOOKUP METHOD <cloned>>
+class forward Base shown: 1 prefix argument list not available for this kind of method <TCL LOOKUP METHOD shown>
+object forward object shown: 1 unknown method "shown" <TCL LOOKUP METHOD shown>
+class forward Base Hidden: 1 prefix argument list not available for this kind of method <TCL LOOKUP METHOD Hidden>
+object forward object Hidden: 1 unknown method "Hidden" <TCL LOOKUP METHOD Hidden>
+class forward Base both: 1 prefix argument list not available for this kind of method <TCL LOOKUP METHOD both>
+object forward object both: 1 unknown method "both" <TCL LOOKUP METHOD both>
+class forward Base ahead: 0 list 1 2
+object forward object ahead: 1 unknown method "ahead" <TCL LOOKUP METHOD ahead>
+class forward Base own: 1 unknown method "own" <TCL LOOKUP METHOD own>
+object forward object own: 1 prefix argument list not available for this kind of method <TCL LOOKUP METHOD own>
+class forward Base toward: 1 unknown method "toward" <TCL LOOKUP METHOD toward>
+object forward object toward: 0 list
+class forward Base nosuch: 1 unknown method "nosuch" <TCL LOOKUP METHOD nosuch>
+object forward object nosuch: 1 unknown method "nosuch" <TCL LOOKUP METHOD nosuch>
+class forward Base eval: 1 unknown method "eval" <TCL LOOKUP METHOD eval>
+object forward object eval: 1 unknown method "eval" <TCL LOOKUP METHOD eval>
+class forward Base <cloned>: 1 unknown method "<cloned>" <TCL LOOKUP METHOD <cloned>>
+object forward object <cloned>: 1 unknown method "<cloned>" <TCL LOOKUP METHOD <cloned>>
+class methodtype Base shown: 0 method
+object methodtype object shown: 1 unknown method "shown" <TCL LOOKUP METHOD shown>
+class methodtype Base Hidden: 0 method
+object methodtype object Hidden: 1 unknown method "Hidden" <TCL LOOKUP METHOD Hidden>
+class methodtype Base both: 0 method
+object methodtype object both: 1 unknown method "both" <TCL LOOKUP METHOD both>
+class methodtype Base ahead: 0 forward
+object methodtype object ahead: 1 unknown method "ahead" <TCL LOOKUP METHOD ahead>
+class methodtype Base own: 1 unknown method "own" <TCL LOOKUP METHOD own>
+object methodtype object own: 0 method
+class methodtype Base toward: 1 unknown method "toward" <TCL LOOKUP METHOD toward>
+object methodtype object toward: 0 forward
+class methodtype Base nosuch: 1 unknown method "nosuch" <TCL LOOKUP METHOD nosuch>
+object methodtype object nosuch: 1 unknown method "nosuch" <TCL LOOKUP METHOD nosuch>
+class methodtype Base eval: 1 unknown method "eval" <TCL LOOKUP METHOD eval>
+object methodtype object eval: 1 unknown method "eval" <TCL LOOKUP METHOD eval>
+class methodtype Base <cloned>: 1 unknown method "<cloned>" <TCL LOOKUP METHOD <cloned>>
+object methodtype object <cloned>: 1 unknown method "<cloned>" <TCL LOOKUP METHOD <cloned>>
+class methodtype oo::object destroy: 0 core method: "destroy"
+class methodtype oo::object eval: 0 core method: "eval"
+class methodtype oo::object variable: 0 core method: "variable"
+class methodtype oo::object varname: 0 core method: "varname"
+class methodtype oo::object unknown: 0 core method: "unknown"
+class methodtype oo::object <cloned>: 0 core method: "<cloned>"
+class methodtype oo::class create: 0 core method: "create"
+class definition oo::class create: 1 definition not available for this kind of method <TCL LOOKUP METHOD create>
+class forward oo::class create: 1 prefix argument list not available for this kind of method <TCL LOOKUP METHOD create>
+class methodtype oo::class createWithNamespace: 0 core method: "createWithNamespace"
+class definition oo::class createWithNamespace: 1 definition not available for this kind of method <TCL LOOKUP METHOD createWithNamespace>
+class forward oo::class createWithNamespace: 1 prefix argument list not available for this kind of method <TCL LOOKUP METHOD createWithNamespace>
+class methodtype oo::class new: 0 core method: "new"
+class definition oo::class new: 1 definition not available for this kind of method <TCL LOOKUP METHOD new>
+class forward oo::class new: 1 prefix argument list not available for this kind of method <TCL LOOKUP METHOD new>
+class methodtype oo::class destroy: 1 unknown method "destroy" <TCL LOOKUP METHOD destroy>
+class definition oo::class destroy: 1 unknown method "destroy" <TCL LOOKUP METHOD destroy>
+class forward oo::class destroy: 1 unknown method "destroy" <TCL LOOKUP METHOD destroy>
+class call Derived shown: 0 {method shown ::Base method}
+object call object shown: 0 {method shown ::Base method}
+object call Derived shown: 0 {unknown unknown ::oo::object {core method: "unknown"}}
+class call Derived Hidden: 0 {method Hidden ::Base method}
+object call object Hidden: 0 {method Hidden ::Base method}
+object call Derived Hidden: 0 {unknown unknown ::oo::object {core method: "unknown"}}
+class call Derived both: 0 {unknown unknown ::oo::object {core method: "unknown"}}
+object call object both: 0 {unknown unknown ::oo::object {core method: "unknown"}}
+object call Derived both: 0 {unknown unknown ::oo::object {core method: "unknown"}}
+class call Derived ahead: 0 {method ahead ::Base forward}
+object call object ahead: 0 {method ahead ::Base forward}
+object call Derived ahead: 0 {unknown unknown ::oo::object {core method: "unknown"}}
+class call Derived own: 0 {unknown unknown ::oo::object {core method: "unknown"}}
+object call object own: 0 {method own object method}
+object call Derived own: 0 {unknown unknown ::oo::object {core method: "unknown"}}
+class call Derived nosuch: 0 {unknown unknown ::oo::object {core method: "unknown"}}
+object call object nosuch: 0 {unknown unknown ::oo::object {core method: "unknown"}}
+object call Derived nosuch: 0 {unknown unknown ::oo::object {core method: "unknown"}}
+class call Derived eval: 0 {method eval ::oo::object {core method: "eval"}}
+object call object eval: 0 {method eval ::oo::object {core method: "eval"}}
+object call Derived eval: 0 {unknown unknown ::oo::object {core method: "unknown"}}
+class call Derived destroy: 0 {method destroy ::oo::object {core method: "destroy"}}
+object call object destroy: 0 {method destroy ::oo::object {core method: "destroy"}}
+object call Derived destroy: 0 {method destroy ::oo::object {core method: "destroy"}}
+class call Derived variable: 0 {unknown unknown ::oo::object {core method: "unknown"}}
+object call object variable: 0 {unknown unknown ::oo::object {core method: "unknown"}}
+object call Derived variable: 0 {unknown unknown ::oo::object {core method: "unknown"}}
+class call Derived <cloned>: 0 {unknown unknown ::oo::object {core method: "unknown"}}
+object call object <cloned>: 0 {unknown unknown ::oo::object {core method: "unknown"}}
+object call Derived <cloned>: 0 {unknown unknown ::oo::object {core method: "unknown"}}
+class call Derived unknown: 0 {unknown unknown ::oo::object {core method: "unknown"}}
+object call object unknown: 0 {unknown unknown ::oo::object {core method: "unknown"}}
+object call Derived unknown: 0 {unknown unknown ::oo::object {core method: "unknown"}}
+class call Derived create: 0 {unknown unknown ::oo::object {core method: "unknown"}}
+object call object create: 0 {unknown unknown ::oo::object {core method: "unknown"}}
+object call Derived create: 0 {method create ::oo::class {core method: "create"}}
+class constructor Base: 0 {q {r 1}} {set ::made $q}
+class destructor Base: 0 set ::gone 1
+class constructor oo::object: 0 
+class constructor oo::class: 1 definition not available for this kind of method <TCL OO METHOD_TYPE>
+class destructor oo::class: 0 
+class call: 1 wrong # args: should be "info class call className methodName" <TCL WRONGARGS>
+class call object x: 1 "object" is not a class <TCL LOOKUP CLASS object>
+class call nosuch x: 1 nosuch does not refer to an object <TCL LOOKUP OBJECT nosuch>
+class call Base x y: 1 wrong # args: should be "info class call className methodName" <TCL WRONGARGS>
+class constructor: 1 wrong # args: should be "info class constructor className" <TCL WRONGARGS>
+class constructor object x: 1 wrong # args: should be "info class constructor className" <TCL WRONGARGS>
+class constructor nosuch x: 1 wrong # args: should be "info class constructor className" <TCL WRONGARGS>
+class constructor Base x y: 1 wrong # args: should be "info class constructor className" <TCL WRONGARGS>
+class definition: 1 wrong # args: should be "info class definition className methodName" <TCL WRONGARGS>
+class definition object x: 1 "object" is not a class <TCL LOOKUP CLASS object>
+class definition nosuch x: 1 nosuch does not refer to an object <TCL LOOKUP OBJECT nosuch>
+class definition Base x y: 1 wrong # args: should be "info class definition className methodName" <TCL WRONGARGS>
+class destructor: 1 wrong # args: should be "info class destructor className" <TCL WRONGARGS>
+class destructor object x: 1 wrong # args: should be "info class destructor className" <TCL WRONGARGS>
+class destructor nosuch x: 1 wrong # args: should be "info class destructor className" <TCL WRONGARGS>
+class destructor Base x y: 1 wrong # args: should be "info class destructor className" <TCL WRONGARGS>
+class filters: 1 wrong # args: should be "info class filters className" <TCL WRONGARGS>
+class filters object x: 1 wrong # args: should be "info class filters className" <TCL WRONGARGS>
+class filters nosuch x: 1 wrong # args: should be "info class filters className" <TCL WRONGARGS>
+class filters Base x y: 1 wrong # args: should be "info class filters className" <TCL WRONGARGS>
+class forward: 1 wrong # args: should be "info class forward className methodName" <TCL WRONGARGS>
+class forward object x: 1 "object" is not a class <TCL LOOKUP CLASS object>
+class forward nosuch x: 1 nosuch does not refer to an object <TCL LOOKUP OBJECT nosuch>
+class forward Base x y: 1 wrong # args: should be "info class forward className methodName" <TCL WRONGARGS>
+class instances: 1 wrong # args: should be "info class instances className ?pattern?" <TCL WRONGARGS>
+class instances object x: 1 "object" is not a class <TCL LOOKUP CLASS object>
+class instances nosuch x: 1 nosuch does not refer to an object <TCL LOOKUP OBJECT nosuch>
+class instances Base x y: 1 wrong # args: should be "info class instances className ?pattern?" <TCL WRONGARGS>
+class methods: 1 wrong # args: should be "info class methods className ?-option value ...?" <TCL WRONGARGS>
+class methods object x: 1 "object" is not a class <TCL LOOKUP CLASS object>
+class methods nosuch x: 1 nosuch does not refer to an object <TCL LOOKUP OBJECT nosuch>
+class methods Base x y: 1 bad option "x": must be -all, -localprivate, -private, or -scope <TCL LOOKUP INDEX option x>
+class methodtype: 1 wrong # args: should be "info class methodtype className methodName" <TCL WRONGARGS>
+class methodtype object x: 1 "object" is not a class <TCL LOOKUP CLASS object>
+class methodtype nosuch x: 1 nosuch does not refer to an object <TCL LOOKUP OBJECT nosuch>
+class methodtype Base x y: 1 wrong # args: should be "info class methodtype className methodName" <TCL WRONGARGS>
+class mixins: 1 wrong # args: should be "info class mixins className" <TCL WRONGARGS>
+class mixins object x: 1 wrong # args: should be "info class mixins className" <TCL WRONGARGS>
+class mixins nosuch x: 1 wrong # args: should be "info class mixins className" <TCL WRONGARGS>
+class mixins Base x y: 1 wrong # args: should be "info class mixins className" <TCL WRONGARGS>
+class subclasses: 1 wrong # args: should be "info class subclasses className ?pattern?" <TCL WRONGARGS>
+class subclasses object x: 1 "object" is not a class <TCL LOOKUP CLASS object>
+class subclasses nosuch x: 1 nosuch does not refer to an object <TCL LOOKUP OBJECT nosuch>
+class subclasses Base x y: 1 wrong # args: should be "info class subclasses className ?pattern?" <TCL WRONGARGS>
+class superclasses: 1 wrong # args: should be "info class superclasses className" <TCL WRONGARGS>
+class superclasses object x: 1 wrong # args: should be "info class superclasses className" <TCL WRONGARGS>
+class superclasses nosuch x: 1 wrong # args: should be "info class superclasses className" <TCL WRONGARGS>
+class superclasses Base x y: 1 wrong # args: should be "info class superclasses className" <TCL WRONGARGS>
+class variables: 1 wrong # args: should be "info class variables className ?-private?" <TCL WRONGARGS>
+class variables object x: 1 option "x" is not exactly "-private" <TCL OO BAD_ARG>
+class variables nosuch x: 1 option "x" is not exactly "-private" <TCL OO BAD_ARG>
+class variables Base x y: 1 wrong # args: should be "info class variables className ?-private?" <TCL WRONGARGS>
+object call: 1 wrong # args: should be "info object call objName methodName" <TCL WRONGARGS>
+object call nosuch x: 1 nosuch does not refer to an object <TCL LOOKUP OBJECT nosuch>
+object call object x y: 1 wrong # args: should be "info object call objName methodName" <TCL WRONGARGS>
+object class: 1 wrong # args: should be "info object class objName ?className?" <TCL WRONGARGS>
+object class nosuch x: 1 nosuch does not refer to an object <TCL LOOKUP OBJECT nosuch>
+object class object x y: 1 wrong # args: should be "info object class objName ?className?" <TCL WRONGARGS>
+object definition: 1 wrong # args: should be "info object definition objName methodName" <TCL WRONGARGS>
+object definition nosuch x: 1 nosuch does not refer to an object <TCL LOOKUP OBJECT nosuch>
+object definition object x y: 1 wrong # args: should be "info object definition objName methodName" <TCL WRONGARGS>
+object filters: 1 wrong # args: should be "info object filters objName" <TCL WRONGARGS>
+object filters nosuch x: 1 wrong # args: should be "info object filters objName" <TCL WRONGARGS>
+object filters object x y: 1 wrong # args: should be "info object filters objName" <TCL WRONGARGS>
+object forward: 1 wrong # args: should be "info object forward objName methodName" <TCL WRONGARGS>
+object forward nosuch x: 1 nosuch does not refer to an object <TCL LOOKUP OBJECT nosuch>
+object forward object x y: 1 wrong # args: should be "info object forward objName methodName" <TCL WRONGARGS>
+object isa: 1 wrong # args: should be "info object isa category objName ?arg ...?" <TCL WRONGARGS>
+object isa nosuch x: 1 bad category "nosuch": must be class, metaclass, mixin, object, or typeof <TCL LOOKUP INDEX category nosuch>
+object isa object x y: 1 wrong # args: should be "info object isa object objName" <TCL WRONGARGS>
+object methods: 1 wrong # args: should be "info object methods objName ?-option value ...?" <TCL WRONGARGS>
+object methods nosuch x: 1 nosuch does not refer to an object <TCL LOOKUP OBJECT nosuch>
+object methods object x y: 1 bad option "x": must be -all, -localprivate, -private, or -scope <TCL LOOKUP INDEX option x>
+object methodtype: 1 wrong # args: should be "info object methodtype objName methodName" <TCL WRONGARGS>
+object methodtype nosuch x: 1 nosuch does not refer to an object <TCL LOOKUP OBJECT nosuch>
+object methodtype object x y: 1 wrong # args: should be "info object methodtype objName methodName" <TCL WRONGARGS>
+object mixins: 1 wrong # args: should be "info object mixins objName" <TCL WRONGARGS>
+object mixins nosuch x: 1 wrong # args: should be "info object mixins objName" <TCL WRONGARGS>
+object mixins object x y: 1 wrong # args: should be "info object mixins objName" <TCL WRONGARGS>
+object namespace: 1 wrong # args: should be "info object namespace objName" <TCL WRONGARGS>
+object namespace nosuch x: 1 wrong # args: should be "info object namespace objName" <TCL WRONGARGS>
+object namespace object x y: 1 wrong # args: should be "info object namespace objName" <TCL WRONGARGS>
+object variables: 1 wrong # args: should be "info object variables objName ?-private?" <TCL WRONGARGS>
+object variables nosuch x: 1 option "x" is not exactly "-private" <TCL OO BAD_ARG>
+object variables object x y: 1 wrong # args: should be "info object variables objName ?-private?" <TCL WRONGARGS>
+object vars: 1 wrong # args: should be "info object vars objName ?pattern?" <TCL WRONGARGS>
+object vars nosuch x: 1 nosuch does not refer to an object <TCL LOOKUP OBJECT nosuch>
+object vars object x y: 1 wrong # args: should be "info object vars objName ?pattern?" <TCL WRONGARGS>
+object class object Base: 0 1
+object class object object: 1 "object" is not a class <TCL LOOKUP CLASS object>
+object class object ::object: 1 "::object" is not a class <TCL LOOKUP CLASS ::object>
+object class object nosuch: 1 nosuch does not refer to an object <TCL LOOKUP OBJECT nosuch>
+object class object oo::class: 0 0
+class methodtype Base secret: 0 method
+class call Base secret: 0 {unknown unknown ::oo::object {core method: "unknown"}}
+class methodtype oo::class <cloned>: 0 core method: "<cloned>"
+object creationid: 1 wrong # args: should be "info object creationid objName" <TCL WRONGARGS>
+object creationid object x: 1 wrong # args: should be "info object creationid objName" <TCL WRONGARGS>
+class definitionnamespace: 1 wrong # args: should be "info class definitionnamespace className ?kind?" <TCL WRONGARGS>
+class definitionnamespace Base -class x: 1 wrong # args: should be "info class definitionnamespace className ?kind?" <TCL WRONGARGS>
+class properties: 1 wrong # args: should be "info class properties className ?options...?" <TCL WRONGARGS>
+object properties: 1 wrong # args: should be "info object properties objName ?options...?" <TCL WRONGARGS>
+class methodtype Property <ReadProp-z>: 0 PropertyGetter
+class methodtype Property <WriteProp-z>: 0 PropertySetter
+class definition Property <ReadProp-z>: 1 definition not available for this kind of method <TCL LOOKUP METHOD <ReadProp-z>>
+==== 9.0 stdin ====
+class definition Base shown: 0 {a {b 2} args} {return $a}
+object definition object shown: 1 unknown method "shown" <TCL LOOKUP METHOD shown>
+class definition Base Hidden: 0 {} {}
+object definition object Hidden: 1 unknown method "Hidden" <TCL LOOKUP METHOD Hidden>
+class definition Base both: 0 {} {}
+object definition object both: 1 unknown method "both" <TCL LOOKUP METHOD both>
+class definition Base ahead: 1 definition not available for this kind of method <TCL LOOKUP METHOD ahead>
+object definition object ahead: 1 unknown method "ahead" <TCL LOOKUP METHOD ahead>
+class definition Base own: 1 unknown method "own" <TCL LOOKUP METHOD own>
+object definition object own: 0 x {return $x}
+class definition Base toward: 1 unknown method "toward" <TCL LOOKUP METHOD toward>
+object definition object toward: 1 definition not available for this kind of method <TCL LOOKUP METHOD toward>
+class definition Base nosuch: 1 unknown method "nosuch" <TCL LOOKUP METHOD nosuch>
+object definition object nosuch: 1 unknown method "nosuch" <TCL LOOKUP METHOD nosuch>
+class definition Base eval: 1 unknown method "eval" <TCL LOOKUP METHOD eval>
+object definition object eval: 1 unknown method "eval" <TCL LOOKUP METHOD eval>
+class definition Base <cloned>: 1 unknown method "<cloned>" <TCL LOOKUP METHOD <cloned>>
+object definition object <cloned>: 1 unknown method "<cloned>" <TCL LOOKUP METHOD <cloned>>
+class forward Base shown: 1 prefix argument list not available for this kind of method <TCL LOOKUP METHOD shown>
+object forward object shown: 1 unknown method "shown" <TCL LOOKUP METHOD shown>
+class forward Base Hidden: 1 prefix argument list not available for this kind of method <TCL LOOKUP METHOD Hidden>
+object forward object Hidden: 1 unknown method "Hidden" <TCL LOOKUP METHOD Hidden>
+class forward Base both: 1 prefix argument list not available for this kind of method <TCL LOOKUP METHOD both>
+object forward object both: 1 unknown method "both" <TCL LOOKUP METHOD both>
+class forward Base ahead: 0 list 1 2
+object forward object ahead: 1 unknown method "ahead" <TCL LOOKUP METHOD ahead>
+class forward Base own: 1 unknown method "own" <TCL LOOKUP METHOD own>
+object forward object own: 1 prefix argument list not available for this kind of method <TCL LOOKUP METHOD own>
+class forward Base toward: 1 unknown method "toward" <TCL LOOKUP METHOD toward>
+object forward object toward: 0 list
+class forward Base nosuch: 1 unknown method "nosuch" <TCL LOOKUP METHOD nosuch>
+object forward object nosuch: 1 unknown method "nosuch" <TCL LOOKUP METHOD nosuch>
+class forward Base eval: 1 unknown method "eval" <TCL LOOKUP METHOD eval>
+object forward object eval: 1 unknown method "eval" <TCL LOOKUP METHOD eval>
+class forward Base <cloned>: 1 unknown method "<cloned>" <TCL LOOKUP METHOD <cloned>>
+object forward object <cloned>: 1 unknown method "<cloned>" <TCL LOOKUP METHOD <cloned>>
+class methodtype Base shown: 0 method
+object methodtype object shown: 1 unknown method "shown" <TCL LOOKUP METHOD shown>
+class methodtype Base Hidden: 0 method
+object methodtype object Hidden: 1 unknown method "Hidden" <TCL LOOKUP METHOD Hidden>
+class methodtype Base both: 0 method
+object methodtype object both: 1 unknown method "both" <TCL LOOKUP METHOD both>
+class methodtype Base ahead: 0 forward
+object methodtype object ahead: 1 unknown method "ahead" <TCL LOOKUP METHOD ahead>
+class methodtype Base own: 1 unknown method "own" <TCL LOOKUP METHOD own>
+object methodtype object own: 0 method
+class methodtype Base toward: 1 unknown method "toward" <TCL LOOKUP METHOD toward>
+object methodtype object toward: 0 forward
+class methodtype Base nosuch: 1 unknown method "nosuch" <TCL LOOKUP METHOD nosuch>
+object methodtype object nosuch: 1 unknown method "nosuch" <TCL LOOKUP METHOD nosuch>
+class methodtype Base eval: 1 unknown method "eval" <TCL LOOKUP METHOD eval>
+object methodtype object eval: 1 unknown method "eval" <TCL LOOKUP METHOD eval>
+class methodtype Base <cloned>: 1 unknown method "<cloned>" <TCL LOOKUP METHOD <cloned>>
+object methodtype object <cloned>: 1 unknown method "<cloned>" <TCL LOOKUP METHOD <cloned>>
+class methodtype oo::object destroy: 0 core method: "destroy"
+class methodtype oo::object eval: 0 core method: "eval"
+class methodtype oo::object variable: 0 core method: "variable"
+class methodtype oo::object varname: 0 core method: "varname"
+class methodtype oo::object unknown: 0 core method: "unknown"
+class methodtype oo::object <cloned>: 0 core method: "<cloned>"
+class methodtype oo::class create: 0 core method: "create"
+class definition oo::class create: 1 definition not available for this kind of method <TCL LOOKUP METHOD create>
+class forward oo::class create: 1 prefix argument list not available for this kind of method <TCL LOOKUP METHOD create>
+class methodtype oo::class createWithNamespace: 0 core method: "createWithNamespace"
+class definition oo::class createWithNamespace: 1 definition not available for this kind of method <TCL LOOKUP METHOD createWithNamespace>
+class forward oo::class createWithNamespace: 1 prefix argument list not available for this kind of method <TCL LOOKUP METHOD createWithNamespace>
+class methodtype oo::class new: 0 core method: "new"
+class definition oo::class new: 1 definition not available for this kind of method <TCL LOOKUP METHOD new>
+class forward oo::class new: 1 prefix argument list not available for this kind of method <TCL LOOKUP METHOD new>
+class methodtype oo::class destroy: 1 unknown method "destroy" <TCL LOOKUP METHOD destroy>
+class definition oo::class destroy: 1 unknown method "destroy" <TCL LOOKUP METHOD destroy>
+class forward oo::class destroy: 1 unknown method "destroy" <TCL LOOKUP METHOD destroy>
+class call Derived shown: 0 {method shown ::Base method}
+object call object shown: 0 {method shown ::Base method}
+object call Derived shown: 0 {unknown unknown ::oo::object {core method: "unknown"}}
+class call Derived Hidden: 0 {method Hidden ::Base method}
+object call object Hidden: 0 {method Hidden ::Base method}
+object call Derived Hidden: 0 {unknown unknown ::oo::object {core method: "unknown"}}
+class call Derived both: 0 {unknown unknown ::oo::object {core method: "unknown"}}
+object call object both: 0 {unknown unknown ::oo::object {core method: "unknown"}}
+object call Derived both: 0 {unknown unknown ::oo::object {core method: "unknown"}}
+class call Derived ahead: 0 {method ahead ::Base forward}
+object call object ahead: 0 {method ahead ::Base forward}
+object call Derived ahead: 0 {unknown unknown ::oo::object {core method: "unknown"}}
+class call Derived own: 0 {unknown unknown ::oo::object {core method: "unknown"}}
+object call object own: 0 {method own object method}
+object call Derived own: 0 {unknown unknown ::oo::object {core method: "unknown"}}
+class call Derived nosuch: 0 {unknown unknown ::oo::object {core method: "unknown"}}
+object call object nosuch: 0 {unknown unknown ::oo::object {core method: "unknown"}}
+object call Derived nosuch: 0 {unknown unknown ::oo::object {core method: "unknown"}}
+class call Derived eval: 0 {method eval ::oo::object {core method: "eval"}}
+object call object eval: 0 {method eval ::oo::object {core method: "eval"}}
+object call Derived eval: 0 {unknown unknown ::oo::object {core method: "unknown"}}
+class call Derived destroy: 0 {method destroy ::oo::object {core method: "destroy"}}
+object call object destroy: 0 {method destroy ::oo::object {core method: "destroy"}}
+object call Derived destroy: 0 {method destroy ::oo::object {core method: "destroy"}}
+class call Derived variable: 0 {unknown unknown ::oo::object {core method: "unknown"}}
+object call object variable: 0 {unknown unknown ::oo::object {core method: "unknown"}}
+object call Derived variable: 0 {unknown unknown ::oo::object {core method: "unknown"}}
+class call Derived <cloned>: 0 {unknown unknown ::oo::object {core method: "unknown"}}
+object call object <cloned>: 0 {unknown unknown ::oo::object {core method: "unknown"}}
+object call Derived <cloned>: 0 {unknown unknown ::oo::object {core method: "unknown"}}
+class call Derived unknown: 0 {unknown unknown ::oo::object {core method: "unknown"}}
+object call object unknown: 0 {unknown unknown ::oo::object {core method: "unknown"}}
+object call Derived unknown: 0 {unknown unknown ::oo::object {core method: "unknown"}}
+class call Derived create: 0 {unknown unknown ::oo::object {core method: "unknown"}}
+object call object create: 0 {unknown unknown ::oo::object {core method: "unknown"}}
+object call Derived create: 0 {method create ::oo::class {core method: "create"}}
+class constructor Base: 0 {q {r 1}} {set ::made $q}
+class destructor Base: 0 set ::gone 1
+class constructor oo::object: 0 
+class constructor oo::class: 1 definition not available for this kind of method <TCL OO METHOD_TYPE>
+class destructor oo::class: 0 
+class call: 1 wrong # args: should be "info class call className methodName" <TCL WRONGARGS>
+class call object x: 1 "object" is not a class <TCL LOOKUP CLASS object>
+class call nosuch x: 1 nosuch does not refer to an object <TCL LOOKUP OBJECT nosuch>
+class call Base x y: 1 wrong # args: should be "info class call className methodName" <TCL WRONGARGS>
+class constructor: 1 wrong # args: should be "info class constructor className" <TCL WRONGARGS>
+class constructor object x: 1 wrong # args: should be "info class constructor className" <TCL WRONGARGS>
+class constructor nosuch x: 1 wrong # args: should be "info class constructor className" <TCL WRONGARGS>
+class constructor Base x y: 1 wrong # args: should be "info class constructor className" <TCL WRONGARGS>
+class definition: 1 wrong # args: should be "info class definition className methodName" <TCL WRONGARGS>
+class definition object x: 1 "object" is not a class <TCL LOOKUP CLASS object>
+class definition nosuch x: 1 nosuch does not refer to an object <TCL LOOKUP OBJECT nosuch>
+class definition Base x y: 1 wrong # args: should be "info class definition className methodName" <TCL WRONGARGS>
+class destructor: 1 wrong # args: should be "info class destructor className" <TCL WRONGARGS>
+class destructor object x: 1 wrong # args: should be "info class destructor className" <TCL WRONGARGS>
+class destructor nosuch x: 1 wrong # args: should be "info class destructor className" <TCL WRONGARGS>
+class destructor Base x y: 1 wrong # args: should be "info class destructor className" <TCL WRONGARGS>
+class filters: 1 wrong # args: should be "info class filters className" <TCL WRONGARGS>
+class filters object x: 1 wrong # args: should be "info class filters className" <TCL WRONGARGS>
+class filters nosuch x: 1 wrong # args: should be "info class filters className" <TCL WRONGARGS>
+class filters Base x y: 1 wrong # args: should be "info class filters className" <TCL WRONGARGS>
+class forward: 1 wrong # args: should be "info class forward className methodName" <TCL WRONGARGS>
+class forward object x: 1 "object" is not a class <TCL LOOKUP CLASS object>
+class forward nosuch x: 1 nosuch does not refer to an object <TCL LOOKUP OBJECT nosuch>
+class forward Base x y: 1 wrong # args: should be "info class forward className methodName" <TCL WRONGARGS>
+class instances: 1 wrong # args: should be "info class instances className ?pattern?" <TCL WRONGARGS>
+class instances object x: 1 "object" is not a class <TCL LOOKUP CLASS object>
+class instances nosuch x: 1 nosuch does not refer to an object <TCL LOOKUP OBJECT nosuch>
+class instances Base x y: 1 wrong # args: should be "info class instances className ?pattern?" <TCL WRONGARGS>
+class methods: 1 wrong # args: should be "info class methods className ?-option value ...?" <TCL WRONGARGS>
+class methods object x: 1 "object" is not a class <TCL LOOKUP CLASS object>
+class methods nosuch x: 1 nosuch does not refer to an object <TCL LOOKUP OBJECT nosuch>
+class methods Base x y: 1 bad option "x": must be -all, -localprivate, -private, or -scope <TCL LOOKUP INDEX option x>
+class methodtype: 1 wrong # args: should be "info class methodtype className methodName" <TCL WRONGARGS>
+class methodtype object x: 1 "object" is not a class <TCL LOOKUP CLASS object>
+class methodtype nosuch x: 1 nosuch does not refer to an object <TCL LOOKUP OBJECT nosuch>
+class methodtype Base x y: 1 wrong # args: should be "info class methodtype className methodName" <TCL WRONGARGS>
+class mixins: 1 wrong # args: should be "info class mixins className" <TCL WRONGARGS>
+class mixins object x: 1 wrong # args: should be "info class mixins className" <TCL WRONGARGS>
+class mixins nosuch x: 1 wrong # args: should be "info class mixins className" <TCL WRONGARGS>
+class mixins Base x y: 1 wrong # args: should be "info class mixins className" <TCL WRONGARGS>
+class subclasses: 1 wrong # args: should be "info class subclasses className ?pattern?" <TCL WRONGARGS>
+class subclasses object x: 1 "object" is not a class <TCL LOOKUP CLASS object>
+class subclasses nosuch x: 1 nosuch does not refer to an object <TCL LOOKUP OBJECT nosuch>
+class subclasses Base x y: 1 wrong # args: should be "info class subclasses className ?pattern?" <TCL WRONGARGS>
+class superclasses: 1 wrong # args: should be "info class superclasses className" <TCL WRONGARGS>
+class superclasses object x: 1 wrong # args: should be "info class superclasses className" <TCL WRONGARGS>
+class superclasses nosuch x: 1 wrong # args: should be "info class superclasses className" <TCL WRONGARGS>
+class superclasses Base x y: 1 wrong # args: should be "info class superclasses className" <TCL WRONGARGS>
+class variables: 1 wrong # args: should be "info class variables className ?-private?" <TCL WRONGARGS>
+class variables object x: 1 option "x" is not exactly "-private" <TCL OO BAD_ARG>
+class variables nosuch x: 1 option "x" is not exactly "-private" <TCL OO BAD_ARG>
+class variables Base x y: 1 wrong # args: should be "info class variables className ?-private?" <TCL WRONGARGS>
+object call: 1 wrong # args: should be "info object call objName methodName" <TCL WRONGARGS>
+object call nosuch x: 1 nosuch does not refer to an object <TCL LOOKUP OBJECT nosuch>
+object call object x y: 1 wrong # args: should be "info object call objName methodName" <TCL WRONGARGS>
+object class: 1 wrong # args: should be "info object class objName ?className?" <TCL WRONGARGS>
+object class nosuch x: 1 nosuch does not refer to an object <TCL LOOKUP OBJECT nosuch>
+object class object x y: 1 wrong # args: should be "info object class objName ?className?" <TCL WRONGARGS>
+object definition: 1 wrong # args: should be "info object definition objName methodName" <TCL WRONGARGS>
+object definition nosuch x: 1 nosuch does not refer to an object <TCL LOOKUP OBJECT nosuch>
+object definition object x y: 1 wrong # args: should be "info object definition objName methodName" <TCL WRONGARGS>
+object filters: 1 wrong # args: should be "info object filters objName" <TCL WRONGARGS>
+object filters nosuch x: 1 wrong # args: should be "info object filters objName" <TCL WRONGARGS>
+object filters object x y: 1 wrong # args: should be "info object filters objName" <TCL WRONGARGS>
+object forward: 1 wrong # args: should be "info object forward objName methodName" <TCL WRONGARGS>
+object forward nosuch x: 1 nosuch does not refer to an object <TCL LOOKUP OBJECT nosuch>
+object forward object x y: 1 wrong # args: should be "info object forward objName methodName" <TCL WRONGARGS>
+object isa: 1 wrong # args: should be "info object isa category objName ?arg ...?" <TCL WRONGARGS>
+object isa nosuch x: 1 bad category "nosuch": must be class, metaclass, mixin, object, or typeof <TCL LOOKUP INDEX category nosuch>
+object isa object x y: 1 wrong # args: should be "info object isa object objName" <TCL WRONGARGS>
+object methods: 1 wrong # args: should be "info object methods objName ?-option value ...?" <TCL WRONGARGS>
+object methods nosuch x: 1 nosuch does not refer to an object <TCL LOOKUP OBJECT nosuch>
+object methods object x y: 1 bad option "x": must be -all, -localprivate, -private, or -scope <TCL LOOKUP INDEX option x>
+object methodtype: 1 wrong # args: should be "info object methodtype objName methodName" <TCL WRONGARGS>
+object methodtype nosuch x: 1 nosuch does not refer to an object <TCL LOOKUP OBJECT nosuch>
+object methodtype object x y: 1 wrong # args: should be "info object methodtype objName methodName" <TCL WRONGARGS>
+object mixins: 1 wrong # args: should be "info object mixins objName" <TCL WRONGARGS>
+object mixins nosuch x: 1 wrong # args: should be "info object mixins objName" <TCL WRONGARGS>
+object mixins object x y: 1 wrong # args: should be "info object mixins objName" <TCL WRONGARGS>
+object namespace: 1 wrong # args: should be "info object namespace objName" <TCL WRONGARGS>
+object namespace nosuch x: 1 wrong # args: should be "info object namespace objName" <TCL WRONGARGS>
+object namespace object x y: 1 wrong # args: should be "info object namespace objName" <TCL WRONGARGS>
+object variables: 1 wrong # args: should be "info object variables objName ?-private?" <TCL WRONGARGS>
+object variables nosuch x: 1 option "x" is not exactly "-private" <TCL OO BAD_ARG>
+object variables object x y: 1 wrong # args: should be "info object variables objName ?-private?" <TCL WRONGARGS>
+object vars: 1 wrong # args: should be "info object vars objName ?pattern?" <TCL WRONGARGS>
+object vars nosuch x: 1 nosuch does not refer to an object <TCL LOOKUP OBJECT nosuch>
+object vars object x y: 1 wrong # args: should be "info object vars objName ?pattern?" <TCL WRONGARGS>
+object class object Base: 0 1
+object class object object: 1 "object" is not a class <TCL LOOKUP CLASS object>
+object class object ::object: 1 "::object" is not a class <TCL LOOKUP CLASS ::object>
+object class object nosuch: 1 nosuch does not refer to an object <TCL LOOKUP OBJECT nosuch>
+object class object oo::class: 0 0
+class methodtype Base secret: 0 method
+class call Base secret: 0 {unknown unknown ::oo::object {core method: "unknown"}}
+class methodtype oo::class <cloned>: 0 core method: "<cloned>"
+object creationid: 1 wrong # args: should be "info object creationid objName" <TCL WRONGARGS>
+object creationid object x: 1 wrong # args: should be "info object creationid objName" <TCL WRONGARGS>
+class definitionnamespace: 1 wrong # args: should be "info class definitionnamespace className ?kind?" <TCL WRONGARGS>
+class definitionnamespace Base -class x: 1 wrong # args: should be "info class definitionnamespace className ?kind?" <TCL WRONGARGS>
+class properties: 1 wrong # args: should be "info class properties className ?options...?" <TCL WRONGARGS>
+object properties: 1 wrong # args: should be "info object properties objName ?options...?" <TCL WRONGARGS>
+class methodtype Property <ReadProp-z>: 0 PropertyGetter
+class methodtype Property <WriteProp-z>: 0 PropertySetter
+class definition Property <ReadProp-z>: 1 definition not available for this kind of method <TCL LOOKUP METHOD <ReadProp-z>>
+==== 9.1 file ====
+class definition Base shown: 0 {a {b 2} args} {return $a}
+object definition object shown: 1 unknown method "shown" <TCL LOOKUP METHOD shown>
+class definition Base Hidden: 0 {} {}
+object definition object Hidden: 1 unknown method "Hidden" <TCL LOOKUP METHOD Hidden>
+class definition Base both: 0 {} {}
+object definition object both: 1 unknown method "both" <TCL LOOKUP METHOD both>
+class definition Base ahead: 1 definition not available for this kind of method <TCL OO METHOD_TYPE>
+object definition object ahead: 1 unknown method "ahead" <TCL LOOKUP METHOD ahead>
+class definition Base own: 1 unknown method "own" <TCL LOOKUP METHOD own>
+object definition object own: 0 x {return $x}
+class definition Base toward: 1 unknown method "toward" <TCL LOOKUP METHOD toward>
+object definition object toward: 1 definition not available for this kind of method <TCL OO METHOD_TYPE>
+class definition Base nosuch: 1 unknown method "nosuch" <TCL LOOKUP METHOD nosuch>
+object definition object nosuch: 1 unknown method "nosuch" <TCL LOOKUP METHOD nosuch>
+class definition Base eval: 1 unknown method "eval" <TCL LOOKUP METHOD eval>
+object definition object eval: 1 unknown method "eval" <TCL LOOKUP METHOD eval>
+class definition Base <cloned>: 1 unknown method "<cloned>" <TCL LOOKUP METHOD <cloned>>
+object definition object <cloned>: 1 unknown method "<cloned>" <TCL LOOKUP METHOD <cloned>>
+class forward Base shown: 1 prefix argument list not available for this kind of method <TCL OO METHOD_TYPE>
+object forward object shown: 1 unknown method "shown" <TCL LOOKUP METHOD shown>
+class forward Base Hidden: 1 prefix argument list not available for this kind of method <TCL OO METHOD_TYPE>
+object forward object Hidden: 1 unknown method "Hidden" <TCL LOOKUP METHOD Hidden>
+class forward Base both: 1 prefix argument list not available for this kind of method <TCL OO METHOD_TYPE>
+object forward object both: 1 unknown method "both" <TCL LOOKUP METHOD both>
+class forward Base ahead: 0 list 1 2
+object forward object ahead: 1 unknown method "ahead" <TCL LOOKUP METHOD ahead>
+class forward Base own: 1 unknown method "own" <TCL LOOKUP METHOD own>
+object forward object own: 1 prefix argument list not available for this kind of method <TCL OO METHOD_TYPE>
+class forward Base toward: 1 unknown method "toward" <TCL LOOKUP METHOD toward>
+object forward object toward: 0 list
+class forward Base nosuch: 1 unknown method "nosuch" <TCL LOOKUP METHOD nosuch>
+object forward object nosuch: 1 unknown method "nosuch" <TCL LOOKUP METHOD nosuch>
+class forward Base eval: 1 unknown method "eval" <TCL LOOKUP METHOD eval>
+object forward object eval: 1 unknown method "eval" <TCL LOOKUP METHOD eval>
+class forward Base <cloned>: 1 unknown method "<cloned>" <TCL LOOKUP METHOD <cloned>>
+object forward object <cloned>: 1 unknown method "<cloned>" <TCL LOOKUP METHOD <cloned>>
+class methodtype Base shown: 0 method
+object methodtype object shown: 1 unknown method "shown" <TCL LOOKUP METHOD shown>
+class methodtype Base Hidden: 0 method
+object methodtype object Hidden: 1 unknown method "Hidden" <TCL LOOKUP METHOD Hidden>
+class methodtype Base both: 0 method
+object methodtype object both: 1 unknown method "both" <TCL LOOKUP METHOD both>
+class methodtype Base ahead: 0 forward
+object methodtype object ahead: 1 unknown method "ahead" <TCL LOOKUP METHOD ahead>
+class methodtype Base own: 1 unknown method "own" <TCL LOOKUP METHOD own>
+object methodtype object own: 0 method
+class methodtype Base toward: 1 unknown method "toward" <TCL LOOKUP METHOD toward>
+object methodtype object toward: 0 forward
+class methodtype Base nosuch: 1 unknown method "nosuch" <TCL LOOKUP METHOD nosuch>
+object methodtype object nosuch: 1 unknown method "nosuch" <TCL LOOKUP METHOD nosuch>
+class methodtype Base eval: 1 unknown method "eval" <TCL LOOKUP METHOD eval>
+object methodtype object eval: 1 unknown method "eval" <TCL LOOKUP METHOD eval>
+class methodtype Base <cloned>: 1 unknown method "<cloned>" <TCL LOOKUP METHOD <cloned>>
+object methodtype object <cloned>: 1 unknown method "<cloned>" <TCL LOOKUP METHOD <cloned>>
+class methodtype oo::object destroy: 0 core method: "destroy"
+class methodtype oo::object eval: 0 core method: "eval"
+class methodtype oo::object variable: 0 core method: "variable"
+class methodtype oo::object varname: 0 core method: "varname"
+class methodtype oo::object unknown: 0 core method: "unknown"
+class methodtype oo::object <cloned>: 0 core method: "<cloned>"
+class methodtype oo::class create: 0 core method: "create"
+class definition oo::class create: 1 definition not available for this kind of method <TCL OO METHOD_TYPE>
+class forward oo::class create: 1 prefix argument list not available for this kind of method <TCL OO METHOD_TYPE>
+class methodtype oo::class createWithNamespace: 0 core method: "createWithNamespace"
+class definition oo::class createWithNamespace: 1 definition not available for this kind of method <TCL OO METHOD_TYPE>
+class forward oo::class createWithNamespace: 1 prefix argument list not available for this kind of method <TCL OO METHOD_TYPE>
+class methodtype oo::class new: 0 core method: "new"
+class definition oo::class new: 1 definition not available for this kind of method <TCL OO METHOD_TYPE>
+class forward oo::class new: 1 prefix argument list not available for this kind of method <TCL OO METHOD_TYPE>
+class methodtype oo::class destroy: 1 unknown method "destroy" <TCL LOOKUP METHOD destroy>
+class definition oo::class destroy: 1 unknown method "destroy" <TCL LOOKUP METHOD destroy>
+class forward oo::class destroy: 1 unknown method "destroy" <TCL LOOKUP METHOD destroy>
+class call Derived shown: 0 {method shown ::Base method}
+object call object shown: 0 {method shown ::Base method}
+object call Derived shown: 0 {unknown unknown ::oo::object {core method: "unknown"}}
+class call Derived Hidden: 0 {method Hidden ::Base method}
+object call object Hidden: 0 {method Hidden ::Base method}
+object call Derived Hidden: 0 {unknown unknown ::oo::object {core method: "unknown"}}
+class call Derived both: 0 {unknown unknown ::oo::object {core method: "unknown"}}
+object call object both: 0 {unknown unknown ::oo::object {core method: "unknown"}}
+object call Derived both: 0 {unknown unknown ::oo::object {core method: "unknown"}}
+class call Derived ahead: 0 {method ahead ::Base forward}
+object call object ahead: 0 {method ahead ::Base forward}
+object call Derived ahead: 0 {unknown unknown ::oo::object {core method: "unknown"}}
+class call Derived own: 0 {unknown unknown ::oo::object {core method: "unknown"}}
+object call object own: 0 {method own object method}
+object call Derived own: 0 {unknown unknown ::oo::object {core method: "unknown"}}
+class call Derived nosuch: 0 {unknown unknown ::oo::object {core method: "unknown"}}
+object call object nosuch: 0 {unknown unknown ::oo::object {core method: "unknown"}}
+object call Derived nosuch: 0 {unknown unknown ::oo::object {core method: "unknown"}}
+class call Derived eval: 0 {method eval ::oo::object {core method: "eval"}}
+object call object eval: 0 {method eval ::oo::object {core method: "eval"}}
+object call Derived eval: 0 {unknown unknown ::oo::object {core method: "unknown"}}
+class call Derived destroy: 0 {method destroy ::oo::object {core method: "destroy"}}
+object call object destroy: 0 {method destroy ::oo::object {core method: "destroy"}}
+object call Derived destroy: 0 {method destroy ::oo::object {core method: "destroy"}}
+class call Derived variable: 0 {unknown unknown ::oo::object {core method: "unknown"}}
+object call object variable: 0 {unknown unknown ::oo::object {core method: "unknown"}}
+object call Derived variable: 0 {unknown unknown ::oo::object {core method: "unknown"}}
+class call Derived <cloned>: 0 {unknown unknown ::oo::object {core method: "unknown"}}
+object call object <cloned>: 0 {unknown unknown ::oo::object {core method: "unknown"}}
+object call Derived <cloned>: 0 {unknown unknown ::oo::object {core method: "unknown"}}
+class call Derived unknown: 0 {unknown unknown ::oo::object {core method: "unknown"}}
+object call object unknown: 0 {unknown unknown ::oo::object {core method: "unknown"}}
+object call Derived unknown: 0 {unknown unknown ::oo::object {core method: "unknown"}}
+class call Derived create: 0 {unknown unknown ::oo::object {core method: "unknown"}}
+object call object create: 0 {unknown unknown ::oo::object {core method: "unknown"}}
+object call Derived create: 0 {method create ::oo::class {core method: "create"}}
+class constructor Base: 0 {q {r 1}} {set ::made $q}
+class destructor Base: 0 set ::gone 1
+class constructor oo::object: 0 
+class constructor oo::class: 1 definition not available for this kind of method <TCL OO METHOD_TYPE>
+class destructor oo::class: 0 
+class call: 1 wrong # args: should be "info class call className methodName" <TCL WRONGARGS>
+class call object x: 1 "object" is not a class <TCL LOOKUP CLASS object>
+class call nosuch x: 1 nosuch does not refer to an object <TCL LOOKUP OBJECT nosuch>
+class call Base x y: 1 wrong # args: should be "info class call className methodName" <TCL WRONGARGS>
+class constructor: 1 wrong # args: should be "info class constructor className" <TCL WRONGARGS>
+class constructor object x: 1 wrong # args: should be "info class constructor className" <TCL WRONGARGS>
+class constructor nosuch x: 1 wrong # args: should be "info class constructor className" <TCL WRONGARGS>
+class constructor Base x y: 1 wrong # args: should be "info class constructor className" <TCL WRONGARGS>
+class definition: 1 wrong # args: should be "info class definition className methodName" <TCL WRONGARGS>
+class definition object x: 1 "object" is not a class <TCL LOOKUP CLASS object>
+class definition nosuch x: 1 nosuch does not refer to an object <TCL LOOKUP OBJECT nosuch>
+class definition Base x y: 1 wrong # args: should be "info class definition className methodName" <TCL WRONGARGS>
+class destructor: 1 wrong # args: should be "info class destructor className" <TCL WRONGARGS>
+class destructor object x: 1 wrong # args: should be "info class destructor className" <TCL WRONGARGS>
+class destructor nosuch x: 1 wrong # args: should be "info class destructor className" <TCL WRONGARGS>
+class destructor Base x y: 1 wrong # args: should be "info class destructor className" <TCL WRONGARGS>
+class filters: 1 wrong # args: should be "info class filters className" <TCL WRONGARGS>
+class filters object x: 1 wrong # args: should be "info class filters className" <TCL WRONGARGS>
+class filters nosuch x: 1 wrong # args: should be "info class filters className" <TCL WRONGARGS>
+class filters Base x y: 1 wrong # args: should be "info class filters className" <TCL WRONGARGS>
+class forward: 1 wrong # args: should be "info class forward className methodName" <TCL WRONGARGS>
+class forward object x: 1 "object" is not a class <TCL LOOKUP CLASS object>
+class forward nosuch x: 1 nosuch does not refer to an object <TCL LOOKUP OBJECT nosuch>
+class forward Base x y: 1 wrong # args: should be "info class forward className methodName" <TCL WRONGARGS>
+class instances: 1 wrong # args: should be "info class instances className ?pattern?" <TCL WRONGARGS>
+class instances object x: 1 "object" is not a class <TCL LOOKUP CLASS object>
+class instances nosuch x: 1 nosuch does not refer to an object <TCL LOOKUP OBJECT nosuch>
+class instances Base x y: 1 wrong # args: should be "info class instances className ?pattern?" <TCL WRONGARGS>
+class methods: 1 wrong # args: should be "info class methods className ?-option value ...?" <TCL WRONGARGS>
+class methods object x: 1 "object" is not a class <TCL LOOKUP CLASS object>
+class methods nosuch x: 1 nosuch does not refer to an object <TCL LOOKUP OBJECT nosuch>
+class methods Base x y: 1 bad option "x": must be -all, -localprivate, -private, or -scope <TCL LOOKUP INDEX option x>
+class methodtype: 1 wrong # args: should be "info class methodtype className methodName" <TCL WRONGARGS>
+class methodtype object x: 1 "object" is not a class <TCL LOOKUP CLASS object>
+class methodtype nosuch x: 1 nosuch does not refer to an object <TCL LOOKUP OBJECT nosuch>
+class methodtype Base x y: 1 wrong # args: should be "info class methodtype className methodName" <TCL WRONGARGS>
+class mixins: 1 wrong # args: should be "info class mixins className" <TCL WRONGARGS>
+class mixins object x: 1 wrong # args: should be "info class mixins className" <TCL WRONGARGS>
+class mixins nosuch x: 1 wrong # args: should be "info class mixins className" <TCL WRONGARGS>
+class mixins Base x y: 1 wrong # args: should be "info class mixins className" <TCL WRONGARGS>
+class subclasses: 1 wrong # args: should be "info class subclasses className ?pattern?" <TCL WRONGARGS>
+class subclasses object x: 1 "object" is not a class <TCL LOOKUP CLASS object>
+class subclasses nosuch x: 1 nosuch does not refer to an object <TCL LOOKUP OBJECT nosuch>
+class subclasses Base x y: 1 wrong # args: should be "info class subclasses className ?pattern?" <TCL WRONGARGS>
+class superclasses: 1 wrong # args: should be "info class superclasses className" <TCL WRONGARGS>
+class superclasses object x: 1 wrong # args: should be "info class superclasses className" <TCL WRONGARGS>
+class superclasses nosuch x: 1 wrong # args: should be "info class superclasses className" <TCL WRONGARGS>
+class superclasses Base x y: 1 wrong # args: should be "info class superclasses className" <TCL WRONGARGS>
+class variables: 1 wrong # args: should be "info class variables className ?-private?" <TCL WRONGARGS>
+class variables object x: 1 option "x" is not exactly "-private" <TCL OO BAD_ARG>
+class variables nosuch x: 1 option "x" is not exactly "-private" <TCL OO BAD_ARG>
+class variables Base x y: 1 wrong # args: should be "info class variables className ?-private?" <TCL WRONGARGS>
+object call: 1 wrong # args: should be "info object call objName methodName" <TCL WRONGARGS>
+object call nosuch x: 1 nosuch does not refer to an object <TCL LOOKUP OBJECT nosuch>
+object call object x y: 1 wrong # args: should be "info object call objName methodName" <TCL WRONGARGS>
+object class: 1 wrong # args: should be "info object class objName ?className?" <TCL WRONGARGS>
+object class nosuch x: 1 nosuch does not refer to an object <TCL LOOKUP OBJECT nosuch>
+object class object x y: 1 wrong # args: should be "info object class objName ?className?" <TCL WRONGARGS>
+object definition: 1 wrong # args: should be "info object definition objName methodName" <TCL WRONGARGS>
+object definition nosuch x: 1 nosuch does not refer to an object <TCL LOOKUP OBJECT nosuch>
+object definition object x y: 1 wrong # args: should be "info object definition objName methodName" <TCL WRONGARGS>
+object filters: 1 wrong # args: should be "info object filters objName" <TCL WRONGARGS>
+object filters nosuch x: 1 wrong # args: should be "info object filters objName" <TCL WRONGARGS>
+object filters object x y: 1 wrong # args: should be "info object filters objName" <TCL WRONGARGS>
+object forward: 1 wrong # args: should be "info object forward objName methodName" <TCL WRONGARGS>
+object forward nosuch x: 1 nosuch does not refer to an object <TCL LOOKUP OBJECT nosuch>
+object forward object x y: 1 wrong # args: should be "info object forward objName methodName" <TCL WRONGARGS>
+object isa: 1 wrong # args: should be "info object isa category objName ?arg ...?" <TCL WRONGARGS>
+object isa nosuch x: 1 bad category "nosuch": must be class, metaclass, mixin, object, or typeof <TCL LOOKUP INDEX category nosuch>
+object isa object x y: 1 wrong # args: should be "info object isa object objName" <TCL WRONGARGS>
+object methods: 1 wrong # args: should be "info object methods objName ?-option value ...?" <TCL WRONGARGS>
+object methods nosuch x: 1 nosuch does not refer to an object <TCL LOOKUP OBJECT nosuch>
+object methods object x y: 1 bad option "x": must be -all, -localprivate, -private, or -scope <TCL LOOKUP INDEX option x>
+object methodtype: 1 wrong # args: should be "info object methodtype objName methodName" <TCL WRONGARGS>
+object methodtype nosuch x: 1 nosuch does not refer to an object <TCL LOOKUP OBJECT nosuch>
+object methodtype object x y: 1 wrong # args: should be "info object methodtype objName methodName" <TCL WRONGARGS>
+object mixins: 1 wrong # args: should be "info object mixins objName" <TCL WRONGARGS>
+object mixins nosuch x: 1 wrong # args: should be "info object mixins objName" <TCL WRONGARGS>
+object mixins object x y: 1 wrong # args: should be "info object mixins objName" <TCL WRONGARGS>
+object namespace: 1 wrong # args: should be "info object namespace objName" <TCL WRONGARGS>
+object namespace nosuch x: 1 wrong # args: should be "info object namespace objName" <TCL WRONGARGS>
+object namespace object x y: 1 wrong # args: should be "info object namespace objName" <TCL WRONGARGS>
+object variables: 1 wrong # args: should be "info object variables objName ?-private?" <TCL WRONGARGS>
+object variables nosuch x: 1 option "x" is not exactly "-private" <TCL OO BAD_ARG>
+object variables object x y: 1 wrong # args: should be "info object variables objName ?-private?" <TCL WRONGARGS>
+object vars: 1 wrong # args: should be "info object vars objName ?pattern?" <TCL WRONGARGS>
+object vars nosuch x: 1 nosuch does not refer to an object <TCL LOOKUP OBJECT nosuch>
+object vars object x y: 1 wrong # args: should be "info object vars objName ?pattern?" <TCL WRONGARGS>
+object class object Base: 0 1
+object class object object: 1 "object" is not a class <TCL LOOKUP CLASS object>
+object class object ::object: 1 "::object" is not a class <TCL LOOKUP CLASS ::object>
+object class object nosuch: 1 nosuch does not refer to an object <TCL LOOKUP OBJECT nosuch>
+object class object oo::class: 0 0
+class methodtype Base secret: 0 method
+class call Base secret: 0 {unknown unknown ::oo::object {core method: "unknown"}}
+class methodtype oo::class <cloned>: 0 core method: "<cloned>"
+object creationid: 1 wrong # args: should be "info object creationid objName" <TCL WRONGARGS>
+object creationid object x: 1 wrong # args: should be "info object creationid objName" <TCL WRONGARGS>
+class definitionnamespace: 1 wrong # args: should be "info class definitionnamespace className ?kind?" <TCL WRONGARGS>
+class definitionnamespace Base -class x: 1 wrong # args: should be "info class definitionnamespace className ?kind?" <TCL WRONGARGS>
+class properties: 1 wrong # args: should be "info class properties className ?options...?" <TCL WRONGARGS>
+object properties: 1 wrong # args: should be "info object properties objName ?options...?" <TCL WRONGARGS>
+class methodtype Property <ReadProp-z>: 0 PropertyGetter
+class methodtype Property <WriteProp-z>: 0 PropertySetter
+class definition Property <ReadProp-z>: 1 definition not available for this kind of method <TCL OO METHOD_TYPE>
+==== 9.1 stdin ====
+class definition Base shown: 0 {a {b 2} args} {return $a}
+object definition object shown: 1 unknown method "shown" <TCL LOOKUP METHOD shown>
+class definition Base Hidden: 0 {} {}
+object definition object Hidden: 1 unknown method "Hidden" <TCL LOOKUP METHOD Hidden>
+class definition Base both: 0 {} {}
+object definition object both: 1 unknown method "both" <TCL LOOKUP METHOD both>
+class definition Base ahead: 1 definition not available for this kind of method <TCL OO METHOD_TYPE>
+object definition object ahead: 1 unknown method "ahead" <TCL LOOKUP METHOD ahead>
+class definition Base own: 1 unknown method "own" <TCL LOOKUP METHOD own>
+object definition object own: 0 x {return $x}
+class definition Base toward: 1 unknown method "toward" <TCL LOOKUP METHOD toward>
+object definition object toward: 1 definition not available for this kind of method <TCL OO METHOD_TYPE>
+class definition Base nosuch: 1 unknown method "nosuch" <TCL LOOKUP METHOD nosuch>
+object definition object nosuch: 1 unknown method "nosuch" <TCL LOOKUP METHOD nosuch>
+class definition Base eval: 1 unknown method "eval" <TCL LOOKUP METHOD eval>
+object definition object eval: 1 unknown method "eval" <TCL LOOKUP METHOD eval>
+class definition Base <cloned>: 1 unknown method "<cloned>" <TCL LOOKUP METHOD <cloned>>
+object definition object <cloned>: 1 unknown method "<cloned>" <TCL LOOKUP METHOD <cloned>>
+class forward Base shown: 1 prefix argument list not available for this kind of method <TCL OO METHOD_TYPE>
+object forward object shown: 1 unknown method "shown" <TCL LOOKUP METHOD shown>
+class forward Base Hidden: 1 prefix argument list not available for this kind of method <TCL OO METHOD_TYPE>
+object forward object Hidden: 1 unknown method "Hidden" <TCL LOOKUP METHOD Hidden>
+class forward Base both: 1 prefix argument list not available for this kind of method <TCL OO METHOD_TYPE>
+object forward object both: 1 unknown method "both" <TCL LOOKUP METHOD both>
+class forward Base ahead: 0 list 1 2
+object forward object ahead: 1 unknown method "ahead" <TCL LOOKUP METHOD ahead>
+class forward Base own: 1 unknown method "own" <TCL LOOKUP METHOD own>
+object forward object own: 1 prefix argument list not available for this kind of method <TCL OO METHOD_TYPE>
+class forward Base toward: 1 unknown method "toward" <TCL LOOKUP METHOD toward>
+object forward object toward: 0 list
+class forward Base nosuch: 1 unknown method "nosuch" <TCL LOOKUP METHOD nosuch>
+object forward object nosuch: 1 unknown method "nosuch" <TCL LOOKUP METHOD nosuch>
+class forward Base eval: 1 unknown method "eval" <TCL LOOKUP METHOD eval>
+object forward object eval: 1 unknown method "eval" <TCL LOOKUP METHOD eval>
+class forward Base <cloned>: 1 unknown method "<cloned>" <TCL LOOKUP METHOD <cloned>>
+object forward object <cloned>: 1 unknown method "<cloned>" <TCL LOOKUP METHOD <cloned>>
+class methodtype Base shown: 0 method
+object methodtype object shown: 1 unknown method "shown" <TCL LOOKUP METHOD shown>
+class methodtype Base Hidden: 0 method
+object methodtype object Hidden: 1 unknown method "Hidden" <TCL LOOKUP METHOD Hidden>
+class methodtype Base both: 0 method
+object methodtype object both: 1 unknown method "both" <TCL LOOKUP METHOD both>
+class methodtype Base ahead: 0 forward
+object methodtype object ahead: 1 unknown method "ahead" <TCL LOOKUP METHOD ahead>
+class methodtype Base own: 1 unknown method "own" <TCL LOOKUP METHOD own>
+object methodtype object own: 0 method
+class methodtype Base toward: 1 unknown method "toward" <TCL LOOKUP METHOD toward>
+object methodtype object toward: 0 forward
+class methodtype Base nosuch: 1 unknown method "nosuch" <TCL LOOKUP METHOD nosuch>
+object methodtype object nosuch: 1 unknown method "nosuch" <TCL LOOKUP METHOD nosuch>
+class methodtype Base eval: 1 unknown method "eval" <TCL LOOKUP METHOD eval>
+object methodtype object eval: 1 unknown method "eval" <TCL LOOKUP METHOD eval>
+class methodtype Base <cloned>: 1 unknown method "<cloned>" <TCL LOOKUP METHOD <cloned>>
+object methodtype object <cloned>: 1 unknown method "<cloned>" <TCL LOOKUP METHOD <cloned>>
+class methodtype oo::object destroy: 0 core method: "destroy"
+class methodtype oo::object eval: 0 core method: "eval"
+class methodtype oo::object variable: 0 core method: "variable"
+class methodtype oo::object varname: 0 core method: "varname"
+class methodtype oo::object unknown: 0 core method: "unknown"
+class methodtype oo::object <cloned>: 0 core method: "<cloned>"
+class methodtype oo::class create: 0 core method: "create"
+class definition oo::class create: 1 definition not available for this kind of method <TCL OO METHOD_TYPE>
+class forward oo::class create: 1 prefix argument list not available for this kind of method <TCL OO METHOD_TYPE>
+class methodtype oo::class createWithNamespace: 0 core method: "createWithNamespace"
+class definition oo::class createWithNamespace: 1 definition not available for this kind of method <TCL OO METHOD_TYPE>
+class forward oo::class createWithNamespace: 1 prefix argument list not available for this kind of method <TCL OO METHOD_TYPE>
+class methodtype oo::class new: 0 core method: "new"
+class definition oo::class new: 1 definition not available for this kind of method <TCL OO METHOD_TYPE>
+class forward oo::class new: 1 prefix argument list not available for this kind of method <TCL OO METHOD_TYPE>
+class methodtype oo::class destroy: 1 unknown method "destroy" <TCL LOOKUP METHOD destroy>
+class definition oo::class destroy: 1 unknown method "destroy" <TCL LOOKUP METHOD destroy>
+class forward oo::class destroy: 1 unknown method "destroy" <TCL LOOKUP METHOD destroy>
+class call Derived shown: 0 {method shown ::Base method}
+object call object shown: 0 {method shown ::Base method}
+object call Derived shown: 0 {unknown unknown ::oo::object {core method: "unknown"}}
+class call Derived Hidden: 0 {method Hidden ::Base method}
+object call object Hidden: 0 {method Hidden ::Base method}
+object call Derived Hidden: 0 {unknown unknown ::oo::object {core method: "unknown"}}
+class call Derived both: 0 {unknown unknown ::oo::object {core method: "unknown"}}
+object call object both: 0 {unknown unknown ::oo::object {core method: "unknown"}}
+object call Derived both: 0 {unknown unknown ::oo::object {core method: "unknown"}}
+class call Derived ahead: 0 {method ahead ::Base forward}
+object call object ahead: 0 {method ahead ::Base forward}
+object call Derived ahead: 0 {unknown unknown ::oo::object {core method: "unknown"}}
+class call Derived own: 0 {unknown unknown ::oo::object {core method: "unknown"}}
+object call object own: 0 {method own object method}
+object call Derived own: 0 {unknown unknown ::oo::object {core method: "unknown"}}
+class call Derived nosuch: 0 {unknown unknown ::oo::object {core method: "unknown"}}
+object call object nosuch: 0 {unknown unknown ::oo::object {core method: "unknown"}}
+object call Derived nosuch: 0 {unknown unknown ::oo::object {core method: "unknown"}}
+class call Derived eval: 0 {method eval ::oo::object {core method: "eval"}}
+object call object eval: 0 {method eval ::oo::object {core method: "eval"}}
+object call Derived eval: 0 {unknown unknown ::oo::object {core method: "unknown"}}
+class call Derived destroy: 0 {method destroy ::oo::object {core method: "destroy"}}
+object call object destroy: 0 {method destroy ::oo::object {core method: "destroy"}}
+object call Derived destroy: 0 {method destroy ::oo::object {core method: "destroy"}}
+class call Derived variable: 0 {unknown unknown ::oo::object {core method: "unknown"}}
+object call object variable: 0 {unknown unknown ::oo::object {core method: "unknown"}}
+object call Derived variable: 0 {unknown unknown ::oo::object {core method: "unknown"}}
+class call Derived <cloned>: 0 {unknown unknown ::oo::object {core method: "unknown"}}
+object call object <cloned>: 0 {unknown unknown ::oo::object {core method: "unknown"}}
+object call Derived <cloned>: 0 {unknown unknown ::oo::object {core method: "unknown"}}
+class call Derived unknown: 0 {unknown unknown ::oo::object {core method: "unknown"}}
+object call object unknown: 0 {unknown unknown ::oo::object {core method: "unknown"}}
+object call Derived unknown: 0 {unknown unknown ::oo::object {core method: "unknown"}}
+class call Derived create: 0 {unknown unknown ::oo::object {core method: "unknown"}}
+object call object create: 0 {unknown unknown ::oo::object {core method: "unknown"}}
+object call Derived create: 0 {method create ::oo::class {core method: "create"}}
+class constructor Base: 0 {q {r 1}} {set ::made $q}
+class destructor Base: 0 set ::gone 1
+class constructor oo::object: 0 
+class constructor oo::class: 1 definition not available for this kind of method <TCL OO METHOD_TYPE>
+class destructor oo::class: 0 
+class call: 1 wrong # args: should be "info class call className methodName" <TCL WRONGARGS>
+class call object x: 1 "object" is not a class <TCL LOOKUP CLASS object>
+class call nosuch x: 1 nosuch does not refer to an object <TCL LOOKUP OBJECT nosuch>
+class call Base x y: 1 wrong # args: should be "info class call className methodName" <TCL WRONGARGS>
+class constructor: 1 wrong # args: should be "info class constructor className" <TCL WRONGARGS>
+class constructor object x: 1 wrong # args: should be "info class constructor className" <TCL WRONGARGS>
+class constructor nosuch x: 1 wrong # args: should be "info class constructor className" <TCL WRONGARGS>
+class constructor Base x y: 1 wrong # args: should be "info class constructor className" <TCL WRONGARGS>
+class definition: 1 wrong # args: should be "info class definition className methodName" <TCL WRONGARGS>
+class definition object x: 1 "object" is not a class <TCL LOOKUP CLASS object>
+class definition nosuch x: 1 nosuch does not refer to an object <TCL LOOKUP OBJECT nosuch>
+class definition Base x y: 1 wrong # args: should be "info class definition className methodName" <TCL WRONGARGS>
+class destructor: 1 wrong # args: should be "info class destructor className" <TCL WRONGARGS>
+class destructor object x: 1 wrong # args: should be "info class destructor className" <TCL WRONGARGS>
+class destructor nosuch x: 1 wrong # args: should be "info class destructor className" <TCL WRONGARGS>
+class destructor Base x y: 1 wrong # args: should be "info class destructor className" <TCL WRONGARGS>
+class filters: 1 wrong # args: should be "info class filters className" <TCL WRONGARGS>
+class filters object x: 1 wrong # args: should be "info class filters className" <TCL WRONGARGS>
+class filters nosuch x: 1 wrong # args: should be "info class filters className" <TCL WRONGARGS>
+class filters Base x y: 1 wrong # args: should be "info class filters className" <TCL WRONGARGS>
+class forward: 1 wrong # args: should be "info class forward className methodName" <TCL WRONGARGS>
+class forward object x: 1 "object" is not a class <TCL LOOKUP CLASS object>
+class forward nosuch x: 1 nosuch does not refer to an object <TCL LOOKUP OBJECT nosuch>
+class forward Base x y: 1 wrong # args: should be "info class forward className methodName" <TCL WRONGARGS>
+class instances: 1 wrong # args: should be "info class instances className ?pattern?" <TCL WRONGARGS>
+class instances object x: 1 "object" is not a class <TCL LOOKUP CLASS object>
+class instances nosuch x: 1 nosuch does not refer to an object <TCL LOOKUP OBJECT nosuch>
+class instances Base x y: 1 wrong # args: should be "info class instances className ?pattern?" <TCL WRONGARGS>
+class methods: 1 wrong # args: should be "info class methods className ?-option value ...?" <TCL WRONGARGS>
+class methods object x: 1 "object" is not a class <TCL LOOKUP CLASS object>
+class methods nosuch x: 1 nosuch does not refer to an object <TCL LOOKUP OBJECT nosuch>
+class methods Base x y: 1 bad option "x": must be -all, -localprivate, -private, or -scope <TCL LOOKUP INDEX option x>
+class methodtype: 1 wrong # args: should be "info class methodtype className methodName" <TCL WRONGARGS>
+class methodtype object x: 1 "object" is not a class <TCL LOOKUP CLASS object>
+class methodtype nosuch x: 1 nosuch does not refer to an object <TCL LOOKUP OBJECT nosuch>
+class methodtype Base x y: 1 wrong # args: should be "info class methodtype className methodName" <TCL WRONGARGS>
+class mixins: 1 wrong # args: should be "info class mixins className" <TCL WRONGARGS>
+class mixins object x: 1 wrong # args: should be "info class mixins className" <TCL WRONGARGS>
+class mixins nosuch x: 1 wrong # args: should be "info class mixins className" <TCL WRONGARGS>
+class mixins Base x y: 1 wrong # args: should be "info class mixins className" <TCL WRONGARGS>
+class subclasses: 1 wrong # args: should be "info class subclasses className ?pattern?" <TCL WRONGARGS>
+class subclasses object x: 1 "object" is not a class <TCL LOOKUP CLASS object>
+class subclasses nosuch x: 1 nosuch does not refer to an object <TCL LOOKUP OBJECT nosuch>
+class subclasses Base x y: 1 wrong # args: should be "info class subclasses className ?pattern?" <TCL WRONGARGS>
+class superclasses: 1 wrong # args: should be "info class superclasses className" <TCL WRONGARGS>
+class superclasses object x: 1 wrong # args: should be "info class superclasses className" <TCL WRONGARGS>
+class superclasses nosuch x: 1 wrong # args: should be "info class superclasses className" <TCL WRONGARGS>
+class superclasses Base x y: 1 wrong # args: should be "info class superclasses className" <TCL WRONGARGS>
+class variables: 1 wrong # args: should be "info class variables className ?-private?" <TCL WRONGARGS>
+class variables object x: 1 option "x" is not exactly "-private" <TCL OO BAD_ARG>
+class variables nosuch x: 1 option "x" is not exactly "-private" <TCL OO BAD_ARG>
+class variables Base x y: 1 wrong # args: should be "info class variables className ?-private?" <TCL WRONGARGS>
+object call: 1 wrong # args: should be "info object call objName methodName" <TCL WRONGARGS>
+object call nosuch x: 1 nosuch does not refer to an object <TCL LOOKUP OBJECT nosuch>
+object call object x y: 1 wrong # args: should be "info object call objName methodName" <TCL WRONGARGS>
+object class: 1 wrong # args: should be "info object class objName ?className?" <TCL WRONGARGS>
+object class nosuch x: 1 nosuch does not refer to an object <TCL LOOKUP OBJECT nosuch>
+object class object x y: 1 wrong # args: should be "info object class objName ?className?" <TCL WRONGARGS>
+object definition: 1 wrong # args: should be "info object definition objName methodName" <TCL WRONGARGS>
+object definition nosuch x: 1 nosuch does not refer to an object <TCL LOOKUP OBJECT nosuch>
+object definition object x y: 1 wrong # args: should be "info object definition objName methodName" <TCL WRONGARGS>
+object filters: 1 wrong # args: should be "info object filters objName" <TCL WRONGARGS>
+object filters nosuch x: 1 wrong # args: should be "info object filters objName" <TCL WRONGARGS>
+object filters object x y: 1 wrong # args: should be "info object filters objName" <TCL WRONGARGS>
+object forward: 1 wrong # args: should be "info object forward objName methodName" <TCL WRONGARGS>
+object forward nosuch x: 1 nosuch does not refer to an object <TCL LOOKUP OBJECT nosuch>
+object forward object x y: 1 wrong # args: should be "info object forward objName methodName" <TCL WRONGARGS>
+object isa: 1 wrong # args: should be "info object isa category objName ?arg ...?" <TCL WRONGARGS>
+object isa nosuch x: 1 bad category "nosuch": must be class, metaclass, mixin, object, or typeof <TCL LOOKUP INDEX category nosuch>
+object isa object x y: 1 wrong # args: should be "info object isa object objName" <TCL WRONGARGS>
+object methods: 1 wrong # args: should be "info object methods objName ?-option value ...?" <TCL WRONGARGS>
+object methods nosuch x: 1 nosuch does not refer to an object <TCL LOOKUP OBJECT nosuch>
+object methods object x y: 1 bad option "x": must be -all, -localprivate, -private, or -scope <TCL LOOKUP INDEX option x>
+object methodtype: 1 wrong # args: should be "info object methodtype objName methodName" <TCL WRONGARGS>
+object methodtype nosuch x: 1 nosuch does not refer to an object <TCL LOOKUP OBJECT nosuch>
+object methodtype object x y: 1 wrong # args: should be "info object methodtype objName methodName" <TCL WRONGARGS>
+object mixins: 1 wrong # args: should be "info object mixins objName" <TCL WRONGARGS>
+object mixins nosuch x: 1 wrong # args: should be "info object mixins objName" <TCL WRONGARGS>
+object mixins object x y: 1 wrong # args: should be "info object mixins objName" <TCL WRONGARGS>
+object namespace: 1 wrong # args: should be "info object namespace objName" <TCL WRONGARGS>
+object namespace nosuch x: 1 wrong # args: should be "info object namespace objName" <TCL WRONGARGS>
+object namespace object x y: 1 wrong # args: should be "info object namespace objName" <TCL WRONGARGS>
+object variables: 1 wrong # args: should be "info object variables objName ?-private?" <TCL WRONGARGS>
+object variables nosuch x: 1 option "x" is not exactly "-private" <TCL OO BAD_ARG>
+object variables object x y: 1 wrong # args: should be "info object variables objName ?-private?" <TCL WRONGARGS>
+object vars: 1 wrong # args: should be "info object vars objName ?pattern?" <TCL WRONGARGS>
+object vars nosuch x: 1 nosuch does not refer to an object <TCL LOOKUP OBJECT nosuch>
+object vars object x y: 1 wrong # args: should be "info object vars objName ?pattern?" <TCL WRONGARGS>
+object class object Base: 0 1
+object class object object: 1 "object" is not a class <TCL LOOKUP CLASS object>
+object class object ::object: 1 "::object" is not a class <TCL LOOKUP CLASS ::object>
+object class object nosuch: 1 nosuch does not refer to an object <TCL LOOKUP OBJECT nosuch>
+object class object oo::class: 0 0
+class methodtype Base secret: 0 method
+class call Base secret: 0 {unknown unknown ::oo::object {core method: "unknown"}}
+class methodtype oo::class <cloned>: 0 core method: "<cloned>"
+object creationid: 1 wrong # args: should be "info object creationid objName" <TCL WRONGARGS>
+object creationid object x: 1 wrong # args: should be "info object creationid objName" <TCL WRONGARGS>
+class definitionnamespace: 1 wrong # args: should be "info class definitionnamespace className ?kind?" <TCL WRONGARGS>
+class definitionnamespace Base -class x: 1 wrong # args: should be "info class definitionnamespace className ?kind?" <TCL WRONGARGS>
+class properties: 1 wrong # args: should be "info class properties className ?options...?" <TCL WRONGARGS>
+object properties: 1 wrong # args: should be "info object properties objName ?options...?" <TCL WRONGARGS>
+class methodtype Property <ReadProp-z>: 0 PropertyGetter
+class methodtype Property <WriteProp-z>: 0 PropertySetter
+class definition Property <ReadProp-z>: 1 definition not available for this kind of method <TCL OO METHOD_TYPE>

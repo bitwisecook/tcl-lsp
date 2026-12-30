@@ -344,6 +344,7 @@ impl Analyser {
         let [producer] = commands.as_slice() else {
             return false;
         };
+        self.queue_built_user_call(producer);
         let Some(input) = self
             .resolved_input
             .as_ref()
@@ -400,6 +401,7 @@ impl Analyser {
             scope_path,
         );
         self.evaluated_body_invocation = previous;
+        self.emit_built_command_shape(words, &cmd.texts[0]);
         self.record_arg_var_reads(&cmd, reads_scope);
         self.body_depth -= 1;
         true

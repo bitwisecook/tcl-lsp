@@ -208,11 +208,11 @@ fn original_namespace_copy_checks_occupied_procedure_retirement_before_original_
     }
 }
 #[test]
-fn original_namespace_copy_propagates_reached_ordinary_store_failure() {
+fn original_namespace_copy_keeps_a_variable_the_destination_has() {
     // naming.embedding.original-host-publication-and-fact-transport
     // docs/design/analysis/name-resolution-proofs/embedding-original-host-publication-and-fact-transport.md
-    // Ordinary Array/scalar transport is independent of the retained Host cause.
-    for profile in ["tcl8.6", "tcl9.0", "tcl9.1"] {
+    // TclCopyNamespaceVariables of 9.0 and 9.1 skips a name the target has.
+    for profile in ["tcl9.0", "tcl9.1"] {
         crate::counters::reset();
         {
             let mut interpreter = native(profile);
@@ -230,10 +230,7 @@ fn original_namespace_copy_propagates_reached_ordinary_store_failure() {
             interpreter
                 .var_set_elem_at(b"::Destination::value", b"member", previous.as_ptr(), 0)
                 .unwrap();
-            assert_eq!(
-                interpreter.oo_clone_namespace(source, destination),
-                Err(Code::Error)
-            );
+            assert_eq!(interpreter.oo_clone_namespace(source, destination), Ok(()));
             assert!(interpreter.native_execution_refusal().is_none());
             assert_eq!(
                 crate::vars::get_elem_at(

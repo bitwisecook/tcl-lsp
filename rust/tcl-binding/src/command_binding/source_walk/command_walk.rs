@@ -374,7 +374,7 @@ impl SourceCommandBindings {
         let dispatched =
             self.finish_command_observer_scope(dispatched, &observer_scope, &execution_context);
         self.complete_normal_variable_continuation(
-            state.current_source_origin.as_ref(),
+            state,
             segment.span.start(),
             &dispatched,
             observer_scope.was_observed,

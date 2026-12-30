@@ -122,7 +122,7 @@ fn w210_the_root_frame_has_one_variable_for_both_spellings_3249() {
     let earlier = |body: &str| tests(&format!("::tcltest::test s d -body {{{body}}}"));
     let silent = [
         tests("set ::x 1"),
-        tests("incr ::x"),
+        tests("lappend ::x 1"),
         tests("if {![info exists ::x]} return"),
         tests("::tcltest::test s d -setup {set ::x 1} -body {}"),
         tests("namespace import ::tcltest::*\ntest s d {set ::x 1} 1"),

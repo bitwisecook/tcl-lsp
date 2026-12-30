@@ -128,6 +128,8 @@ use tcl_expr::ast::ExprNode;
 use tcl_source::limits::MAX_BRACKET_TEXT_DEPTH;
 
 mod authored_writes;
+mod commands;
+use commands::Commands;
 
 pub use authored_writes::{
     AuthoredNameWrites, authored_name_writes_in, substitutes_only_shipped_commands,
@@ -885,69 +887,12 @@ fn terminator_barrier_with_commands(
     barrier
 }
 
-#[derive(Clone, Copy)]
-struct Commands<'a> {
-    registry: FactView<'a>,
-    declared: &'a DeclaredFrameEffects,
-    // None is terminal supplied refusal; Standalone explicitly selects the
-    // profile-less standalone mode.
-    metadata: Option<crate::registry_invocation::InvocationMetadataSelection<'a>>,
-    standalone: bool,
-    /// Nested commands are read from the words' text, for a source whose
-    /// walk lost them.
-    spelled: bool,
-}
-
-impl<'a> Commands<'a> {
-    fn spelled(registry: FactView<'a>, declared: &'a DeclaredFrameEffects) -> Self {
-        Self {
-            spelled: true,
-            ..Self::standalone(registry, declared)
-        }
-    }
-
-    fn standalone(registry: FactView<'a>, declared: &'a DeclaredFrameEffects) -> Self {
-        Self {
-            registry,
-            declared,
-            metadata: Some(crate::registry_invocation::InvocationMetadataSelection::Standalone),
-            standalone: true,
-            spelled: false,
-        }
-    }
-
-    fn for_cfg(cfg: &'a CfgFunction, registry: FactView<'a>, config: LexerConfig) -> Self {
-        let owner = &cfg.facts.metadata_context;
-        let metadata = if owner
-            .source_analysis_input()
-            .is_some_and(|input| input.lexer_config().normalized() != config.normalized())
-        {
-            None
-        } else {
-            owner.metadata_context(registry)
-        };
-        Self {
-            registry,
-            declared: &cfg.declared_frame_effects,
-            metadata,
-            standalone: owner.is_standalone(),
-            spelled: false,
-        }
-    }
-
-    fn declared_frame_effect(self, command: &str) -> Option<FrameEffectSpec> {
-        crate::declared_frame_effects::declared_frame_effect_for_metadata(self.declared, command)
-    }
-
-    /// Whether a document declaration states that `command` runs in its own
-    /// frame or none, so it reaches no name of the caller's.
-    fn declares_no_caller_frame(self, command: &str) -> bool {
-        matches!(
-            self.declared
-                .get(&tcl_registry::rooted_command_descriptor_label(command)),
-            Some(None)
-        )
-    }
+/// Where the command `tokens` starts in the source, as
+/// [`FunctionFacts::calls_that_never_run`](crate::command_binding::ir_facts::FunctionFacts)
+/// keeps it.
+#[must_use]
+pub fn call_start(tokens: &crate::command_binding::ir::CommandTokens) -> Option<u32> {
+    Some(tokens.words().first()?.source().span.start())
 }
 
 fn scan_call_with_tokens(
@@ -997,6 +942,10 @@ fn scan_call_with_tokens(
             .is_none_or(|original| original.normalized() != config.normalized())
     {
         *barrier = barrier.union(DynamicNameBarrier::OPAQUE_SCRIPT);
+        return;
+    }
+    if commands.never_runs(tokens) {
+        scan_original_substitutions(tokens, commands, barrier, config);
         return;
     }
     let names = crate::registry_invocation::possible_variable_name_operands_with_metadata_context(
@@ -1170,6 +1119,9 @@ fn scan_original_substitutions(
             *barrier = barrier.union(DynamicNameBarrier::OPAQUE_SCRIPT);
             continue;
         };
+        if commands.never_runs(tokens) {
+            continue;
+        }
         let names =
             crate::registry_invocation::possible_variable_name_operands_with_metadata_context(
                 commands.registry,

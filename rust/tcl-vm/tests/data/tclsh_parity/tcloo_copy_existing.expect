@@ -1,0 +1,432 @@
+==== 8.4 file ====
+no TclOO
+==== 8.4 stdin ====
+no TclOO
+==== 8.5 file ====
+no TclOO
+==== 8.5 stdin ====
+no TclOO
+==== 8.6 file ====
+plain: 0 ::B
+  copy   {x source} {a {1 2 k m}} {g global} {empty {}} {a empty g x}
+  source {x source} {a {1 2 k m}} {g global} {empty {}} {a declared empty g x}
+scalar: 0 ::B
+  copy   {x source} {a {1 2 k m}} {g global} {empty {}} {a empty g x}
+  source {x source} {a {1 2 k m}} {g global} {empty {}} {a declared empty g x}
+array: 0 ::B
+  copy   {x source} {a {1 2 9 k m z}} {g global} {empty {}} {a empty g x}
+  source {x source} {a {1 2 k m}} {g global} {empty {}} {a declared empty g x}
+array-for-scalar: 1 1
+scalar-for-array: 1 1
+own: 0 ::B
+  copy   {x source} {a {1 2 k m}} {g global} {empty {}} {own mine} {a empty g own x}
+  source {x source} {a {1 2 k m}} {g global} {empty {}} {a declared empty g x}
+undefined: 0 ::B
+  copy   {x source} {a {1 2 k m}} {g global} {empty {}} {a empty g x}
+  source {x source} {a {1 2 k m}} {g global} {empty {}} {a declared empty g x}
+after: 0 ::B
+  copy   {x after} {a {1 2 k m}} {g global} {empty {}} {a empty g x}
+  source {x source} {a {1 2 k m}} {g global} {empty {}} {a declared empty g x}
+twice: 0 ::B
+  copy   {x source} {a {1 2 k m}} {g global} {empty {}} {a empty g x}
+  source {x source} {a {1 2 k m}} {g global} {empty {}} {a declared empty g x}
+link: global
+traces
+  trace vOrigin {} read
+  trace vOrigin {} read
+  trace vOrigin {} read
+  trace vOrigin m read
+  trace vOrigin k read
+write trace
+  trace vOrigin {} read
+  trace vOrigin {} read
+  trace vNew {} write
+  trace vOrigin {} read
+  trace vOrigin m read
+  trace vOrigin k read
+refused: 1 can't read "vOrigin": refused
+refused
+    while executing
+"error refused"
+    (procedure "refuse" line 1)
+    invoked from within
+"refuse vOrigin {} read"
+    (read trace on "vOrigin")
+    invoked from within
+"set vNew $vOrigin"
+    (class "::oo::object" method "<cloned>" line 1)
+    (while performing post-copy callback)
+    invoked from within
+"oo::copy A R"
+left behind: 0
+1wrong # args: should be "P <cloned> originObject"
+1wrong # args: should be "P <cloned> originObject"
+1nothing does not refer to an object
+
+1unknown method "<cloned>": must be destroy
+unknown method "<cloned>": must be destroy
+    while executing
+"P <cloned>"
+650
+gone: 0 <> <>
+names: a x
+x: 0 ::copy-one
+<copy-one>
+a(k): 0 ::copy-two
+<copy-two>
+a(k): 1 can't read "vOrigin(k)": no such variable
+TCL READ VARNAME
+<>
+x: 1 can't access "HOME::a": parent namespace doesn't exist
+TCL LOOKUP VARNAME HOME::a
+<>
+==== 8.6 stdin ====
+plain: 0 ::B
+  copy   {x source} {a {1 2 k m}} {g global} {empty {}} {a empty g x}
+  source {x source} {a {1 2 k m}} {g global} {empty {}} {a declared empty g x}
+scalar: 0 ::B
+  copy   {x source} {a {1 2 k m}} {g global} {empty {}} {a empty g x}
+  source {x source} {a {1 2 k m}} {g global} {empty {}} {a declared empty g x}
+array: 0 ::B
+  copy   {x source} {a {1 2 9 k m z}} {g global} {empty {}} {a empty g x}
+  source {x source} {a {1 2 k m}} {g global} {empty {}} {a declared empty g x}
+array-for-scalar: 1 1
+scalar-for-array: 1 1
+own: 0 ::B
+  copy   {x source} {a {1 2 k m}} {g global} {empty {}} {own mine} {a empty g own x}
+  source {x source} {a {1 2 k m}} {g global} {empty {}} {a declared empty g x}
+undefined: 0 ::B
+  copy   {x source} {a {1 2 k m}} {g global} {empty {}} {a empty g x}
+  source {x source} {a {1 2 k m}} {g global} {empty {}} {a declared empty g x}
+after: 0 ::B
+  copy   {x after} {a {1 2 k m}} {g global} {empty {}} {a empty g x}
+  source {x source} {a {1 2 k m}} {g global} {empty {}} {a declared empty g x}
+twice: 0 ::B
+  copy   {x source} {a {1 2 k m}} {g global} {empty {}} {a empty g x}
+  source {x source} {a {1 2 k m}} {g global} {empty {}} {a declared empty g x}
+link: global
+traces
+  trace vOrigin {} read
+  trace vOrigin {} read
+  trace vOrigin {} read
+  trace vOrigin m read
+  trace vOrigin k read
+write trace
+  trace vOrigin {} read
+  trace vOrigin {} read
+  trace vNew {} write
+  trace vOrigin {} read
+  trace vOrigin m read
+  trace vOrigin k read
+refused: 1 can't read "vOrigin": refused
+refused
+    while executing
+"error refused"
+    (procedure "refuse" line 1)
+    invoked from within
+"refuse vOrigin {} read"
+    (read trace on "vOrigin")
+    invoked from within
+"set vNew $vOrigin"
+    (class "::oo::object" method "<cloned>" line 1)
+    (while performing post-copy callback)
+    invoked from within
+"oo::copy A R"
+left behind: 0
+1wrong # args: should be "P <cloned> originObject"
+1wrong # args: should be "P <cloned> originObject"
+1nothing does not refer to an object
+
+1unknown method "<cloned>": must be destroy
+unknown method "<cloned>": must be destroy
+    while executing
+"P <cloned>"
+650
+gone: 0 <> <>
+names: a x
+x: 0 ::copy-one
+<copy-one>
+a(k): 0 ::copy-two
+<copy-two>
+a(k): 1 can't read "vOrigin(k)": no such variable
+TCL READ VARNAME
+<>
+x: 1 can't access "HOME::a": parent namespace doesn't exist
+TCL LOOKUP VARNAME HOME::a
+<>
+==== 9.0 file ====
+plain: 0 ::B
+  copy   {x source} {a {1 2 k m}} {g global} {empty {}} {a declared empty g x}
+  source {x source} {a {1 2 k m}} {g global} {empty {}} {a declared empty g x}
+scalar: 0 ::B
+  copy   {x target} {a {1 2 k m}} {g global} {empty {}} {a declared empty g x}
+  source {x source} {a {1 2 k m}} {g global} {empty {}} {a declared empty g x}
+array: 0 ::B
+  copy   {x source} {a {9 z}} {g global} {empty {}} {a declared empty g x}
+  source {x source} {a {1 2 k m}} {g global} {empty {}} {a declared empty g x}
+array-for-scalar: 0 ::B
+  copy   {x {1 q}} {a {1 2 k m}} {g global} {empty {}} {a declared empty g x}
+  source {x source} {a {1 2 k m}} {g global} {empty {}} {a declared empty g x}
+scalar-for-array: 0 ::B
+  copy   {x source} {a scalar} {g global} {empty {}} {a declared empty g x}
+  source {x source} {a {1 2 k m}} {g global} {empty {}} {a declared empty g x}
+own: 0 ::B
+  copy   {x source} {a {1 2 k m}} {g global} {empty {}} {own mine} {a declared empty g own x}
+  source {x source} {a {1 2 k m}} {g global} {empty {}} {a declared empty g x}
+undefined: 0 ::B
+  copy   {a {1 2 k m}} {g global} {empty {}} {a declared empty g x}
+  source {x source} {a {1 2 k m}} {g global} {empty {}} {a declared empty g x}
+after: 0 ::B
+  copy   {x after} {a {1 2 k m}} {g global} {empty {}} {a declared empty g x}
+  source {x source} {a {1 2 k m}} {g global} {empty {}} {a declared empty g x}
+twice: 0 ::B
+  copy   {x changed} {a {1 2 k m}} {g global} {empty {}} {a declared empty g x}
+  source {x source} {a {1 2 k m}} {g global} {empty {}} {a declared empty g x}
+link: changed
+traces
+  trace x {} read
+  trace a m read
+  trace a k read
+write trace
+  trace a m read
+  trace a k read
+refused: 1 can't read "x": refused
+refused
+    while executing
+"error refused"
+    (procedure "refuse" line 1)
+    invoked from within
+"refuse x {} read"
+    (read trace on "x")
+    (while performing post-copy callback)
+    invoked from within
+"oo::copy A R"
+left behind: 0
+1wrong # args: should be "P <cloned> originObject"
+1wrong # args: should be "P <cloned> originObject"
+1nothing does not refer to an object
+
+1unknown method "<cloned>": must be destroy
+unknown method "<cloned>": must be destroy
+    while executing
+"P <cloned>"
+gone: 0 <> <>
+names: a spare x
+x: 1 can't read "x": no such variable
+TCL READ VARNAME
+<>
+a(k): 0 ::copy-two
+<copy-two>
+a(k): 1 can't read "a(k)": no such variable
+TCL READ VARNAME
+<>
+x: 1 can't read "x": no such variable
+TCL READ VARNAME
+<>
+==== 9.0 stdin ====
+plain: 0 ::B
+  copy   {x source} {a {1 2 k m}} {g global} {empty {}} {a declared empty g x}
+  source {x source} {a {1 2 k m}} {g global} {empty {}} {a declared empty g x}
+scalar: 0 ::B
+  copy   {x target} {a {1 2 k m}} {g global} {empty {}} {a declared empty g x}
+  source {x source} {a {1 2 k m}} {g global} {empty {}} {a declared empty g x}
+array: 0 ::B
+  copy   {x source} {a {9 z}} {g global} {empty {}} {a declared empty g x}
+  source {x source} {a {1 2 k m}} {g global} {empty {}} {a declared empty g x}
+array-for-scalar: 0 ::B
+  copy   {x {1 q}} {a {1 2 k m}} {g global} {empty {}} {a declared empty g x}
+  source {x source} {a {1 2 k m}} {g global} {empty {}} {a declared empty g x}
+scalar-for-array: 0 ::B
+  copy   {x source} {a scalar} {g global} {empty {}} {a declared empty g x}
+  source {x source} {a {1 2 k m}} {g global} {empty {}} {a declared empty g x}
+own: 0 ::B
+  copy   {x source} {a {1 2 k m}} {g global} {empty {}} {own mine} {a declared empty g own x}
+  source {x source} {a {1 2 k m}} {g global} {empty {}} {a declared empty g x}
+undefined: 0 ::B
+  copy   {a {1 2 k m}} {g global} {empty {}} {a declared empty g x}
+  source {x source} {a {1 2 k m}} {g global} {empty {}} {a declared empty g x}
+after: 0 ::B
+  copy   {x after} {a {1 2 k m}} {g global} {empty {}} {a declared empty g x}
+  source {x source} {a {1 2 k m}} {g global} {empty {}} {a declared empty g x}
+twice: 0 ::B
+  copy   {x changed} {a {1 2 k m}} {g global} {empty {}} {a declared empty g x}
+  source {x source} {a {1 2 k m}} {g global} {empty {}} {a declared empty g x}
+link: changed
+traces
+  trace x {} read
+  trace a m read
+  trace a k read
+write trace
+  trace a m read
+  trace a k read
+refused: 1 can't read "x": refused
+refused
+    while executing
+"error refused"
+    (procedure "refuse" line 1)
+    invoked from within
+"refuse x {} read"
+    (read trace on "x")
+    (while performing post-copy callback)
+    invoked from within
+"oo::copy A R"
+left behind: 0
+1wrong # args: should be "P <cloned> originObject"
+1wrong # args: should be "P <cloned> originObject"
+1nothing does not refer to an object
+
+1unknown method "<cloned>": must be destroy
+unknown method "<cloned>": must be destroy
+    while executing
+"P <cloned>"
+gone: 0 <> <>
+names: a spare x
+x: 1 can't read "x": no such variable
+TCL READ VARNAME
+<>
+a(k): 0 ::copy-two
+<copy-two>
+a(k): 1 can't read "a(k)": no such variable
+TCL READ VARNAME
+<>
+x: 1 can't read "x": no such variable
+TCL READ VARNAME
+<>
+==== 9.1 file ====
+plain: 0 ::B
+  copy   {x source} {a {1 2 k m}} {g global} {empty {}} {a declared empty g x}
+  source {x source} {a {1 2 k m}} {g global} {empty {}} {a declared empty g x}
+scalar: 0 ::B
+  copy   {x target} {a {1 2 k m}} {g global} {empty {}} {a declared empty g x}
+  source {x source} {a {1 2 k m}} {g global} {empty {}} {a declared empty g x}
+array: 0 ::B
+  copy   {x source} {a {9 z}} {g global} {empty {}} {a declared empty g x}
+  source {x source} {a {1 2 k m}} {g global} {empty {}} {a declared empty g x}
+array-for-scalar: 0 ::B
+  copy   {x {1 q}} {a {1 2 k m}} {g global} {empty {}} {a declared empty g x}
+  source {x source} {a {1 2 k m}} {g global} {empty {}} {a declared empty g x}
+scalar-for-array: 0 ::B
+  copy   {x source} {a scalar} {g global} {empty {}} {a declared empty g x}
+  source {x source} {a {1 2 k m}} {g global} {empty {}} {a declared empty g x}
+own: 0 ::B
+  copy   {x source} {a {1 2 k m}} {g global} {empty {}} {own mine} {a declared empty g own x}
+  source {x source} {a {1 2 k m}} {g global} {empty {}} {a declared empty g x}
+undefined: 0 ::B
+  copy   {a {1 2 k m}} {g global} {empty {}} {a declared empty g x}
+  source {x source} {a {1 2 k m}} {g global} {empty {}} {a declared empty g x}
+after: 0 ::B
+  copy   {x after} {a {1 2 k m}} {g global} {empty {}} {a declared empty g x}
+  source {x source} {a {1 2 k m}} {g global} {empty {}} {a declared empty g x}
+twice: 0 ::B
+  copy   {x changed} {a {1 2 k m}} {g global} {empty {}} {a declared empty g x}
+  source {x source} {a {1 2 k m}} {g global} {empty {}} {a declared empty g x}
+link: changed
+traces
+  trace x {} read
+  trace a m read
+  trace a k read
+write trace
+  trace a m read
+  trace a k read
+refused: 1 can't read "x": refused
+refused
+    while executing
+"error refused"
+    (procedure "refuse" line 1)
+    invoked from within
+"refuse x {} read"
+    (read trace on "x")
+    (while performing post-copy callback)
+    invoked from within
+"oo::copy A R"
+left behind: 0
+1wrong # args: should be "P <cloned> originObject"
+1wrong # args: should be "P <cloned> originObject"
+1nothing does not refer to an object
+
+1unknown method "<cloned>": must be destroy
+unknown method "<cloned>": must be destroy
+    while executing
+"P <cloned>"
+gone: 0 <> <>
+names: a spare x
+x: 1 can't read "x": no such variable
+TCL READ VARNAME
+<>
+a(k): 0 ::copy-two
+<copy-two>
+a(k): 1 can't read "a(k)": no such variable
+TCL READ VARNAME
+<>
+x: 1 can't read "x": no such variable
+TCL READ VARNAME
+<>
+==== 9.1 stdin ====
+plain: 0 ::B
+  copy   {x source} {a {1 2 k m}} {g global} {empty {}} {a declared empty g x}
+  source {x source} {a {1 2 k m}} {g global} {empty {}} {a declared empty g x}
+scalar: 0 ::B
+  copy   {x target} {a {1 2 k m}} {g global} {empty {}} {a declared empty g x}
+  source {x source} {a {1 2 k m}} {g global} {empty {}} {a declared empty g x}
+array: 0 ::B
+  copy   {x source} {a {9 z}} {g global} {empty {}} {a declared empty g x}
+  source {x source} {a {1 2 k m}} {g global} {empty {}} {a declared empty g x}
+array-for-scalar: 0 ::B
+  copy   {x {1 q}} {a {1 2 k m}} {g global} {empty {}} {a declared empty g x}
+  source {x source} {a {1 2 k m}} {g global} {empty {}} {a declared empty g x}
+scalar-for-array: 0 ::B
+  copy   {x source} {a scalar} {g global} {empty {}} {a declared empty g x}
+  source {x source} {a {1 2 k m}} {g global} {empty {}} {a declared empty g x}
+own: 0 ::B
+  copy   {x source} {a {1 2 k m}} {g global} {empty {}} {own mine} {a declared empty g own x}
+  source {x source} {a {1 2 k m}} {g global} {empty {}} {a declared empty g x}
+undefined: 0 ::B
+  copy   {a {1 2 k m}} {g global} {empty {}} {a declared empty g x}
+  source {x source} {a {1 2 k m}} {g global} {empty {}} {a declared empty g x}
+after: 0 ::B
+  copy   {x after} {a {1 2 k m}} {g global} {empty {}} {a declared empty g x}
+  source {x source} {a {1 2 k m}} {g global} {empty {}} {a declared empty g x}
+twice: 0 ::B
+  copy   {x changed} {a {1 2 k m}} {g global} {empty {}} {a declared empty g x}
+  source {x source} {a {1 2 k m}} {g global} {empty {}} {a declared empty g x}
+link: changed
+traces
+  trace x {} read
+  trace a m read
+  trace a k read
+write trace
+  trace a m read
+  trace a k read
+refused: 1 can't read "x": refused
+refused
+    while executing
+"error refused"
+    (procedure "refuse" line 1)
+    invoked from within
+"refuse x {} read"
+    (read trace on "x")
+    (while performing post-copy callback)
+    invoked from within
+"oo::copy A R"
+left behind: 0
+1wrong # args: should be "P <cloned> originObject"
+1wrong # args: should be "P <cloned> originObject"
+1nothing does not refer to an object
+
+1unknown method "<cloned>": must be destroy
+unknown method "<cloned>": must be destroy
+    while executing
+"P <cloned>"
+gone: 0 <> <>
+names: a spare x
+x: 1 can't read "x": no such variable
+TCL READ VARNAME
+<>
+a(k): 0 ::copy-two
+<copy-two>
+a(k): 1 can't read "a(k)": no such variable
+TCL READ VARNAME
+<>
+x: 1 can't read "x": no such variable
+TCL READ VARNAME
+<>

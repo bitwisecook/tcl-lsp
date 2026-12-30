@@ -79,7 +79,7 @@ namespace eval ::orch {
     }
 
     proc configure_static {varname value} {
-        if {[llength [info commands ::tmm::_static_configure]]} {
+        if {[::tmm::_has_command ::tmm::_static_configure]} {
             return [::tmm::_static_configure $varname $value]
         }
         variable _tmm_count
@@ -1322,13 +1322,13 @@ namespace eval ::orch {
 
     proc _tmm_init_slots {} {
         ::tmm::init
-        if {[llength [info commands ::tmm::_static_reset_domain]]} {
+        if {[::tmm::_has_command ::tmm::_static_reset_domain]} {
             ::tmm::_static_reset_domain
         }
         variable _tmm_count
         variable _tmm_interpreters
         variable _tmm_init_done
-        if {[llength [info commands ::tmm::_static_domain]]} {
+        if {[::tmm::_has_command ::tmm::_static_domain]} {
             if {$_tmm_count > 1} { ::tmm::_static_domain children } else { ::tmm::_static_domain root }
         }
         foreach worker $_tmm_interpreters { catch {::tmm::_orig_interp delete $worker} }

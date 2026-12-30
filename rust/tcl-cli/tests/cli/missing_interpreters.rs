@@ -239,3 +239,32 @@ fn a_brace_in_a_word_does_not_hide_a_substitution() {
         check(&[(format!("{DROP}lappend x {word}\n{EVAL}\n"), &[])]);
     }
 }
+
+/// tclsh 8.6 raises or catches `could not find interpreter "c"` in the first
+/// group and runs the second.
+#[test]
+fn issue_3608_an_arm_or_a_substituted_catch_that_surely_runs_is_read() {
+    for eval in [
+        format!("switch a {{a {{{EVAL}}}}}"),
+        format!("switch -exact -- b {{a {{set q 1}} b - e {{{EVAL}}}}}"),
+        format!("switch z {{a {{set q 1}} default {{{EVAL}}}}}"),
+        format!("try {{set q 1}} finally {{{EVAL}}}"),
+        format!("set r [catch {{{EVAL}}} m]"),
+        format!("if {{[catch {{{EVAL}}} m]}} {{puts $m}}"),
+        format!("if {{![catch {{{EVAL}}} m]}} {{puts $m}}"),
+    ] {
+        check(&[(format!("{DROP}drop\n{eval}\n"), &[4])]);
+    }
+    for eval in [
+        format!("switch b {{a {{{EVAL}}}}}"),
+        format!("set v b\nswitch $v {{a {{{EVAL}}}}}"),
+        format!("switch -glob ab {{a* {{set q 1}} ab {{{EVAL}}}}}"),
+        format!("switch a {{a {{interp create c; {EVAL}}}}}"),
+        format!("set r [catch {{interp create c; {EVAL}}} m]"),
+        format!("if {{0 && [catch {{{EVAL}}} m]}} {{puts $m}}"),
+        format!("if {{[info exists zz] && [catch {{{EVAL}}} m]}} {{puts $m}}"),
+        format!("set r [if 0 {{{EVAL}}}]"),
+    ] {
+        check(&[(format!("{DROP}drop\n{eval}\n"), &[])]);
+    }
+}

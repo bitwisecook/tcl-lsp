@@ -134,7 +134,7 @@ fn original_procedure_store_graph_survives_abrupt_reads_without_unknown_writer_g
 }
 
 #[test]
-fn original_declaration_graph_keeps_zero_trip_and_no_match_successors() {
+fn original_declaration_graph_takes_loops_to_run_and_keeps_no_match_successors() {
     crate::install_surfaces();
     for (source, missing) in [
         (
@@ -151,7 +151,7 @@ fn original_declaration_graph_keeps_zero_trip_and_no_match_successors() {
         ),
         (
             "proc p {rows} {set anchor 1; foreach i $rows {set x 1}; puts $x}",
-            true,
+            false,
         ),
         (
             "proc p {} {set anchor 1; while {0} {set x 1}; puts $x}",
@@ -167,7 +167,7 @@ fn original_declaration_graph_keeps_zero_trip_and_no_match_successors() {
 }
 
 #[test]
-fn declared_loop_first_entry_does_not_supply_runtime_zero_trip_proof() {
+fn a_loop_that_may_run_is_taken_to_run() {
     crate::install_surfaces();
     for (source, missing) in [
         (
@@ -184,7 +184,7 @@ fn declared_loop_first_entry_does_not_supply_runtime_zero_trip_proof() {
         ),
         (
             "proc p {rows} {set anchor 1; foreach i $rows {set x $i}; puts $x}",
-            true,
+            false,
         ),
         (
             "proc p {} {set anchor 1; for {set i 0} {$i < 3} {incr i} {set x $i}; puts $x}",
@@ -216,11 +216,11 @@ fn declared_loop_first_entry_does_not_supply_runtime_zero_trip_proof() {
 }
 
 #[test]
-fn indexed_conditions_preserve_declared_zero_trip_reads() {
+fn an_indexed_condition_is_read_and_its_loop_is_taken_to_run() {
     crate::install_surfaces();
     let source = "proc p {key} {set anchor 1; while {$a($key)} {set x 1}; puts $x}";
     assert!(flagged(source, "W210", "a"));
-    assert!(flagged(source, "W210", "x"));
+    assert!(!flagged(source, "W210", "x"));
     assert!(!flagged(source, "W210", "key"));
 }
 

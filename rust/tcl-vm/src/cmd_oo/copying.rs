@@ -80,25 +80,36 @@ pub(super) fn cmd_oo_copy(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
 /// A copy whose `<cloned>` method is running.
 struct SuspendedCopy(OoId);
 
+impl SuspendedCopy {
+    fn destroy(&self, vm: &mut Vm) {
+        if vm.oo.objects.contains_key(&self.0) {
+            let reached = oo_destroy(vm, self.0);
+            drop(vm.settle_native_invoke(reached));
+        }
+    }
+}
+
 impl SuspendedCommand for SuspendedCopy {
     fn settle(self: Box<Self>, vm: &mut Vm, completion: Completion<Value>) -> CommandEntry {
         if completion.code == Code::Error {
             vm.append_frame_text("while performing post-copy callback");
             let saved = vm.saved_error_state();
-            let reached = oo_destroy(vm, self.0);
-            drop(vm.settle_native_invoke(reached));
+            self.destroy(vm);
             vm.restore_error_state(saved);
             return completion.into();
         }
         if completion.code != Code::Ok {
             return completion.into();
         }
+        // A `<cloned>` method may destroy the copy it runs on.
+        if !vm.oo.objects.contains_key(&self.0) {
+            return ok(Value::empty()).into();
+        }
         ok(native_context::object_name(vm, self.0)).into()
     }
 
     fn abandon(self: Box<Self>, vm: &mut Vm) {
-        let reached = oo_destroy(vm, self.0);
-        drop(vm.settle_native_invoke(reached));
+        self.destroy(vm);
     }
 }
 
@@ -157,7 +168,7 @@ fn cloned_origin(vm: &mut Vm, args: &[Value], usage: &[Value]) -> Result<OoId, C
     Err(crate::command::native_wrong_args_bytes(vm, &header))
 }
 
-/// `<cloned>` of `oo::object`: copy the procedures and variables of the
+/// `<cloned>` of `oo::object` from 9.0: copy the procedures and variables of the
 /// original's namespace.
 pub(super) fn object_cloned(
     vm: &mut Vm,
@@ -175,7 +186,9 @@ pub(super) fn object_cloned(
     );
     if let (Some(source), Some(target)) = namespaces {
         vm.copy_namespace_procedures(source, target);
-        vm.copy_namespace_variables(source, target);
+        if let Err(completion) = vm.copy_namespace_variables(source, target) {
+            return completion;
+        }
     }
     ok(Value::empty())
 }

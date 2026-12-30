@@ -692,7 +692,7 @@ namespace eval ::state {
         }
 
         proc _match_ip {records value} {
-            if {[llength [info commands ::tmm::_ip_class_match]]} {
+            if {[::tmm::_has_command ::tmm::_ip_class_match]} {
                 return [::tmm::_ip_class_match $records $value]
             }
             # The standalone Tcl harness keeps exact matching.
@@ -962,7 +962,7 @@ namespace eval ::state {
     }
 
     proc reset_statics {} {
-        if {[llength [::info commands ::tmm::_static_reset_domain]]} {
+        if {[::tmm::_has_command ::tmm::_static_reset_domain]} {
             ::tmm::_static_reset_domain
         }
         # Clear all static:: variables (for full test reset)

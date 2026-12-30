@@ -3856,7 +3856,7 @@ The questions this section held, decisions and device checks alike, now live in 
 | 8 | Filing | [owner-filing-split](../../../evidence/bigip/questions/owner-filing-split.md) | answered (owner decision 2026-11-28) |
 | 9 | `HTTP::header NAME VALUE` after a response (068) | [http-header-name-value-form](../../../evidence/bigip/questions/http-header-name-value-form.md) | answered on 21.1 |
 | 10 | Wide shift | [expr-wide-shift](../../../evidence/bigip/questions/expr-wide-shift.md) | answered on 21.1 |
-| 11 | String character model | [string-character-model](../../../evidence/bigip/questions/string-character-model.md) | answered on 21.1 |
+| 11 | String character model | [string-character-model](../../../evidence/bigip/questions/string-character-model.md) | partly answered |
 | 12 | Prefix operator before a comparison | [expr-prefix-operator-grouping](../../../evidence/bigip/questions/expr-prefix-operator-grouping.md) | answered on 21.1 |
 | 13 | Constant integer expressions | [expr-constant-integers](../../../evidence/bigip/questions/expr-constant-integers.md) | answered on 21.1 |
 | 14 | Double overflow | [expr-double-overflow](../../../evidence/bigip/questions/expr-double-overflow.md) | answered on 21.1 |

@@ -33,7 +33,8 @@ use super::helpers::{callback_cmd, def_initialise, link_cmd};
 use super::method_context::{classvariable_cmd, next_cmd, nextto_cmd, self_cmd};
 use super::slots::{install_slot_class, install_slot_instances};
 use super::{
-    native_context, Class, FoundationMethodReports, Method, Object, OriginalObjectPublication,
+    configurable::native_method_body, native_context, Class, FoundationMethodReports, Method,
+    Object, OriginalObjectPublication,
 };
 use crate::interp::{Command, Interp};
 use crate::obj;
@@ -174,6 +175,7 @@ fn install_classes(
             return;
         }
     }
+    let cloned = object_cloned_method(interp);
     // `oo::object` has a built-in (unexported) `unknown` method — the standard
     // "unknown method" error, and the terminus of the `unknown` call chain.
     if let Some(c) = interp.oo.borrow_mut().classes.get_mut(&object_root) {
@@ -187,20 +189,17 @@ fn install_classes(
         c.unexported.insert(b"unknown".to_vec());
         // `<cloned>` copies the instance namespace during `oo::copy`; reachable
         // via `next` from a user-defined `<cloned>` override.
-        drop(c.methods.insert_generated(
-            b"<cloned>".to_vec(),
-            Method::builtin(
-                oo_object_cloned,
-                NativeTclooMethodPayloadType::Core(NativeTclooCoreMethod::Cloned),
-            ),
-        ));
+        drop(c.methods.insert_generated(b"<cloned>".to_vec(), cloned));
         c.unexported.insert(b"<cloned>".to_vec());
     }
     if interp.oo_has_delegates() {
         if let Some(class) = interp.oo.borrow_mut().classes.get_mut(&class_root) {
             drop(class.methods.insert_generated(
                 b"<cloned>".to_vec(),
-                Method::builtin(oo_class_cloned, NativeTclooMethodPayloadType::Procedure),
+                Method::builtin(
+                    oo_class_cloned,
+                    NativeTclooMethodPayloadType::Core(NativeTclooCoreMethod::Cloned),
+                ),
             ));
             class.unexported.insert(b"<cloned>".to_vec());
         }
@@ -241,6 +240,23 @@ fn install_classes(
         return;
     }
     native_context::install_unknown(interp);
+}
+
+/// The `<cloned>` method of `oo::object`: a script in 8.6, native from 9.0.
+fn object_cloned_method(interp: &mut Interp) -> Method {
+    use tcl_native_model::native_tcloo_bootstrap::{object_cloned_body, OBJECT_CLONED_PARAMETERS};
+    let script = object_cloned_body(interp.native_invocation_dialect()).and_then(|body| {
+        let parameters =
+            crate::cmd_proc::parse_params_in(interp, OBJECT_CLONED_PARAMETERS.as_bytes()).ok()?;
+        let body = obj::Owned::fresh(obj::new_string_bytes(body.as_bytes()));
+        Some(native_method_body(interp, parameters, body, None))
+    });
+    script.unwrap_or_else(|| {
+        Method::builtin(
+            oo_object_cloned,
+            NativeTclooMethodPayloadType::Core(NativeTclooCoreMethod::Cloned),
+        )
+    })
 }
 
 /// Register the definition subcommands as real commands in `::oo::define` /

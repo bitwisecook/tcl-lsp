@@ -144,17 +144,17 @@ fn chain_uses_authentic_alias_captures_and_moved_append() {
         (
             "interp alias {} extend {} append s PRE; set s {}; extend A; extend B",
             DiagCode::O104,
-            "::set s PREAPREB",
+            "set s PREAPREB",
         ),
         (
             "rename append moved; set s {}; moved s A; moved s B",
             DiagCode::O104,
-            "::set s AB",
+            "set s AB",
         ),
         (
             "interp alias {} extend {} lappend l {PRE VALUE}; set l {}; extend A; extend B",
             DiagCode::O130,
-            "::set l {{PRE VALUE} A {PRE VALUE} B}",
+            "set l {{PRE VALUE} A {PRE VALUE} B}",
         ),
     ] {
         let opts = run_pass(source);
@@ -193,8 +193,9 @@ fn chain_preserves_literal_scalar_names_and_closed_array_refusal() {
         let source = format!("set {{{name}}} {{}}; append {{{name}}} A; append {{{name}}} B");
         let opts = run_pass(&source);
         assert!(
-            opts.iter().any(|opt| opt.code == DiagCode::O104
-                && opt.replacement == format!("::set {expected} AB")),
+            opts.iter()
+                .any(|opt| opt.code == DiagCode::O104
+                    && opt.replacement == format!("set {expected} AB")),
             "{source}: {opts:?}"
         );
     }
@@ -340,9 +341,9 @@ fn string_chain_folds_to_single_set() {
     let opts = run_pass("set s \"\"\nappend s foo\nappend s bar");
     let fold = opts
         .iter()
-        .find(|o| o.code == DiagCode::O104 && o.replacement.starts_with("::set"))
+        .find(|o| o.code == DiagCode::O104 && o.replacement.starts_with("set"))
         .expect("expected an O104 fold");
-    assert_eq!(fold.replacement, "::set s foobar");
+    assert_eq!(fold.replacement, "set s foobar");
     // One fold + two deletions, all in one group.
     let o104: Vec<_> = opts.iter().filter(|o| o.code == DiagCode::O104).collect();
     assert_eq!(o104.len(), 3);
@@ -355,11 +356,11 @@ fn string_chain_rewrite_applies_cleanly() {
     crate::install_surfaces();
     assert_eq!(
         apply("set s \"\"\nappend s foo\nappend s bar"),
-        "::set s foobar"
+        "set s foobar"
     );
     assert_eq!(
         apply("set s start\nappend s _mid\nappend s _end"),
-        "::set s start_mid_end",
+        "set s start_mid_end",
     );
 }
 
@@ -371,7 +372,7 @@ fn chain_continues_past_interleaved_literal_set() {
     // statement stays in place.
     assert_eq!(
         apply("set s \"\"\nset t 1\nappend s foo\nappend s bar"),
-        "set t 1\n::set s foobar",
+        "set t 1\nset s foobar",
     );
 }
 
@@ -384,7 +385,7 @@ fn chain_breaks_on_interleaved_dynamic_statement() {
     let opts = run_pass("set s \"\"\nputs $s\nappend s foo\nappend s bar");
     let fold = opts
         .iter()
-        .find(|o| o.code == DiagCode::O104 && o.replacement.starts_with("::set s"));
+        .find(|o| o.code == DiagCode::O104 && o.replacement.starts_with("set s"));
     // The `set s ""; puts $s` prefix breaks; the two trailing appends
     // have no anchoring `set`, so no fold fires.
     assert!(
@@ -398,7 +399,7 @@ fn list_chain_folds_with_lappend() {
     crate::install_surfaces();
     assert_eq!(
         apply("set l {}\nlappend l a\nlappend l b c"),
-        "::set l {a b c}"
+        "set l {a b c}"
     );
 }
 
@@ -408,7 +409,7 @@ fn list_chain_quotes_spacey_elements() {
     // An element containing a space must be re-quoted as a list word.
     assert_eq!(
         apply("set l {}\nlappend l {a b}\nlappend l c"),
-        "::set l {{a b} c}"
+        "set l {{a b} c}"
     );
 }
 
@@ -508,7 +509,7 @@ fn dynamic_value_ends_the_run() {
     let opts = run_pass("set s \"\"\nappend s foo\nappend s $x");
     assert!(
         opts.iter()
-            .any(|o| o.code == DiagCode::O104 && o.replacement == "::set s foo")
+            .any(|o| o.code == DiagCode::O104 && o.replacement == "set s foo")
     );
 }
 
@@ -522,10 +523,10 @@ fn intervening_read_ends_the_run_but_folds_prefix() {
     let opts = run_pass("set s \"\"\nappend s foo\nputs $s\nappend s bar");
     let folds: Vec<&str> = opts
         .iter()
-        .filter(|o| o.code == DiagCode::O104 && o.replacement.starts_with("::set"))
+        .filter(|o| o.code == DiagCode::O104 && o.replacement.starts_with("set"))
         .map(|o| o.replacement.as_str())
         .collect();
-    assert_eq!(folds, ["::set s foo"], "got {opts:?}");
+    assert_eq!(folds, ["set s foo"], "got {opts:?}");
 }
 
 #[test]
@@ -564,7 +565,7 @@ fn folds_inside_proc_body() {
     crate::install_surfaces();
     assert_eq!(
         apply("proc ::f {} {\n    set s \"\"\n    append s a\n    append s b\n}"),
-        "proc ::f {} {\n    ::set s ab\n}",
+        "proc ::f {} {\n    set s ab\n}",
     );
 }
 
@@ -738,11 +739,10 @@ fn retained_authored_simulation_chain_layout_stays_hint_only() {
 }
 
 #[test]
-fn native_chain_layout_never_grants_erasure() {
+fn a_captured_native_entry_folds_its_chain() {
     crate::install_surfaces();
     // naming.optimiser.original-chain-write-metadata
     // docs/design/analysis/name-resolution-proofs/optimiser-original-chain-write-metadata.md
-    // Original API receipts only; this is not a native execution comparison.
     let source = "set s {}; append s A; append s B";
     for dialect in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1", "jim"] {
         let context = tcl_registry::model::ingress::static_context_for(dialect);
@@ -787,7 +787,10 @@ fn native_chain_layout_never_grants_erasure() {
         );
 
         let opts = run_unit(&unit, registry);
-        assert!(opts.iter().all(|opt| opt.hint_only), "{dialect}: {opts:?}");
-        assert_eq!(tcl_optimiser::apply_optimisations(source, &opts), source);
+        assert_eq!(
+            tcl_optimiser::apply_optimisations(source, &opts).trim_end_matches([';', ' ']),
+            "set s AB",
+            "{dialect}: {opts:?}"
+        );
     }
 }

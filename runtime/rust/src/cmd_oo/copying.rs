@@ -20,6 +20,7 @@
 
 use super::native_method_cache::MethodTable;
 use super::{err, native_context, wrong_args, Class, Method, ObjectPublication};
+use crate::frame::{Var, VarHome};
 use crate::interp::{Code, Command, Interp};
 use crate::namespace::NsId;
 use crate::obj;
@@ -41,15 +42,16 @@ pub(super) fn oo_object_cloned(interp: &mut Interp, obj: OoId, args: &[*mut TclO
             return wrong_args(interp, b"my <cloned> originObject");
         }
         let src = oo_original_object!(interp, originals, 0);
-        let pair = {
-            let oo = interp.oo.borrow();
-            match (oo.objects.get(&src), oo.objects.get(&obj)) {
-                (Some(s), Some(d)) => Some((s.var_ns, d.var_ns)),
-                _ => None,
-            }
+        let namespace_of = |object| {
+            let state = interp.oo.borrow();
+            state.objects.get(&object).map(|object| object.var_ns)
         };
-        if let Some((src_ns, dst_ns)) = pair {
-            if let Err(code) = interp.oo_clone_namespace(src_ns, dst_ns) {
+        let Some(source) = namespace_of(src) else {
+            let name = oo_original_bytes!(interp, originals, 0);
+            return super::introspection::not_object(interp, &name);
+        };
+        if let Some(target) = namespace_of(obj).filter(|target| *target != source) {
+            if let Err(code) = interp.oo_clone_namespace(source, target) {
                 return code;
             }
         }
@@ -136,7 +138,9 @@ pub(super) fn oo_copy_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         if code == Code::Error {
             interp.append_frame_noline(b"while performing post-copy callback");
             let saved = interp.error_snapshot();
-            interp.oo_destroy_bg(dst_id);
+            if interp.oo.borrow().objects.contains_key(&dst_id) {
+                interp.oo_destroy_bg(dst_id);
+            }
             if let Err(first) = interp.error_restore(saved) {
                 return interp.refuse_native_execution(first);
             }
@@ -144,7 +148,12 @@ pub(super) fn oo_copy_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         if code != Code::Ok {
             return code;
         }
-        interp.set_result(interp.oo_original_name(dst_id));
+        // A `<cloned>` method may destroy the copy it runs on.
+        if interp.oo.borrow().objects.contains_key(&dst_id) {
+            interp.set_result(interp.oo_original_name(dst_id));
+        } else {
+            interp.set_result_bytes(b"");
+        }
         Code::Ok
     })
 }
@@ -331,89 +340,153 @@ impl Interp {
         {
             return Err(Code::Error);
         }
-        // Variables (scalars and array elements; `store_*` retains the values).
-        type ArrayCopy = (Vec<u8>, Vec<(Vec<u8>, obj::NativeObjectLifetime)>);
-        let mut scalars: Vec<(Vec<u8>, obj::NativeObjectLifetime)> = Vec::new();
-        let mut arrays: Vec<ArrayCopy> = Vec::new();
-        {
-            let ns = self.namespaces();
-            let table = ns.var_table(src_ns);
-            for name in ns.var_names(src_ns) {
-                match table.cell(&name).as_deref() {
-                    Some(crate::frame::Var::Scalar(p)) => {
-                        scalars.push((name, obj::NativeObjectLifetime::retain(*p)))
-                    }
-                    Some(crate::frame::Var::Array(map)) => {
-                        arrays.push((
-                            name,
-                            map.iter()
-                                .map(|(k, v)| (k.clone(), obj::NativeObjectLifetime::retain(*v)))
-                                .collect(),
-                        ));
-                    }
-                    _ => {}
-                }
-            }
-        }
-        for (name, value) in scalars {
-            if !self.original_publication_namespace_is_current(
-                dst_ns,
-                &destination_holder,
-                destination_lifecycle,
-            ) {
-                return Err(Code::Error);
-            }
-            let reached =
-                self.store_captured_byte_variable(dst_ns, None, &name, None, value.as_ptr());
-            drop(value);
-            scope
-                .currency()
-                .ensure_current_or_refuse()
-                .map_err(|first| self.refuse_native_execution(first))?;
-            if !self.original_publication_namespace_is_current(
-                dst_ns,
-                &destination_holder,
-                destination_lifecycle,
-            ) {
-                return Err(Code::Error);
-            }
-            reached.map_err(|error| crate::builtins::var_error(self, &name, error))?;
-        }
-        for (name, elems) in arrays {
-            for (key, value) in elems {
-                if !self.original_publication_namespace_is_current(
-                    dst_ns,
-                    &destination_holder,
-                    destination_lifecycle,
-                ) {
-                    return Err(Code::Error);
-                }
-                let reached = self.store_captured_byte_variable(
-                    dst_ns,
-                    None,
-                    &name,
-                    Some(&key),
-                    value.as_ptr(),
-                );
-                drop(value);
-                scope
-                    .currency()
-                    .ensure_current_or_refuse()
-                    .map_err(|first| self.refuse_native_execution(first))?;
-                if !self.original_publication_namespace_is_current(
-                    dst_ns,
-                    &destination_holder,
-                    destination_lifecycle,
-                ) {
-                    return Err(Code::Error);
-                }
-                reached.map_err(|error| crate::builtins::var_error(self, &name, error))?;
-            }
-        }
+        self.copy_namespace_variables(src_ns, dst_ns)?;
         scope
             .currency()
             .ensure_current_or_refuse()
-            .map_err(|first| self.refuse_native_execution(first))?;
+            .map_err(|first| self.refuse_native_execution(first))
+    }
+
+    /// Give `target` the variables of `source` whose names it does not have:
+    /// values are copied, links lead to the same variable, and constants stay
+    /// constant. Read traces of the source run and can add more variables.
+    fn copy_namespace_variables(&mut self, source: NsId, target: NsId) -> Result<(), Code> {
+        let mut seen = BTreeSet::new();
+        loop {
+            let mut names = self.namespaces().var_table(source).namespace_cell_names();
+            names.retain(|name| seen.insert(name.clone()));
+            if names.is_empty() {
+                return Ok(());
+            }
+            for name in names {
+                let wanted = {
+                    let namespaces = self.namespaces();
+                    let has = |table| namespaces.var_table(table).has_native_namespace_cell(&name);
+                    has(source) && !has(target)
+                };
+                if wanted {
+                    self.copy_namespace_variable(source, target, &name)?;
+                }
+            }
+        }
+    }
+
+    fn copy_namespace_variable(
+        &mut self,
+        source: NsId,
+        target: NsId,
+        name: &[u8],
+    ) -> Result<(), Code> {
+        enum Kind {
+            Undefined,
+            Scalar,
+            Array(Vec<Vec<u8>>),
+            Link(crate::frame::Link),
+        }
+        let own = VarHome::Namespace(source);
+        let kind = {
+            let namespaces = self.namespaces();
+            let table = namespaces.var_table(source);
+            let kind = match table.cell(name).as_deref() {
+                Some(Var::Scalar(_)) => Kind::Scalar,
+                Some(Var::Array(_)) => Kind::Array(
+                    table
+                        .capture_array_cell(name)
+                        .and_then(|array| array.search_keys())
+                        .unwrap_or_default(),
+                ),
+                Some(Var::Link(link)) if link.home != own || link.name != name => {
+                    Kind::Link(link.clone())
+                }
+                _ => Kind::Undefined,
+            };
+            kind
+        };
+        match kind {
+            Kind::Undefined => {
+                crate::vars::declare_namespace_variable(&mut self.namespaces_mut(), target, name);
+            }
+            Kind::Scalar => {
+                let failure = self.fire_namespace_read_trace(source, name, None)?;
+                if let Some(reason) = failure {
+                    return Err(self.var_trace_error(name, b"read", &reason));
+                }
+                let value = self
+                    .namespaces()
+                    .var_table(source)
+                    .load_scalar(name)
+                    .map(obj::NativeObjectLifetime::retain);
+                // The read trace can also delete the namespace of the copy.
+                let live = !self.namespaces().namespace_variables_are_deleted(target);
+                let Some(value) = value.filter(|_| live) else {
+                    return Err(self.removed_by_read_trace(name, None));
+                };
+                let mut namespaces = self.namespaces_mut();
+                let constant = namespaces.var_table(source).is_constant(name);
+                let table = namespaces.var_table_mut(target);
+                let stored = table.store_scalar(name, value.as_ptr());
+                if constant {
+                    table.mark_constant(name);
+                }
+                drop(namespaces);
+                stored.map_err(|error| crate::builtins::var_error(self, name, error))?;
+            }
+            Kind::Array(keys) => {
+                let created = self
+                    .namespaces_mut()
+                    .var_table_mut(target)
+                    .ensure_array(name);
+                created.map_err(|error| crate::builtins::var_error(self, name, error))?;
+                for key in keys {
+                    self.copy_array_element(source, target, name, &key)?;
+                }
+            }
+            Kind::Link(link) => {
+                let link = link
+                    .new_binding()
+                    .map_err(|error| self.report_cmd_error(error.into()))?;
+                self.namespaces_mut()
+                    .var_table_mut(target)
+                    .insert_link(name, link);
+            }
+        }
+        self.namespaces_mut()
+            .var_table_mut(target)
+            .mark_namespace_declared(name);
         Ok(())
+    }
+
+    fn copy_array_element(
+        &mut self,
+        source: NsId,
+        target: NsId,
+        name: &[u8],
+        key: &[u8],
+    ) -> Result<(), Code> {
+        let failure = self.fire_namespace_read_trace(source, name, Some(key))?;
+        if let Some(reason) = failure {
+            // An element whose read trace fails stays behind.
+            if self.namespaces().var_table(source).is_array(name) {
+                return Ok(());
+            }
+            let display = [name, b"(", key, b")"].concat();
+            return Err(self.var_trace_error(&display, b"read", &reason));
+        }
+        let value = self
+            .namespaces()
+            .var_table(source)
+            .load_elem(name, key)
+            .map(obj::NativeObjectLifetime::retain);
+        let Some(value) = value else {
+            if self.namespaces().var_table(source).is_array(name) {
+                return Ok(());
+            }
+            return Err(self.removed_by_read_trace(name, Some(key)));
+        };
+        let stored =
+            self.namespaces_mut()
+                .var_table_mut(target)
+                .store_elem(name, key, value.as_ptr());
+        stored.map_err(|error| crate::builtins::var_error(self, name, error))
     }
 }

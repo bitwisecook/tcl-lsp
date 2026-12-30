@@ -70,9 +70,8 @@ mod structural_equivalence;
 #[cfg(test)]
 use constant_folding::is_numeric_literal;
 pub use constant_folding::{
-    SubstitutionResult, substitute_expr_constants, substitute_expr_constants_for_execution,
-    substitute_expr_constants_in_context, try_fold_expr, try_fold_expr_with_constants,
-    try_unwrap_expr_in_expr,
+    SubstitutionResult, substitute_expr_constants, substitute_expr_constants_in_context,
+    try_fold_expr, try_fold_expr_with_constants, try_unwrap_expr_in_expr,
 };
 #[cfg(test)]
 use numeric_proofs::node_cannot_be_nan;

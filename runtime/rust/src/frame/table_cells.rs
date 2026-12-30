@@ -380,6 +380,15 @@ impl VarTable {
             .is_some_and(|slot| self.cells[slot].contents.borrow().binding_id.is_some())
     }
 
+    /// Names of the real namespace cells, undefined ones included.
+    pub(crate) fn namespace_cell_names(&self) -> Vec<Vec<u8>> {
+        self.ordered_names()
+            .into_iter()
+            .filter(|name| self.has_native_namespace_cell(name))
+            .map(<[u8]>::to_vec)
+            .collect()
+    }
+
     pub(crate) fn cell(&self, name: &[u8]) -> Option<Ref<'_, Var>> {
         self.get(name)
     }

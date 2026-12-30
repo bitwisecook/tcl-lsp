@@ -241,6 +241,186 @@ fn a_builtin_that_a_callback_may_replace_is_not_folded() {
     }
 }
 
+/// One program to a line. Each file ends its load after a command that leaves
+/// `string` alone, or after one that replaces it; only the first kind may
+/// rewrite the procedure's `string length`.
+#[test]
+fn a_procedure_is_rewritten_when_loading_the_file_leaves_its_commands_alone() {
+    let programs: String = include_str!("fixtures/optimiser/loaded_procedures.txt")
+        .lines()
+        .flat_map(|program| ["\n=== ", program, "\n", program])
+        .collect();
+    assert_programs_run_alike(programs.trim_start());
+    for program in include_str!("fixtures/optimiser/loaded_procedures.txt").lines() {
+        let replaces_string = program.contains("::string {}") || program.contains("::string ::s2");
+        let rewritten = optimised(program, "tcl8.6").is_some_and(|out| out.contains("# O117"));
+        assert_eq!(rewritten, !replaces_string, "{program}");
+    }
+}
+
+#[test]
+fn procedures_with_several_callers_run_alike() {
+    assert_programs_run_alike(include_str!("fixtures/optimiser/shared_procedures.txt"));
+}
+
+/// A body several places call folds what no caller can change, and nothing
+/// that comes from one caller's arguments.
+#[test]
+fn a_body_with_several_callers_folds_its_own_constants() {
+    let source = "proc p {c} {\n    set x 1\n    if {$c} {puts [expr {$x + 2}]}\n    if {$c == $x} {puts $c}\n}\np 4\np 4\n";
+    // 8.4 keeps the operand: its parse of `1` leaves no number object to prove.
+    for release in ["8.5", "8.6", "9.0", "9.1"] {
+        let rewritten = optimised(source, &format!("tcl{release}")).expect("a rewrite");
+        assert!(
+            rewritten.contains("if {$c} {puts 3}"),
+            "{release}: {rewritten}"
+        );
+        assert!(rewritten.contains("if {$c == 1}"), "{release}: {rewritten}");
+    }
+}
+
+#[test]
+fn known_operands_and_loops_that_never_run_keep_their_programs_alike() {
+    assert_programs_run_alike(include_str!("fixtures/optimiser/known_operands.txt"));
+}
+
+/// A condition with one known operand states it, whatever the other holds.
+#[test]
+fn a_condition_states_the_operand_it_knows() {
+    for (condition, expected) in [
+        ("if {$c == $x} {puts y}", "if {$c == 1}"),
+        ("if {$x < $c} {puts y}", "if {1 < $c}"),
+        ("while {$c < $x} {incr c}", "while {$c < 1}"),
+        ("for {} {$c < $x} {incr c} {puts $c}", "{$c < 1}"),
+        ("set y [expr {$c + $x}]; puts $y", "$c + 1"),
+    ] {
+        let source = format!("proc p {{c}} {{set x 1; {condition}}}\np 4\n");
+        for release in RELEASES {
+            let rewritten = optimised(&source, &format!("tcl{release}")).expect("a rewrite");
+            assert!(rewritten.contains(expected), "{release}: {rewritten}");
+        }
+    }
+}
+
+/// A loop whose body never runs leaves every value known after it.
+#[test]
+fn a_loop_that_never_runs_keeps_the_values_after_it() {
+    for never in [
+        "while {$c < 3} {puts $x}",
+        "while {0} {puts $x; break}",
+        "for {set i 0} {$i < 0} {incr i} {puts $x}",
+        "foreach i {} {puts $x}",
+    ] {
+        let source = format!("set c 4; set x 1; {never}; puts $x\n");
+        for release in RELEASES {
+            let rewritten = optimised(&source, &format!("tcl{release}")).expect("a rewrite");
+            assert!(rewritten.contains("; puts 1"), "{release}: {rewritten}");
+        }
+    }
+}
+
+#[test]
+fn loops_that_test_a_command_keep_their_programs_alike() {
+    assert_programs_run_alike(include_str!("fixtures/optimiser/command_conditions.txt"));
+}
+
+/// A loop that tests a command's result keeps what neither the command nor
+/// the body can change.
+#[test]
+fn a_loop_testing_a_command_keeps_the_values_it_leaves_alone() {
+    for test in [
+        "while {[gets stdin line] >= 0} {puts $line}",
+        "while {[eof stdin]} {puts $x}",
+        "while {![eof stdin]} {gets stdin line}",
+        "for {set i 0} {$i < [clock seconds]} {incr i} {break}",
+        "for {set i 0} {[eof stdin]} {incr i} {puts $x}",
+    ] {
+        let source = format!(
+            "set x 1; set s [clock seconds]; if {{$s == $x}} {{puts y}}; {test}; puts $x\n"
+        );
+        for release in RELEASES {
+            let rewritten = optimised(&source, &format!("tcl{release}")).expect("a rewrite");
+            assert!(rewritten.contains("{$s == 1}"), "{release}: {rewritten}");
+            assert!(rewritten.contains("; puts 1\n"), "{release}: {rewritten}");
+        }
+    }
+}
+
+#[test]
+fn folded_expression_results_keep_their_programs_alike() {
+    assert_programs_run_alike(include_str!("fixtures/optimiser/expression_results.txt"));
+}
+
+#[test]
+fn folded_append_chains_keep_their_programs_alike() {
+    assert_programs_run_alike(include_str!("fixtures/optimiser/append_chains.txt"));
+}
+
+#[test]
+fn decided_conditions_keep_their_programs_alike() {
+    assert_programs_run_alike(include_str!("fixtures/optimiser/decided_conditions.txt"));
+}
+
+#[test]
+fn a_decided_condition_leaves_only_its_body() {
+    for (source, body) in [
+        ("if {$a == 1} {puts yes} else {puts no}", "puts yes"),
+        ("if {$a > 1} {puts yes} else {puts no}", "puts no"),
+        (
+            "set a 2; if {$a == 2} {puts yes} else {puts no}",
+            "puts yes",
+        ),
+        (
+            "foreach i {1 2} {set b 1; if {$b == 1} {puts yes}}",
+            "puts yes",
+        ),
+    ] {
+        let source = format!("set a 1; puts $a; {source}\nputs end\n");
+        for release in RELEASES {
+            let rewritten = optimised(&source, &format!("tcl{release}")).expect("a rewrite");
+            assert!(rewritten.contains(body), "{release}: {rewritten}");
+            assert!(!rewritten.contains("if {"), "{release}: {rewritten}");
+        }
+    }
+}
+
+/// Every kind of expression result folds, and one converted operand keeps the
+/// values the rest of the file reads.
+#[test]
+fn an_expression_of_known_values_folds_to_its_result() {
+    for (expression, result) in [
+        ("$b == 5", "1"),
+        ("$b > 6 ? 1 : 2", "2"),
+        ("$b * 1.5", "7.5"),
+        ("abs($b) + 2", "7"),
+        ("double($b)", "5.0"),
+    ] {
+        let source = format!("set b 5\nputs [expr {{{expression}}}]\nputs [expr {{abs($b)}}]\n");
+        for release in RELEASES {
+            let rewritten = optimised(&source, &format!("tcl{release}")).expect("a rewrite");
+            assert!(
+                rewritten.contains(&format!("puts {result}\nputs 5\n")),
+                "{release}: {rewritten}"
+            );
+        }
+    }
+}
+
+#[test]
+fn an_append_chain_becomes_one_store() {
+    for (chain, store) in [
+        ("set v a; append v b; append v c", "set v abc"),
+        ("set v {}; lappend v a; lappend v {b c}", "set v {a {b c}}"),
+    ] {
+        for release in RELEASES {
+            let source = format!("{chain}\nputs [string length $v][clock seconds]\n");
+            let rewritten = optimised(&source, &format!("tcl{release}")).expect("a rewrite");
+            assert!(rewritten.contains(store), "{release}: {rewritten}");
+            assert!(!rewritten.contains("append"), "{release}: {rewritten}");
+        }
+    }
+}
+
 /// #3256: a store goes only with the reads it feeds, so turning the rewrite of
 /// the reads off keeps it.
 #[test]
@@ -253,5 +433,17 @@ fn a_store_outlives_reads_whose_rewrite_is_disabled() {
         let mut args = vec!["opt", "--source", source, "--dialect", "tcl8.6"];
         args.extend(flags);
         assert!(common::run_tcl(&args).contains("set n 41"), "{flags:?}");
+    }
+}
+
+/// A step of an integer variable becomes `incr`, and runs as it did. Integers
+/// of 8.4 have a fixed width, so a step there needs its range proved as well.
+#[test]
+fn steps_of_a_variable_become_incr() {
+    assert_programs_run_alike(include_str!("fixtures/optimiser/increments.txt"));
+    let program = "proc p {n} {set x [llength $n]; set x [expr {$x + 1}]; puts $x}\np {1 2}\n";
+    for release in ["8.5", "8.6", "9.0", "9.1"] {
+        let out = optimised(program, &format!("tcl{release}")).unwrap_or_default();
+        assert!(out.contains("; incr x; "), "{release}: {out}");
     }
 }

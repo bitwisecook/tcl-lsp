@@ -38,6 +38,10 @@ The analyser resolves the list length in two ways:
 2. Otherwise, any plain negative integer literal is still flagged
    (always invalid on `lset`).
 
+Several indices, or one list of them, are followed into the nested list, and
+each is checked against the list it descends into: `lset xs 0 2 X` is flagged
+after `set xs {{a} b c}`, because `{a}` has one element.
+
 ## Example that triggers it
 
 ```tcl

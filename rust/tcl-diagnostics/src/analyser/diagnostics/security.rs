@@ -690,7 +690,7 @@ fn w127_domain_hits(
         let Some(value) = occ.original.literal(vi) else {
             continue;
         };
-        let matches_literal = allowed.iter().any(|av| av.value == value);
+        let matches_literal = occ.opt.value_selects_declared(value);
         let matches_integer = integer_domain.is_some_and(|dom| {
             match tcl_syntax::number::parse_whole_with(
                 value,
