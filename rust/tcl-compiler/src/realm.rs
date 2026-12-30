@@ -584,6 +584,16 @@ impl CommandBindingRealm {
             .filter(|binding| *binding != FactBinding::Vacated)
     }
 
+    /// Whether [`Self::called_command_at`] may answer differently for `head` at
+    /// two places of the document.
+    #[must_use]
+    pub fn depends_on_place(&self, head: &str) -> bool {
+        !self.facts.is_empty()
+            && (self.facts_for_spelling(head).is_some()
+                || !self.paths.is_empty()
+                || (tcl_syntax::naming::is_qualified(head.as_bytes()) && !head.starts_with("::")))
+    }
+
     fn facts_for_spelling(&self, head: &str) -> Option<&[RealmFact]> {
         self.facts
             .get(head)
