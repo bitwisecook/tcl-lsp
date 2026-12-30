@@ -1,0 +1,9 @@
+$ (cd run/wfold; python3 p.py 8.6 p7b p6b)
+8.6 900 programs, tclsh errors 307
+p7b opt changed 556 wrong 0 []
+p7b opt --profile full changed 556 wrong 0 []
+p6b opt changed 558 wrong 0 []
+p6b opt --profile full changed 558 wrong 0 []
+vs p6b opt WORSE 0 [] better 0
+vs p6b opt --profile full WORSE 0 [] better 0
+[exit 0, 43 s]

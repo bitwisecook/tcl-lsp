@@ -1,0 +1,9 @@
+$ (cd run/wfold; python3 p.py 8.4 p7b p6b)
+8.4 900 programs, tclsh errors 311
+p7b opt changed 542 wrong 4 ['00345', '00446', '00640', '00679']
+p7b opt --profile full changed 542 wrong 4 ['00345', '00446', '00640', '00679']
+p6b opt changed 542 wrong 4 ['00345', '00446', '00640', '00679']
+p6b opt --profile full changed 542 wrong 4 ['00345', '00446', '00640', '00679']
+vs p6b opt WORSE 0 [] better 0
+vs p6b opt --profile full WORSE 0 [] better 0
+[exit 0, 21 s]

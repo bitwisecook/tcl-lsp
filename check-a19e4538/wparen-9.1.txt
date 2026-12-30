@@ -1,0 +1,12 @@
+$ (cd run/wparen; python3 p.py 9.1 p7b p6b)
+9.1 700 programs, tclsh errors 261
+p7b opt changed 562 wrong 0 [] error differs 0
+p7b opt --profile full changed 562 wrong 0 [] error differs 0
+p7b minify changed 700 wrong 0 [] error differs 0
+p6b opt changed 603 wrong 1 ['00174'] error differs 0
+p6b opt --profile full changed 603 wrong 1 ['00174'] error differs 0
+p6b minify changed 700 wrong 0 [] error differs 0
+vs p6b opt WORSE 0 [] better 1
+vs p6b opt --profile full WORSE 0 [] better 1
+vs p6b minify WORSE 0 [] better 0
+[exit 0, 117 s]
