@@ -431,6 +431,10 @@ namespace: `catch [list set b 1]` silences a read of
 statement (`set r [catch [list puts $c]]`). A procedure or a package's command
 counts as in `catch {cmd $c}`: for the names it is given or its summary states,
 and at the top level for any name where it always runs first.
+A command that writes a computed name (`eval $s`, `set $n 1`) has a place too
+(`UnseenEffects::computed`): it silences the reads it may precede and those of
+its own statement, not the whole function. Only an `unset x` that always runs
+ends that, so `eval $s; if {$c} {unset x}; puts $x` stays silent.
 
 This is a known limit: `catch $s; puts $b` and `if {$c} $s; puts $b` are silent
 although the script may not set `b`, or may not run; `while` and `foreach` with

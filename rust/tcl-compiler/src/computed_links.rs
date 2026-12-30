@@ -37,10 +37,10 @@ use crate::ssa::SsaFunction;
 /// The computed names a function writes, its links to one apart.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct LinkedWrites {
-    /// Whether it writes one other than through a link.
-    pub directly: bool,
-    /// Each statement of a block, its terminator being `usize::MAX`, that may
-    /// write through a link.
+    /// Each statement of a block, its terminator being `usize::MAX`, that
+    /// writes one other than through a link.
+    pub directly: Vec<(BlockId, usize)>,
+    /// Each that may write through a link.
     pub sites: Vec<(BlockId, usize)>,
 }
 
@@ -54,7 +54,7 @@ impl LinkedWrites {
         config: LexerConfig,
     ) -> Self {
         let (directly, links) = crate::dynamic_names::writes_beside_links(cfg, registry, config);
-        if directly || links.is_empty() {
+        if links.is_empty() {
             return Self {
                 directly,
                 sites: Vec::new(),

@@ -496,28 +496,34 @@ pub fn dynamic_name_barrier_from(
     barrier
 }
 
-/// Whether `cfg`'s own commands write a computed name when an alias of one is
-/// not counted as such a write, nor a script that spells its commands, and the locals of those aliases. An alias
+/// Where `cfg`'s own commands write a computed name when neither an alias of one
+/// nor a script that spells its commands is counted as such a write, a
+/// terminator being `usize::MAX`, and the locals of those aliases. An alias
 /// whose local is computed too still counts.
 pub(crate) fn writes_beside_links(
     cfg: &CfgFunction,
     registry: &CommandRegistry,
     config: LexerConfig,
-) -> (bool, BTreeSet<String>) {
+) -> (Vec<(crate::cfg::BlockId, usize)>, BTreeSet<String>) {
     let links = RefCell::new(BTreeSet::new());
     let commands = |span: Option<Span>| Commands {
         links: Some(&links),
         spelled_scripts: span.is_some_and(|span| cfg.spelled_scripts.contains(&span)),
         ..Commands::in_cfg(cfg, registry)
     };
-    let writes = cfg.blocks.values().any(|block| {
-        block.statements.iter().any(|stmt| {
-            cfg_statement_barrier(stmt, cfg, commands(Some(stmt.span())), config).writes
-        }) || block
-            .terminator
-            .as_ref()
-            .is_some_and(|end| scan_terminator(end, commands(end.span()), config).writes)
-    });
+    let mut writes = Vec::new();
+    for (&id, block) in &cfg.blocks {
+        for (index, stmt) in block.statements.iter().enumerate() {
+            let own = commands(Some(stmt.span()));
+            if cfg_statement_barrier(stmt, cfg, own, config).writes {
+                writes.push((id, index));
+            }
+        }
+        let end = block.terminator.as_ref();
+        if end.is_some_and(|end| scan_terminator(end, commands(end.span()), config).writes) {
+            writes.push((id, usize::MAX));
+        }
+    }
     (writes, links.into_inner())
 }
 

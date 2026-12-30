@@ -729,6 +729,8 @@ pub(crate) struct CfgBuilder<'a> {
     spelled_scripts: FxHashSet<Span>,
     /// [`crate::cfg::Function::built_elsewhere`].
     built_elsewhere: FxHashSet<Span>,
+    /// [`crate::cfg::Function::opaque_scripts_inside`].
+    opaque_scripts_inside: FxHashMap<Span, BTreeSet<String>>,
     /// [`crate::cfg::Function::arm_unbinds`].
     arm_unbinds: FxHashMap<Span, BTreeSet<String>>,
     /// [`crate::cfg::Function::script_words`].
@@ -926,6 +928,7 @@ impl<'a> CfgBuilder<'a> {
             opaque_scripts: FxHashMap::default(),
             spelled_scripts: FxHashSet::default(),
             built_elsewhere: FxHashSet::default(),
+            opaque_scripts_inside: FxHashMap::default(),
             arm_unbinds: FxHashMap::default(),
             script_words: FxHashMap::default(),
             body_script_words: FxHashSet::default(),
@@ -1952,19 +1955,12 @@ impl<'a> CfgBuilder<'a> {
         let mut passed = BTreeSet::new();
         let mut links = crate::var_observability::State::new();
         let mut unbinds = BTreeSet::new();
-        let mut in_another_frame: FxHashSet<*const Statement> = FxHashSet::default();
+        let in_another_frame = self.statements_of_another_frame(scripts);
+        let around = std::mem::take(&mut self.opaque_scripts);
         for script in scripts {
             unseen |= self.command_bindings.holds_a_command_table()
                 && self.script_evaluates_unread_text(script, 0);
             crate::ir::for_each_statement(script, &mut |inner| {
-                if let Statement::UpFrame { body, .. } = inner
-                    && self.is_proc_body
-                    && global_write_info::runs_in_another_frame(inner)
-                {
-                    crate::ir::for_each_statement(body, &mut |inner| {
-                        in_another_frame.insert(inner);
-                    });
-                }
                 if !in_another_frame.contains(&std::ptr::from_ref(inner)) {
                     let generate = if self.is_proc_body {
                         crate::var_observability::stmt_gen
@@ -2014,6 +2010,11 @@ impl<'a> CfgBuilder<'a> {
                 self.add_unbinds(inner, &mut unbinds);
             });
         }
+        let inside = std::mem::replace(&mut self.opaque_scripts, around);
+        if !inside.is_empty() {
+            let unset = self.unset_after_data(scripts, &inside);
+            self.opaque_scripts_inside.insert(span, unset);
+        }
         if !unbinds.is_empty() {
             self.arm_unbinds.insert(span, unbinds);
         }
@@ -2045,6 +2046,53 @@ impl<'a> CfgBuilder<'a> {
             effects.push(Statement::unseen_call_marker(span));
         }
         effects
+    }
+
+    /// The names that `scripts` may unset after the last of the scripts at
+    /// `data`, or another command that may write any name, and not set again.
+    fn unset_after_data(&self, scripts: &[&Script], data: &FxHashMap<Span, ScriptWrites>) -> BTreeSet<String> {
+        let declared = self.command_bindings.declared_frame_effects();
+        let mut unset = BTreeSet::new();
+        for script in scripts {
+            crate::ir::for_each_statement(script, &mut |stmt| {
+                if data.contains_key(&stmt.span())
+                    || matches!(stmt, Statement::Barrier { .. } | Statement::UpFrame { .. })
+                    || crate::dynamic_names::own_statement_barrier(
+                        stmt,
+                        self.registry,
+                        &declared,
+                        self.config,
+                    )
+                    .writes
+                {
+                    unset.clear();
+                } else if let Some(names) = destroyed_names(stmt, self.registry) {
+                    unset.extend(names);
+                } else {
+                    let written = crate::ssa::writes_of(stmt, self.registry);
+                    unset.retain(|name| !written.contains(name));
+                }
+            });
+        }
+        unset
+    }
+
+    /// The statements of `scripts` that run in a frame other than this
+    /// procedure's.
+    fn statements_of_another_frame(&self, scripts: &[&Script]) -> FxHashSet<*const Statement> {
+        let mut found = FxHashSet::default();
+        for script in scripts.iter().filter(|_| self.is_proc_body) {
+            crate::ir::for_each_statement(script, &mut |stmt| {
+                if let Statement::UpFrame { body, .. } = stmt
+                    && global_write_info::runs_in_another_frame(stmt)
+                {
+                    crate::ir::for_each_statement(body, &mut |inner| {
+                        found.insert(std::ptr::from_ref(inner));
+                    });
+                }
+            });
+        }
+        found
     }
 
     /// Add the names that `stmt`, or a procedure it reaches, may unset.
@@ -3131,16 +3179,12 @@ impl<'a> CfgBuilder<'a> {
     }
 
     /// Record what the scripts of `stmt` that are run-time data may write, where
-    /// it keeps the body whose statements gave `inside` in one piece.
-    fn record_scripts_of_whole_body(
-        &mut self,
-        stmt: &Statement,
-        inside: FxHashMap<Span, ScriptWrites>,
-    ) {
+    /// it keeps its body in one piece and they all spell their commands:
+    /// [`crate::cfg::Function::opaque_scripts_inside`] has the others.
+    fn record_scripts_of_whole_body(&mut self, stmt: &Statement) {
         let writes = self.writes_of_data_scripts(stmt.span(), ScriptPlace::Command(stmt));
-        if writes == ScriptWrites::Any {
-            self.opaque_scripts.extend(inside);
-        } else {
+        if writes != ScriptWrites::Any {
+            self.opaque_scripts_inside.remove(&stmt.span());
             self.record_script_writes(stmt.span(), writes);
         }
     }
@@ -4353,6 +4397,7 @@ impl<'a> CfgBuilder<'a> {
         func.opaque_scripts = std::mem::take(&mut self.opaque_scripts);
         func.spelled_scripts = std::mem::take(&mut self.spelled_scripts);
         func.built_elsewhere = std::mem::take(&mut self.built_elsewhere);
+        func.opaque_scripts_inside = std::mem::take(&mut self.opaque_scripts_inside);
         func.declared_frame_effects = self.command_bindings.declared_frame_effects();
         func.rebound_builtins = self.command_bindings.rebound_builtins();
     }
@@ -5368,7 +5413,6 @@ impl<'a> CfgBuilder<'a> {
 
         let mut written = BTreeSet::new();
         crate::ssa::nested_writes(body, self.registry, &mut written);
-        let around = std::mem::take(&mut self.opaque_scripts);
         for effect in self.opaque_script_effects(
             *span,
             &[body],
@@ -5378,7 +5422,6 @@ impl<'a> CfgBuilder<'a> {
         ) {
             self.block_mut(current).statements.push(effect);
         }
-        let inside = std::mem::replace(&mut self.opaque_scripts, around);
         self.record_caught_steps(stmt);
         let mut catch_defs: Vec<String> = result_var.iter().chain(options_var).cloned().collect();
         self.observe_scalars_of_bound_elements(catch_defs.iter(), raw_args);
@@ -5402,7 +5445,7 @@ impl<'a> CfgBuilder<'a> {
             tokens: tokens.clone(),
             foreach_groups: None,
         };
-        self.record_scripts_of_whole_body(&call, inside);
+        self.record_scripts_of_whole_body(&call);
         self.block_mut(current).statements.push(call);
         self.opaque_catch_bodies.insert(*span, body.clone());
     }

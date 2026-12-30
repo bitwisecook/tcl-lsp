@@ -3952,12 +3952,52 @@ fn w210_a_script_run_by_a_statement_or_a_condition_may_set_a_variable_3724() {
         ("catch $s; set r [if 1 {unset x; set y $x}]", true),
         ("catch $s; set r [if 1 {unset x; set y 1}]", true),
     ];
-    let cases = bodies.map(|(body, unset)| {
+    assert_x_read_unset(&bodies);
+}
+
+/// A command that writes a computed name (`eval $s`, `set $n 1`) silences a read
+/// only where it may have run before, and an `unset` after it that always runs
+/// brings the W210 back.
+#[test]
+fn w210_a_write_of_a_computed_name_silences_only_what_it_may_precede() {
+    assert_x_read_unset(&[
+        ("eval $s", false),
+        ("catch {eval $s}", false),
+        ("catch {eval $s; puts $x}", false),
+        ("set [lindex $s 1] 1", false),
+        ("set r [set [lindex $s 1] 1]$x", false),
+        ("unset -nocomplain x; set rc [catch {eval $s} m]", false),
+        ("set rc [catch {eval $s} m]; if {$c > 1} {unset x}", false),
+        (
+            "set rc [catch {eval $s} m]; catch {expr {1 / ($c - 1)}; unset x}",
+            false,
+        ),
+        (
+            "foreach i {1 2} {if {$i > 1} {puts $x}; unset -nocomplain x; catch {eval $s}}",
+            false,
+        ),
+        ("eval $s; unset -nocomplain x", true),
+        ("uplevel 0 $s; unset -nocomplain x", true),
+        ("catch {eval $s}; unset -nocomplain x", true),
+        ("set rc [catch {eval $s} m]; unset -nocomplain x", true),
+        ("if {[catch {eval $s}]} {puts bad}; unset x", true),
+        ("set [lindex $s 1] 1; unset x", true),
+        ("puts $x; eval $s", true),
+        ("puts $x; catch {eval $s}", true),
+        ("puts $x; set [lindex $s 1] 1", true),
+    ]);
+}
+
+/// Check that the analyser reports `$x` as read before set after exactly those
+/// procedure bodies where tclsh fails to read it.
+fn assert_x_read_unset(bodies: &[(&str, bool)]) {
+    let cases = bodies.iter().map(|(body, unset)| {
         let source = format!(
             "proc p {{s t c}} {{\n{body}\nputs $x\n}}\np {{incr x}} {{[string range [incr x] 1 0]}} 1\n"
         );
-        (source, unset)
+        (source, *unset)
     });
+    let cases: Vec<_> = cases.collect();
     for (source, unset) in &cases {
         let found = w210_positions(source, "tcl8.6");
         assert_eq!(!found.is_empty(), *unset, "{source}");
@@ -4183,6 +4223,28 @@ fn w210_a_read_no_script_can_supply_is_reported_at_every_level() {
         ("catch $s; catch {set x 2; unset x}; puts $x", true),
         ("catch $s; catch {catch {unset x}}; puts $x", true),
         ("foreach i {1 2} {catch $s; catch {unset x}; puts $x}", true),
+        ("catch {catch $s; unset x}; puts $x", true),
+        ("puts $x; set rc [catch {eval $s} m]", true),
+        ("catch {eval $s}; catch {unset x}; puts $x", true),
+        ("catch {eval $s}; unset x; puts $x", true),
+        ("catch {eval $s}; puts $x", false),
+        (
+            "catch $s; foreach i {1 2} {puts $x; unset x; catch $s}",
+            false,
+        ),
+        (
+            "catch $s; foreach i {1 2} {puts $x; unset x; catch {eval $s}}",
+            false,
+        ),
+        ("catch {catch $s}; puts $x", false),
+        (
+            "catch {eval $s}; catch {if {$c > 1} {unset x}}; puts $x",
+            false,
+        ),
+        (
+            "catch {eval $s}; catch {expr {1 / ($c - 1)}; unset x}; puts $x",
+            false,
+        ),
         ("catch $s; puts $x", false),
         ("if {$c} $s; puts $x", false),
         ("catch {unset x}; catch $s; puts $x", false),

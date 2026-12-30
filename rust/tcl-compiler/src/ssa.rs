@@ -1128,16 +1128,20 @@ pub(crate) fn nested_writes(
     registry: &CommandRegistry,
     out: &mut BTreeSet<String>,
 ) {
-    use crate::ir_helpers::{
-        defs_from_ir_script, evaluated_command_substitutions, variable_write_effects_from_commands,
-    };
-    out.extend(defs_from_ir_script(script));
+    out.extend(crate::ir_helpers::defs_from_ir_script(script));
     out.extend(collapsed_extra_defs(script, registry, 0));
-    crate::ir::for_each_statement(script, &mut |inner| {
-        out.extend(defs_of_with_registry(inner, Some(registry)));
-        let embedded = evaluated_command_substitutions(inner, registry);
-        out.extend(variable_write_effects_from_commands(embedded.all_commands(), registry).names);
-    });
+    crate::ir::for_each_statement(script, &mut |inner| out.extend(writes_of(inner, registry)));
+}
+
+/// Every name `stmt` itself, or a `[…]` substitution in its words, may write.
+pub(crate) fn writes_of(stmt: &Statement, registry: &CommandRegistry) -> BTreeSet<String> {
+    use crate::ir_helpers::{
+        evaluated_command_substitutions, variable_write_effects_from_commands,
+    };
+    let embedded = evaluated_command_substitutions(stmt, registry);
+    let mut names = variable_write_effects_from_commands(embedded.all_commands(), registry).names;
+    names.extend(defs_of_with_registry(stmt, Some(registry)));
+    names.into_iter().collect()
 }
 
 // Dominator algorithms
