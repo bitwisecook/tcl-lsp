@@ -169,6 +169,7 @@ pub fn starts_at(
 pub fn refusal(documents: &[RenamedDocument<'_>], new_name: &str) -> Option<RenameRefusal> {
     let program = Program::of(documents)?;
     let finding = new_name::taken(&program, new_name)
+        .or_else(|| new_name::is_looked_up(&program, new_name))
         .or_else(|| new_name::changes_export(&program, new_name))
         .or_else(|| ordinary::edits_another_name(&program))
         .or_else(|| ordinary::is_the_global_one(&program))

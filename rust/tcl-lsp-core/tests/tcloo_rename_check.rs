@@ -781,3 +781,17 @@ fn a_class_beside_a_list_of_methods_that_is_measured() {
                    puts [string length $all]}}\n[Kid new] m\n";
     refused(program, "Fresh", "line 3");
 }
+
+#[test]
+fn a_class_beside_a_command_that_is_looked_up() {
+    let program = |name: &str| {
+        format!(
+            "oo::class create |Kid {{method m {{}} {{\n set all [namespace which {name}]\n \
+             puts [string length $all]}}}}\n[Kid new] m\n"
+        )
+    };
+    changes(&program("my"), "Kid", "Fresh");
+    for name in ["Kid", "::Kid", "Fresh", "$a"] {
+        refused(&program(name), "Fresh", "line");
+    }
+}

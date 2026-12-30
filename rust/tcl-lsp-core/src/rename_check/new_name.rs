@@ -23,6 +23,7 @@ use tcl_compiler::analyser::{MethodDef, Scope, ScopeKind};
 use tcl_lexer::Span;
 use tcl_registry::definer::MemberEffect;
 
+use super::leftovers::Scan;
 use super::program::{Family, File, Kind, Program, Statement, Variable};
 use super::{Finding, word_places};
 use crate::definition::{self as def, MethodBucket};
@@ -44,6 +45,25 @@ pub(super) fn taken(program: &Program<'_>, new_name: &str) -> Option<Finding> {
         file,
         span,
         reason: format!("{what} already has the name `{new_name}`"),
+    })
+}
+
+/// A place that asks whether a command of the new name exists.
+pub(super) fn is_looked_up(program: &Program<'_>, new_name: &str) -> Option<Finding> {
+    if !matches!(program.target.kind, Kind::Class(_) | Kind::Procedure(_)) {
+        return None;
+    }
+    let (file, span) = in_files(program, |file| {
+        let scan = Scan { program, file };
+        let mut statements = file.statements.iter();
+        statements
+            .find(|statement| scan.looked_up(statement) == Some(new_name))
+            .map(|statement| statement.command.span)
+    })?;
+    Some(Finding {
+        file,
+        span: Some(span),
+        reason: "the program looks for a command of the new name".to_owned(),
     })
 }
 
