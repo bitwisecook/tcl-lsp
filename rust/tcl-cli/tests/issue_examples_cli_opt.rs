@@ -521,6 +521,28 @@ puts [q {set ::lim}]
 set lim 9
 puts $lim
 ",
+            r"proc q {c} {apply {{c} {expr $c}} $c}
+set lim 3
+q {[set ::lim 5]}
+if {$lim == 3} {puts still} else {puts changed}
+",
+            r"proc q {c} {expr $c}
+proc p {} {
+    set n 1
+    q {[uplevel 1 {set n 1.5}]}
+    set n [expr {$n + 1}]
+    puts $n
+}
+p
+",
+            r"proc q {c} {expr $c}
+proc p {} {
+    set n 1
+    q {[uplevel 1 {set n 010}]}
+    puts [expr {$n + 0}]
+}
+p
+",
         ],
     );
     assert_alike(&[
@@ -610,6 +632,56 @@ proc k {} {set l 1; while {$l < 9} {run; incr l}}
         reported,
         expected.map(|(line, code)| (line, code.to_owned()))
     );
+}
+
+/// A call of a procedure that evaluates its argument changes no report on what
+/// follows it.
+#[test]
+fn a_call_that_evaluates_its_argument_changes_no_report_3667() {
+    let reports_after = |callee: &str, body: &str| {
+        let source = format!("proc h {{c}} {{{callee}}}\nproc g {{x}} {{{body}}}\n");
+        reports::diagnostics_at(&source, "tcl8.6", &[])
+            .into_iter()
+            .filter(|(line, ..)| *line == 2)
+            .collect::<Vec<_>>()
+    };
+    for body in [
+        "set o 1; h $x; return [expr $x + $o]",
+        "set o 1; h $x; h $x; set r \"a[expr $o + 1]\"; return $r",
+        "set o a; h $x; uplevel 1 $o",
+        "set o a; h $x; return [expr {$x / $o}]",
+        "set o a; h $x; h $x; foreach z $x {puts [expr {$x / $o}]}",
+        "if {$x} {set o a; h $x} else {set o 2}; eval $o $x",
+        "set o -novariables; h $x; return [subst $o $x]",
+        "set o -novariables; h $x; h $x; subst -nocommands $o $x; puts done",
+    ] {
+        assert_eq!(
+            reports_after("expr $c", body),
+            reports_after("puts $c", body),
+            "{body}"
+        );
+    }
+}
+
+/// What a nested `catch` or loop writes shows through an `eval` in a `catch`.
+#[test]
+fn an_eval_in_a_catch_shows_what_its_script_binds_3686() {
+    let programs: Vec<String> = [
+        "catch {eval {catch {error boo} n}}",
+        "catch {eval {catch {error boo} n; list}}",
+        "catch {eval {catch {set z 1} n}} m",
+        "catch {eval {catch {error boo} m n}}",
+        "catch {uplevel 0 {catch {error boo} n}}",
+        "catch {eval {eval {catch {error boo} n}}}",
+        "catch {foreach q 1 {eval {catch {error boo} n}}}",
+        "catch {eval {foreach n {1 2} {}}}",
+        "catch {eval {if 1 {foreach n {1 2} {}}}}",
+    ]
+    .iter()
+    .map(|body| format!("proc p {{}} {{set n 3; {body}; puts [llength $n]$n}}\np\n"))
+    .collect();
+    let programs: Vec<&str> = programs.iter().map(String::as_str).collect();
+    assert_alike(&programs);
 }
 
 /// A lambda that a trace applies writes in the frame that fires the trace.

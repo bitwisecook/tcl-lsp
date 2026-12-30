@@ -227,6 +227,15 @@ impl<'a> BodySubstitutions<'a> {
     }
 }
 
+/// Code that evaluates an expression or a template it takes from a value.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub(super) enum TextEvaluator {
+    /// A procedure, by its qualified name.
+    Procedure(std::sync::Arc<str>),
+    /// Some lambda that a procedure applies.
+    Lambda,
+}
+
 /// Per-proc summary: the outer-scope (global/namespace) variable names a
 /// proc's body writes while aliased via `global` / `variable` / `upvar #0`,
 /// or through a script it runs **at the global frame** (`uplevel #0 …`).
@@ -240,10 +249,10 @@ pub struct GlobalWriteInfo {
     /// `eval $c` or `set $v`, where the value holds `$::n` or `::n`. Or it
     /// may trace such a name, whose handler then runs at an access of it.
     pub observes_computed: bool,
-    /// The procedures behind this summary that evaluate an expression whose
-    /// text they take from a value. [`settle_evaluated_text`] decides which of
-    /// them may read an outer name that way, and empties the set.
-    pub(super) evaluated_in: BTreeSet<std::sync::Arc<str>>,
+    /// The code behind this summary that evaluates an expression whose
+    /// text it takes from a value. [`settle_evaluated_text`] decides which of
+    /// it may read an outer name that way, and empties the set.
+    pub(super) evaluated_in: BTreeSet<TextEvaluator>,
     /// The proc runs a script at the **global frame** that this analysis
     /// cannot read — `uplevel #0 $body`, `uplevel #0 [list set $v 1]` with
     /// an unresolvable target, or a global-frame script whose write target
@@ -283,7 +292,7 @@ impl GlobalWriteInfo {
     pub(super) fn union_from(&mut self, other: &Self) -> bool {
         let old_len = self.names.len();
         let old_observed_len = self.observed.len();
-        let old_evaluated_len = self.evaluated_in.len();
+        let old_evaluated = self.evaluated_in.len();
         let old_flags = (
             self.opaque_global_frame,
             self.observes_computed,
@@ -308,7 +317,7 @@ impl GlobalWriteInfo {
         self.evaluated_in.extend(other.evaluated_in.iter().cloned());
         self.names.len() != old_len
             || self.observed.len() != old_observed_len
-            || self.evaluated_in.len() != old_evaluated_len
+            || self.evaluated_in.len() != old_evaluated
             || (
                 self.opaque_global_frame,
                 self.observes_computed,
@@ -381,11 +390,11 @@ pub(crate) fn detect_global_write_procs_with_bindings(
 /// one of the procedures evaluates may name an outer variable.
 pub(super) fn settle_evaluated_text(
     summaries: &mut HashMap<String, GlobalWriteInfo>,
-    may_read: impl Fn(&str) -> bool,
+    may_read: impl Fn(&TextEvaluator) -> bool,
 ) {
     for info in summaries.values_mut() {
         let evaluated = std::mem::take(&mut info.evaluated_in);
-        info.observes_computed |= evaluated.iter().any(|name| may_read(name));
+        info.observes_computed |= evaluated.iter().any(&may_read);
     }
 }
 
@@ -428,7 +437,8 @@ pub(super) fn detect_global_write_procs_observing_bodies<'m>(
         observe_body(procedure_body, &mut substitutions);
         info.opaque_global_frame |= calls_opaque;
         if evaluates_text {
-            info.evaluated_in.insert(qname.as_str().into());
+            info.evaluated_in
+                .insert(TextEvaluator::Procedure(qname.as_str().into()));
         }
         if info.opaque_global_frame {
             info.stated = StatedFrame::of(proc, registry, aliases);
@@ -690,6 +700,9 @@ fn body_global_writes_and_calls(
         let lambda = body_global_writes_and_calls(&body, &mut inner, aliases, &lambda_namespace);
         info.union_from(&lambda.info);
         info.observes_computed |= lambda.evaluates_text;
+        if lambda.evaluates_text {
+            info.evaluated_in.insert(TextEvaluator::Lambda);
+        }
         calls.extend(lambda.calls);
         calls_opaque |= lambda.calls_opaque;
     }

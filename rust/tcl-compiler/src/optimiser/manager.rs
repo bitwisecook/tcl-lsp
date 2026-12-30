@@ -1014,6 +1014,7 @@ pub fn optimise_by_pass(
     registry: &CommandRegistry,
     dialect: Option<&'static tcl_dialect::DialectProfile>,
 ) -> Vec<(PassId, Vec<Optimisation>)> {
+    let cu = cu.for_rewrites(registry);
     let mut ctx = build_pass_context(cu, registry, dialect);
     let mut by_pass = Vec::new();
     for pass in PassId::all() {
