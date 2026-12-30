@@ -108,6 +108,8 @@ pub(crate) const RECURSION_LIMIT: usize = 1000;
 pub(crate) enum UpvarLinkError {
     /// The other-variable names an absent namespace.
     TargetNamespace,
+    /// The other-variable names an element of something that isn't an array.
+    TargetNotArray,
     /// A namespace cell would point into a shorter-lived procedure frame.
     Inverted,
     /// The alias name has array-element shape.
@@ -12822,11 +12824,9 @@ impl Vm {
             FrameLinkOrigin::TclOoInstance | FrameLinkOrigin::TclOoInstanceCompiled
         ) {
             self.ensure_tcloo_storage_var_from(target, level)
+                .ok_or(UpvarLinkError::TargetNamespace)?
         } else {
-            self.ensure_target_var_from(target, level)
-        };
-        let Some(target) = target else {
-            return Err(UpvarLinkError::TargetNamespace);
+            self.link_target_from(target, level)?
         };
         let binding = VarBinding {
             owner: VarTableOwner::Frame(self.current_level()),
@@ -12931,9 +12931,7 @@ impl Vm {
                 .is_some_and(|frame| frame.proc_name.is_some()),
             VarTableOwner::Namespace(_) => false,
         };
-        let Some(target) = self.ensure_target_var_at_binding(&binding, other_key) else {
-            return Err(UpvarLinkError::TargetNamespace);
-        };
+        let target = self.link_target_at_binding(&binding, other_key)?;
         self.install_upvar_link(target, owner_is_proc, local)
     }
 
@@ -12955,9 +12953,7 @@ impl Vm {
             .frames
             .get(owner_level)
             .is_some_and(|frame| frame.proc_name.is_some());
-        let Some(target) = self.ensure_target_var_from(target_name, owner_level) else {
-            return Err(UpvarLinkError::TargetNamespace);
-        };
+        let target = self.link_target_from(target_name, owner_level)?;
         self.install_upvar_link(target, owner_is_proc, local)
     }
 
@@ -12976,9 +12972,7 @@ impl Vm {
         let Some(binding) = self.namespace_var_binding_from_token(namespace, base) else {
             return Err(UpvarLinkError::TargetNamespace);
         };
-        let Some(target) = self.ensure_target_var_at_binding(&binding, element) else {
-            return Err(UpvarLinkError::TargetNamespace);
-        };
+        let target = self.link_target_at_binding(&binding, element)?;
         self.install_upvar_link(target, false, local)
     }
 
@@ -13325,6 +13319,32 @@ impl Vm {
         self.ensure_target_var_at_binding(&binding, elem)
     }
 
+    /// As [`Self::ensure_target_var_from`], with the reason for a refusal.
+    pub(crate) fn link_target_from(
+        &mut self,
+        name: &str,
+        start: usize,
+    ) -> Result<VarId, UpvarLinkError> {
+        let (base, element) = elem_ref(name).map_or((name, None), |(base, key)| (base, Some(key)));
+        let binding = self
+            .var_binding_from(base, start)
+            .ok_or(UpvarLinkError::TargetNamespace)?;
+        self.link_target_at_binding(&binding, element)
+    }
+
+    fn link_target_at_binding(
+        &mut self,
+        binding: &VarBinding,
+        element: Option<&str>,
+    ) -> Result<VarId, UpvarLinkError> {
+        self.ensure_target_var_at_binding(binding, element)
+            .ok_or(if element.is_some() {
+                UpvarLinkError::TargetNotArray
+            } else {
+                UpvarLinkError::TargetNamespace
+            })
+    }
+
     fn ensure_target_var_at_binding(
         &mut self,
         binding: &VarBinding,
@@ -13337,6 +13357,10 @@ impl Vm {
             return Some(base_id);
         };
         match self.var_arena.get(base_id).map(crate::vars::VarCell::state) {
+            // An element holds no array of its own.
+            Some(Local::Undefined) if self.var_arena.element_parent(base_id).is_some() => {
+                return None;
+            }
             Some(Local::Undefined) => {
                 if !self
                     .var_arena
