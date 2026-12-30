@@ -2419,6 +2419,20 @@ impl ModuleCommandBindings {
         }
     }
 
+    /// Whether joining `other` leaves `key`'s published entry as it is.
+    fn absorbs(&self, other: &Self, key: &str) -> bool {
+        let Some(ours) = self.bindings.get(key) else {
+            return false;
+        };
+        match other.bindings.get(key) {
+            Some(theirs) => theirs.is_subset(ours),
+            None if self.baseline.binds(key) => {
+                Self::unmodified_bindings(key, &self.baseline).is_subset(ours)
+            }
+            None => ours.contains(&MayBinding::Missing),
+        }
+    }
+
     /// Join two sparse states sharing one immutable registry baseline.
     ///
     /// The boolean lets callers avoid publishing an observational history
@@ -2485,6 +2499,7 @@ impl ModuleCommandBindings {
         let joined: Vec<_> = self
             .bindings
             .differing_keys(&other.bindings)
+            .filter(|key| !self.absorbs(other, key))
             .map(|key| {
                 let mut bindings = self.bindings_or_unmodified(key);
                 bindings.extend(other.bindings_or_unmodified(key));
@@ -6062,20 +6077,24 @@ impl CommandTrustSnapshot {
 /// A freshly-defined user proc (default `Opaque` → `Proc`) untrusts no
 /// builtin unless it shadows one by its tail or replaces an ensemble's
 /// implementation command (`proc ::tcl::string::length` changes what
-/// `string length` runs, #2423).
+/// `string length` runs, #2423). What a changed name untrusts follows from the
+/// name alone, so each is read once in a walk.
 fn collect_tampered_builtins(
     state: &State,
     registry: &CommandRegistry,
-    names: &mut std::collections::HashSet<String>,
-    dynamic: &mut bool,
+    rebind: &mut RebindState<'_>,
 ) {
     if state.wildcard {
-        *dynamic = true;
+        *rebind.dynamic = true;
     }
     for (name, binding) in &state.map {
+        if rebind.collected.contains(name) {
+            continue;
+        }
         let default = default_binding(name, registry);
         if *binding != default {
-            untrusted_names_for(name, default.kind, registry, names);
+            untrusted_names_for(name, default.kind, registry, rebind.names);
+            rebind.collected.insert(name.clone());
         }
     }
 }
@@ -6303,6 +6322,8 @@ fn insert_rebound_candidates(name: &str, namespace: &str, rebound: &mut impl Ext
 /// threshold.
 struct RebindState<'a> {
     names: &'a mut std::collections::HashSet<String>,
+    /// The changed names whose builtins are in `names` already.
+    collected: rustc_hash::FxHashSet<String>,
     rebound: &'a mut std::collections::HashSet<String>,
     dynamic: &'a mut bool,
     /// See [`ModuleCommandMutations::rebinding_subjects`]. Set only by
@@ -6340,7 +6361,7 @@ fn walk_body_calls(
             Statement::Call { .. } | Statement::Barrier { .. } => {
                 collect_proc_rebindings(stmt, namespace, registry, rebind);
                 stmt_gen(stmt, state, registry);
-                collect_tampered_builtins(state, registry, rebind.names, rebind.dynamic);
+                collect_tampered_builtins(state, registry, rebind);
             }
             Statement::If {
                 clauses, else_body, ..
@@ -6508,6 +6529,7 @@ pub(crate) fn scan_module_command_mutations_with_bindings(
             let mut state = State::default();
             let mut rebind = RebindState {
                 names: &mut names,
+                collected: rustc_hash::FxHashSet::default(),
                 rebound: &mut rebound,
                 dynamic: &mut dynamic,
                 rebinding_subjects: &mut rebinding_subjects,
