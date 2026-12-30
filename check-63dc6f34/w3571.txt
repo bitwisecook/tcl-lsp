@@ -1,0 +1,5 @@
+$ (cd run/w3571; python3 p.py 8.6 p6 p5h)
+8.6 320 fail 64
+p6 wrong 0 [] other rewrite than p5h 0 [] other warnings 0 []
+p5h wrong 0 [] other rewrite than p5h 0 [] other warnings 0 []
+[exit 0, 59 s]

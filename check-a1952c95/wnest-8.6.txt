@@ -1,0 +1,12 @@
+$ (cd run/wnest; python3 p.py 8.6 p6b p5h p6)
+8.6 6162 {'runs': 1560, 'raises': 4602}
+p6b false 186 silent 1378
+p5h false 354 silent 1339
+p6 false 186 silent 1378
+vs p5h raises LOST 39 {'1.tst.u0s': 39} ['1.tst.u0s.ga.c', '1.tst.u0s.ga.p', '1.tst.u0s.ga.x', '1.tst.u0s.h.c', '1.tst.u0s.h.p', '1.tst.u0s.h.x', '1.tst.u0s.ha.c', '1.tst.u0s.ha.p', '1.tst.u0s.ha.x', '1.tst.u0s.hp.c', '1.tst.u0s.hp.p', '1.tst.u0s.hp.x'] NEW 0 {} []
+vs p5h runs LOST 168 {'1.tst.cu': 27, '1.tst.g': 27, '1.tst.iu': 27, '1.tst.su': 27, '1.tst.u0': 27, '1.tst.e': 9, '1.tst.ag': 6, '1.tst.ap': 6, '1.tst.cq': 3, '1.tst.fq': 3, '1.tst.q': 3, '1.tst.qi': 3} ['1.tst.ag.ga.c', '1.tst.ag.ga.p', '1.tst.ag.ga.x', '1.tst.ag.va.c', '1.tst.ag.va.p', '1.tst.ag.va.x', '1.tst.ap.ga.c', '1.tst.ap.ga.p', '1.tst.ap.ga.x', '1.tst.ap.va.c', '1.tst.ap.va.p', '1.tst.ap.va.x'] NEW 0 {} []
+vs p5h other LOST 0 {} [] NEW 0 {} []
+vs p6 raises LOST 0 {} [] NEW 0 {} []
+vs p6 runs LOST 0 {} [] NEW 0 {} []
+vs p6 other LOST 0 {} [] NEW 0 {} []
+[exit 0, 235 s]

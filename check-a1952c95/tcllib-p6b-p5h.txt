@@ -1,0 +1,375 @@
+p6b vs p5h ADDED config/installFile.tcl 126 T102 Tainted variable $dst in option position of 'file rename' without '--' terminator; risk of option injection
+p6b vs p5h ADDED config/installFile.tcl 126 T102 Tainted variable $dsttmp in option position of 'file rename' without '--' terminator; risk of option injection
+p6b vs p5h ADDED config/installFile.tcl 129 T101 Tainted variable $dst flows into puts; output may contain injected content
+p6b vs p5h ADDED config/installFile.tcl 66 T101 Tainted variable $dst flows into puts; output may contain injected content
+p6b vs p5h ADDED config/installFile.tcl 91 T100 Tainted variable $src flows into open; possible code injection
+p6b vs p5h ADDED config/installFile.tcl 92 T100 Tainted variable $dsttmp flows into open; possible code injection
+p6b vs p5h ADDED config/installFile.tcl 97 T102 Tainted variable $dsttmp in option position of 'file copy' without '--' terminator; risk of option injection
+p6b vs p5h ADDED config/installFile.tcl 97 T102 Tainted variable $src in option position of 'file copy' without '--' terminator; risk of option injection
+p6b vs p5h ADDED examples/dns/tk_sample.tcl 65 T100 Tainted variable $URL flows into eval; possible code injection
+p6b vs p5h ADDED examples/dns/tk_sample.tcl 65 T100 Tainted variable $URL(host) flows into eval; possible code injection
+p6b vs p5h ADDED examples/dns/tk_sample.tcl 65 W120 "uri::join" requires `package require uri`
+p6b vs p5h ADDED examples/ftp/ftpdemo.tcl 278 T100 Tainted variable $args flows into eval; possible code injection
+p6b vs p5h ADDED examples/ftp/ftpdemo.tcl 370 T100 Tainted variable $progress flows into expr operand; numeric coercion may misinterpret value (use Tcl numeric-v
+p6b vs p5h ADDED examples/ftp/hpupdate.tcl 206 T100 Tainted variable $ftp flows into expr operand; numeric coercion may misinterpret value (use Tcl numeric-valida
+p6b vs p5h ADDED examples/ftp/hpupdate.tcl 282 T100 Tainted variable $name flows into expr operand; numeric coercion may misinterpret value (use Tcl numeric-valid
+p6b vs p5h ADDED examples/ftp/hpupdate.tcl 287 T100 Tainted variable $dir flows into expr operand; numeric coercion may misinterpret value (use Tcl numeric-valida
+p6b vs p5h ADDED examples/ftp/hpupdate.tcl 522 T100 Tainted variable $opt(localDir) flows into cd; possible code injection
+p6b vs p5h ADDED examples/ftp/hpupdate.tcl 764 T100 Tainted variable $ftp flows into eval; possible code injection
+p6b vs p5h ADDED examples/ftp/hpupdate.tcl 838 T100 Tainted variable $opt(localDir) flows into cd; possible code injection
+p6b vs p5h ADDED examples/mapproj/tkmap.tcl 139 T100 Tainted variable $nPoints flows into expr operand; numeric coercion may misinterpret value (use Tcl numeric-va
+p6b vs p5h ADDED examples/mapproj/tkmap.tcl 157 T100 Tainted variable $nPoints flows into expr operand; numeric coercion may misinterpret value (use Tcl numeric-va
+p6b vs p5h ADDED examples/mapproj/tkmap.tcl 166 T100 Tainted variable $groupId flows into uplevel; possible code injection
+p6b vs p5h ADDED examples/mapproj/tkmap.tcl 166 T100 Tainted variable $maxLat flows into uplevel; possible code injection
+p6b vs p5h ADDED examples/mapproj/tkmap.tcl 166 T100 Tainted variable $maxLon flows into uplevel; possible code injection
+p6b vs p5h ADDED examples/mapproj/tkmap.tcl 166 T100 Tainted variable $minLat flows into uplevel; possible code injection
+p6b vs p5h ADDED examples/mapproj/tkmap.tcl 166 T100 Tainted variable $minLon flows into uplevel; possible code injection
+p6b vs p5h ADDED examples/mapproj/tkmap.tcl 166 T100 Tainted variable $pointList flows into uplevel; possible code injection
+p6b vs p5h ADDED examples/math/bigfloat.demo.tcl 229 T101 Tainted variable $valeur flows into puts; output may contain injected content
+p6b vs p5h ADDED examples/sasl/saslclient.tcl 184 T100 Tainted variable $line flows into eval; possible code injection
+p6b vs p5h ADDED examples/tepam/tepam_demo.tcl 86 T100 Tainted variable $IsExecutable flows into expr; possible code injection
+p6b vs p5h ADDED examples/websocket/server_example.tcl 40 T101 Tainted variable $header_line flows into puts; output may contain injected content
+p6b vs p5h ADDED installer.tcl 164 T101 Tainted variable $text flows into puts; output may contain injected content
+p6b vs p5h ADDED installer.tcl 199 T100 Tainted variable $args flows into eval; possible code injection
+p6b vs p5h ADDED installer.tcl 220 T102 Tainted variable $adst in option position of 'file delete' without '--' terminator; risk of option injection
+p6b vs p5h ADDED installer.tcl 221 T102 Tainted variable $adst in option position of 'file copy' without '--' terminator; risk of option injection
+p6b vs p5h ADDED installer.tcl 343 T101 Tainted variable $config flows into puts; output may contain injected content
+p6b vs p5h ADDED installer.tcl 343 T101 Tainted variable $config(valid) flows into puts; output may contain injected content
+p6b vs p5h ADDED installer.tcl 45 T100 Tainted variable $outdir flows into open; possible code injection
+p6b vs p5h ADDED installer.tcl 73 T101 Tainted variable $buf flows into puts; output may contain injected content
+p6b vs p5h ADDED installer.tcl 75 T101 Tainted variable $buf flows into puts; output may contain injected content
+p6b vs p5h REMOVED modules/aes/pkgIndex.tcl 1 E003 Too many arguments for 'package vsatisfies': expected at most 2, got 3 — usage: package vsatisfies version req
+p6b vs p5h ADDED modules/amazon-s3/S3.tcl 566 T100 Tainted variable $line flows into expr operand; numeric coercion may misinterpret value (use Tcl numeric-valid
+p6b vs p5h REMOVED modules/amazon-s3/S3.tcl 535 T100 Tainted variable $count flows into expr operand; numeric coercion may misinterpret value (use Tcl numeric-vali
+p6b vs p5h REMOVED modules/amazon-s3/S3.tcl 561 T100 Tainted variable $count flows into expr operand; numeric coercion may misinterpret value (use Tcl numeric-vali
+p6b vs p5h REMOVED modules/amazon-s3/pkgIndex.tcl 5 E003 Too many arguments for 'package vsatisfies': expected at most 2, got 3 — usage: package vsatisfies version req
+p6b vs p5h REMOVED modules/asn/asn.tcl 710 E003 Too many arguments for 'package vsatisfies': expected at most 2, got 3 — usage: package vsatisfies version req
+p6b vs p5h REMOVED modules/asn/pkgIndex.tcl 3 E003 Too many arguments for 'package vsatisfies': expected at most 2, got 3 — usage: package vsatisfies version req
+p6b vs p5h REMOVED modules/base32/pkgIndex.tcl 1 E003 Too many arguments for 'package vsatisfies': expected at most 2, got 3 — usage: package vsatisfies version req
+p6b vs p5h REMOVED modules/base64/base64.tcl 29 E003 Too many arguments for 'package vsatisfies': expected at most 2, got 3 — usage: package vsatisfies version req
+p6b vs p5h REMOVED modules/base64/pkgIndex.tcl 1 E003 Too many arguments for 'package vsatisfies': expected at most 2, got 3 — usage: package vsatisfies version req
+p6b vs p5h REMOVED modules/bee/pkgIndex.tcl 3 E003 Too many arguments for 'package vsatisfies': expected at most 2, got 3 — usage: package vsatisfies version req
+p6b vs p5h ADDED modules/bench/bench_read.tcl 117 T100 Tainted variable $line flows into expr operand; numeric coercion may misinterpret value (use Tcl numeric-valid
+p6b vs p5h ADDED modules/bench/bench_read.tcl 137 T100 Tainted variable $line flows into expr operand; numeric coercion may misinterpret value (use Tcl numeric-valid
+p6b vs p5h ADDED modules/bench/bench_read.tcl 148 T100 Tainted variable $val flows into expr operand; numeric coercion may misinterpret value (use Tcl numeric-valida
+p6b vs p5h ADDED modules/bench/bench_read.tcl 90 T100 Tainted variable $line flows into expr operand; numeric coercion may misinterpret value (use Tcl numeric-valid
+p6b vs p5h REMOVED modules/bench/pkgIndex.tcl 1 E003 Too many arguments for 'package vsatisfies': expected at most 2, got 3 — usage: package vsatisfies version req
+p6b vs p5h ADDED modules/bibtex/bibtex.tcl 271 T100 Tainted variable $args flows into eval; possible code injection
+p6b vs p5h ADDED modules/bibtex/bibtex.tcl 399 T101 Tainted variable $block flows into puts; output may contain injected content
+p6b vs p5h REMOVED modules/bibtex/pkgIndex.tcl 1 E003 Too many arguments for 'package vsatisfies': expected at most 2, got 3 — usage: package vsatisfies version req
+p6b vs p5h REMOVED modules/blowfish/pkgIndex.tcl 1 E003 Too many arguments for 'package vsatisfies': expected at most 2, got 3 — usage: package vsatisfies version req
+p6b vs p5h REMOVED modules/cache/pkgIndex.tcl 1 E003 Too many arguments for 'package vsatisfies': expected at most 2, got 3 — usage: package vsatisfies version req
+p6b vs p5h REMOVED modules/calendar/pkgIndex.tcl 1 E003 Too many arguments for 'package vsatisfies': expected at most 2, got 3 — usage: package vsatisfies version req
+p6b vs p5h REMOVED modules/clay/pkgIndex.tcl 1 E003 Too many arguments for 'package vsatisfies': expected at most 2, got 3 — usage: package vsatisfies version req
+p6b vs p5h REMOVED modules/clock/pkgIndex.tcl 1 E003 Too many arguments for 'package vsatisfies': expected at most 2, got 3 — usage: package vsatisfies version req
+p6b vs p5h REMOVED modules/cmdline/pkgIndex.tcl 1 E003 Too many arguments for 'package vsatisfies': expected at most 2, got 3 — usage: package vsatisfies version req
+p6b vs p5h REMOVED modules/comm/pkgIndex.tcl 1 E003 Too many arguments for 'package vsatisfies': expected at most 2, got 3 — usage: package vsatisfies version req
+p6b vs p5h REMOVED modules/control/pkgIndex.tcl 1 E003 Too many arguments for 'package vsatisfies': expected at most 2, got 3 — usage: package vsatisfies version req
+p6b vs p5h REMOVED modules/coroutine/pkgIndex.tcl 1 E003 Too many arguments for 'package vsatisfies': expected at most 2, got 3 — usage: package vsatisfies version req
+p6b vs p5h REMOVED modules/counter/pkgIndex.tcl 1 E003 Too many arguments for 'package vsatisfies': expected at most 2, got 3 — usage: package vsatisfies version req
+p6b vs p5h REMOVED modules/crc/pkgIndex.tcl 1 E003 Too many arguments for 'package vsatisfies': expected at most 2, got 3 — usage: package vsatisfies version req
+p6b vs p5h REMOVED modules/cron/pkgIndex.tcl 1 E003 Too many arguments for 'package vsatisfies': expected at most 2, got 3 — usage: package vsatisfies version req
+p6b vs p5h ADDED modules/csv/csv.tcl 200 T100 Tainted variable $data flows into expr operand; numeric coercion may misinterpret value (use Tcl numeric-valid
+p6b vs p5h ADDED modules/csv/csv.tcl 200 T100 Tainted variable $line flows into expr operand; numeric coercion may misinterpret value (use Tcl numeric-valid
+p6b vs p5h ADDED modules/csv/csv.tcl 284 T100 Tainted variable $data flows into expr operand; numeric coercion may misinterpret value (use Tcl numeric-valid
+p6b vs p5h ADDED modules/csv/csv.tcl 284 T100 Tainted variable $line flows into expr operand; numeric coercion may misinterpret value (use Tcl numeric-valid
+p6b vs p5h REMOVED modules/csv/pkgIndex.tcl 1 E003 Too many arguments for 'package vsatisfies': expected at most 2, got 3 — usage: package vsatisfies version req
+p6b vs p5h REMOVED modules/debug/pkgIndex.tcl 1 E003 Too many arguments for 'package vsatisfies': expected at most 2, got 3 — usage: package vsatisfies version req
+p6b vs p5h REMOVED modules/defer/pkgIndex.tcl 1 E003 Too many arguments for 'package vsatisfies': expected at most 2, got 3 — usage: package vsatisfies version req
+p6b vs p5h REMOVED modules/des/pkgIndex.tcl 1 E003 Too many arguments for 'package vsatisfies': expected at most 2, got 3 — usage: package vsatisfies version req
+p6b vs p5h REMOVED modules/devtools/coserv.tcl 21 E003 Too many arguments for 'package vsatisfies': expected at most 2, got 3 — usage: package vsatisfies version req
+p6b vs p5h REMOVED modules/devtools/testutilities.tcl 197 E003 Too many arguments for 'package vsatisfies': expected at most 2, got 3 — usage: package vsatisfies version req
+p6b vs p5h REMOVED modules/devtools/testutilities.tcl 207 E003 Too many arguments for 'package vsatisfies': expected at most 2, got 3 — usage: package vsatisfies version req
+p6b vs p5h REMOVED modules/devtools/testutilities.tcl 214 E003 Too many arguments for 'package vsatisfies': expected at most 2, got 3 — usage: package vsatisfies version req
+p6b vs p5h REMOVED modules/devtools/testutilities.tcl 218 E003 Too many arguments for 'package vsatisfies': expected at most 2, got 3 — usage: package vsatisfies version req
+p6b vs p5h REMOVED modules/devtools/testutilities.tcl 221 E003 Too many arguments for 'package vsatisfies': expected at most 2, got 3 — usage: package vsatisfies version req
+p6b vs p5h REMOVED modules/devtools/testutilities.tcl 239 E003 Too many arguments for 'package vsatisfies': expected at most 2, got 3 — usage: package vsatisfies version req
+p6b vs p5h REMOVED modules/devtools/testutilities.tcl 24 E003 Too many arguments for 'package vsatisfies': expected at most 2, got 3 — usage: package vsatisfies version req
+p6b vs p5h REMOVED modules/devtools/testutilities.tcl 842 E003 Too many arguments for 'package vsatisfies': expected at most 2, got 3 — usage: package vsatisfies version req
+p6b vs p5h REMOVED modules/devtools/testutilities.tcl 857 E003 Too many arguments for 'package vsatisfies': expected at most 2, got 3 — usage: package vsatisfies version req
+p6b vs p5h REMOVED modules/dns/pkgIndex.tcl 3 E003 Too many arguments for 'package vsatisfies': expected at most 2, got 3 — usage: package vsatisfies version req
+p6b vs p5h REMOVED modules/docstrip/pkgIndex.tcl 16 E003 Too many arguments for 'package vsatisfies': expected at most 2, got 3 — usage: package vsatisfies version req
+p6b vs p5h REMOVED modules/doctools/pkgIndex.tcl 1 E003 Too many arguments for 'package vsatisfies': expected at most 2, got 3 — usage: package vsatisfies version req
+p6b vs p5h REMOVED modules/doctools2base/pkgIndex.tcl 1 E003 Too many arguments for 'package vsatisfies': expected at most 2, got 3 — usage: package vsatisfies version req
+p6b vs p5h REMOVED modules/doctools2idx/pkgIndex.tcl 1 E003 Too many arguments for 'package vsatisfies': expected at most 2, got 3 — usage: package vsatisfies version req
+p6b vs p5h REMOVED modules/doctools2toc/pkgIndex.tcl 1 E003 Too many arguments for 'package vsatisfies': expected at most 2, got 3 — usage: package vsatisfies version req
+p6b vs p5h ADDED modules/dtplite/dtplite.tcl 1524 T102 Tainted variable $base in option position of 'file copy' without '--' terminator; risk of option injection
+p6b vs p5h ADDED modules/dtplite/dtplite.tcl 1524 T102 Tainted variable $style in option position of 'file copy' without '--' terminator; risk of option injection
+p6b vs p5h ADDED modules/dtplite/dtplite.tcl 842 T101 Tainted variable $input flows into puts; output may contain injected content
+p6b vs p5h REMOVED modules/dtplite/pkgIndex.tcl 1 E003 Too many arguments for 'package vsatisfies': expected at most 2, got 3 — usage: package vsatisfies version req
+p6b vs p5h ADDED modules/exif/exif.tcl 440 W213 Variable 'field' may not exist; use 'unset -nocomplain' to suppress the error
+p6b vs p5h REMOVED modules/exif/pkgIndex.tcl 1 E003 Too many arguments for 'package vsatisfies': expected at most 2, got 3 — usage: package vsatisfies version req
+p6b vs p5h ADDED modules/fileutil/decode.tcl 113 T100 Tainted variable $val flows into expr operand; numeric coercion may misinterpret value (use Tcl numeric-valida
+p6b vs p5h ADDED modules/fileutil/decode.tcl 129 T100 Tainted variable $val flows into expr operand; numeric coercion may misinterpret value (use Tcl numeric-valida
+p6b vs p5h ADDED modules/fileutil/decode.tcl 137 T100 Tainted variable $cmdpfx flows into uplevel; possible code injection
+p6b vs p5h ADDED modules/fileutil/fileutil.tcl 1437 T100 Tainted variable $sig flows into expr operand; numeric coercion may misinterpret value (use Tcl numeric-valida
+p6b vs p5h ADDED modules/fileutil/fileutil.tcl 1478 T100 Tainted variable $txt flows into expr operand; numeric coercion may misinterpret value (use Tcl numeric-valida
+p6b vs p5h ADDED modules/fileutil/fileutil.tcl 1480 T100 Tainted variable $txt flows into expr operand; numeric coercion may misinterpret value (use Tcl numeric-valida
+p6b vs p5h REMOVED modules/fileutil/pkgIndex.tcl 1 E003 Too many arguments for 'package vsatisfies': expected at most 2, got 3 — usage: package vsatisfies version req
+p6b vs p5h REMOVED modules/fileutil/traverse.tcl 13 E003 Too many arguments for 'package vsatisfies': expected at most 2, got 3 — usage: package vsatisfies version req
+p6b vs p5h ADDED modules/ftp/ftp.tcl 3126 T100 Tainted variable $args flows into uplevel; possible code injection
+p6b vs p5h REMOVED modules/ftp/ftp.tcl 275 T100 Tainted variable $number flows into expr operand; numeric coercion may misinterpret value (use Tcl numeric-val
+p6b vs p5h REMOVED modules/ftp/pkgIndex.tcl 1 E003 Too many arguments for 'package vsatisfies': expected at most 2, got 3 — usage: package vsatisfies version req
+p6b vs p5h ADDED modules/ftpd/ftpd.tcl 1548 T100 Tainted variable $data flows into expr operand; numeric coercion may misinterpret value (use Tcl numeric-valid
+p6b vs p5h ADDED modules/ftpd/ftpd.tcl 2061 T100 Tainted variable $data flows into expr operand; numeric coercion may misinterpret value (use Tcl numeric-valid
+p6b vs p5h ADDED modules/ftpd/ftpd.tcl 566 T101 Tainted variable $cmd flows into puts; output may contain injected content
+p6b vs p5h REMOVED modules/ftpd/pkgIndex.tcl 1 E003 Too many arguments for 'package vsatisfies': expected at most 2, got 3 — usage: package vsatisfies version req
+p6b vs p5h ADDED modules/fumagic/cfront.tcl 148 T101 Tainted variable $data flows into puts; output may contain injected content
+p6b vs p5h REMOVED modules/fumagic/pkgIndex.tcl 1 E003 Too many arguments for 'package vsatisfies': expected at most 2, got 3 — usage: package vsatisfies version req
+p6b vs p5h REMOVED modules/generator/pkgIndex.tcl 2 E003 Too many arguments for 'package vsatisfies': expected at most 2, got 3 — usage: package vsatisfies version req
+p6b vs p5h REMOVED modules/gpx/pkgIndex.tcl 1 E003 Too many arguments for 'package vsatisfies': expected at most 2, got 3 — usage: package vsatisfies version req
+p6b vs p5h REMOVED modules/grammar_aycock/pkgIndex.tcl 1 E003 Too many arguments for 'package vsatisfies': expected at most 2, got 3 — usage: package vsatisfies version req
+p6b vs p5h REMOVED modules/grammar_fa/pkgIndex.tcl 1 E003 Too many arguments for 'package vsatisfies': expected at most 2, got 3 — usage: package vsatisfies version req
+p6b vs p5h REMOVED modules/grammar_me/pkgIndex.tcl 1 E003 Too many arguments for 'package vsatisfies': expected at most 2, got 3 — usage: package vsatisfies version req
+p6b vs p5h REMOVED modules/hook/pkgIndex.tcl 1 E003 Too many arguments for 'package vsatisfies': expected at most 2, got 3 — usage: package vsatisfies version req
+p6b vs p5h REMOVED modules/html/pkgIndex.tcl 1 E003 Too many arguments for 'package vsatisfies': expected at most 2, got 3 — usage: package vsatisfies version req
+p6b vs p5h REMOVED modules/htmlparse/pkgIndex.tcl 1 E003 Too many arguments for 'package vsatisfies': expected at most 2, got 3 — usage: package vsatisfies version req
+p6b vs p5h ADDED modules/http/autoproxy.tcl 468 T100 Tainted variable $state flows into expr operand; numeric coercion may misinterpret value (use Tcl numeric-vali
+p6b vs p5h REMOVED modules/http/autoproxy.tcl 520 T100 Tainted variable $len flows into expr operand; numeric coercion may misinterpret value (use Tcl numeric-valida
+p6b vs p5h REMOVED modules/http/pkgIndex.tcl 1 E003 Too many arguments for 'package vsatisfies': expected at most 2, got 3 — usage: package vsatisfies version req
+p6b vs p5h ADDED modules/httpd/assets/test_cgi.tcl 4 T100 Tainted variable $::env flows into expr operand; numeric coercion may misinterpret value (use Tcl numeric-vali
+p6b vs p5h REMOVED modules/httpd/pkgIndex.tcl 2 E003 Too many arguments for 'package vsatisfies': expected at most 2, got 3 — usage: package vsatisfies version req
+p6b vs p5h ADDED modules/ident/ident.tcl 80 T101 Tainted variable $peer_port flows into puts; output may contain injected content
+p6b vs p5h REMOVED modules/ident/pkgIndex.tcl 1 E003 Too many arguments for 'package vsatisfies': expected at most 2, got 3 — usage: package vsatisfies version req
+p6b vs p5h ADDED modules/imap4/imap4.tcl 1183 T101 Tainted variable $l flows into puts; output may contain injected content
+p6b vs p5h ADDED modules/imap4/imap4.tcl 1200 T101 Tainted variable $l flows into puts; output may contain injected content
+p6b vs p5h ADDED modules/imap4/imap4.tcl 1220 T101 Tainted variable $info flows into puts; output may contain injected content
+p6b vs p5h ADDED modules/imap4/imap4.tcl 1221 T101 Tainted variable $info flows into puts; output may contain injected content
+p6b vs p5h ADDED modules/imap4/imap4.tcl 238 T101 Tainted variable $line flows into puts; output may contain injected content
+p6b vs p5h REMOVED modules/imap4/pkgIndex.tcl 1 E003 Too many arguments for 'package vsatisfies': expected at most 2, got 3 — usage: package vsatisfies version req
+p6b vs p5h REMOVED modules/inifile/pkgIndex.tcl 1 E003 Too many arguments for 'package vsatisfies': expected at most 2, got 3 — usage: package vsatisfies version req
+p6b vs p5h REMOVED modules/interp/pkgIndex.tcl 1 E003 Too many arguments for 'package vsatisfies': expected at most 2, got 3 — usage: package vsatisfies version req
+p6b vs p5h ADDED modules/irc/picoirc.tcl 441 T101 Tainted variable $line flows into puts; output may contain injected content
+p6b vs p5h REMOVED modules/irc/pkgIndex.tcl 2 E003 Too many arguments for 'package vsatisfies': expected at most 2, got 3 — usage: package vsatisfies version req
+p6b vs p5h REMOVED modules/javascript/pkgIndex.tcl 3 E003 Too many arguments for 'package vsatisfies': expected at most 2, got 3 — usage: package vsatisfies version req
+p6b vs p5h ADDED modules/jpeg/jpeg.tcl 303 T100 Tainted variable $id flows into expr operand; numeric coercion may misinterpret value (use Tcl numeric-validat
+p6b vs p5h REMOVED modules/jpeg/pkgIndex.tcl 1 E003 Too many arguments for 'package vsatisfies': expected at most 2, got 3 — usage: package vsatisfies version req
+p6b vs p5h REMOVED modules/json/json_tcl.tcl 12 E003 Too many arguments for 'package vsatisfies': expected at most 2, got 3 — usage: package vsatisfies version req
+p6b vs p5h REMOVED modules/json/pkgIndex.tcl 3 E003 Too many arguments for 'package vsatisfies': expected at most 2, got 3 — usage: package vsatisfies version req
+p6b vs p5h REMOVED modules/lambda/pkgIndex.tcl 3 E003 Too many arguments for 'package vsatisfies': expected at most 2, got 3 — usage: package vsatisfies version req
+p6b vs p5h REMOVED modules/lazyset/pkgIndex.tcl 1 E003 Too many arguments for 'package vsatisfies': expected at most 2, got 3 — usage: package vsatisfies version req
+p6b vs p5h ADDED modules/ldap/ldap.tcl 700 T100 Tainted variable $cmd flows into eval; possible code injection
+p6b vs p5h REMOVED modules/ldap/pkgIndex.tcl 3 E003 Too many arguments for 'package vsatisfies': expected at most 2, got 3 — usage: package vsatisfies version req
+p6b vs p5h REMOVED modules/log/pkgIndex.tcl 1 E003 Too many arguments for 'package vsatisfies': expected at most 2, got 3 — usage: package vsatisfies version req
+p6b vs p5h REMOVED modules/map/map_slippy.tcl 40 E003 Too many arguments for 'package vsatisfies': expected at most 2, got 3 — usage: package vsatisfies version req
+p6b vs p5h REMOVED modules/map/pkgIndex.tcl 1 E003 Too many arguments for 'package vsatisfies': expected at most 2, got 3 — usage: package vsatisfies version req
+p6b vs p5h REMOVED modules/mapproj/pkgIndex.tcl 1 E003 Too many arguments for 'package vsatisfies': expected at most 2, got 3 — usage: package vsatisfies version req
+p6b vs p5h REMOVED modules/markdown/pkgIndex.tcl 1 E003 Too many arguments for 'package vsatisfies': expected at most 2, got 3 — usage: package vsatisfies version req
+p6b vs p5h REMOVED modules/math/bessel.tcl 182 E003 Too many arguments for 'package vsatisfies': expected at most 2, got 3 — usage: package vsatisfies version req
+p6b vs p5h REMOVED modules/math/calculus.tcl 1494 E003 Too many arguments for 'package vsatisfies': expected at most 2, got 3 — usage: package vsatisfies version req
+p6b vs p5h REMOVED modules/math/classic_polyns.tcl 173 E003 Too many arguments for 'package vsatisfies': expected at most 2, got 3 — usage: package vsatisfies version req
+p6b vs p5h REMOVED modules/math/constants.tcl 189 E003 Too many arguments for 'package vsatisfies': expected at most 2, got 3 — usage: package vsatisfies version req
+p6b vs p5h REMOVED modules/math/elliptic.tcl 228 E003 Too many arguments for 'package vsatisfies': expected at most 2, got 3 — usage: package vsatisfies version req
+p6b vs p5h REMOVED modules/math/optimize.tcl 1309 E003 Too many arguments for 'package vsatisfies': expected at most 2, got 3 — usage: package vsatisfies version req
+p6b vs p5h REMOVED modules/math/pkgIndex.tcl 1 E003 Too many arguments for 'package vsatisfies': expected at most 2, got 3 — usage: package vsatisfies version req
+p6b vs p5h REMOVED modules/math/pkgIndex.tcl 28 E003 Too many arguments for 'package vsatisfies': expected at most 2, got 3 — usage: package vsatisfies version req
+p6b vs p5h REMOVED modules/math/polynomials.tcl 501 E003 Too many arguments for 'package vsatisfies': expected at most 2, got 3 — usage: package vsatisfies version req
+p6b vs p5h REMOVED modules/math/rational_funcs.tcl 310 E003 Too many arguments for 'package vsatisfies': expected at most 2, got 3 — usage: package vsatisfies version req
+p6b vs p5h REMOVED modules/md4/pkgIndex.tcl 2 E003 Too many arguments for 'package vsatisfies': expected at most 2, got 3 — usage: package vsatisfies version req
+p6b vs p5h REMOVED modules/md5/pkgIndex.tcl 1 E003 Too many arguments for 'package vsatisfies': expected at most 2, got 3 — usage: package vsatisfies version req
+p6b vs p5h REMOVED modules/md5crypt/pkgIndex.tcl 2 E003 Too many arguments for 'package vsatisfies': expected at most 2, got 3 — usage: package vsatisfies version req
+p6b vs p5h REMOVED modules/mime/mime.tcl 1955 T100 Tainted variable $size flows into expr operand; numeric coercion may misinterpret value (use Tcl numeric-valid
+p6b vs p5h REMOVED modules/mime/mime.tcl 1956 T100 Tainted variable $size flows into expr operand; numeric coercion may misinterpret value (use Tcl numeric-valid
+p6b vs p5h REMOVED modules/mime/mime.tcl 1961 T100 Tainted variable $size flows into expr operand; numeric coercion may misinterpret value (use Tcl numeric-valid
+p6b vs p5h REMOVED modules/mime/mime.tcl 1962 T100 Tainted variable $size flows into expr operand; numeric coercion may misinterpret value (use Tcl numeric-valid
+p6b vs p5h REMOVED modules/mime/pkgIndex.tcl 1 E003 Too many arguments for 'package vsatisfies': expected at most 2, got 3 — usage: package vsatisfies version req
+p6b vs p5h ADDED modules/mkdoc/mkdoc.tcl 344 T101 Tainted variable $html flows into puts; output may contain injected content
+p6b vs p5h ADDED modules/mkdoc/mkdoc.tcl 349 T101 Tainted variable $yamltext flows into puts; output may contain injected content
+p6b vs p5h ADDED modules/mkdoc/mkdoc.tcl 350 T101 Tainted variable $mdhtml flows into puts; output may contain injected content
+p6b vs p5h REMOVED modules/mkdoc/pkgIndex.tcl 1 E003 Too many arguments for 'package vsatisfies': expected at most 2, got 3 — usage: package vsatisfies version req
+p6b vs p5h REMOVED modules/multiplexer/pkgIndex.tcl 11 E003 Too many arguments for 'package vsatisfies': expected at most 2, got 3 — usage: package vsatisfies version req
+p6b vs p5h REMOVED modules/namespacex/pkgIndex.tcl 1 E003 Too many arguments for 'package vsatisfies': expected at most 2, got 3 — usage: package vsatisfies version req
+p6b vs p5h ADDED modules/ncgi/ncgi.tcl 206 T100 Tainted variable $env flows into expr operand; numeric coercion may misinterpret value (use Tcl numeric-valida
+p6b vs p5h ADDED modules/ncgi/ncgi.tcl 210 T100 Tainted variable $env flows into expr operand; numeric coercion may misinterpret value (use Tcl numeric-valida
+p6b vs p5h ADDED modules/ncgi/ncgi.tcl 744 T100 Tainted variable $env flows into expr operand; numeric coercion may misinterpret value (use Tcl numeric-valida
+p6b vs p5h ADDED modules/ncgi/ncgi.tcl 746 T100 Tainted variable $env flows into expr operand; numeric coercion may misinterpret value (use Tcl numeric-valida
+p6b vs p5h ADDED modules/ncgi/ncgi.tcl 751 T100 Tainted variable $env flows into expr operand; numeric coercion may misinterpret value (use Tcl numeric-valida
+p6b vs p5h REMOVED modules/ncgi/ncgi.tcl 256 E003 Too many arguments for 'package vsatisfies': expected at most 2, got 3 — usage: package vsatisfies version req
+p6b vs p5h REMOVED modules/ncgi/pkgIndex.tcl 1 E003 Too many arguments for 'package vsatisfies': expected at most 2, got 3 — usage: package vsatisfies version req
+p6b vs p5h ADDED modules/nettool/build/build.tcl 38 T100 Tainted variable $usage flows into expr operand; numeric coercion may misinterpret value (use Tcl numeric-vali
+p6b vs p5h ADDED modules/nettool/build/build.tcl 72 T100 Tainted variable $endport flows into expr operand; numeric coercion may misinterpret value (use Tcl numeric-va
+p6b vs p5h ADDED modules/nettool/build/build.tcl 72 T100 Tainted variable $i flows into expr operand; numeric coercion may misinterpret value (use Tcl numeric-validati
+p6b vs p5h REMOVED modules/nettool/pkgIndex.tcl 2 E003 Too many arguments for 'package vsatisfies': expected at most 2, got 3 — usage: package vsatisfies version req
+p6b vs p5h REMOVED modules/nmea/pkgIndex.tcl 1 E003 Too many arguments for 'package vsatisfies': expected at most 2, got 3 — usage: package vsatisfies version req
+p6b vs p5h REMOVED modules/nns/pkgIndex.tcl 1 E003 Too many arguments for 'package vsatisfies': expected at most 2, got 3 — usage: package vsatisfies version req
+p6b vs p5h ADDED modules/nntp/nntp.tcl 915 T101 Tainted variable $line flows into puts; output may contain injected content
+p6b vs p5h REMOVED modules/nntp/pkgIndex.tcl 1 E003 Too many arguments for 'package vsatisfies': expected at most 2, got 3 — usage: package vsatisfies version req
+p6b vs p5h REMOVED modules/ntp/pkgIndex.tcl 1 E003 Too many arguments for 'package vsatisfies': expected at most 2, got 3 — usage: package vsatisfies version req
+p6b vs p5h REMOVED modules/oauth/pkgIndex.tcl 1 E003 Too many arguments for 'package vsatisfies': expected at most 2, got 3 — usage: package vsatisfies version req
+p6b vs p5h REMOVED modules/oometa/pkgIndex.tcl 3 E003 Too many arguments for 'package vsatisfies': expected at most 2, got 3 — usage: package vsatisfies version req
+p6b vs p5h REMOVED modules/ooutil/ooutil.tcl 37 E005 Wrong argument-count shape for 'namespace upvar': expected 1, 3, 5, …, got 2 — usage: namespace upvar namespac
+p6b vs p5h REMOVED modules/ooutil/pkgIndex.tcl 3 E003 Too many arguments for 'package vsatisfies': expected at most 2, got 3 — usage: package vsatisfies version req
+p6b vs p5h REMOVED modules/otp/pkgIndex.tcl 2 E003 Too many arguments for 'package vsatisfies': expected at most 2, got 3 — usage: package vsatisfies version req
+p6b vs p5h REMOVED modules/pki/pkgIndex.tcl 1 E003 Too many arguments for 'package vsatisfies': expected at most 2, got 3 — usage: package vsatisfies version req
+p6b vs p5h REMOVED modules/pluginmgr/pkgIndex.tcl 1 E003 Too many arguments for 'package vsatisfies': expected at most 2, got 3 — usage: package vsatisfies version req
+p6b vs p5h REMOVED modules/png/pkgIndex.tcl 1 E003 Too many arguments for 'package vsatisfies': expected at most 2, got 3 — usage: package vsatisfies version req
+p6b vs p5h ADDED modules/png/png.tcl 111 T100 Tainted variable $type flows into expr operand; numeric coercion may misinterpret value (use Tcl numeric-valid
+p6b vs p5h ADDED modules/png/png.tcl 117 T100 Tainted variable $type flows into expr operand; numeric coercion may misinterpret value (use Tcl numeric-valid
+p6b vs p5h ADDED modules/png/png.tcl 136 T100 Tainted variable $type flows into expr operand; numeric coercion may misinterpret value (use Tcl numeric-valid
+p6b vs p5h ADDED modules/png/png.tcl 139 T100 Tainted variable $type flows into expr operand; numeric coercion may misinterpret value (use Tcl numeric-valid
+p6b vs p5h ADDED modules/png/png.tcl 159 T100 Tainted variable $type flows into expr operand; numeric coercion may misinterpret value (use Tcl numeric-valid
+p6b vs p5h ADDED modules/png/png.tcl 190 T100 Tainted variable $type flows into expr operand; numeric coercion may misinterpret value (use Tcl numeric-valid
+p6b vs p5h ADDED modules/png/png.tcl 214 T100 Tainted variable $type flows into expr operand; numeric coercion may misinterpret value (use Tcl numeric-valid
+p6b vs p5h ADDED modules/png/png.tcl 50 T100 Tainted variable $type flows into expr operand; numeric coercion may misinterpret value (use Tcl numeric-valid
+p6b vs p5h ADDED modules/png/png.tcl 51 T100 Tainted variable $type flows into expr operand; numeric coercion may misinterpret value (use Tcl numeric-valid
+p6b vs p5h ADDED modules/png/png.tcl 58 T100 Tainted variable $last flows into expr operand; numeric coercion may misinterpret value (use Tcl numeric-valid
+p6b vs p5h ADDED modules/png/png.tcl 66 T100 Tainted variable $type flows into expr operand; numeric coercion may misinterpret value (use Tcl numeric-valid
+p6b vs p5h ADDED modules/png/png.tcl 86 T100 Tainted variable $type flows into expr operand; numeric coercion may misinterpret value (use Tcl numeric-valid
+p6b vs p5h REMOVED modules/pop3/pkgIndex.tcl 1 E003 Too many arguments for 'package vsatisfies': expected at most 2, got 3 — usage: package vsatisfies version req
+p6b vs p5h REMOVED modules/pop3d/pkgIndex.tcl 11 E003 Too many arguments for 'package vsatisfies': expected at most 2, got 3 — usage: package vsatisfies version req
+p6b vs p5h ADDED modules/practcl/build/buildutil.tcl 570 T101 Tainted variable $line flows into puts; output may contain injected content
+p6b vs p5h ADDED modules/practcl/build/buildutil.tcl 601 T101 Tainted variable $line flows into puts; output may contain injected content
+p6b vs p5h ADDED modules/practcl/build/buildutil.tcl 652 T101 Tainted variable $line flows into puts; output may contain injected content
+p6b vs p5h REMOVED modules/practcl/build/buildutil.tcl 94 T102 Tainted variable $maxdate in option position of 'regsub' without '--' terminator; risk of option injection
+p6b vs p5h REMOVED modules/practcl/pkgIndex.tcl 2 E003 Too many arguments for 'package vsatisfies': expected at most 2, got 3 — usage: package vsatisfies version req
+p6b vs p5h REMOVED modules/practcl/practcl.tcl 2644 T102 Tainted variable $maxdate in option position of 'regsub' without '--' terminator; risk of option injection
+p6b vs p5h REMOVED modules/profiler/pkgIndex.tcl 1 E003 Too many arguments for 'package vsatisfies': expected at most 2, got 3 — usage: package vsatisfies version req
+p6b vs p5h REMOVED modules/pt/pkgIndex.tcl 1 E003 Too many arguments for 'package vsatisfies': expected at most 2, got 3 — usage: package vsatisfies version req
+p6b vs p5h REMOVED modules/pt/pt_parse_peg.tcl 37 E003 Too many arguments for 'package vsatisfies': expected at most 2, got 3 — usage: package vsatisfies version req
+p6b vs p5h REMOVED modules/pt/pt_rdengine.tcl 52 E003 Too many arguments for 'package vsatisfies': expected at most 2, got 3 — usage: package vsatisfies version req
+p6b vs p5h REMOVED modules/rc4/pkgIndex.tcl 1 E003 Too many arguments for 'package vsatisfies': expected at most 2, got 3 — usage: package vsatisfies version req
+p6b vs p5h ADDED modules/rc4/rc4.tcl 290 T100 Tainted variable $res flows into eval; possible code injection
+p6b vs p5h REMOVED modules/rcs/pkgIndex.tcl 1 E003 Too many arguments for 'package vsatisfies': expected at most 2, got 3 — usage: package vsatisfies version req
+p6b vs p5h REMOVED modules/report/pkgIndex.tcl 1 E003 Too many arguments for 'package vsatisfies': expected at most 2, got 3 — usage: package vsatisfies version req
+p6b vs p5h REMOVED modules/rest/pkgIndex.tcl 1 E003 Too many arguments for 'package vsatisfies': expected at most 2, got 3 — usage: package vsatisfies version req
+p6b vs p5h REMOVED modules/ripemd/pkgIndex.tcl 1 E003 Too many arguments for 'package vsatisfies': expected at most 2, got 3 — usage: package vsatisfies version req
+p6b vs p5h REMOVED modules/sasl/pkgIndex.tcl 4 E003 Too many arguments for 'package vsatisfies': expected at most 2, got 3 — usage: package vsatisfies version req
+p6b vs p5h REMOVED modules/sha1/pkgIndex.tcl 1 E003 Too many arguments for 'package vsatisfies': expected at most 2, got 3 — usage: package vsatisfies version req
+p6b vs p5h REMOVED modules/sha1/sha1.tcl 599 E003 Too many arguments for 'package vsatisfies': expected at most 2, got 3 — usage: package vsatisfies version req
+p6b vs p5h REMOVED modules/sha1/sha1v1.tcl 462 E003 Too many arguments for 'package vsatisfies': expected at most 2, got 3 — usage: package vsatisfies version req
+p6b vs p5h REMOVED modules/smtpd/pkgIndex.tcl 11 E003 Too many arguments for 'package vsatisfies': expected at most 2, got 3 — usage: package vsatisfies version req
+p6b vs p5h ADDED modules/smtpd/smtpd.tcl 363 T100 Tainted variable $cmdline flows into expr operand; numeric coercion may misinterpret value (use Tcl numeric-va
+p6b vs p5h ADDED modules/smtpd/smtpd.tcl 372 T100 Tainted variable $cmdline flows into expr operand; numeric coercion may misinterpret value (use Tcl numeric-va
+p6b vs p5h ADDED modules/smtpd/smtpd.tcl 403 T100 Tainted variable $cmd flows into expr operand; numeric coercion may misinterpret value (use Tcl numeric-valida
+p6b vs p5h ADDED modules/smtpd/smtpd.tcl 406 T100 Tainted variable $cmd flows into eval; possible code injection
+p6b vs p5h ADDED modules/smtpd/smtpd.tcl 406 T100 Tainted variable $cmdline flows into eval; possible code injection
+p6b vs p5h REMOVED modules/snit/pkgIndex.tcl 1 E003 Too many arguments for 'package vsatisfies': expected at most 2, got 3 — usage: package vsatisfies version req
+p6b vs p5h REMOVED modules/soundex/pkgIndex.tcl 11 E003 Too many arguments for 'package vsatisfies': expected at most 2, got 3 — usage: package vsatisfies version req
+p6b vs p5h ADDED modules/stooop/mkpkgidx.tcl 103 T100 Tainted variable $name flows into eval; possible code injection
+p6b vs p5h ADDED modules/stooop/mkpkgidx.tcl 103 T100 Tainted variable $version flows into eval; possible code injection
+p6b vs p5h ADDED modules/stooop/mkpkgidx.tcl 94 T101 Tainted variable $argv0 flows into puts; output may contain injected content
+p6b vs p5h REMOVED modules/stooop/pkgIndex.tcl 14 E003 Too many arguments for 'package vsatisfies': expected at most 2, got 3 — usage: package vsatisfies version req
+p6b vs p5h ADDED modules/stooop/stooop.tcl 27 T100 Tainted variable $::env flows into expr operand; numeric coercion may misinterpret value (use Tcl numeric-vali
+p6b vs p5h ADDED modules/stooop/stooop.tcl 31 T100 Tainted variable $::env flows into expr operand; numeric coercion may misinterpret value (use Tcl numeric-vali
+p6b vs p5h ADDED modules/stooop/stooop.tcl 35 T100 Tainted variable $::env flows into expr operand; numeric coercion may misinterpret value (use Tcl numeric-vali
+p6b vs p5h ADDED modules/stooop/stooop.tcl 38 T100 Tainted variable $::env flows into expr operand; numeric coercion may misinterpret value (use Tcl numeric-vali
+p6b vs p5h REMOVED modules/string/pkgIndex.tcl 1 E003 Too many arguments for 'package vsatisfies': expected at most 2, got 3 — usage: package vsatisfies version req
+p6b vs p5h ADDED modules/stringprep/tools/gen_stringprep_data.tcl 156 T100 Tainted variable $table flows into expr operand; numeric coercion may misinterpret value (use Tcl numeric-vali
+p6b vs p5h ADDED modules/stringprep/tools/gen_stringprep_data.tcl 164 T100 Tainted variable $table flows into expr operand; numeric coercion may misinterpret value (use Tcl numeric-vali
+p6b vs p5h ADDED modules/stringprep/tools/gen_stringprep_data.tcl 172 T100 Tainted variable $table flows into expr operand; numeric coercion may misinterpret value (use Tcl numeric-vali
+p6b vs p5h ADDED modules/stringprep/tools/gen_stringprep_data.tcl 220 T100 Tainted variable $table flows into expr operand; numeric coercion may misinterpret value (use Tcl numeric-vali
+p6b vs p5h ADDED modules/stringprep/tools/gen_stringprep_data.tcl 292 T101 Tainted variable $argv0 flows into puts; output may contain injected content
+p6b vs p5h ADDED modules/stringprep/tools/gen_stringprep_data.tcl 295 T100 Tainted variable $argv flows into open; possible code injection
+p6b vs p5h ADDED modules/stringprep/tools/gen_stringprep_data.tcl 305 T100 Tainted variable $argv flows into open; possible code injection
+p6b vs p5h ADDED modules/stringprep/tools/gen_unicode_data.tcl 380 T101 Tainted variable $argv0 flows into puts; output may contain injected content
+p6b vs p5h ADDED modules/stringprep/tools/gen_unicode_data.tcl 383 T100 Tainted variable $argv flows into open; possible code injection
+p6b vs p5h ADDED modules/stringprep/tools/gen_unicode_data.tcl 389 T100 Tainted variable $argv flows into open; possible code injection
+p6b vs p5h ADDED modules/stringprep/tools/gen_unicode_data.tcl 400 T100 Tainted variable $argv flows into open; possible code injection
+p6b vs p5h ADDED modules/stringprep/tools/gen_unicode_test.tcl 114 T101 Tainted variable $test flows into puts; output may contain injected content
+p6b vs p5h ADDED modules/stringprep/tools/gen_unicode_test.tcl 114 T101 Tainted variable $test1 flows into puts; output may contain injected content
+p6b vs p5h ADDED modules/stringprep/tools/gen_unicode_test.tcl 140 T101 Tainted variable $test flows into puts; output may contain injected content
+p6b vs p5h ADDED modules/stringprep/tools/gen_unicode_test.tcl 140 T101 Tainted variable $test1 flows into puts; output may contain injected content
+p6b vs p5h ADDED modules/stringprep/tools/gen_unicode_test.tcl 166 T101 Tainted variable $test flows into puts; output may contain injected content
+p6b vs p5h ADDED modules/stringprep/tools/gen_unicode_test.tcl 166 T101 Tainted variable $test1 flows into puts; output may contain injected content
+p6b vs p5h ADDED modules/stringprep/tools/gen_unicode_test.tcl 192 T101 Tainted variable $test flows into puts; output may contain injected content
+p6b vs p5h ADDED modules/stringprep/tools/gen_unicode_test.tcl 192 T101 Tainted variable $test1 flows into puts; output may contain injected content
+p6b vs p5h REMOVED modules/struct/pkgIndex.tcl 1 E003 Too many arguments for 'package vsatisfies': expected at most 2, got 3 — usage: package vsatisfies version req
+p6b vs p5h REMOVED modules/struct/pool.tcl 62 E003 Too many arguments for 'package vsatisfies': expected at most 2, got 3 — usage: package vsatisfies version req
+p6b vs p5h REMOVED modules/struct/queue_tcl.tcl 95 E003 Too many arguments for 'package vsatisfies': expected at most 2, got 3 — usage: package vsatisfies version req
+p6b vs p5h REMOVED modules/struct/stack_tcl.tcl 398 E003 Too many arguments for 'package vsatisfies': expected at most 2, got 3 — usage: package vsatisfies version req
+p6b vs p5h REMOVED modules/struct/stack_tcl.tcl 89 E003 Too many arguments for 'package vsatisfies': expected at most 2, got 3 — usage: package vsatisfies version req
+p6b vs p5h REMOVED modules/tar/pkgIndex.tcl 1 E003 Too many arguments for 'package vsatisfies': expected at most 2, got 3 — usage: package vsatisfies version req
+p6b vs p5h REMOVED modules/tepam/pkgIndex.tcl 1 E003 Too many arguments for 'package vsatisfies': expected at most 2, got 3 — usage: package vsatisfies version req
+p6b vs p5h REMOVED modules/term/pkgIndex.tcl 1 E003 Too many arguments for 'package vsatisfies': expected at most 2, got 3 — usage: package vsatisfies version req
+p6b vs p5h ADDED modules/textutil/build/alternates/bench/bench.tcl 20 T100 Tainted variable $code flows into source; possible code injection
+p6b vs p5h REMOVED modules/textutil/build/alternates/bench/bench.tcl 8 E003 Too many arguments for 'package vsatisfies': expected at most 2, got 3 — usage: package vsatisfies version req
+p6b vs p5h ADDED modules/textutil/build/alternates/bench/delta.tcl 4 T100 Tainted variable $linear flows into open; possible code injection
+p6b vs p5h ADDED modules/textutil/build/alternates/bench/delta.tcl 5 T100 Tainted variable $binary flows into open; possible code injection
+p6b vs p5h REMOVED modules/textutil/build/alternates/bench/delta.tcl 29 T100 Tainted variable $lts flows into expr operand; numeric coercion may misinterpret value (use Tcl numeric-valida
+p6b vs p5h REMOVED modules/textutil/build/alternates/bench/delta.tcl 30 T100 Tainted variable $lws flows into expr operand; numeric coercion may misinterpret value (use Tcl numeric-valida
+p6b vs p5h REMOVED modules/textutil/build/alternates/bench/delta.tcl 31 T100 Tainted variable $bts flows into expr operand; numeric coercion may misinterpret value (use Tcl numeric-valida
+p6b vs p5h REMOVED modules/textutil/build/alternates/bench/delta.tcl 32 T100 Tainted variable $bws flows into expr operand; numeric coercion may misinterpret value (use Tcl numeric-valida
+p6b vs p5h REMOVED modules/textutil/build/alternates/bench/delta.tcl 36 T100 Tainted variable $bts flows into expr operand; numeric coercion may misinterpret value (use Tcl numeric-valida
+p6b vs p5h REMOVED modules/textutil/build/alternates/bench/delta.tcl 36 T100 Tainted variable $lts flows into expr operand; numeric coercion may misinterpret value (use Tcl numeric-valida
+p6b vs p5h REMOVED modules/textutil/build/alternates/bench/delta.tcl 37 T100 Tainted variable $bws flows into expr operand; numeric coercion may misinterpret value (use Tcl numeric-valida
+p6b vs p5h REMOVED modules/textutil/build/alternates/bench/delta.tcl 37 T100 Tainted variable $lws flows into expr operand; numeric coercion may misinterpret value (use Tcl numeric-valida
+p6b vs p5h ADDED modules/textutil/build/alternates/bench/quartiles.tcl 4 T100 Tainted variable $csv flows into open; possible code injection
+p6b vs p5h ADDED modules/textutil/build/alternates/bench/stats.tcl 37 T101 Tainted variable $algo flows into puts; output may contain injected content
+p6b vs p5h ADDED modules/textutil/build/alternates/bench/stats.tcl 4 T100 Tainted variable $csv flows into open; possible code injection
+p6b vs p5h REMOVED modules/textutil/build/alternates/bench/stats.tcl 12 T100 Tainted variable $tmax flows into expr operand; numeric coercion may misinterpret value (use Tcl numeric-valid
+p6b vs p5h REMOVED modules/textutil/build/alternates/bench/stats.tcl 13 T100 Tainted variable $tmin flows into expr operand; numeric coercion may misinterpret value (use Tcl numeric-valid
+p6b vs p5h REMOVED modules/textutil/build/alternates/bench/stats.tcl 14 T100 Tainted variable $wmax flows into expr operand; numeric coercion may misinterpret value (use Tcl numeric-valid
+p6b vs p5h REMOVED modules/textutil/build/alternates/bench/stats.tcl 15 T100 Tainted variable $wmin flows into expr operand; numeric coercion may misinterpret value (use Tcl numeric-valid
+p6b vs p5h ADDED modules/textutil/build/alternates/check/check.tcl 12 T101 Tainted variable $codes flows into puts; output may contain injected content
+p6b vs p5h ADDED modules/textutil/build/alternates/check/check.tcl 18 W307 Non-literal command name — cannot statically analyse
+p6b vs p5h ADDED modules/textutil/build/alternates/check/check.tcl 19 W307 Non-literal command name — cannot statically analyse
+p6b vs p5h ADDED modules/textutil/build/alternates/check/check.tcl 25 T101 Tainted variable $ts flows into puts; output may contain injected content
+p6b vs p5h ADDED modules/textutil/build/alternates/check/check.tcl 29 T101 Tainted variable $ws flows into puts; output may contain injected content
+p6b vs p5h ADDED modules/textutil/build/alternates/check/check.tcl 4 T100 Tainted variable $path flows into source; possible code injection
+p6b vs p5h ADDED modules/textutil/build/alternates/i.2map/build.tcl 118 T101 Tainted variable $line flows into puts; output may contain injected content
+p6b vs p5h ADDED modules/textutil/build/alternates/i.binary/build.tcl 253 T101 Tainted variable $line flows into puts; output may contain injected content
+p6b vs p5h ADDED modules/textutil/build/alternates/i.linear/build.tcl 116 T101 Tainted variable $map flows into puts; output may contain injected content
+p6b vs p5h ADDED modules/textutil/build/alternates/i.linear/build.tcl 118 T101 Tainted variable $map flows into puts; output may contain injected content
+p6b vs p5h ADDED modules/textutil/build/alternates/i.linear/build.tcl 37 T101 Tainted variable $line flows into puts; output may contain injected content
+p6b vs p5h ADDED modules/textutil/build/alternates/i.linear/build.tcl 47 T101 Tainted variable $map flows into puts; output may contain injected content
+p6b vs p5h ADDED modules/textutil/build/alternates/i.linear/build.tcl 49 T101 Tainted variable $map flows into puts; output may contain injected content
+p6b vs p5h ADDED modules/textutil/build/alternates/i.linear/build.tcl 70 T101 Tainted variable $line flows into puts; output may contain injected content
+p6b vs p5h ADDED modules/textutil/build/alternates/i.map/build.tcl 90 T101 Tainted variable $line flows into puts; output may contain injected content
+p6b vs p5h ADDED modules/textutil/build/alternates/i.ternary/build.tcl 237 T101 Tainted variable $line flows into puts; output may contain injected content
+p6b vs p5h ADDED modules/textutil/build/build.tcl 253 T101 Tainted variable $line flows into puts; output may contain injected content
+p6b vs p5h REMOVED modules/textutil/pkgIndex.tcl 1 E003 Too many arguments for 'package vsatisfies': expected at most 2, got 3 — usage: package vsatisfies version req
+p6b vs p5h REMOVED modules/textutil/test-assets/pkgIndex.tcl 1 E003 Too many arguments for 'package vsatisfies': expected at most 2, got 3 — usage: package vsatisfies version req
+p6b vs p5h REMOVED modules/tie/pkgIndex.tcl 1 E003 Too many arguments for 'package vsatisfies': expected at most 2, got 3 — usage: package vsatisfies version req
+p6b vs p5h REMOVED modules/tiff/pkgIndex.tcl 1 E003 Too many arguments for 'package vsatisfies': expected at most 2, got 3 — usage: package vsatisfies version req
+p6b vs p5h REMOVED modules/tool/pkgIndex.tcl 11 E003 Too many arguments for 'package vsatisfies': expected at most 2, got 3 — usage: package vsatisfies version req
+p6b vs p5h REMOVED modules/transfer/pkgIndex.tcl 1 E003 Too many arguments for 'package vsatisfies': expected at most 2, got 3 — usage: package vsatisfies version req
+p6b vs p5h REMOVED modules/treeql/pkgIndex.tcl 1 E003 Too many arguments for 'package vsatisfies': expected at most 2, got 3 — usage: package vsatisfies version req
+p6b vs p5h REMOVED modules/treeql/treeql.tcl 18 E003 Too many arguments for 'package vsatisfies': expected at most 2, got 3 — usage: package vsatisfies version req
+p6b vs p5h REMOVED modules/try/pkgIndex.tcl 3 E003 Too many arguments for 'package vsatisfies': expected at most 2, got 3 — usage: package vsatisfies version req
+p6b vs p5h REMOVED modules/udpcluster/pkgIndex.tcl 1 E003 Too many arguments for 'package vsatisfies': expected at most 2, got 3 — usage: package vsatisfies version req
+p6b vs p5h ADDED modules/udpcluster/udpcluster.tcl 202 T101 Tainted variable $peer flows into puts; output may contain injected content
+p6b vs p5h REMOVED modules/uev/pkgIndex.tcl 1 E003 Too many arguments for 'package vsatisfies': expected at most 2, got 3 — usage: package vsatisfies version req
+p6b vs p5h REMOVED modules/units/pkgIndex.tcl 3 E003 Too many arguments for 'package vsatisfies': expected at most 2, got 3 — usage: package vsatisfies version req
+p6b vs p5h REMOVED modules/uri/pkgIndex.tcl 1 E003 Too many arguments for 'package vsatisfies': expected at most 2, got 3 — usage: package vsatisfies version req
+p6b vs p5h REMOVED modules/uuid/pkgIndex.tcl 1 E003 Too many arguments for 'package vsatisfies': expected at most 2, got 3 — usage: package vsatisfies version req
+p6b vs p5h REMOVED modules/virtchannel_base/pkgIndex.tcl 1 E003 Too many arguments for 'package vsatisfies': expected at most 2, got 3 — usage: package vsatisfies version req
+p6b vs p5h REMOVED modules/virtchannel_core/pkgIndex.tcl 1 E003 Too many arguments for 'package vsatisfies': expected at most 2, got 3 — usage: package vsatisfies version req
+p6b vs p5h REMOVED modules/virtchannel_core/pkgIndex.tcl 6 E003 Too many arguments for 'package vsatisfies': expected at most 2, got 3 — usage: package vsatisfies version req
+p6b vs p5h REMOVED modules/virtchannel_transform/pkgIndex.tcl 1 E003 Too many arguments for 'package vsatisfies': expected at most 2, got 3 — usage: package vsatisfies version req
+p6b vs p5h REMOVED modules/websocket/pkgIndex.tcl 1 E003 Too many arguments for 'package vsatisfies': expected at most 2, got 3 — usage: package vsatisfies version req
+p6b vs p5h REMOVED modules/wip/pkgIndex.tcl 1 E003 Too many arguments for 'package vsatisfies': expected at most 2, got 3 — usage: package vsatisfies version req
+p6b vs p5h REMOVED modules/yaml/pkgIndex.tcl 2 E003 Too many arguments for 'package vsatisfies': expected at most 2, got 3 — usage: package vsatisfies version req
+p6b vs p5h ADDED modules/yaml/yaml.tcl 1029 T100 Tainted variable $line flows into expr operand; numeric coercion may misinterpret value (use Tcl numeric-valid
+p6b vs p5h ADDED modules/yaml/yaml.tcl 178 T100 Tainted variable $buffer flows into open; possible code injection
+p6b vs p5h ADDED modules/yaml/yaml.tcl 958 T102 Tainted variable $buff in option position of 'regexp' without '--' terminator; risk of option injection
+p6b vs p5h REMOVED modules/zip/pkgIndex.tcl 1 E003 Too many arguments for 'package vsatisfies': expected at most 2, got 3 — usage: package vsatisfies version req
+p6b vs p5h REMOVED modules/zip/pkgIndex.tcl 6 E003 Too many arguments for 'package vsatisfies': expected at most 2, got 3 — usage: package vsatisfies version req
+p6b vs p5h ADDED sak.tcl 1035 T101 Tainted variable $data flows into puts; output may contain injected content
+p6b vs p5h ADDED sak.tcl 1039 T101 Tainted variable $data flows into puts; output may contain injected content
+p6b vs p5h ADDED sak.tcl 1054 T101 Tainted variable $m flows into puts; output may contain injected content
+p6b vs p5h ADDED sak.tcl 1071 T101 Tainted variable $m flows into puts; output may contain injected content
+p6b vs p5h ADDED sak.tcl 1074 T101 Tainted variable $m flows into puts; output may contain injected content
+p6b vs p5h ADDED sak.tcl 1078 T101 Tainted variable $f flows into puts; output may contain injected content
+p6b vs p5h ADDED sak.tcl 1641 T100 Tainted variable $kit flows into expr operand; numeric coercion may misinterpret value (use Tcl numeric-valida
+p6b vs p5h ADDED sak.tcl 1745 T101 Tainted variable $argv0 flows into puts; output may contain injected content
+p6b vs p5h ADDED sak.tcl 1803 T101 Tainted variable $argv0 flows into puts; output may contain injected content
+p6b vs p5h ADDED sak.tcl 2128 T101 Tainted variable $m flows into puts; output may contain injected content
+p6b vs p5h ADDED sak.tcl 928 T101 Tainted variable $m flows into puts; output may contain injected content
+p6b vs p5h ADDED support/devel/all.tcl 143 T101 Tainted variable $module flows into puts; output may contain injected content
+p6b vs p5h ADDED support/devel/all.tcl 99 T101 Tainted variable $v flows into puts; output may contain injected content
+p6b vs p5h REMOVED support/devel/all.tcl 178 E003 Too many arguments for 'package vsatisfies': expected at most 2, got 3 — usage: package vsatisfies version req
+p6b vs p5h REMOVED support/devel/all.tcl 230 E003 Too many arguments for '::tcltest::cleanupTests': expected at most 0, got 1 — usage: tcltest::cleanupTests
+p6b vs p5h REMOVED support/devel/sak/doc/pkgIndex.tcl 1 E003 Too many arguments for 'package vsatisfies': expected at most 2, got 3 — usage: package vsatisfies version req
+p6b vs p5h REMOVED support/devel/sak/help/pkgIndex.tcl 1 E003 Too many arguments for 'package vsatisfies': expected at most 2, got 3 — usage: package vsatisfies version req
+p6b vs p5h REMOVED support/devel/sak/localdoc/pkgIndex.tcl 1 E003 Too many arguments for 'package vsatisfies': expected at most 2, got 3 — usage: package vsatisfies version req
+p6b vs p5h REMOVED support/devel/sak/readme/pkgIndex.tcl 1 E003 Too many arguments for 'package vsatisfies': expected at most 2, got 3 — usage: package vsatisfies version req
+p6b vs p5h REMOVED support/devel/sak/registry/pkgIndex.tcl 1 E003 Too many arguments for 'package vsatisfies': expected at most 2, got 3 — usage: package vsatisfies version req
+p6b vs p5h REMOVED support/devel/sak/review/pkgIndex.tcl 1 E003 Too many arguments for 'package vsatisfies': expected at most 2, got 3 — usage: package vsatisfies version req
+p6b vs p5h REMOVED support/devel/sak/test/pkgIndex.tcl 1 E003 Too many arguments for 'package vsatisfies': expected at most 2, got 3 — usage: package vsatisfies version req
+p6b vs p5h ADDED support/devel/sak/test/run.tcl 311 T101 Tainted variable $line flows into puts; output may contain injected content
+p6b vs p5h ADDED support/devel/sak/test/run.tcl 343 T101 Tainted variable $line flows into puts; output may contain injected content
+p6b vs p5h REMOVED support/devel/sak/util/pkgIndex.tcl 1 E003 Too many arguments for 'package vsatisfies': expected at most 2, got 3 — usage: package vsatisfies version req
+p6b vs p5h REMOVED support/devel/sak/validate/pkgIndex.tcl 1 E003 Too many arguments for 'package vsatisfies': expected at most 2, got 3 — usage: package vsatisfies version req
+p6b vs p5h REMOVED support/devel/sak/validate/syntax.tcl 197 E003 Too many arguments for 'package vsatisfies': expected at most 2, got 3 — usage: package vsatisfies version req
+p6b vs p5h REMOVED support/devel/sak/validate/testsuites.tcl 142 E003 Too many arguments for 'package vsatisfies': expected at most 2, got 3 — usage: package vsatisfies version req
+== p6b against p5h {('ADDED', 'T102'): 9, ('ADDED', 'T101'): 68, ('ADDED', 'T100'): 97, ('ADDED', 'W120'): 1, ('REMOVED', 'E003'): 173, ('REMOVED', 'T100'): 20, ('ADDED', 'W213'): 1, ('REMOVED', 'E005'): 1, ('REMOVED', 'T102'): 2, ('ADDED', 'W307'): 2} totals 48577 48595 882 files

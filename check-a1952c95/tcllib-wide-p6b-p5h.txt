@@ -1,0 +1,264 @@
+p6b vs p5h ADDED apps/nns.tcl 147 T101 Tainted variable $argv0 flows into puts; output may contain injected content
+p6b vs p5h ADDED apps/nns.tcl 148 T101 Tainted variable $blank flows into puts; output may contain injected content
+p6b vs p5h ADDED apps/nns.tcl 149 T101 Tainted variable $blank flows into puts; output may contain injected content
+p6b vs p5h ADDED apps/nns.tcl 150 T101 Tainted variable $blank flows into puts; output may contain injected content
+p6b vs p5h ADDED apps/nns.tcl 156 T101 Tainted variable $argv0 flows into puts; output may contain injected content
+p6b vs p5h ADDED apps/nns.tcl 276 T101 Tainted variable $argv0 flows into puts; output may contain injected content
+p6b vs p5h ADDED apps/nnsd.tcl 106 T101 Tainted variable $argv0 flows into puts; output may contain injected content
+p6b vs p5h ADDED apps/nnsd.tcl 126 T101 Tainted variable $argv0 flows into puts; output may contain injected content
+p6b vs p5h ADDED apps/nnsd.tcl 99 T101 Tainted variable $argv0 flows into puts; output may contain injected content
+p6b vs p5h ADDED apps/nnslog.tcl 101 T101 Tainted variable $argv0 flows into puts; output may contain injected content
+p6b vs p5h ADDED apps/nnslog.tcl 107 T101 Tainted variable $argv0 flows into puts; output may contain injected content
+p6b vs p5h ADDED apps/page.tcl 378 T101 Tainted variable $argv0 flows into puts; output may contain injected content
+p6b vs p5h ADDED apps/page.tcl 411 T101 Tainted variable $argv0 flows into puts; output may contain injected content
+p6b vs p5h ADDED apps/page.tcl 411 T101 Tainted variable $text flows into puts; output may contain injected content
+p6b vs p5h ADDED apps/page.tcl 570 T100 Tainted variable $input flows into open; possible code injection
+p6b vs p5h ADDED apps/page.tcl 686 T100 Tainted variable $output flows into open; possible code injection
+p6b vs p5h ADDED apps/pt.tcl 68 T101 Tainted variable $argv0 flows into puts; output may contain injected content
+p6b vs p5h ADDED apps/pt.tcl 73 T101 Tainted variable $argv0 flows into puts; output may contain injected content
+p6b vs p5h ADDED apps/pt.tcl 77 T101 Tainted variable $argv0 flows into puts; output may contain injected content
+p6b vs p5h ADDED apps/tcldocstrip.tcl 197 T100 Tainted variable $argv flows into eval; possible code injection
+p6b vs p5h ADDED apps/tcldocstrip.tcl 322 T101 Tainted variable $argv0 flows into puts; output may contain injected content
+p6b vs p5h ADDED apps/tcldocstrip.tcl 323 T101 Tainted variable $argv0 flows into puts; output may contain injected content
+p6b vs p5h ADDED apps/tcldocstrip.tcl 329 T101 Tainted variable $argv0 flows into puts; output may contain injected content
+p6b vs p5h ADDED examples/csv/csvdiff.tcl 91 T100 Tainted variable $f flows into eval; possible code injection
+p6b vs p5h ADDED examples/csv/csvdiff.tcl 91 T100 Tainted variable $t flows into eval; possible code injection
+p6b vs p5h ADDED examples/csv/csvsort.tcl 78 T101 Tainted variable $line flows into puts; output may contain injected content
+p6b vs p5h ADDED examples/ftp/ftpvalid.tcl 58 T100 Tainted variable $result flows into expr operand; numeric coercion may misinterpret value (use Tcl numeric-val
+p6b vs p5h ADDED examples/ftp/ftpvalid.tcl 69 T100 Tainted variable $result flows into expr operand; numeric coercion may misinterpret value (use Tcl numeric-val
+p6b vs p5h ADDED examples/nntp/dirstore.tcl 24 T100 Tainted variable $::method is used as a dynamic command name; possible code injection
+p6b vs p5h ADDED examples/nntp/dirstore.tcl 55 T101 Tainted variable $argv0 flows into puts; output may contain injected content
+p6b vs p5h ADDED examples/nntp/dirstore.tcl 61 T101 Tainted variable $argv0 flows into puts; output may contain injected content
+p6b vs p5h ADDED examples/nntp/dirstore.tcl 61 T101 Tainted variable $text flows into puts; output may contain injected content
+p6b vs p5h ADDED examples/nntp/dirstore.tcl 72 T101 Tainted variable $id flows into puts; output may contain injected content
+p6b vs p5h ADDED examples/nntp/dirstore.tcl 79 T100 Tainted variable $directory flows into open; possible code injection
+p6b vs p5h ADDED examples/nntp/dirstore.tcl 82 T102 Tainted variable $directory in option position of 'file rename' without '--' terminator; risk of option inject
+p6b vs p5h ADDED examples/nntp/dirstore.tcl 82 T102 Tainted variable $saveid in option position of 'file rename' without '--' terminator; risk of option injection
+p6b vs p5h ADDED examples/nntp/postmsg.tcl 57 T101 Tainted variable $argv0 flows into puts; output may contain injected content
+p6b vs p5h ADDED examples/nntp/postmsg.tcl 63 T101 Tainted variable $argv0 flows into puts; output may contain injected content
+p6b vs p5h ADDED examples/nntp/postmsg.tcl 63 T101 Tainted variable $text flows into puts; output may contain injected content
+p6b vs p5h ADDED examples/nntp/pullnews.tcl 55 T101 Tainted variable $argv0 flows into puts; output may contain injected content
+p6b vs p5h ADDED examples/nntp/pullnews.tcl 61 T101 Tainted variable $argv0 flows into puts; output may contain injected content
+p6b vs p5h ADDED examples/oreilly-oscon2001/oscon.tcl 303 T100 Tainted variable $pfx flows into open; possible code injection
+p6b vs p5h ADDED examples/oreilly-oscon2001/oscon.tcl 336 T100 Tainted variable $pfx flows into open; possible code injection
+p6b vs p5h ADDED examples/oreilly-oscon2001/oscon.tcl 348 T100 Tainted variable $pfx flows into open; possible code injection
+p6b vs p5h ADDED examples/oreilly-oscon2001/oscon.tcl 362 T100 Tainted variable $pfx flows into open; possible code injection
+p6b vs p5h ADDED examples/oreilly-oscon2001/oscon.tcl 372 T100 Tainted variable $pfx flows into open; possible code injection
+p6b vs p5h ADDED examples/oreilly-oscon2001/oscon.tcl 384 T100 Tainted variable $pfx flows into open; possible code injection
+p6b vs p5h ADDED examples/oreilly-oscon2001/oscon.tcl 398 T100 Tainted variable $pfx flows into exec; possible code injection
+p6b vs p5h ADDED examples/oreilly-oscon2001/oscon.tcl 399 T100 Tainted variable $pfx flows into exec; possible code injection
+p6b vs p5h ADDED examples/oreilly-oscon2001/oscon.tcl 43 T100 Tainted variable $pfx flows into expr operand; numeric coercion may misinterpret value (use Tcl numeric-valida
+p6b vs p5h ADDED examples/oreilly-oscon2001/oscon.tcl 62 T101 Tainted variable $argv0 flows into puts; output may contain injected content
+p6b vs p5h REMOVED modules/aes/aes.bench.tcl 12 E003 Too many arguments for 'package vsatisfies': expected at most 2, got 3 — usage: package vsatisfies version req
+p6b vs p5h REMOVED modules/asn/asn.bench.tcl 12 E003 Too many arguments for 'package vsatisfies': expected at most 2, got 3 — usage: package vsatisfies version req
+p6b vs p5h REMOVED modules/base32/base32.bench.tcl 12 E003 Too many arguments for 'package vsatisfies': expected at most 2, got 3 — usage: package vsatisfies version req
+p6b vs p5h REMOVED modules/base64/base64.bench.tcl 12 E003 Too many arguments for 'package vsatisfies': expected at most 2, got 3 — usage: package vsatisfies version req
+p6b vs p5h REMOVED modules/base64/base64.test.tcl 28 E003 Too many arguments for 'package vsatisfies': expected at most 2, got 3 — usage: package vsatisfies version req
+p6b vs p5h REMOVED modules/base64/uuencode.bench.tcl 12 E003 Too many arguments for 'package vsatisfies': expected at most 2, got 3 — usage: package vsatisfies version req
+p6b vs p5h REMOVED modules/base64/yencode.bench.tcl 12 E003 Too many arguments for 'package vsatisfies': expected at most 2, got 3 — usage: package vsatisfies version req
+p6b vs p5h REMOVED modules/bee/bee.bench.tcl 12 E003 Too many arguments for 'package vsatisfies': expected at most 2, got 3 — usage: package vsatisfies version req
+p6b vs p5h REMOVED modules/blowfish/blowfish.bench.tcl 12 E003 Too many arguments for 'package vsatisfies': expected at most 2, got 3 — usage: package vsatisfies version req
+p6b vs p5h ADDED modules/control/do.test.tcl 279 T100 Tainted variable $::argv0 flows into expr operand; numeric coercion may misinterpret value (use Tcl numeric-va
+p6b vs p5h REMOVED modules/control/do.test.tcl 232 E003 Too many arguments for 'package vsatisfies': expected at most 2, got 3 — usage: package vsatisfies version req
+p6b vs p5h REMOVED modules/crc/cksum.bench.tcl 12 E003 Too many arguments for 'package vsatisfies': expected at most 2, got 3 — usage: package vsatisfies version req
+p6b vs p5h REMOVED modules/crc/crc16.bench.tcl 12 E003 Too many arguments for 'package vsatisfies': expected at most 2, got 3 — usage: package vsatisfies version req
+p6b vs p5h REMOVED modules/crc/crc32.bench.tcl 12 E003 Too many arguments for 'package vsatisfies': expected at most 2, got 3 — usage: package vsatisfies version req
+p6b vs p5h REMOVED modules/crc/sum.bench.tcl 12 E003 Too many arguments for 'package vsatisfies': expected at most 2, got 3 — usage: package vsatisfies version req
+p6b vs p5h REMOVED modules/csv/csv.bench.tcl 12 E003 Too many arguments for 'package vsatisfies': expected at most 2, got 3 — usage: package vsatisfies version req
+p6b vs p5h REMOVED modules/des/des.bench.tcl 12 E003 Too many arguments for 'package vsatisfies': expected at most 2, got 3 — usage: package vsatisfies version req
+p6b vs p5h ADDED modules/doctools/mpexpand.tcl 113 T100 Tainted variable $out flows into open; possible code injection
+p6b vs p5h ADDED modules/doctools/mpexpand.tcl 130 T100 Tainted variable $extmodule flows into expr operand; numeric coercion may misinterpret value (use Tcl numeric-
+p6b vs p5h ADDED modules/doctools/mpexpand.tcl 133 T100 Tainted variable $copyright flows into expr operand; numeric coercion may misinterpret value (use Tcl numeric-
+p6b vs p5h ADDED modules/doctools/mpexpand.tcl 17 T101 Tainted variable $argv0 flows into puts; output may contain injected content
+p6b vs p5h ADDED modules/doctools/mpexpand.tcl 33 T101 Tainted variable $argv0 flows into puts; output may contain injected content
+p6b vs p5h ADDED modules/doctools/mpexpand.tcl 83 T100 Tainted variable $format flows into expr operand; numeric coercion may misinterpret value (use Tcl numeric-val
+p6b vs p5h ADDED modules/doctools/mpexpand.tcl 83 T100 Tainted variable $in flows into expr operand; numeric coercion may misinterpret value (use Tcl numeric-validat
+p6b vs p5h ADDED modules/doctools/mpexpand.tcl 86 T100 Tainted variable $out flows into expr operand; numeric coercion may misinterpret value (use Tcl numeric-valida
+p6b vs p5h ADDED modules/doctools/mpexpand.tcl 98 T100 Tainted variable $in flows into open; possible code injection
+p6b vs p5h ADDED modules/doctools/tocexpand.tcl 103 T100 Tainted variable $out flows into open; possible code injection
+p6b vs p5h ADDED modules/doctools/tocexpand.tcl 24 T101 Tainted variable $argv0 flows into puts; output may contain injected content
+p6b vs p5h ADDED modules/doctools/tocexpand.tcl 37 T101 Tainted variable $argv0 flows into puts; output may contain injected content
+p6b vs p5h ADDED modules/doctools/tocexpand.tcl 73 T100 Tainted variable $format flows into expr operand; numeric coercion may misinterpret value (use Tcl numeric-val
+p6b vs p5h ADDED modules/doctools/tocexpand.tcl 73 T100 Tainted variable $in flows into expr operand; numeric coercion may misinterpret value (use Tcl numeric-validat
+p6b vs p5h ADDED modules/doctools/tocexpand.tcl 76 T100 Tainted variable $out flows into expr operand; numeric coercion may misinterpret value (use Tcl numeric-valida
+p6b vs p5h ADDED modules/doctools/tocexpand.tcl 88 T100 Tainted variable $in flows into open; possible code injection
+p6b vs p5h REMOVED modules/fileutil/find.setup.tcl 124 E003 Too many arguments for 'package vsatisfies': expected at most 2, got 3 — usage: package vsatisfies version req
+p6b vs p5h REMOVED modules/fileutil/find.setup.tcl 179 E003 Too many arguments for 'package vsatisfies': expected at most 2, got 3 — usage: package vsatisfies version req
+p6b vs p5h REMOVED modules/fileutil/find.setup.tcl 285 E003 Too many arguments for 'package vsatisfies': expected at most 2, got 3 — usage: package vsatisfies version req
+p6b vs p5h REMOVED modules/fileutil/find.setup.tcl 69 E003 Too many arguments for 'package vsatisfies': expected at most 2, got 3 — usage: package vsatisfies version req
+p6b vs p5h ADDED modules/fumagic/tmc.tcl 128 T101 Tainted variable $argv0 flows into puts; output may contain injected content
+p6b vs p5h ADDED modules/fumagic/tmc.tcl 135 T101 Tainted variable $argv0 flows into puts; output may contain injected content
+p6b vs p5h ADDED modules/fumagic/tmc.tcl 135 T101 Tainted variable $text flows into puts; output may contain injected content
+p6b vs p5h REMOVED modules/json/json.bench.tcl 12 E003 Too many arguments for 'package vsatisfies': expected at most 2, got 3 — usage: package vsatisfies version req
+p6b vs p5h REMOVED modules/map/map_slippy.bench.tcl 11 E003 Too many arguments for 'package vsatisfies': expected at most 2, got 3 — usage: package vsatisfies version req
+p6b vs p5h ADDED modules/math/exact.test.tcl 1011 W307 Non-literal command name — cannot statically analyse
+p6b vs p5h ADDED modules/math/exact.test.tcl 1023 W307 Non-literal command name — cannot statically analyse
+p6b vs p5h ADDED modules/math/exact.test.tcl 1040 W307 Non-literal command name — cannot statically analyse
+p6b vs p5h ADDED modules/math/exact.test.tcl 1057 W307 Non-literal command name — cannot statically analyse
+p6b vs p5h ADDED modules/math/exact.test.tcl 1074 W307 Non-literal command name — cannot statically analyse
+p6b vs p5h ADDED modules/math/exact.test.tcl 1091 W307 Non-literal command name — cannot statically analyse
+p6b vs p5h ADDED modules/math/exact.test.tcl 1106 W307 Non-literal command name — cannot statically analyse
+p6b vs p5h ADDED modules/math/exact.test.tcl 1128 W307 Non-literal command name — cannot statically analyse
+p6b vs p5h ADDED modules/math/exact.test.tcl 1147 W307 Non-literal command name — cannot statically analyse
+p6b vs p5h ADDED modules/math/exact.test.tcl 1160 W307 Non-literal command name — cannot statically analyse
+p6b vs p5h ADDED modules/math/exact.test.tcl 1172 W307 Non-literal command name — cannot statically analyse
+p6b vs p5h ADDED modules/math/exact.test.tcl 1184 W307 Non-literal command name — cannot statically analyse
+p6b vs p5h ADDED modules/math/exact.test.tcl 1196 W307 Non-literal command name — cannot statically analyse
+p6b vs p5h ADDED modules/math/exact.test.tcl 1208 W307 Non-literal command name — cannot statically analyse
+p6b vs p5h ADDED modules/math/exact.test.tcl 1220 W307 Non-literal command name — cannot statically analyse
+p6b vs p5h ADDED modules/math/exact.test.tcl 1232 W307 Non-literal command name — cannot statically analyse
+p6b vs p5h ADDED modules/math/exact.test.tcl 1244 W307 Non-literal command name — cannot statically analyse
+p6b vs p5h ADDED modules/math/exact.test.tcl 1256 W307 Non-literal command name — cannot statically analyse
+p6b vs p5h ADDED modules/math/exact.test.tcl 1268 W307 Non-literal command name — cannot statically analyse
+p6b vs p5h ADDED modules/math/exact.test.tcl 1280 W307 Non-literal command name — cannot statically analyse
+p6b vs p5h ADDED modules/math/exact.test.tcl 1292 W307 Non-literal command name — cannot statically analyse
+p6b vs p5h ADDED modules/math/exact.test.tcl 1304 W307 Non-literal command name — cannot statically analyse
+p6b vs p5h ADDED modules/math/exact.test.tcl 1316 W307 Non-literal command name — cannot statically analyse
+p6b vs p5h ADDED modules/math/exact.test.tcl 1328 W307 Non-literal command name — cannot statically analyse
+p6b vs p5h ADDED modules/math/exact.test.tcl 1340 W307 Non-literal command name — cannot statically analyse
+p6b vs p5h ADDED modules/math/exact.test.tcl 1352 W307 Non-literal command name — cannot statically analyse
+p6b vs p5h ADDED modules/math/exact.test.tcl 1364 W307 Non-literal command name — cannot statically analyse
+p6b vs p5h ADDED modules/math/exact.test.tcl 1376 W307 Non-literal command name — cannot statically analyse
+p6b vs p5h ADDED modules/math/exact.test.tcl 1388 W307 Non-literal command name — cannot statically analyse
+p6b vs p5h ADDED modules/math/exact.test.tcl 1400 W307 Non-literal command name — cannot statically analyse
+p6b vs p5h ADDED modules/math/exact.test.tcl 1412 W307 Non-literal command name — cannot statically analyse
+p6b vs p5h ADDED modules/math/exact.test.tcl 1424 W307 Non-literal command name — cannot statically analyse
+p6b vs p5h ADDED modules/math/exact.test.tcl 1436 W307 Non-literal command name — cannot statically analyse
+p6b vs p5h ADDED modules/math/exact.test.tcl 1448 W307 Non-literal command name — cannot statically analyse
+p6b vs p5h ADDED modules/math/exact.test.tcl 1460 W307 Non-literal command name — cannot statically analyse
+p6b vs p5h ADDED modules/math/exact.test.tcl 1473 W307 Non-literal command name — cannot statically analyse
+p6b vs p5h ADDED modules/math/exact.test.tcl 1485 W307 Non-literal command name — cannot statically analyse
+p6b vs p5h ADDED modules/math/exact.test.tcl 1497 W307 Non-literal command name — cannot statically analyse
+p6b vs p5h ADDED modules/math/exact.test.tcl 1509 W307 Non-literal command name — cannot statically analyse
+p6b vs p5h ADDED modules/math/exact.test.tcl 1521 W307 Non-literal command name — cannot statically analyse
+p6b vs p5h ADDED modules/math/exact.test.tcl 1522 W307 Non-literal command name — cannot statically analyse
+p6b vs p5h ADDED modules/math/exact.test.tcl 1523 W307 Non-literal command name — cannot statically analyse
+p6b vs p5h ADDED modules/math/exact.test.tcl 1535 W307 Non-literal command name — cannot statically analyse
+p6b vs p5h ADDED modules/math/exact.test.tcl 1547 W307 Non-literal command name — cannot statically analyse
+p6b vs p5h ADDED modules/math/exact.test.tcl 1559 W307 Non-literal command name — cannot statically analyse
+p6b vs p5h ADDED modules/math/exact.test.tcl 1571 W307 Non-literal command name — cannot statically analyse
+p6b vs p5h ADDED modules/math/exact.test.tcl 1583 W307 Non-literal command name — cannot statically analyse
+p6b vs p5h ADDED modules/math/exact.test.tcl 1595 W307 Non-literal command name — cannot statically analyse
+p6b vs p5h ADDED modules/math/exact.test.tcl 1608 W307 Non-literal command name — cannot statically analyse
+p6b vs p5h ADDED modules/math/exact.test.tcl 1611 W307 Non-literal command name — cannot statically analyse
+p6b vs p5h ADDED modules/math/exact.test.tcl 1614 W307 Non-literal command name — cannot statically analyse
+p6b vs p5h ADDED modules/math/exact.test.tcl 1627 W307 Non-literal command name — cannot statically analyse
+p6b vs p5h ADDED modules/math/exact.test.tcl 1630 W307 Non-literal command name — cannot statically analyse
+p6b vs p5h ADDED modules/math/exact.test.tcl 1633 W307 Non-literal command name — cannot statically analyse
+p6b vs p5h ADDED modules/math/exact.test.tcl 1646 W307 Non-literal command name — cannot statically analyse
+p6b vs p5h ADDED modules/math/exact.test.tcl 1649 W307 Non-literal command name — cannot statically analyse
+p6b vs p5h ADDED modules/math/exact.test.tcl 1652 W307 Non-literal command name — cannot statically analyse
+p6b vs p5h ADDED modules/math/exact.test.tcl 1665 W307 Non-literal command name — cannot statically analyse
+p6b vs p5h ADDED modules/math/exact.test.tcl 1668 W307 Non-literal command name — cannot statically analyse
+p6b vs p5h ADDED modules/math/exact.test.tcl 1671 W307 Non-literal command name — cannot statically analyse
+p6b vs p5h ADDED modules/math/exact.test.tcl 1684 W307 Non-literal command name — cannot statically analyse
+p6b vs p5h ADDED modules/math/exact.test.tcl 1687 W307 Non-literal command name — cannot statically analyse
+p6b vs p5h ADDED modules/math/exact.test.tcl 1690 W307 Non-literal command name — cannot statically analyse
+p6b vs p5h ADDED modules/math/exact.test.tcl 1703 W307 Non-literal command name — cannot statically analyse
+p6b vs p5h ADDED modules/math/exact.test.tcl 1706 W307 Non-literal command name — cannot statically analyse
+p6b vs p5h ADDED modules/math/exact.test.tcl 1709 W307 Non-literal command name — cannot statically analyse
+p6b vs p5h ADDED modules/math/exact.test.tcl 1725 W307 Non-literal command name — cannot statically analyse
+p6b vs p5h ADDED modules/math/exact.test.tcl 1741 W307 Non-literal command name — cannot statically analyse
+p6b vs p5h ADDED modules/math/exact.test.tcl 1757 W307 Non-literal command name — cannot statically analyse
+p6b vs p5h ADDED modules/math/exact.test.tcl 1775 W307 Non-literal command name — cannot statically analyse
+p6b vs p5h ADDED modules/math/exact.test.tcl 1792 W307 Non-literal command name — cannot statically analyse
+p6b vs p5h ADDED modules/math/exact.test.tcl 1804 W307 Non-literal command name — cannot statically analyse
+p6b vs p5h ADDED modules/math/exact.test.tcl 1816 W307 Non-literal command name — cannot statically analyse
+p6b vs p5h ADDED modules/math/exact.test.tcl 1828 W307 Non-literal command name — cannot statically analyse
+p6b vs p5h ADDED modules/math/exact.test.tcl 1840 W307 Non-literal command name — cannot statically analyse
+p6b vs p5h ADDED modules/math/exact.test.tcl 1852 W307 Non-literal command name — cannot statically analyse
+p6b vs p5h ADDED modules/math/exact.test.tcl 1864 W307 Non-literal command name — cannot statically analyse
+p6b vs p5h ADDED modules/math/exact.test.tcl 1876 W307 Non-literal command name — cannot statically analyse
+p6b vs p5h ADDED modules/math/exact.test.tcl 1888 W307 Non-literal command name — cannot statically analyse
+p6b vs p5h ADDED modules/math/exact.test.tcl 1900 W307 Non-literal command name — cannot statically analyse
+p6b vs p5h ADDED modules/math/exact.test.tcl 1912 W307 Non-literal command name — cannot statically analyse
+p6b vs p5h ADDED modules/math/exact.test.tcl 1924 W307 Non-literal command name — cannot statically analyse
+p6b vs p5h ADDED modules/math/exact.test.tcl 1937 W307 Non-literal command name — cannot statically analyse
+p6b vs p5h ADDED modules/math/exact.test.tcl 1950 W307 Non-literal command name — cannot statically analyse
+p6b vs p5h ADDED modules/math/exact.test.tcl 1962 W307 Non-literal command name — cannot statically analyse
+p6b vs p5h ADDED modules/math/exact.test.tcl 1975 W307 Non-literal command name — cannot statically analyse
+p6b vs p5h ADDED modules/math/exact.test.tcl 1987 W307 Non-literal command name — cannot statically analyse
+p6b vs p5h ADDED modules/math/exact.test.tcl 1999 W307 Non-literal command name — cannot statically analyse
+p6b vs p5h ADDED modules/math/exact.test.tcl 2011 W307 Non-literal command name — cannot statically analyse
+p6b vs p5h ADDED modules/math/exact.test.tcl 2023 W307 Non-literal command name — cannot statically analyse
+p6b vs p5h ADDED modules/math/exact.test.tcl 2035 W307 Non-literal command name — cannot statically analyse
+p6b vs p5h ADDED modules/math/exact.test.tcl 2048 W307 Non-literal command name — cannot statically analyse
+p6b vs p5h ADDED modules/math/exact.test.tcl 2060 W307 Non-literal command name — cannot statically analyse
+p6b vs p5h ADDED modules/math/exact.test.tcl 2072 W307 Non-literal command name — cannot statically analyse
+p6b vs p5h ADDED modules/math/exact.test.tcl 2084 W307 Non-literal command name — cannot statically analyse
+p6b vs p5h ADDED modules/math/exact.test.tcl 2096 W307 Non-literal command name — cannot statically analyse
+p6b vs p5h ADDED modules/math/exact.test.tcl 2097 W307 Non-literal command name — cannot statically analyse
+p6b vs p5h ADDED modules/math/exact.test.tcl 2111 W307 Non-literal command name — cannot statically analyse
+p6b vs p5h ADDED modules/math/exact.test.tcl 2112 W307 Non-literal command name — cannot statically analyse
+p6b vs p5h ADDED modules/math/exact.test.tcl 2126 W307 Non-literal command name — cannot statically analyse
+p6b vs p5h ADDED modules/math/exact.test.tcl 2138 W307 Non-literal command name — cannot statically analyse
+p6b vs p5h ADDED modules/math/exact.test.tcl 2139 W307 Non-literal command name — cannot statically analyse
+p6b vs p5h ADDED modules/math/exact.test.tcl 2140 W307 Non-literal command name — cannot statically analyse
+p6b vs p5h ADDED modules/math/exact.test.tcl 2154 W307 Non-literal command name — cannot statically analyse
+p6b vs p5h ADDED modules/math/exact.test.tcl 2155 W307 Non-literal command name — cannot statically analyse
+p6b vs p5h ADDED modules/math/exact.test.tcl 2157 W307 Non-literal command name — cannot statically analyse
+p6b vs p5h ADDED modules/math/exact.test.tcl 2160 W307 Non-literal command name — cannot statically analyse
+p6b vs p5h ADDED modules/math/exact.test.tcl 2161 W307 Non-literal command name — cannot statically analyse
+p6b vs p5h ADDED modules/math/exact.test.tcl 2162 W307 Non-literal command name — cannot statically analyse
+p6b vs p5h ADDED modules/math/exact.test.tcl 2168 W307 Non-literal command name — cannot statically analyse
+p6b vs p5h ADDED modules/math/exact.test.tcl 551 W307 Non-literal command name — cannot statically analyse
+p6b vs p5h ADDED modules/math/exact.test.tcl 563 W307 Non-literal command name — cannot statically analyse
+p6b vs p5h ADDED modules/math/exact.test.tcl 575 W307 Non-literal command name — cannot statically analyse
+p6b vs p5h ADDED modules/math/exact.test.tcl 587 W307 Non-literal command name — cannot statically analyse
+p6b vs p5h ADDED modules/math/exact.test.tcl 599 W307 Non-literal command name — cannot statically analyse
+p6b vs p5h ADDED modules/math/exact.test.tcl 611 W307 Non-literal command name — cannot statically analyse
+p6b vs p5h ADDED modules/math/exact.test.tcl 623 W307 Non-literal command name — cannot statically analyse
+p6b vs p5h ADDED modules/math/exact.test.tcl 635 W307 Non-literal command name — cannot statically analyse
+p6b vs p5h ADDED modules/math/exact.test.tcl 647 W307 Non-literal command name — cannot statically analyse
+p6b vs p5h ADDED modules/math/exact.test.tcl 659 W307 Non-literal command name — cannot statically analyse
+p6b vs p5h ADDED modules/math/exact.test.tcl 671 W307 Non-literal command name — cannot statically analyse
+p6b vs p5h ADDED modules/math/exact.test.tcl 683 W307 Non-literal command name — cannot statically analyse
+p6b vs p5h ADDED modules/math/exact.test.tcl 695 W307 Non-literal command name — cannot statically analyse
+p6b vs p5h ADDED modules/math/exact.test.tcl 707 W307 Non-literal command name — cannot statically analyse
+p6b vs p5h ADDED modules/math/exact.test.tcl 719 W307 Non-literal command name — cannot statically analyse
+p6b vs p5h ADDED modules/math/exact.test.tcl 731 W307 Non-literal command name — cannot statically analyse
+p6b vs p5h ADDED modules/math/exact.test.tcl 743 W307 Non-literal command name — cannot statically analyse
+p6b vs p5h ADDED modules/math/exact.test.tcl 755 W307 Non-literal command name — cannot statically analyse
+p6b vs p5h ADDED modules/math/exact.test.tcl 767 W307 Non-literal command name — cannot statically analyse
+p6b vs p5h ADDED modules/math/exact.test.tcl 779 W307 Non-literal command name — cannot statically analyse
+p6b vs p5h ADDED modules/math/exact.test.tcl 791 W307 Non-literal command name — cannot statically analyse
+p6b vs p5h ADDED modules/math/exact.test.tcl 803 W307 Non-literal command name — cannot statically analyse
+p6b vs p5h ADDED modules/math/exact.test.tcl 815 W307 Non-literal command name — cannot statically analyse
+p6b vs p5h ADDED modules/math/exact.test.tcl 849 W307 Non-literal command name — cannot statically analyse
+p6b vs p5h ADDED modules/math/exact.test.tcl 861 W307 Non-literal command name — cannot statically analyse
+p6b vs p5h ADDED modules/math/exact.test.tcl 873 W307 Non-literal command name — cannot statically analyse
+p6b vs p5h ADDED modules/math/exact.test.tcl 885 W307 Non-literal command name — cannot statically analyse
+p6b vs p5h ADDED modules/math/exact.test.tcl 897 W307 Non-literal command name — cannot statically analyse
+p6b vs p5h ADDED modules/math/exact.test.tcl 912 W307 Non-literal command name — cannot statically analyse
+p6b vs p5h ADDED modules/math/exact.test.tcl 932 W307 Non-literal command name — cannot statically analyse
+p6b vs p5h ADDED modules/math/exact.test.tcl 949 W307 Non-literal command name — cannot statically analyse
+p6b vs p5h ADDED modules/math/exact.test.tcl 950 W307 Non-literal command name — cannot statically analyse
+p6b vs p5h ADDED modules/math/exact.test.tcl 951 W307 Non-literal command name — cannot statically analyse
+p6b vs p5h ADDED modules/math/exact.test.tcl 963 W307 Non-literal command name — cannot statically analyse
+p6b vs p5h ADDED modules/math/exact.test.tcl 975 W307 Non-literal command name — cannot statically analyse
+p6b vs p5h ADDED modules/math/exact.test.tcl 987 W307 Non-literal command name — cannot statically analyse
+p6b vs p5h ADDED modules/math/exact.test.tcl 999 W307 Non-literal command name — cannot statically analyse
+p6b vs p5h REMOVED modules/math/linalg.test.tcl 264 W001 Unknown subcommand '3' for 'scale'
+p6b vs p5h REMOVED modules/math/linalg.test.tcl 264 W120 "scale" requires `package require Tk`
+p6b vs p5h REMOVED modules/math/linalg.test.tcl 268 W001 Unknown subcommand '3' for 'scale'
+p6b vs p5h REMOVED modules/md4/md4.bench.tcl 12 E003 Too many arguments for 'package vsatisfies': expected at most 2, got 3 — usage: package vsatisfies version req
+p6b vs p5h REMOVED modules/md5/md5v1.bench.tcl 12 E003 Too many arguments for 'package vsatisfies': expected at most 2, got 3 — usage: package vsatisfies version req
+p6b vs p5h REMOVED modules/md5/md5v2.bench.tcl 12 E003 Too many arguments for 'package vsatisfies': expected at most 2, got 3 — usage: package vsatisfies version req
+p6b vs p5h REMOVED modules/md5crypt/md5crypt.bench.tcl 12 E003 Too many arguments for 'package vsatisfies': expected at most 2, got 3 — usage: package vsatisfies version req
+p6b vs p5h REMOVED modules/mime/mime.bench.tcl 12 E003 Too many arguments for 'package vsatisfies': expected at most 2, got 3 — usage: package vsatisfies version req
+p6b vs p5h REMOVED modules/namespacex/namespacex.test.tcl 57 E003 Too many arguments for 'package vsatisfies': expected at most 2, got 3 — usage: package vsatisfies version req
+p6b vs p5h ADDED modules/profiler/profiler.test.tcl 26 W120 "profiler::init" requires `package require profiler`
+p6b vs p5h ADDED modules/pt/include/architecture.dia.tcl 15 W123 Unknown command 'box'; did you mean 'xbox'? The call widens the variables held at it, in a procedure's own fra
+p6b vs p5h REMOVED modules/pt/pt.bench.tcl 12 E003 Too many arguments for 'package vsatisfies': expected at most 2, got 3 — usage: package vsatisfies version req
+p6b vs p5h REMOVED modules/rc4/rc4.bench.tcl 12 E003 Too many arguments for 'package vsatisfies': expected at most 2, got 3 — usage: package vsatisfies version req
+p6b vs p5h REMOVED modules/ripemd/ripemd128.bench.tcl 12 E003 Too many arguments for 'package vsatisfies': expected at most 2, got 3 — usage: package vsatisfies version req
+p6b vs p5h REMOVED modules/ripemd/ripemd160.bench.tcl 12 E003 Too many arguments for 'package vsatisfies': expected at most 2, got 3 — usage: package vsatisfies version req
+p6b vs p5h REMOVED modules/sha1/sha1.bench.tcl 12 E003 Too many arguments for 'package vsatisfies': expected at most 2, got 3 — usage: package vsatisfies version req
+p6b vs p5h REMOVED modules/sha1/sha256.bench.tcl 12 E003 Too many arguments for 'package vsatisfies': expected at most 2, got 3 — usage: package vsatisfies version req
+p6b vs p5h REMOVED modules/snit/snit.test.tcl 66 E003 Too many arguments for 'package vsatisfies': expected at most 2, got 3 — usage: package vsatisfies version req
+p6b vs p5h REMOVED modules/struct/queue.bench.tcl 12 E003 Too many arguments for 'package vsatisfies': expected at most 2, got 3 — usage: package vsatisfies version req
+p6b vs p5h REMOVED modules/struct/sets.bench.tcl 12 E003 Too many arguments for 'package vsatisfies': expected at most 2, got 3 — usage: package vsatisfies version req
+p6b vs p5h REMOVED modules/textutil/string.bench.tcl 13 E003 Too many arguments for 'package vsatisfies': expected at most 2, got 3 — usage: package vsatisfies version req
+p6b vs p5h REMOVED modules/textutil/wcswidth.bench.tcl 11 E003 Too many arguments for 'package vsatisfies': expected at most 2, got 3 — usage: package vsatisfies version req
+p6b vs p5h REMOVED modules/yaml/yaml.bench.tcl 12 E003 Too many arguments for 'package vsatisfies': expected at most 2, got 3 — usage: package vsatisfies version req
+== p6b against p5h {('ADDED', 'T101'): 38, ('ADDED', 'T100'): 31, ('ADDED', 'T102'): 2, ('REMOVED', 'E003'): 40, ('ADDED', 'W307'): 147, ('REMOVED', 'W001'): 2, ('REMOVED', 'W120'): 1, ('ADDED', 'W120'): 1, ('ADDED', 'W123'): 1} totals 32024 31847 780 files

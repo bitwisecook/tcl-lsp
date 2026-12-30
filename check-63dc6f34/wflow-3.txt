@@ -1,0 +1,12 @@
+$ (cd run/wflow; python3 p.py 8.6 p6 p5h)
+8.6 413 programs; neither run raises: 270 ; one raises: 79
+  p6 rewrite wrong 0 []
+   false 5 {'E002 arity.if0': 2, 'E003 noarg.if0': 1, 'W123 swap.if1': 1, 'E002 swap2.if0': 1}
+   silent where both runs raise 21 {'away': 8, 'del': 8, 'swap2': 5}
+  p5h rewrite wrong 0 []
+   false 5 {'E002 arity.if0': 2, 'E003 noarg.if0': 1, 'W123 swap.if1': 1, 'E002 swap2.if0': 1}
+   silent where both runs raise 21 {'away': 8, 'del': 8, 'swap2': 5}
+diag p6 vs p5h differs in 2
+   swap2.catch.twice.r NEW [] GONE [(3, 'E002', "Too few arguments for 'r': expected at least 2, got 1")]
+   swap2.ns.twice.r NEW [] GONE [(3, 'E002', "Too few arguments for 'r': expected at least 2, got 1")]
+[exit 0, 157 s]
