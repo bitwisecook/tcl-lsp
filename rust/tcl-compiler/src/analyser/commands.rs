@@ -7441,7 +7441,11 @@ fn record_nested_body_invocations(
     collected: &mut NestedHeads<'_>,
 ) {
     let syntax = collected.syntax;
-    if seg.expand_word.is_none() {
+    // The consumer of the prefix that `namespace code` returns records its head.
+    let wraps = registry
+        .invocation_traits(name, args, None)
+        .contains(tcl_registry::Traits::WRAPS_COMMAND_PREFIX);
+    if seg.expand_word.is_none() && !wraps {
         let concatenated = concatenating_body_index(registry, name, args);
         if concatenated
             .is_none_or(|first| syntax.concatenated_script(sm, seg, first, config).is_none())
