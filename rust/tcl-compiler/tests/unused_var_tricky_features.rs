@@ -457,3 +457,29 @@ mod read_before_set_tps {
         );
     }
 }
+
+/// A template held in a variable silences the method that runs it, and no
+/// other method of the file (#3344).
+#[test]
+fn a_template_in_one_method_leaves_the_reports_of_the_others() {
+    for template in [
+        "puts [subst $t]",
+        "puts \"[subst $t]\"",
+        "puts [subst -nocommands $t]",
+        "puts [subst \"a $t\"]",
+        "puts [expr {[subst $t]}]",
+        "subst $t",
+    ] {
+        let source = format!(
+            "oo::class create a {{\n\
+             method r {{}} {{ set msg [clock seconds]; set q 1; set q 2; puts $q$zz }}\n\
+             method c {{t}} {{ {template} }}\n}}\n"
+        );
+        for code in ["W210", "W211", "W220"] {
+            assert!(fires(&source, code), "{code}\n{source}");
+        }
+    }
+    let evaluated =
+        "oo::class create a {\n method r {} { set msg 1 }\n method c {t} { eval $t }\n}\n";
+    assert!(!fires(evaluated, "W211"));
+}
