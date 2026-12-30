@@ -1,0 +1,57 @@
+$ (cd run/wdict; python3 p.py 8.5 p7b p7)
+8.5 1000 programs, stopped in tclsh 0
+vm p7b wrong 23 ['00028', '00049', '00072', '00135', '00296', '00372', '00411', '00456', '00461', '00477']
+vm p7 wrong 23 ['00028', '00049', '00072', '00135', '00296', '00372', '00411', '00456', '00461', '00477']
+  vm WORSE than p7 0 []
+    00028 want 8 1:wrong # args: should be "dict filter dictionary key globPattern" 
+      got 8 0:a 1 b 2
+    00049 want 10 1:wrong # args: should be "dict filter dictionary key globPattern" 
+      got 10 1:missing value to go with key
+    00072 want 6 1:wrong # args: should be "dict filter dictionary key globPattern" 
+      got 6 0:a 1
+    00135 want 6 1:wrong # args: should be "dict filter dictionary key globPattern" 
+      got 6 0:a {1 1} b 2
+    00296 want 14 1:wrong # args: should be "dict filter dictionary key globPattern" 
+      got 14 0:a 010 b odd
+    00372 want 14 1:wrong # args: should be "dict filter dictionary key globPattern" 
+      got 14 0:a 1 b {a 1 b 2 c 3 {x y} {a 1 b 2 a 3}}
+    00411 want 8 1:wrong # args: should be "dict filter dictionary key globPattern" 
+      got 8 0:
+    00456 want 8 1:wrong # args: should be "dict filter dictionary key globPattern" 
+      got 8 0:a 1 b 2
+    00461 want 7 1:wrong # args: should be "dict filter dictionary key globPattern" 
+      got 7 0:a 1 b 2
+    00477 want 14 1:wrong # args: should be "dict filter dictionary key globPattern" 
+      got 14 0:
+    00481 want 10 1:wrong # args: should be "dict filter dictionary key globPattern" 
+      got 10 0:
+    00503 want 8 1:wrong # args: should be "dict filter dictionary key globPattern" 
+      got 8 1:missing value to go with key
+rs p7b wrong 95 ['00012', '00017', '00028', '00033', '00044', '00049', '00072', '00078', '00122', '00123']
+rs p7 wrong 95 ['00012', '00017', '00028', '00033', '00044', '00049', '00072', '00078', '00122', '00123']
+  rs WORSE than p7 0 []
+    00012 want 12 0:a 3 b 2 
+      got 12 0:a 1 b 2 a 3
+    00017 want 4 0:a {c 1 d 2} b {$x} 
+      got 4 0:a {c 1 d 2} b $x
+    00028 want 8 1:wrong # args: should be "dict filter dictionary key globPattern" 
+      got 8 0:a 1 b 2
+    00033 want <a=1><b=2><c=3>7 0: 
+      got <a=1><��R�
+    00044 want <a=1><b=2><c=3>10 0: 
+      got 
+    00049 want 10 1:wrong # args: should be "dict filter dictionary key globPattern" 
+      got 10 1:missing value to go with key
+    00072 want 6 1:wrong # args: should be "dict filter dictionary key globPattern" 
+      got 6 0:a 1
+    00078 want 6 0:a {c 1 d 2} b {$x} 
+      got 6 0:a {c 1 d 2} b $x
+    00122 want 4 0:a {c 1 d 2} b {$x} 
+      got 4 0:a {c 1 d 2} b $x
+    00123 want <a=1><b=2><c=3>8 0: 
+      got 
+    00132 want 6 0:a {c 1 d 2} b {$x} 
+      got 6 0:a {c 1 d 2} b $x
+    00135 want 6 1:wrong # args: should be "dict filter dictionary key globPattern" 
+      got 6 0:a {1 1} b 2
+[exit 0, 96 s]

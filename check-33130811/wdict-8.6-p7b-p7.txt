@@ -1,0 +1,57 @@
+$ (cd run/wdict; python3 p.py 8.6 p7b p7)
+8.6 1000 programs, stopped in tclsh 0
+vm p7b wrong 16 ['00060', '00108', '00129', '00193', '00198', '00276', '00296', '00449', '00517', '00603']
+vm p7 wrong 16 ['00060', '00108', '00129', '00193', '00198', '00276', '00296', '00449', '00517', '00603']
+  vm WORSE than p7 0 []
+    00060 want A=k1 1 {} {a {c 1 d 2} b $x}|B=k1 1 {} {a {c 1 d 2} b $x}|C=a {c 1 d 2} b $x|L=| 
+      got A=k1 1 {} {a {c 1 d 2} b $x}|B=k1 1 {} {a {c 1 d 2} b $x}|C=a {c 1 d 2} b {$x}|L=|
+    00108 want A=a 1 b 2 c 3|B=a 1 b 2 c 3 n {a 1 b 2 c 3}|C=a {c 1 d 2} b $x|L=| 
+      got A=a 1 b 2 c 3|B=a 1 b 2 c 3 n {a 1 b 2 c 3}|C=a {c 1 d 2} b {$x}|L=|
+    00129 want A=a 1 b 2 c 3|B=a 1 b 2 c 3 01 {a 1 {b c} 2}|C=a {c 1 d 2} b $x|L=| 
+      got A=a 1 b 2 c 3|B=a 1 b 2 c 3 01 {a 1 {b c} 2}|C=a {c 1 d 2} b {$x}|L=|
+    00193 want A=a {c 1 d 2} b $x|B=a 1 b 2 c 3|C=a {c 1 d 2} b $x|L=| 
+      got A=a {c 1 d 2} b $x|B=a 1 b 2 c 3|C=a {c 1 d 2} b {$x}|L=|
+    00198 want 9 0:a  1   b 2 
+      got 9 0:a 1 b 2
+    00276 want A=a 1 b 2 c 3|B=a 1 b 2 c 3|C=a {c 1 d 2} b $x|L=| 
+      got A=a 1 b 2 c 3|B=a 1 b 2 c 3|C=a {c 1 d 2} b {$x}|L=|
+    00296 want A=a 1 b 2 c 3 d { w 1}|B=a 1 b 2 c 3|C=a {c 1 d 2} b $x|L=| 
+      got A=a 1 b 2 c 3 d { w 1}|B=a 1 b 2 c 3|C=a {c 1 d 2} b {$x}|L=|
+    00449 want A=010|B= 
+      got A=010|B=|C=
+    00517 want A=a 1 b 2 c 3 n {b 9 a {c 1 d 2}} up 1|B=a 1 b 2 c 3|C=a {c 1 d 2} b $x|L={a 1 b 2 c 3 n {b 9 a {c 1 d 2}}}| 
+      got A=a 1 b 2 c 3 n {b 9 a {c 1 d 2}} up 1|B=a 1 b 2 c 3|C=a {c 1 d 2} b {$x}|L={a 1 b 2 c 3 n {b 9 a {c 1 d 2}}}|
+    00603 want A=a 1 b 2 c 3 {} back|B= 
+      got A=a 1 b 2 c 3 {} back|B=|C=a {c 1 d 2} b $x|L=|
+    00645 want A=p q|B=a 1 b 2 c 3|C=a {c 1 d 2} b $x|L=| 
+      got A=p q|B=a 1 b 2 c 3|C=a {c 1 d 2} b {$x}|L=|
+    00648 want A=a 1 b 2 c 3 {x y} {a 1 b 2 {} {c {p q}}}|B=a {c 1 d 2} b {$x}|C=a {c 1 d 2} b $x|L=| 
+      got A=a 1 b 2 c 3 {x y} {a 1 b 2 {} {c {p q}}}|B=a {c 1 d 2} b {$x}|C=a {c 1 d 2} b {$x}|L=|
+rs p7b wrong 99 ['00012', '00017', '00033', '00044', '00060', '00098', '00108', '00123', '00124', '00129']
+rs p7 wrong 99 ['00012', '00017', '00033', '00044', '00060', '00098', '00108', '00123', '00124', '00129']
+  rs WORSE than p7 0 []
+    00012 want 12 0:a 3 b 2 
+      got 12 0:a 1 b 2 a 3
+    00017 want 4 0:a {c 1 d 2} b {$x} 
+      got 4 0:a {c 1 d 2} b $x
+    00033 want <a=1><b=2><c=3>7 0: 
+      got 
+    00044 want <a=1><b=2><c=3>10 0: 
+      got 
+    00060 want A=k1 1 {} {a {c 1 d 2} b $x}|B=k1 1 {} {a {c 1 d 2} b $x}|C=a {c 1 d 2} b $x|L=| 
+      got A=k1 1 {} {a {c 1 d 2} b $x}|B=k1 1 {} {a {c 1 d 2} b $x}|C=a {c 1 d 2} b {$x}|L=|
+    00098 want <a=1><b=2><c=3><01=3>7 0: 
+      got 
+    00108 want A=a 1 b 2 c 3|B=a 1 b 2 c 3 n {a 1 b 2 c 3}|C=a {c 1 d 2} b $x|L=| 
+      got A=a 1 b 2 c 3|B=a 1 b 2 c 3 n {a 1 b 2 c 3}|C=a {c 1 d 2} b {$x}|L=|
+    00123 want 4 0:a {c 1 d 2} b {$x} 
+      got 4 0:a {c 1 d 2} b $x
+    00124 want <a=1><b=2><c=3>8 0: 
+      got <a=1><0D�<
+    00129 want A=a 1 b 2 c 3|B=a 1 b 2 c 3 01 {a 1 {b c} 2}|C=a {c 1 d 2} b $x|L=| 
+      got A=a 1 b 2 c 3|B=a 1 b 2 c 3 01 {a 1 {b c} 2}|C=a {c 1 d 2} b {$x}|L=|
+    00133 want 6 0:a {c 1 d 2} b {$x} 
+      got 6 0:a {c 1 d 2} b $x
+    00143 want 4 0:a {c 1 d 2} b {$x} 
+      got 4 0:a {c 1 d 2} b $x
+[exit 0, 98 s]
