@@ -431,12 +431,19 @@ fn ns_upvar(
             && form.arity.accepts(argc)
     });
     if !valid_arity {
-        return err("wrong # args: should be \"namespace upvar ns ?otherVar myVar ...?\"");
+        let pairs = if vm.runtime_version() < tcl_dialect::TclVersion::V8_6 {
+            "otherVar myVar ?otherVar myVar ...?"
+        } else {
+            "?otherVar myVar ...?"
+        };
+        return err(format!(
+            "wrong # args: should be \"namespace upvar ns {pairs}\""
+        ));
     }
 
     let namespace_word = rest[0].to_str();
     let Some(namespace) = vm.namespace_token_for_written(&namespace_word) else {
-        return err(format!("namespace \"{namespace_word}\" not found"));
+        return namespace_not_found(vm, &namespace_word);
     };
 
     for pair in rest[1..].as_chunks::<2>().0 {
