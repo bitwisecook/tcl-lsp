@@ -2252,6 +2252,31 @@ fn set_value_reads(
     scanner.scan_word(value, registry)
 }
 
+/// Whether the registry says which of its targets a call of a package's command
+/// reads: `cmdline::getopt argv {a.arg} opt val` reads `argv` alone.
+fn names_the_targets_it_reads(stmt: &Statement, registry: &CommandRegistry) -> bool {
+    let Statement::Call {
+        command,
+        canonical_command,
+        args,
+        defs,
+        reads,
+        ..
+    } = stmt
+    else {
+        return false;
+    };
+    let head = canonical_command.as_deref().unwrap_or(command);
+    let args: Vec<&str> = args.iter().map(String::as_str).collect();
+    reads.iter().any(|name| defs.contains(name))
+        && registry
+            .get(head)
+            .is_some_and(|spec| spec.tcllib_package.is_some())
+        && !registry
+            .call_traits(head, &args)
+            .contains(tcl_registry::Traits::READS_BEFORE_WRITE)
+}
+
 /// Variable reads of a [`Statement::Call`]: its head + non-body argument
 /// words, generic lowering-provided reads (`reads`), a read-modify-write
 /// target (`reads_own_defs`), and the ordinary direct-registry fallback for a
@@ -2352,7 +2377,8 @@ fn uses_in_call(
         } else {
             &mut found.by_name
         };
-        for name in defs {
+        let named = names_the_targets_it_reads(stmt, registry);
+        for name in defs.iter().filter(|name| !named || reads.contains(name)) {
             kept.insert(name.clone());
             reads_own_def.insert(name.clone());
         }
