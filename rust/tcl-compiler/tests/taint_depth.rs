@@ -1607,7 +1607,7 @@ mod settling {
              catch {incr b 2; puts \"$a\"} m; incr i}\n}; if [_] {}\n",
         );
         let warnings = settled(
-            "set a [gets stdin]\nset b /x\nwhile {[foo]} {\n    set t $a\n    set a $b\n    \
+            "set a [gets stdin]\nset b /x\nset n 3\nwhile {$n} {\n    set t $a\n    set a $b\n    \
              set b $t\n    catch {incr b 2; foo}\n    set b [file normalize $b]\n    eval $a\n}\n",
         );
         assert!(warnings.iter().any(|w| w.variable == "a"));

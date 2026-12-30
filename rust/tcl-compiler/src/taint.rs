@@ -2119,9 +2119,9 @@ fn solve_taints(
     while std::mem::take(&mut solve.changed) {
         rounds += 1;
         if rounds > MAX_TAINT_ROUNDS {
-            taints
-                .values_mut()
-                .for_each(|taint| *taint = TaintLattice::tainted());
+            for taint in taints.values_mut() {
+                *taint = TaintLattice::tainted();
+            }
             return;
         }
         for bn in &index.order {

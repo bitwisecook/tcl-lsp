@@ -478,117 +478,169 @@ fn names_a_procedure(
     })
 }
 
-/// The definitions of the shared names that hold where the function ends, or
-/// where it may run another.
-fn left_versions(
+/// What a block does to the values that the shared names hold, in its order.
+enum Step {
+    /// All they hold is left behind.
+    Leave,
+    /// What names of more than one variable hold is.
+    Rebind,
+    /// The name with this index holds a version, too or instead.
+    Hold(usize, Version, bool),
+}
+
+/// The steps of the blocks that run, in postorder, each block with the ones
+/// that follow it.
+fn steps_of(
     (cfg, ssa, sccp): (&CfgFunction, &SsaFunction, &SccpResult),
-    places: &FxHashMap<Symbol, Vec<Place>>,
+    indices: &FxHashMap<Symbol, usize>,
     running: &FxHashSet<(BlockId, usize)>,
     registry: &CommandRegistry,
-) -> BTreeSet<(Symbol, Version)> {
-    type Held = FxHashMap<Symbol, BTreeSet<Version>>;
+) -> Vec<(BlockId, Vec<Step>, Vec<BlockId>)> {
     let binding: FxHashSet<(BlockId, usize)> = ssa
         .frame_links
         .iter()
         .filter(|link| !link.writes_value)
         .map(|link| link.at)
         .collect();
-    let mut left = BTreeSet::new();
-    let mut entry: FxHashMap<BlockId, Held> = FxHashMap::default();
-    let mut queue = vec![cfg.entry];
-    entry.insert(cfg.entry, Held::default());
-    while let Some(id) = queue.pop() {
+    let mut reached = FxHashSet::from_iter([cfg.entry]);
+    let mut blocks = Vec::new();
+    for id in cfg.reverse_postorder() {
         let (Some(block), Some(ssa_block)) = (cfg.blocks.get(&id), ssa.blocks.get(&id)) else {
             continue;
         };
-        let mut held = entry[&id].clone();
+        let mut steps = Vec::new();
         let clobbers = ssa.value_clobbers.get(&id);
-        let mut leave =
-            |held: &Held| {
-                left.extend(held.iter().flat_map(|(&var, versions)| {
-                    versions.iter().map(move |&version| (var, version))
-                }));
-            };
         for (index, stmt) in ssa_block.statements.iter().enumerate() {
             if running.contains(&(id, index)) {
-                leave(&held);
+                steps.push(Step::Leave);
             }
             // A name that a link binds holds what is stored already, but what
             // it held stays in the variable it stood for.
             if binding.contains(&(id, index)) {
-                let rebound = held.iter().filter(|(var, _)| places[*var].len() > 1);
-                leave(&rebound.map(|(&var, held)| (var, held.clone())).collect());
+                steps.push(Step::Rebind);
             } else {
-                hold(stmt, &mut held, places, ssa, registry);
+                hold(stmt, &mut steps, indices, ssa, registry);
             }
-            for (&var, &(_, fresh)) in clobbers.and_then(|at| at.get(&index)).into_iter().flatten()
-            {
-                if places.contains_key(&var) {
-                    held.entry(var).or_default().insert(fresh);
-                }
-            }
-        }
-        if let Some(Terminator::Branch { condition, .. }) = &block.terminator {
-            let embedded =
-                crate::ir_helpers::expression_command_substitutions(condition, registry, None);
-            if names_a_procedure(&embedded, registry) {
-                leave(&held);
-            }
+            let fresh = clobbers.and_then(|at| at.get(&index)).into_iter().flatten();
+            steps.extend(fresh.filter_map(|(var, &(_, fresh))| {
+                Some(Step::Hold(*indices.get(var)?, fresh, false))
+            }));
         }
         let successors = cfg.block_successors(id);
-        if successors.is_empty() {
-            leave(&held);
+        let runs_one = || {
+            let Some(Terminator::Branch { condition, .. }) = &block.terminator else {
+                return false;
+            };
+            let embedded =
+                crate::ir_helpers::expression_command_substitutions(condition, registry, None);
+            names_a_procedure(&embedded, registry)
+        };
+        if successors.is_empty() || runs_one() {
+            steps.push(Step::Leave);
         }
-        for next in successors {
-            if !sccp.executable_blocks.contains(&next) {
-                continue;
-            }
-            let is_new = !entry.contains_key(&next);
-            let known = entry.entry(next).or_default();
-            let mut grown = is_new;
-            for (&var, versions) in &held {
-                let known = known.entry(var).or_default();
-                let before = known.len();
-                known.extend(versions);
-                grown |= known.len() != before;
-            }
-            if grown {
+        let runs = successors.into_iter();
+        let runs: Vec<BlockId> = runs
+            .filter(|next| sccp.executable_blocks.contains(next))
+            .collect();
+        blocks.push((id, steps, runs));
+    }
+    let nexts: FxHashMap<BlockId, &[BlockId]> = blocks
+        .iter()
+        .map(|(id, _, next)| (*id, next.as_slice()))
+        .collect();
+    let mut queue = vec![cfg.entry];
+    while let Some(id) = queue.pop() {
+        for &next in nexts.get(&id).copied().into_iter().flatten() {
+            if reached.insert(next) {
                 queue.push(next);
+            }
+        }
+    }
+    blocks.retain(|(id, _, _)| reached.contains(id));
+    blocks.reverse();
+    blocks
+}
+
+/// The definitions of the shared names that hold where the function ends, or
+/// where it may run another. Found from there backwards, by the names whose
+/// value is still to be left: the versions that reach a place are many more.
+fn left_versions(
+    function: (&CfgFunction, &SsaFunction, &SccpResult),
+    places: &FxHashMap<Symbol, Vec<Place>>,
+    running: &FxHashSet<(BlockId, usize)>,
+    registry: &CommandRegistry,
+) -> BTreeSet<(Symbol, Version)> {
+    let names: Vec<Symbol> = places.keys().copied().collect();
+    let indices = names.iter().enumerate().map(|(index, &var)| (var, index));
+    let blocks = steps_of(function, &indices.collect(), running, registry);
+    let mut rebound = vec![0_u64; names.len().div_ceil(64)];
+    for (index, var) in names.iter().enumerate() {
+        rebound[index / 64] |= u64::from(places[var].len() > 1) << (index % 64);
+    }
+    let mut left = BTreeSet::new();
+    let mut entered: FxHashMap<BlockId, Vec<u64>> = FxHashMap::default();
+    let mut changed = true;
+    while std::mem::take(&mut changed) {
+        for (id, steps, successors) in &blocks {
+            let mut wanted = vec![0; rebound.len()];
+            for next in successors.iter().filter_map(|next| entered.get(next)) {
+                add(&mut wanted, next);
+            }
+            for step in steps.iter().rev() {
+                match *step {
+                    Step::Leave => wanted.fill(u64::MAX),
+                    Step::Rebind => add(&mut wanted, &rebound),
+                    Step::Hold(index, version, replaces) => {
+                        let bit = 1 << (index % 64);
+                        if wanted[index / 64] & bit != 0 {
+                            left.insert((names[index], version));
+                        }
+                        if replaces {
+                            wanted[index / 64] &= !bit;
+                        }
+                    }
+                }
+            }
+            if entered.get(id) != Some(&wanted) {
+                entered.insert(*id, wanted);
+                changed = true;
             }
         }
     }
     left
 }
 
-/// Move `held` over `stmt`. A definition replaces the others only where the
-/// statement spells the name; an array is no more than its elements where the
-/// statement writes one of those.
+fn add(names: &mut [u64], more: &[u64]) {
+    for (names, more) in names.iter_mut().zip(more) {
+        *names |= more;
+    }
+}
+
+/// Add what `stmt` puts in the shared names. A definition replaces the others
+/// only where the statement spells the name; an array is no more than its
+/// elements where the statement writes one of those.
 fn hold(
     stmt: &SsaStatement,
-    held: &mut FxHashMap<Symbol, BTreeSet<Version>>,
-    places: &FxHashMap<Symbol, Vec<Place>>,
+    steps: &mut Vec<Step>,
+    indices: &FxHashMap<Symbol, usize>,
     ssa: &SsaFunction,
     registry: &CommandRegistry,
 ) {
-    if !stmt.defs.keys().any(|var| places.contains_key(var)) {
+    if !stmt.defs.keys().any(|var| indices.contains_key(var)) {
         return;
     }
     let spelled = spelled_defs(&stmt.statement, registry);
     for (&var, &version) in &stmt.defs {
-        if !places.contains_key(&var) {
+        let Some(&index) = indices.get(&var) else {
             continue;
-        }
+        };
         let name = ssa.var_name(var);
         let is_spelled = spelled.iter().any(|spelled| spelled == name);
         if writes_an_element(&spelled, name) {
             continue;
         }
-        let versions = held.entry(var).or_default();
         let replaces = is_spelled && !stmt.may_defs.contains(&var) && !is_array(name, ssa);
-        if replaces {
-            versions.clear();
-        }
-        versions.insert(version);
+        steps.push(Step::Hold(index, version, replaces));
     }
 }
 
