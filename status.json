@@ -1919,8 +1919,8 @@
     "owner": "2.2.8 audit, codex/audit-2947-body-identity"
   },
   "2948": {
-    "status": "fixing",
-    "note": "Fixed on `claude/project-thread-04urmf`, not merged. 150 reads of 1,000,000 characters: VM 1,381 to 142 ms, standalone 2,339 to 102 ms. [Measurements](notes/2948/chunk16/README.md).",
+    "status": "verified complete",
+    "note": "Merged in #3643, measured or replayed on a clean build of merged `rust` (e7bc2978d0) and closed. [GitHub verification](https://github.com/bitwisecook/tcl-lsp/issues/2948#issuecomment-8220976752)",
     "owner": "2.2.8 chunk 16"
   },
   "2949": {
@@ -1933,8 +1933,8 @@
     "note": "Tracks P29, P30. See the [residual issue index](notes/residual-issues.md) for linked evidence."
   },
   "2951": {
-    "status": "fixing",
-    "note": "Fixed on `claude/project-thread-04urmf`, not merged. Sourcing 40,000 commands: standalone 7,164 to 127 ms. [Measurements](notes/2948/chunk16/README.md).",
+    "status": "verified complete",
+    "note": "Merged in #3643, measured or replayed on a clean build of merged `rust` (e7bc2978d0) and closed. [GitHub verification](https://github.com/bitwisecook/tcl-lsp/issues/2951#issuecomment-8220977424)",
     "owner": "2.2.8 chunk 16"
   },
   "2952": {
@@ -2024,13 +2024,13 @@
     "note": "Tracks P28, P40. See the [residual issue index](notes/residual-issues.md) for linked evidence."
   },
   "2973": {
-    "status": "fixing",
-    "note": "Fixed on `claude/project-thread-04urmf`, not merged. `regexp -all` with 48,000 matches: VM 1,164 to 152 ms, standalone 1,097 to 71 ms. [Measurements](notes/2948/chunk16/README.md).",
+    "status": "verified complete",
+    "note": "Merged in #3643, measured or replayed on a clean build of merged `rust` (e7bc2978d0) and closed. [GitHub verification](https://github.com/bitwisecook/tcl-lsp/issues/2973#issuecomment-8220977931)",
     "owner": "2.2.8 chunk 16"
   },
   "2974": {
-    "status": "fixing",
-    "note": "Improved on `claude/project-thread-04urmf`, not merged. 100 requires over 1,600 versions: VM 357 to 269 ms, standalone 212 to 160 ms. P49 has no measurable cost. [Measurements](notes/2948/chunk16/README.md).",
+    "status": "verified complete",
+    "note": "Merged in #3643, measured or replayed on a clean build of merged `rust` (e7bc2978d0) and closed. [GitHub verification](https://github.com/bitwisecook/tcl-lsp/issues/2974#issuecomment-8220978414)",
     "owner": "2.2.8 chunk 16"
   },
   "2975": {
@@ -2047,7 +2047,7 @@
   },
   "2978": {
     "status": "fixing",
-    "note": "Improved on `claude/project-thread-04urmf`, not merged. Loading 200 SCF pairs: VM about 16 to 1 s, standalone about 37.6 to 3.5 s; it was the quadratic `string index`, not compilation. `tclvm` start-up 130 to 105 ms. [Measurements](notes/2948/chunk16/README.md).",
+    "note": "First part merged in #3643: loading 200 SCF pairs on `rust` takes `tclvm` 1.2 s (before 16.3), the standalone runtime 3.1 s (before 34.8). The rest, a very large source file in `tclvm`, is in pull request 7. [Measurements](https://github.com/bitwisecook/tcl-lsp/issues/2978#issuecomment-8220980709)",
     "owner": "2.2.8 chunk 16"
   },
   "2979": {
@@ -2055,8 +2055,8 @@
     "note": "Tracks P39, C59. See the [residual issue index](notes/residual-issues.md) for linked evidence."
   },
   "2980": {
-    "status": "fixing",
-    "note": "Improved on `claude/project-thread-04urmf`, not merged. A namespace 400 levels deep: VM 248 to 165 ms. [Measurements](notes/2948/chunk16/README.md).",
+    "status": "verified complete",
+    "note": "Merged in #3643, measured or replayed on a clean build of merged `rust` (e7bc2978d0) and closed. [GitHub verification](https://github.com/bitwisecook/tcl-lsp/issues/2980#issuecomment-8220979000)",
     "owner": "2.2.8 chunk 16"
   },
   "2981": {
@@ -3729,9 +3729,9 @@
     "note": "Merged, replayed from a clean build of the merge and closed. [GitHub verification](https://github.com/bitwisecook/tcl-lsp/issues/3499#issuecomment-8201510656)"
   },
   "3500": {
-    "status": "reported",
+    "status": "verified complete",
     "owner": "2.2.8 chunk 16",
-    "note": "Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md)."
+    "note": "Merged in #3643, measured or replayed on a clean build of merged `rust` (e7bc2978d0) and closed. [GitHub verification](https://github.com/bitwisecook/tcl-lsp/issues/3500#issuecomment-8220979505)"
   },
   "3502": {
     "status": "reported",
@@ -3969,9 +3969,9 @@
     "note": "Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md)."
   },
   "3571": {
-    "status": "reported",
+    "status": "verified complete",
     "owner": "2.2.8 chunk 16",
-    "note": "Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md)."
+    "note": "Merged in #3643, measured or replayed on a clean build of merged `rust` (e7bc2978d0) and closed. [GitHub verification](https://github.com/bitwisecook/tcl-lsp/issues/3571#issuecomment-8220980059)"
   },
   "3573": {
     "status": "reported",

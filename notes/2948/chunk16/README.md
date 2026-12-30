@@ -1,6 +1,6 @@
 # Runtime performance: #2948, #2949, #2951, #2973, #2974, #2978, #2980, #2983
 
-Chunk 16, 24 December 2026. The fixes are on `claude/project-thread-04urmf` and are **not merged yet**. The base is `rust` `efd65ec11`.
+Chunk 16, 24 December 2026. The fixes are merged in #3643; the numbers on merged `rust` (e7bc2978d0) are in a comment on each issue. The base is `rust` `efd65ec11`.
 
 ## Method
 
