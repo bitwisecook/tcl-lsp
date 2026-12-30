@@ -66,6 +66,14 @@ the tainted operand itself for a braced `expr {…}` statement, or the
 `{…}` condition text (not the whole `if`/`while`/`for` statement) for
 a branch condition.
 
+The input is followed through the commands that store it: `set`,
+`lappend`, `regexp`, `regsub`, `scan` and `binary scan`, also where they
+stand in a condition (`while {[gets stdin line] >= 0} {…}`). Text that a
+pattern or format limits to digits (`regexp {^\d+$} $line n`, `scan $line
+%d n`) is safe. A global or namespace variable carries it from the
+procedure that stores it to the ones that read it, and each array element
+with a constant key is judged on its own.
+
 ## Symptoms
 
 - A yellow squiggle appears under the tainted argument or operand,

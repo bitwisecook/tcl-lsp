@@ -282,6 +282,8 @@ pub struct SsaFunction {
     /// Reads of a cell another spelling of the same frame may have written
     /// ([`crate::cell_reads`]).
     pub(crate) cell_reads: crate::cell_reads::CellReads,
+    /// The links its statements make to global and namespace variables.
+    pub(crate) frame_links: Vec<crate::cell_reads::FrameLink>,
     /// The scripts its statements' substitutions hold, for the taint solve.
     pub(crate) nested: crate::taint::NestedCache,
 }
@@ -372,6 +374,7 @@ impl SsaFunction {
             apparent_call_versions: HashSet::new(),
             call_merges: HashSet::new(),
             cell_reads: HashMap::new(),
+            frame_links: Vec::new(),
             nested: crate::taint::NestedCache::default(),
         }
     }
@@ -4082,7 +4085,8 @@ pub(crate) fn build_ssa_for_entry(
         })
         .collect();
     result.dominator_tree = tree;
-    result.cell_reads = crate::cell_reads::compute(effective, &result, registry);
+    (result.cell_reads, result.frame_links) =
+        crate::cell_reads::compute(effective, &result, registry);
     result
 }
 
@@ -4294,6 +4298,7 @@ fn build_ssa_inner(
         apparent_call_versions,
         call_merges,
         cell_reads: HashMap::new(),
+        frame_links: Vec::new(),
         nested: crate::taint::NestedCache::default(),
     }
 }
@@ -4654,6 +4659,7 @@ mod tests {
             apparent_call_versions: HashSet::new(),
             call_merges: HashSet::new(),
             cell_reads: HashMap::new(),
+            frame_links: Vec::new(),
             nested: crate::taint::NestedCache::default(),
         };
         assert_eq!(func.name, "::test");
