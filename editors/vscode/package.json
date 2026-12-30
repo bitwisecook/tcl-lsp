@@ -11099,7 +11099,7 @@
   "overrides": {
     "cross-spawn": "^7.1.2",
     "glob": "$glob",
-    "minimatch": "^11.0.10",
+    "minimatch": "^11.0.31",
     "@vscode/wasm-wasi-lsp": {
       "vscode-languageclient": "$vscode-languageclient"
     },
