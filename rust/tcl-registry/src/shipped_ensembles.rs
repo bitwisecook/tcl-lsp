@@ -369,7 +369,9 @@ pub fn builtin_tcl_namespaces(release: TclVersion) -> impl Iterator<Item = Strin
         .iter()
         .filter_map(|(name, _)| name.strip_prefix("tcl::"))
         .filter(|tail| !tail.contains("::"))
-        .chain(SHIPPED.iter().map(|shipped| shipped.name))
+        .chain(
+            shipped_ensemble_names().filter(|name| InfoOoEnsembleKind::of_command(name).is_none()),
+        )
         .map(|tail| format!("tcl::{tail}"))
         .filter(move |name| builtin_namespace_exists(name, release))
 }
@@ -447,6 +449,13 @@ mod tests {
             split_member_command("::oo::InfoObject::isa"),
             Some(("info object", "isa"))
         );
+    }
+
+    #[test]
+    fn a_nested_ensemble_has_no_namespace_below_tcl() {
+        for release in TclVersion::ALL {
+            assert!(builtin_tcl_namespaces(release).all(|name| !name.contains(' ')));
+        }
     }
 
     #[test]
