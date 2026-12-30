@@ -290,6 +290,9 @@ impl<'p> Scan<'p, '_> {
         if !is_namespace && self.runs(place.statement, place.index) {
             return Verdict::Used(RUN);
         }
+        if place.statement.is_a_guess {
+            return Verdict::Text;
+        }
         if is_namespace
             || self.has_role(place.statement, place.index, &inert)
             || self.is_fixed_word(command.name(), &arguments(place.statement), place.index)

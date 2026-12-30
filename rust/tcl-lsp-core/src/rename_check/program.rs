@@ -99,6 +99,7 @@ fn name_imported_commands(files: &mut [File<'_>]) {
                 .map(|name| name.trim_start_matches("::").to_owned())
                 .find(|name| registry.get(name).is_some());
             // The file that loads this one can hold the import.
+            statement.is_a_guess = known.is_none();
             let known = known.or_else(|| {
                 let of_package = packages
                     .entry(head.to_owned())
@@ -130,6 +131,9 @@ fn code_command_of_a_package(registry: &CommandRegistry, name: &str) -> Option<S
 pub(super) struct Statement {
     pub(super) command: SegmentedCommand,
     pub(super) definition: Option<Definition>,
+    /// Whether its command is only taken for one of a package, because the
+    /// program doesn't show where the name comes from.
+    pub(super) is_a_guess: bool,
 }
 
 /// Where a definition statement stands.
@@ -761,6 +765,7 @@ impl File<'_> {
             found.push(Statement {
                 command,
                 definition: None,
+                is_a_guess: false,
             });
         }
         found
@@ -857,6 +862,7 @@ impl File<'_> {
                     MethodBucket::Instance
                 },
             }),
+            is_a_guess: false,
         });
     }
 

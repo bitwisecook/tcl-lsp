@@ -515,7 +515,7 @@ impl<'p, 'a> Flow<'p, 'a> {
     fn is_outside_call(&self, file: usize, statement: &Statement) -> bool {
         let document = self.program.files[file].document;
         let head = statement.command.name();
-        document.registry.get(head).is_none()
+        (statement.is_a_guess || document.registry.get(head).is_none())
             && !self
                 .procedures
                 .contains_key(tcl_syntax::naming::key_tail(head))
@@ -678,6 +678,9 @@ impl<'p, 'a> Flow<'p, 'a> {
             self.add_method_call(statement, &words, result);
             return;
         };
+        if statement.is_a_guess {
+            self.add_all(&words, std::slice::from_ref(result));
+        }
         if spec.definition_body.is_some() || scan.is_self(statement) {
             self.add_method_call(statement, &words, result);
         }
