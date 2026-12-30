@@ -7138,9 +7138,8 @@ impl<S1: std::hash::BuildHasher, S2: std::hash::BuildHasher> LatticeInputs<'_, S
         let LiftedAnswer::Evaluated(outcomes) = &answer else {
             return answer;
         };
-        // Effect-free words are not kept once read, so a route that completes
-        // normally, having read them, is not asked to run them again.
-        if matches!(self.words, Words::Independent)
+        // A route that completes normally has read its effect-free words.
+        if matches!(self.words, Words::Independent(_))
             && outcomes
                 .iter()
                 .all(|outcome| outcome.completion.is_normal())

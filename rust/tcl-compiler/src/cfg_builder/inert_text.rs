@@ -28,6 +28,7 @@
 
 use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
+use std::rc::Rc;
 
 use tcl_registry::hooks::LoweringHookId;
 use tcl_registry::side_effects::SideEffectTarget;
@@ -37,9 +38,9 @@ use tcl_registry::{
 };
 use tcl_syntax::expr::ast::ExprNode;
 
-use super::CfgBuilder;
 use super::called_bodies::ProcedureBody;
 use super::global_write_info::{GlobalWriteInfo, settle_evaluated_text};
+use super::{CalledProcedures, CfgBuilder};
 use crate::ir::{Script, Statement};
 use crate::ir_helpers::{CommandWord, statement_command_words};
 use crate::naming::normalise_var_name;
@@ -119,9 +120,9 @@ impl CfgBuilder<'_> {
             ..Values::default()
         };
         for key in super::qualified_lookup_keys(qname) {
-            values.lose(self.proc_params.get(&key).into_iter().flatten());
+            values.lose(self.called.proc_params.get(&key).into_iter().flatten());
         }
-        let mut readable = !self.is_proc_body || self.proc_params.contains_key(qname);
+        let mut readable = !self.is_proc_body || self.called.proc_params.contains_key(qname);
         crate::ir::for_each_statement(script, &mut |stmt| {
             readable = readable && self.read_values(stmt, &mut values);
         });
@@ -250,7 +251,8 @@ impl CfgBuilder<'_> {
 
     /// Whether the module defines a math function of its own.
     fn defines_math_functions(&self) -> bool {
-        self.proc_params
+        self.called
+            .proc_params
             .keys()
             .any(|name| name.contains("mathfunc::"))
     }
@@ -613,7 +615,7 @@ impl CfgBuilder<'_> {
     /// Whether `head` is a command of the registry or a procedure of the
     /// module.
     fn is_known_head(&self, head: &str) -> bool {
-        self.registry.get(head).is_some() || self.proc_params.contains_key(head)
+        self.registry.get(head).is_some() || self.called.proc_params.contains_key(head)
     }
 
     /// Whether the word `text` substitutes only values `inert` accepts, and
@@ -701,7 +703,7 @@ impl CfgBuilder<'_> {
     /// Whether `head` may run anything but the registry's command of that name.
     fn is_redefined(&self, head: &str) -> bool {
         let own = tcl_syntax::naming::normalise_qualified_name(head);
-        self.proc_params.contains_key(head)
+        self.called.proc_params.contains_key(head)
             || self
                 .invocation_namespace
                 .for_head(head)
@@ -755,7 +757,7 @@ pub(super) fn settle_summaries(
     registry: &CommandRegistry,
     command_classes: &super::CfgCommandClasses,
 ) -> super::CfgContext {
-    let (upvar_procs, proc_params, mut global_write_procs, command_bindings) = context;
+    let (upvar_procs, proc_params, global_write_procs, command_bindings) = context;
     let evaluating: HashSet<std::sync::Arc<str>> = global_write_procs
         .values()
         .flat_map(|info| info.evaluated_in.iter().cloned())
@@ -770,9 +772,7 @@ pub(super) fn settle_summaries(
     }
     let mut builder = CfgBuilder::new_with_upvars_and_classes(
         true,
-        upvar_procs,
-        proc_params,
-        std::mem::take(&mut global_write_procs),
+        CalledProcedures::new(upvar_procs, proc_params, global_write_procs),
         command_bindings,
         registry,
         command_classes.clone(),
@@ -786,12 +786,16 @@ pub(super) fn settle_summaries(
         .map(|body| body.name.as_str())
         .collect();
     let CfgBuilder {
-        upvar_procs,
-        proc_params,
-        mut global_write_procs,
+        called,
         command_bindings,
         ..
     } = builder;
+    let CalledProcedures {
+        upvar_procs,
+        proc_params,
+        mut global_write_procs,
+        ..
+    } = Rc::unwrap_or_clone(called);
     settle_evaluated_text(&mut global_write_procs, |name| unread.contains(name));
     (
         upvar_procs,

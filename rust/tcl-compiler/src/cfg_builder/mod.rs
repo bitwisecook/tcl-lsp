@@ -27,6 +27,7 @@
 //! - [`build_cfg_function`] — build a CFG for a single script body.
 
 use std::collections::{BTreeSet, HashMap};
+use std::rc::Rc;
 use std::sync::Arc;
 
 use rustc_hash::{FxHashMap, FxHashSet};
@@ -505,6 +506,49 @@ pub(crate) fn statement_has_literal_head(stmt: &Statement) -> bool {
     }
 }
 
+/// What a call site reads of the module's procedures, one copy for every
+/// function built from the module.
+#[derive(Debug, Default, Clone)]
+struct CalledProcedures {
+    /// Map from command name to upvar summary, used to pre-populate
+    /// caller-side `defs` on calls to procs that use `upvar`.  Empty
+    /// when the builder is constructed without an upvar context
+    /// (e.g. for one-off CFGs that don't have a Module to scan).
+    upvar_procs: HashMap<String, UpvarInfo>,
+    /// Map from command name to parameter list, used by the upvar
+    /// wiring to resolve param-based upvar sources (`upvar 1 $param
+    /// local`) against the actual call-site argument.
+    proc_params: HashMap<String, Vec<String>>,
+    /// Map from command name to the outer-scope (global/namespace) variable
+    /// names that proc's body writes (see [`global_write_info`]), used to
+    /// widen caller-side `defs` at a call site exactly like `upvar_procs` —
+    /// so SCCP treats a global/namespace name as overdefined across an
+    /// opaque call that writes it, not as an ordinary untouched local.
+    global_write_procs: HashMap<String, GlobalWriteInfo>,
+    /// Whether any procedure's [`Self::global_write_procs`] summary names
+    /// an outer-scope read or write, so a module with none skips the per-statement
+    /// scan [`CfgBuilder::record_alias_observed`] makes for them.
+    global_observers: bool,
+}
+
+impl CalledProcedures {
+    fn new(
+        upvar_procs: HashMap<String, UpvarInfo>,
+        proc_params: HashMap<String, Vec<String>>,
+        global_write_procs: HashMap<String, GlobalWriteInfo>,
+    ) -> Rc<Self> {
+        let global_observers = global_write_procs.values().any(|info| {
+            !info.names.is_empty() || !info.observed.is_empty() || info.observes_computed
+        });
+        Rc::new(Self {
+            upvar_procs,
+            proc_params,
+            global_write_procs,
+            global_observers,
+        })
+    }
+}
+
 /// Builder that accumulates blocks and loop metadata for one function.
 ///
 /// The independent flags describe separate lowering policies; grouping them
@@ -531,25 +575,7 @@ pub(crate) struct CfgBuilder<'a> {
     /// `build_function` treats `::top` as one. See
     /// [`Module::top_level_is_procedure_body`](crate::ir::Module::top_level_is_procedure_body).
     top_level_is_proc_body: bool,
-    /// Map from command name to upvar summary, used to pre-populate
-    /// caller-side `defs` on calls to procs that use `upvar`.  Empty
-    /// when the builder is constructed without an upvar context
-    /// (e.g. for one-off CFGs that don't have a Module to scan).
-    upvar_procs: HashMap<String, UpvarInfo>,
-    /// Map from command name to parameter list, used by the upvar
-    /// wiring to resolve param-based upvar sources (`upvar 1 $param
-    /// local`) against the actual call-site argument.
-    proc_params: HashMap<String, Vec<String>>,
-    /// Map from command name to the outer-scope (global/namespace) variable
-    /// names that proc's body writes (see [`global_write_info`]), used to
-    /// widen caller-side `defs` at a call site exactly like `upvar_procs` —
-    /// so SCCP treats a global/namespace name as overdefined across an
-    /// opaque call that writes it, not as an ordinary untouched local.
-    global_write_procs: HashMap<String, GlobalWriteInfo>,
-    /// Whether any procedure's [`Self::global_write_procs`] summary names
-    /// an outer-scope read or write, so a module with none skips the per-statement
-    /// scan [`Self::record_alias_observed`] makes for them.
-    global_observers: bool,
+    called: Rc<CalledProcedures>,
     /// The locals of the procedure body being built that a scope alias may
     /// link to another cell ([`global_write_info::linked_locals`]); `None` at
     /// the top level, or when a runtime-selected local name may be any of
@@ -794,9 +820,7 @@ impl<'a> CfgBuilder<'a> {
     fn new(inline_loops: bool, registry: &'a CommandRegistry) -> Self {
         Self::new_with_upvars(
             inline_loops,
-            HashMap::new(),
-            HashMap::new(),
-            HashMap::new(),
+            Rc::default(),
             ModuleCommandBindings::default(),
             registry,
         )
@@ -804,18 +828,14 @@ impl<'a> CfgBuilder<'a> {
 
     fn new_with_upvars(
         inline_loops: bool,
-        upvar_procs: HashMap<String, UpvarInfo>,
-        proc_params: HashMap<String, Vec<String>>,
-        global_write_procs: HashMap<String, GlobalWriteInfo>,
+        called: Rc<CalledProcedures>,
         command_bindings: ModuleCommandBindings,
         registry: &'a CommandRegistry,
     ) -> Self {
         let command_classes = CfgCommandClasses::from_registry(registry);
         Self::new_with_upvars_and_classes(
             inline_loops,
-            upvar_procs,
-            proc_params,
-            global_write_procs,
+            called,
             command_bindings,
             registry,
             command_classes,
@@ -824,16 +844,11 @@ impl<'a> CfgBuilder<'a> {
 
     fn new_with_upvars_and_classes(
         inline_loops: bool,
-        upvar_procs: HashMap<String, UpvarInfo>,
-        proc_params: HashMap<String, Vec<String>>,
-        global_write_procs: HashMap<String, GlobalWriteInfo>,
+        called: Rc<CalledProcedures>,
         command_bindings: ModuleCommandBindings,
         registry: &'a CommandRegistry,
         command_classes: CfgCommandClasses,
     ) -> Self {
-        let global_observers = global_write_procs.values().any(|info| {
-            !info.names.is_empty() || !info.observed.is_empty() || info.observes_computed
-        });
         Self {
             counter: 0,
             blocks: HashMap::new(),
@@ -843,10 +858,7 @@ impl<'a> CfgBuilder<'a> {
             inline_loops,
             is_proc_body: false,
             top_level_is_proc_body: false,
-            upvar_procs,
-            proc_params,
-            global_write_procs,
-            global_observers,
+            called,
             linked_locals: None,
             inert_names: std::collections::HashSet::new(),
             command_bindings,
@@ -1203,7 +1215,7 @@ impl<'a> CfgBuilder<'a> {
             }
             return;
         }
-        if !self.proc_params.contains_key(command) {
+        if !self.called.proc_params.contains_key(command) {
             // The binding owner can recover callable procedure bodies that
             // are absent from Module::procedures. Until summaries carry body
             // generation identities, never treat such a terminal target as
@@ -1217,10 +1229,14 @@ impl<'a> CfgBuilder<'a> {
             combined.write_names = WriteNames::Unspelled;
             return;
         }
-        let Some(info) = self.upvar_procs.get(command) else {
+        let Some(info) = self.called.upvar_procs.get(command) else {
             return;
         };
-        let params: &[String] = self.proc_params.get(command).map_or(&[][..], Vec::as_slice);
+        let params: &[String] = self
+            .called
+            .proc_params
+            .get(command)
+            .map_or(&[][..], Vec::as_slice);
         let effects = info.caller_side_effects(words.arguments(), params, self.config.escapes);
         combined.opaque_arguments |= effects.opaque;
         combined.opaque_except_computed_heads |= effects.opaque;
@@ -1365,7 +1381,7 @@ impl<'a> CfgBuilder<'a> {
             && bindings.may_dispatch_unresolved(command, namespace)
             && crate::naming::bareword_resolution_candidates(namespace, command)
                 .iter()
-                .any(|candidate| self.proc_params.contains_key(candidate))
+                .any(|candidate| self.called.proc_params.contains_key(candidate))
             && matches!(
                 bindings.resolve_head(
                     HeadSpelling::Literal(command),
@@ -1418,7 +1434,7 @@ impl<'a> CfgBuilder<'a> {
         if stated == StatedFrame::Own {
             return true;
         }
-        let (Some(tokens), Some(params)) = (tokens, self.proc_params.get(command)) else {
+        let (Some(tokens), Some(params)) = (tokens, self.called.proc_params.get(command)) else {
             return false;
         };
         let words: Option<Vec<&str>> = tokens
@@ -1617,7 +1633,7 @@ impl<'a> CfgBuilder<'a> {
             let computed = self.frame_script_evaluates_unread_text(stmt);
             self.record_computed_global_read(computed);
         }
-        if self.global_observers {
+        if self.called.global_observers {
             let embedded_effects = self.global_effects_from_commands(embedded.all_commands());
             let direct_effects = self.direct_global_effects(stmt);
             let computed = embedded_effects.observes_computed
@@ -2346,7 +2362,8 @@ impl<'a> CfgBuilder<'a> {
         };
         let own = tcl_syntax::naming::normalise_qualified_name(head);
         let runs_computed_command = |target: &ResolvedCommandTarget| {
-            self.upvar_procs
+            self.called
+                .upvar_procs
                 .get(&target.command)
                 .is_some_and(|info| info.computed_command >= least)
         };
@@ -2501,7 +2518,7 @@ impl<'a> CfgBuilder<'a> {
             return None;
         };
         let target = canonical_command.as_deref().unwrap_or(command.as_str());
-        self.global_write_procs.get(target)
+        self.called.global_write_procs.get(target)
     }
 
     /// Whole-frame blindness the statement's calls impose on *this*
@@ -2802,6 +2819,7 @@ impl<'a> CfgBuilder<'a> {
         let target = canonical_command.as_deref().unwrap_or(command.as_str());
         let unresolvable_upvar = direct_upvar.unplaced_target == UnplacedTarget::Alias;
         let opaque_global = self
+            .called
             .global_write_procs
             .get(target)
             .is_some_and(|info| literal_head && info.opaque_global_frame);
@@ -3277,7 +3295,7 @@ impl<'a> CfgBuilder<'a> {
                 .command_bindings
                 .target_resolution_may_be_unknown(cmd_name, namespace);
             for target in self.command_bindings.targets(cmd_name, namespace) {
-                if let Some(info) = self.global_write_procs.get(&target.command) {
+                if let Some(info) = self.called.global_write_procs.get(&target.command) {
                     effects.union_from(info);
                 }
             }
@@ -3826,8 +3844,8 @@ impl<'a> CfgBuilder<'a> {
                 &self.command_bindings,
                 &namespace,
                 global_write_info::CallerLinks {
-                    upvar_procs: &self.upvar_procs,
-                    proc_params: &self.proc_params,
+                    upvar_procs: &self.called.upvar_procs,
+                    proc_params: &self.called.proc_params,
                 },
             );
         with_called
@@ -3855,7 +3873,7 @@ impl<'a> CfgBuilder<'a> {
         let with_called = self.with_observed_scripts(script);
         self.linked_locals = None;
         self.linked_locals = (self.is_proc_body
-            && (self.global_observers || self.nested_code_names_a_variable(script)))
+            && (self.called.global_observers || self.nested_code_names_a_variable(script)))
         .then(|| {
             global_write_info::linked_locals(
                 &with_called,
@@ -5815,13 +5833,16 @@ fn build_cfg_inner_with_context(
     config: tcl_lexer::LexerConfig,
 ) -> CfgModule {
     let (upvar_procs, proc_params, global_write_procs, command_bindings) = &context.context;
+    let called = CalledProcedures::new(
+        upvar_procs.clone(),
+        proc_params.clone(),
+        global_write_procs.clone(),
+    );
 
     let new_builder = |inline: bool| {
         let b = CfgBuilder::new_with_upvars_and_classes(
             inline,
-            upvar_procs.clone(),
-            proc_params.clone(),
-            global_write_procs.clone(),
+            Rc::clone(&called),
             command_bindings.clone(),
             registry,
             context.command_classes.clone(),
@@ -6150,9 +6171,7 @@ fn build_cfg_function_with_upvars_inner(
     );
     let mut builder = CfgBuilder::new_with_upvars_and_classes(
         inline_loops,
-        upvar_procs,
-        proc_params,
-        global_write_procs,
+        CalledProcedures::new(upvar_procs, proc_params, global_write_procs),
         command_bindings,
         registry,
         command_classes,

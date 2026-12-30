@@ -255,7 +255,7 @@ impl CfgBuilder<'_> {
             ScriptFrame::Global,
             effects,
         );
-        if self.proc_params.contains_key(head) {
+        if self.called.proc_params.contains_key(head) {
             effects.unseen |= self.reaches_past_its_caller(head);
             if frame != ScriptFrame::Own {
                 let called = self.upvar_effects_from_commands(&commands);
@@ -322,7 +322,8 @@ impl CfgBuilder<'_> {
 
     /// Whether the procedure `name` selects a frame beyond its caller's.
     fn reaches_past_its_caller(&self, name: &str) -> bool {
-        self.upvar_procs
+        self.called
+            .upvar_procs
             .get(name)
             .is_some_and(|info| !info.beyond_caller.is_empty())
     }
