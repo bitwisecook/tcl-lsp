@@ -1,7 +1,6 @@
 # prepare.py TCLLIB-SOURCE TARGET: Tcl scripts in Tcllib that don't end in .tcl (known by their first lines), .test and .testsuite files; copies them under a .tcl name and writes TARGET/files-wide
-import os,re,shutil
-import sys
-S,D=map(os.path.abspath,sys.argv[1:3])
+import os,re,shutil,sys
+S,D=map(os.path.abspath,sys.argv[1:3]);L=[];C={}
 for d,_,fs in os.walk(S):
     if '/.git' in d:continue
     for f in fs:
