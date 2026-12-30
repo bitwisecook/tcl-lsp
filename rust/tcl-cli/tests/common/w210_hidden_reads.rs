@@ -167,3 +167,54 @@ fn a_script_that_may_not_run_hides_no_read() {
         ("proc p {s} {regexp $s a zz; puts $zz}\np a", &[]),
     ]);
 }
+
+/// `dict with` on a dictionary whose keys are not known may set any variable
+/// before what follows it (#3656).
+#[test]
+fn an_unknown_dictionary_may_set_what_is_read_after_it() {
+    for read in [
+        "set r [list $r]",
+        "set r $r",
+        "append r $r",
+        "foreach r $r {puts $r}",
+        "puts [set r [list $r]]",
+        "catch {set r [list $r]}",
+        "regexp $r a r",
+    ] {
+        check(&[(
+            &format!("proc p d {{dict with d {{}}; {read}}}\np {{r 5}}"),
+            &[],
+        )]);
+    }
+    check(&[
+        (
+            "proc p d {dict update d a r {}; set r [list $r]}\np {a 5}",
+            &[],
+        ),
+        (
+            "proc p d {foreach e $d {dict with e {}; set r [list $r]}}\np {{r 5}}",
+            &[],
+        ),
+        // Set only later, unset since, or not one of the names.
+        (
+            "proc p d {set r [list $r]; dict with d {}}\np {r 5}",
+            &[(1, 23)],
+        ),
+        (
+            "proc p d {dict with d {}; unset r; set r [list $r]}\np {r 5}",
+            &[(1, 48)],
+        ),
+        (
+            "proc p d {dict with d {}; unset r; puts [set r $r]}\np {r 5}",
+            &[(1, 48)],
+        ),
+        (
+            "proc p d {dict update d a x {}; set r [list $r]}\np {a 5}",
+            &[(1, 45)],
+        ),
+        (
+            "proc p {} {set d {a 1}; dict with d {}; set r [list $r]}\np",
+            &[(1, 53)],
+        ),
+    ]);
+}
