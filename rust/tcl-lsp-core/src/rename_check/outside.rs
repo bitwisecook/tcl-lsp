@@ -49,7 +49,8 @@ pub(super) fn find(program: &Program<'_>) -> Option<Finding> {
     })
 }
 
-/// The statements that call a computed method, which can be the renamed one.
+/// The statements that call a computed method on an object of the renamed
+/// method's class. Without a known class it can be any command.
 fn computed_calls(program: &Program<'_>) -> Vec<(usize, usize)> {
     if !matches!(program.target.kind, Kind::Method(_)) {
         return Vec::new();
@@ -58,9 +59,15 @@ fn computed_calls(program: &Program<'_>) -> Vec<(usize, usize)> {
     for (index, file) in program.files.iter().enumerate() {
         let scan = Scan { program, file };
         for (at, statement) in file.statements.iter().enumerate() {
-            let on_object =
-                is_object_word(statement.command.argv[0].kind) || scan.is_self(statement);
-            if on_object && scan.computed_uses(statement).contains(&1) {
+            let command = &statement.command;
+            let is_object = || {
+                let place = command.span.start();
+                is_object_word(command.argv[0].kind)
+                    && file.document.receiver(command.name(), place).is_some()
+            };
+            if (scan.is_self(statement) || is_object())
+                && scan.computed_uses(statement).contains(&1)
+            {
                 calls.push((index, at));
             }
         }

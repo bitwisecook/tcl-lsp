@@ -334,7 +334,12 @@ impl<'p> Scan<'p, '_> {
                             || !sub.sub_subcommands.is_empty()
                     })
             };
-            of_the_call || matches!(self.program.target.kind, Kind::Class(_)) && of_a_class()
+            let lists_methods =
+                || registry.lists_member_names(statement.command.name(), &arguments(statement));
+            of_the_call
+                || matches!(self.program.target.kind, Kind::Class(_))
+                    && of_a_class()
+                    && !lists_methods()
         })
     }
 

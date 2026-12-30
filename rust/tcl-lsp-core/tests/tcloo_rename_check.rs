@@ -771,3 +771,13 @@ fn a_computed_method_from_outside_the_program() {
         "wait",
     );
 }
+
+#[test]
+fn a_class_beside_a_list_of_methods_that_is_measured() {
+    let program = "oo::class create |Kid {method m {} {\n set all [info object methods [self] -all]\n \
+                   puts [string length $all]}}\n[Kid new] m\n";
+    changes(program, "Kid", "Fresh");
+    let program = "oo::class create |Kid {method m {} {\n set all [info object class [self]]\n \
+                   puts [string length $all]}}\n[Kid new] m\n";
+    refused(program, "Fresh", "line 3");
+}
