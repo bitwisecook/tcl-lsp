@@ -77,7 +77,7 @@ curl -fsSL https://github.com/bitwisecook/tcl-lsp/releases/latest/download/insta
 | [Emacs](editors/emacs/) | Config snippet (Elisp) | Add to `init.el` for eglot or lsp-mode | Works with built-in eglot (Emacs 29+) |
 | [Helix](editors/helix/) | Config snippet (TOML) | Add to `~/.config/helix/languages.toml` | Minimal pure-TOML setup |
 | [Sublime Text](editors/sublime-text/) | LSP helper package (.sublime-package) | Install LSP and LSP-Tcl from Package Control | Uses Sublime's built-in Tcl syntax and snippets; downloads the matching native server |
-| [JetBrains](editors/jetbrains/) | Full plugin (.zip) | Settings > Plugins > Install from Disk | Compiler explorer tool window, settings UI panel, dynamic file-type registration for pack-claimed extensions, IntelliJ IDEA Ultimate 2025.3+ |
+| [JetBrains](editors/jetbrains/) | Full plugin (.zip) | Settings > Plugins > Install from Disk | Compiler explorer tool window, settings UI panel, dynamic file-type registration for pack-claimed extensions, IntelliJ IDEA 2025.3+, no subscription needed |
 
 All editors connect to the native Rust binary `tcl-lsp-server` over stdio
 (build it with `make rust-server`, or `cargo build -p tcl-lsp-server`).
@@ -194,8 +194,9 @@ on first use.
 
 **Settings > Plugins > gear > Install Plugin from Disk…**, select
 `tcl-lsp-jetbrains-<version>.zip`, restart. The plugin bundles the native
-server for every platform. Requires IntelliJ IDEA Ultimate 2025.3+ (or
-another paid JetBrains IDE).
+server for every platform. Requires IntelliJ IDEA 2025.3+ or another
+JetBrains IDE with LSP support; IntelliJ IDEA and PyCharm work without a
+subscription.
 
 ## The seven you will use most
 

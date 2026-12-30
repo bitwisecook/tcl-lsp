@@ -10,7 +10,7 @@ allowed-tools: Bash, Read, Edit, Grep, Glob, WebFetch
 # JetBrains plugin compatibility
 
 The plugin under `editors/jetbrains` compiles once against IntelliJ IDEA
-Ultimate 2025.3 (`sinceBuild = 253`) and uses an open `untilBuild`. The same
+2025.3 (`sinceBuild = 253`) and uses an open `untilBuild`. The same
 bytecode must link against every supported IDE's platform and LSP4J libraries.
 Keep the compile SDK at the support floor.
 
