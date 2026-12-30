@@ -31,6 +31,17 @@ enum ReadPurpose {
     NamesOnly,
 }
 
+/// Which reads of a command to list, besides those of its substitutions.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(crate) enum ReadScope {
+    /// All of them.
+    Invocation,
+    /// Those of the values it evaluates again.
+    Reevaluated,
+    /// Those of its expressions and templates, but not of its scripts.
+    Conditions,
+}
+
 struct FootprintContext<'a> {
     registry: FactView<'a>,
     metadata: InvocationMetadataContext<'a>,
@@ -38,6 +49,7 @@ struct FootprintContext<'a> {
     config: LexerConfig,
     reads: ReadPurpose,
     ownership: Option<crate::script_binds::Ownership>,
+    enters_bodies: bool,
 }
 
 impl VariableWriteEffects {
@@ -87,6 +99,7 @@ pub fn script_value_possible_writes_with_metadata_context(
         config,
         reads: ReadPurpose::InterpolationAndNames,
         ownership: None,
+        enters_bodies: true,
     };
     let mut state = bindings.clone();
     let mut out = VariableWriteEffects::default();
@@ -120,6 +133,7 @@ pub fn script_value_name_ownership_with_metadata_context(
         config,
         reads: ReadPurpose::NamesOnly,
         ownership: Some(purpose),
+        enters_bodies: true,
     };
     let mut state = bindings.clone();
     let mut out = VariableWriteEffects::default();
@@ -144,6 +158,7 @@ pub(crate) fn command_possible_footprint_with_metadata_context(
         config,
         reads: ReadPurpose::InterpolationAndNames,
         ownership: None,
+        enters_bodies: true,
     };
     let mut state = bindings.clone();
     let mut out = VariableWriteEffects::default();
@@ -160,7 +175,7 @@ pub(crate) fn command_possible_reads_with_metadata_context(
     namespace: &ExecutionNamespace,
     metadata: InvocationMetadataContext<'_>,
     config: LexerConfig,
-    include_invocation: bool,
+    scope: ReadScope,
 ) -> VariableWriteEffects {
     let context = FootprintContext {
         registry,
@@ -169,10 +184,11 @@ pub(crate) fn command_possible_reads_with_metadata_context(
         config,
         reads: ReadPurpose::InterpolationAndNames,
         ownership: None,
+        enters_bodies: scope != ReadScope::Conditions,
     };
     let mut state = bindings.clone();
     let mut out = VariableWriteEffects::default();
-    if include_invocation {
+    if scope == ReadScope::Invocation {
         command_writes(words, &context, &mut state, &mut out, WalkDepth::default());
     } else {
         let Some(holder) = words
@@ -222,6 +238,7 @@ pub fn expression_possible_writes_with_metadata_context(
         config,
         reads: ReadPurpose::InterpolationAndNames,
         ownership: None,
+        enters_bodies: true,
     };
     let mut texts = Vec::new();
     let mut unknown = false;
@@ -564,6 +581,7 @@ fn reevaluated_reads(
             }
         }
     }
+    let bodies = bodies.into_iter().filter(|_| context.enters_bodies);
     for body in bodies {
         let mut branch = state.clone();
         script_writes(&body, context, &mut branch, out, depth.body());

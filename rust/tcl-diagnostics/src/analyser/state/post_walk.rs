@@ -327,6 +327,7 @@ impl Analyser {
             return;
         }
         self.emit_cfg_ssa_diagnostics(source);
+        self.emit_reads_in_detached_scripts();
         trace_phase("cfg-ssa");
         if checkpoint(AnalysisCheckpoint::Diagnostics) {
             return;
@@ -341,6 +342,7 @@ impl Analyser {
         self.flush_dsl_gate_diagnostics();
         self.publish_recovered_tail_diagnostics();
         self.publish_concatenated_script_diagnostics();
+        self.demote_expected_failures();
         self.apply_disabled_diagnostics();
         self.dedupe_diagnostics();
         self.canonicalize_result_order();

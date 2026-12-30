@@ -371,6 +371,14 @@ impl SpecialVarSpec {
         surface_admits(self.surface, dialect.as_ref())
     }
 
+    /// Whether a package makes this variable when it loads (`tk_version`).
+    #[must_use]
+    pub fn comes_with_a_package(&self) -> bool {
+        self.surface
+            .iter()
+            .any(|surface| matches!(surface.provider, SpecProvider::Package(_)))
+    }
+
     /// Whether the row describes a core startup binding or read trace.
     /// The registry's startup query also accounts for ambient packages.
     #[must_use]

@@ -155,6 +155,8 @@ mod body_walk;
 mod built_callbacks;
 mod command_references;
 mod dispatch_sites;
+mod expected_failures;
+pub(super) use expected_failures::WrittenScript;
 mod hook_dispatch;
 mod instance_classes;
 mod invocation_records;

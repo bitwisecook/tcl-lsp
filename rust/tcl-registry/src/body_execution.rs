@@ -673,6 +673,10 @@ pub struct CapturedLifecycleSpec {
     pub pre_phase_effect_options: &'static [(&'static str, PrePhaseEffect)],
     /// Option whose value decides whether the phases run at all.
     pub constraint_option: &'static str,
+    /// Option listing the completion codes the main script may have.
+    pub return_codes_option: &'static str,
+    /// Option with a pattern for the error code of the main script.
+    pub error_code_option: &'static str,
     /// Options whose values must pass the shared list parser before phases.
     pub list_valued_options: &'static [&'static str],
     /// Exact authored version option vocabularies; absence uses intersection.
@@ -826,6 +830,36 @@ impl CapturedLifecycleSpec {
                     .is_empty()
             })
             .then_some(argument)
+    }
+
+    /// Whether the call accepts an error from its main script. Only an error
+    /// has an error code, so any pattern but `*` asks for one.
+    #[must_use]
+    pub fn admits_error(self, arguments: InvocationArguments<'_>) -> bool {
+        let Some(count) = arguments.exact_argv_len() else {
+            return false;
+        };
+        let last = |option| {
+            (self.leading_arguments..count)
+                .step_by(2)
+                .rfind(|&index| arguments.literal_at(index) == Some(option))
+                .map(|index| index + 1)
+                .filter(|&value| value < count)
+        };
+        let rules = arguments
+            .dialect()
+            .map_or(tcl_syntax::word_rules::WordValueRules::TCL, |dialect| {
+                dialect.word_values
+            });
+        last(self.return_codes_option)
+            .and_then(|codes| rules.split_list(arguments.literal_at(codes)?).ok())
+            .is_some_and(|codes| {
+                codes
+                    .iter()
+                    .any(|code| code == "1" || code.eq_ignore_ascii_case("error"))
+            })
+            || last(self.error_code_option)
+                .is_some_and(|pattern| arguments.literal_at(pattern) != Some("*"))
     }
 
     /// Retain possible repeats when a package version/configuration is unknown.

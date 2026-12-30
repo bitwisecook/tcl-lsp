@@ -204,6 +204,7 @@ impl Analyser {
                     var,
                     self.profile_registry().facts(),
                     &mut declaration_layout,
+                    &|_| false,
                 )
             {
                 continue;

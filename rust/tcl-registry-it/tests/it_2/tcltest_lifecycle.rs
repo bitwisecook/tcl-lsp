@@ -188,3 +188,29 @@ fn package_repetition_is_independent_of_core_and_unknown_versions() {
         BodyRepetition::MayRepeat
     );
 }
+
+#[test]
+fn an_error_is_accepted_by_its_return_code_or_its_error_code() {
+    let admits = |options: &[&str]| {
+        let words = [&["name", "desc", "-body", "b"], options].concat();
+        contract().admits_error(InvocationArguments::literals(&words))
+    };
+    for options in [
+        &["-returnCodes", "error"][..],
+        &["-returnCodes", "Error"],
+        &["-returnCodes", "ok 1"],
+        &["-errorCode", "TCL WRONGARGS"],
+        &["-returnCodes", "ok", "-returnCodes", "error"],
+    ] {
+        assert!(admits(options), "{options:?}");
+    }
+    for options in [
+        &[][..],
+        &["-returnCodes", "ok"],
+        &["-returnCodes"],
+        &["-errorCode", "*"],
+        &["-returnCodes", "error", "-returnCodes", "ok"],
+    ] {
+        assert!(!admits(options), "{options:?}");
+    }
+}

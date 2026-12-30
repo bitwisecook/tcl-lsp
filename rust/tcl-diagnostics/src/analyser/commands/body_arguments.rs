@@ -351,6 +351,19 @@ impl Analyser {
         }
     }
 
+    /// A body that this command may run may store anything in this scope,
+    /// whether or not the analysis could enter it.
+    fn withdraw_constants_of_a_body(
+        &mut self,
+        bodies: &[usize],
+        spec: Option<&tcl_registry::CommandSpec>,
+        scope_path: &[usize],
+    ) {
+        if !bodies.is_empty() || spec.is_some_and(may_run_a_body) {
+            self.withdraw_dominating_constants(scope_path);
+        }
+    }
+
     pub(super) fn dispatch_body_arguments(
         &mut self,
         cmd_name: &str,
@@ -399,11 +412,7 @@ impl Analyser {
         if presumed {
             body_indices = self.presumed_body_indices(source_words.as_ref());
             let spec = registry.facts().get(cmd_name);
-            // A body that this command may run may store anything in this
-            // scope, whether or not the analysis could enter it.
-            if !body_indices.is_empty() || spec.is_some_and(may_run_a_body) {
-                self.withdraw_dominating_constants(scope_path);
-            }
+            self.withdraw_constants_of_a_body(&body_indices, spec, scope_path);
         }
         let listed = body_indices.is_empty();
         if listed {
@@ -414,6 +423,8 @@ impl Analyser {
         if body_indices.is_empty() {
             return;
         }
+        let call = (cmd_name, args, arg_tokens);
+        self.note_test_scripts(source_words.as_ref(), call, &body_indices);
         if unproved {
             logical_traits = named_call_traits(registry.facts(), cmd_name, args);
         }

@@ -141,7 +141,7 @@ impl Analyser {
             self.analysis_context().commands().facts(),
             fu.source_lexer_config(),
         );
-        let mut w210_min = self.definite_missing_read_spans(fu, ctx, &exists_guards);
+        let mut w210_min = self.definite_missing_read_spans(fu, ir_proc, ctx, &exists_guards);
         rbs_trace_count("physical_missing", w210_min.len());
         let original_image = tcl_lexer::SourceImage::document(&self.source);
         let declared_flow = ir_proc.and_then(|procedure| {
@@ -578,18 +578,44 @@ impl Analyser {
         name: &str,
         read: tcl_lexer::Span,
     ) -> bool {
+        self.text_view(fu, ir_proc, ctx, name, read).0
+    }
+
+    /// Whether the function's text sets `name` before it reads it, and not
+    /// only in a script that may have failed first.
+    pub(super) fn text_sets(
+        &self,
+        fu: &tcl_unit::api::FunctionUnit,
+        ir_proc: Option<&tcl_binding::command_binding::ir::Procedure>,
+        ctx: &ReadBeforeSetCtx<'_>,
+        name: &str,
+        read: tcl_lexer::Span,
+    ) -> bool {
+        self.text_view(fu, ir_proc, ctx, name, read) == (false, false)
+    }
+
+    /// Whether the text leaves `name` unset at a read, and whether a script
+    /// whose errors are caught sets it.
+    fn text_view(
+        &self,
+        fu: &tcl_unit::api::FunctionUnit,
+        ir_proc: Option<&tcl_binding::command_binding::ir::Procedure>,
+        ctx: &ReadBeforeSetCtx<'_>,
+        name: &str,
+        read: tcl_lexer::Span,
+    ) -> (bool, bool) {
         let (text, at) = match ir_proc {
             Some(procedure) => {
                 let Some(body) = self.text_of(fu, procedure) else {
-                    return true;
+                    return (true, false);
                 };
                 if self.declares_static(fu.abs_span(procedure.span), name) {
-                    return false;
+                    return (false, false);
                 }
                 (body, procedure.body_offset)
             }
             None if ctx.initial_global => (std::borrow::Cow::Borrowed(&*self.source), 0),
-            None => return true,
+            None => return (true, false),
         };
         let registry = self.profile_registry();
         let sets_by_name = |head: &str, naming| self.setting_in_caller(head, naming, name);
@@ -600,7 +626,7 @@ impl Analyser {
             .with_imports(ctx.constrained.shipped.as_ref())
             .with_loops_that_run(!super::declared_reads::passes_a_loop_by(fu))
             .vouching();
-        spelled
+        let unset = spelled
             .first_unset(&text, fu.abs_span(tcl_lexer::Span::new(at, at)).start())
             .is_some()
             // Or it is in a script the walk does not follow, and nothing the
@@ -608,7 +634,8 @@ impl Analyser {
             || spelled.knows_nothing_before(read)
                 && super::super::helpers::source_slice(&self.source, read)
                     .is_some_and(|text| !is_unclosed_reference(&text, self.lexer_config()))
-                && spelled.left_after().is_none_or(|end| read.start() < end)
+                && spelled.left_after().is_none_or(|end| read.start() < end);
+        (unset, spelled.is_set_if_no_error())
     }
 
     /// Whether `read` is the first the procedure's text makes of `name` while
@@ -1535,7 +1562,7 @@ fn written_under_another_key(
         return false;
     };
     let before = usize::try_from(use_site.statement_index).unwrap_or(usize::MAX);
-    let name = fu.ssa.var_name(symbol);
+    let name = fu.ssa.written_name(symbol);
     fu.ssa.blocks.iter().any(|(&id, data)| {
         let statements = if id == block {
             &data.statements[..before.min(data.statements.len())]
@@ -1548,7 +1575,7 @@ fn written_under_another_key(
             statement
                 .defs
                 .keys()
-                .any(|&other| other != symbol && fu.ssa.var_name(other) == name)
+                .any(|&other| other != symbol && fu.ssa.written_name(other) == name)
         })
     })
 }

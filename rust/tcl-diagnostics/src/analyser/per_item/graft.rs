@@ -388,6 +388,7 @@ impl Analyser {
         self.pending_arity.extend(frag.pending_arity);
         self.pending_option_conflicts
             .extend(frag.pending_option_conflicts);
+        self.written_scripts.extend(frag.written_scripts);
         self.pending_user_call_arity
             .extend(frag.pending_user_call_arity);
         self.pending_ctor_arity.extend(frag.pending_ctor_arity);

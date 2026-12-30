@@ -213,6 +213,9 @@ impl Analyser {
                 self.handle_package_provide(cmd_tok, args, arg_tokens);
             }
             Some(tcl_registry::hooks::AnalyserHookId::Catch) => {
+                if let Some(&script) = arg_tokens.first() {
+                    self.note_caught_script(script);
+                }
                 self.handle_var_binding_command(cmd_tok, arg_tokens, scope_path);
             }
             Some(tcl_registry::hooks::AnalyserHookId::InterpCreate) => {

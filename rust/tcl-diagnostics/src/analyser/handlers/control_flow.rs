@@ -553,6 +553,7 @@ impl Analyser {
         // `conditional_depth` for the walk, matching `if`/`try` bodies (and this
         // handler's own contract — see the doc comment above).
         if let Some(body_tok) = arg_tokens.first().copied() {
+            self.note_caught_script(body_tok);
             self.conditional_depth += 1;
             self.analyse_body(&args[0], body_tok, scope_path);
             self.conditional_depth -= 1;

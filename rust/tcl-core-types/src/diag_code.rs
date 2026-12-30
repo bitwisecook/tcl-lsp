@@ -750,6 +750,23 @@ impl DiagCode {
         matches!(self.family(), DiagFamily::Error)
     }
 
+    /// Whether this code predicts that running the script raises an error, so
+    /// that a script meant to raise one has it as its subject.
+    #[must_use]
+    pub const fn predicts_runtime_error(self) -> bool {
+        self.is_error()
+            || matches!(
+                self,
+                Self::W001
+                    | Self::W002
+                    | Self::W004
+                    | Self::W123
+                    | Self::W127
+                    | Self::W128
+                    | Self::W129
+            )
+    }
+
     /// Whether the analyser emits this code **speculatively from a single file**
     /// and a later workspace / cross-file resolution pass may *refine it away*.
     /// Such a code is not stable until the deep diagnostics pass has consulted

@@ -472,3 +472,4 @@ rust/tcl-diagnostics/src/analyser/commands/body_walk.rs	source-reader	segment_bo
 rust/tcl-diagnostics/src/analyser/diagnostics/recovered_tail.rs	source-reader	recovered_expression_faults:segment_commands_with_offset_and_config	-	1
 rust/tcl-diagnostics/src/analyser/recovery.rs	source-reader	note_detached_braced_body:segment_commands_with_offset_and_config	-	1
 rust/tcl-values/src/expr/outcome.rs	source-walk	walk_reached_operands:walk_reached_operands	-	1
+rust/tcl-diagnostics/src/analyser/diagnostics/security/source_paths.rs	source-reader	assigned_plain_path_just_before:segment_commands_with_offset_and_config	-	1

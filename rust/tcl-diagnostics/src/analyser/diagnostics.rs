@@ -1323,7 +1323,7 @@ impl Analyser {
         let mut textually_referenced = HashSet::new();
         if has_statement_def {
             // This collection already includes the original hidden reads.
-            textually_referenced = tcl_unit::source_reads::collect_textual_var_references(
+            textually_referenced = tcl_unit::source_reads::collect_unreportable_references(
                 &self.source,
                 function_unit,
                 scan_registry.facts(),
@@ -1339,8 +1339,11 @@ impl Analyser {
             self.emit_dead_store_diagnostics(
                 function_unit,
                 &defined,
-                &scope_aliases,
-                cross_event_vars,
+                &dataflow::DeadStoreVisibility {
+                    scope_aliases: &scope_aliases,
+                    cross_event_vars,
+                    procedure: ir_proc,
+                },
                 cell_facts,
                 module,
             );

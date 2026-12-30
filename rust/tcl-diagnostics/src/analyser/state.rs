@@ -252,6 +252,9 @@ pub struct Analyser {
     /// ([`Self::resolve_loop_terminations`]): set from the compilation unit
     /// the pass reads.
     pub(super) loop_unseen_writes: super::bounds_checks::ModuleUnseenWrites,
+    /// Scripts that tests run or that a `catch` guards, for
+    /// [`Self::demote_expected_failures`].
+    pub(super) written_scripts: Vec<super::commands::WrittenScript>,
     /// Proven W147 option conflicts whose `OptionRelation` is version-gated
     /// — decided post-walk by [`Self::flush_gated_option_conflicts`], which
     /// promotes the ones the resolved floor actually has onto

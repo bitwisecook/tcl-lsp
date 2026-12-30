@@ -29,8 +29,9 @@ pub use materialized_footprint::expression_possible_writes_with_metadata_context
 pub use materialized_footprint::script_value_name_ownership_with_metadata_context;
 pub use materialized_footprint::script_value_possible_writes_with_metadata_context;
 pub(crate) use materialized_footprint::{
-    command_possible_footprint_with_metadata_context, command_possible_reads_with_metadata_context,
-    footprint_command_words, immediate_same_frame_script_values,
+    ReadScope, command_possible_footprint_with_metadata_context,
+    command_possible_reads_with_metadata_context, footprint_command_words,
+    immediate_same_frame_script_values,
 };
 
 #[cfg(test)]

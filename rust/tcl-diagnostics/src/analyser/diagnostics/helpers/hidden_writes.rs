@@ -176,6 +176,20 @@ fn spells_only_known_commands(
                     && !procedure.params.iter().any(|formal| split_element_ref(&formal.name).is_some())
                 })
     };
+    // A loop's test is marked by its word, an expression, up to the closer.
+    let is_condition = text.starts_with('{')
+        && semantics
+            .source
+            .get(span.end() as usize..)
+            .is_some_and(|rest| rest.starts_with('}'));
+    if is_condition {
+        return tcl_binding::var_refs::command_subst_texts_with_config(
+            text,
+            semantics.lexer_config,
+        )
+        .iter()
+        .all(|script| known_commands(script, semantics, &known, 1));
+    }
     known_commands(text, semantics, &known, 0)
 }
 

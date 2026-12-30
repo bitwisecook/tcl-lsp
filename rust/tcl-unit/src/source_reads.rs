@@ -21,6 +21,9 @@
 
 use crate::compilation_unit::FunctionUnit;
 use std::collections::HashSet;
+use tcl_binding::command_binding::SourceInvocationBinding;
+use tcl_binding::command_binding::cfg::Terminator;
+use tcl_binding::command_binding::ir::SyntheticMarker;
 use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 use tcl_binding::registry_invocation::InvocationMetadataContext;
 use tcl_binding::var_refs::{VarReferenceScanner, VarScanOptions};
@@ -33,6 +36,13 @@ use tcl_registry::facts::FactView;
 pub struct OriginalReadFootprint {
     pub(crate) names: HashSet<String>,
     pub(crate) opaque: bool,
+    /// Names read where the SSA form has the reads too, in the scripts of a
+    /// branch. A rewrite may delete those, so it keeps to these.
+    represented: HashSet<String>,
+    /// Whether such a read may be of any name: in a script of a branch, in a
+    /// loop's own marker, or in a procedure of the document, whose summary and
+    /// the function's dynamic names tell a diagnostic what it reads.
+    represented_opaque: bool,
 }
 
 impl OriginalReadFootprint {
@@ -40,10 +50,23 @@ impl OriginalReadFootprint {
     /// This only prevents a diagnostic/removal; it creates no SSA use/version.
     #[must_use]
     pub fn possible_names(mut self, function: &FunctionUnit) -> HashSet<String> {
-        if self.opaque {
+        self.names.extend(self.represented);
+        if self.opaque || self.represented_opaque {
             self.names.extend(function.ssa.var_names().iter().cloned());
         }
         self.names
+    }
+
+    /// The names that a diagnostic may not call unread, which leaves out those
+    /// that the SSA form answers for.
+    #[must_use]
+    pub fn unreportable_names(self, function: &FunctionUnit) -> HashSet<String> {
+        Self {
+            represented: HashSet::new(),
+            represented_opaque: false,
+            ..self
+        }
+        .possible_names(function)
     }
 }
 
@@ -102,6 +125,13 @@ pub(crate) fn original_hidden_reads_outside(
                 }
                 continue;
             };
+            let is_branch =
+                index == usize::MAX && matches!(block.terminator, Some(Terminator::Branch { .. }));
+            let calls_a_procedure = tokens.synthetic.is_none()
+                && tokens
+                    .source_binding()
+                    .is_some_and(SourceInvocationBinding::targets_only_source_procedures);
+            out.represented_opaque |= calls_a_procedure;
             let parent_reads = tokens.source_binding().and_then(|binding| {
                 let site = binding.invocation_site()?;
                 let source = site.source.source_image().try_text().ok()?;
@@ -111,11 +141,21 @@ pub(crate) fn original_hidden_reads_outside(
                     registry,
                     Some(metadata),
                 )?;
-                Some(footprint.reevaluated_reads())
+                let reads = footprint.reevaluated_reads();
+                Some(if is_branch {
+                    out.represented_opaque |= reads.opaque;
+                    out.represented.extend(reads.read_names);
+                    footprint.condition_reads()
+                } else {
+                    reads
+                })
             });
             if let Some(reads) = parent_reads {
-                out.opaque |= reads.opaque;
+                out.opaque |= reads.opaque && !calls_a_procedure;
                 out.names.extend(reads.read_names);
+            } else if tokens.synthetic == Some(SyntheticMarker::EvaluatedArguments) {
+                // A loop's marker only substitutes its words.
+                out.represented_opaque |= !never_runs(tokens);
             } else if !never_runs(tokens) {
                 out.opaque = true;
             }
@@ -127,30 +167,32 @@ pub(crate) fn original_hidden_reads_outside(
                 if never_runs(&nested) {
                     continue;
                 }
-                let Some(site) = binding.invocation_site() else {
-                    out.opaque = true;
-                    continue;
-                };
-                let Ok(source) = site.source.source_image().try_text() else {
-                    out.opaque = true;
-                    continue;
-                };
-                let Some(footprint) = binding.original_materialized_footprint(
-                    &nested,
-                    source,
-                    registry,
-                    Some(metadata),
-                ) else {
-                    out.opaque = true;
-                    continue;
-                };
-                let reads = footprint.invocation_reads();
-                out.opaque |= reads.opaque;
+                let reads = nested_reads(binding, &nested, registry, metadata);
+                out.opaque |= reads.is_none();
+                let Some(reads) = reads else { continue };
+                let calls_a_procedure = binding.targets_only_source_procedures();
+                out.represented_opaque |= calls_a_procedure;
+                out.opaque |= reads.opaque && !calls_a_procedure;
                 out.names.extend(reads.read_names);
             }
         }
     }
     out
+}
+
+/// What the command `nested`, which a substitution of a statement runs, reads
+/// by name. `None` where its declarations do not say.
+fn nested_reads(
+    binding: &SourceInvocationBinding,
+    nested: &tcl_binding::command_binding::ir::CommandTokens,
+    registry: FactView<'_>,
+    metadata: InvocationMetadataContext<'_>,
+) -> Option<tcl_binding::ir_helpers::VariableWriteEffects> {
+    let site = binding.invocation_site()?;
+    let source = site.source.source_image().try_text().ok()?;
+    let footprint =
+        binding.original_materialized_footprint(nested, source, registry, Some(metadata))?;
+    Some(footprint.invocation_reads())
 }
 
 /// Ordinary source substitutions obey the actual grammar and protected braces.
@@ -159,13 +201,12 @@ pub(crate) fn original_textual_reads(
     source: &str,
     function: &FunctionUnit,
     registry: FactView<'_>,
-) -> HashSet<String> {
+) -> OriginalReadFootprint {
     let Some(metadata) = function.invocation_metadata_context(registry) else {
         return OriginalReadFootprint {
             opaque: true,
             ..Default::default()
-        }
-        .possible_names(function);
+        };
     };
     let mut scanner =
         VarReferenceScanner::with_config(VarScanOptions::default(), function.source_lexer_config());
@@ -197,7 +238,7 @@ pub(crate) fn original_textual_reads(
             }
         }
     }
-    out.possible_names(function)
+    out
 }
 
 /// Possible source reads using actual function grammar and original targets.
@@ -207,20 +248,38 @@ pub fn collect_textual_var_references(
     function: &FunctionUnit,
     registry: FactView<'_>,
 ) -> HashSet<String> {
-    original_textual_reads(source, function, registry)
+    original_textual_reads(source, function, registry).possible_names(function)
 }
 
-/// By-name/expression reads hidden in genuine nested source invocations.
+/// [`collect_textual_var_references`] for a diagnostic, which may rest on the
+/// summaries of the procedures that `function` calls.
+#[must_use]
+pub fn collect_unreportable_references(
+    source: &str,
+    function: &FunctionUnit,
+    registry: FactView<'_>,
+) -> HashSet<String> {
+    original_textual_reads(source, function, registry).unreportable_names(function)
+}
+
+/// By-name/expression reads hidden in genuine nested source invocations, for a
+/// diagnostic, which may rest on the summaries of the procedures called.
 /// Missing owners retain unknown reads rather than donating catalogue roles.
 #[must_use]
 pub fn collect_rmw_hidden_reads(
     function: &FunctionUnit,
     registry: FactView<'_>,
 ) -> HashSet<String> {
-    collect_rmw_hidden_reads_outside(function, registry, &[])
+    original_hidden_reads(
+        function,
+        registry,
+        function.invocation_metadata_context(registry),
+    )
+    .unreportable_names(function)
 }
 
-/// [`collect_rmw_hidden_reads`] of the statements outside `deleted`.
+/// The same reads for a rewrite, of the statements outside `deleted`: a call
+/// may read every name.
 #[must_use]
 pub fn collect_rmw_hidden_reads_outside(
     function: &FunctionUnit,

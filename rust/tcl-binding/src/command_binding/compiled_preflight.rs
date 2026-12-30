@@ -451,6 +451,25 @@ struct CompilerTraversal<'a> {
     >,
 }
 
+/// Whether the command compiles a script inline that no recipe describes, so
+/// that the traversal meets none of the variables the script or its loop names.
+fn skips_a_script(
+    selection: NativeCompilationSelection,
+    facts: &tcl_registry::InvocationFacts,
+    preparation: Option<&crate::registry_invocation::OriginalNativeCompilerPreparation>,
+) -> bool {
+    matches!(selection, NativeCompilationSelection::Inline { .. })
+        && facts
+            .arg_roles
+            .iter()
+            .any(|(_, role)| *role == tcl_registry::ArgRole::Body)
+        && preparation.is_none_or(|recipe| {
+            recipe.structured().is_none()
+                && recipe.switch().is_none()
+                && recipe.namespace_bindings().is_none()
+        })
+}
+
 impl CompilerTraversal<'_> {
     #[cfg_attr(debug_assertions, track_caller)]
     fn require_provider(&mut self) {
@@ -754,7 +773,9 @@ impl CompilerTraversal<'_> {
             compilation_selection(spec, invocation, &facts, words, offset, self.state, context);
         // A rejected hook can reserve locals before generic fallback. Only an
         // explicit attempted preparation represents that prefix completely.
-        if self.incomplete_compiler_preparation(selection, spec, preparation.as_ref()) {
+        if self.incomplete_compiler_preparation(selection, spec, preparation.as_ref())
+            || skips_a_script(selection, &facts, preparation.as_ref())
+        {
             self.locals = None;
         }
         let structured = preparation

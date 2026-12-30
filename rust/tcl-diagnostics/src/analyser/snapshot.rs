@@ -121,6 +121,8 @@ pub struct AnalyserSnapshot {
     /// `pending_arity` post-walk). Snapshotted for the same rollback reason.
     pub(in crate::analyser) pending_option_conflicts:
         Vec<super::diagnostics::version_gate::GatedOptionConflict>,
+    /// Scripts a test or a `catch` runs, for the verdicts settled post-walk.
+    pub(in crate::analyser) written_scripts: Vec<super::commands::WrittenScript>,
     /// Creation calls awaiting the parameterised-metaclass join. Pending-verdict
     /// state like the buffers above, and snapshotted for the same reason with one
     /// extra consequence: the evidence that settles these calls — the placeholder
@@ -175,6 +177,7 @@ impl Analyser {
             pending_ctor_arity: self.pending_ctor_arity.clone(),
             pending_next_arity: self.pending_next_arity.clone(),
             pending_option_conflicts: self.pending_option_conflicts.clone(),
+            written_scripts: self.written_scripts.clone(),
             deferred_class_creations: self.deferred_class_creations.clone(),
         }
     }
@@ -225,6 +228,7 @@ impl Analyser {
         self.pending_ctor_arity = snap.pending_ctor_arity;
         self.pending_next_arity = snap.pending_next_arity;
         self.pending_option_conflicts = snap.pending_option_conflicts;
+        self.written_scripts = snap.written_scripts;
         self.deferred_class_creations = snap.deferred_class_creations;
     }
 }

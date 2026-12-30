@@ -706,6 +706,7 @@ command ::tcl::dict::exists {
 
 command ::tcl::dict::filter {
     available {tcl 8.5-}
+    traits {CONTROL_FLOW HAS_LOOP_BODY}
     arity 2..
     implementation_namespace ::tcl::dict
     arg_values_accept_prefix
@@ -10160,6 +10161,7 @@ dict with d {
         arity 2..
         detail {Filter a dictionary.}
         synopsis {dict filter dictionaryValue filterType ...}
+        traits {CONTROL_FLOW HAS_LOOP_BODY}
         return_type Dict
         # TODO(spectcl): `native_compilation` is set on the source spec. The DSL
         #   spells it `native_compilation -native CONTRACT`, but a draft records
@@ -44720,13 +44722,13 @@ command tcltest::restoreState {
 
 command tcltest::runAllTests {
     available {tcl 8.4-}
-    arity 0
+    arity ..1
     required_package tcltest
     is_namespace_exported
 
     hover {
         summary {Source all test files matching the configured patterns.}
-        synopsis {tcltest::runAllTests}
+        synopsis {tcltest::runAllTests ?shell?}
         source {Tcl stdlib tcltest package}
     }
 }

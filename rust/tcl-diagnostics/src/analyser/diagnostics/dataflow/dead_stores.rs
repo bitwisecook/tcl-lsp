@@ -93,10 +93,10 @@ pub(super) fn written_object_storage(cell_name: &tcl_names::variable::VariableCe
 }
 
 /// Scope facts that make a store observable outside its local SSA chain.
-struct DeadStoreVisibility<'a> {
-    pub(super) scope_aliases: &'a HashSet<String>,
-    cross_event_vars: &'a HashSet<String>,
-    pub(super) dialect: Option<SurfaceQuery<'a>>,
+pub(in super::super) struct DeadStoreVisibility<'a> {
+    pub(in super::super) scope_aliases: &'a HashSet<String>,
+    pub(in super::super) cross_event_vars: &'a HashSet<String>,
+    pub(in super::super) procedure: Option<&'a tcl_binding::command_binding::ir::Procedure>,
 }
 
 fn dead_store_has_visible_or_synthetic_effects(
@@ -105,7 +105,7 @@ fn dead_store_has_visible_or_synthetic_effects(
     cell_name: &tcl_names::variable::VariableCellKey,
     var: &str,
     registry: tcl_registry::facts::FactView<'_>,
-    visibility: &DeadStoreVisibility<'_>,
+    (visibility, dialect): (&DeadStoreVisibility<'_>, Option<SurfaceQuery<'_>>),
 ) -> bool {
     // Globals (``::``-prefixed) are externally consumed.
     if written_namespace_storage(cell_name, var) || written_object_storage(cell_name) {
@@ -117,7 +117,7 @@ fn dead_store_has_visible_or_synthetic_effects(
     // not a dead store.  Dialect-aware: the iRules set differs.
     if fu
         .special_variable_definition(definition, cell_name, registry)
-        .is_some_and(|simple| registry.is_externally_read(&simple, visibility.dialect))
+        .is_some_and(|simple| registry.is_externally_read(&simple, dialect))
     {
         return true;
     }
@@ -333,8 +333,7 @@ impl Analyser {
         &mut self,
         fu: &tcl_unit::api::FunctionUnit,
         defined_vars: &HashSet<String>,
-        scope_aliases: &HashSet<String>,
-        cross_event_vars: &HashSet<String>,
+        visibility: &DeadStoreVisibility<'_>,
         cell_facts: &super::super::helpers::DiagnosticCellFacts,
         module: Option<&tcl_unit::interprocedural::ModuleProcedures<'_>>,
     ) {
@@ -359,11 +358,7 @@ impl Analyser {
         // The first eligible definition supplies the report for the scan,
         // including when that definition has no report.
         let mut unread_layout = DeclarationFlowLookup::default();
-        let visibility = DeadStoreVisibility {
-            scope_aliases,
-            cross_event_vars,
-            dialect: Some(generation.context().authoring_query()),
-        };
+        let dialect = Some(generation.context().authoring_query());
         for chain in fu.def_use.chains.values() {
             if chain.definition.kind != DefKind::Statement {
                 continue;
@@ -391,6 +386,11 @@ impl Analyser {
                 var,
                 registry.facts(),
                 &mut unread_layout,
+                &|name| {
+                    visibility
+                        .procedure
+                        .is_some_and(|procedure| self.quotes_only_in_values(procedure, name))
+                },
             ) {
                 continue;
             }
@@ -407,16 +407,15 @@ impl Analyser {
                     &mut unread_layout,
                     module,
                 );
-            if !chain.is_dead() && overwrite.is_none() {
+            if !chain.is_dead() && overwrite.is_none()
+                || fu.ssa.is_observed_by_unseen_call(symbol, *version)
+            {
                 continue;
             }
             // A name read inside a command substitution / expr / branch
             // condition the version-precise `used` set can't see keeps every
             // write of it alive (`set i 0` before `[incr i $j]`). Suppress at
             // name level.
-            if fu.ssa.is_observed_by_unseen_call(symbol, *version) {
-                continue;
-            }
             if (hidden_reads.contains(var) || (fu.dynamic_names.reads && !conditional_unread))
                 && overwrite.is_none()
             {
@@ -428,7 +427,7 @@ impl Analyser {
                 cell_name,
                 var,
                 registry.facts(),
-                &visibility,
+                (visibility, dialect),
             ) {
                 continue;
             }
@@ -701,13 +700,15 @@ impl DeclarationFlowLookup {
 }
 
 /// Original uses missing from SSA only suppress store diagnostics. The query
-/// changes neither physical liveness nor store-removal permission.
+/// changes neither physical liveness nor store-removal permission. A name in a
+/// quoted word counts, unless `holds_data` tells that nothing evaluates one.
 pub(super) fn original_unrepresented_use_advice(
     fu: &tcl_unit::api::FunctionUnit,
     definition: &tcl_lowering::def_use::DefSite,
     variable: &str,
     registry: tcl_registry::facts::FactView<'_>,
     layout: &mut DeclarationFlowLookup,
+    holds_data: &dyn Fn(&str) -> bool,
 ) -> bool {
     let Some(block) = fu.cfg.block_id(&definition.block) else {
         return false;
@@ -734,7 +735,7 @@ pub(super) fn original_unrepresented_use_advice(
     }
     if report.has_declared_alias(variable)
         || report.has_named_use(variable)
-        || report.has_quoted_use(variable)
+        || (report.has_quoted_use(variable) && !holds_data(variable))
     {
         return true;
     }

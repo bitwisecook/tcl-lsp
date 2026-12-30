@@ -633,6 +633,15 @@ fn extract_first_word(stripped: &str) -> &str {
 /// closers, returning the diagnostics (with quick-fixes where one can
 /// be derived).
 ///
+/// Only the command word is scanned: there a closer makes the call fail
+/// (`invalid command name "}"`, tclsh 8.4-9.1), while in an argument word
+/// it is a literal character (`puts a}` prints `a}`). Arguments are
+/// scanned too when they overflow the command's arity, as when a `[` is
+/// missing (`set y helper a b]`) or a body is closed twice
+/// (`proc f {} {…} }`): the call fails, and the closer is the likely cause.
+/// A stray closer handed to a script role (`if 0 {…} }`) is a command word
+/// of that script and is caught where the script is walked.
+///
 /// `extra_known` lazily builds the set of user-declared command-like
 /// names seen so far in the walk (proc / class / alias / ensemble
 /// tails, tclOO instance commands, `unknown`-dispatch targets, inline
@@ -655,7 +664,17 @@ pub(crate) fn stray_closer_diagnostics(
     let mut out: Vec<Diagnostic> = Vec::new();
     let mut cached_extra_known: Option<HashSet<String>> = None;
 
+    let command_word_end = cmd
+        .word_fragments
+        .first()
+        .and_then(|frags| frags.last())
+        .map_or(0, |frag| frag.token.span.end());
+    let arguments_fail = registry.is_some_and(|registry| arity_overflows(cmd, registry));
+
     for (idx, tok) in tokens.iter().enumerate() {
+        if tok.span.start() >= command_word_end && !arguments_fail {
+            break;
+        }
         if tok.kind != TokenType::Esc || in_quoted.get(idx).copied().unwrap_or(false) {
             continue;
         }
@@ -677,6 +696,18 @@ pub(crate) fn stray_closer_diagnostics(
         }
     }
     out
+}
+
+/// Whether the command has more arguments than its spec admits, so a
+/// surplus word carrying a stray closer makes the call itself fail.
+pub(crate) fn arity_overflows(cmd: &SegmentedCommand, registry: FactView<'_>) -> bool {
+    cmd.texts
+        .first()
+        .and_then(|name| registry.get_for_surface(name, registry.own_surface_query()))
+        .is_some_and(|spec| {
+            !spec.arity.is_unlimited()
+                && cmd.argv.len().saturating_sub(1) > usize::from(spec.arity.max)
+        })
 }
 
 /// Mark each token that lies inside a double-quoted word: a
