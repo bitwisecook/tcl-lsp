@@ -3944,6 +3944,13 @@ fn w210_a_script_run_by_a_statement_or_a_condition_may_set_a_variable_3724() {
         ("puts $x; foreach i {1 2} {catch $s}", true),
         ("if {[catch {uplevel 1 $s}]} {puts bad}", true),
         ("if {[catch {string length $s}]} {puts bad}", true),
+        ("catch [list set x $c]", false),
+        ("catch [list eval $s]", false),
+        ("catch [list package require $c]", true),
+        ("foreach i {1 2} {catch [list string length $s]}", true),
+        ("catch $s; set r [if 1 {set y $x}]", false),
+        ("catch $s; set r [if 1 {unset x; set y $x}]", true),
+        ("catch $s; set r [if 1 {unset x; set y 1}]", true),
     ];
     let cases = bodies.map(|(body, unset)| {
         let source = format!(
@@ -3963,6 +3970,32 @@ fn w210_a_script_run_by_a_statement_or_a_condition_may_set_a_variable_3724() {
             assert_eq!(missing, *unset, "tclsh{series}: {source}");
         }
     }
+}
+
+/// A `test` body after such a script reads what the script may have set, and an
+/// `unset` in it or in an earlier one still shows (#3724).
+#[test]
+fn w210_a_test_after_a_script_that_is_data_is_still_read_3724() {
+    for (script, unset) in [
+        ("test a-1 {} {puts $x} {}", false),
+        ("test a-1 {} {set x 1; unset x; puts $x} {}", true),
+        ("test a-1 {} {unset x} {}\ntest a-2 {} {puts $x} {}", true),
+        (
+            "test a-1 {} {unset x} {}\ncatch $s\ntest a-2 {} {puts $x} {}\nputs $x",
+            false,
+        ),
+        ("unset -nocomplain x\ntest a-1 {} {puts $x} {}", true),
+    ] {
+        for run in ["catch $s", "set r [catch $s]", "if {[catch $s]} {puts bad}"] {
+            let source = format!(
+                "package require tcltest\nnamespace import tcltest::*\nset s {{set x 1}}\n{run}\n{script}\n"
+            );
+            let found = w210_positions(&source, "tcl8.6");
+            assert_eq!(!found.is_empty(), unset, "{source}");
+        }
+    }
+    let after = "set s {set x 1}\ncatch $s\ntcltest::test a-1 {} {unset x} {}\nputs $x\n";
+    assert_eq!(w210_positions(after, "tcl8.6").len(), 1);
 }
 
 /// #3228: a helper binds the name it is given where its other path raises, or

@@ -640,16 +640,34 @@ impl<'a> UnseenView<'a> {
         if matches!(self.policy, Policy::Sound) {
             return self.may_write_by_name();
         }
-        let effects = self.effects;
-        let scripts = effects.scripts.as_ref();
-        effects.links.may_precede(block, index)
+        let scripts = self.effects.scripts.as_ref();
+        self.may_write_an_unplaced_name_before(block, index)
             || scripts.is_some_and(|scripts| scripts.may_precede(block, index))
-            || (scripts.is_none() && effects.by_name.writes && !effects.spelled_writes_only)
     }
 
-    /// Whether such a write may be what sets `name` for a read there. A script that is run-time data counts as
-    /// a store of any name, where it stands; a write through a link to a
-    /// computed name does wherever it may come first.
+    /// [`Self::may_write_by_name_before`] by other means than a script that is
+    /// run-time data and stands at a known place.
+    pub(crate) fn may_write_an_unplaced_name_before(self, block: BlockId, index: i32) -> bool {
+        let effects = self.effects;
+        effects.links.may_precede(block, index)
+            || if matches!(self.policy, Policy::Sound) {
+                self.may_write_by_name()
+            } else {
+                effects.scripts.is_none() && effects.by_name.writes && !effects.spelled_writes_only
+            }
+    }
+
+    /// Whether a script that is run-time data stands among the statements
+    /// `places` of `block`.
+    pub(crate) fn runs_data_between(self, block: BlockId, places: std::ops::Range<usize>) -> bool {
+        let scripts = self.effects.scripts.iter();
+        let mut sites = scripts.flat_map(|scripts| &scripts.sites);
+        sites.any(|&(site, at)| site == block && places.contains(&at))
+    }
+
+    /// Whether such a write may be what sets `name` for a read there. A script
+    /// that is run-time data counts as a store of any name, where it stands; a
+    /// write through a link to a computed name does wherever it may come first.
     #[must_use]
     pub(crate) fn may_supply_by_name(
         self,

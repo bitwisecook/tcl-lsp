@@ -3137,11 +3137,20 @@ pub(crate) fn own_script_commands(
     registry: &CommandRegistry,
     heads: Option<EmbeddedHeadResolver<'_>>,
 ) -> EvaluatedCommandSubstitutions {
+    statement_command_words(stmt).map_or_else(EvaluatedCommandSubstitutions::default, |words| {
+        own_word_commands(&words, registry, heads)
+    })
+}
+
+/// [`own_script_commands`] for the words of a command.
+pub(crate) fn own_word_commands(
+    words: &[CommandWord],
+    registry: &CommandRegistry,
+    heads: Option<EmbeddedHeadResolver<'_>>,
+) -> EvaluatedCommandSubstitutions {
     let mut out = EvaluatedCommandSubstitutions::default();
-    if let Some(words) = statement_command_words(stmt) {
-        let context = SubstitutionWalkContext::at_statement(registry, heads);
-        walk_in_frame_words(&words, &context, (0, false), &mut out);
-    }
+    let context = SubstitutionWalkContext::at_statement(registry, heads);
+    walk_in_frame_words(words, &context, (0, false), &mut out);
     out
 }
 
