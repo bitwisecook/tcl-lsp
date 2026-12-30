@@ -4381,3 +4381,34 @@ fn a_caught_error_sets_the_error_variables_3663() {
         }
     }
 }
+
+/// A command without effects in a bracket of `test` leaves the test's scripts
+/// readable in the order they run (Tk's `winMsgbox.test`).
+#[test]
+fn a_bracket_without_effects_in_a_test_keeps_its_scripts_in_order_3663() {
+    let test = |name: &str, body: &str, result: &str| {
+        format!(
+            "test {name} d -constraints win -setup {{unset -nocomplain info}} \
+             -body {{{body}}} -result {result}\n"
+        )
+    };
+    let count = |tests: &str| {
+        let source = format!(
+            "package require tcltest\nnamespace import ::tcltest::*\nset w [gets stdin]\n{tests}"
+        );
+        let found = diagnostics_at(&source, "tcl8.6", &["W210"]);
+        found.iter().filter(|(_, _, code)| code == "W210").count()
+    };
+    let set = "array set info $w; puts $info(k)";
+    for result in [
+        "ok",
+        "[list ok [string repeat a 80]]",
+        "[string repeat a 80]",
+    ] {
+        let both = test("a", set, "x") + &test("b", set, result);
+        assert_eq!(count(&both), 0, "{result}");
+        for absent in ["puts $info(k)", "puts $info(k); array set info $w"] {
+            assert_eq!(count(&test("a", absent, result)), 1, "{result}: {absent}");
+        }
+    }
+}
