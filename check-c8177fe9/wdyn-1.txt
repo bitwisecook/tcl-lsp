@@ -1,0 +1,24 @@
+8.6 300 ['p9', 'p7h'] (kind, new warns, old warns) {('always', 'new', 'old'): 104, ('false', '-', '-'): 91, ('false', '-', 'old'): 15, ('false', 'new', 'old'): 7, ('some', '-', '-'): 29, ('always', '-', '-'): 37, ('some', 'new', 'old'): 13, ('some', '-', 'old'): 3, ('some', 'new', '-'): 1}
+always fails, LOST 0 NEW 0 | fails for some c, d, LOST 3 NEW 1 | false NEW 0 false GONE 15
+## some LOST 98
+set s $S; set c $C; set d $D; set w 0
+if {$c} $s
+puts $x
+switch $c 0 $s 1 $s
+
+## some LOST 66
+set s $S; set c $C; set d $D; set w 0
+if {$c} $s
+puts $x
+if {$d} {unset -nocomplain x} else {set y 2}
+
+## some LOST 186
+set s $S; set c $C; set d $D; set w 0
+if {$d} {
+  if {$c} $s; for {set i 0} {$i<2} {incr i} {
+    catch {set x 4}; incr z
+  }
+} else {set z 3}
+if {$c} {set x 2}
+puts $x
+

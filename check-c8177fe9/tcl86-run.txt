@@ -1,0 +1,17 @@
+p9 files 166 total CPU 185 s over the limit []
+p7h files 166 total CPU 175 s over the limit []
+  chanio.test              p9 12.9 p7h 8.5
+  ioCmd.test               p9 4.1 p7h 2.7
+  io.test                  p9 6.1 p7h 5.2
+  thread.test              p9 1.6 p7h 0.9
+  switch.test              p9 1.3 p7h 0.8
+  if.test                  p9 1.2 p7h 0.8
+  subst.test               p9 1.1 p7h 0.7
+  obj.test                 p9 1.1 p7h 0.8
+  exec.test                p9 1.4 p7h 1.1
+  winPipe.test             p9 1.5 p7h 1.1
+  fileName.test            p9 1.5 p7h 1.2
+  proc-old.test            p9 1.1 p7h 0.8
+  appendComp.test          p9 1.0 p7h 0.7
+  history.test             p9 1.0 p7h 0.7
+  pkgIndex.tcl             p9 0.9 p7h 0.7

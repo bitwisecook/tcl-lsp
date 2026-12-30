@@ -1,1 +1,9 @@
 $ (cd run/wdict; python3 big.py 9.1 p7h p7z)
+9.1 300 programs, stopped in tclsh 0
+vm p7h wrong 0 []
+vm p7z wrong 0 []
+  vm WORSE than p7z 0 []
+rs p7h wrong 0 []
+rs p7z wrong 0 []
+  rs WORSE than p7z 0 []
+[exit 0, 55 s]

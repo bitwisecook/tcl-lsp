@@ -1,0 +1,6 @@
+$ (cd run/wcarry; python3 p.py 8.6 p9 p7h)
+8.6 700 {'flow': 595, 'clean': 101, 'error': 4}
+p9 silent on true 253 {'dictw': 23, 'co': 21, 'varr': 19, 'res': 19, 'byname': 18, 'cv': 18, 'appv': 18, 'ns': 18, 'arrget': 17, 'stored': 15, 'evl': 15, 'tok': 14} {'cond': 27, 'gets': 25, 'elem': 24, 'for': 22, 'proc': 21, 'expr': 20} | false 14 {'isint': 8, 'clcond': 6, 'lrange': 1, 'fmt': 1, 'bin': 1, 'tr': 1, 'fe2': 1, 'exp': 1, 'lassign': 1, 'cat2': 1, 'upself': 1, 'fe': 1}
+p7h silent on true 253 {'dictw': 23, 'co': 21, 'varr': 19, 'res': 19, 'byname': 18, 'cv': 18, 'appv': 18, 'ns': 18, 'arrget': 17, 'stored': 15, 'evl': 15, 'tok': 14} {'cond': 27, 'gets': 25, 'elem': 24, 'for': 22, 'proc': 21, 'expr': 20} | false 14 {'isint': 8, 'clcond': 6, 'lrange': 1, 'fmt': 1, 'bin': 1, 'tr': 1, 'fe2': 1, 'exp': 1, 'lassign': 1, 'cat2': 1, 'upself': 1, 'fe': 1}
+vs p7h true LOST 0 [] true NEW 0 | false NEW 0 {} [] false GONE 0
+[exit 0, 56 s]

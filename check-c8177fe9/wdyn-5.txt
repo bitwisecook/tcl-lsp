@@ -1,0 +1,38 @@
+8.6 300 ['p9', 'p7h'] (kind, new warns, old warns) {('always', 'new', 'old'): 113, ('false', '-', '-'): 85, ('always', '-', '-'): 27, ('false', '-', 'old'): 22, ('some', '-', '-'): 19, ('some', 'new', 'old'): 20, ('some', '-', 'old'): 9, ('false', 'new', 'old'): 5}
+always fails, LOST 0 NEW 0 | fails for some c, d, LOST 9 NEW 0 | false NEW 0 false GONE 22
+## some LOST 195
+proc p {s c d} {
+set w 0
+catch {unset x}
+if {$c} $s
+puts $x
+}
+p $S $C $D
+
+## some LOST 267
+proc p {s c d} {
+set w 0
+while {[incr w] < 3} {
+  if {$c} $s; foreach i {1 2} {
+    puts $x
+  }
+}
+}
+p $S $C $D
+
+## some LOST 253
+proc p {s c d} {
+set w 0
+if {$c} $s
+foreach i {1 2} {
+  puts $x
+}
+incr z
+if {$c} {
+  while {[incr w] < 3} {
+    incr z
+  }
+}
+}
+p $S $C $D
+
