@@ -419,6 +419,7 @@ fn frame_sensitive_membership() {
             reg.frame_sensitive_commands().contains(&c),
             "{c} in the scan set"
         );
+        assert!(reg.is_frame_sensitive(&format!("::{c}")), "::{c}");
     }
     for c in ["puts", "set", "expr", "string", "list"] {
         assert!(

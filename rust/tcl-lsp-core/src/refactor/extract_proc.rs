@@ -250,17 +250,23 @@ impl Parameters {
                 by_name.insert((*name).to_owned());
             }
         }
+        // Text that may be data (`mcset de key {… "%1$s"}`) is no reason to ask
+        // for a value which may not exist; a name does no harm.
+        let possible: BTreeSet<&str> = uses
+            .possible_inputs()
+            .into_iter()
+            .filter(|name| around.known.contains(*name))
+            .collect();
+        let unsure = possible
+            .iter()
+            .filter(|name| !around.bound.contains(**name));
+        by_name.extend(unsure.map(|name| (*name).to_owned()));
         // A variable that only the selection knows is set by the selection.
         let given = |name: &&str| !uses.written.contains(*name) || around.known.contains(*name);
-        let possible = uses.possible_inputs();
         let by_value: BTreeSet<&str> = inputs
             .into_iter()
             .filter(given)
-            .chain(
-                possible
-                    .into_iter()
-                    .filter(|name| around.known.contains(*name)),
-            )
+            .chain(possible)
             .filter(|name| !by_name.contains(*name))
             .collect();
         Self {
@@ -387,7 +393,7 @@ fn outside_holes(start: u32, end: u32, holes: &[(u32, u32)]) -> Vec<(u32, u32)> 
 
 /// Refuse a selection containing a command that acts on the call frame.
 ///
-/// Membership comes from [`CommandRegistry::frame_sensitive_commands`] — the
+/// Membership comes from [`CommandRegistry::is_frame_sensitive`] — the
 /// registry's union of block terminators, control transfers, scope aliases,
 /// and barriers — and from [`super::reaches_frame`] for every command the
 /// selection runs in its frame, nested ones included, so `info level` in a
@@ -402,7 +408,6 @@ fn reject_frame_sensitive_selection(
     registry: &CommandRegistry,
     walk: &super::FrameWalk,
 ) -> Result<(), String> {
-    let unsafe_heads = registry.frame_sensitive_commands();
     let mut nested = Vec::new();
     for command in selected {
         nested.clear();
@@ -435,7 +440,7 @@ fn reject_frame_sensitive_selection(
         let (start, end) = command_span_offsets(source, command);
         let text = source.get(start as usize..end as usize).unwrap_or("");
         for word in text.split(|c: char| !(c.is_alphanumeric() || c == ':' || c == '_')) {
-            if !word.is_empty() && unsafe_heads.contains(&word) {
+            if registry.is_frame_sensitive(word) {
                 return Err(format!(
                     "the selection uses '{word}', which acts on the call frame — \
                      putting a `proc` boundary between it and that frame would \
@@ -851,6 +856,27 @@ mod tests {
             "set n 1\nincr n\n",
             "set n 1\nincr n",
             "proc extracted_proc {} {\n    set n 1\n    incr n\n}\n\nextracted_proc\n",
+        );
+    }
+
+    /// Oracle, tclsh 8.5 to 9.1: with `m` as a parameter, the call fails with
+    /// `can't read "m": no such variable`.
+    #[test]
+    fn tp_a_switch_binds_its_captures_before_the_action() {
+        let switch = "switch -regexp -matchvar m -- $x {a {puts $m}}";
+        assert_extracts(
+            &format!("set x abc\n{switch}\n"),
+            switch,
+            &format!(
+                "set x abc\nproc extracted_proc {{x}} {{\n    {switch}\n}}\n\nextracted_proc $x\n"
+            ),
+        );
+        assert_extracts(
+            &format!("set x abc\n{switch}\nputs $m\n"),
+            switch,
+            &format!(
+                "set x abc\nproc extracted_proc {{x mName}} {{\n    upvar 1 $mName m\n    {switch}\n}}\n\nextracted_proc $x m\nputs $m\n"
+            ),
         );
     }
 
@@ -1531,6 +1557,34 @@ mod tests {
         let src = "foreach i {1 2 3} {\n    continue\n}\n";
         let reason = outcome(src, "continue").unwrap_err();
         assert!(reason.contains("call frame"), "{reason}");
+    }
+
+    /// `$s` in the braced words is text of a message format.
+    #[test]
+    fn tp_text_that_may_be_data_is_no_value_argument() {
+        let line = "say k1 {x \"%1$s\"}";
+        let source = format!("{line}\nsay k2 {{y \"%1$s\"}}\n");
+        assert!(
+            outcome(&source, line)
+                .unwrap()
+                .contains("\nextracted_proc s\n")
+        );
+    }
+
+    #[test]
+    fn tp_a_link_to_a_variable_of_another_namespace_goes_by_name() {
+        let line = "set now $delta; set delta 2";
+        let source = format!("proc p {{}} {{\n    variable t::delta\n    {line}\n}}\n");
+        let after = outcome(&source, line).unwrap();
+        assert!(after.contains("\n    extracted_proc delta\n"), "{after}");
+    }
+
+    #[test]
+    fn fp_refuses_a_rooted_frame_command() {
+        for link in ["::global n", "::variable n", "puts [::uplevel 1 {set n}]"] {
+            let source = format!("proc p {{}} {{\n    {link}\n    set n 1\n}}\n");
+            assert!(outcome(&source, link).is_err(), "{link}");
+        }
     }
 
     #[test]

@@ -34,6 +34,11 @@ pub(super) fn base_name(name: &str) -> (&str, Option<&str>) {
     }
 }
 
+/// The last part of a name with namespaces.
+fn local_name(name: &str) -> &str {
+    name.rsplit("::").next().unwrap_or(name)
+}
+
 /// Whether `word` can be the name of a variable as it stands.
 pub(super) fn is_plain_word(word: &str) -> bool {
     !word.is_empty()
@@ -160,6 +165,9 @@ impl Frame {
 pub(super) struct Surroundings {
     /// Every name the rest of the frame mentions, its parameters included.
     pub(super) known: BTreeSet<String>,
+    /// Names that the rest of the frame certainly makes variables: parameters,
+    /// and what a command of the registry sets.
+    pub(super) bound: BTreeSet<String>,
     /// Names that stand as words of their own elsewhere, so that a command may
     /// reach the variable without a `$`.
     pub(super) shared: BTreeSet<String>,
@@ -187,12 +195,13 @@ impl Surroundings {
             }
         }
         if let Some(opened_at) = frame.opened_at {
-            out.known.extend(
+            out.bound.extend(
                 slice(opened_at, frame.script.0)
                     .split(|c: char| c.is_whitespace() || matches!(c, '{' | '}' | '"'))
                     .filter(|word| !word.is_empty())
                     .map(ToOwned::to_owned),
             );
+            out.known.extend(out.bound.iter().cloned());
         }
         if frame.opened_at.is_none() || frame.in_namespace {
             let end = u32::try_from(source.len()).unwrap_or(u32::MAX);
@@ -227,15 +236,13 @@ impl Surroundings {
     ) {
         let head = command.name();
         let args: Vec<&str> = command.args().iter().map(String::as_str).collect();
-        let written = registry.arg_indices_for_role(head, &args, ArgRole::VarWrite);
+        let written = written_arguments(registry, head, &args);
         for index in registry.arg_indices_for_role(head, &args, ArgRole::LoopVarList) {
             let names = args.get(index).and_then(|word| rules.split_list(word).ok());
-            self.known.extend(
-                names
-                    .into_iter()
-                    .flatten()
-                    .map(std::borrow::Cow::into_owned),
-            );
+            for name in names.into_iter().flatten() {
+                self.bound.insert(name.to_string());
+                self.known.insert(name.into_owned());
+            }
         }
         let params = registry.arg_indices_for_role(head, &args, ArgRole::ParamList);
         let links = registry.is_frame_sensitive(head);
@@ -245,8 +252,16 @@ impl Surroundings {
                 continue;
             }
             self.known.insert(name.to_owned());
+            if written.contains(&index) {
+                self.bound.insert(name.to_owned());
+            }
             if links {
-                self.linked.insert(name.to_owned());
+                // `variable ns::n` links the local name `n`.
+                let local = local_name(name).to_owned();
+                self.bound.insert(local.clone());
+                self.known.insert(local.clone());
+                self.shared.insert(local.clone());
+                self.linked.extend([local, name.to_owned()]);
             }
             if links || !written.contains(&index) {
                 self.shared.insert(name.to_owned());
@@ -286,7 +301,7 @@ impl Surroundings {
                                 .iter()
                                 .map(|word| base_name(word).0)
                                 .filter(|word| is_plain_word(word))
-                                .map(|word| word.rsplit("::").next().unwrap_or(word).to_owned()),
+                                .map(|word| local_name(word).to_owned()),
                         );
                     }
                     self.add_links_within(source, walk, registry, it, depth + 1);
@@ -320,13 +335,30 @@ pub(super) fn role_named_variables(
 ) -> Vec<String> {
     let head = command.name();
     let args: Vec<&str> = command.args().iter().map(String::as_str).collect();
-    let mut out = Vec::new();
-    for role in [ArgRole::VarRead, ArgRole::VarWrite] {
-        for index in registry.arg_indices_for_role(head, &args, role) {
-            if let Some(name) = args.get(index) {
-                out.push(base_name(name).0.to_owned());
-            }
-        }
-    }
+    registry
+        .arg_indices_for_role(head, &args, ArgRole::VarRead)
+        .into_iter()
+        .chain(written_arguments(registry, head, &args))
+        .filter_map(|index| args.get(index))
+        .map(|name| base_name(name).0.to_owned())
+        .collect()
+}
+
+/// The arguments that name a variable `head` writes, the captures of a case
+/// list (`switch -matchvar m`) among them.
+pub(super) fn written_arguments(
+    registry: &CommandRegistry,
+    head: &str,
+    args: &[&str],
+) -> Vec<usize> {
+    let mut out: Vec<usize> = registry
+        .arg_indices_for_role(head, args, ArgRole::VarWrite)
+        .into_iter()
+        .collect();
+    out.extend(
+        registry
+            .case_action_bindings(head, args)
+            .unwrap_or_default(),
+    );
     out
 }

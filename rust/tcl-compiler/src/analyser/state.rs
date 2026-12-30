@@ -7404,6 +7404,24 @@ mod tests {
         assert!(diags.is_empty(), "got {diags:?}");
     }
 
+    /// Oracle, all tclsh 8.4 to 9.1: with `a b` in `x`, `eval "puts [list $x]"`
+    /// prints `a b`, and `eval [list puts [list $x]]` prints `{a b}`.
+    #[test]
+    fn analyse_w101_fix_only_for_a_command_that_list_builds() {
+        for (source, fixed) in [
+            ("eval \"puts $x\"", true),
+            ("eval \"puts [clock seconds]$x\"", true),
+            ("eval \"puts [list $x]\"", false),
+            ("eval \"cmd [lrange $x 1 end]\"", false),
+            ("eval \"set a $x; set b 2\"", false),
+            ("eval \"$c $x\"", false),
+        ] {
+            let diags = w101_diags(source);
+            assert_eq!(diags.len(), 1, "{source}");
+            assert_eq!(!diags[0].fixes.is_empty(), fixed, "{source}");
+        }
+    }
+
     #[test]
     fn analyse_no_w101_for_eval_list_idiom() {
         // ``eval [list ...]`` — ``list`` produces a canonical list,

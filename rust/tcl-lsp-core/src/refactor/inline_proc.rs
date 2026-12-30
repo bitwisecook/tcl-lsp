@@ -78,6 +78,7 @@ use tcl_dialect::NumberSyntax;
 use tcl_lexer::{LexerConfig, Token, TokenType};
 use tcl_registry::{ArgRole, CommandRegistry};
 
+use super::frame_use::written_arguments;
 use super::{RefactorEdit, Refactoring, command_span_offsets, find_command_at, token_end_offset};
 use crate::code_actions::ActionKind;
 
@@ -448,7 +449,6 @@ fn reject_frame_sensitive_body(
     nested: &[tcl_compiler::segmenter::SegmentedCommand],
     registry: &CommandRegistry,
 ) -> Result<(), String> {
-    let unsafe_heads = registry.frame_sensitive_commands();
     for command in std::iter::once(&body.command).chain(nested) {
         let head = command.name();
         if super::reaches_frame(command, registry) {
@@ -462,7 +462,7 @@ fn reject_frame_sensitive_body(
         // argument is just as frame-bound as one at the head.
         for text in command.args() {
             if let Some(inner) = nested_command_head(text)
-                && unsafe_heads.contains(&inner)
+                && registry.is_frame_sensitive(inner)
             {
                 return Err(format!(
                     "the body evaluates '{inner}', which acts on the call frame — \
@@ -502,8 +502,7 @@ fn reject_body_variable_writes(
     for command in std::iter::once(&body.command).chain(nested) {
         let head = command.name();
         let args: Vec<&str> = command.args().iter().map(String::as_str).collect();
-        let writes: Vec<&str> = registry
-            .arg_indices_for_role(head, &args, ArgRole::VarWrite)
+        let writes: Vec<&str> = written_arguments(registry, head, &args)
             .iter()
             .filter_map(|index| args.get(*index))
             .copied()
@@ -888,6 +887,15 @@ mod tests {
         let src = "proc show {} {\n    foreach n {1 2 3} {\n        puts $n\n    }\n}\nshow\n";
         let reason = outcome(src, "show\n").unwrap_err();
         assert!(reason.contains("on every iteration"), "{reason}");
+    }
+
+    /// Oracle: `m` still holds 1 after the call, and `a` if the body is inlined.
+    #[test]
+    fn fp_refuses_the_captures_of_a_switch() {
+        let src =
+            "proc show {x} {\n    switch -regexp -matchvar m -- $x {a {puts $m}}\n}\nshow abc\n";
+        let reason = outcome(src, "show abc").unwrap_err();
+        assert!(reason.contains("assigns a variable"), "{reason}");
     }
 
     /// A frame-sensitive command one level down is still frame-bound: a

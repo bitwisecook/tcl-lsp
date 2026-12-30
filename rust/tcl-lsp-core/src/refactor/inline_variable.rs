@@ -101,29 +101,7 @@ pub fn inline_variable(
         return None;
     }
 
-    // Delete the `set` command, and with it the whole line when the
-    // command is alone on one: the leading indentation belongs to the
-    // deleted line, so leaving it behind would push the following line
-    // out by that much.
-    let (mut cmd_start, mut cmd_end) = set_span;
-    let line_start = source[..cmd_start as usize]
-        .rfind('\n')
-        .map_or(0, |nl| nl + 1);
-    if source
-        .get(line_start..cmd_start as usize)?
-        .trim()
-        .is_empty()
-    {
-        cmd_start = u32::try_from(line_start).ok()?;
-    }
-    if source.as_bytes().get(cmd_end as usize) == Some(&b'\n') {
-        cmd_end += 1;
-    }
-    let delete = RefactorEdit {
-        start: cmd_start,
-        end: cmd_end,
-        new_text: String::new(),
-    };
+    let delete = set_deletion(source, set_span)?;
 
     // Resolve the reference's VAR token + enclosing word so we know,
     // from the tokens alone, whether the reference is a standalone word
@@ -191,6 +169,26 @@ pub fn inline_variable(
         kind: ActionKind::RefactorInline,
         data_group: None,
         disabled: None,
+    })
+}
+
+/// The edit that deletes the `set` command at `set_span`, and with it the
+/// whole line when the command is alone on one: the leading indentation
+/// belongs to the deleted line, so leaving it behind would push the following
+/// line out by that much.
+fn set_deletion(source: &str, set_span: (u32, u32)) -> Option<RefactorEdit> {
+    let (mut start, mut end) = set_span;
+    let line_start = source[..start as usize].rfind('\n').map_or(0, |nl| nl + 1);
+    if source.get(line_start..start as usize)?.trim().is_empty() {
+        start = u32::try_from(line_start).ok()?;
+    }
+    if source.as_bytes().get(end as usize) == Some(&b'\n') {
+        end += 1;
+    }
+    Some(RefactorEdit {
+        start,
+        end,
+        new_text: String::new(),
     })
 }
 

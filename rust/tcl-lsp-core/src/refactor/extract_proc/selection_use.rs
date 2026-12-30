@@ -129,6 +129,7 @@ impl SelectionWalk<'_> {
         self.reject_built_scripts(command, &regions)?;
         self.record_text(command, &regions);
         self.record_names(command, script_end)?;
+        self.record_captures(command, &regions)?;
         self.record_words(command);
         for (start, end) in regions {
             let (Some(text), Ok(from), Ok(to)) = (
@@ -339,6 +340,33 @@ impl SelectionWalk<'_> {
             // A word that is no list is an error in the document.
             for name in self.word_rules.split_list(word).unwrap_or_default() {
                 self.record_write(head, &name, (body, end))?;
+            }
+        }
+        Ok(())
+    }
+
+    /// Record the variables a case list fills before the action it selects
+    /// runs. With no match it leaves them alone.
+    fn record_captures(
+        &mut self,
+        command: &SegmentedCommand,
+        regions: &[(usize, usize)],
+    ) -> Result<(), String> {
+        let head = command.name();
+        let args = arguments(command);
+        let (_, end) = command_span_offsets(self.source, command);
+        let actions = offsets(regions)
+            .into_iter()
+            .map(|(start, _)| start)
+            .min()
+            .unwrap_or(end);
+        for index in self
+            .registry
+            .case_action_bindings(head, &args)
+            .unwrap_or_default()
+        {
+            if let Some(name) = args.get(index) {
+                self.record_write(head, name, (actions, end))?;
             }
         }
         Ok(())

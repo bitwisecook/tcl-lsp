@@ -17159,6 +17159,24 @@ fn analyser_hook_selection_requires_binding_proof() {
 /// W100's produced set is the fact `brace_expr_hints` reads
 /// for O111, so it must cover every unbraced expression argument — one
 /// finding, at the expression word's own span, for each EXPR-role form.
+/// Oracle, all tclsh 8.4 to 9.1: for `abc` in `x`, the quoted form of
+/// `{$x} eq {abc}` is true and the braced one false.
+#[test]
+fn w100_fix_keeps_the_expression() {
+    for (source, fixed) in [
+        ("if \"{$x} eq {abc}\" {puts same}", false),
+        ("expr \"1 + 1\" * $x", false),
+        ("expr $e", false),
+        ("if \"$x eq {abc}\" {puts same}", true),
+        ("expr $a + ${b}", true),
+    ] {
+        let result = Analyser::new().analyse(source, "tcl8.6");
+        let mut warnings = result.diagnostics.iter();
+        let warning = warnings.find(|d| d.code == DiagCode::W100).expect(source);
+        assert_eq!(!warning.fixes.is_empty(), fixed, "{source}");
+    }
+}
+
 #[test]
 fn w100_marks_every_unbraced_expression() {
     fn w100_texts(src: &str) -> Vec<String> {

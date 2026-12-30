@@ -26,12 +26,8 @@ pub fn written_span(fragments: &[WordFragment], source: &str, config: LexerConfi
 }
 
 /// The text of one written word after its own quoting and backslashes, with
-/// its substitutions as written. `None` where no such text exists.
-fn word_text(word: &str, config: LexerConfig) -> Option<String> {
-    substituted_text(word, config).map(|(text, _)| text)
-}
-
-/// [`word_text`], with the offset in it of each substitution of the word.
+/// its substitutions as written, and the offset in it of each substitution.
+/// `None` where no such text exists.
 fn substituted_text(word: &str, config: LexerConfig) -> Option<(String, Vec<usize>)> {
     if let Some(braced) = word.strip_prefix('{') {
         let text = braced.strip_suffix('}')?;
@@ -176,7 +172,13 @@ pub fn braced_expression(
             text.push_str(source.get(end..span.start() as usize)?);
         }
         end = Some(span.end() as usize);
-        let value = word_text(word, config)?;
+        let (value, substitutions) = substituted_text(word, config)?;
+        if substitutions
+            .iter()
+            .any(|at| is_inside_braces(&value[..*at]))
+        {
+            return None;
+        }
         if words.len() > 1 && word.starts_with(['"', '{']) {
             if !is_one_operand(&parse(value.trim())) {
                 return None;
@@ -192,6 +194,23 @@ pub fn braced_expression(
         _ => true,
     };
     (runs && fits_in_braces(&text)).then(|| format!("{{{text}}}"))
+}
+
+/// Whether an expression that starts with `before` is inside a braced operand,
+/// which `expr` doesn't substitute: `if "{$x} eq {abc}"`.
+fn is_inside_braces(before: &str) -> bool {
+    let mut depth = 0_i32;
+    let mut escaped = false;
+    for byte in before.bytes() {
+        match byte {
+            _ if escaped => escaped = false,
+            b'\\' => escaped = true,
+            b'{' => depth += 1,
+            b'}' => depth -= 1,
+            _ => {}
+        }
+    }
+    depth > 0
 }
 
 /// Whether a word of an expression supplies one operand. Text that is no

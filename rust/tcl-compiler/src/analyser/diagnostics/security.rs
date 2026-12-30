@@ -36,6 +36,7 @@ use crate::regex_source::regexp_pattern_index;
 use tcl_core_types::DiagCode;
 use tcl_registry::Traits;
 use tcl_registry::arg_role::ArgRole;
+use tcl_registry::types::TclType;
 
 fn reaching_path_assignment<'a>(
     cu: &'a crate::compilation_unit::CompilationUnit,
@@ -81,8 +82,13 @@ fn reaching_path_assignment<'a>(
 
 /// Whether `[list script]` builds the command `script` runs: one command with
 /// a literal name, in which no quoting hides a substitution (`{$x}` is `$x`'s
-/// value in `eval "puts {$x}"` and the two characters `$x` in a list).
-fn lists_as_written(script: &str, config: tcl_lexer::LexerConfig) -> bool {
+/// value in `eval "puts {$x}"` and the two characters `$x` in a list), and no
+/// word is a list already: `eval "puts [list $x]"` passes `$x` itself.
+fn lists_as_written(
+    script: &str,
+    registry: &tcl_registry::CommandRegistry,
+    config: tcl_lexer::LexerConfig,
+) -> bool {
     use tcl_lexer::TokenType;
     let commands = crate::segmenter::segment_commands_with_offset_and_config(script, 0, config);
     let [command] = commands.as_slice() else {
@@ -99,9 +105,30 @@ fn lists_as_written(script: &str, config: tcl_lexer::LexerConfig) -> bool {
                 word.iter().all(|fragment| match fragment.token.kind {
                     TokenType::Str => !fragment.text.contains(['$', '[']),
                     TokenType::Esc => true,
+                    TokenType::Cmd => {
+                        index > 0 && !returns_a_list(&fragment.text, registry, config)
+                    }
                     _ => index > 0,
                 })
             })
+}
+
+/// Whether the last command of the substitution `word` returns a list.
+fn returns_a_list(
+    word: &str,
+    registry: &tcl_registry::CommandRegistry,
+    config: tcl_lexer::LexerConfig,
+) -> bool {
+    let script = word.trim_start_matches('[').trim_end_matches(']');
+    let commands = crate::segmenter::segment_commands_with_offset_and_config(script, 0, config);
+    commands.last().is_some_and(|command| {
+        let args: Vec<&str> = command.args().iter().map(String::as_str).collect();
+        let spec = registry.get(command.name());
+        matches!(
+            spec.and_then(|spec| spec.return_type_for_call(&args)),
+            Some(TclType::List | TclType::Dict)
+        )
+    })
 }
 
 impl Analyser {
@@ -494,7 +521,10 @@ Prefer direct invocation or {{*}}$cmdList to preserve argument boundaries."
             return Vec::new();
         };
         let inner = &self.source[open + 1..close];
-        if inner.contains(['\n', '\\']) || !lists_as_written(inner, config) {
+        let Some(registry) = self.registry.as_deref() else {
+            return Vec::new();
+        };
+        if inner.contains(['\n', '\\']) || !lists_as_written(inner, registry, config) {
             return Vec::new();
         }
         vec![super::types::CodeFix {
