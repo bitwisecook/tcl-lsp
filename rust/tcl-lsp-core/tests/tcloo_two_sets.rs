@@ -78,3 +78,26 @@ fn a_known_class_still_reports_a_method_it_does_not_have() {
         unknown(script, 1);
     }
 }
+
+#[test]
+fn an_object_or_a_procedure_that_is_replaced_unseen() {
+    let helpers = "proc mk c {return [A new]}\nproc other c {return [B new]}";
+    for script in [
+        "set q mk\nrename $q {}\nrename other $q\n[mk 1] onlyb",
+        "set q mk\nrename $q {}\nrename other $q\nset o [mk 1]\n$o onlyb",
+        "foreach c {0 1} {\nset o [mk 0]\nif {$c} {$o destroy; B create $o; $o onlyb}\n}",
+        "foreach c {0 1} {\nset o [mk 0]\nif {$c} {$o destroy; B create $o}\nif {$c} {$o onlyb}\n}",
+        "set o [A new]\n$o destroy\nB create $o\n$o onlyb",
+        "proc again p {$p destroy; B create $p}\nset o [A new]\nagain $o\n$o onlyb",
+    ] {
+        unknown(&format!("{helpers}\n{script}"), 0);
+    }
+    for script in [
+        "set o [mk 1]\n$o onlyb",
+        "set o [A new]\n$o destroy\nB create $o\n$o nosuch",
+        "set o [A new]\nset p [B new]\n$p destroy\nB create $p\n$o onlyb",
+        "rename mk $c\nset o [A new]\n$o onlyb",
+    ] {
+        unknown(&format!("{helpers}\nset c x\n{script}"), 1);
+    }
+}

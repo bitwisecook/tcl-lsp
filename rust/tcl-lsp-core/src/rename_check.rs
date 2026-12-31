@@ -40,6 +40,7 @@ mod ordinary;
 mod program;
 mod removed;
 mod sources;
+mod unseen;
 
 use tcl_compiler::analyser::AnalysisResult;
 use tcl_lexer::{LineIndex, Span};

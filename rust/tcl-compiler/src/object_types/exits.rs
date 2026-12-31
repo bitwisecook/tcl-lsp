@@ -49,6 +49,7 @@ pub(super) struct Exits<'a> {
     leaving: OnceCell<HashSet<&'a str>>,
     /// The commands and methods that are given a text with a `return` in it.
     given_returns: OnceCell<HashSet<String>>,
+    replaces_unseen: OnceCell<bool>,
 }
 
 impl<'a> Exits<'a> {
@@ -58,6 +59,7 @@ impl<'a> Exits<'a> {
             registry,
             leaving: OnceCell::new(),
             given_returns: OnceCell::new(),
+            replaces_unseen: OnceCell::new(),
         }
     }
 
@@ -193,6 +195,78 @@ impl<'a> Exits<'a> {
                 && written
                     .any(|word| word.contains(['$', '[']) || strict && inside && *word == name)
             || args.iter().any(reads) && self.moves_a_command(words)
+    }
+
+    /// Whether some command gets a computed name, so that any procedure can be
+    /// another one than its definition shows.
+    pub(super) fn replaces_unseen(&self) -> bool {
+        *self.replaces_unseen.get_or_init(|| {
+            let mut replaces = false;
+            self.for_each_command(|_, words| replaces = replaces || self.names_unseen(words));
+            replaces
+        })
+    }
+
+    fn names_unseen(&self, words: &[CommandWord]) -> bool {
+        let Some((head, args)) = words.split_first() else {
+            return false;
+        };
+        let args: Vec<InvocationWord<'_>> = args.iter().map(CommandWord::invocation_word).collect();
+        head.literal().is_some_and(|head| {
+            invocation_transitions(self.registry, head, &args)
+                .command_bindings()
+                .any(|binding| match binding {
+                    CommandBindingTransition::Move { to: name, .. }
+                    | CommandBindingTransition::Alias { alias: name, .. } => {
+                        name.literal().is_none()
+                    }
+                    CommandBindingTransition::Unknown { .. } => true,
+                    _ => false,
+                })
+        })
+    }
+
+    /// The objects that a command makes under the name that a variable holds:
+    /// where, the variable, and the class.
+    pub(super) fn made_again(&self) -> Vec<(u32, String, String)> {
+        let mut made = Vec::new();
+        self.for_each_command(|offset, words| {
+            let named = words
+                .get(1)
+                .and_then(|word| word.literal())
+                .and_then(|word| self.registry.uniform_manufacturer_names_instance_at(word))
+                .and_then(|at| words.get(at + 1));
+            if let (Some(class), Some(name)) = (words[0].literal(), named)
+                && let Some(variable) = read_variable(&name.text)
+            {
+                made.push((offset, variable.to_owned(), class.to_owned()));
+            }
+        });
+        made
+    }
+
+    /// Every command of the module, with the start of the statement it is in.
+    fn for_each_command(&self, mut visit: impl FnMut(u32, &[CommandWord])) {
+        let module = self.module;
+        let procedures = module.procedures.values().map(|proc| &proc.body);
+        let methods = module.methods.values().map(|method| &method.body);
+        let bodies = module.body_units.values().map(|unit| &unit.body);
+        for body in std::iter::once(&module.top_level)
+            .chain(procedures)
+            .chain(methods)
+            .chain(bodies)
+        {
+            for_each_statement(body, &mut |statement| {
+                let offset = statement.span().start();
+                let embedded = evaluated_command_substitutions(statement, self.registry);
+                let written = statement_command_words(statement);
+                for words in embedded.all_commands().chain(&written) {
+                    if !words.is_empty() {
+                        visit(offset, words);
+                    }
+                }
+            });
+        }
     }
 
     /// Whether the call renames or deletes a command.
@@ -491,6 +565,16 @@ fn reads_only(text: &str, name: &str) -> bool {
                 .and_then(|read| read.strip_suffix('}'))
                 == Some(name)
     })
+}
+
+/// The variable that `text` is a read of.
+fn read_variable(text: &str) -> Option<&str> {
+    let read = text.strip_prefix('$')?;
+    let braced = read
+        .strip_prefix('{')
+        .and_then(|read| read.strip_suffix('}'));
+    let name = braced.unwrap_or(read);
+    (!name.contains(['$', '[', '(', '{'])).then_some(name)
 }
 
 /// Whether `text` holds `name` as a word that is not a read of the variable.

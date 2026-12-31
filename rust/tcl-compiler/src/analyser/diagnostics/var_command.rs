@@ -1175,6 +1175,21 @@ impl Analyser {
             .collect()
     }
 
+    /// An object can have been destroyed and another one made under its name
+    /// (`$o destroy; B create $o`).
+    fn add_classes_made_again(&self, classes: &mut HashSet<String>) {
+        let facts = &self.result.object_handle_facts;
+        for (offset, variable, class) in &facts.made_again {
+            let known = facts.classes_in_scope(*offset, variable).into_iter();
+            if known
+                .flatten()
+                .any(|class| classes.contains(&self.recorded_class_name(class)))
+            {
+                classes.insert(self.recorded_class_name(class));
+            }
+        }
+    }
+
     /// The `all_classes` key for a lattice class name. The registry spells
     /// its classes without the leading `::` that an `oo::define` record has.
     fn recorded_class_name(&self, class: &str) -> String {
@@ -1810,6 +1825,7 @@ impl Analyser {
                     .map(|class| self.recorded_class_name(class)),
             );
         }
+        self.add_classes_made_again(&mut live_classes);
         if !live_classes.is_empty() {
             return self
                 .w308_for_object_var(site, &live_classes, hierarchy, objdefined_vars)

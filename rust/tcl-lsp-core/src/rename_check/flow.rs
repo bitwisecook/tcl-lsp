@@ -176,7 +176,8 @@ impl<'f, 'p> Sources<'f, 'p> {
 /// The words of a definition, and code whose own words are read apart.
 const DEFINING: [ArgRole; 3] = [ArgRole::Name, ArgRole::ParamList, ArgRole::Body];
 
-const WRITTEN: [ArgRole; 3] = [ArgRole::VarWrite, ArgRole::VarCell, ArgRole::LoopVarList];
+pub(super) const WRITTEN: [ArgRole; 3] =
+    [ArgRole::VarWrite, ArgRole::VarCell, ArgRole::LoopVarList];
 
 pub(super) struct Callable<'p> {
     pub(super) name: &'p str,
@@ -299,6 +300,10 @@ pub(super) struct Flow<'p, 'a> {
     listed: HashSet<Node>,
     /// The nodes whose value can be compared with a listed name.
     compared: HashSet<Node>,
+    /// The code whose variables a statement can write without their names.
+    pub(super) open_scopes: HashSet<Scope>,
+    /// Whether an object can get another class that has the name.
+    pub(super) is_remade: bool,
     /// Whether some word is used as a name or run at all.
     uses: bool,
     /// The words that the frame of the renamed local variable runs or takes as
@@ -333,6 +338,8 @@ impl<'p, 'a> Flow<'p, 'a> {
             used: HashSet::new(),
             listed: HashSet::new(),
             compared: HashSet::new(),
+            open_scopes: HashSet::new(),
+            is_remade: false,
             uses: false,
             frame_uses: OnceCell::new(),
             calls: OnceCell::new(),
@@ -345,6 +352,7 @@ impl<'p, 'a> Flow<'p, 'a> {
             flow.add_file(file);
         }
         flow.add_unknown_names();
+        flow.add_unseen_changes();
         flow.add_doubtful_calls();
         flow.find_uses();
         flow
