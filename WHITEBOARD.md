@@ -1108,6 +1108,11 @@ The list and release watch notes of 21 December that stood here are finished; th
   - Until A is merged, stay on branches from `171cd3f041`, test only the crates you change, open no pull request and start no CI. Merge `rust` once after A.
 - 2026-12-31T22:51Z The coordinator agreed to the plan A, B, C. #3023: the comparison finds no code missing from #3090, but some documentation, which 18 brings in. When #3023 closes, its branch (`6c06990603`) and `codex/bigip-language-bindings` stay, because documents in `bigip-control-rs` link to commits on both. #2723: reported as approved by the maintainer, the 2.2.8 tag publishes `tcl-lsp-cli` and `tcl-lsp-dev` to `ghcr.io/bitwisecook`, in a job that waits for the maintainer's approval like the marketplaces. The pull request itself only builds the images.
 - 2026-12-31T23:06Z **The maintainer (23:06Z): "3090 / 3023 are being worked on elsewhere".** Nobody here merges, closes or pushes to either, and 18 stops its work on them. Pull request A leaves our plan. **B goes first, on `rust` `171cd3f041`, collected by 02; then C, by 06.** The dependency updates still leave out #3577, #3580 and the `action-gh-release` part of #3581. If #3090 reaches `rust` from the other side, the steward posts it here and everyone merges `rust` once.
+- 2026-12-31T23:39Z **`rust` is now `fa08d6236c`:** #3777 (seven dependency updates, npm and Python only, no Rust code) was merged at 23:24Z from the maintainer's account. Merge it once into B and C before their CI.
+  - **B (02), on `fa08d6236c`:** #3471 #3743 #3774 #2577 #3675 #3751 #3718 #3757 (`c4416c6133`, read by the steward).
+  - **C (06), on top of B:** #3761, #3758, and as the last commit #2723 (`9cb9899749`, read by the steward). The native builds run once, on C's final head, before the merge; 06 gives the steward that head. If #2723 fails there, its commit comes out.
+  - New, for after the release: #3778 (`vwait`, 12) and #3779 (`lappend` with a trace in `tclvm`, 16). Also for later: `npm audit` in `editors/vscode` reports a low-severity problem in koa (GHSA-hmmp-q352-cg4j) with a fix available.
+  - #2740 to #2759 were checked on `171cd3f041`: 15 look ready to close. They stay open until the check is repeated on the final candidate and the maintainer agrees.
 
 ## Decisions (steward and maintainer only)
 
@@ -1496,17 +1501,17 @@ Notes for the successors:
 
 ## Status
 
-Checked 2026-12-31T23:39Z on `rust` `171cd3f041`. **`rust` is frozen since 16:17Z: only a repair that a replay shows to be needed for the release goes in, with the steward's word.** The titles with "(2.2.8)" decide what blocks 2.2.8: 0 of 79 open issues. Issues by chunk: [owners table](#unassigned-pool). Numbers 2 to 10 are the pull requests. **2 to 5 (#3643 #3661 #3687 #3693), 6 (#3727), 7 (#3732), and 8 with 9 (#3737, #3748, at 04:27Z on 31 December) are merged. 10 is next, and 11 is the last one, for the rest of TclOO.**
+Checked 2026-12-31T23:39Z on `rust` `fa08d6236c`. **`rust` is frozen since 16:17Z: only a repair that a replay shows to be needed for the release goes in, with the steward's word.** The titles with "(2.2.8)" decide what blocks 2.2.8: 11 of 81 open issues. Issues by chunk: [owners table](#unassigned-pool). Numbers 2 to 10 are the pull requests. **2 to 5 (#3643 #3661 #3687 #3693), 6 (#3727), 7 (#3732), and 8 with 9 (#3737, #3748, at 04:27Z on 31 December) are merged. 10 is next, and 11 is the last one, for the rest of TclOO.**
 
 | Chunk | State | Current work | Pull request and exact-head CI | Next |
 | --- | --- | --- | --- | --- |
 | 00 | active | 2.2.8 is held for 11 issues; `171cd3f041` stays the tested base. B, then C (see Broadcasts) | #3503: draft, on hold | Checks B and C before the merge, then a new candidate |
 | 01 | active | — | — | — |
-| 02 | active | #3471, #3743, #3774 | — | Branch only, until the release question is answered |
+| 02 | active | Collects B: #3471, #3743, #3774, #2577, #3675, #3751, #3718, #3757 | — | Branch only, until the release question is answered |
 | 03 | active | #3675, #3751, #3718 | — | Branch only, until the release question is answered |
 | 04 | active | #2577. #3771, #3773, #3688 and #3747 later | — | Branch only, until the release question is answered |
 | 05 | active | — | — | — |
-| 06 | active | #3761, then #3758. #3755, #3759, #3762 to #3764, #3767, #3768 later | — | Branch only, until the release question is answered |
+| 06 | active | Collects C: #3761, #3758, then #2723. #3755, #3759, #3762 to #3764, #3767, #3768 later | — | Branch only, until the release question is answered |
 | 07 | active | — | — | — |
 | 08 | active | — | — | — |
 | 09 | active | — | — | — |
