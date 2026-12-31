@@ -1,0 +1,24 @@
+{
+  "revision": "171cd3f0417929366df68a455ad2b93a2590aeb1",
+  "version": "tcl 2.2.8-rc.2+g171cd3f0",
+  "products": [
+    {
+      "path": "/tmp/steward-rc/src/target/release/tcl",
+      "mtime": "2026-12-31T19:15:01Z",
+      "stale": false,
+      "newest_source": "specs/sdc_base.tclspec",
+      "newest_source_mtime": "2026-12-31T17:53:36Z"
+    },
+    {
+      "path": "/tmp/steward-rc/src/target/release/tcl-lsp-server",
+      "mtime": "2026-12-31T19:15:50Z",
+      "stale": false,
+      "newest_source": "specs/sdc_base.tclspec",
+      "newest_source_mtime": "2026-12-31T17:53:36Z"
+    }
+  ],
+  "sha256": [
+    "29288a030d7e2e8daaee5dd7a0c838f336a1b5568f647046addbc70c07c1f6ec",
+    "e76d26ab458c919279b3e5f0e3393686357c7b93f95273ab401b389844d25135"
+  ]
+}

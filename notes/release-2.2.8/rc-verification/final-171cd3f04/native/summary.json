@@ -1,0 +1,72 @@
+{
+  "started": "2026-12-31T19:15:50.799558+00:00",
+  "rc": "171cd3f0417929366df68a455ad2b93a2590aeb1",
+  "audit": "0e1e0e8a8a64eb80f91a9e2f4cd5a6c54ab30963",
+  "jim_commit": "d5243a25c488dfe751ef218828f13516e04ea2ba",
+  "shells": {
+    "8.4": {
+      "shell": "/tmp/steward-rc/ref/tclsh8.4",
+      "version": "8.4.20",
+      "sha256": "5f3a8d4112ab9f8a2e0791bbd27d71a0b570ebf40e617847a2dcc0af986c4cb9",
+      "exe": "/home/jimd/src/tcl-lsp-steward/tcl/inst-8.4/bin/tclsh8.4",
+      "exe_sha256": "5f3a8d4112ab9f8a2e0791bbd27d71a0b570ebf40e617847a2dcc0af986c4cb9"
+    },
+    "8.5": {
+      "shell": "/tmp/steward-rc/ref/tclsh8.5",
+      "version": "8.5.19",
+      "sha256": "4c901b752b28aac75dd3089e01830fc80c9b0043bf773beeeb475f130e42d207",
+      "exe": "/home/jimd/src/tcl-lsp-steward/tcl/inst-8.5/bin/tclsh8.5",
+      "exe_sha256": "4c901b752b28aac75dd3089e01830fc80c9b0043bf773beeeb475f130e42d207"
+    },
+    "8.6": {
+      "shell": "/tmp/steward-rc/ref/tclsh8.6",
+      "version": "8.6.18",
+      "sha256": "f029723c690bd91c33725e9464a590435e4f9e90ad460d0e2b303fbcb4289276",
+      "exe": "/home/jimd/src/tcl-lsp-steward/tcl/inst-8.6.18/bin/tclsh8.6",
+      "exe_sha256": "f029723c690bd91c33725e9464a590435e4f9e90ad460d0e2b303fbcb4289276"
+    },
+    "9.0": {
+      "shell": "/tmp/steward-rc/ref/tclsh9.0",
+      "version": "9.0.5",
+      "sha256": "45bf17f0bce5725dabc09e51b79a7fd70479df77ada799e2326b4052ba167987",
+      "exe": "/home/jimd/src/tcl-lsp-steward/tcl/inst-9.0/bin/tclsh9.0",
+      "exe_sha256": "45bf17f0bce5725dabc09e51b79a7fd70479df77ada799e2326b4052ba167987"
+    },
+    "9.1": {
+      "shell": "/tmp/steward-rc/ref/tclsh9.1",
+      "version": "9.1.0",
+      "sha256": "bd7886cecdd9c483e995119b99881c591130a56db37606795a26e29235a5694b",
+      "exe": "/home/jimd/src/tcl-lsp-steward/tcl/inst-9.1/bin/tclsh9.1",
+      "exe_sha256": "bd7886cecdd9c483e995119b99881c591130a56db37606795a26e29235a5694b"
+    },
+    "0.84": {
+      "shell": "/tmp/steward-rc/jimtcl/jimsh",
+      "version": "0.84",
+      "sha256": "f19974a53d6a270756044f396c2b54aa2b2c2ba0f50b4a7af72b50311463dc7e",
+      "exe": "/tmp/steward-rc/jimtcl/jimsh",
+      "exe_sha256": "f19974a53d6a270756044f396c2b54aa2b2c2ba0f50b4a7af72b50311463dc7e"
+    }
+  },
+  "tables": {
+    "rc-verification/tcl-jim.json": "496d872d9fb6940603530f5408e0ef1ed8bc7eabd693f59b7f116a5a96a0b064",
+    "2733/merged-tcl-reference.json": "cdec081c7520a42c1180547a1b33ff4e54f309f369527d94a0ab66c28416af89",
+    "940/steward-fdeecbe76/native.json": "5305c866f113da95cc3d77bc00ffc4182d37e9437748302845954c3aa02a0ac4"
+  },
+  "runner_sha256": "464a9a495bde066ed36255bee7676835245c1b12e43e2a74f4274e0050982222",
+  "finished": "2026-12-31T19:15:52.167419+00:00",
+  "counts": {
+    "pass": 417
+  },
+  "per_table": {
+    "rc-verification/tcl-jim.json": {
+      "pass": 242
+    },
+    "2733/merged-tcl-reference.json": {
+      "pass": 110
+    },
+    "940/steward-fdeecbe76/native.json": {
+      "pass": 65
+    }
+  },
+  "excluded": 16
+}

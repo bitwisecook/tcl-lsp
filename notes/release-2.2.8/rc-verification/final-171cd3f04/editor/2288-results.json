@@ -1,0 +1,393 @@
+[
+  {
+    "expected": {
+      "case": "eval-plus-builder-draws-w105",
+      "dialect": "tcl8.4",
+      "check": "diag codes [W105@2:6]",
+      "passed": true,
+      "detail": []
+    },
+    "actual": {
+      "case": "eval-plus-builder-draws-w105",
+      "dialect": "tcl8.4",
+      "check": "diag codes [W105@2:6]",
+      "passed": true,
+      "detail": []
+    },
+    "matches": true
+  },
+  {
+    "expected": {
+      "case": "eval-plus-builder-draws-w105",
+      "dialect": "tcl8.4",
+      "check": "oracle 'can\\'t read \"secret\"'",
+      "passed": true,
+      "detail": []
+    },
+    "actual": {
+      "case": "eval-plus-builder-draws-w105",
+      "dialect": "tcl8.4",
+      "check": "oracle 'can\\'t read \"secret\"'",
+      "passed": true,
+      "detail": []
+    },
+    "matches": true
+  },
+  {
+    "expected": {
+      "case": "eval-plus-builder-draws-w105",
+      "dialect": "tcl8.5",
+      "check": "diag codes [W105@2:6]",
+      "passed": true,
+      "detail": []
+    },
+    "actual": {
+      "case": "eval-plus-builder-draws-w105",
+      "dialect": "tcl8.5",
+      "check": "diag codes [W105@2:6]",
+      "passed": true,
+      "detail": []
+    },
+    "matches": true
+  },
+  {
+    "expected": {
+      "case": "eval-plus-builder-draws-w105",
+      "dialect": "tcl8.5",
+      "check": "oracle 'can\\'t read \"secret\"'",
+      "passed": true,
+      "detail": []
+    },
+    "actual": {
+      "case": "eval-plus-builder-draws-w105",
+      "dialect": "tcl8.5",
+      "check": "oracle 'can\\'t read \"secret\"'",
+      "passed": true,
+      "detail": []
+    },
+    "matches": true
+  },
+  {
+    "expected": {
+      "case": "eval-plus-builder-draws-w105",
+      "dialect": "tcl8.6",
+      "check": "diag codes [W105@2:6]",
+      "passed": true,
+      "detail": []
+    },
+    "actual": {
+      "case": "eval-plus-builder-draws-w105",
+      "dialect": "tcl8.6",
+      "check": "diag codes [W105@2:6]",
+      "passed": true,
+      "detail": []
+    },
+    "matches": true
+  },
+  {
+    "expected": {
+      "case": "eval-plus-builder-draws-w105",
+      "dialect": "tcl8.6",
+      "check": "oracle 'can\\'t read \"secret\"'",
+      "passed": true,
+      "detail": []
+    },
+    "actual": {
+      "case": "eval-plus-builder-draws-w105",
+      "dialect": "tcl8.6",
+      "check": "oracle 'can\\'t read \"secret\"'",
+      "passed": true,
+      "detail": []
+    },
+    "matches": true
+  },
+  {
+    "expected": {
+      "case": "eval-plus-builder-draws-w105",
+      "dialect": "tcl9.0",
+      "check": "diag codes [W105@2:6]",
+      "passed": true,
+      "detail": []
+    },
+    "actual": {
+      "case": "eval-plus-builder-draws-w105",
+      "dialect": "tcl9.0",
+      "check": "diag codes [W105@2:6]",
+      "passed": true,
+      "detail": []
+    },
+    "matches": true
+  },
+  {
+    "expected": {
+      "case": "eval-plus-builder-draws-w105",
+      "dialect": "tcl9.0",
+      "check": "oracle 'can\\'t read \"secret\"'",
+      "passed": true,
+      "detail": []
+    },
+    "actual": {
+      "case": "eval-plus-builder-draws-w105",
+      "dialect": "tcl9.0",
+      "check": "oracle 'can\\'t read \"secret\"'",
+      "passed": true,
+      "detail": []
+    },
+    "matches": true
+  },
+  {
+    "expected": {
+      "case": "eval-plus-builder-draws-w105",
+      "dialect": "tcl9.1",
+      "check": "diag codes [W105@2:6]",
+      "passed": true,
+      "detail": []
+    },
+    "actual": {
+      "case": "eval-plus-builder-draws-w105",
+      "dialect": "tcl9.1",
+      "check": "diag codes [W105@2:6]",
+      "passed": true,
+      "detail": []
+    },
+    "matches": true
+  },
+  {
+    "expected": {
+      "case": "eval-plus-builder-draws-w105",
+      "dialect": "tcl9.1",
+      "check": "oracle 'can\\'t read \"secret\"'",
+      "passed": true,
+      "detail": []
+    },
+    "actual": {
+      "case": "eval-plus-builder-draws-w105",
+      "dialect": "tcl9.1",
+      "check": "oracle 'can\\'t read \"secret\"'",
+      "passed": true,
+      "detail": []
+    },
+    "matches": true
+  },
+  {
+    "expected": {
+      "case": "eval-plus-builder-draws-w105",
+      "dialect": null,
+      "check": "lsp diagnostics settled publish",
+      "passed": true,
+      "detail": []
+    },
+    "actual": {
+      "case": "eval-plus-builder-draws-w105",
+      "dialect": null,
+      "check": "lsp diagnostics settled publish",
+      "passed": true,
+      "detail": []
+    },
+    "matches": true
+  },
+  {
+    "expected": {
+      "case": "eval-builder-control-clean",
+      "dialect": "tcl8.6",
+      "check": "diag absent [W105]",
+      "passed": true,
+      "detail": []
+    },
+    "actual": {
+      "case": "eval-builder-control-clean",
+      "dialect": "tcl8.6",
+      "check": "diag absent [W105]",
+      "passed": true,
+      "detail": []
+    },
+    "matches": true
+  },
+  {
+    "expected": {
+      "case": "eval-builder-control-clean",
+      "dialect": "tcl8.6",
+      "check": "oracle 'ok'",
+      "passed": true,
+      "detail": []
+    },
+    "actual": {
+      "case": "eval-builder-control-clean",
+      "dialect": "tcl8.6",
+      "check": "oracle 'ok'",
+      "passed": true,
+      "detail": []
+    },
+    "matches": true
+  },
+  {
+    "expected": {
+      "case": "eval-builder-control-clean",
+      "dialect": "tcl9.0",
+      "check": "diag absent [W105]",
+      "passed": true,
+      "detail": []
+    },
+    "actual": {
+      "case": "eval-builder-control-clean",
+      "dialect": "tcl9.0",
+      "check": "diag absent [W105]",
+      "passed": true,
+      "detail": []
+    },
+    "matches": true
+  },
+  {
+    "expected": {
+      "case": "eval-builder-control-clean",
+      "dialect": "tcl9.0",
+      "check": "oracle 'ok'",
+      "passed": true,
+      "detail": []
+    },
+    "actual": {
+      "case": "eval-builder-control-clean",
+      "dialect": "tcl9.0",
+      "check": "oracle 'ok'",
+      "passed": true,
+      "detail": []
+    },
+    "matches": true
+  },
+  {
+    "expected": {
+      "case": "eval-builder-control-clean",
+      "dialect": null,
+      "check": "lsp diagnostics settled publish",
+      "passed": true,
+      "detail": []
+    },
+    "actual": {
+      "case": "eval-builder-control-clean",
+      "dialect": null,
+      "check": "lsp diagnostics settled publish",
+      "passed": true,
+      "detail": []
+    },
+    "matches": true
+  },
+  {
+    "expected": {
+      "case": "eval-quoted-composite-control",
+      "dialect": "tcl8.6",
+      "check": "diag codes [W105@3:6, W105@4:6]",
+      "passed": true,
+      "detail": []
+    },
+    "actual": {
+      "case": "eval-quoted-composite-control",
+      "dialect": "tcl8.6",
+      "check": "diag codes [W105@3:6, W105@4:6]",
+      "passed": true,
+      "detail": []
+    },
+    "matches": true
+  },
+  {
+    "expected": {
+      "case": "eval-quoted-composite-control",
+      "dialect": "tcl9.0",
+      "check": "diag codes [W105@3:6, W105@4:6]",
+      "passed": true,
+      "detail": []
+    },
+    "actual": {
+      "case": "eval-quoted-composite-control",
+      "dialect": "tcl9.0",
+      "check": "diag codes [W105@3:6, W105@4:6]",
+      "passed": true,
+      "detail": []
+    },
+    "matches": true
+  },
+  {
+    "expected": {
+      "case": "tk-bind-plus-clean",
+      "dialect": "tcl8.6",
+      "check": "diag absent [W105]",
+      "passed": true,
+      "detail": []
+    },
+    "actual": {
+      "case": "tk-bind-plus-clean",
+      "dialect": "tcl8.6",
+      "check": "diag absent [W105]",
+      "passed": true,
+      "detail": []
+    },
+    "matches": true
+  },
+  {
+    "expected": {
+      "case": "tk-bind-plus-clean",
+      "dialect": "tcl9.0",
+      "check": "diag absent [W105]",
+      "passed": true,
+      "detail": []
+    },
+    "actual": {
+      "case": "tk-bind-plus-clean",
+      "dialect": "tcl9.0",
+      "check": "diag absent [W105]",
+      "passed": true,
+      "detail": []
+    },
+    "matches": true
+  },
+  {
+    "expected": {
+      "case": "tk-bind-plus-clean",
+      "dialect": null,
+      "check": "lsp diagnostics settled publish",
+      "passed": true,
+      "detail": []
+    },
+    "actual": {
+      "case": "tk-bind-plus-clean",
+      "dialect": null,
+      "check": "lsp diagnostics settled publish",
+      "passed": true,
+      "detail": []
+    },
+    "matches": true
+  },
+  {
+    "expected": {
+      "case": "tk-bind-interpolated-control",
+      "dialect": "tcl8.6",
+      "check": "diag codes [W105@2:32]",
+      "passed": true,
+      "detail": []
+    },
+    "actual": {
+      "case": "tk-bind-interpolated-control",
+      "dialect": "tcl8.6",
+      "check": "diag codes [W105@2:32]",
+      "passed": true,
+      "detail": []
+    },
+    "matches": true
+  },
+  {
+    "expected": {
+      "case": "tk-bind-interpolated-control",
+      "dialect": "tcl9.0",
+      "check": "diag codes [W105@2:32]",
+      "passed": true,
+      "detail": []
+    },
+    "actual": {
+      "case": "tk-bind-interpolated-control",
+      "dialect": "tcl9.0",
+      "check": "diag codes [W105@2:32]",
+      "passed": true,
+      "detail": []
+    },
+    "matches": true
+  }
+]
