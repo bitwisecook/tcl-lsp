@@ -183,6 +183,9 @@ objdefine_prop	8.6	1	W002	warning	expected	not in this release
 objdefine_prop	8.6	3	W002	warning	expected	not in this release
 objdefine_prop	8.6	3	W123	hint	expected	the error
 slots9	8.6	2	W315	warning	expected	the error
+slots9	8.6	2	W315	warning	expected	the error
+slots9	8.6	2	W315	warning	expected	the error
+slots9	8.6	2	W315	warning	expected	the error
 delegate_ns	8.6	*	*	*	missing	wrong # args: should be "self arg ?arg ...?"
 info_creationid	8.6	1	W135	warning	expected	not in this release
 info_creationid	8.6	1	W135	warning	expected	not in this release
