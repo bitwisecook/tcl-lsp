@@ -257,17 +257,21 @@ impl Analyser {
                 .zip(&command.argv)
                 .any(|(text, token)| is_dynamic_word(text) && !is_braced(&self.source, *token))
         };
+        let is_definer = |word: &str| {
+            registry
+                .get(word)
+                .and_then(|spec| spec.analyser_hook)
+                .and_then(TclOoDefinitionSide::for_hook)
+                == Some(TclOoDefinitionSide::Object)
+        };
         let names_definer = |call: &SignatureCommandInvocation| {
-            self.source
-                .get(call.range.start() as usize..call.range.end() as usize)
-                .is_some_and(|text| {
+            let command = self.command_written_at(call.range.start());
+            command.is_some_and(|command| {
+                command.texts.iter().skip(1).any(|text| {
                     text.split(|c: char| !(c.is_alphanumeric() || matches!(c, '_' | ':')))
-                        .filter(|word| *word != call.name)
-                        .filter_map(|word| registry.get(word)?.analyser_hook)
-                        .any(|hook| {
-                            TclOoDefinitionSide::for_hook(hook) == Some(TclOoDefinitionSide::Object)
-                        })
+                        .any(is_definer)
                 })
+            })
         };
         let calls = &self.result.command_invocations;
         calls.iter().any(runs_computed) && calls.iter().any(names_definer)
