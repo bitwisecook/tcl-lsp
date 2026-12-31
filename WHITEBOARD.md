@@ -1488,11 +1488,11 @@ Notes for the successors:
 
 ## Status
 
-Checked 2026-12-31T19:06Z on `rust` `171cd3f041`. **`rust` is frozen since 16:17Z: only a repair that a replay shows to be needed for the release goes in, with the steward's word.** The titles with "(2.2.8)" decide what blocks 2.2.8: 0 of 79 open issues. Issues by chunk: [owners table](#unassigned-pool). Numbers 2 to 10 are the pull requests. **2 to 5 (#3643 #3661 #3687 #3693), 6 (#3727), 7 (#3732), and 8 with 9 (#3737, #3748, at 04:27Z on 31 December) are merged. 10 is next, and 11 is the last one, for the rest of TclOO.**
+Checked 2026-12-31T20:28Z on `rust` `171cd3f041`. **`rust` is frozen since 16:17Z: only a repair that a replay shows to be needed for the release goes in, with the steward's word.** The titles with "(2.2.8)" decide what blocks 2.2.8: 0 of 79 open issues. Issues by chunk: [owners table](#unassigned-pool). Numbers 2 to 10 are the pull requests. **2 to 5 (#3643 #3661 #3687 #3693), 6 (#3727), 7 (#3732), and 8 with 9 (#3737, #3748, at 04:27Z on 31 December) are merged. 10 is next, and 11 is the last one, for the rest of TclOO.**
 
 | Chunk | State | Current work | Pull request and exact-head CI | Next |
 | --- | --- | --- | --- | --- |
-| 00 | active | No open issue blocks 2.2.8. **`rust` is frozen at `171cd3f041`** for the candidate: native builds run, the external reports are replayed | #3503: draft, on hold | Candidate ready for the maintainer’s tag |
+| 00 | active | **2.2.8 candidate is ready: `rust` `171cd3f041`.** Evidence: `notes/release-2.2.8/rc-verification/final-171cd3f04/`. Nobody merges into `rust` before the tag | #3503: draft, on hold | The maintainer tags; then the finished files are checked |
 | 01 | active | — | — | — |
 | 02 | active | #3775 merged, #3770 closed | — | — |
 | 03 | active | #3675 (Tcl 8.4) after the release | — | — |
