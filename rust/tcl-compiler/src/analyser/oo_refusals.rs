@@ -27,7 +27,7 @@ use tcl_lexer::{Span, Token};
 use tcl_registry::commands::tcl::{
     TclOoPropertyOption, resolve_tcloo_property_kind, resolve_tcloo_property_option,
 };
-use tcl_registry::definer::{MemberSpec, RelationSlot, SlotOp};
+use tcl_registry::definer::{MemberSpec, RelationSlot};
 
 use super::diagnostics::helpers::has_substitution;
 use super::oo::MemberLanding;
@@ -47,14 +47,6 @@ pub(super) fn note_refused_words(
     {
         return;
     }
-    if let Some((span, message)) = unknown_operation(member, words, tokens) {
-        class_def.definition_aborts.push(DefinitionAbort {
-            kind: DefinitionAbortKind::UnknownSlotOperation,
-            member: message,
-            span,
-        });
-        return;
-    }
     let refused = match landing {
         MemberLanding::State(_) if member.all_args_var => refused_variable(member, words, tokens),
         MemberLanding::Accessors => refused_property_word(words, tokens),
@@ -70,20 +62,6 @@ pub(super) fn note_refused_words(
             span,
         });
     }
-}
-
-/// A leading `-word` of a slot call that is no operation in any release. One
-/// that only a later release has may stand behind a version check.
-fn unknown_operation(
-    member: &MemberSpec,
-    words: &[String],
-    tokens: &[Token],
-) -> Option<(Span, String)> {
-    member.slot?;
-    let (word, token) = words.first().zip(tokens.first())?;
-    let is_unknown =
-        word.starts_with('-') && !has_substitution(word, token) && SlotOp::parse(word).is_none();
-    is_unknown.then(|| (token.span, format!("unknown method \"{word}\"")))
 }
 
 /// The words that a slot member takes as values, with their tokens; `None`

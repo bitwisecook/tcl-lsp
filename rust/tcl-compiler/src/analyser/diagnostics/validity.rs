@@ -1649,12 +1649,7 @@ impl Analyser {
         // runtime error with its own diagnostic (W145) rather than an
         // "unknown subcommand" guess.
         match sig.resolve_word(first_arg) {
-            tcl_registry::abbrev::KeywordMatch::Unique(_) => {
-                self.emit_w001_unknown_operation(
-                    cmd_name, args, arg_tokens, arg_expand, scope_path,
-                );
-                return;
-            }
+            tcl_registry::abbrev::KeywordMatch::Unique(_) => return,
             tcl_registry::abbrev::KeywordMatch::Ambiguous(candidates) => {
                 let candidates: Vec<String> = candidates.iter().map(|s| (*s).to_string()).collect();
                 self.emit_w145_ambiguous_abbreviation(
@@ -1693,61 +1688,7 @@ impl Analyser {
             return;
         }
         self.push_w001_unknown_subcommand(
-            (cmd_name, cmd_name),
-            first_arg,
-            sig.subcommands.keys().map(String::as_str),
-            arg_tokens.first().copied().unwrap_or(cmd_tok),
-            scope_path,
-        );
-    }
-
-    /// W001 for the operation of a nested ensemble, `info class OPERATION`.
-    ///
-    /// Only for the ensembles that Tcl ships, whose operations the registry
-    /// lists completely. A word that another release knows, or that fits
-    /// several operations, belongs to other checks.
-    fn emit_w001_unknown_operation(
-        &mut self,
-        cmd_name: &str,
-        args: &[String],
-        arg_tokens: &[tcl_lexer::Token],
-        arg_expand: &[bool],
-        scope_path: &[usize],
-    ) {
-        use tcl_registry::shipped_ensembles::{shipped_ensemble_members, shipped_ensemble_name};
-
-        let ([written, word, ..], [_, token, ..]) = (args, arg_tokens) else {
-            return;
-        };
-        if arg_expand.get(1).copied().unwrap_or(false) || has_substitution(word, token) {
-            return;
-        }
-        let Some((command, sub, available)) = self.registry.as_deref().and_then(|registry| {
-            let spec = registry.get(cmd_name)?;
-            let sub = spec.resolve_subcommand(written)?;
-            let available = sub.available_sub_subcommands(registry.own_surface_query(), None);
-            Some((spec.name, sub.clone(), available))
-        }) else {
-            return;
-        };
-        let ensemble = format!("{command} {}", sub.name);
-        // Code that names the ensemble's own command may give it operations.
-        let may_be_extended = self.source.contains("ensemble")
-            || shipped_ensemble_members(&ensemble)
-                .filter_map(|(_, target)| target.trim_start_matches("::").rsplit_once("::"))
-                .any(|(namespace, _)| self.source.contains(namespace));
-        if shipped_ensemble_name(&ensemble).is_none()
-            || may_be_extended
-            || (sub.sub_subcommands.iter()).any(|known| known.name.starts_with(word.as_str()))
-        {
-            return;
-        }
-        self.push_w001_unknown_subcommand(
-            (cmd_name, &ensemble),
-            word,
-            available.iter().map(|known| known.name),
-            *token,
-            scope_path,
+            cmd_name, first_arg, &sig, cmd_tok, arg_tokens, scope_path,
         );
     }
 
@@ -1756,24 +1697,33 @@ impl Analyser {
     ///
     /// Split out of [`Self::emit_w001_unknown_subcommand`], which is all
     /// abstention checks up to this point.
-    fn push_w001_unknown_subcommand<'n>(
+    fn push_w001_unknown_subcommand(
         &mut self,
-        (cmd_name, shown): (&str, &str),
-        word: &str,
-        known: impl Iterator<Item = &'n str>,
-        token: tcl_lexer::Token,
+        cmd_name: &str,
+        first_arg: &str,
+        sig: &super::dispatch::SubcommandSig,
+        cmd_tok: tcl_lexer::Token,
+        arg_tokens: &[tcl_lexer::Token],
         scope_path: &[usize],
     ) {
         let ns = self.command_resolution_namespace(scope_path);
         let enforce_order = !self.scope_path_in_proc_body(scope_path);
-        let mut message = format!("Unknown subcommand '{word}' for '{shown}'");
-        let suggestions =
-            crate::text::suggest_similar(word, known, 1, crate::text::scaled_max_distance(word));
+        let mut message = format!("Unknown subcommand '{first_arg}' for '{cmd_name}'");
+        let candidates: Vec<&str> = sig.subcommands.keys().map(String::as_str).collect();
+        let suggestions = crate::text::suggest_similar(
+            first_arg,
+            candidates.iter().copied(),
+            1,
+            crate::text::scaled_max_distance(first_arg),
+        );
         let mut fixes: Vec<super::types::CodeFix> = Vec::new();
         // Anchor the squiggle at the subcommand token's content range only —
         // not the command name — so it sits tightly on the one word that is
         // actually wrong; the "did you mean" fix targets the identical range.
-        let span = subcommand_content_span(token);
+        let span = match arg_tokens.first() {
+            Some(sub_tok) => subcommand_content_span(*sub_tok),
+            None => cmd_tok.span,
+        };
         if let Some(best) = suggestions.first() {
             use std::fmt::Write as _;
             let _ = write!(message, "; did you mean '{best}'?");

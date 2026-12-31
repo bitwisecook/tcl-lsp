@@ -1281,8 +1281,6 @@ mod oo_definition_arity_tests;
 #[cfg(test)]
 mod oo_definition_tests;
 #[cfg(test)]
-mod oo_gap_tests;
-#[cfg(test)]
 mod oo_lifetime_tests;
 #[cfg(test)]
 mod oo_method_tests;

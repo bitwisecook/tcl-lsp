@@ -25,8 +25,6 @@ W001 does not fire when the command name itself resolves to something other than
 
 W001 also fires on a **Tk/ttk widget's own instance command** — `.t bogus`, `$w bogus` — when the analyser can trace the receiver back to the widget that created it (`ttk::treeview .t`, or `set w [listbox .l]`). `configure` and `cget` are never flagged even though no widget spec lists them: every Tk widget accepts both universally.
 
-The operations of `info class` and `info object` are checked in the same way (`info class methds C`).
-
 ## Symptoms
 
 - A yellow squiggle appears under the subcommand token, with the message "Unknown subcommand 'mach' for 'string'; did you mean 'match'?" (or, for a widget instance command, "Unknown subcommand 'bogus' for widget 'ttk::treeview'"). The "did you mean" tail is only added when a close match exists.

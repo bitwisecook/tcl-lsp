@@ -2073,7 +2073,7 @@ impl Analyser {
             // member tables, so it has evidence only for a word that Tcl
             // refuses in any class — the retraction's tombstone carries the
             // other facts instead.
-            aborts.retain(|abort| abort.kind.is_refused_word());
+            aborts.retain(|abort| abort.kind == super::types::DefinitionAbortKind::RefusedWord);
         }
         // The walker records a tombstone *and* an abort for the same retraction,
         // because only here is it known which reading applies. This record has
@@ -2093,7 +2093,7 @@ impl Analyser {
             // members: `flush_definition_aborts` decides at the end.
             let (refused, open): (Vec<_>, Vec<_>) = aborts
                 .into_iter()
-                .partition(|abort| abort.kind.is_refused_word());
+                .partition(|abort| abort.kind == super::types::DefinitionAbortKind::RefusedWord);
             aborts = refused;
             class.definition_aborts = open;
         }
@@ -2120,22 +2120,8 @@ impl Analyser {
         self.report_definition_aborts(&certain);
     }
 
-    /// Whether this document can give the slots more operations: they are
-    /// methods of `oo::Slot`, or of a command such as `oo::define::mixin`,
-    /// which a definition namespace can replace.
-    fn may_extend_slots(&self) -> bool {
-        ["Slot", "define::", "definitionnamespace"]
-            .iter()
-            .any(|name| self.source.contains(name))
-    }
-
     fn report_definition_aborts(&mut self, aborts: &[super::types::DefinitionAbort]) {
         for abort in aborts {
-            if abort.kind == super::types::DefinitionAbortKind::UnknownSlotOperation
-                && self.may_extend_slots()
-            {
-                continue;
-            }
             self.result
                 .diagnostics
                 .push(crate::analyser::types::Diagnostic::new(
@@ -7253,7 +7239,6 @@ impl Analyser {
             let emit = match cand.abort.kind {
                 super::types::DefinitionAbortKind::RenameToItself
                 | super::types::DefinitionAbortKind::RefusedWord => true,
-                super::types::DefinitionAbortKind::UnknownSlotOperation => !self.may_extend_slots(),
                 super::types::DefinitionAbortKind::DestinationExists => {
                     !cand.prior_state_conditional
                 }
