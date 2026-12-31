@@ -481,6 +481,31 @@ mod tests {
         }
     }
 
+    /// Tcl refuses text directly after a closing brace, so no formatter makes
+    /// it a part of the body.
+    #[test]
+    fn text_after_a_closing_brace_stays_there() {
+        let registry = tcl_registry::CommandRegistry::build_default();
+        for tail in ["x", "é", "$x", "{c}", "»\u{1f600}"] {
+            let source = format!("proc p {{}} {{\nputs   1\n}}{tail}\n");
+            assert_eq!(
+                format_tcl(&source, &FormatterConfig::default(), &registry),
+                source
+            );
+            for line in 0..=3 {
+                let range = LspRange {
+                    start_line: line,
+                    start_character: 0,
+                    end_line: line,
+                    end_character: 1,
+                };
+                for edit in range_fmt(&source, range) {
+                    assert!(source.contains(edit.new_text.trim_end()), "{edit:?}");
+                }
+            }
+        }
+    }
+
     #[test]
     fn range_formatting_clamps_end_at_eof() {
         // Source has 2 lines; request a range whose end
