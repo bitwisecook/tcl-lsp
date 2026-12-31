@@ -35,3 +35,7 @@ A false W210 that v2.2.7 does not give, on `rust` since #3693 or earlier: `puts 
 ## Files
 
 `warnings/`, `runtimes/`, `times/`: programs. `results/`: output; `BAD` marks a form named above. The scripts take the path of `tcl`, or of `tclvm` and `run_script`, and find `tclsh8.4` to `tclsh9.1` on `PATH`. The snit programs need `TCLLIBPATH` with Tcllib 2.0's `modules`.
+
+## Repeated on `rust` fad9e09c7c (#3775), the last code before the release candidate
+
+`results/fad9e09c7c.txt`. #3734: the same answers, all three parts repaired. The false W210 on `puts [scan $c %c r; set r]` and its `binary scan` form is gone. `saslclient.tcl` keeps its one W210, on `[binary scan $e H* r; set r]` inside a quoted string (v2.2.7 has it too). The W210 forms of #2551, #3093, #3126, #3673 and #3677 are unchanged. The runtimes were not built again.
