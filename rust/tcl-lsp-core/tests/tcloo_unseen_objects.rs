@@ -209,17 +209,13 @@ const EMPTY_RESULTS: [(&str, &str); 7] = [
 fn an_empty_result_in_front_of_the_method() {
     let only = CLASSES.replacen("sum {} {return b}", "other {} {return b}", 1);
     for (made, value) in EMPTY_RESULTS {
-        for (other, expands) in [
-            ("proc sum args {return p}", "{*}"),
-            ("proc unknown args {return $args}", ""),
-            ("namespace eval n {proc unknown args {return $args}}", ""),
-            ("proc un args {return $args}\nnamespace unknown un", ""),
-            ("proc {} m {return $m}", ""),
+        for other in [
+            "proc unknown args {return $args}",
+            "namespace eval n {proc unknown args {return $args}}",
+            "proc un args {return $args}\nnamespace unknown un",
+            "proc {} m {return $m}",
         ] {
-            for call in [
-                format!("{expands}{value} sum"),
-                format!("set o {value}\n{expands}$o sum"),
-            ] {
+            for call in [format!("{value} sum"), format!("set o {value}\n$o sum")] {
                 let program = format!("{only}{made}\n{other}\n{call}\n");
                 assert!(!can_rename(&program), "{program}");
             }
@@ -227,7 +223,26 @@ fn an_empty_result_in_front_of_the_method() {
         let program = format!("{only}{made}\nset o {value}\n$o sum\n");
         assert!(can_rename(&program), "{program}");
     }
-    let whole = "proc mk f {if {$f} {return [A new]} else {A new}}";
-    let program = format!("{only}{whole}\nproc unknown args {{}}\nset o [mk 0]\n$o sum\n");
+    let program = format!("{only}proc unknown args {{}}\nset o [A new]\n$o sum\n");
+    assert!(can_rename(&program), "{program}");
+}
+
+/// The name of a deleted object goes to a command that is no object.
+#[test]
+fn a_command_with_the_name_of_a_deleted_object() {
+    let only = CLASSES.replacen("sum {} {return b}", "other {} {return b}", 1);
+    for change in [
+        "proc $o m {return $m}",
+        "interp alias {} $o {} quiet",
+        "rename quiet $o",
+    ] {
+        for delete in ["$o destroy", "rename $o {}"] {
+            for call in ["$o sum", "proc use x {$x sum}\nuse $o"] {
+                let program = format!("{only}set o [A create x]\n{delete}\n{change}\n{call}\n");
+                assert!(!can_rename(&program), "{program}");
+            }
+        }
+    }
+    let program = format!("{only}set o [A new]\nset p x\nproc $p {{}} {{}}\n$o sum\n$o destroy\n");
     assert!(can_rename(&program), "{program}");
 }

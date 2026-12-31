@@ -696,6 +696,20 @@ fn method_rename_beside_an_ensemble_with_its_name_is_refused() {
     assert!(message.contains("line 11"), "{message}");
 }
 
+/// `[mk 0]` is empty, so the call runs the procedure: tclsh 8.6.18 prints `p`.
+#[test]
+fn method_rename_beside_a_procedure_behind_an_empty_result_is_refused() {
+    let mut lsp = Lsp::tcl();
+    let uri = unique_uri("tcl");
+    let start = "oo::class create A { method sum {} { return a } }\nproc mk f { if {$f} { return [A new] } }\nproc sum args { return p }\n";
+    for call in ["puts [{*}[mk 0] sum]\n", "set o [mk 0]; puts [{*}$o sum]\n"] {
+        lsp.open_ready(&uri, &format!("{start}{call}"));
+        let error = lsp.rename_error(&uri, 0, 29, "hello");
+        let message = error["message"].as_str().unwrap_or_default();
+        assert!(message.contains("line 4"), "{call}{message}");
+    }
+}
+
 /// `[mk 0]` is empty, so the last call runs the handler of the other file,
 /// which doesn't write the method's name.
 #[test]

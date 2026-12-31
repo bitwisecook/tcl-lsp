@@ -191,6 +191,31 @@ pub fn created_command_names(
         .collect()
 }
 
+/// The computed names, and the new name of a moved command, that `head args…` gives to a
+/// command.
+#[must_use]
+pub fn given_command_names<'a>(
+    registry: &CommandRegistry,
+    head: &str,
+    args: &'a [String],
+) -> Vec<&'a str> {
+    let moved = moved_command(registry, head, args).map(|(_, to)| to);
+    command_table_transitions(registry, head, args)
+        .command_bindings()
+        .filter_map(|binding| match binding {
+            CommandBindingTransition::Define { name, .. }
+            | CommandBindingTransition::Alias { alias: name, .. } => match name {
+                TransitionSubject::Literal(_) => None,
+                TransitionSubject::Unknown { argument_index, .. } => {
+                    args.get(*argument_index).map(String::as_str)
+                }
+            },
+            _ => None,
+        })
+        .chain(moved)
+        .collect()
+}
+
 /// A grammar-only profile such as Jim's can lack a surface point even when
 /// its document environment supplies the native and inherited core points.
 pub(crate) fn source_binding_context(

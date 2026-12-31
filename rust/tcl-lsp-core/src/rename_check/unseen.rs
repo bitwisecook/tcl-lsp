@@ -19,7 +19,9 @@
 //! What can change behind the values that are followed: an object that is made
 //! again under its name, and a variable that is written without its name.
 
-use tcl_compiler::alias::frees_command_name;
+use std::collections::HashSet;
+
+use tcl_compiler::alias::{frees_command_name, given_command_names, moved_command};
 use tcl_compiler::naming::is_dynamic_word;
 use tcl_registry::{ArgRole, Traits};
 
@@ -173,6 +175,34 @@ impl Scan<'_, '_> {
 }
 
 impl Program<'_> {
+    /// Whether the computed name of a deleted object goes to a procedure, an
+    /// alias or another command.
+    pub(super) fn replaces_an_object(&self) -> bool {
+        let (mut deleted, mut given) = (HashSet::new(), HashSet::new());
+        for file in &self.files {
+            let registry = file.document.registry;
+            for statement in &file.statements {
+                let [head, args @ ..] = statement.command.texts.as_slice() else {
+                    continue;
+                };
+                let Some(first) = args.first() else {
+                    continue;
+                };
+                given.extend(given_command_names(registry, head, args));
+                if registry.is_destructive_object_method(first) {
+                    deleted.insert(head.as_str());
+                } else if frees_command_name(registry, head, args)
+                    && moved_command(registry, head, args).is_none_or(|(_, to)| to.is_empty())
+                {
+                    deleted.insert(first.as_str());
+                }
+            }
+        }
+        deleted
+            .intersection(&given)
+            .any(|name| is_dynamic_word(name))
+    }
+
     /// Whether an object of `class_q` can have the renamed member.
     fn is_own(&self, class_q: &str) -> bool {
         match &self.target.kind {

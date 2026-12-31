@@ -133,6 +133,7 @@ pub(super) fn uncertain_edit(program: &Program<'_>) -> Option<Finding> {
         _ => return None,
     };
     let has_other_answers = program.has_other_answers();
+    let is_replaced = program.replaces_an_object();
     let is_run_alone = program.has_empty_results() && program.is_command(&program.target.name);
     let mut flow = None;
     program.files.iter().enumerate().find_map(|(index, file)| {
@@ -143,7 +144,9 @@ pub(super) fn uncertain_edit(program: &Program<'_>) -> Option<Finding> {
                     let (object, offset) = scan.object_in_front(statement, word)?;
                     let expands = statement.command.expand_word.as_ref();
                     let is_expanded = expands.is_some_and(|words| words.first() == Some(&true));
-                    let can_be_other = has_other_answers || is_run_alone && is_expanded;
+                    let is_replaced = is_replaced && object.starts_with(['$', '[']);
+                    let can_be_other =
+                        has_other_answers || is_replaced || is_run_alone && is_expanded;
                     (can_be_other || scan.can_hold_a_command(object)).then_some((
                         object,
                         offset,
@@ -156,7 +159,8 @@ pub(super) fn uncertain_edit(program: &Program<'_>) -> Option<Finding> {
                         return !flow.holds_objects(index, object, offset);
                     }
                     let known = file.document.receiver(object, offset);
-                    known.is_some_and(|(class, _)| !program.is_related(&class, classes))
+                    is_replaced && object.starts_with(['$', '['])
+                        || known.is_some_and(|(class, _)| !program.is_related(&class, classes))
                         || !flow.is_certain(index, object, offset)
                 })
         })?;
