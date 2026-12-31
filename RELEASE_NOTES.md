@@ -109,7 +109,8 @@ faster and closer to C Tcl.
   inside `if` or `catch`, by a helper or in a loop, or is renamed first (#3752),
   and it is false when a second sourced file adds the method, as in 2.2.7.
   (#3754)
-- W210 is no longer given for a read after `catch {uplevel #0 $script}` (#3743).
+- W210 is no longer given for a read after `catch {uplevel #0 $script}` (#3743)
+  and for a later command in a `return [set q 1; string length $r]` (#3774).
   It can be false after an unknown command in `while {[command]}`, and beside
   `info exists` in a file that uses `interp delete`. (#3746)
 - Tcltest files can show more taint warnings (T100 to T104), because the bodies
