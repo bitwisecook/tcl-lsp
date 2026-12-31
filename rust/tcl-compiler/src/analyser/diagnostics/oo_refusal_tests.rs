@@ -360,6 +360,10 @@ fn a_definition_body_can_free_a_name() {
     for definition in ["oo::define B A destroy", "oo::objdefine b A destroy"] {
         silent(&format!("{classes}{definition}\noo::class create A {{}}\n"));
     }
+    // The word names a class by now, and no longer a procedure.
+    silent(
+        "proc p {} {}\noo::class create C {rename p {}; oo::class create ::p {}}\noo::class create D {superclass p}\n",
+    );
 }
 
 #[test]
