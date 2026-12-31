@@ -567,6 +567,9 @@ impl<'p, 'a> Flow<'p, 'a> {
             {
                 let all = Sources::of(self, &sites);
                 for site in &sites {
+                    if !(self.program.goes_on)() {
+                        return;
+                    }
                     let names = match &site.last_part {
                         Some(name) => Names::Some(HashSet::from([name.as_str()])),
                         None => all.names_reaching(&site.name),

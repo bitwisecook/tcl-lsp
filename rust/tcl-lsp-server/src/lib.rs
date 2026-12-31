@@ -50,6 +50,7 @@ mod package_navigation;
 pub mod path_glob;
 mod program_objects;
 mod rename_check;
+mod request_stop;
 pub mod rt;
 pub mod service;
 mod shared_names;
@@ -1531,6 +1532,8 @@ struct DocumentStore {
     stale_importers: std::sync::Mutex<HashSet<Uri>>,
     /// See [`UnreadCloses`].
     unread_closes: std::sync::Mutex<UnreadCloses>,
+    /// The renames that read them.
+    running_renames: request_stop::Running,
     docs: Mutex<HashMap<Uri, DocumentState>>,
     /// Who holds the map, who held it last, and how many times it has been
     /// taken — under **one** lock, deliberately.
@@ -1743,6 +1746,7 @@ impl Default for DocumentStore {
         Self {
             stale_importers: std::sync::Mutex::default(),
             unread_closes: std::sync::Mutex::default(),
+            running_renames: request_stop::Running::default(),
             docs: Mutex::new(HashMap::new()),
             tracking: std::sync::Mutex::new(DocumentsTracking::default()),
         }
@@ -17893,6 +17897,7 @@ impl Backend {
         &self,
         params: &RenameParams,
         index: &core_workspace_index::WorkspaceIndex,
+        stop: &request_stop::Stop,
     ) -> jsonrpc::Result<Option<WorkspaceEdit>> {
         let uri = params.text_document_position.text_document.uri.clone();
         let pos = params.text_document_position.position;
@@ -17913,7 +17918,7 @@ impl Backend {
             let mut params = params.clone();
             params.text_document_position.text_document.uri = owner;
             params.text_document_position.position = declared;
-            return Box::pin(self.rename_in(&params, index)).await;
+            return Box::pin(self.rename_in(&params, index, stop)).await;
         }
         // The gated tiers, before any ordinary edit is built: the `TclOO`
         // member safety gate and the workspace namespace-variable rename.
@@ -30689,10 +30694,12 @@ impl LanguageServer for Backend {
         self.edits_settled().await;
         let uri = &params.text_document_position.text_document.uri;
         let asked = self.live_text(uri).await;
+        let stop = self.documents.running_renames.start();
+        let _handler = stop.with_the_handler();
         let server = self.clone();
         // It takes no request slot meanwhile.
         crate::transport_liveness::await_outside_request_admission(crate::rt::run_apart(
-            async move { server.settled_rename(&params, asked).await },
+            async move { server.settled_rename(&params, asked, &stop).await },
         ))
         .await
     }
