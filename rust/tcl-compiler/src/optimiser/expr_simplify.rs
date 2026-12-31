@@ -83,7 +83,7 @@ fn fold_on_the_route(ctx: &PassContext<'_>, expr: &ExprNode) -> Option<String> {
 pub fn run(ctx: &mut PassContext<'_>, cu: &CompilationUnit) {
     use super::helpers::expr_simplify::operand_types;
     let procedures = &cu.ir_module.procedures;
-    let top_numeric = operand_types(&cu.top_level);
+    let top_numeric = operand_types(&cu.top_level, ctx.dialect);
     walk_script(
         ctx,
         &cu.ir_module.top_level,
@@ -92,7 +92,8 @@ pub fn run(ctx: &mut PassContext<'_>, cu: &CompilationUnit) {
         0,
     );
     for (qname, proc) in &cu.ir_module.procedures {
-        let numeric = cu.procedures.get(qname).map(operand_types);
+        let unit = cu.procedures.get(qname);
+        let numeric = unit.map(|unit| operand_types(unit, ctx.dialect));
         walk_script(ctx, &proc.body, numeric.as_ref(), procedures, 0);
     }
 }

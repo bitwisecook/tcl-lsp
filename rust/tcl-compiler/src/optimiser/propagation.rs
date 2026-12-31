@@ -1378,7 +1378,7 @@ fn run_function(
     // (below) is the one exception that still needs its own check, since it
     // runs an independent def-use-chain scan that never consults `fu.sccp`.
     let constants = constants_with_builtin_folds(ctx, cu, fu, extra_escaping);
-    let numeric = operand_types(fu);
+    let numeric = operand_types(fu, ctx.dialect);
     walk_script(
         ctx,
         cu,

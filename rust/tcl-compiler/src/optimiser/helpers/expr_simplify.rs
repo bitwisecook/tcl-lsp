@@ -79,6 +79,9 @@ use tcl_registry::value_transfer::ExactValue;
 pub struct OperandTypes {
     numeric: HashSet<String>,
     integer: HashSet<String>,
+    /// Those that may hold a double which the target reads otherwise from a
+    /// variable than from its text ([`raises_only_in_a_variable`]).
+    out_of_range: HashSet<String>,
 }
 
 #[cfg(test)]
@@ -87,7 +90,7 @@ impl OperandTypes {
     fn numeric_only(names: &[&str]) -> Self {
         Self {
             numeric: names.iter().map(|s| (*s).to_owned()).collect(),
-            integer: HashSet::new(),
+            ..Self::default()
         }
     }
 
@@ -97,6 +100,7 @@ impl OperandTypes {
         Self {
             numeric: set.clone(),
             integer: set,
+            ..Self::default()
         }
     }
 }
@@ -116,7 +120,10 @@ pub type NumericCtx<'a> = Option<&'a OperandTypes>;
 /// find without a value (`unset a`, or a branch that never set it) is in
 /// neither set: that read raises.
 #[must_use]
-pub fn operand_types(fu: &FunctionUnit) -> OperandTypes {
+pub fn operand_types(
+    fu: &FunctionUnit,
+    dialect: Option<&'static tcl_dialect::DialectProfile>,
+) -> OperandTypes {
     use std::collections::HashMap;
     // symbol → (all-versions-numeric, all-versions-integer).
     let mut acc: HashMap<crate::ssa::Symbol, (bool, bool)> = HashMap::new();
@@ -142,6 +149,15 @@ pub fn operand_types(fu: &FunctionUnit) -> OperandTypes {
             .or_insert((is_num, is_int));
     }
     let mut out = OperandTypes::default();
+    for ((symbol, _), value) in &fu.sccp.values {
+        if let crate::analyses::LatticeValue::Const(constant) = value
+            && super::literals::format_constant(constant)
+                .is_some_and(|text| raises_only_in_a_variable(&text, dialect))
+        {
+            out.out_of_range.insert(fu.ssa.var_name(*symbol).to_owned());
+            acc.remove(symbol);
+        }
+    }
     if fu.dynamic_names.destroys {
         return out;
     }
@@ -1408,7 +1424,8 @@ fn reduce_unary(
     // `!!x` → `x` / `not not x` → `x` — only sound when `x` already yields a
     // `0`/`1` boolean or the result is consumed in a boolean context;
     // otherwise the double-negation is the very normalisation that turns a
-    // non-`0`/`1` value into `0`/`1` (`expr {!!2}` is `1`).
+    // non-`0`/`1` value into `0`/`1` (`expr {!!2}` is `1`). In Tcl 8.4 `!$x`
+    // accepts an `Inf` that `if {$x}` does not.
     if matches!(op, UnaryOp::Not | UnaryOp::WordNot)
         && let ExprNode::Unary {
             op: inner_op,
@@ -1416,6 +1433,8 @@ fn reduce_unary(
         } = operand
         && matches!(inner_op, UnaryOp::Not | UnaryOp::WordNot)
         && (bool_context || is_boolean_expr(inner_operand))
+        && !matches!((&**inner_operand, numeric), (ExprNode::Var { name, .. }, Some(types))
+            if types.out_of_range.contains(name.as_str()))
     {
         return Some((**inner_operand).clone());
     }
