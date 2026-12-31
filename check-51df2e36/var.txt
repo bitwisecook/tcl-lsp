@@ -1,0 +1,16 @@
+BREAK name-two-sister-all cnt sister=tab main.tcl:6:14 (('8.6', '1\n3\n'), ['main.tcl:2:14', 'main.tcl:6:14', 'main.tcl:7:29', 'main.tcl:11:14', 'main.tcl:12:25', 'main.tcl:13:49'])
+BREAK name-two-sister-leaf cnt sister=tab main.tcl:9:14 (('8.6', '1\n3\n'), ['main.tcl:2:14', 'main.tcl:9:14', 'main.tcl:10:25', 'main.tcl:11:49'])
+BREAK name-two-base-all cnt sister=tab main.tcl:2:14 (('8.6', '1\n3\n'), ['main.tcl:2:14', 'main.tcl:3:25', 'main.tcl:4:49', 'main.tcl:8:14', 'main.tcl:9:29', 'main.tcl:13:14', 'main.tcl:14:29'])
+BREAK name-two-base-leaf cnt sister=tab main.tcl:2:14 (('8.6', '1\n3\n'), ['main.tcl:2:14', 'main.tcl:3:25', 'main.tcl:4:49', 'main.tcl:11:14', 'main.tcl:12:29'])
+BREAK name-line-sister-all cnt sister=tab main.tcl:6:14 (('8.6', '1\n3\n'), ['main.tcl:2:14', 'main.tcl:6:14', 'main.tcl:7:29', 'main.tcl:11:14', 'main.tcl:12:25', 'main.tcl:13:49'])
+BREAK name-line-sister-leaf cnt sister=tab main.tcl:9:14 (('8.6', '1\n3\n'), ['main.tcl:2:14', 'main.tcl:9:14', 'main.tcl:10:25', 'main.tcl:11:49'])
+BREAK name-line-base-all cnt sister=tab main.tcl:2:14 (('8.6', '1\n3\n'), ['main.tcl:2:14', 'main.tcl:3:25', 'main.tcl:4:49', 'main.tcl:8:14', 'main.tcl:9:29', 'main.tcl:13:14', 'main.tcl:14:29'])
+BREAK name-line-base-leaf cnt sister=tab main.tcl:2:14 (('8.6', '1\n3\n'), ['main.tcl:2:14', 'main.tcl:3:25', 'main.tcl:4:49', 'main.tcl:11:14', 'main.tcl:12:29'])
+BREAK name-none-sister-all cnt sister=tab main.tcl:10:14 (('8.6', '1\n3\n'), ['main.tcl:10:14', 'main.tcl:11:25', 'main.tcl:12:49'])
+BREAK name-none-sister-leaf cnt sister=tab main.tcl:8:14 (('8.6', '1\n3\n'), ['main.tcl:8:14', 'main.tcl:9:25', 'main.tcl:10:49'])
+BREAK name-none-base-all cnt sister=tab main.tcl:2:14 (('8.6', '1\n3\n'), ['main.tcl:2:14', 'main.tcl:3:25', 'main.tcl:4:49', 'main.tcl:8:14', 'main.tcl:9:29'])
+BREAK name-none-base-leaf cnt sister=tab main.tcl:2:14 (('8.6', '1\n3\n'), ['main.tcl:2:14', 'main.tcl:3:25', 'main.tcl:4:49'])
+TOTAL 60 programs {'none': 108, 'refused': 210, 'ok': 78, 'BREAK': 12}
+REFUSED to a free name; True: a plain replacement of the word everywhere keeps the output
+{True: 42, False: 0}
+42 True LSP error -N: cannot rename Q to Q: this place can name the same variable, and the rename does not change it (main.tcl, line N). | upvar-two-sister-all cnt main.tcl:6:14 LSP error -32600: cannot rename `cnt` to `zfresh`: this place can name the same variable, and the rename does not change it (main.tcl, line 13).
