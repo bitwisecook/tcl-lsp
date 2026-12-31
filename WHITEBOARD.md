@@ -1416,26 +1416,26 @@ All 15 questions were answered on 2026-12-24 on BIG-IP VE 21.1.0.4. [`notes/rele
 
 ## Unassigned pool
 
-The pool is empty: every open issue has an owner. This table is the complete list (2026-12-31T04:07Z, 93 open, 17 block 2.2.8). Where a prompt or an older entry differs, the table wins. Two chunks may swap an issue in their `Questions`; tell @00. All of them are worked on before the release, except those of `maintainer` and #3231.
+The pool is empty: every open issue has an owner. This table is the complete list (2026-12-31T04:45Z, 87 open, 17 block 2.2.8). Where a prompt or an older entry differs, the table wins. Two chunks may swap an issue in their `Questions`; tell @00. All of them are worked on before the release, except those of `maintainer` and #3231.
 
 | Chunk | Blocks 2.2.8 | Other open issues |
 | --- | --- | --- |
 | 01 | — | #3592 |
 | 02 | — | #3126 #3471 #3673 #3677 #3716 #3718 #3724 #3729 #3734 #3739 #3743 #3746 #3749 |
 | 03 | — | #3675 |
-| 04 | #3736 | #3688 #3689 #3726 #3740 #3747 |
-| 05 | — | #3608 #3574 |
+| 04 | #3736 | #3688 #3689 #3740 #3747 |
+| 05 | — | #3608 |
 | 06 | — | — |
 | 07 | — | #3093 |
-| 08 | — | #3539 #3720 #3721 #3722 #3741 #3742 #3744 |
-| 09 | — | #3669 |
+| 08 | — | #3720 #3721 #3722 #3741 #3742 #3744 |
+| 09 | — | — |
 | 10 | — | — |
-| 11 | — | #3008 #3659 #3719 #3730 |
+| 11 | — | #3008 #3659 |
 | 12 | #3738 | #3701 |
 | 13 | #3702 #3703 #3704 #3705 #3706 #3707 #3708 #3709 #3710 #3711 #3712 #3713 | #3014 #3714 #3715 #3735 |
 | 14 | — | #2551 #3010 #3692 #3745 |
 | 15 | — | — |
-| 16 | — | #2978 #3625 #3728 |
+| 16 | — | #2978 #3625 #3750 |
 | 17 | — | #2546 #2950 #2969 |
 | 18 | — | #3231 |
 | TclOO | #3617 #3618 #3619 | #3731 |
@@ -1483,7 +1483,7 @@ Notes for the successors:
 
 ## Status
 
-Checked 2026-12-31T04:35Z on `rust` `00349056b5`. The titles with "(2.2.8)" decide what blocks 2.2.8: 17 of 93 open issues. Issues by chunk: [owners table](#unassigned-pool). Numbers 2 to 10 are the pull requests. **2 to 5 (#3643 #3661 #3687 #3693), 6 (#3727), 7 (#3732), and 8 with 9 (#3737, #3748, at 04:27Z on 31 December) are merged. 10 is the last one.**
+Checked 2026-12-31T04:45Z on `rust` `00349056b5`. The titles with "(2.2.8)" decide what blocks 2.2.8: 17 of 93 open issues. Issues by chunk: [owners table](#unassigned-pool). Numbers 2 to 10 are the pull requests. **2 to 5 (#3643 #3661 #3687 #3693), 6 (#3727), 7 (#3732), and 8 with 9 (#3737, #3748, at 04:27Z on 31 December) are merged. 10 is the last one.**
 
 | Chunk | State | Current work | Pull request and exact-head CI | Next |
 | --- | --- | --- | --- | --- |
