@@ -549,10 +549,14 @@ mod tests {
             "lassign {2 3} $n u",
             "eval \"set $n 2\"",
             "upvar 0 $n b",
+            "catch $s",
+            "if 1 $s",
+            "switch 1 [list 1 $s]",
         ] {
             let src = format!(
                 "proc h {{}} {{uplevel 1 {{set t 2}}}}\n\
-                 proc f {{n d}} {{\n    set t 1\n    {middle}\n    puts $t\n}}\nf t {{t 2}}\n"
+                 proc f {{n d s}} {{\n    set t 1\n    {middle}\n    puts $t\n}}\n\
+                 f t {{t 2}} {{set t 2}}\n"
             );
             let at = u32::try_from(src.find("set t 1").unwrap()).unwrap();
             assert_eq!(run(&src, at), None, "{middle}");

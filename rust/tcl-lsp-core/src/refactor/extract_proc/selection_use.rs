@@ -32,7 +32,9 @@ use tcl_registry::hooks::LoweringHookId;
 use tcl_registry::{ArgRole, CommandRegistry, Traits};
 use tcl_syntax::word_rules::WordValueRules;
 
-use super::super::frame_use::{base_name, escaped_references, is_plain_word, words_of};
+use super::super::frame_use::{
+    base_name, escaped_references, is_plain_word, runs_built_script, words_of,
+};
 use super::super::{FrameWalk, command_span_offsets, frame_traits, variable_reference_spans};
 
 /// One use of a variable, and where it happens.
@@ -175,7 +177,7 @@ impl SelectionWalk<'_> {
                 bytes.get(token.span.start() as usize) != Some(&b'{')
                     && args.last().is_some_and(|word| word.contains(['$', '[']))
             });
-        if quoted_script || built_template {
+        if quoted_script || built_template || runs_built_script(command, self.registry) {
             return Err(format!(
                 "'{head}' runs text that is put together at run time, so which \
                  variables it reads and writes is unknown"

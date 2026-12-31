@@ -1861,6 +1861,25 @@ mod tests {
         }
     }
 
+    /// Oracle (tclsh 8.5–9.1): each program prints 7, and 1 once the selection
+    /// runs in a proc of its own.
+    #[test]
+    fn fp_refuses_a_case_list_that_is_put_together_at_run_time() {
+        for selection in [
+            "switch $k [list x {set t 7} default {}]",
+            "switch $k [list x $s default {}]",
+            "switch $k \"x {set t 7}\"",
+            "switch -- $k $c",
+        ] {
+            let src = format!(
+                "proc f {{k s c}} {{\n    set t 1\n    {selection}\n    puts $t\n}}\n\
+                 f x {{set t 7}} {{x {{set t 7}}}}\n"
+            );
+            let reason = outcome(&src, selection).unwrap_err();
+            assert!(reason.contains("put together"), "{selection}: {reason}");
+        }
+    }
+
     #[test]
     fn fp_refuses_a_computed_variable_write() {
         let src = "set n counter\nset $n 1\nputs $counter\n";

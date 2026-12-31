@@ -210,7 +210,7 @@ pub(super) struct Surroundings {
     /// The words of every `uplevel` of the document, which may run here.
     pub(super) shifted: BTreeSet<String>,
     /// Whether the rest of the frame uses a variable that the text doesn't
-    /// name: `set $n 1`, `dict with d {}`.
+    /// name: `set $n 1`, `dict with d {}`, `catch $script`.
     pub(super) unnamed: bool,
 }
 
@@ -270,7 +270,8 @@ impl Surroundings {
             out.add_links_within(source, walk, registry, command, 0);
             out.unnamed |=
                 !written_command_barrier(command, registry, walk.config, frame.is_global())
-                    .is_clear();
+                    .is_clear()
+                    || runs_built_script(command, registry);
         }
         out.add_shifted(source, walk, registry, (0, source.len()), 0);
         out
@@ -442,6 +443,29 @@ pub(super) fn escaped_references(
         .flat_map(|(_, (word, _))| variable_reference_spans(&word.replace("\\$", "$"), config))
         .map(|(name, _, _)| base_name(&name).0.to_owned())
         .collect()
+}
+
+/// Whether `command` runs a script in this frame that is put together at run
+/// time: `catch $s`, `switch $k [list x $s]`.
+pub(super) fn runs_built_script(command: &SegmentedCommand, registry: &CommandRegistry) -> bool {
+    let head = command.name();
+    let args: Vec<&str> = command.args().iter().map(String::as_str).collect();
+    let in_braces = |index: usize| {
+        command
+            .arg_tokens()
+            .get(index)
+            .is_some_and(|token| token.kind == TokenType::Str)
+    };
+    registry
+        .plain_body_arg_indices(head, &args)
+        .into_iter()
+        .any(|index| {
+            !in_braces(index)
+                && args
+                    .get(index)
+                    .is_some_and(|word| word.contains(['$', '[']))
+        })
+        || registry.case_clauses_are_computed(head, &args, in_braces)
 }
 
 /// The variable names `command` names through a registry `VarRead` /

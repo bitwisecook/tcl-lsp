@@ -120,7 +120,7 @@ A refused extraction still appears in the menu, greyed out, with its reason.
 |---|---|
 | The selection contains `return`, `break`, `continue`, `upvar`, `uplevel`, `global`, `variable`, `info level`, …, or runs a script in a frame of its own that observes the frames above it (`apply {{} {info level}}`) | These act on the *call frame*. `return` would return from the new proc; `break` would escape a loop that no longer encloses it; `upvar 1` would alias one frame too far. |
 | A written variable's name is computed (`set $n 1`), or is a key of a dictionary (`dict with d {}`) | Which variable leaves the selection is a run-time fact. |
-| A quoted script or a `subst` template names a variable (`eval "set x $y"`) | Its text is built at run time, so which variables it uses is not known. |
+| A quoted script or a `subst` template names a variable (`eval "set x $y"`), or the clauses of a `switch` are not in braces (`switch $k [list x $s]`) | Its text is built at run time, so which variables it uses is not known. |
 | A brace in the selection has no partner (`;# }`) | The selection cannot be the body of a `proc`. |
 | A command head is computed (`$cmd …`, `{*}$words`) | Its argument roles — and so which variables it reads and writes — are unknown. |
 | The selection is inside a `namespace eval` or a class definition body | The extracted proc would be created in a different namespace, changing what its unqualified calls and variables resolve to. |

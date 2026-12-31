@@ -5029,6 +5029,23 @@ impl CommandRegistry {
         Some((*case, case.invocation(args, &options, effective_dialect)?))
     }
 
+    /// Whether `name args…` is a case list whose clauses the text doesn't
+    /// show: one computed word, or a shape its command rejects.
+    /// `is_literal(index)` says whether an argument is its own value.
+    #[must_use]
+    pub fn case_clauses_are_computed(
+        &self,
+        name: &str,
+        args: &[&str],
+        is_literal: impl Fn(usize) -> bool,
+    ) -> bool {
+        if self.get(name).is_none_or(|spec| spec.case_list.is_none()) {
+            return false;
+        }
+        self.case_invocation(name, args, self.own_surface_query())
+            .is_none_or(|(_, it)| it.clause_list_index.is_some_and(|index| !is_literal(index)))
+    }
+
     /// Argument positions written before a case list's selected action runs.
     #[must_use]
     pub fn case_action_bindings(&self, name: &str, args: &[&str]) -> Option<Vec<usize>> {
