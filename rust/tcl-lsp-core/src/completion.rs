@@ -3116,7 +3116,7 @@ mod tests {
                 let analysis = analyse(source);
                 let width = u32::try_from(source.encode_utf16().count()).expect("a short line");
                 for character in 0..=width {
-                    completions(
+                    let _ = completions(
                         source,
                         0,
                         character,
