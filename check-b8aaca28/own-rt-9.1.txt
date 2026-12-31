@@ -1,0 +1,15 @@
+$ (cd run/own; python3 rt.py 9.1 f11b p10z)
+9.1 522
+tclvm f11b wrong 21 {'F.': 3, 'T.try': 12, 'T.cat': 2, 'T.ap': 1, 'T.aft': 2, 'S.': 1}
+tclvm p10z wrong 20 {'F.': 3, 'T.aft': 1, 'T.try': 12, 'T.cat': 2, 'T.ap': 1, 'S.': 1}
+  tclvm WORSE than p10z 2 ['T.aft.deep', 'T.aft.int']
+     T.aft.deep 'proc inner {} {error deep}\nputs [catch {\nafter 0 {inner}\nafter 5 {set d 1}\nvwait d\n} m]:$m\nputs $errorInfo\nputs $errorCode\n' 
+        want '0:\ndeep\n    while executing\n"error deep"\n    (procedure "inner" line 1)\n    invoked from within\n"inner"\n    ("after" script)\nNONE\n' 
+        got  '0:\n'
+     T.aft.int 'proc inner {} {error deep}\nputs [catch {\nafter 0 {incr zz(1) abc}\nafter 5 {set d 1}\nvwait d\n} m]:$m\nputs $errorInfo\nputs $errorCode\n' 
+        want '0:\nexpected integer but got "abc"\n    (reading increment)\n    invoked from within\n"incr zz(1) abc"\n    ("after" script)\nTCL VALUE NUMBER\n' 
+        got  '0:\n'
+run_script f11b wrong 17 {'F.': 3, 'T.try': 12, 'T.cat': 2}
+run_script p10z wrong 17 {'F.': 3, 'T.try': 12, 'T.cat': 2}
+  run_script WORSE than p10z 0 []
+[exit 0, 108 s]

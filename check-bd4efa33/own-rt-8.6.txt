@@ -1,0 +1,9 @@
+$ (cd run/own; python3 rt.py 8.6 f11a p10z)
+8.6 522
+tclvm f11a wrong 20 {'F.': 2, 'T.try': 12, 'T.cat': 2, 'T.aft': 2, 'T.ap': 1, 'S.': 1}
+tclvm p10z wrong 20 {'F.': 2, 'T.try': 12, 'T.cat': 2, 'T.aft': 2, 'T.ap': 1, 'S.': 1}
+  tclvm WORSE than p10z 0 []
+run_script f11a wrong 18 {'F.': 2, 'T.try': 12, 'T.cat': 2, 'T.aft': 2}
+run_script p10z wrong 18 {'F.': 2, 'T.try': 12, 'T.cat': 2, 'T.aft': 2}
+  run_script WORSE than p10z 0 []
+[exit 0, 113 s]

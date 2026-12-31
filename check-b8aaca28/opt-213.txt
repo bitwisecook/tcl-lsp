@@ -1,0 +1,4 @@
+9.0 /tmp/wswoptj2s2i5pu 200 programs; end normally for some value 191
+f11b changed text of 53 failed 0 other output 0 error text only 0
+p10z changed text of 53 failed 0 other output 0 error text only 0
+WORSE f11b than p10z 0 | better 0

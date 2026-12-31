@@ -25,7 +25,7 @@ for k in KS:
     while m:=re.search(r'@SRC@(.*?)@END@',t,re.S):
         i+=1;open(f'{D}/{k}/inc{i}.tcl','w').write(m[1]);t=t[:m.start()]+f'source [file join [file dirname [info script]] inc{i}.tcl]\n'+t[m.end():]
     open(f'{D}/{k}/main.tcl','w').write(t)
-open(D+'/drv.tcl','w').write('foreach d [split [read stdin] \\n] {if {$d eq {}} continue\ninterp create i\ni alias exit error exited\nputs "@@[catch {i eval [list source $d/main.tcl]} m][string match {unknown method*} $m]"\ncatch {interp delete i}}\n')
+open(D+'/drv.tcl','w').write('foreach d [split [read stdin] \\n] {if {$d eq {}} continue\ninterp create i\ni alias exit error exited\ninterp limit i time -seconds [expr {[clock seconds]+8}]\nputs "@@[catch {i eval [list source $d/main.tcl]} m][string match {unknown method*} $m]"\ncatch {interp delete i}}\n')
 def truth(ks):
     r=subprocess.run([p.T,D+'/drv.tcl'],input='\n'.join(f'{D}/{k}' for k in ks),capture_output=True,text=True,timeout=300);x=re.findall(r'^@@(\d\d)$',r.stdout,re.M);assert len(x)==len(ks),r.stderr[:200];return x
 def diag(a):return json.loads(subprocess.run(['/home/user/bin/tcl-'+a[0],'diag','--json','--dialect','tcl'+V]+[f'{D}/{k}/main.tcl' for k in a[1]],capture_output=True,text=True).stdout)

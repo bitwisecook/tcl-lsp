@@ -1,0 +1,20 @@
+           f11a                       p10z                      
+           given/set/unset/unsetd/out given/set/unset/unsetd/out
+macro      - | - | zz | - | n         - | - | zz | - | n        
+::macro    - | - | zz | - | n         - | - | zz | - | n        
+macro0     args,d,n | n | n,zz | d | n,n args,d,n | n | n,zz | d | n,n
+lambda@    - | - | - | - | n          - | - | - | - | n         
+lambda     - | - | - | - | n          - | - | - | - | n         
+defstyle   - | - | zz | - | n         - | - | zz | - | n        
+smethod    - | - | - | - | n          - | - | - | - | n         
+stmethod   - | - | - | - | n          - | - | - | - | n         
+intype     - | - | zz | - | n         - | - | zz | - | n        
+proc       - | - | zz | - | n         - | - | zz | - | n        
+apply      - | - | zz | - | n         - | - | zz | - | n        
+oodef      - | - | zz | - | n         - | - | zz | - | n        
+computed   - | - | - | - | n          - | - | - | - | n         
+split      - | - | zz | - | n         - | - | zz | - | n        
+inproc     - | - | zz | - | n         - | - | zz | - | n        
+after      args,d,n | n | n,zz | - | n,n args,d,n | n | n,zz | - | n,n
+fileevent  args,d,n | n | n,zz | - | n,n args,d,n | n | n,zz | - | n,n
+bind       args,d,n | n | n,zz | - | n,n args,d,n | n | n,zz | - | n,n

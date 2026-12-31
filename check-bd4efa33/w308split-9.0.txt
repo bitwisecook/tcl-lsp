@@ -1,0 +1,5 @@
+300 direct 17
+Counter({'misi:ctormix': 6, 'misc:obj': 4, 'misc:objf': 4, 'misc:objx': 2, 'misi:ctor': 1})
+Counter({'renamed': 6, 'twice': 4, 'if': 3, 'create': 1, 'later': 1, 'words': 1, 'ns': 1})
+Counter({'catch': 7, 'if': 4, 'body': 3, 'eval': 2, 'ns': 1})
+[]

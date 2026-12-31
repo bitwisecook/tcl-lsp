@@ -1,0 +1,18 @@
+f11a 630 programs, really read unset 142 | W210 on 98 true 91 FALSE 7 {'info-none': 1, 'catch-none': 1, 'catchr-none': 1, 'catchr-cond': 1, 'catch-after': 1, 'catchr-after': 1, 'catch-cond': 1}
+p10z 630 programs, really read unset 142 | W210 on 98 true 91 FALSE 7 {'info-none': 1, 'catch-none': 1, 'catchr-none': 1, 'catchr-cond': 1, 'catch-after': 1, 'catchr-after': 1, 'catch-cond': 1}
+v227 630 programs, really read unset 142 | W210 on 70 true 63 FALSE 7 {'fe-event': 1, 'catch-after': 1, 'catch-cond': 1, 'catch-none': 1, 'catchr-after': 1, 'catchr-none': 1, 'catchr-cond': 1}
+== f11a against p10z
+== f11a against v227
+   1 ADDED W210 never unset ['info-two-none']
+   39 ADDED W210 really unset ['after-read-none', 'after-two-none', 'after_c-read-none', 'after_c-two-none', 'after_fe-read-none', 'after_fe-two-none']
+   826 ADDED W211 never unset ['after-incr-after', 'after-incr-before', 'after-incr-both', 'after-incr-event', 'after-info-after', 'after-info-before']
+   144 ADDED W211 really unset ['after-incr-cond', 'after-read-cond', 'after-two-cond', 'after_after-incr-cond', 'after_after-read-cond', 'after_after-two-cond']
+   41 ADDED W220 never unset ['after-incr-both', 'after_after-incr-both', 'after_c-incr-both', 'after_fe-incr-both', 'after_if-incr-both', 'aftere-incr-both']
+   10 REMOVED I230 never unset ['eval-info-none', 'fe-info-none', 'if-info-none', 'info-incr-none', 'info-info-none', 'info-read-none']
+   1 REMOVED IRULE4004 never unset ['cc-unset-before']
+   1 REMOVED W210 never unset ['fe-incr-event']
+   941 REMOVED W211 never unset ['after-incr-after', 'after-incr-before', 'after-incr-both', 'after-incr-event', 'after-info-after', 'after-info-before']
+   144 REMOVED W211 really unset ['after-incr-cond', 'after-read-cond', 'after-two-cond', 'after_after-incr-cond', 'after_after-read-cond', 'after_after-two-cond']
+   1 REMOVED W213 never unset ['fe-unset-event']
+   282 REMOVED W220 never unset ['after-incr-after', 'after-incr-before', 'after-incr-both', 'after-info-after', 'after-info-before', 'after-info-both']
+   71 REMOVED W220 really unset ['after-incr-cond', 'after-read-cond', 'after-two-cond', 'after_after-incr-cond', 'after_after-read-cond', 'after_after-two-cond']

@@ -1,0 +1,23 @@
+8.4 2520 programs, error in the source 869
+== f11a changed text 1296 WRONG 69 {'nn': 13, 'mi': 2, 'nnp': 13, 'p0': 3, 'lt': 4, 'm1': 3, 'tern': 4, 'or': 4, 'n': 4, 'eq': 3, 'and': 4, 'sub': 2, 'pl': 3, 'nnn': 3, 'ne': 3, 'v': 1} {'inf': 2, '{ Inf }': 2, '99999999999999999999': 49, '08': 4, '-Inf': 2, 'nan': 2, 'Inf': 2, 'infinity': 2, 'NaN': 2, '"Inf"': 2}
+    cond.m1.13 | proc p {{k 1}} {if {$k} {set b 99999999999999999999} else {set b 1}; if {$b * 1} {return yes}; return no} | want 1:can't use integer value too large to represent as operand  | got 0:yes
+ | proc p {{k 1}} {if {$k} {set b 99999999999999999999} else {set b 1}; if {$b} {return yes}; return no}
+    cond.p0.13 | proc p {{k 1}} {if {$k} {set b 99999999999999999999} else {set b 1}; if {$b + 0} {return yes}; return no} | want 1:can't use integer value too large to represent as operand  | got 0:yes
+ | proc p {{k 1}} {if {$k} {set b 99999999999999999999} else {set b 1}; if {$b} {return yes}; return no}
+    cond.pl.13 | proc p {{k 1}} {if {$k} {set b 99999999999999999999} else {set b 1}; if {+($b)} {return yes}; return no} | want 1:can't use integer value too large to represent as operand  | got 0:yes
+ | proc p {{k 1}} {if {$k} {set b 99999999999999999999} else {set b 1}; if {$b} {return yes}; return no}
+    expr.m1.13 | proc p {} {set b 99999999999999999999; return [expr {$b * 1}]} | want 1:can't use integer value too large to represent as operand  | got 0:99999999999999999999
+ | proc p {} {set b 99999999999999999999; return [expr {$b}]}
+== v227 changed text 1809 WRONG 349 {'mi': 7, 'v': 24, 'm1': 35, 'or': 16, 'and': 16, 'pl': 32, 'lt': 20, 'nnp': 35, 'tern': 20, 'ne': 15, 'p0': 35, 'n': 20, 'nn': 35, 'eq': 19, 'nnn': 15, 'dbl': 3, 'sub': 2} {'99999999999999999999': 49, '"Inf"': 14, 'Inf': 14, 'yes': 9, '1e-400': 49, '-1e400': 47, 'NaN': 14, '1e400': 49, 'inf': 14, '-Inf': 10, 'nan': 14, 'infinity': 48, '{ Inf }': 14, '08': 4}
+    cond.m1.13 | proc p {{k 1}} {if {$k} {set b 99999999999999999999} else {set b 1}; if {$b * 1} {return yes}; return no} | want 1:can't use integer value too large to represent as operand  | got 0:yes
+ | proc p {{k 1}} {if {$k} {set b 99999999999999999999} else {set b 1}; if {$b} {return yes}; return no}
+    cond.m1.16 | proc p {{k 1}} {if {$k} {set b yes} else {set b 1}; if {$b * 1} {return yes}; return no} | want 1:can't use non-numeric string as operand of "*"
+ | got 0:yes
+ | proc p {{k 1}} {if {$k} {set b yes} else {set b 1}; if {$b} {return yes}; return no}
+    cond.m1.5 | proc p {{k 1}} {if {$k} {set b 1e400} else {set b 1}; if {$b * 1} {return yes}; return no} | want 1:can't use non-numeric string as operand of "*"
+ | got 0:yes
+ | proc p {{k 1}} {if {$k} {set b 1e400} else {set b 1}; if {$b} {return yes}; return no}
+    cond.m1.6 | proc p {{k 1}} {if {$k} {set b -1e400} else {set b 1}; if {$b * 1} {return yes}; return no} | want 1:can't use non-numeric string as operand of "*"
+ | got 0:yes
+ | proc p {{k 1}} {if {$k} {set b -1e400} else {set b 1}; if {$b} {return yes}; return no}
+WRONG only on f11a not on v227 0 []

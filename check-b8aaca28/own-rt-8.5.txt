@@ -1,0 +1,12 @@
+$ (cd run/own; python3 rt.py 8.5 f11b p10z)
+8.5 421
+tclvm f11b wrong 3 {'F.': 1, 'T.ap': 1, 'T.aft': 1}
+tclvm p10z wrong 2 {'F.': 1, 'T.ap': 1}
+  tclvm WORSE than p10z 1 ['T.aft.pk']
+     T.aft.pk 'proc inner {} {error deep}\nputs [catch {\nafter 0 {package require nosuchpkg 9}\nafter 5 {set d 1}\nvwait d\n} m]:$m\nputs $errorInfo\nputs $errorCode\n' 
+        want '0:\ncan\'t find package nosuchpkg 9\n    while executing\n"package require nosuchpkg 9"\n    ("after" script)\nNONE\n' 
+        got  '0:\n'
+run_script f11b wrong 1 {'F.': 1}
+run_script p10z wrong 1 {'F.': 1}
+  run_script WORSE than p10z 0 []
+[exit 0, 81 s]

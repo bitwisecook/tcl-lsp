@@ -1,0 +1,12 @@
+$ (cd run/own; python3 rt.py 8.5 f11a p10z)
+8.5 421
+tclvm f11a wrong 3 {'F.': 1, 'T.aft': 1, 'T.ap': 1}
+tclvm p10z wrong 3 {'F.': 1, 'T.aft': 1, 'T.ap': 1}
+  tclvm WORSE than p10z 1 ['T.aft.err']
+     T.aft.err 'proc inner {} {error deep}\nputs [catch {\nafter 0 {error boom}\nafter 5 {set d 1}\nvwait d\n} m]:$m\nputs $errorInfo\nputs $errorCode\n' 
+        want '0:\nboom\n    while executing\n"error boom"\n    ("after" script)\nNONE\n' 
+        got  '0:\n'
+run_script f11a wrong 1 {'F.': 1}
+run_script p10z wrong 1 {'F.': 1}
+  run_script WORSE than p10z 0 []
+[exit 0, 88 s]

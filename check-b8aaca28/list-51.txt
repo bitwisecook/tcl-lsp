@@ -1,0 +1,12 @@
+8.6 /tmp/wlistre7l68j9 120 programs, reads {'true': 224, 'false': 82, 'some': 28, 'none': 35}
+f11b warned {'true': 31, 'none': 1}
+p10z warned {'true': 31, 'none': 1}
+v227 warned {'false': 10, 'true': 46, 'some': 6, 'none': 4}
+vs p10z true LOST 0
+vs p10z true NEW 0
+vs p10z false NEW 0
+vs p10z false GONE 0
+vs v227 true LOST 22 l.0005:19 l.0013:17 l.0017:19 l.0018:17 l.0018:19 l.0044:19 l.0050:27 l.0051:17 l.0063:17 l.0063:19 l.0067:19 l.0067:24 l.0072:19 l.0073:19
+vs v227 true NEW 7 l.0026:18 l.0040:26 l.0047:17 l.0047:19 l.0088:17 l.0100:17 l.0114:17
+vs v227 false NEW 0
+vs v227 false GONE 10 l.0005:17 l.0006:17 l.0009:17 l.0018:21 l.0051:21 l.0059:19 l.0067:17 l.0072:17 l.0115:20 l.0116:24

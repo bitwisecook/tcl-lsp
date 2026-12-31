@@ -1,0 +1,3 @@
+== f11a 882 files 780 with warnings 48571 warnings
+== p10z 882 files 780 with warnings 48571 warnings
+== f11a against p10z 0 lines differ

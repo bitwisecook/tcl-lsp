@@ -1,0 +1,12 @@
+$ (cd run/own; python3 rt.py 9.0 f11b p10z)
+9.0 522
+tclvm f11b wrong 20 {'F.': 3, 'T.try': 12, 'T.cat': 2, 'T.aft': 1, 'T.ap': 1, 'S.': 1}
+tclvm p10z wrong 20 {'F.': 3, 'T.try': 12, 'T.aft': 1, 'T.cat': 2, 'T.ap': 1, 'S.': 1}
+  tclvm WORSE than p10z 1 ['T.aft.ret']
+     T.aft.ret 'proc inner {} {error deep}\nputs [catch {\nafter 0 {return -code error -errorinfo I -errorcode {X Y} R}\nafter 5 {set d 1}\nvwait d\n} m]:$m\nputs $errorInfo\nputs $errorCode\n' 
+        want '0:\ncommand returned bad code: 2I\n    ("after" script)\nX Y\n' 
+        got  '0:\n'
+run_script f11b wrong 17 {'F.': 3, 'T.try': 12, 'T.cat': 2}
+run_script p10z wrong 17 {'F.': 3, 'T.try': 12, 'T.cat': 2}
+  run_script WORSE than p10z 0 []
+[exit 0, 108 s]

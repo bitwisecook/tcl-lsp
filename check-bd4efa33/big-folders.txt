@@ -1,0 +1,53 @@
+== f11a tests
+  scan done after 66.6 s
+  io.test                        contents       prepare   7.71  first  13.39  again   5.00  after typing   9.50  e87
+  io.test                        file           prepare   0.00  first   9.27  again   2.75  after typing  10.44  r LSP error -32600: cannot rename `file` to `zfresh`: the old name stands in a text, and the program takes names
+  oo.test                        WithWorkers    prepare   2.37  first  68.53  again   2.35  after typing   4.86  r LSP error -32600: cannot rename `WithWorkers`: the object command `::A` is created by more than one class in t
+  clock.test                     test           prepare  29.45  first  44.54  again   5.98  after typing  36.13  r LSP error -32600: cannot rename `test` to `zfresh`: this script runs in another interpreter, which has names o
+  http.test                      HOST           prepare   0.95  first   0.84  again   0.54  after typing   1.20  r LSP error -32600: cannot rename `::HOST`: `file:///home/user/tcl-lsp/tmp/tcl9.0.5/tests/iogt.test` aliases a n
+== rust tests
+  scan done after 26.9 s
+  io.test                        contents       prepare   8.19  first  14.09  again  11.29  after typing  22.09  e87
+  io.test                        file           prepare   0.00  first   0.04  again   0.04  after typing   8.34  e2
+Traceback (most recent call last):
+  File "/tmp/r/big.py", line 24, in <module>
+    o.append(tm(R));o.append(tm(R));U[f][1]+=1;e=t.count('\n');x=len(t)-(t.rfind('\n')+1)
+             ~~^^^
+  File "/tmp/r/big.py", line 10, in tm
+    try:r=f()
+          ~^^
+  File "/tmp/r/big.py", line 23, in <lambda>
+    o.append(tm(lambda:s.client.send_request('textDocument/prepareRename',q,timeout=300)));R=lambda:s.client.send_request('textDocument/rename',{**q,'newName':'zfresh'},timeout=300)
+                                                                                                    ~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/user/tcl-lsp/.claude/skills/lsp-client/lsp_client.py", line 474, in send_request
+    raise TimeoutError(f"Timeout waiting for response to {method} (id={rid})")
+TimeoutError: Timeout waiting for response to textDocument/rename (id=11)
+== v227 tests
+  scan done after 129.7 s
+  io.test                        contents       prepare  25.73  first   8.78  again   0.03  after typing  26.03  e87
+  io.test                        file           prepare   0.00  first   0.02  again   0.01  after typing  25.45  e2
+Traceback (most recent call last):
+  File "/tmp/r/big.py", line 24, in <module>
+    u=U[f][0];l=t.count('\n',0,m.start(1));c=m.start(1)-(t.rfind('\n',0,m.start(1))+1);q={'textDocument':{'uri':u},'position':{'line':l,'character':c}};o=[]
+             ^^^^^
+  File "/tmp/r/big.py", line 10, in tm
+    try:r=f()
+          ~^^
+  File "/tmp/r/big.py", line 23, in <lambda>
+    a=time.time();U[f]=[s.open(pathlib.Path(root,f),V),1]
+    
+  File "/home/user/tcl-lsp/.claude/skills/lsp-client/lsp_client.py", line 474, in send_request
+    raise TimeoutError(f"Timeout waiting for response to {method} (id={rid})")
+TimeoutError: Timeout waiting for response to textDocument/rename (id=11)
+== p10z tests
+  scan done after 70.1 s
+  io.test                        contents       prepare   8.47  first  47.79  again   4.47  after typing  12.97  r LSP error -32600: cannot rename `contents` to `zfresh`: the old name stands in a text, and the program takes n
+  io.test                        file           prepare   0.00  first  41.34  again  15.44  after typing  24.56  r LSP error -32600: cannot rename `file` to `zfresh`: the old name stands in a text, and the program takes names
+  oo.test                        WithWorkers    prepare   2.86  first  34.09  again   2.49  after typing   5.06  r LSP error -32600: cannot rename `WithWorkers`: the object command `::A` is created by more than one class in t
+  clock.test                     test           prepare  31.05  first  35.91  again   6.65  after typing  34.45  r LSP error -32600: cannot rename `test` to `zfresh`: this script runs in another interpreter, which has names o
+  http.test                      HOST           prepare   0.98  first   0.85  again   0.58  after typing   1.35  r LSP error -32600: cannot rename `::HOST`: `file:///home/user/tcl-lsp/tmp/tcl9.0.5/tests/iogt.test` aliases a n
+== f11a tcllib
+  scan done after 178.5 s
+  no answer within 150 s: tcllib f11a modules/csv/csv.tcl proc ::csv::(\w+)
+== rust tcllib
+  scan done after 137.6 s

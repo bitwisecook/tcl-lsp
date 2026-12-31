@@ -1,0 +1,25 @@
+== p10ff only
+  ['hover', 'completion'] waits 10 s at 10 s, stacks in /home/user/out/check-9fd837e4/stacks-only.txt
+    10 s cpu 100% busy 1 [(98, 'tokio-rt-worker')] | waiting now [('hover', 10), ('completion', 9)]
+    21 s cpu 97% busy 1 [(95, 'tokio-rt-worker')] | waiting now [('hover', 20), ('completion', 19)]
+    31 s cpu 102% busy 1 [(100, 'tokio-rt-worker')] | waiting now [('hover', 30), ('completion', 29)]
+    41 s cpu 102% busy 1 [(100, 'tokio-rt-worker')] | waiting now [('hover', 40), ('completion', 39)]
+    51 s cpu 101% busy 1 [(100, 'tokio-rt-worker')] | waiting now [('hover', 50), ('completion', 49)]
+    61 s cpu 102% busy 1 [(100, 'tokio-rt-worker')] | waiting now [('hover', 60), ('completion', 59)]
+    71 s cpu 105% busy 2 [(27, 'tokio-rt-worker'), (34, 'tokio-rt-worker')] | waiting now []
+    81 s cpu 103% busy 1 [(28, 'tokio-rt-worker')] | waiting now []
+    91 s cpu 100% busy 0 [] | waiting now [('hover', 0), ('completion', 0)]
+   101 s cpu 112% busy 1 [(26, 'tokio-rt-worker')] | waiting now []
+   111 s cpu 109% busy 1 [(25, 'tokio-rt-worker')] | waiting now []
+   121 s cpu 97% busy 1 [(27, 'tokio-rt-worker')] | waiting now []
+   131 s cpu 93% busy 0 [] | waiting now []
+   141 s cpu 90% busy 1 [(22, 'tokio-rt-worker')] | waiting now [('hover', 0)]
+   151 s cpu 89% busy 1 [(26, 'tokio-rt-worker')] | waiting now []
+   161 s cpu 94% busy 0 [] | waiting now [('hover', 0)]
+   171 s cpu 94% busy 0 [] | waiting now [('hover', 0)]
+   181 s cpu 103% busy 1 [(23, 'tokio-rt-worker')] | waiting now []
+  rename: no answer after 181 s
+  hover: 117 asked, 117 answered, median 0.07 s, longest 64.3 s, over 3 s 1
+  completion: 118 asked, 118 answered, median 0.05 s, longest 63.3 s, over 3 s 1
+  diagnostics: 179 asked, 84 answered, median 0.77 s, longest 1.0 s, over 3 s 0, superseded or late 95
+  still waiting: []

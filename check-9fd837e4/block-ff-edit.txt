@@ -1,0 +1,8 @@
+== p10ff edit
+  ['completion', 'hover'] waits 10 s at 10 s, stacks in /home/user/out/check-9fd837e4/stacks-edit.txt
+    10 s cpu 115% busy 1 [(104, 'tokio-rt-worker')] | waiting now [('completion', 10), ('hover', 9)]
+    20 s cpu 91% busy 1 [(89, 'tokio-rt-worker')] | waiting now [('completion', 20), ('hover', 19)]
+    30 s cpu 102% busy 1 [(100, 'tokio-rt-worker')] | waiting now [('completion', 30), ('hover', 29)]
+    40 s cpu 102% busy 1 [(100, 'tokio-rt-worker')] | waiting now [('completion', 40), ('hover', 39)]
+    50 s cpu 102% busy 1 [(100, 'tokio-rt-worker')] | waiting now [('completion', 50), ('hover', 49)]
+    60 s cpu 102% busy 1 [(100, 'tokio-rt-worker')] | waiting now [('completion', 60), ('hover', 59)]

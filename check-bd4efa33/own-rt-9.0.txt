@@ -1,0 +1,15 @@
+$ (cd run/own; python3 rt.py 9.0 f11a p10z)
+9.0 522
+tclvm f11a wrong 21 {'F.': 3, 'T.aft': 2, 'T.try': 12, 'T.cat': 2, 'T.ap': 1, 'S.': 1}
+tclvm p10z wrong 20 {'F.': 3, 'T.try': 12, 'T.cat': 2, 'T.ap': 1, 'T.aft': 1, 'S.': 1}
+  tclvm WORSE than p10z 2 ['T.aft.err', 'T.aft.unk']
+     T.aft.err 'proc inner {} {error deep}\nputs [catch {\nafter 0 {error boom}\nafter 5 {set d 1}\nvwait d\n} m]:$m\nputs $errorInfo\nputs $errorCode\n' 
+        want '0:\nboom\n    while executing\n"error boom"\n    ("after" script)\nNONE\n' 
+        got  '0:\n'
+     T.aft.unk 'proc inner {} {error deep}\nputs [catch {\nafter 0 {nosuch 1}\nafter 5 {set d 1}\nvwait d\n} m]:$m\nputs $errorInfo\nputs $errorCode\n' 
+        want '0:\ninvalid command name "nosuch"\n    while executing\n"nosuch 1"\n    ("after" script)\nTCL LOOKUP COMMAND nosuch\n' 
+        got  '0:\n'
+run_script f11a wrong 17 {'F.': 3, 'T.try': 12, 'T.cat': 2}
+run_script p10z wrong 17 {'F.': 3, 'T.try': 12, 'T.cat': 2}
+  run_script WORSE than p10z 0 []
+[exit 0, 116 s]

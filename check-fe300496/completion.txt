@@ -1,0 +1,4 @@
+HANG 1 1 0 completion 1:31 'set l [lmaing repe"[at $;i 2}]\n'
+HANG 1 2 13 completion 1:56 'oo::define C {method z arg${s {next {*}$args}; mixin M}\n'
+HANG 1 3 9 completion 3:30 'namespace eval ns {\n"[    variable v 1\n    pr{variable v; return $v}\n    namespace export p\n}\n'
+TOTAL 600 texts {'HANG completion': 3, 'ok completion': 3032, 'ok hover': 3032, 'ok signatureHelp': 3032}

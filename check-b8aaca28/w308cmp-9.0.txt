@@ -1,0 +1,21 @@
+9.0 6732 programs, run 5122 | false W308: f11b 685 v227 1055 | only f11b 0 only v227 370
+  cls   run   646  f11b     0  v227    29  only f11b 0
+  inh   run   265  f11b     6  v227    43  only f11b 0
+  fwd   run   678  f11b     0  v227    41  only f11b 0
+  obj   run   345  f11b     0  v227     0  only f11b 0
+  sing  run   819  f11b     0  v227     0  only f11b 0
+  help  run   819  f11b     0  v227     0  only f11b 0
+  addi  run   777  f11b   261  v227   453  only f11b 0
+  addc  run   773  f11b   418  v227   489  only f11b 0
+only f11b made {}
+only f11b change {}
+only f11b route {}
+only f11b call {}
+both made {'addi:computed': 72, 'addc:if': 69, 'addc:renamed': 66, 'addc:computed': 64, 'addc:twice': 63, 'addc:ns': 60, 'addi:renamed': 55, 'addc:create': 47, 'addi:ns': 32, 'addc:words': 25, 'addc:later': 24, 'addi:create': 23, 'addi:if': 22, 'addi:words': 22, 'addi:later': 20, 'addi:twice': 15, 'inh:create': 6}
+both change {'addc:selfx': 71, 'addc:objx': 58, 'addc:selff': 55, 'addc:objunk': 54, 'addc:obj': 47, 'addi:exp': 42, 'addi:unk': 42, 'addi:super': 40, 'addc:objf': 34, 'addc:cm': 34, 'addc:selfb': 34, 'addi:meth': 33, 'addi:ctormix': 33, 'addc:selfm': 31, 'addi:mix': 30, 'addi:fwd': 28, 'addi:ctor': 13, 'inh:super': 3, 'inh:overb': 3}
+both route {'addi:expand': 29, 'addi:cmdvar': 29, 'addc:path': 29, 'addc:alias': 28, 'addi:alias': 27, 'addi:path': 27, 'addi:srcproc': 26, 'addi:srcvar': 26, 'addc:expand': 26, 'addc:src': 26, 'addc:srcvar': 24, 'addc:ns': 21, 'addc:words': 21, 'addc:srcproc': 21, 'addc:evaltext': 20, 'addc:interp': 20, 'addc:var': 20, 'addc:cmdvar': 20, 'addi:src': 18, 'addc:apply': 18, 'addc:uplevel': 18, 'addc:after': 17, 'addc:loop': 17, 'addc:body': 15}
+both call {'addc:0': 147, 'addc:1': 138, 'addc:2': 133, 'addi:0': 48, 'addi:4': 48, 'addi:3': 46, 'addi:5': 45, 'addi:1': 45, 'addi:2': 29, 'inh:2': 6}
+only v227 made {'addi:helper': 44, 'fwd:helper': 41, 'inh:helper': 37, 'cls:helper': 29, 'addc:helper': 23, 'addi:computed': 22, 'addi:if': 22, 'addi:ns': 22, 'addi:create': 18, 'addi:later': 18, 'addi:twice': 17, 'addi:words': 16, 'addi:renamed': 13, 'addc:computed': 11, 'addc:create': 9, 'addc:twice': 7, 'addc:if': 6, 'addc:ns': 4, 'addc:words': 4, 'addc:renamed': 4, 'addc:later': 3}
+only v227 change {'addi:ctor': 77, 'addi:ctormix': 56, 'addc:objf': 18, 'addc:obj': 18, 'addi:fwd': 17, 'addc:selff': 16, 'addi:super': 11, 'fwd:ctorobj': 10, 'addi:exp': 8, 'addi:mix': 8, 'addi:unk': 8, 'addc:selfb': 7, 'inh:unkb': 7, 'addi:meth': 7, 'fwd:refwd': 6, 'inh:objb': 6, 'fwd:super': 6, 'fwd:ctormix': 5, 'inh:cm': 5, 'inh:mixc': 4, 'cls:objfwd': 4, 'fwd:meth': 4, 'cls:smix': 4, 'cls:fwd': 4}
+only v227 route {'addi:proc': 29, 'addi:apply': 25, 'addc:proc': 13, 'addi:procfix': 13, 'addi:evaltext': 12, 'addi:after': 11, 'addi:loop': 10, 'addi:trace': 10, 'addi:words': 10, 'addi:catch': 9, 'addi:if': 9, 'addc:procfix': 9, 'addi:eval': 9, 'addc:apply': 8, 'addc:trace': 8, 'addi:var': 8, 'addi:body': 7, 'fwd:proc': 6, 'addi:src': 6, 'inh:alias': 6, 'addi:uplevel': 6, 'addi:cmdvar': 5, 'addc:catch': 5, 'addc:if': 5}
+only v227 call {'addi:4': 39, 'inh:2': 34, 'addi:1': 33, 'addi:3': 33, 'addi:2': 30, 'addi:5': 29, 'addc:2': 29, 'addi:0': 28, 'addc:0': 23, 'addc:1': 19, 'cls:3': 9, 'fwd:5': 8, 'fwd:7': 7, 'cls:7': 5, 'fwd:0': 5, 'cls:0': 4, 'cls:1': 4, 'fwd:2': 3, 'fwd:3': 3, 'fwd:1': 3, 'fwd:6': 3, 'cls:6': 3, 'fwd:4': 2, 'fwd:12': 2}

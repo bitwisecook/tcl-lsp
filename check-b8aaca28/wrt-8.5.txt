@@ -1,0 +1,8 @@
+$ (cd run/wrt; python3 p.py 17/24 vm-f11b vm-p10z rs-f11b rs-p10z)
+8.5 7338 306 skip 0
+  vm-f11b wrong 7 [('C.uplevel', 1), ('C.clock scan', 1), ('C.clock foo', 1), ('C.dict keys', 1), ('C.linsert {a b c}', 1), ('C.::tcl::mathop::+ 1', 1), ('E.4', 1)]
+  vm-p10z wrong 7 [('C.uplevel', 1), ('C.clock scan', 1), ('C.clock foo', 1), ('C.dict keys', 1), ('C.linsert {a b c}', 1), ('C.::tcl::mathop::+ 1', 1), ('E.4', 1)]
+  rs-f11b wrong 6 [('C.uplevel', 1), ('C.clock scan', 1), ('C.clock foo', 1), ('C.dict keys', 1), ('C.linsert {a b c}', 1), ('E.4', 1)]
+  rs-p10z wrong 6 [('C.uplevel', 1), ('C.clock scan', 1), ('C.clock foo', 1), ('C.dict keys', 1), ('C.linsert {a b c}', 1), ('E.4', 1)]
+  worse than rs-p10z 1 ['C.194.5']
+[exit 0, 54 s]

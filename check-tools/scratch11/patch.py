@@ -1,0 +1,10 @@
+p='/mnt/project-files/release-2.2.8/woo11/w308.py';s=open(p).read()
+s=s.replace("G=collections.defaultdict(list)\n","""# calls that fail: a method of the class object asked of an object, the reverse, and a method that nobody has
+p.grp('misi',S,I,['puts [[C new] nope 1]','set o [C new]\\nputs [$o nope 1]','puts [C z 1]','C create o\\nputs [o nope]','proc r {} {set o [C new]; return [$o nope]}\\nputs [r]'],M,cb=b)
+p.grp('misc',S,K,['puts [[C new] z 1]','set o [C new]\\nputs [$o z 1]','puts [C nope 1]','puts [[C new] nope]','C create o\\nputs [o z 1]'],M,cb=b)
+G=collections.defaultdict(list)
+""",1)
+s=s.replace("puts \"@@[catch {i eval [list source $d/main.tcl]}]\"\\ncatch","puts \"@@[catch {i eval [list source $d/main.tcl]} m][string match {unknown method*} $m]\"\\ncatch").replace("(r'^@@(\\d)$'","(r'^@@(\\d\\d)$'").replace("W[k]=='0'","W[k]==('11' if os.environ.get('TRUE') else '00')").replace("'programs, run',len(ok),'| false W308:'","'programs, '+('fail with unknown method' if os.environ.get('TRUE') else 'run'),len(ok),'| '+('true' if os.environ.get('TRUE') else 'false')+' W308:'")
+s=s.replace("for k in sorted(a-c):print('NEW',k,F[A][k])","for k in sorted(a-c):print('NEW',k,F[A][k])\nif os.environ.get('TRUE'):\n    for k in sorted(c-a):print('LOST',k,F[Bo][k])")
+open(p,'w').write(s)
+q='/mnt/project-files/release-2.2.8/woo11/p.py';t=open(q).read();t=t.replace("i alias exit error exited\\nset f $d","i alias exit error exited\\ninterp limit i time -seconds [expr {[clock seconds]+8}]\\nset f $d");open(q,'w').write(t)

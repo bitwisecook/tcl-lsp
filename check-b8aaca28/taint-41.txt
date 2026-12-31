@@ -1,0 +1,7 @@
+8.6 /tmp/wtaintdsz7c_cg 200 programs, sinks {'false': 267, 'true': 68, 'not run': 59}
+f11b warned {'true': 13, 'false': 13, 'not run': 2}
+p10z warned {'true': 13, 'false': 13, 'not run': 2}
+vs p10z true LOST 0
+vs p10z true NEW 0
+vs p10z false NEW 0
+vs p10z false GONE 0

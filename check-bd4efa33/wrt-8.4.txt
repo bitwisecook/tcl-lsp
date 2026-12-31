@@ -1,0 +1,8 @@
+$ (cd run/wrt; python3 p.py 19/24 vm-f11a vm-p10z rs-f11a rs-p10z)
+8.4 7199 300 skip 0
+  vm-f11a wrong 7 [('C.linsert {a b c}', 2), ('C.lsort -integer', 1), ('C.namespace children', 1), ('C.uplevel', 1), ('E.11', 1), ('T.ev', 1)]
+  vm-p10z wrong 7 [('C.linsert {a b c}', 2), ('C.lsort -integer', 1), ('C.namespace children', 1), ('C.uplevel', 1), ('E.11', 1), ('T.ev', 1)]
+  rs-f11a wrong 11 [('C.linsert {a b c}', 2), ('C.lsort -integer', 1), ('C.uplevel', 1), ('E.1', 1), ('E.2', 1), ('E.3', 1), ('E.5', 1), ('E.6', 1), ('E.10', 1), ('F.int', 1)]
+  rs-p10z wrong 11 [('C.linsert {a b c}', 2), ('C.lsort -integer', 1), ('C.uplevel', 1), ('E.1', 1), ('E.2', 1), ('E.3', 1), ('E.5', 1), ('E.6', 1), ('E.10', 1), ('F.int', 1)]
+  worse than rs-p10z 3 ['C.79.1', 'E.11.6', 'T.ev.err3']
+[exit 0, 17 s]

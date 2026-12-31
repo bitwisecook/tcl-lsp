@@ -1,0 +1,4 @@
+8.6 692 programs, run without error 201
+{'no new, fails': 242, 'no new, runs': 201, 'right': 249} {'W001': 67, 'W315': 182}
+FALSE by form 0
+false on the old build too 0 {}

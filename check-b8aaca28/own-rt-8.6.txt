@@ -1,0 +1,15 @@
+$ (cd run/own; python3 rt.py 8.6 f11b p10z)
+8.6 522
+tclvm f11b wrong 21 {'F.': 2, 'T.try': 12, 'T.aft': 3, 'T.cat': 2, 'T.ap': 1, 'S.': 1}
+tclvm p10z wrong 19 {'F.': 2, 'T.try': 12, 'T.cat': 2, 'T.ap': 1, 'T.aft': 1, 'S.': 1}
+  tclvm WORSE than p10z 2 ['T.aft.var', 'T.aft.idx']
+     T.aft.var 'proc inner {} {error deep}\nputs [catch {\nafter 0 {set nope}\nafter 5 {set d 1}\nvwait d\n} m]:$m\nputs $errorInfo\nputs $errorCode\n' 
+        want '0:\ncan\'t read "nope": no such variable\n    while executing\n"set nope"\n    ("after" script)\nTCL LOOKUP VARNAME nope\n' 
+        got  '0:\n'
+     T.aft.idx 'proc inner {} {error deep}\nputs [catch {\nafter 0 {lindex {a b} foo}\nafter 5 {set d 1}\nvwait d\n} m]:$m\nputs $errorInfo\nputs $errorCode\n' 
+        want '0:\nbad index "foo": must be integer?[+-]integer? or end?[+-]integer?\n    while executing\n"lindex {a b} foo"\n    ("after" script)\nTCL VALUE INDEX\n' 
+        got  '0:\n'
+run_script f11b wrong 17 {'F.': 2, 'T.try': 12, 'T.cat': 2, 'T.aft': 1}
+run_script p10z wrong 17 {'F.': 2, 'T.try': 12, 'T.cat': 2, 'T.aft': 1}
+  run_script WORSE than p10z 0 []
+[exit 0, 104 s]

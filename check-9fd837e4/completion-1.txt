@@ -1,0 +1,1 @@
+TOTAL 1500 texts {'ok completion': 7603, 'ok hover': 7603, 'ok signatureHelp': 7603}

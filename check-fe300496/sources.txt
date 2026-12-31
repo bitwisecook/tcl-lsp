@@ -1,0 +1,16 @@
+join     var p10fe:or | call p10fe:r | reg p10fe:r-
+cat      var p10fe:or | call p10fe:r | reg p10fe:r-
+catq     var p10fe:or | call p10fe:r | reg p10fe:r-
+dirvar   var p10fe:or | call p10fe:r | reg p10fe:r-
+dirvarj  var p10fe:or | call p10fe:r | reg p10fe:r-
+norm     var p10fe:or | call p10fe:r | reg p10fe:r-
+namevar  var p10fe:or | call p10fe:r | reg p10fe:r-
+up       var p10fe:or | call p10fe:r | reg p10fe:r-
+ns       var p10fe:or | call p10fe:r | reg p10fe:r-
+ld       var p10fe:oB | call p10fe:B | reg p10fe:r-
+if       var p10fe:or | call p10fe:r | reg p10fe:r-
+enc      var p10fe:or | call p10fe:r | reg p10fe:r-
+argv     var p10fe:or | call p10fe:r | reg p10fe:r-
+argvn    var p10fe:or | call p10fe:r | reg p10fe:r-
+script   var p10fe:or | call p10fe:r | reg p10fe:r-
+foreach  var p10fe:oB | call p10fe:B | reg p10fe:B-

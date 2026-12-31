@@ -1,0 +1,16 @@
+join     var f11b:or | call f11b:r | reg f11b:r-
+cat      var f11b:oB | call f11b:B | reg f11b:B-
+catq     var f11b:oB | call f11b:B | reg f11b:B-
+dirvar   var f11b:or | call f11b:r | reg f11b:r-
+dirvarj  var f11b:or | call f11b:r | reg f11b:r-
+norm     var f11b:or | call f11b:r | reg f11b:r-
+namevar  var f11b:or | call f11b:r | reg f11b:r-
+up       var f11b:or | call f11b:r | reg f11b:r-
+ns       var f11b:or | call f11b:r | reg f11b:r-
+ld       var f11b:oB | call f11b:B | reg f11b:r-
+if       var f11b:or | call f11b:r | reg f11b:r-
+enc      var f11b:or | call f11b:r | reg f11b:r-
+argv     var f11b:or | call f11b:r | reg f11b:r-
+argvn    var f11b:oB | call f11b:B | reg f11b:B-
+script   var f11b:or | call f11b:r | reg f11b:r-
+foreach  var f11b:oB | call f11b:B | reg f11b:B-
