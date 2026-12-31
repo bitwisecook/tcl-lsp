@@ -1,0 +1,17 @@
+9.0 /tmp/wlistvte5r6ox 120 programs, reads {'true': 231, 'some': 42, 'false': 65, 'none': 25}
+p9e2 warned {'true': 42, 'none': 5, 'false': 1}
+p9e warned {'true': 31, 'none': 5, 'false': 1}
+p7h warned {'true': 44, 'false': 7, 'none': 5, 'some': 1}
+v227 warned {'true': 74, 'some': 7, 'false': 18, 'none': 8}
+vs p9e true LOST 0
+vs p9e true NEW 11 l.0058:17 l.0059:17 l.0059:19 l.0069:17 l.0076:17 l.0086:19 l.0089:17 l.0090:17 l.0090:21 l.0100:17 l.0100:19
+vs p9e false NEW 0
+vs p9e false GONE 0
+vs p7h true LOST 14 l.0001:17 l.0022:17 l.0026:17 l.0026:19 l.0034:17 l.0035:25 l.0044:17 l.0044:23 l.0088:21 l.0088:23 l.0107:17 l.0107:19 l.0108:17 l.0108:19
+vs p7h true NEW 12 l.0022:19 l.0058:17 l.0059:17 l.0059:19 l.0069:17 l.0076:17 l.0086:19 l.0089:17 l.0090:17 l.0090:21 l.0100:17 l.0100:19
+vs p7h false NEW 0
+vs p7h false GONE 6 l.0001:20 l.0022:21 l.0024:17 l.0044:21 l.0084:19 l.0088:17
+vs v227 true LOST 40 l.0001:17 l.0007:19 l.0012:17 l.0012:21 l.0013:21 l.0018:21 l.0022:17 l.0023:17 l.0025:17 l.0026:17 l.0026:19 l.0027:17 l.0034:17 l.0035:25
+vs v227 true NEW 8 l.0009:17 l.0022:19 l.0058:17 l.0086:19 l.0089:17 l.0090:17 l.0090:21 l.0092:17
+vs v227 false NEW 0
+vs v227 false GONE 17 l.0001:20 l.0003:19 l.0003:24 l.0022:21 l.0023:25 l.0024:17 l.0025:19 l.0044:21 l.0048:19 l.0048:23 l.0053:19 l.0066:19 l.0076:24 l.0076:26

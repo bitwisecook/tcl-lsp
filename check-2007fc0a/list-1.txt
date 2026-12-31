@@ -1,0 +1,17 @@
+8.6 /tmp/wlistwk32_lrg 120 programs, reads {'some': 38, 'true': 206, 'false': 75, 'none': 34}
+p9e2 warned {'true': 28, 'none': 1}
+p9e warned {'true': 17}
+p7h warned {'true': 20, 'false': 2, 'some': 1, 'none': 1}
+v227 warned {'false': 7, 'true': 55, 'some': 12, 'none': 3}
+vs p9e true LOST 2 l.0095:17 l.0095:19
+vs p9e true NEW 13 l.0001:17 l.0012:19 l.0019:18 l.0042:17 l.0052:19 l.0069:17 l.0071:17 l.0084:17 l.0084:21 l.0105:17 l.0105:19 l.0105:21 l.0116:17
+vs p9e false NEW 0
+vs p9e false GONE 0
+vs p7h true LOST 5 l.0021:19 l.0077:23 l.0077:26 l.0095:17 l.0095:19
+vs p7h true NEW 13 l.0001:17 l.0012:19 l.0019:18 l.0042:17 l.0052:19 l.0069:17 l.0071:17 l.0084:17 l.0084:21 l.0105:17 l.0105:19 l.0105:21 l.0116:17
+vs p7h false NEW 0
+vs p7h false GONE 2 l.0046:17 l.0092:19
+vs v227 true LOST 35 l.0000:19 l.0003:17 l.0007:17 l.0007:19 l.0008:17 l.0019:20 l.0020:21 l.0021:19 l.0024:17 l.0041:17 l.0043:23 l.0043:27 l.0047:19 l.0047:21
+vs v227 true NEW 8 l.0001:17 l.0012:19 l.0071:17 l.0084:17 l.0084:21 l.0105:17 l.0105:19 l.0105:21
+vs v227 false NEW 0
+vs v227 false GONE 7 l.0020:17 l.0046:17 l.0048:19 l.0082:17 l.0088:17 l.0092:19 l.0112:17

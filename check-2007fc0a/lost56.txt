@@ -1,0 +1,57 @@
+SILENT 1-l.0021-19.tcl | while 0 $xb ; puts "R2 [string length $b]"; #2
+SILENT 1-l.0077-23.tcl | if {$c} { ; if {[catch $s m]} {set w $m} ; catch {puts "R2 $b"} e; #2
+SILENT 1-l.0077-26.tcl | set s [list return $c] ; if {$c} $s else {set w 1} ; puts "R3 [string length $d]"; #3
+SILENT 2-l.0006-19.tcl | eval { ; catch [list switch $c [list 5 {set a $c} 6 {return -level 0 $c}]] ; catch {puts "R1 $a"} e; #1
+SILENT 2-l.0108-17.tcl | catch {if 0 {su a} else $xd} ; catch {puts "R1 $a"} e; #1 ; switch $c [list 0 {incr d} default {list 3}]
+warns 2-l.0109-17.tcl | puts "R1 [string length $b]"; #1 ; switch -- $c 0 $xa 1 $xd ; catch { ; time [list set d 1]
+SILENT 3-l.0058-20.tcl | namespace eval nn {proc f {args} {return 1}; proc s {n} {upvar 1 $n v; set v 2}} ; set s [list namespace eval :: [list time [list nn::f $c]]] ; for {set q 0} {$q<2} {incr q} $s ; catch {puts "R2 $d"} 
+SILENT 3-l.0061-17.tcl | if {[catch {switch -glob -- $c * $xa} m]} {set w $m} ; puts "R1 [string length $d]"; #1
+SILENT 3-l.0061-23.tcl | foreach j {1 2} { ; if {[catch {switch -- $c 0 $xa 1 $xd} m]} {set w $m} ; puts "R3 [string length $b]"; #3
+SILENT 3-l.0065-17.tcl | catch {dict for {i j} [list 1 $c] [list sg d]} ; puts "R1 [string length $a]"; #1 ; switch -exact $c [concat [list 0 - 1 [list apply [list {} [linsert [list error $c] end]]]]]
+SILENT 3-l.0067-17.tcl | lmap i {} $xa ; puts "R1 [string length $a]"; #1
+SILENT 3-l.0067-19.tcl | lmap i {} $xa ; puts "R2 [string length $d]"; #2
+SILENT 3-l.0071-19.tcl | if {[catch {switch -- $c 0 $xb 1 $xd} m]} {set w $m} ; puts "R2 [string length $a]"; #2
+SILENT 3-l.0074-17.tcl | lmap i {1 2} $xb ; puts "R1 [string length $a]"; #1
+SILENT 3-l.0077-17.tcl | if {[catch {switch $c 1 $xb} m]} {set w $m} ; puts "R1 [string length $a]"; #1
+SILENT 3-l.0079-21.tcl | time $xb 2 ; puts "R3 [string length $a]"; #3
+SILENT 3-l.0099-19.tcl | if {$c} { ; catch {try {if {$c} {error x}} on error {} $xd} ; puts "R1 [string length $a]"; #1 ; switch -glob $c {*}[list 1* {incr d} default $xd]
+SILENT 4-l.0010-19.tcl | foreach j {1 2} { ; foreach i {} [linsert [concat [list lappend a $c] {;} [list incr z]] end] ; catch {puts "R1 $d"} e; #1
+SILENT 4-l.0017-17.tcl | if {[catch {switch $c 1 $xb} m]} {set w $m} ; catch {puts "R1 $a"} e; #1
+SILENT 4-l.0083-19.tcl | foreach j {1 2} { ; catch {while 0 [list set d 1]} ; catch {puts "R1 $d"} e; #1 ; set r [switch -exact -- $c [list 0 [list eval [list append w $c]] 1 [list lappend d $c] default {set a $c}]]
+SILENT 4-l.0092-17.tcl | if 1 [concat [list array set h [list k $c]] ] ; puts "R1 [string length $b]"; #1
+SILENT 5-l.0007-19.tcl | try {error x} on error {m o} $xb finally {set w 1} ; puts "R2 [string length $a]"; #2
+SILENT 5-l.0030-19.tcl | proc sg {n} {uplevel 1 [list set $n 1]; return 1} ; try {error $c} on error {} [concat [list set w $c] {;} [list sg d]] ; catch {puts "R2 $b"} e; #2
+SILENT 5-l.0030-21.tcl | proc sg {n} {uplevel 1 [list set $n 1]; return 1} ; try {error $c} on error {} [concat [list set w $c] {;} [list sg d]] ; puts "R3 [string length $a]"; #3
+SILENT 5-l.0091-17.tcl | catch {if 0 $xd else {set a $c}} ; catch {puts "R1 $d"} e; #1 ; switch $c [list default {list 3}]
+SILENT 5-l.0112-17.tcl | if {[catch {switch -- $c 0 $xd 1 $xd} m]} {set w $m} ; puts "R1 [string length $b]"; #1
+SILENT 6-l.0070-17.tcl | dict map {i j} {1 2} $xb ; puts "R1 [string length $d]"; #1
+SILENT 6-l.0070-19.tcl | dict map {i j} {1 2} $xb ; puts "R2 [string length $a]"; #2
+SILENT 6-l.0076-19.tcl | catch [concat [list array set h [list k $c]] ] ; puts "R2 [string length $a]"; #2
+SILENT 6-l.0083-19.tcl | foreach j {1 2} { ; catch {try {throw {A B} m} trap {A} {} [list catch [linsert [list su a $c] end]]} ; catch {puts "R1 $d"} e; #1
+SILENT 6-l.0083-21.tcl | foreach j {1 2} { ; catch {try {throw {A B} m} trap {A} {} [list catch [linsert [list su a $c] end]]} ; catch {puts "R2 $b"} e; #2
+SILENT 6-l.0106-19.tcl | proc su {n args} {upvar 1 $n v; set v 1} ; eval { ; if {$c} [concat [concat [list su b $c] ] ] ; puts "R1 [string length $a]"; #1
+SILENT 6-l.0106-23.tcl | catch [list switch -exact $c [list 0 - 1 {return -level 0 $c}]] ; puts "R3 [string length $d]"; #3
+SILENT 6-l.0113-17.tcl | dict for {i j} {1 2 3 4} $xa ; puts "R1 [string length $b]"; #1
+SILENT 7-l.0001-17.tcl | catch [list switch -- $c [list {0} [list set d 1] default $xd]] ; catch {puts "R1 $a"} e; #1
+SILENT 7-l.0022-17.tcl | foreach q {1 2} [linsert [list eval [list incr a]] end] ; catch {puts "R1 $d"} e; #1
+SILENT 7-l.0026-17.tcl | time [concat [list set b $c] ] 2 ; puts "R1 [string length $d]"; #1
+SILENT 7-l.0026-19.tcl | time [concat [list set b $c] ] 2 ; catch {puts "R2 $a"} e; #2
+SILENT 7-l.0034-17.tcl | if {$c} [concat [list string length $c] {;} [list set w $c]] else {set w 1} ; puts "R1 [string length $b]"; #1
+SILENT 7-l.0035-25.tcl | try {set w 1} on ok {} $xd ; puts "R4 [string length $b]"; #4
+SILENT 7-l.0044-17.tcl | lmap i {1 2} [concat [concat [list lassign {1 2} a a] ] ] ; puts "R1 [string length $b]"; #1
+SILENT 7-l.0044-23.tcl | lmap i {1 2} [concat [concat [list lassign {1 2} a a] ] ] ; puts "R4 [string length $d]"; #4
+SILENT 7-l.0088-21.tcl | dict for {i j} {1 2 3 4} [linsert [list upvar 0 w b] end] ; puts "R3 [string length $d]"; #3
+SILENT 7-l.0088-23.tcl | dict for {i j} {1 2 3 4} [linsert [list upvar 0 w b] end] ; puts "R4 [string length $a]"; #4
+SILENT 7-l.0107-17.tcl | catch [list switch -- $c [list 5 {lappend b 1} 6 [list incr a]]] ; puts "R1 [string length $b]"; #1
+SILENT 7-l.0107-19.tcl | catch [list switch -- $c [list 5 {lappend b 1} 6 [list incr a]]] ; puts "R2 [string length $a]"; #2
+SILENT 7-l.0108-17.tcl | if {[catch {switch $c 0 $xa default $xa} m]} {set w $m} ; puts "R1 [string length $b]"; #1
+SILENT 7-l.0108-19.tcl | catch [list switch -exact $c [list default [linsert [list pq $c] end]]] ; catch {puts "R2 $d"} e; #2
+SILENT 8-l.0022-17.tcl | if {[catch {switch -- $c 0 $xb 1 $xd} m]} {set w $m} ; catch {puts "R1 $a"} e; #1
+SILENT 8-l.0043-19.tcl | catch [list switch $c [list 0 {list 3} 1 [list pl $c] default [list append d x]]] ; catch {puts "R2 $d"} e; #2
+warns 8-l.0082-19.tcl | lmap i {1 2} [list time [list unset -nocomplain a]] ; puts "R2 [string length $a]"; #2
+SILENT 8-l.0114-19.tcl | foreach i {} [list time [concat [list pq 1] ]] ; puts "R2 [string length $b]"; #2
+SILENT 8-l.0114-21.tcl | foreach i {} [list time [concat [list pq 1] ]] ; puts "R3 [string length $a]"; #3
+SILENT 9-l.0046-18.tcl | if {[catch {set l "default {$xa}" ; switch $c $l} m]} {set w $m} ; catch {puts "R1 $b"} e; #1
+SILENT 9-l.0057-17.tcl | try {} finally [concat [list puts -nonewline {}] ] ; catch {puts "R1 $a"} e; #1
+SILENT 9-l.0113-17.tcl | lmap i {} [list set d 1] ; puts "R1 [string length $d]"; #1
+warned again 2 of 56

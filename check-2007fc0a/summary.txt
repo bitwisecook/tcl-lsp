@@ -1,0 +1,156 @@
+warned again 2 of 56
+== opt 101 8.6 ODD=1 | p9e2 changed text of 46 failed 0 other output 0 error text only 0|p9e changed text of 46 failed 0 other output 0 error text only 0|WORSE p9e2 than p9e 0 | better 0|
+== list 1 8.6 FORMS=1
+p9e2 warned {'true': 28, 'none': 1}
+p9e warned {'true': 17}
+p7h warned {'true': 20, 'false': 2, 'some': 1, 'none': 1}
+vs p9e true LOST 2 l.0095:17 l.0095:19
+vs p9e false NEW 0
+vs p7h true LOST 5 l.0021:19 l.0077:23 l.0077:26 l.0095:17 l.0095:19
+vs p7h false NEW 0
+vs v227 true LOST 35 l.0000:19 l.0003:17 l.0007:17 l.0007:19 l.0008:17 l.0019:20 l.0020:21 l.0021:19 l.0024:17 l.0041:17 l.0043:23 l.0043:27 l.0047:19 l.0047:21
+vs v227 false NEW 0
+== list 6 8.6 FORMS=1
+p9e2 warned {'true': 45, 'none': 5}
+p9e warned {'true': 32, 'none': 2}
+p7h warned {'false': 3, 'true': 40, 'none': 3}
+vs p9e true LOST 0
+vs p9e false NEW 0
+vs p7h true LOST 8 l.0070:17 l.0070:19 l.0076:19 l.0083:19 l.0083:21 l.0106:19 l.0106:23 l.0113:17
+vs p7h false NEW 0
+vs v227 true LOST 40 l.0007:17 l.0007:20 l.0024:22 l.0035:21 l.0039:17 l.0039:22 l.0054:17 l.0055:17 l.0058:17 l.0063:20 l.0064:20 l.0067:22 l.0068:17 l.0070:17
+vs v227 false NEW 0
+== KNOWN
+8.6 564 programs {'true': 520, 'some': 12, 'never': 32}
+p9e2 true warned 454 some warned 12 false 24
+p9e true warned 368 some warned 9 false 22
+p7h true warned 355 some warned 8 false 22
+v227 true warned 422 some warned 12 false 24
+vs p9e true LOST 0 {} {} {} []
+vs p9e true NEW 86 {'list': 17, 'incr': 9, 'nestl': 17, 'nested': 9, 'lset': 17, 'evalw': 9, 'err': 4, 'two': 4} {'switch': 18, 'up': 12, 'incatch': 28, 'eval': 16, 'ns': 12} {'top': 26, 'loop': 26, '
+vs p9e some LOST 0 {} {} {} []
+vs p9e never FALSE NEW 2 {'err': 2} {'eval': 1, 'up': 1} {'unset': 2} ['err.eval.unset', 'err.up.unset']
+vs p9e never FALSE GONE 0 {} {} {} []
+vs p7h true LOST 0 {} {} {} []
+vs p7h true NEW 99 {'list': 19, 'incr': 11, 'err': 5, 'nestl': 19, 'nested': 11, 'lset': 19, 'evalw': 11, 'two': 4} {'switch': 24, 'setc': 7, 'up': 12, 'incatch': 28, 'eval': 16, 'ns': 12} {'top': 26,
+vs p7h some LOST 0 {} {} {} []
+vs p7h never FALSE NEW 2 {'err': 2} {'eval': 1, 'up': 1} {'unset': 2} ['err.eval.unset', 'err.up.unset']
+vs p7h never FALSE GONE 0 {} {} {} []
+vs v227 true LOST 3 {'incr': 1, 'nested': 1, 'evalw': 1} {'up': 3} {'loop': 3} ['evalw.up.loop', 'incr.up.loop', 'nested.up.loop']
+vs v227 true NEW 35 {'list': 9, 'nestl': 9, 'incr': 1, 'err': 1, 'nested': 1, 'lset': 9, 'evalw': 1, 'two': 4} {'up': 12, 'eval': 16, 'setc': 7} {'unset': 14, 'top': 7, 'loop': 7, 'proc': 7} ['err.set
+vs v227 some LOST 0 {} {} {} []
+vs v227 never FALSE NEW 2 {'err': 2} {'eval': 1, 'up': 1} {'unset': 2} ['err.eval.unset', 'err.up.unset']
+vs v227 never FALSE GONE 2 {'err': 2} {'ns': 2} {'loop': 1, 'top': 1} ['err.ns.loop', 'err.ns.top']
+== opt 102 9.0 ODD=1 | p9e2 changed text of 40 failed 0 other output 0 error text only 0|p9e changed text of 40 failed 0 other output 0 error text only 0|WORSE p9e2 than p9e 0 | better 0|
+== list 7 9.0 FORMS=1
+p9e2 warned {'true': 42, 'none': 5, 'false': 1}
+p9e warned {'true': 31, 'none': 5, 'false': 1}
+p7h warned {'true': 44, 'false': 7, 'none': 5, 'some': 1}
+vs p9e true LOST 0
+vs p9e false NEW 0
+vs p7h true LOST 14 l.0001:17 l.0022:17 l.0026:17 l.0026:19 l.0034:17 l.0035:25 l.0044:17 l.0044:23 l.0088:21 l.0088:23 l.0107:17 l.0107:19 l.0108:17 l.0108:19
+vs p7h false NEW 0
+vs v227 true LOST 40 l.0001:17 l.0007:19 l.0012:17 l.0012:21 l.0013:21 l.0018:21 l.0022:17 l.0023:17 l.0025:17 l.0026:17 l.0026:19 l.0027:17 l.0034:17 l.0035:25
+vs v227 false NEW 0
+== list 3 9.0 FORMS=1
+p9e2 warned {'true': 43, 'none': 1}
+p9e warned {'true': 18, 'false': 1, 'none': 1}
+p7h warned {'true': 29, 'false': 6, 'some': 4, 'none': 1}
+vs p9e true LOST 0
+vs p9e false NEW 0
+vs p7h true LOST 11 l.0058:20 l.0061:17 l.0061:23 l.0065:17 l.0067:17 l.0067:19 l.0071:19 l.0074:17 l.0077:17 l.0079:21 l.0099:19
+vs p7h false NEW 0
+vs v227 true LOST 41 l.0000:17 l.0005:18 l.0005:22 l.0008:19 l.0012:18 l.0015:19 l.0026:17 l.0026:21 l.0032:17 l.0032:19 l.0034:17 l.0040:17 l.0056:21 l.0056:23
+vs v227 false NEW 0
+== opt 103 8.6 A=1 | p9e2 changed text of 65 failed 0 other output 0 error text only 0|p9e changed text of 65 failed 0 other output 0 error text only 0|WORSE p9e2 than p9e 0 | better 0|
+== list 11 8.6 FORMS=1
+p9e2 warned {'false': 2, 'true': 42, 'none': 3}
+p9e warned {'true': 31, 'none': 1, 'false': 1}
+p7h warned {'true': 41, 'some': 1, 'false': 2, 'none': 1}
+vs p9e true LOST 0
+vs p9e false NEW 1 l.0080:17
+vs p7h true LOST 10 l.0044:19 l.0067:17 l.0067:19 l.0067:21 l.0074:17 l.0074:19 l.0087:21 l.0095:17 l.0119:17 l.0119:19
+vs p7h false NEW 1 l.0080:17
+vs v227 true LOST 33 l.0006:17 l.0006:21 l.0008:17 l.0008:21 l.0016:17 l.0027:19 l.0030:19 l.0030:21 l.0042:17 l.0044:19 l.0051:19 l.0056:17 l.0059:20 l.0059:22
+vs v227 false NEW 1 l.0080:17
+== list 13 8.6 FORMS=1
+p9e2 warned {'true': 39, 'none': 1}
+p9e warned {'true': 24, 'some': 1, 'none': 1, 'false': 1}
+p7h warned {'true': 33, 'false': 4, 'some': 2, 'none': 2}
+vs p9e true LOST 2 l.0012:17 l.0012:19
+vs p9e false NEW 0
+vs p7h true LOST 10 l.0012:17 l.0012:19 l.0016:17 l.0058:19 l.0089:17 l.0089:19 l.0104:17 l.0104:19 l.0104:21 l.0117:17
+vs p7h false NEW 0
+vs v227 true LOST 29 l.0005:18 l.0005:20 l.0012:17 l.0012:19 l.0016:17 l.0023:17 l.0023:19 l.0024:20 l.0048:24 l.0058:19 l.0063:17 l.0063:19 l.0077:18 l.0077:22
+vs v227 false NEW 0
+== PROCS 0
+vs p9e true LOST 3 {'sgn': 1, 'cur': 1, 'srs': 1} {'try': 3} {'top': 2, 'loop': 1} ['cur.try.loop', 'sgn.try.top', 'srs.try.top']
+vs p9e never FALSE NEW 0 {} {} {} []
+vs p7h true LOST 34 {'ng': 8, 'cur': 6, 'sgn': 6, 'srs': 6, 'sr0': 8} {'ifc': 3, 'else': 3, 'for': 3, 'if': 3, 'time': 4, 'while': 4, 'try': 3, 'catch': 4, 'inloop': 3, 'foreach': 4} {'loop': 18, 'top
+vs p7h never FALSE NEW 0 {} {} {} []
+vs v227 true LOST 45 {'ng': 10, 'cur': 8, 'srs': 8, 'sgn': 8, 'sr0': 11} {'time': 4, 'else': 3, 'switch': 3, 'if': 3, 'incatch': 3, 'inloop': 3, 'foreach': 4, 'while': 4, 'catch': 4, 'ns': 4, 'try': 3
+vs v227 never FALSE NEW 0 {} {} {} []
+== opt 104 9.0 A=1 | p9e2 changed text of 72 failed 0 other output 0 error text only 0|p9e changed text of 72 failed 0 other output 0 error text only 0|WORSE p9e2 than p9e 0 | better 0|
+== list 14 9.1 FORMS=1
+p9e2 warned {'true': 32, 'none': 4}
+p9e warned {'true': 12, 'none': 2}
+p7h warned {'true': 16, 'none': 3}
+vs p9e true LOST 0
+vs p9e false NEW 0
+vs p7h true LOST 3 l.0094:17 l.0099:20 l.0101:17
+vs p7h false NEW 0
+vs v227 true LOST 34 l.0005:17 l.0005:19 l.0005:21 l.0011:19 l.0026:17 l.0033:23 l.0042:17 l.0044:23 l.0046:19 l.0046:21 l.0056:17 l.0056:23 l.0062:17 l.0064:19
+vs v227 false NEW 0
+== list 12 9.0 FORMS=1
+p9e2 warned {'true': 35, 'none': 3}
+p9e warned {'true': 21, 'none': 3}
+p7h warned {'false': 4, 'true': 31, 'none': 3, 'some': 2}
+vs p9e true LOST 3 l.0104:17 l.0104:21 l.0104:23
+vs p9e false NEW 0
+vs p7h true LOST 13 l.0034:21 l.0052:20 l.0061:19 l.0061:21 l.0066:19 l.0072:17 l.0072:21 l.0072:23 l.0104:17 l.0104:21 l.0104:23 l.0106:17 l.0106:20
+vs p7h false NEW 0
+vs v227 true LOST 41 l.0007:21 l.0026:19 l.0027:19 l.0027:24 l.0033:21 l.0034:21 l.0038:17 l.0039:18 l.0040:20 l.0048:22 l.0051:19 l.0052:20 l.0053:20 l.0061:19
+vs v227 false NEW 0
+== opt 105 8.6 ODD=1 | p9e2 changed text of 45 failed 0 other output 0 error text only 0|p9e changed text of 45 failed 0 other output 0 error text only 0|WORSE p9e2 than p9e 0 | better 0|
+== list 31 8.6 
+p9e2 warned {'true': 100, 'false': 1, 'some': 2, 'none': 2}
+p9e warned {'true': 48, 'none': 2, 'some': 1}
+p7h warned {'true': 55, 'some': 3, 'none': 2, 'false': 1}
+vs p9e true LOST 1 l.0065:16
+vs p9e false NEW 1 l.0098:14
+vs p7h true LOST 8 l.0001:19 l.0029:12 l.0030:12 l.0031:16 l.0057:21 l.0065:16 l.0065:22 l.0072:17
+vs p7h false NEW 1 l.0098:14
+vs v227 true LOST 17 l.0001:19 l.0013:13 l.0013:19 l.0029:12 l.0030:12 l.0031:16 l.0036:14 l.0036:18 l.0057:21 l.0065:16 l.0065:22 l.0072:17 l.0072:23 l.0094:14
+vs v227 false NEW 0
+GDONE
+== list 32 9.0 
+p9e2 warned {'true': 94, 'none': 1, 'some': 2, 'false': 1}
+p9e warned {'true': 49}
+p7h warned {'true': 59, 'some': 4, 'none': 1, 'false': 2}
+vs p9e true LOST 0
+vs p9e false NEW 1 l.0000:19
+vs p7h true LOST 10 l.0014:18 l.0025:15 l.0062:17 l.0069:16 l.0075:16 l.0095:16 l.0108:17 l.0112:14 l.0114:16 l.0116:18
+vs p7h false NEW 1 l.0000:19
+vs v227 true LOST 22 l.0010:12 l.0014:18 l.0015:17 l.0023:17 l.0025:15 l.0032:12 l.0044:20 l.0050:12 l.0055:15 l.0062:17 l.0069:16 l.0075:16 l.0086:16 l.0086:18
+vs v227 false NEW 0
+GDONE
+== opt 106 8.6 A=1 | p9e2 changed text of 73 failed 0 other output 0 error text only 0|p9e changed text of 73 failed 0 other output 0 error text only 0|WORSE p9e2 than p9e 0 | better 0|
+== PROCS 1
+vs p9e true LOST 0 {} {} {} []
+vs p9e never FALSE NEW 0 {} {} {} []
+vs p7h true LOST 21 {'sgn': 5, 'ng': 4, 'sr0': 4, 'cur': 3, 'srs': 5} {'foreach': 2, 'else': 2, 'while': 2, 'ifc': 2, 'ifcatch': 2, 'if': 1, 'time': 2, 'inloop': 2, 'try': 1, 'catch': 2, 'whilec': 1, 
+vs p7h never FALSE NEW 0 {} {} {} []
+vs v227 true LOST 24 {'sgn': 5, 'ng': 5, 'sr0': 5, 'cur': 4, 'srs': 5} {'foreach': 2, 'else': 2, 'while': 2, 'ifc': 2, 'ifcatch': 2, 'switch': 2, 'if': 1, 'time': 2, 'inloop': 2, 'incatch': 1, 'try': 
+vs v227 never FALSE NEW 0 {} {} {} []
+== opt 107 8.6 ODD=1 | p9e2 changed text of 37 failed 0 other output 0 error text only 0|p9e changed text of 37 failed 0 other output 0 error text only 0|WORSE p9e2 than p9e 0 | better 0|
+== opt 108 8.6 A=1 | p9e2 changed text of 65 failed 0 other output 0 error text only 0|p9e changed text of 65 failed 0 other output 0 error text only 0|WORSE p9e2 than p9e 0 | better 0|
+ODONE
+== PROCS 2
+vs p9e true LOST 3 {'sr0': 1, 'cur': 1, 'ng': 1} {'try': 3} {'loop': 2, 'top': 1} ['cur.try.top', 'ng.try.loop', 'sr0.try.loop']
+vs p9e never FALSE NEW 0 {} {} {} []
+vs p7h true LOST 34 {'sgn': 8, 'cur': 6, 'srs': 8, 'ng': 6, 'sr0': 6} {'for': 4, 'try': 3, 'inloop': 4, 'time': 3, 'ifc': 4, 'while': 3, 'if': 3, 'else': 4, 'catch': 3, 'foreach': 3} {'loop': 16, 'top
+vs p7h never FALSE NEW 0 {} {} {} []
+vs v227 true LOST 45 {'sgn': 10, 'cur': 8, 'srs': 10, 'ng': 8, 'uu': 1, 'sr0': 8} {'for': 4, 'try': 3, 'inloop': 4, 'time': 3, 'ifc': 4, 'while': 3, 'if': 3, 'up': 1, 'incatch': 3, 'else': 4, 'ns': 3,
+vs v227 never FALSE NEW 0 {} {} {} []
+KDONE
+R02DONE

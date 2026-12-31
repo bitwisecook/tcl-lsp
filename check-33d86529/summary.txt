@@ -1,0 +1,20 @@
+== small14 TOTAL 20 programs {'refused': 25, 'none': 26, 'ok': 1}
+== small14 9 TOTAL 20 programs {'refused': 25, 'none': 26, 'ok': 1}
+== r821 TOTAL 100 programs {'refused': 3600, 'none': 4027, 'ok': 2391}
+== r823 TOTAL 100 programs {'refused': 3399, 'none': 3884, 'ok': 2475, 'BREAK': 11}
+== beside TOTAL 682 programs {'refused': 732, 'none': 710, 'BASE': 16, 'ok': 44}
+== r921 TOTAL 100 programs {'ok': 2350, 'none': 3858, 'refused': 3646, 'BREAK': 2}
+== pr832 TOTAL 100 programs {'refused': 2697, 'none': 3363, 'ok': 2722}
+== own TOTAL 576 programs {'none': 672, 'refused': 1078, 'BREAK': 4}
+== r822 TOTAL 100 programs {'ok': 2278, 'none': 3994, 'refused': 3936, 'BREAK': 6}
+== r922 TOTAL 100 programs {'ok': 2425, 'none': 3817, 'refused': 3553, 'BREAK': 3}
+== shared TOTAL 234 programs {'refused': 516, 'none': 240}
+== test833 TOTAL 80 programs {'refused': 1531, 'none': 3352, 'ok': 2326}
+L3
+== ns831 TOTAL 100 programs {'ok': 2114, 'refused': 4924, 'none': 3382, 'BREAK': 8}
+L1
+== ns931 TOTAL 100 programs {'ok': 2250, 'refused': 4732, 'none': 3259, 'BREAK': 2}
+L2
+== nsgen TOTAL 456 programs {'refused': 822, 'none': 746, 'ok': 2327}
+L4
+N14DONE

@@ -1,0 +1,17 @@
+9.1 /tmp/wlistdn9_lpks 120 programs, reads {'true': 217, 'none': 45, 'some': 28, 'false': 83}
+p9e2 warned {'true': 32, 'none': 4}
+p9e warned {'true': 12, 'none': 2}
+p7h warned {'true': 16, 'none': 3}
+v227 warned {'true': 58, 'none': 13, 'some': 7, 'false': 13}
+vs p9e true LOST 0
+vs p9e true NEW 20 l.0002:17 l.0006:17 l.0006:21 l.0010:17 l.0017:17 l.0019:17 l.0025:19 l.0033:17 l.0044:17 l.0044:19 l.0049:17 l.0059:17 l.0061:17 l.0065:17
+vs p9e false NEW 0
+vs p9e false GONE 0
+vs p7h true LOST 3 l.0094:17 l.0099:20 l.0101:17
+vs p7h true NEW 19 l.0002:17 l.0006:17 l.0006:21 l.0010:17 l.0017:17 l.0019:17 l.0025:19 l.0033:17 l.0044:17 l.0044:19 l.0049:17 l.0061:17 l.0065:17 l.0070:21
+vs p7h false NEW 0
+vs p7h false GONE 0
+vs v227 true LOST 34 l.0005:17 l.0005:19 l.0005:21 l.0011:19 l.0026:17 l.0033:23 l.0042:17 l.0044:23 l.0046:19 l.0046:21 l.0056:17 l.0056:23 l.0062:17 l.0064:19
+vs v227 true NEW 8 l.0002:17 l.0017:17 l.0019:17 l.0025:19 l.0049:17 l.0061:17 l.0080:17 l.0080:19
+vs v227 false NEW 0
+vs v227 false GONE 13 l.0006:19 l.0009:17 l.0026:19 l.0033:21 l.0059:23 l.0062:21 l.0064:24 l.0065:19 l.0069:19 l.0079:21 l.0085:18 l.0099:24 l.0119:23

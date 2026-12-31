@@ -1,0 +1,17 @@
+8.6 /tmp/wlist5luytcuj 120 programs, reads {'true': 221, 'false': 66, 'some': 38, 'none': 33}
+p9e2 warned {'true': 45, 'none': 5}
+p9e warned {'true': 32, 'none': 2}
+p7h warned {'false': 3, 'true': 40, 'none': 3}
+v227 warned {'true': 80, 'false': 14, 'none': 9, 'some': 9}
+vs p9e true LOST 0
+vs p9e true NEW 13 l.0025:17 l.0033:17 l.0035:17 l.0046:19 l.0059:17 l.0062:17 l.0062:19 l.0063:18 l.0071:17 l.0101:17 l.0107:17 l.0109:14 l.0110:17
+vs p9e false NEW 0
+vs p9e false GONE 0
+vs p7h true LOST 8 l.0070:17 l.0070:19 l.0076:19 l.0083:19 l.0083:21 l.0106:19 l.0106:23 l.0113:17
+vs p7h true NEW 13 l.0025:17 l.0033:17 l.0035:17 l.0046:19 l.0059:17 l.0062:17 l.0062:19 l.0063:18 l.0071:17 l.0101:17 l.0107:17 l.0109:14 l.0110:17
+vs p7h false NEW 0
+vs p7h false GONE 3 l.0076:17 l.0084:19 l.0113:19
+vs v227 true LOST 40 l.0007:17 l.0007:20 l.0024:22 l.0035:21 l.0039:17 l.0039:22 l.0054:17 l.0055:17 l.0058:17 l.0063:20 l.0064:20 l.0067:22 l.0068:17 l.0070:17
+vs v227 true NEW 5 l.0025:17 l.0033:17 l.0107:17 l.0109:14 l.0110:17
+vs v227 false NEW 0
+vs v227 false GONE 14 l.0000:23 l.0012:20 l.0020:19 l.0024:18 l.0054:19 l.0059:21 l.0068:19 l.0076:17 l.0082:21 l.0084:19 l.0085:19 l.0091:23 l.0094:19 l.0113:19

@@ -1,0 +1,20 @@
+BASE sw.loc.lit   invalid command name "incr data" None
+BASE sw.loc.var   invalid command name "incr data" None
+BASE sw.loc.ret   invalid command name "incr data" None
+BASE sw.loc.arr   invalid command name "incr data" None
+BASE sw.loc.dict   invalid command name "incr data" None
+BASE sw.par.lit   invalid command name "incr data" None
+BASE sw.par.var   invalid command name "incr data" None
+BASE sw.par.ret   invalid command name "incr data" None
+BASE sw.par.arr   invalid command name "incr data" None
+BASE sw.par.dict   invalid command name "incr data" None
+BASE sw.opt   invalid command name "incr data" None
+BASE sw.two.lit   invalid command name "incr data" None
+BASE sw.two.var   invalid command name "incr data" None
+BASE sw.two.ret   invalid command name "incr data" None
+BASE sw.two.arr   invalid command name "incr data" None
+BASE sw.two.dict   invalid command name "incr data" None
+TOTAL 682 programs {'refused': 732, 'none': 710, 'BASE': 16, 'ok': 44}
+REFUSED to a free name; True: a plain replacement of the word everywhere keeps the output
+{True: 732, False: 0}
+732 True LSP error -N: cannot rename Q to Q: the old name stands in a text, and the program takes names or calls from values that it computes, so it can use th | cu.loc.lit data main.tcl:4:19 LSP error -32600: cannot rename `data` to `zfresh`: the old name stands in a text, and the program takes names or calls from values that it computes, so it can 

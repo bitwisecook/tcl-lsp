@@ -1,0 +1,9 @@
+BREAK link.out.cmd data free=zfresh main.tcl:2:32 (('8.6', '0:1\n'), ['main.tcl:2:32'])
+BREAK link.cp.cmd data free=zfresh main.tcl:3:32 (('8.6', '0:1\n'), ['main.tcl:3:32'])
+BREAK link.reg.cmd data free=zfresh main.tcl:2:32 (('8.6', '0:1\n'), ['main.tcl:2:32'])
+BREAK link.lass.cmd data free=zfresh main.tcl:2:32 (('8.6', '0:1\n'), ['main.tcl:2:32'])
+TOTAL 576 programs {'none': 672, 'refused': 1078, 'BREAK': 4}
+REFUSED to a free name; True: a plain replacement of the word everywhere keeps the output
+{True: 1065, False: 13}
+1065 True LSP error -N: cannot rename Q to Q: the old name stands in a text, and the program takes names or calls from values that it computes, so it can use th | upv.lit.plain data main.tcl:2:18 LSP error -32600: cannot rename `data` to `zfresh`: the old name stands in a text, and the program takes names or calls from values that it computes, so it can 
+13 False LSP error -N: cannot rename Q to Q: the old name stands in a text, and the program takes names or calls from values that it computes, so it can use th | link.reg.inc data main.tcl:2:32 LSP error -32600: cannot rename `data` to `zfresh`: the old name stands in a text, and the program takes names or calls from values that it computes, so it can 

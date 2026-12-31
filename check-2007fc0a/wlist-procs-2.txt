@@ -1,0 +1,20 @@
+8.6 293 programs {'true': 243, 'some': 6, 'never': 44}
+p9e2 true warned 139 some warned 0 false 0
+p9e true warned 103 some warned 0 false 4
+p7h true warned 135 some warned 4 false 20
+v227 true warned 170 some warned 6 false 24
+vs p9e true LOST 3 {'sr0': 1, 'cur': 1, 'ng': 1} {'try': 3} {'loop': 2, 'top': 1} ['cur.try.top', 'ng.try.loop', 'sr0.try.loop']
+vs p9e true NEW 39 {'nf': 3, 'pc': 4, 'pq': 4, 'evalp': 3, 'mt': 3, 'pl': 3, 'mc': 4, 'pq2': 3, 'nestp': 4, 'ml': 2, 'pn': 3, 'code': 1, 'uu': 2} {'incatch': 7, 'switch': 8, 'up': 7, 'eval': 7, 'ns': 9, 'inloop': 1} {'top': 19, 'loop': 20} ['code.inloop.loop', 'evalp.incatch.loop', 'evalp.switch.top']
+vs p9e some LOST 0 {} {} {} []
+vs p9e never FALSE NEW 0 {} {} {} []
+vs p9e never FALSE GONE 4 {'su2': 1, 'sg': 1, 'sr': 1, 'su': 1} {'try': 4} {'loop': 2, 'top': 2} ['sg.try.loop', 'sr.try.top', 'su.try.top']
+vs p7h true LOST 34 {'sgn': 8, 'cur': 6, 'srs': 8, 'ng': 6, 'sr0': 6} {'for': 4, 'try': 3, 'inloop': 4, 'time': 3, 'ifc': 4, 'while': 3, 'if': 3, 'else': 4, 'catch': 3, 'foreach': 3} {'loop': 16, 'top': 18} ['cur.catch.loop', 'cur.foreach.loop', 'cur.if.top']
+vs p7h true NEW 38 {'nf': 3, 'pc': 4, 'pq': 4, 'evalp': 3, 'mt': 3, 'pl': 3, 'mc': 4, 'pq2': 3, 'nestp': 4, 'ml': 2, 'pn': 3, 'uu': 2} {'incatch': 7, 'switch': 8, 'up': 7, 'eval': 7, 'ns': 9} {'top': 19, 'loop': 19} ['evalp.incatch.loop', 'evalp.switch.top', 'evalp.up.top']
+vs p7h some LOST 4 {'su2': 2, 'sg': 2} {'ifc': 2, 'else': 2} {'top': 4} ['sg.else.top', 'sg.ifc.top', 'su2.else.top']
+vs p7h never FALSE NEW 0 {} {} {} []
+vs p7h never FALSE GONE 20 {'su': 6, 'sg': 4, 'su2': 4, 'sr': 6} {'foreach': 2, 'if': 4, 'for': 2, 'while': 2, 'inloop': 2, 'catch': 2, 'try': 4, 'time': 2} {'loop': 12, 'top': 8} ['sg.for.top', 'sg.if.loop', 'sg.inloop.top']
+vs v227 true LOST 45 {'sgn': 10, 'cur': 8, 'srs': 10, 'ng': 8, 'uu': 1, 'sr0': 8} {'for': 4, 'try': 3, 'inloop': 4, 'time': 3, 'ifc': 4, 'while': 3, 'if': 3, 'up': 1, 'incatch': 3, 'else': 4, 'ns': 3, 'catch': 3, 'switch': 4, 'foreach': 3} {'loop': 22, 'top': 23} ['cur.catch.loop', 'cur.foreach.loop', 'cur.if.top']
+vs v227 true NEW 14 {'mc': 2, 'nestp': 2, 'pc': 2, 'pq': 2, 'mt': 1, 'pl': 1, 'pn': 1, 'nf': 1, 'evalp': 1, 'pq2': 1} {'eval': 7, 'up': 7} {'top': 7, 'loop': 7} ['evalp.up.top', 'mc.eval.top', 'mc.up.loop']
+vs v227 some LOST 6 {'su2': 3, 'sg': 3} {'ifc': 2, 'switch': 2, 'else': 2} {'top': 6} ['sg.else.top', 'sg.ifc.top', 'sg.switch.top']
+vs v227 never FALSE NEW 0 {} {} {} []
+vs v227 never FALSE GONE 24 {'sr': 8, 'sg': 4, 'su': 8, 'su2': 4} {'incatch': 2, 'if': 4, 'foreach': 2, 'for': 2, 'while': 2, 'ns': 2, 'inloop': 2, 'catch': 2, 'try': 4, 'time': 2} {'top': 10, 'loop': 14} ['sg.for.top', 'sg.if.loop', 'sg.inloop.top']

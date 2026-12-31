@@ -1,0 +1,20 @@
+8.6 294 programs {'true': 270, 'some': 6, 'never': 18}
+p9e2 true warned 237 some warned 0 false 2
+p9e true warned 201 some warned 0 false 2
+p7h true warned 212 some warned 4 false 12
+v227 true warned 237 some warned 6 false 14
+vs p9e true LOST 0 {} {} {} []
+vs p9e true NEW 36 {'su': 1, 'evalp': 3, 'sgn': 1, 'code': 7, 'mt': 3, 'mc': 2, 'pc': 2, 'nestp': 2, 'uu': 1, 'pq': 2, 'nf': 2, 'pl': 2, 'ml': 1, 'pn': 3, 'pq2': 2, 'cur': 1, 'srs': 1} {'up': 8, 'switch': 3, 'incatch': 12, 'catch': 1, 'eval': 8, 'time': 1, 'foreach': 1, 'ifcatch': 1, 'while': 1} {'unset': 16, 'proc': 20} ['code.catch.proc', 'code.eval.proc', 'code.foreach.proc']
+vs p9e some LOST 0 {} {} {} []
+vs p9e never FALSE NEW 0 {} {} {} []
+vs p9e never FALSE GONE 0 {} {} {} []
+vs p7h true LOST 21 {'sgn': 5, 'ng': 4, 'sr0': 4, 'cur': 3, 'srs': 5} {'foreach': 2, 'else': 2, 'while': 2, 'ifc': 2, 'ifcatch': 2, 'if': 1, 'time': 2, 'inloop': 2, 'try': 1, 'catch': 2, 'whilec': 1, 'for': 2} {'proc': 21} ['cur.if.proc', 'cur.try.proc', 'cur.whilec.proc']
+vs p7h true NEW 46 {'sgn': 2, 'cur': 2, 'su': 2, 'nestp': 3, 'evalp': 3, 'uu': 2, 'mt': 3, 'code': 3, 'mc': 3, 'pc': 3, 'ml': 2, 'pq2': 3, 'pl': 3, 'pq': 3, 'nf': 3, 'srs': 2, 'pn': 3, 'sr': 1} {'setc': 8, 'up': 8, 'switch': 10, 'incatch': 12, 'eval': 8} {'unset': 31, 'proc': 15} ['code.eval.proc', 'code.incatch.unset', 'code.setc.unset']
+vs p7h some LOST 4 {'su2': 2, 'sg': 2} {'else': 2, 'ifc': 2} {'proc': 4} ['sg.else.proc', 'sg.ifc.proc', 'su2.else.proc']
+vs p7h never FALSE NEW 0 {} {} {} []
+vs p7h never FALSE GONE 10 {'sr': 3, 'su2': 2, 'su': 3, 'sg': 2} {'if': 2, 'inloop': 2, 'whilec': 2, 'try': 2, 'for': 2} {'proc': 10} ['sg.for.proc', 'sg.inloop.proc', 'sr.if.proc']
+vs v227 true LOST 24 {'sgn': 5, 'ng': 5, 'sr0': 5, 'cur': 4, 'srs': 5} {'foreach': 2, 'else': 2, 'while': 2, 'ifc': 2, 'ifcatch': 2, 'switch': 2, 'if': 1, 'time': 2, 'inloop': 2, 'incatch': 1, 'try': 1, 'catch': 2, 'whilec': 1, 'for': 2} {'proc': 24} ['cur.if.proc', 'cur.incatch.proc', 'cur.try.proc']
+vs v227 true NEW 24 {'sgn': 1, 'cur': 1, 'su': 1, 'nestp': 2, 'uu': 1, 'mt': 2, 'code': 2, 'evalp': 2, 'srs': 1, 'pl': 1, 'pn': 2, 'pq2': 1, 'pc': 2, 'mc': 2, 'nf': 1, 'pq': 2} {'setc': 8, 'up': 8, 'eval': 8} {'unset': 16, 'proc': 8} ['code.eval.proc', 'code.setc.unset', 'cur.up.unset']
+vs v227 some LOST 6 {'su2': 3, 'sg': 3} {'else': 2, 'ifc': 2, 'switch': 2} {'proc': 6} ['sg.else.proc', 'sg.ifc.proc', 'sg.switch.proc']
+vs v227 never FALSE NEW 0 {} {} {} []
+vs v227 never FALSE GONE 12 {'su': 4, 'sr': 4, 'su2': 2, 'sg': 2} {'incatch': 2, 'if': 2, 'inloop': 2, 'whilec': 2, 'try': 2, 'for': 2} {'proc': 12} ['sg.for.proc', 'sg.inloop.proc', 'sr.if.proc']

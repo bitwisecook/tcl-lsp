@@ -1,0 +1,20 @@
+8.6 564 programs {'true': 520, 'some': 12, 'never': 32}
+p9e2 true warned 454 some warned 12 false 24
+p9e true warned 368 some warned 9 false 22
+p7h true warned 355 some warned 8 false 22
+v227 true warned 422 some warned 12 false 24
+vs p9e true LOST 0 {} {} {} []
+vs p9e true NEW 86 {'list': 17, 'incr': 9, 'nestl': 17, 'nested': 9, 'lset': 17, 'evalw': 9, 'err': 4, 'two': 4} {'switch': 18, 'up': 12, 'incatch': 28, 'eval': 16, 'ns': 12} {'top': 26, 'loop': 26, 'unset': 14, 'proc': 20} ['err.incatch.loop', 'err.incatch.proc', 'err.incatch.top']
+vs p9e some LOST 0 {} {} {} []
+vs p9e never FALSE NEW 2 {'err': 2} {'eval': 1, 'up': 1} {'unset': 2} ['err.eval.unset', 'err.up.unset']
+vs p9e never FALSE GONE 0 {} {} {} []
+vs p7h true LOST 0 {} {} {} []
+vs p7h true NEW 99 {'list': 19, 'incr': 11, 'err': 5, 'nestl': 19, 'nested': 11, 'lset': 19, 'evalw': 11, 'two': 4} {'switch': 24, 'setc': 7, 'up': 12, 'incatch': 28, 'eval': 16, 'ns': 12} {'top': 26, 'loop': 26, 'unset': 27, 'proc': 20} ['err.incatch.loop', 'err.incatch.proc', 'err.incatch.top']
+vs p7h some LOST 0 {} {} {} []
+vs p7h never FALSE NEW 2 {'err': 2} {'eval': 1, 'up': 1} {'unset': 2} ['err.eval.unset', 'err.up.unset']
+vs p7h never FALSE GONE 0 {} {} {} []
+vs v227 true LOST 3 {'incr': 1, 'nested': 1, 'evalw': 1} {'up': 3} {'loop': 3} ['evalw.up.loop', 'incr.up.loop', 'nested.up.loop']
+vs v227 true NEW 35 {'list': 9, 'nestl': 9, 'incr': 1, 'err': 1, 'nested': 1, 'lset': 9, 'evalw': 1, 'two': 4} {'up': 12, 'eval': 16, 'setc': 7} {'unset': 14, 'top': 7, 'loop': 7, 'proc': 7} ['err.setc.unset', 'evalw.setc.unset', 'incr.setc.unset']
+vs v227 some LOST 0 {} {} {} []
+vs v227 never FALSE NEW 2 {'err': 2} {'eval': 1, 'up': 1} {'unset': 2} ['err.eval.unset', 'err.up.unset']
+vs v227 never FALSE GONE 2 {'err': 2} {'ns': 2} {'loop': 1, 'top': 1} ['err.ns.loop', 'err.ns.top']
