@@ -737,12 +737,14 @@ impl SnapshotCensus {
         }
     }
 
-    fn try_track<T>(self: &Arc<Self>, value: T, site: &'static str) -> Result<DbSnapshot<T>, T> {
-        if self
-            .publication_intent
+    fn has_writer(&self) -> bool {
+        self.publication_intent
             .load(std::sync::atomic::Ordering::Acquire)
             != 0
-        {
+    }
+
+    fn try_track<T>(self: &Arc<Self>, value: T, site: &'static str) -> Result<DbSnapshot<T>, T> {
+        if self.has_writer() {
             return Err(value);
         }
         Ok(self.track(value, site))
@@ -812,6 +814,13 @@ struct DbSnapshot<T = tcl_lsp_db::TclDatabase> {
     db: Option<T>,
     census: Arc<SnapshotCensus>,
     id: u64,
+}
+
+impl<T> DbSnapshot<T> {
+    /// Whether an edit waits for this reader and the others to finish.
+    fn blocks_a_writer(&self) -> bool {
+        self.census.has_writer()
+    }
 }
 
 impl<T> std::ops::Deref for DbSnapshot<T> {
@@ -935,12 +944,7 @@ impl<T> TrackedMutex<T> {
             let publication_advanced = self.snapshots.publication_advanced.notified();
             tokio::pin!(publication_advanced);
             publication_advanced.as_mut().enable();
-            if self
-                .snapshots
-                .publication_intent
-                .load(std::sync::atomic::Ordering::Acquire)
-                != 0
-            {
+            if self.snapshots.has_writer() {
                 publication_advanced.await;
                 continue;
             }
@@ -949,6 +953,19 @@ impl<T> TrackedMutex<T> {
                 return snapshot;
             }
             drop(value);
+            publication_advanced.await;
+        }
+    }
+
+    /// Wait until no writer keeps new snapshots out.
+    async fn writers_done(&self) {
+        loop {
+            let publication_advanced = self.snapshots.publication_advanced.notified();
+            tokio::pin!(publication_advanced);
+            publication_advanced.as_mut().enable();
+            if !self.snapshots.has_writer() {
+                return;
+            }
             publication_advanced.await;
         }
     }
@@ -5425,9 +5442,25 @@ impl EvidenceHandles {
     }
 }
 
+/// Why there is nothing to read cross-file evidence from.
+#[derive(Debug)]
+enum NoEvidenceSnapshot {
+    NoProject,
+    WriterWaits,
+}
+
+/// Why a pass over the project has no result.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Unfinished {
+    /// It stopped for an edit. The next pass goes on from there.
+    Stopped,
+    /// The database changed before the result was written.
+    Overtaken,
+}
+
 async fn capture_cross_file_evidence_snapshot(
     handles: &EvidenceHandles,
-) -> Option<CrossFileEvidenceSnapshot> {
+) -> Result<CrossFileEvidenceSnapshot, NoEvidenceSnapshot> {
     // Capture membership, project, and every input handle behind `db` in
     // publication order. Retaining non-member handles lets the write phase
     // clear an edited orphan's old project evidence. Coverage is derived from
@@ -5454,15 +5487,18 @@ async fn capture_cross_file_evidence_snapshot(
             drop(handles.db_project.lock().await);
             continue;
         };
-        let &project = db_project.as_ref()?;
+        let &project = db_project.as_ref().ok_or(NoEvidenceSnapshot::NoProject)?;
         let files = db_files
             .iter()
             .map(|(uri, &file)| (uri.clone(), file))
             .collect();
         let members = members.clone();
         let revision = tcl_lsp_db::database_revision(&db);
-        let snapshot = handles.db.snapshot_from(&db, "sync_cross_file_evidence")?;
-        return Some(CrossFileEvidenceSnapshot {
+        let snapshot = handles
+            .db
+            .snapshot_from(&db, "sync_cross_file_evidence")
+            .ok_or(NoEvidenceSnapshot::WriterWaits)?;
+        return Ok(CrossFileEvidenceSnapshot {
             snapshot,
             files,
             members,
@@ -5470,6 +5506,34 @@ async fn capture_cross_file_evidence_snapshot(
             revision,
         });
     }
+}
+
+/// `read` every file of the project, or stop when an edit waits for it.
+///
+/// Every request waits behind such an edit. It stops only between two files:
+/// Salsa keeps the finished ones, so the next pass goes on from there however
+/// often someone types.
+fn read_each_file(
+    snapshot: &DbSnapshot,
+    project: tcl_lsp_db::Project,
+    read: impl Fn(&tcl_lsp_db::TclDatabase, tcl_lsp_db::SourceFile),
+) -> bool {
+    project.files(&**snapshot).iter().all(|&file| {
+        read(snapshot, file);
+        !snapshot.blocks_a_writer()
+    })
+}
+
+/// Read the call sites of every file of the project, or stop when an edit waits
+/// for it.
+fn read_call_sites(snapshot: &DbSnapshot, project: tcl_lsp_db::Project) -> bool {
+    // The first file's call sites need the names and links of all files.
+    read_each_file(snapshot, project, |db, file| {
+        tcl_lsp_db::file_decls(db, file);
+        tcl_lsp_db::file_link_targets(db, file);
+    }) && read_each_file(snapshot, project, |db, file| {
+        tcl_lsp_db::file_call_site_evidence(db, file, project);
+    })
 }
 
 async fn apply_cross_file_evidence_if_current(
@@ -5532,9 +5596,12 @@ async fn settle_cross_file_evidence(
     uri: &Uri,
     config: tcl_lsp_db::AnalyserConfig,
 ) -> CrossFileEvidenceChanges {
-    for _ in 0..EVIDENCE_SYNC_ROUNDS {
-        if let Some(changes) = sync_cross_file_evidence(handles, Some((uri, config))).await {
-            return changes;
+    let mut overtaken = 0;
+    while overtaken < EVIDENCE_SYNC_ROUNDS {
+        match sync_cross_file_evidence(handles, Some((uri, config))).await {
+            Ok(changes) => return changes,
+            Err(Unfinished::Stopped) => {}
+            Err(Unfinished::Overtaken) => overtaken += 1,
         }
         if slots.lock().await.get(uri).is_none_or(|slot| slot.dirty) {
             break;
@@ -5562,7 +5629,7 @@ async fn settle_cross_file_evidence(
 /// so the caller must reschedule them or `lib.tcl` keeps showing a diagnostic
 /// the project no longer supports.
 ///
-/// `None` when another write cancelled the read or moved the database before
+/// Unfinished when another write stopped the read or moved the database before
 /// the result could be applied; [`settle_cross_file_evidence`] runs it again.
 ///
 /// **The project-wide read runs on a cloned salsa snapshot inside
@@ -5595,7 +5662,7 @@ async fn settle_cross_file_evidence(
 async fn sync_cross_file_evidence(
     handles: &EvidenceHandles,
     published: Option<(&Uri, tcl_lsp_db::AnalyserConfig)>,
-) -> Option<CrossFileEvidenceChanges> {
+) -> Result<CrossFileEvidenceChanges, Unfinished> {
     // A removal changes membership and the Salsa project under the rehoming
     // transaction; a live orphan edit does so under live publication. Exclude
     // both until one matching Salsa snapshot has captured them. Coverage then
@@ -5608,12 +5675,17 @@ async fn sync_cross_file_evidence(
         project,
         revision,
     } = {
+        // The writer may need the gates, so wait for it without them.
+        handles.db.writers_done().await;
         let _rehoming = handles.rehoming_gate.lock().await;
         let _live_publication = handles.live_publication_gate.lock().await;
-        let Some(captured) = capture_cross_file_evidence_snapshot(handles).await else {
-            return Some(CrossFileEvidenceChanges::default());
-        };
-        captured
+        match capture_cross_file_evidence_snapshot(handles).await {
+            Ok(captured) => captured,
+            Err(NoEvidenceSnapshot::NoProject) => {
+                return Ok(CrossFileEvidenceChanges::default());
+            }
+            Err(NoEvidenceSnapshot::WriterWaits) => return Err(Unfinished::Stopped),
+        }
     };
     // `AssertUnwindSafe`: the closure only *reads* the database, and a
     // cancellation unwind discards the whole `pending` list without applying
@@ -5622,8 +5694,11 @@ async fn sync_cross_file_evidence(
     let published = published.map(|(uri, config)| (uri.clone(), config));
     let pending = crate::rt::spawn_blocking(move || {
         salsa::Cancelled::catch(std::panic::AssertUnwindSafe(|| {
+            if !read_call_sites(&snapshot, project) {
+                return Err(Unfinished::Stopped);
+            }
             let covered = files_with_covered_load_targets(&snapshot, &files, &members);
-            files
+            let pending = files
                 .into_iter()
                 .filter_map(|(uri, file)| {
                     let is_member = members.contains(&uri);
@@ -5659,20 +5734,22 @@ async fn sync_cross_file_evidence(
                             requires_self_refresh,
                         })
                 })
-                .collect::<Vec<_>>()
+                .collect::<Vec<_>>();
+            Ok(pending)
         }))
-        .ok()
     })
     .await;
-    let Ok(Some(pending)) = pending else {
-        return None;
+    let Ok(Ok(pending)) = pending else {
+        return Err(Unfinished::Overtaken);
     };
     // Short write section. Any intervening Salsa write invalidates the whole
     // result: applying one file at a time after a source retirement or newer
     // sync could otherwise restore stale evidence. With the captured revision
     // still current, re-run each comparison so a byte-identical value writes
     // no input and invalidates nothing.
-    apply_cross_file_evidence_if_current(handles, revision, pending).await
+    apply_cross_file_evidence_if_current(handles, revision, pending?)
+        .await
+        .ok_or(Unfinished::Overtaken)
 }
 
 /// How many publish rounds [`sync_workspace_class_factories`] will run before
@@ -5762,7 +5839,9 @@ async fn sync_workspace_class_factories(
     let mut changed: Vec<Uri> = Vec::new();
     let mut seen: HashSet<Uri> = HashSet::new();
     let mut settled = false;
-    for _ in 0..CLASS_FACTORY_SYNC_ROUNDS {
+    let mut rounds = 0;
+    while rounds < CLASS_FACTORY_SYNC_ROUNDS {
+        rounds += 1;
         match sync_workspace_class_factories_round(
             handles,
             #[cfg(not(target_family = "wasm"))]
@@ -5777,7 +5856,17 @@ async fn sync_workspace_class_factories(
                 settled = true;
                 break;
             }
-            ClassFactoryRound::Cancelled => {}
+            ClassFactoryRound::Unfinished(Unfinished::Overtaken) => {}
+            ClassFactoryRound::Unfinished(Unfinished::Stopped) => {
+                rounds -= 1;
+                // The worker comes back here after the newer text.
+                if let Some(wake) = wake.as_ref()
+                    && (wake.slots.lock().await.get(wake.self_uri)).is_some_and(|slot| slot.dirty)
+                {
+                    settled = true;
+                    break;
+                }
+            }
             ClassFactoryRound::Moved(moved) => {
                 if let Some(wake) = wake.as_ref() {
                     reschedule_peers(wake.slots, wake.self_uri, moved.clone()).await;
@@ -5837,16 +5926,16 @@ struct RoundReschedule<'a> {
 
 /// What one [`sync_workspace_class_factories`] round learned.
 ///
-/// `Settled` and `Cancelled` are deliberately distinct: both publish nothing,
+/// `Settled` and `Unfinished` are deliberately distinct: both publish nothing,
 /// but only the first is evidence that the index has stopped moving.
 enum ClassFactoryRound {
     /// The published index already equals the one the project proves.
     Settled,
     /// These files' published index moved.
     Moved(Vec<Uri>),
-    /// A concurrent write cancelled the read before it finished; nothing was
+    /// A concurrent write ended the read before it finished; nothing was
     /// published and nothing was learned.
-    Cancelled,
+    Unfinished(Unfinished),
 }
 
 /// One round of [`sync_workspace_class_factories`]: recompute the project's
@@ -5858,6 +5947,7 @@ async fn sync_workspace_class_factories_round(
         Arc<std::sync::Mutex<core_workspace_index::persistence::ItemTreeSnapshots>>,
     >,
 ) -> ClassFactoryRound {
+    handles.db.writers_done().await;
     let (snapshot, files, project, revision) = {
         let db = handles.db.lock().await;
         let db_files = handles.db_files.lock().await;
@@ -5873,7 +5963,7 @@ async fn sync_workspace_class_factories_round(
             .db
             .snapshot_from(&db, "sync_workspace_class_factories_round")
         else {
-            return ClassFactoryRound::Cancelled;
+            return ClassFactoryRound::Unfinished(Unfinished::Stopped);
         };
         (snapshot, files, project, tcl_lsp_db::database_revision(&db))
     };
@@ -5883,6 +5973,11 @@ async fn sync_workspace_class_factories_round(
     let computed = crate::rt::spawn_blocking(move || {
         let compute = || {
             salsa::Cancelled::catch(std::panic::AssertUnwindSafe(|| {
+                if !read_each_file(&snapshot, project, |db, file| {
+                    tcl_lsp_db::file_class_factories(db, file);
+                }) {
+                    return Err(Unfinished::Stopped);
+                }
                 let index = tcl_lsp_db::project_class_factories(&*snapshot, project);
                 let want = (!index.is_empty()).then_some(index);
                 let pending: Vec<(Uri, tcl_lsp_db::SourceFile)> = files
@@ -5891,9 +5986,8 @@ async fn sync_workspace_class_factories_round(
                         file.workspace_class_factories(&*snapshot).as_deref() != want.as_deref()
                     })
                     .collect();
-                (want, pending)
+                Ok((want, pending))
             }))
-            .ok()
         };
         #[cfg(not(target_family = "wasm"))]
         return tcl_lsp_db::with_item_tree_snapshots(item_trees, compute);
@@ -5901,10 +5995,13 @@ async fn sync_workspace_class_factories_round(
         compute()
     })
     .await;
-    let Ok(Some((want, pending))) = computed else {
-        return ClassFactoryRound::Cancelled;
-    };
-    apply_class_factory_round_if_current(handles, revision, want, pending).await
+    match computed {
+        Ok(Ok(Ok((want, pending)))) => {
+            apply_class_factory_round_if_current(handles, revision, want, pending).await
+        }
+        Ok(Ok(Err(stopped))) => ClassFactoryRound::Unfinished(stopped),
+        Ok(Err(_)) | Err(_) => ClassFactoryRound::Unfinished(Unfinished::Overtaken),
+    }
 }
 
 async fn apply_class_factory_round_if_current(
@@ -5922,7 +6019,7 @@ async fn apply_class_factory_round_if_current(
     let mut class_factory_generation = handles.class_factory_generation.write().await;
     let mut db = handles.db.lock().await;
     if tcl_lsp_db::database_revision(&db) != revision {
-        return ClassFactoryRound::Cancelled;
+        return ClassFactoryRound::Unfinished(Unfinished::Overtaken);
     }
     let mut changed = Vec::with_capacity(pending.len());
     for (uri, file) in pending {
@@ -42968,13 +43065,99 @@ mod tests {
         crate::rt::timeout(std::time::Duration::from_secs(5), syncing)
             .await
             .expect("evidence sync must finish after the live commit")
-            .expect("evidence sync must not panic");
+            .expect("evidence sync must not panic")
+            .expect("nothing else writes");
         let db = backend.db.lock().await;
         let files = backend.db_files.lock().await;
         assert!(
             files[&main].external_call_sites(&*db).is_none(),
             "a source of the removed member must remain conservatively uncovered",
         );
+    }
+
+    /// Every request waits behind an edit that waits for this pass.
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn the_pass_over_the_projects_calls_stops_for_an_edit_and_is_done_after_it() {
+        let backend = test_backend();
+        let lib = Uri::from_str("file:///w/lib.tcl").unwrap();
+        for (uri, text) in [
+            (&lib, "proc helper {x} { return $x }\n"),
+            (&Uri::from_str("file:///w/a.tcl").unwrap(), "helper one\n"),
+            (&Uri::from_str("file:///w/b.tcl").unwrap(), "helper two\n"),
+        ] {
+            backend.db_set_source(uri, text, "tcl8.6".to_owned()).await;
+            backend.db_project_members.lock().await.insert(uri.clone());
+        }
+        {
+            let mut db = backend.db.lock().await;
+            let files = backend.db_files.lock().await;
+            let members = backend.db_project_members.lock().await;
+            let mut project = backend.db_project.lock().await;
+            Backend::sync_db_project(&mut db, &files, &members, &mut project);
+        }
+        let handles = backend.evidence_handles().await;
+        let captured = capture_cross_file_evidence_snapshot(&handles)
+            .await
+            .expect("no writer waits yet");
+        assert!(read_call_sites(&captured.snapshot, captured.project));
+        let writer = backend.db.begin_snapshot_drain();
+        assert!(!read_call_sites(&captured.snapshot, captured.project));
+        drop(captured);
+
+        let mut pass =
+            crate::rt::spawn(async move { sync_cross_file_evidence(&handles, None).await });
+        assert!(
+            crate::rt::timeout(std::time::Duration::from_millis(50), &mut pass)
+                .await
+                .is_err(),
+            "a pass that can't read must not end as if nothing had changed",
+        );
+        assert!(backend.rehoming_gate.try_lock().is_ok());
+        drop(writer);
+        let changes = crate::rt::timeout(std::time::Duration::from_secs(5), pass)
+            .await
+            .expect("the pass goes on after the edit")
+            .expect("the pass must not panic")
+            .expect("nothing else writes");
+        assert!(changes.changed.contains(&lib));
+    }
+
+    /// An edit must not use up the rounds of the pass either.
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn the_pass_over_the_projects_metaclasses_waits_for_an_edit() {
+        let backend = test_backend();
+        let meta = Uri::from_str("file:///w/meta.tcl").unwrap();
+        let text = "oo::class create Meta { superclass oo::class }\n";
+        backend
+            .db_set_source(&meta, text, "tcl8.6".to_owned())
+            .await;
+        backend.db_project_members.lock().await.insert(meta.clone());
+        {
+            let mut db = backend.db.lock().await;
+            let files = backend.db_files.lock().await;
+            let members = backend.db_project_members.lock().await;
+            let mut project = backend.db_project.lock().await;
+            Backend::sync_db_project(&mut db, &files, &members, &mut project);
+        }
+        let handles = backend.evidence_handles().await;
+        let writer = backend.db.begin_snapshot_drain();
+        let mut pass = crate::rt::spawn(async move {
+            sync_workspace_class_factories(&handles, None, None)
+                .await
+                .moved
+        });
+        assert!(
+            crate::rt::timeout(std::time::Duration::from_millis(50), &mut pass)
+                .await
+                .is_err(),
+            "a pass that can't read must not end as if nothing had changed",
+        );
+        drop(writer);
+        let moved = crate::rt::timeout(std::time::Duration::from_secs(5), pass)
+            .await
+            .expect("the pass goes on after the edit")
+            .expect("the pass must not panic");
+        assert_eq!(moved, [meta]);
     }
 
     /// A watched `DELETED` → `CREATED` pair — what a `git checkout` or
@@ -45876,7 +46059,10 @@ proc p {} {
             vec![(uri, file)],
         )
         .await;
-        assert!(matches!(outcome, ClassFactoryRound::Cancelled));
+        assert!(matches!(
+            outcome,
+            ClassFactoryRound::Unfinished(Unfinished::Overtaken)
+        ));
         let db = backend.db.lock().await;
         assert!(file.workspace_class_factories(&*db).is_none());
     }

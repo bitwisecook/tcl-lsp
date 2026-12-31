@@ -40,6 +40,8 @@ faster and closer to C Tcl.
   procedures. Loading a file of 4,000 procedures into the bytecode VM takes
   about two seconds instead of half a minute, and `lappend` and `dict set` no
   longer copy the whole value there.
+  In a folder with hundreds of files, such as all of Tcllib, hover and completion
+  answer within a second while you type, instead of half a minute.
 - The bytecode VM loads the packages of the library that `TCL_LIBRARY` names,
   so `package require tcltest` and Tcl's own test files run in it.
 - 169 argument counts of Tcllib commands follow the real procedures.
@@ -100,9 +102,6 @@ faster and closer to C Tcl.
   of the folder is renamed too. (#3755)
 - Where several scripts of a folder define the same names, the same rename can
   be made after one start of the server and refused after another. (#3768)
-- In a folder with hundreds of files, or while a very large file is edited, the
-  first answers after an edit can take longer than in 2.2.7: with all of Tcllib
-  open, about a minute after a new procedure. (#3761)
 - `tcl diag` and `tcl opt` get slow on `[catch {…}]` nested more than about eight
   deep. (#3773)
 - W308 is no longer given for an unknown method when the class is changed
