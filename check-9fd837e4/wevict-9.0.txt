@@ -1,0 +1,4 @@
+$ (cd run/wevict; python3 p.py 9.0 f11c p10z)
+9.0 20 {'f11c': 0, 'p10z': 0} crash/timeout {'f11c': 0, 'p10z': 0} tclsh error 0
+  WORSE than p10z [] better 0
+[exit 0, 40 s]

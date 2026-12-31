@@ -1,1 +1,6 @@
 == v227 tcllib
+  scan done after 225.3 s
+  idle after 225.3 s
+  modules/counter/counter.tcl    histHtmlDisplayRow prepare   0.86  first   0.56  again   0.03  after typing  41.00  e2
+  modules/csv/csv.tcl            joinmatrix     prepare   0.40  first   0.32  again   0.03  after typing   0.35  e1
+  modules/csv/csv.tcl            join           prepare   0.00  first   0.03  again   0.03  after typing   0.33  e7

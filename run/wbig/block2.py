@@ -1,6 +1,6 @@
-"""Is the editor still answered while a slow rename runs?  python3 block2.py BUILD none|edit|cancel|only SECONDS OUT
+"""Is the editor still answered while a slow rename runs?  python3 block2.py BUILD none|edit|cancel|only|two SECONDS OUT
 Rename of ::csv::join with all of Tcllib as the folder. Every second a hover and a completion (own threads, each waits for its answer), in `edit` also one typed
-character per second in csv.tcl and the time to the diagnostics that follow; `only` is `edit` without any rename; `cancel` sends $/cancelRequest after 10 s. Busy threads and CPU per 10 s.
+character per second in csv.tcl and the time to the diagnostics that follow; `only` is `edit` without any rename; `cancel` sends $/cancelRequest after 10 s, `two` asks for a second rename (joinmatrix) after 10 s. Busy threads and CPU per 10 s.
 EDIT=proc: the typed text is a new procedure that calls join, instead of a comment. A hover that waits over 10 s writes all thread stacks to OUT (gdb)."""
 import sys,time,pathlib,re,threading,os,subprocess
 sys.path.insert(0,'/home/user/tcl-lsp/.claude/skills/tcl-probe');import tcl_probe as T
@@ -22,10 +22,16 @@ with T.LspSession(root,pathlib.Path('/home/user/bin/tcl-lsp-server-'+b),400) as 
         return orig(d,*a,**k)
     C._send=spy
     def ren():
-        try:x=C.send_request('textDocument/rename',{**td,'newName':'zfresh'},timeout=LIM+400);r['a']='edits' if x else 'nothing'
+        try:x=C.send_request('textDocument/rename',{**td,'newName':'zfresh'},timeout=LIM+400);r['a']=f"{sum(len(q) for q in(x.get('changes') or {}).values())+sum(len(q.get('edits',())) for q in x.get('documentChanges') or [])} edits" if x else 'nothing'
         except TimeoutError:r['a']='no answer'
         except RuntimeError as e:r['a']='error '+str(e)[:200]
         r['t']=time.time()-t0;done.set()
+    def ren2():
+        a=time.time();m2=re.search(r'proc ::csv::(joinmatrix)',t);l2=t.count('\n',0,m2.start(1));q={'textDocument':{'uri':u},'position':{'line':l2,'character':m2.start(1)-(t.rfind('\n',0,m2.start(1))+1)},'newName':'zother'}
+        try:y='edits' if C.send_request('textDocument/rename',q,timeout=LIM) else 'nothing'
+        except TimeoutError:y='no answer'
+        except RuntimeError as e:y='error '+str(e)[:200]
+        say(f'  second rename: {y} after {time.time()-a:.1f} s')
     def loop(n):
         while not done.is_set() and time.time()-t0<LIM:
             a=now[n]=time.time()
@@ -51,10 +57,11 @@ with T.LspSession(root,pathlib.Path('/home/user/bin/tcl-lsp-server-'+b),400) as 
         if w>10 and len(dumped)<2 and (not dumped or z-dumped[-1]>20):
             dumped.append(z);g=subprocess.run(['gdb','-p',str(P),'-batch','-ex','set pagination off','-ex','thread apply all bt 40'],capture_output=True,text=True,timeout=240);open(OUT.replace('.txt',f'-{len(dumped)}.txt'),'w').write(g.stdout+g.stderr);say(f'  {list(now)} waits {w:.0f} s at {z-t0:.0f} s, stacks in {OUT}')
         if MODE=='cancel' and not sent and z-t0>10:C.send_notification('$/cancelRequest',{'id':ids[0]});sent=z-t0;say(f'  cancelled at {sent:.0f} s')
+        if MODE=='two' and not sent and z-t0>10:sent=z-t0;threading.Thread(target=ren2,daemon=True).start();say(f'  second rename asked at {sent:.0f} s')
         if z-last>=10:
             n=thr(P);d=sorted(((v[0]-old.get(k,(0,))[0])/(z-last),v[1]) for k,v in n.items());busy=[(round(x*100),q) for x,q in d if x>.2];rss=int(re.search(r'VmRSS:\s+(\d+)',open(f'/proc/{P}/status').read())[1])/1048576;say(f'  {z-t0:4.0f} s {rss:.1f} GB cpu {sum(x for x,_ in d)*100:.0f}% busy {len(busy)} {busy[-4:]} | waiting now {[(k,round(z-x)) for k,x in list(now.items())]}');old=n;last=z
         if last==z and rss>9:say('  STOPPED by me: over 9 GB');break
-        if done.is_set() and (MODE!='cancel' or z-t0>45):break
+        if done.is_set() and (MODE not in('cancel','two','edit') or z-t0>45):break
     say('  rename:',r or f'no answer after {time.time()-t0:.0f} s')
     for n,x in L.items():
         if x:

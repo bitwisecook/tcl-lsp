@@ -1,0 +1,5 @@
+== p10ru tcllib
+  scan done after 164.2 s
+  idle after 164.2 s
+  modules/counter/counter.tcl    histHtmlDisplayRow prepare   2.02  first   5.86  again   0.80  after typing  64.68  e3
+  modules/csv/csv.tcl            joinmatrix     prepare   0.66  first   1.25  again   0.71  after typing   1.18  e1
