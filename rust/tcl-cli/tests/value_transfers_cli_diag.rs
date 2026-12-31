@@ -229,11 +229,14 @@ fn w210_ordered_reads_keep_reaching_bindings_3122() {
         assert_eq!(w210_positions(source, &dialect), [(2, 16)], "{dialect}");
         let other = "proc p {line} {\n    while {[regexp {(a)} $line -> start]} {\n        puts [list $start $other]\n        break\n    }\n}\np abc\n";
         assert_eq!(w210_positions(other, &dialect), [(3, 27)], "{dialect}");
+        // What `regexp` was given counts as set for a later command (#3770).
         let after = "proc p {line} {\n    puts [list [eval {if {[regexp {(a)} $line -> start]} {}; puts $start}] [set dummy 1]]\n}\np b\n";
-        assert_eq!(w210_positions(after, &dialect), [(2, 67)], "{dialect}");
+        assert_eq!(w210_positions(after, &dialect), [], "{dialect}");
         let unmatched =
             "proc p {line} {\n    regexp {a} $line m\n    puts [list $m [set n 1]]\n}\np b\n";
-        assert_eq!(w210_positions(unmatched, &dialect), [(3, 16)], "{dialect}");
+        assert_eq!(w210_positions(unmatched, &dialect), [], "{dialect}");
+        let never = unmatched.replace("$line m", "b m");
+        assert_eq!(w210_positions(&never, &dialect), [(3, 16)], "{dialect}");
         let rebound = "proc noout args {return 1}\nset target noout\ninterp alias {} regexp {} $target\nproc p {line} {\n    while {[regexp {(a)} $line -> start]} {\n        set start [lindex $start 0]\n        break\n    }\n}\np abc\n";
         assert_eq!(w210_positions(rebound, &dialect), [(6, 27)], "{dialect}");
     }
