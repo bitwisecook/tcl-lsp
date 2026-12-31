@@ -7420,7 +7420,7 @@
   {
     "number": 3731,
     "state": "open",
-    "title": "Rename refuses TclOO names that it could rename (42 places in Tcllib)",
+    "title": "Rename refuses names that it could rename (in Tcllib 42 of 292 TclOO and snit places, 44 of 353 ordinary ones)",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3731",
     "added_after_initial_inventory": true
   },
@@ -7497,8 +7497,22 @@
   {
     "number": 3745,
     "state": "open",
-    "title": "Rename changes a program without a refusal in rare forms: a variable named only by values, an object whose class changes through a computed word, a class behind an alias",
+    "title": "Rename changes a program without a refusal in rare forms: a variable named only by values, `app::$f`, an object whose class changes through a computed word, a class behind an alias",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3745",
+    "added_after_initial_inventory": true
+  },
+  {
+    "number": 3746,
+    "state": "open",
+    "title": "False W210: unknown command in a `while {[command]}` body, and `info exists` beside `interp delete`",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3746",
+    "added_after_initial_inventory": true
+  },
+  {
+    "number": 3747,
+    "state": "open",
+    "title": "No taint warning for input that a script reads into a variable of another interpreter",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3747",
     "added_after_initial_inventory": true
   }
 ]

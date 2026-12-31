@@ -76,7 +76,7 @@
 3728	TclVM: `eval [list if 1 $x]` runs a script whose last quote or bracket is not closed
 3729	False W210 after a caught global script that always sets the variable
 3730	Runtimes: a link to an element of a scalar is accepted or misreported
-3731	Rename refuses TclOO names that it could rename (42 places in Tcllib)
+3731	Rename refuses names that it could rename (in Tcllib 42 of 292 TclOO and snit places, 44 of 353 ordinary ones)
 3734	W210 false positives: `[set [pick a]]`, a caught error read in a `switch -glob` arm, and `snit::macro` parameters
 3735	"Inline variable" and "Extract selection into proc" miss variables that are set without being named (`dict with d {}`, `uplevel 0 {set t 2}`)
 3736	Taint false positives in tcltest files: text in braces with `[read …]`, and `-cleanup` after another test's variable (2.2.8)
@@ -87,4 +87,6 @@
 3742	Formatter: a setting to keep columns aligned by hand
 3743	W210 is lost after `catch [list cmd …]` when cmd runs its argument in the caller, or is computed
 3744	tcl opt moves an assignment into a switch body that is a pattern list when the string holds an option
-3745	Rename changes a program without a refusal in rare forms: a variable named only by values, an object whose class changes through a computed word, a class behind an alias
+3745	Rename changes a program without a refusal in rare forms: a variable named only by values, `app::$f`, an object whose class changes through a computed word, a class behind an alias
+3746	False W210: unknown command in a `while {[command]}` body, and `info exists` beside `interp delete`
+3747	No taint warning for input that a script reads into a variable of another interpreter
