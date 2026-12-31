@@ -1,0 +1,255 @@
+9.0 6000 programs, run without error 4699
+{'no new, fails': 896, 'no new, runs': 3835, 'right': 405, 'OTHER ERROR': 51, 'FALSE': 864} {'E002': 54, 'E003': 275, 'W308': 76}
+FALSE by form 782
+FALSE cls.create.filt.srcvar.0 [('E002', 9, "Too few arguments for 'C f': expected at least 1, got 0")]
+FALSE cls.create.fwd.cmdvar.6 [('E003', 11, "Too many arguments for 'C f': expected at most 1, got 2")]
+FALSE cls.create.fwd.words.6 [('E003', 8, "Too many arguments for 'C f': expected at most 1, got 2")]
+FALSE cls.create.mix.path.2 [('E003', 13, "Too many arguments for 'C f': expected at most 1, got 2")]
+FALSE cls.create.mix.src.6 [('E003', 8, "Too many arguments for 'C f': expected at most 1, got 2")]
+FALSE cls.create.mix.srcproc.0 [('E002', 9, "Too few arguments for 'C f': expected at least 1, got 0")]
+FALSE cls.create.mix.srcvar.6 [('E003', 9, "Too many arguments for 'C f': expected at most 1, got 2")]
+FALSE cls.create.obj.var.0 [('E002', 9, "Too few arguments for 'C f': expected at least 1, got 0")]
+FALSE cls.create.objfilt.apply.0 [('E002', 11, "Too few arguments for 'C f': expected at least 1, got 0")]
+FALSE cls.create.objfilt.cmdvar.6 [('E003', 12, "Too many arguments for 'C f': expected at most 1, got 2")]
+FALSE cls.create.objfwd.srcvar.2 [('E003', 9, "Too many arguments for 'C f': expected at most 1, got 2")]
+FALSE cls.create.self.path.0 [('E002', 13, "Too few arguments for 'C f': expected at least 1, got 0")]
+FALSE cls.create.self.srcvar.2 [('E003', 9, "Too many arguments for 'C f': expected at most 1, got 2")]
+FALSE cls.create.selfbody.proc.6 [('E003', 11, "Too many arguments for 'C f': expected at most 1, got 2")]
+FALSE cls.create.unkdel.alias.0 [('E002', 12, "Too few arguments for 'C f': expected at least 1, got 0")]
+FALSE cls.create.unkdel.srcvar.2 [('E003', 9, "Too many arguments for 'C f': expected at most 1, got 2")]
+FALSE cls.create.unkdel.srcvar.5 [('E003', 9, "Too many arguments for 'C f': expected at most 1, got 2")]
+FALSE cls.create.unkdel.var.0 [('E002', 10, "Too few arguments for 'C f': expected at least 1, got 0")]
+FALSE cls.create.unkdel.var.5 [('E003', 10, "Too many arguments for 'C f': expected at most 1, got 2")]
+FALSE cls.if.filt.alias.2 [('E003', 14, "Too many arguments for 'C f': expected at most 1, got 2")]
+FALSE cls.if.filt.src.5 [('E003', 10, "Too many arguments for 'C f': expected at most 1, got 2")]
+FALSE cls.if.filt.src.6 [('E003', 10, "Too many arguments for 'C f': expected at most 1, got 2")]
+FALSE cls.if.filt.srcproc.0 [('E002', 11, "Too few arguments for 'C f': expected at least 1, got 0")]
+FALSE cls.if.fwd.expand.6 [('E003', 13, "Too many arguments for 'C f': expected at most 1, got 2")]
+FALSE cls.if.fwd.src.0 [('E002', 10, "Too few arguments for 'C f': expected at least 1, got 0")]
+FALSE cls.if.fwd.src.2 [('E003', 10, "Too many arguments for 'C f': expected at most 1, got 2")]
+FALSE cls.if.mix.src.6 [('E003', 10, "Too many arguments for 'C f': expected at most 1, got 2")]
+FALSE cls.if.obj.expand.5 [('E003', 13, "Too many arguments for 'C f': expected at most 1, got 2")]
+FALSE cls.if.obj.path.2 [('E003', 15, "Too many arguments for 'C f': expected at most 1, got 2")]
+FALSE cls.if.obj.srcvar.5 [('E003', 11, "Too many arguments for 'C f': expected at most 1, got 2")]
+FALSE cls.if.objfilt.alias.6 [('E003', 14, "Too many arguments for 'C f': expected at most 1, got 2")]
+FALSE cls.if.objfwd.src.6 [('E003', 10, "Too many arguments for 'C f': expected at most 1, got 2")]
+FALSE cls.if.renin.expand.2 [('E003', 14, "Too many arguments for 'C f': expected at most 1, got 2")]
+FALSE cls.if.renin.srcvar.5 [('E003', 11, "Too many arguments for 'C f': expected at most 1, got 2")]
+FALSE cls.if.self.apply.2 [('E003', 12, "Too many arguments for 'C f': expected at most 1, got 2")]
+FALSE cls.if.selfbody.apply.5 [('E003', 12, "Too many arguments for 'C f': expected at most 1, got 2")]
+FALSE cls.if.selfbody.proc.0 [('E002', 13, "Too few arguments for 'C f': expected at least 1, got 0")]
+FALSE cls.if.selfbody.src.0 [('E002', 10, "Too few arguments for 'C f': expected at least 1, got 0")]
+FALSE cls.if.unkdel.cmdvar.5 [('E003', 14, "Too many arguments for 'C f': expected at most 1, got 2")]
+FALSE cls.if.unkdel.proc.2 [('E003', 14, "Too many arguments for 'C f': expected at most 1, got 2")]
+FALSE cls.if.unkdel.srcvar.0 [('E002', 11, "Too few arguments for 'C f': expected at least 1, got 0")]
+FALSE cls.if.unkdel.var.6 [('E003', 12, "Too many arguments for 'C f': expected at most 1, got 2")]
+FALSE cls.later.filt.apply.5 [('E003', 12, "Too many arguments for 'C f': expected at most 1, got 2")]
+FALSE cls.later.filt.cmdvar.0 [('E002', 13, "Too few arguments for 'C f': expected at least 1, got 0")]
+FALSE cls.later.filt.srcvar.6 [('E003', 10, "Too many arguments for 'C f': expected at most 1, got 2")]
+FALSE cls.later.fwd.after.6 [('E003', 12, "Too many arguments for 'C f': expected at most 1, got 2")]
+FALSE cls.later.fwd.apply.0 [('E002', 11, "Too few arguments for 'C f': expected at least 1, got 0")]
+FALSE cls.later.fwd.catch.6 [('E003', 13, "Too many arguments for 'C f': expected at most 1, got 2")]
+FALSE cls.later.fwd.expand.5 [('E003', 12, "Too many arguments for 'C f': expected at most 1, got 2")]
+FALSE cls.later.fwd.path.6 [('E003', 14, "Too many arguments for 'C f': expected at most 1, got 2")]
+FALSE cls.later.fwd.src.5 [('E003', 9, "Too many arguments for 'C f': expected at most 1, got 2")]
+FALSE cls.later.fwd.trace.6 [('E003', 13, "Too many arguments for 'C f': expected at most 1, got 2")]
+FALSE cls.later.fwd.var.2 [('E003', 10, "Too many arguments for 'C f': expected at most 1, got 2")]
+FALSE cls.later.fwd.words.0 [('E002', 9, "Too few arguments for 'C f': expected at least 1, got 0")]
+FALSE cls.later.mix.expand.0 [('E002', 12, "Too few arguments for 'C f': expected at least 1, got 0")]
+FALSE cls.later.mix.proc.6 [('E003', 12, "Too many arguments for 'C f': expected at most 1, got 2")]
+FALSE cls.later.obj.srcvar.0 [('E002', 10, "Too few arguments for 'C f': expected at least 1, got 0")]
+FALSE cls.later.obj.var.2 [('E003', 10, "Too many arguments for 'C f': expected at most 1, got 2")]
+FALSE cls.later.objfilt.apply.5 [('E003', 12, "Too many arguments for 'C f': expected at most 1, got 2")]
+FALSE cls.later.objfilt.loop.0 [('E002', 12, "Too few arguments for 'C f': expected at least 1, got 0")]
+FALSE cls.later.objfilt.src.5 [('E003', 9, "Too many arguments for 'C f': expected at most 1, got 2")]
+FALSE cls.later.objfwd.srcvar.0 [('E002', 10, "Too few arguments for 'C f': expected at least 1, got 0")]
+FALSE cls.later.renin.alias.6 [('E003', 13, "Too many arguments for 'C f': expected at most 1, got 2")]
+FALSE cls.later.renin.apply.5 [('E003', 12, "Too many arguments for 'C f': expected at most 1, got 2")]
+FALSE cls.later.renin.path.0 [('E002', 15, "Too few arguments for 'C f': expected at least 1, got 0")]
+FALSE cls.later.self.apply.5 [('E003', 11, "Too many arguments for 'C f': expected at most 1, got 2")]
+FALSE cls.later.self.cmdvar.0 [('E002', 12, "Too few arguments for 'C f': expected at least 1, got 0")]
+FALSE cls.later.selfbody.expand.2 [('E003', 12, "Too many arguments for 'C f': expected at most 1, got 2")]
+FALSE cls.later.selfbody.srcvar.0 [('E002', 10, "Too few arguments for 'C f': expected at least 1, got 0")]
+FALSE cls.later.selfmix.apply.6 [('E003', 11, "Too many arguments for 'C f': expected at most 1, got 2")]
+FALSE cls.later.unkdel.path.0 [('E002', 15, "Too few arguments for 'C f': expected at least 1, got 0")]
+FALSE cls.later.unkdel.srcproc.6 [('E003', 10, "Too many arguments for 'C f': expected at most 1, got 2")]
+FALSE cls.ns.fwd.proc.5 [('E003', 13, "Too many arguments for 'C f': expected at most 1, got 2")]
+FALSE cls.ns.fwd.trace.0 [('E002', 14, "Too few arguments for 'C f': expected at least 1, got 0")]
+FALSE cls.ns.mix.path.6 [('E003', 15, "Too many arguments for 'C f': expected at most 1, got 2")]
+FALSE cls.ns.mix.srcvar.2 [('E003', 11, "Too many arguments for 'C f': expected at most 1, got 2")]
+FALSE cls.ns.obj.loop.6 [('E003', 12, "Too many arguments for 'C f': expected at most 1, got 2")]
+FALSE cls.ns.obj.path.5 [('E003', 15, "Too many arguments for 'C f': expected at most 1, got 2")]
+FALSE cls.ns.objfilt.expand.5 [('E003', 14, "Too many arguments for 'C f': expected at most 1, got 2")]
+FALSE cls.ns.objfwd.srcvar.0 [('E002', 11, "Too few arguments for 'C f': expected at least 1, got 0")]
+FALSE cls.ns.renin.var.0 [('E002', 12, "Too few arguments for 'C f': expected at least 1, got 0")]
+FALSE cls.ns.selfbody.srcvar.2 [('E003', 11, "Too many arguments for 'C f': expected at most 1, got 2")]
+FALSE cls.ns.selfmix.src.2 [('E003', 10, "Too many arguments for 'C f': expected at most 1, got 2")]
+FALSE cls.ns.selfmix.srcproc.2 [('E003', 11, "Too many arguments for 'C f': expected at most 1, got 2")]
+FALSE cls.ns.selfmix.srcvar.2 [('E003', 11, "Too many arguments for 'C f': expected at most 1, got 2")]
+FALSE cls.ns.unkdel.cmdvar.5 [('E003', 14, "Too many arguments for 'C f': expected at most 1, got 2")]
+FALSE cls.ns.unkdel.expand.6 [('E003', 14, "Too many arguments for 'C f': expected at most 1, got 2")]
+FALSE cls.twice.filt.alias.6 [('E003', 14, "Too many arguments for 'C f': expected at most 1, got 2")]
+FALSE cls.twice.fwd.procfix.5 [('E003', 15, "Too many arguments for 'C f': expected at most 1, got 2")]
+FALSE cls.twice.fwd.words.0 [('E002', 10, "Too few arguments for 'C f': expected at least 1, got 0")]
+FALSE cls.twice.mix.alias.5 [('E003', 13, "Too many arguments for 'C f': expected at most 1, got 2")]
+FALSE cls.twice.mix.path.2 [('E003', 15, "Too many arguments for 'C f': expected at most 1, got 2")]
+FALSE cls.twice.mix.srcvar.0 [('E002', 11, "Too few arguments for 'C f': expected at least 1, got 0")]
+FALSE cls.twice.mix.var.5 [('E003', 11, "Too many arguments for 'C f': expected at most 1, got 2")]
+FALSE cls.twice.obj.alias.6 [('E003', 13, "Too many arguments for 'C f': expected at most 1, got 2")]
+FALSE cls.twice.objfilt.apply.5 [('E003', 13, "Too many arguments for 'C f': expected at most 1, got 2")]
+FALSE cls.twice.objfwd.apply.2 [('E003', 12, "Too many arguments for 'C f': expected at most 1, got 2")]
+FALSE cls.twice.objfwd.path.6 [('E003', 15, "Too many arguments for 'C f': expected at most 1, got 2")]
+FALSE cls.twice.renin.srcvar.2 [('E003', 11, "Too many arguments for 'C f': expected at most 1, got 2")]
+FALSE cls.twice.self.srcproc.0 [('E002', 11, "Too few arguments for 'C f': expected at least 1, got 0")]
+FALSE cls.twice.unkdel.path.6 [('E003', 16, "Too many arguments for 'C f': expected at most 1, got 2")]
+FALSE cls.twice.unkdel.proc.6 [('E003', 14, "Too many arguments for 'C f': expected at most 1, got 2")]
+FALSE cls.words.filt.proc.5 [('E003', 11, "Too many arguments for 'C f': expected at most 1, got 2")]
+FALSE cls.words.fwd.eval.2 [('E003', 9, "Too many arguments for 'C f': expected at most 1, got 2")]
+FALSE cls.words.obj.alias.0 [('E002', 10, "Too few arguments for 'C f': expected at least 1, got 0")]
+FALSE cls.words.obj.expand.2 [('E003', 10, "Too many arguments for 'C f': expected at most 1, got 2")]
+FALSE cls.words.objfilt.alias.5 [('E003', 11, "Too many arguments for 'C f': expected at most 1, got 2")]
+FALSE cls.words.objfilt.srcvar.6 [('E003', 8, "Too many arguments for 'C f': expected at most 1, got 2")]
+FALSE cls.words.renin.apply.6 [('E003', 10, "Too many arguments for 'C f': expected at most 1, got 2")]
+FALSE cls.words.self.alias.6 [('E003', 10, "Too many arguments for 'C f': expected at most 1, got 2")]
+FALSE cls.words.self.path.2 [('E003', 12, "Too many arguments for 'C f': expected at most 1, got 2")]
+FALSE cls.words.self.srcvar.5 [('E003', 8, "Too many arguments for 'C f': expected at most 1, got 2")]
+FALSE cls.words.self.srcvar.6 [('E003', 8, "Too many arguments for 'C f': expected at most 1, got 2")]
+FALSE cls.words.selfbody.expand.5 [('E003', 10, "Too many arguments for 'C f': expected at most 1, got 2")]
+FALSE cls.words.selfmix.apply.0 [('E002', 9, "Too few arguments for 'C f': expected at least 1, got 0")]
+FALSE cls.words.selfmix.src.5 [('E003', 7, "Too many arguments for 'C f': expected at most 1, got 2")]
+FALSE cls.words.unkdel.path.5 [('E003', 13, "Too many arguments for 'C f': expected at most 1, got 2")]
+FALSE cls.words.unkdel.proc.0 [('E002', 11, "Too few arguments for 'C f': expected at least 1, got 0")]
+FALSE cls.words.unkdel.srcproc.5 [('E003', 8, "Too many arguments for 'C f': expected at most 1, got 2")]
+FALSE cls.words.unkdel.var.2 [('E003', 9, "Too many arguments for 'C f': expected at most 1, got 2")]
+FALSE fwd.create.ctormix.src.3 [('E003', 12, "Too many arguments for '[C new] s': expected at most 1, got 2")]
+FALSE fwd.create.ctormix.srcproc.1 [('E002', 13, "Too few arguments for '[C new] n': expected at least 1, got 0")]
+FALSE fwd.create.ctorobj.path.2 [('E003', 17, "Too many arguments for '[C new] n': expected at most 1, got 2")]
+FALSE fwd.create.ctorobj.path.3 [('E003', 17, "Too many arguments for '[C new] s': expected at most 1, got 2")]
+FALSE fwd.create.del.alias.2 [('E003', 16, "Too many arguments for '[C new] n': expected at most 1, got 2")]
+FALSE fwd.create.del.alias.8 [('E003', 17, "Too many arguments for 'o s': expected at most 1, got 2")]
+FALSE fwd.create.del.cmdvar.5 [('E003', 16, "Too many arguments for '[C new] me': expected at most 1, got 2")]
+FALSE fwd.create.del.path.5 [('E003', 18, "Too many arguments for '[C new] me': expected at most 1, got 2")]
+FALSE fwd.create.del.proc.11 [('E003', 16, "Too many arguments for '[C new] n': expected at most 1, got 2")]
+FALSE fwd.create.del.proc.8 [('E003', 17, "Too many arguments for 'o s': expected at most 1, got 2")]
+FALSE fwd.create.del.src.8 [('E003', 13, "Too many arguments for 'o s': expected at most 1, got 2")]
+FALSE fwd.create.del.srcproc.3 [('E003', 13, "Too many arguments for '[C new] s': expected at most 1, got 2")]
+FALSE fwd.create.filt.alias.11 [('E003', 16, "Too many arguments for '[C new] n': expected at most 1, got 2")]
+FALSE fwd.create.filt.apply.5 [('E003', 15, "Too many arguments for '[C new] me': expected at most 1, got 2")]
+FALSE fwd.create.filt.srcvar.1 [('E002', 13, "Too few arguments for '[C new] n': expected at least 1, got 0")]
+FALSE fwd.create.impc.apply.0 [('E003', 14, "Too many arguments for '[C new] m': expected at most 1, got 2")]
+FALSE fwd.create.meth.proc.11 [('E003', 17, "Too many arguments for '[C new] n': expected at most 1, got 2")]
+FALSE fwd.create.meth.src.12 [('E003', 12, "Too many arguments for '[C create o] n': expected at most 1, got 2")]
+FALSE fwd.create.meth.srcproc.1 [('E002', 13, "Too few arguments for '[C new] n': expected at least 1, got 0")]
+FALSE fwd.create.mix.apply.0 [('E003', 14, "Too many arguments for '[C new] m': expected at most 1, got 2")]
+FALSE fwd.create.mix.apply.1 [('E002', 14, "Too few arguments for '[C new] n': expected at least 1, got 0")]
+FALSE fwd.create.mix.proc.1 [('E002', 15, "Too few arguments for '[C new] n': expected at least 1, got 0")]
+FALSE fwd.create.mix.src.11 [('E003', 12, "Too many arguments for '[C new] n': expected at most 1, got 2")]
+FALSE fwd.create.mix.src.12 [('E003', 12, "Too many arguments for '[C create o] n': expected at most 1, got 2")]
+FALSE fwd.create.mix.srcvar.3 [('E003', 13, "Too many arguments for '[C new] s': expected at most 1, got 2")]
+FALSE fwd.create.refwd.srcproc.8 [('E003', 14, "Too many arguments for 'o s': expected at most 1, got 2")]
+FALSE fwd.create.super.alias.3 [('E003', 16, "Too many arguments for '[C new] s': expected at most 1, got 2")]
+FALSE fwd.create.super.apply.0 [('E003', 15, "Too many arguments for '[C new] m': expected at most 1, got 2")]
+FALSE fwd.create.super.apply.5 [('E003', 15, "Too many arguments for '[C new] me': expected at most 1, got 2")]
+FALSE fwd.create.super.cmdvar.1 [('E002', 16, "Too few arguments for '[C new] n': expected at least 1, got 0")]
+FALSE fwd.create.super.expand.0 [('E003', 16, "Too many arguments for '[C new] m': expected at most 1, got 2")]
+FALSE fwd.create.super.expand.1 [('E002', 16, "Too few arguments for '[C new] n': expected at least 1, got 0")]
+FALSE fwd.create.super.path.5 [('E003', 18, "Too many arguments for '[C new] me': expected at most 1, got 2")]
+FALSE fwd.create.super.srcproc.5 [('E003', 13, "Too many arguments for '[C new] me': expected at most 1, got 2")]
+FALSE fwd.create.super.srcvar.5 [('E003', 13, "Too many arguments for '[C new] me': expected at most 1, got 2")]
+FALSE fwd.if.ctor.expand.0 [('E003', 17, "Too many arguments for '[C new] m': expected at most 1, got 2")]
+FALSE fwd.if.ctormix.apply.5 [('E003', 16, "Too many arguments for '[C new] me': expected at most 1, got 2")]
+FALSE fwd.if.ctormix.cmdvar.5 [('E003', 17, "Too many arguments for '[C new] me': expected at most 1, got 2")]
+FALSE fwd.if.ctormix.eval.8 [('E003', 17, "Too many arguments for 'o s': expected at most 1, got 2")]
+FALSE fwd.if.ctormix.loop.8 [('E003', 17, "Too many arguments for 'o s': expected at most 1, got 2")]
+FALSE fwd.if.ctormix.path.1 [('E002', 19, "Too few arguments for '[C new] n': expected at least 1, got 0")]
+FALSE fwd.if.ctormix.path.12 [('E003', 19, "Too many arguments for '[C create o] n': expected at most 1, got 2")]
+FALSE fwd.if.ctormix.path.8 [('E003', 20, "Too many arguments for 'o s': expected at most 1, got 2")]
+FALSE fwd.if.ctormix.srcproc.2 [('E003', 15, "Too many arguments for '[C new] n': expected at most 1, got 2")]
+FALSE fwd.if.ctormix.srcvar.8 [('E003', 16, "Too many arguments for 'o s': expected at most 1, got 2")]
+FALSE fwd.if.ctorobj.eval.8 [('E003', 17, "Too many arguments for 'o s': expected at most 1, got 2")]
+FALSE fwd.if.ctorobj.ns.8 [('E003', 19, "Too many arguments for 'o s': expected at most 1, got 2")]
+FALSE fwd.if.del.cmdvar.11 [('E003', 18, "Too many arguments for '[C new] n': expected at most 1, got 2")]
+FALSE fwd.if.del.expand.12 [('E003', 18, "Too many arguments for '[C create o] n': expected at most 1, got 2")]
+FALSE fwd.if.del.srcproc.1 [('E002', 15, "Too few arguments for '[C new] n': expected at least 1, got 0")]
+FALSE fwd.if.del.srcvar.12 [('E003', 15, "Too many arguments for '[C create o] n': expected at most 1, got 2")]
+FALSE fwd.if.del.srcvar.8 [('E003', 16, "Too many arguments for 'o s': expected at most 1, got 2")]
+FALSE fwd.if.filt.expand.2 [('E003', 18, "Too many arguments for '[C new] n': expected at most 1, got 2")]
+FALSE fwd.if.filt.proc.5 [('E003', 18, "Too many arguments for '[C new] me': expected at most 1, got 2")]
+FALSE fwd.if.filt.src.12 [('E003', 14, "Too many arguments for '[C create o] n': expected at most 1, got 2")]
+FALSE fwd.if.filt.src.3 [('E003', 14, "Too many arguments for '[C new] s': expected at most 1, got 2")]
+FALSE fwd.if.filt.words.8 [('E003', 16, "Too many arguments for 'o s': expected at most 1, got 2")]
+FALSE fwd.if.impc.srcproc.0 [('E003', 15, "Too many arguments for '[C new] m': expected at most 1, got 2")]
+FALSE fwd.if.impc.words.0 [('E003', 14, "Too many arguments for '[C new] m': expected at most 1, got 2")]
+FALSE fwd.if.meth.alias.0 [('E003', 19, "Too many arguments for '[C new] m': expected at most 1, got 2")]
+FALSE fwd.if.meth.alias.3 [('E003', 19, "Too many arguments for '[C new] s': expected at most 1, got 2")]
+FALSE fwd.if.meth.apply.0 [('E003', 18, "Too many arguments for '[C new] m': expected at most 1, got 2")]
+FALSE fwd.if.mix.alias.8 [('E003', 18, "Too many arguments for 'o s': expected at most 1, got 2")]
+FALSE fwd.if.mix.proc.8 [('E003', 18, "Too many arguments for 'o s': expected at most 1, got 2")]
+FALSE fwd.if.mix.src.1 [('E002', 14, "Too few arguments for '[C new] n': expected at least 1, got 0")]
+FALSE fwd.if.mix.srcproc.3 [('E003', 15, "Too many arguments for '[C new] s': expected at most 1, got 2")]
+FALSE fwd.if.refwd.alias.11 [('E003', 19, "Too many arguments for '[C new] n': expected at most 1, got 2")]
+FALSE fwd.if.refwd.proc.3 [('E003', 19, "Too many arguments for '[C new] s': expected at most 1, got 2")]
+FALSE fwd.if.super.apply.1 [('E002', 17, "Too few arguments for '[C new] n': expected at least 1, got 0")]
+FALSE fwd.if.super.path.3 [('E003', 20, "Too many arguments for '[C new] s': expected at most 1, got 2")]
+FALSE fwd.if.super.src.0 [('E003', 14, "Too many arguments for '[C new] m': expected at most 1, got 2")]
+FALSE fwd.later.ctormix.apply.2 [('E003', 15, "Too many arguments for '[C new] n': expected at most 1, got 2")]
+FALSE fwd.later.ctormix.evaltext.8 [('E003', 16, "Too many arguments for 'o s': expected at most 1, got 2")]
+FALSE fwd.later.ctorobj.alias.5 [('E003', 16, "Too many arguments for '[C new] me': expected at most 1, got 2")]
+FALSE fwd.later.ctorobj.src.1 [('E002', 13, "Too few arguments for '[C new] n': expected at least 1, got 0")]
+FALSE fwd.later.ctorobj.src.3 [('E003', 13, "Too many arguments for '[C new] s': expected at most 1, got 2")]
+FALSE fwd.later.ctorobj.srcvar.8 [('E003', 15, "Too many arguments for 'o s': expected at most 1, got 2")]
+FALSE fwd.later.del.expand.0 [('E003', 17, "Too many arguments for '[C new] m': expected at most 1, got 2")]
+FALSE fwd.later.del.path.2 [('E003', 19, "Too many arguments for '[C new] n': expected at most 1, got 2")]
+FALSE fwd.later.del.proc.1 [('E002', 17, "Too few arguments for '[C new] n': expected at least 1, got 0")]
+OTHER cls.create.del.srcproc.0 ('E002', 9, "Too few arguments for 'C f': expected at least 1, got 0") unknown method "f": must be create, destroy or new\n    while executing\n"C f"\n    (file "/tmp/r/woo11/9.0/cls.create.del.srcproc.0/main.tcl" line 9)\n    invo
+OTHER cls.create.del.var.2 ('E003', 9, "Too many arguments for 'C f': expected at most 1, got 2") unknown method "f": must be create, destroy or new\n    while executing\n"C f 1 2"\n    (file "/tmp/r/woo11/9.0/cls.create.del.var.2/main.tcl" line 9)\n    invo
+OTHER cls.create.ren.alias.5 ('E003', 11, "Too many arguments for 'C f': expected at most 1, got 2") unknown method "f": must be create, destroy, h or new\n    while executing\n"C f 1 2"\n    (in namespace eval "::z" script line 1)\n    invoked from within\n"na
+OTHER cls.create.ren.cmdvar.5 ('E003', 11, "Too many arguments for 'C f': expected at most 1, got 2") unknown method "f": must be create, destroy, h or new\n    while executing\n"C f 1 2"\n    (in namespace eval "::z" script line 1)\n    invoked from within\n"na
+OTHER cls.create.ren.srcproc.5 ('E003', 9, "Too many arguments for 'C f': expected at most 1, got 2") unknown method "f": must be create, destroy, h or new\n    while executing\n"C f 1 2"\n    (in namespace eval "::z" script line 1)\n    invoked from within\n"na
+OTHER cls.create.unex.srcproc.0 ('E002', 9, "Too few arguments for 'C f': expected at least 1, got 0") unknown method "f": must be create, destroy or new\n    while executing\n"C f"\n    (file "/tmp/r/woo11/9.0/cls.create.unex.srcproc.0/main.tcl" line 9)\n    inv
+OTHER cls.if.del.srcproc.5 ('E003', 11, "Too many arguments for 'C f': expected at most 1, got 2") unknown method "f": must be create, destroy or new\n    while executing\n"C f 1 2"\n    (in namespace eval "::z" script line 1)\n    invoked from within\n"names
+OTHER cls.if.del.srcproc.6 ('E003', 11, "Too many arguments for 'C f': expected at most 1, got 2") unknown method "f": must be create, destroy or new\n    while executing\n"C f 1 2"\n    (procedure "r" line 1)\n    invoked from within\n"r"\n    (file "/tmp/r/
+OTHER cls.if.ren.alias.6 ('E003', 13, "Too many arguments for 'C f': expected at most 1, got 2") unknown method "f": must be create, destroy, h or new\n    while executing\n"C f 1 2"\n    (procedure "r" line 1)\n    invoked from within\n"r"\n    (file "/tmp
+OTHER cls.if.unex.apply.2 ('E003', 12, "Too many arguments for 'C f': expected at most 1, got 2") unknown method "f": must be create, destroy or new\n    while executing\n"C f 1 2"\n    (file "/tmp/r/woo11/9.0/cls.if.unex.apply.2/main.tcl" line 12)\n    invo
+OTHER cls.if.unex.expand.6 ('E003', 13, "Too many arguments for 'C f': expected at most 1, got 2") unknown method "f": must be create, destroy or new\n    while executing\n"C f 1 2"\n    (procedure "r" line 1)\n    invoked from within\n"r"\n    (file "/tmp/r/
+OTHER cls.later.del.var.0 ('E002', 10, "Too few arguments for 'C f': expected at least 1, got 0") unknown method "f": must be create, destroy or new\n    while executing\n"C f"\n    (file "/tmp/r/woo11/9.0/cls.later.del.var.0/main.tcl" line 10)\n    invoked 
+OTHER cls.later.del.var.2 ('E003', 10, "Too many arguments for 'C f': expected at most 1, got 2") unknown method "f": must be create, destroy or new\n    while executing\n"C f 1 2"\n    (file "/tmp/r/woo11/9.0/cls.later.del.var.2/main.tcl" line 10)\n    invo
+OTHER cls.later.ren.path.2 ('E003', 14, "Too many arguments for 'C f': expected at most 1, got 2") unknown method "f": must be create, destroy, h or new\n    while executing\n"C f 1 2"\n    (file "/tmp/r/woo11/9.0/cls.later.ren.path.2/main.tcl" line 14)\n    
+OTHER cls.ns.del.cmdvar.2 ('E003', 13, "Too many arguments for 'C f': expected at most 1, got 2") unknown method "f": must be create, destroy or new\n    while executing\n"C f 1 2"\n    (file "/tmp/r/woo11/9.0/cls.ns.del.cmdvar.2/main.tcl" line 13)\n    invo
+OTHER cls.ns.del.expand.6 ('E003', 13, "Too many arguments for 'C f': expected at most 1, got 2") unknown method "f": must be create, destroy or new\n    while executing\n"C f 1 2"\n    (procedure "r" line 1)\n    invoked from within\n"r"\n    (file "/tmp/r/
+OTHER cls.ns.del.path.6 ('E003', 15, "Too many arguments for 'C f': expected at most 1, got 2") unknown method "f": must be create, destroy or new\n    while executing\n"C f 1 2"\n    (procedure "r" line 1)\n    invoked from within\n"r"\n    (file "/tmp/r/
+OTHER cls.ns.del.proc.0 ('E002', 13, "Too few arguments for 'C f': expected at least 1, got 0") unknown method "f": must be create, destroy or new\n    while executing\n"C f"\n    (file "/tmp/r/woo11/9.0/cls.ns.del.proc.0/main.tcl" line 13)\n    invoked fr
+OTHER cls.ns.del.srcvar.6 ('E003', 11, "Too many arguments for 'C f': expected at most 1, got 2") unknown method "f": must be create, destroy or new\n    while executing\n"C f 1 2"\n    (procedure "r" line 1)\n    invoked from within\n"r"\n    (file "/tmp/r/
+OTHER cls.ns.unex.src.2 ('E003', 10, "Too many arguments for 'C f': expected at most 1, got 2") unknown method "f": must be create, destroy or new\n    while executing\n"C f 1 2"\n    (file "/tmp/r/woo11/9.0/cls.ns.unex.src.2/main.tcl" line 10)\n    invoke
+OTHER cls.twice.del.srcproc.5 ('E003', 11, "Too many arguments for 'C f': expected at most 1, got 2") unknown method "f": must be create, destroy or new\n    while executing\n"C f 1 2"\n    (in namespace eval "::z" script line 1)\n    invoked from within\n"names
+OTHER cls.twice.ren.srcvar.6 ('E003', 11, "Too many arguments for 'C f': expected at most 1, got 2") unknown method "f": must be create, destroy, h or new\n    while executing\n"C f 1 2"\n    (procedure "r" line 1)\n    invoked from within\n"r"\n    (file "/tmp
+OTHER cls.twice.unex.expand.6 ('E003', 13, "Too many arguments for 'C f': expected at most 1, got 2") unknown method "f": must be create, destroy or new\n    while executing\n"C f 1 2"\n    (procedure "r" line 1)\n    invoked from within\n"r"\n    (file "/tmp/r/
+OTHER cls.words.del.srcproc.6 ('E003', 8, "Too many arguments for 'C f': expected at most 1, got 2") unknown method "f": must be create, destroy or new\n    while executing\n"C f 1 2"\n    (procedure "r" line 1)\n    invoked from within\n"r"\n    (file "/tmp/r/
+OTHER cls.words.ren.cmdvar.5 ('E003', 10, "Too many arguments for 'C f': expected at most 1, got 2") unknown method "f": must be create, destroy, h or new\n    while executing\n"C f 1 2"\n    (in namespace eval "::z" script line 1)\n    invoked from within\n"na
+OTHER cls.words.ren.expand.6 ('E003', 10, "Too many arguments for 'C f': expected at most 1, got 2") unknown method "f": must be create, destroy, h or new\n    while executing\n"C f 1 2"\n    (procedure "r" line 1)\n    invoked from within\n"r"\n    (file "/tmp
+OTHER cls.words.unex.apply.2 ('E003', 9, "Too many arguments for 'C f': expected at most 1, got 2") unknown method "f": must be create, destroy or new\n    while executing\n"C f 1 2"\n    (file "/tmp/r/woo11/9.0/cls.words.unex.apply.2/main.tcl" line 9)\n    in
+OTHER cls.words.unex.loop.6 ('E003', 9, "Too many arguments for 'C f': expected at most 1, got 2") unknown method "f": must be create, destroy or new\n    while executing\n"C f 1 2"\n    (procedure "r" line 1)\n    invoked from within\n"r"\n    (file "/tmp/r/
+OTHER cls.words.unex.path.6 ('E003', 12, "Too many arguments for 'C f': expected at most 1, got 2") unknown method "f": must be create, destroy or new\n    while executing\n"C f 1 2"\n    (procedure "r" line 1)\n    invoked from within\n"r"\n    (file "/tmp/r/
+OTHER fwd.create.ren.expand.1 ('E002', 16, "Too few arguments for '[C new] n': expected at least 1, got 0") unknown method "n": must be destroy, in, m, me, s or zz\n    while executing\n"[C new] n"\n    (file "/tmp/r/woo11/9.0/fwd.create.ren.expand.1/main.tcl" line 16
+OTHER fwd.if.ren.cmdvar.12 ('E003', 18, "Too many arguments for '[C create o] n': expected at most 1, got 2") unknown method "n": must be destroy, in, m, me, s or zz\n    while executing\n"[C create o] n 1 2"\n    (file "/tmp/r/woo11/9.0/fwd.if.ren.cmdvar.12/main.tcl" l
+OTHER fwd.if.ren.expand.12 ('E003', 18, "Too many arguments for '[C create o] n': expected at most 1, got 2") unknown method "n": must be destroy, in, m, me, s or zz\n    while executing\n"[C create o] n 1 2"\n    (file "/tmp/r/woo11/9.0/fwd.if.ren.expand.12/main.tcl" l
+OTHER fwd.if.ren.path.1 ('E002', 20, "Too few arguments for '[C new] n': expected at least 1, got 0") unknown method "n": must be destroy, in, m, me, s or zz\n    while executing\n"[C new] n"\n    (file "/tmp/r/woo11/9.0/fwd.if.ren.path.1/main.tcl" line 20)\n   
+OTHER fwd.if.ren.src.5 ('E003', 14, "Too many arguments for '[C new] me': expected at most 1, got 2") unknown method "n": must be <cloned>, destroy, eval, in, m, me, s, unknown, variable, varname or zz\n    while executing\n"[C new] me 1 2"\n    (file "/tmp/r/wo
+OTHER fwd.ns.ren.apply.5 ('E003', 17, "Too many arguments for '[C new] me': expected at most 1, got 2") unknown method "n": must be <cloned>, destroy, eval, in, m, me, s, unknown, variable, varname or zz\n    while executing\n"[C new] me 1 2"\n    (file "/tmp/r/wo
+OTHER fwd.ns.ren.expand.11 ('E003', 18, "Too many arguments for '[C new] n': expected at most 1, got 2") unknown method "n": must be destroy, in, m, me, s or zz\n    while executing\n"[C new] n 1 2"\n    (procedure "r" line 1)\n    invoked from within\n"r"\n    (fi
+OTHER fwd.twice.ren.alias.2 ('E003', 18, "Too many arguments for '[C new] n': expected at most 1, got 2") unknown method "n": must be destroy, in, m, me, s or zz\n    while executing\n"[C new] n 1 2"\n    (file "/tmp/r/woo11/9.0/fwd.twice.ren.alias.2/main.tcl" line 
+OTHER fwd.twice.ren.apply.5 ('E003', 17, "Too many arguments for '[C new] me': expected at most 1, got 2") unknown method "n": must be <cloned>, destroy, eval, in, m, me, s, unknown, variable, varname or zz\n    while executing\n"[C new] me 1 2"\n    (file "/tmp/r/wo
+OTHER fwd.twice.ren.src.1 ('E002', 14, "Too few arguments for '[C new] n': expected at least 1, got 0") unknown method "n": must be destroy, in, m, me, s or zz\n    while executing\n"[C new] n"\n    (file "/tmp/r/woo11/9.0/fwd.twice.ren.src.1/main.tcl" line 14)\n 
+OTHER fwd.twice.ren.srcvar.5 ('E003', 15, "Too many arguments for '[C new] me': expected at most 1, got 2") unknown method "n": must be <cloned>, destroy, eval, in, m, me, s, unknown, variable, varname or zz\n    while executing\n"[C new] me 1 2"\n    (file "/tmp/r/wo
+OTHER fwd.words.ren.expand.12 ('E003', 15, "Too many arguments for '[C create o] n': expected at most 1, got 2") unknown method "n": must be destroy, in, m, me, s or zz\n    while executing\n"[C create o] n 1 2"\n    (file "/tmp/r/woo11/9.0/fwd.words.ren.expand.12/main.tcl
+OTHER inh.later.cmz.late.1 ('E002', 9, "Too few arguments for 'C f': expected at least 1, got 0") unknown method "f": must be create, destroy or new\n    while executing\n"C f"\n    (file "/tmp/r/woo11/9.0/inh.later.cmz.late.1/main.tcl" line 9)\n    invoked 
+OTHER inh.later.cmz.words.0 ('E003', 10, "Too many arguments for 'C f': expected at most 1, got 2") unknown method "f": must be create, destroy or new\n    while executing\n"C f 1 2"\n    (file "/tmp/r/woo11/9.0/inh.later.cmz.words.0/main.tcl" line 10)\n    in
+OTHER inh.later.fwd.procfix.1 ('E002', 15, "Too few arguments for 'C f': expected at least 1, got 0") unknown method "f": must be create, destroy or new\n    while executing\n"C f"\n    (file "/tmp/r/woo11/9.0/inh.later.fwd.procfix.1/main.tcl" line 15)\n    invo
+OTHER inh.later.fwd.srcproc.0 ('E003', 11, "Too many arguments for 'C f': expected at most 1, got 2") unknown method "f": must be create, destroy or new\n    while executing\n"C f 1 2"\n    (file "/tmp/r/woo11/9.0/inh.later.fwd.srcproc.0/main.tcl" line 11)\n    
+OTHER inh.later.fwd.trace.0 ('E003', 14, "Too many arguments for 'C f': expected at most 1, got 2") unknown method "f": must be create, destroy or new\n    while executing\n"C f 1 2"\n    (file "/tmp/r/woo11/9.0/inh.later.fwd.trace.0/main.tcl" line 14)\n    in
+OTHER inh.later.mixc.src.0 ('E003', 10, "Too many arguments for 'C f': expected at most 1, got 2") unknown method "f": must be create, destroy or new\n    while executing\n"C f 1 2"\n    (file "/tmp/r/woo11/9.0/inh.later.mixc.src.0/main.tcl" line 10)\n    inv
+OTHER inh.later.no.-.0 ('E003', 9, "Too many arguments for 'C f': expected at most 1, got 2") unknown method "f": must be create, destroy or new\n    while executing\n"C f 1 2"\n    (file "/tmp/r/woo11/9.0/inh.later.no.-.0/main.tcl" line 9)\n    invoked 
+OTHER inh.later.super2.apply.1 ('E002', 12, "Too few arguments for 'C f': expected at least 1, got 0") unknown method "f": must be create, destroy or new\n    while executing\n"C f"\n    (file "/tmp/r/woo11/9.0/inh.later.super2.apply.1/main.tcl" line 12)\n    inv
+OTHER inh.later.unkb.evaltext.0 ('E003', 12, "Too many arguments for 'C f': expected at most 1, got 2") unknown method "f": must be create, destroy or new\n    while executing\n"C f 1 2"\n    (file "/tmp/r/woo11/9.0/inh.later.unkb.evaltext.0/main.tcl" line 12)\n  
+OTHER inh.later.unkb.late.0 ('E003', 9, "Too many arguments for 'C f': expected at most 1, got 2") unknown method "f": must be create, destroy or new\n    while executing\n"C f 1 2"\n    (file "/tmp/r/woo11/9.0/inh.later.unkb.late.0/main.tcl" line 9)\n    inv
+false on the old build too 562 {'fwd:E003': 601, 'fwd:E002': 26, 'inh:W308': 1}
