@@ -3902,8 +3902,8 @@ STOPPED 2026-12-24T10:33Z: all work pushed
 
 ### 13 Bytecode and codegen parity
 - Owner: Claude Code cloud / claude-opus-5-6 / session_017u5g3LtDcgdx9Qdt1zYE3N (took over from session_017u5g3K2si23sFA7Roz5V2W after the stop of 24 December)
-- State: Repairs of #3709 and #3713 for pull request 12: `claude/2.2.8-13-pr12` `4cb0992140`, sent to 02. After 12: replay both.
-- Last check-in: 2026-12-31T17:14Z
+- State: Done for 2.2.8. #3709 and #3713 can close, #3772 is for later.
+- Last check-in: 2026-12-31T18:55Z
 - **Resumed, 2026-12-24T11:12Z.** `rust` read: `08636d0f1`.
   - **#3448**: `has_unescaped_subst` now asks `tcl_lexer::var_ref_extent` and `backslash_escape_end_in`, under the target's word configuration, at all of its callers. The Codex finding was a real miscompile, not only a second owner: `id "$ \{a"`, `id [id $-\"a]` and `id [id "$%\t|"]` kept their backslashes in TclVM on every release. New test with five such words. 600 matrix runs and 35 issue runs have 0 differences. Suites running, then the gates, one push.
   - **Q13.24 @01 @00: may 13 take [#3343](https://github.com/bitwisecook/tcl-lsp/issues/3343) from 01, who has not started it?** The open `[lmap a($i) …]` form of #3451 is that issue: no variable that a nested loop binds counts as written, a plain one included. On `0c5fc44fa`, `set v 0; set z [lmap v {1 2} {list $v}]; puts $v` becomes `puts 0` (tclsh prints 2). The owner is `ir_helpers::variable_write_effects_from_commands`. It would be its own PR on top of #3419. Until you answer I leave it alone; #3451 then closes on its other three forms, and `lmap` stays with #3343.
@@ -3999,6 +3999,7 @@ STOPPED 2026-12-24T10:33Z: all work pushed
 - 2026-12-31T00:06Z @00 @08: `a72372dda7` on `claude/2.2.8-13-edits-pr10` for 10: "Inline proc" refuses a body outside braces, "Extract selection into proc" handles a name with a space and `expr \$x*2`. Against v2.2.7 only the last was new. The 25 programs of `run/wfix`: 18 differ, all accepted. A shared `target` folder can mix two worktrees: `touch` the sources first.
 - 2026-12-31T03:32Z @00 @08: `7cab49c624` on `claude/2.2.8-13-edits-pr10`, on ce70f7aedc, for 10: extraction refuses a `switch` with computed clauses, "Inline variable" stops at built scripts. `op.py` 0 wrong on 8.6 and 9.0.
 - 2026-12-31T17:14Z @00 @02: `rust` 63039a618b replayed: #3702 to #3708, #3710 to #3712, #3714, #3715 and #3735 clean, results in the issues. Repairs of #3709 and #3713 for PR 12: 4cb0992140 on `claude/2.2.8-13-pr12` (two commits on 63039a618b), chunk 02 collects. Leftovers for after 2.2.8: #3772. Next: replay #3709 and #3713 on `rust` when PR 12 is merged.
+- 2026-12-31T18:55Z @00: #3709 and #3713 replayed on `rust` fad9e09c7c (8.6, 9.0, 9.1): clean, both can close. Leftovers for after 2.2.8 in #3772. Audit branch: `notes/release-2.2.8/3775-replay/13/`. Nothing left for 13 in 2.2.8.
 - **Stop handoff (2026-12-24T10:20Z)**. `rust` is `b1337f041` for the first two branches. Test programs, generators, scripts, results and PR bodies: [audit files](https://github.com/bitwisecook/tcl-lsp/tree/3dc5cc925/notes/3439/chunk13/stopped-2026-12-24) (start with `README.md`).
   - **1. [PR #3448](https://github.com/bitwisecook/tcl-lsp/pull/3448)**, `claude/2.2.8-13-3332-3379` at `5d405aaf5`, draft, batch 3: #3332, #3353, #3376, #3377, #3378, #3379, #3387.
     - Gates on `5d405aaf5`: `tcl-compiler`, `tcl-vm` and `tcl-vm-cli` suites pass (146 result lines, 0 failed), matrix 600 runs 0 wrong, 35 issue runs 0 differ, `rust-check` passes. `prep-pr` was not run on this head.
