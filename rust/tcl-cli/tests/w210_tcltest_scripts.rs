@@ -396,7 +396,7 @@ keep {puts $x}
 eval $G",
             &["x"],
         ),
-        missed(
+        right(
             r"proc keep {name body} {upvar 1 $name v; set v $body}
 keep s {puts $x}
 eval $s",
