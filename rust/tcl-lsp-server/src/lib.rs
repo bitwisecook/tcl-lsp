@@ -1528,6 +1528,8 @@ struct DocumentStore {
     /// under `rehoming_gate`, once its new records are in the index; an open
     /// one, whose own run writes them, stays.
     stale_importers: std::sync::Mutex<HashSet<Uri>>,
+    /// See [`UnreadCloses`].
+    unread_closes: std::sync::Mutex<UnreadCloses>,
     docs: Mutex<HashMap<Uri, DocumentState>>,
     /// Who holds the map, who held it last, and how many times it has been
     /// taken — under **one** lock, deliberately.
@@ -1722,10 +1724,23 @@ impl DocumentsHolder {
     }
 }
 
+/// The closed files that the workspace index still holds as they were in the
+/// editor, because it has not read them from the disk yet. Spans of these are
+/// good for navigation. An edit may use them only when the text on the disk is
+/// the same ([`Backend::edits_still_hold`]).
+#[derive(Clone, Default)]
+struct UnreadCloses {
+    /// How many documents were ever closed.
+    count: u64,
+    /// The last text of each.
+    texts: Vec<(Uri, Arc<str>)>,
+}
+
 impl Default for DocumentStore {
     fn default() -> Self {
         Self {
             stale_importers: std::sync::Mutex::default(),
+            unread_closes: std::sync::Mutex::default(),
             docs: Mutex::new(HashMap::new()),
             tracking: std::sync::Mutex::new(DocumentsTracking::default()),
         }
@@ -1733,6 +1748,27 @@ impl Default for DocumentStore {
 }
 
 impl DocumentStore {
+    fn unread_closes(&self) -> std::sync::MutexGuard<'_, UnreadCloses> {
+        self.unread_closes
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+    }
+
+    /// Record that `uri` was closed. Call with the map held.
+    fn begin_close(&self, uri: &Uri, text: Arc<str>) {
+        let mut closes = self.unread_closes();
+        closes.count += 1;
+        closes.texts.push((uri.clone(), text));
+    }
+
+    /// The index has read `uri` from the disk, or it is open again.
+    fn finish_close(&self, uri: &Uri) {
+        let mut closes = self.unread_closes();
+        if let Some(at) = closes.texts.iter().position(|(closed, _)| closed == uri) {
+            closes.texts.remove(at);
+        }
+    }
+
     /// Take the open-document map, recording `site` as the holder for as long
     /// as the returned guard lives.
     ///
@@ -9878,6 +9914,7 @@ struct SettledWorkspace {
     source_seeds: HashMap<String, Vec<String>>,
     /// The revisions of the open documents `index` holds.
     revisions: HashMap<Uri, u64>,
+    unread_closes: UnreadCloses,
 }
 
 impl SettledWorkspace {
@@ -25182,6 +25219,7 @@ impl Backend {
                 index: (*index).clone(),
                 source_seeds: HashMap::new(),
                 revisions: Self::revisions_in(&docs),
+                unread_closes: self.documents.unread_closes().clone(),
             };
             drop(index);
             let behind: Vec<(Uri, DocumentState)> = in_index()
@@ -25228,6 +25266,63 @@ impl Backend {
             .filter(|(_, doc)| !doc.outside_index())
             .map(|(uri, doc)| (uri.clone(), doc.revision))
             .collect()
+    }
+
+    /// The edits to the `source` commands that name a file of `renamed`.
+    async fn source_edits_for(
+        &self,
+        renamed: &[tower_lsp_server::ls_types::FileRename],
+        index: &core_workspace_index::WorkspaceIndex,
+        roots: &[String],
+    ) -> HashMap<Uri, Vec<TextEdit>> {
+        let raw_edits = renamed.iter().flat_map(|file| {
+            core_file_ops::compute_rename_edits(&file.old_uri, &file.new_uri, index, roots)
+        });
+        // Group by dependent URI, resolving each span against that
+        // document's source (open buffer or on-disk fallback).
+        let mut by_dep: HashMap<Uri, Vec<TextEdit>> = HashMap::new();
+        for edit in raw_edits {
+            let Ok(dep_url) = Uri::from_str(&edit.uri) else {
+                continue;
+            };
+            let Some(doc) = self.read_document(&dep_url).await else {
+                continue;
+            };
+            by_dep.entry(dep_url).or_default().push(TextEdit {
+                range: lift_span(&doc.text, &doc.line_index, edit.span),
+                new_text: edit.new_text,
+            });
+        }
+        by_dep
+    }
+
+    /// Whether edits made from `settled` still fit the files they are for. No
+    /// is worth another attempt. The error is a file that was closed without
+    /// saving, whose spans don't fit the text on the disk.
+    async fn edits_still_hold(&self, settled: &SettledWorkspace) -> jsonrpc::Result<bool> {
+        for (uri, closed) in &settled.unread_closes.texts {
+            let on_disk = match uri.to_file_path() {
+                Some(path) => {
+                    let (path, store) = (path.into_owned(), Arc::clone(&self.store));
+                    crate::rt::spawn_blocking(move || store.read_source(&path)).await
+                }
+                None => continue,
+            };
+            if !matches!(on_disk, Ok(Ok((text, _))) if *text == **closed) {
+                return Err(jsonrpc::Error {
+                    code: jsonrpc::ErrorCode::InvalidRequest,
+                    message: format!(
+                        "the workspace is being updated after {} was closed, please try again",
+                        uri.as_str().rsplit('/').next().unwrap_or_default()
+                    )
+                    .into(),
+                    data: None,
+                });
+            }
+        }
+        let docs = self.documents.lock("edits_still_hold").await;
+        Ok(Self::revisions_in(&docs) == settled.revisions
+            && self.documents.unread_closes().count == settled.unread_closes.count)
     }
 
     async fn indexed_revisions(&self) -> HashMap<Uri, u64> {
@@ -27898,7 +27993,9 @@ impl LanguageServer for Backend {
             // after the turn is free.
             turn.at("did_close: documents.lock");
             let mut docs = self.documents.lock("did_close").await;
-            docs.remove(uri);
+            if let Some(doc) = docs.remove(uri) {
+                self.documents.begin_close(uri, doc.text);
+            }
         }
         self.invalidate_live_publication(std::iter::once(uri));
         drop(turn);
@@ -27908,6 +28005,7 @@ impl LanguageServer for Backend {
         // state without ever waiting while holding either lock. A racing open
         // is authoritative and cancels this stale close tail.
         if !self.commit_closed_live_state(uri).await {
+            self.documents.finish_close(uri);
             return;
         }
         // The transaction above also releases the diagnostics slot,
@@ -27937,6 +28035,7 @@ impl LanguageServer for Backend {
         {
             let _scan_guard = self.workspace_scan_gate.lock().await;
             self.reindex_index_from_disk(uri).await;
+            self.documents.finish_close(uri);
         }
         // Keep the file's Problems / File-Explorer badge after its editor tab
         // closes.  An unconditional empty publish would make a
@@ -30559,15 +30658,14 @@ impl LanguageServer for Backend {
             if text().await != asked {
                 break;
             }
-            if self.indexed_revisions().await == settled.revisions {
+            if !matches!(edit, Ok(Some(_))) && self.indexed_revisions().await == settled.revisions {
+                return edit;
+            }
+            if self.edits_still_hold(&settled).await? {
                 return edit;
             }
         }
-        Err(jsonrpc::Error {
-            code: jsonrpc::ErrorCode::ContentModified,
-            message: "the workspace changed while the rename was computed".into(),
-            data: None,
-        })
+        Err(workspace_changed_error())
     }
 
     /// `workspace/willRenameFiles`: when `.tcl` files are
@@ -30598,34 +30696,18 @@ impl LanguageServer for Backend {
             .iter()
             .map(|u| u.as_str().to_owned())
             .collect();
-        let raw_edits: Vec<core_file_ops::RenameEdit> = {
-            let index = self.workspace_index.read().await;
-            params
-                .files
-                .iter()
-                .flat_map(|f| {
-                    core_file_ops::compute_rename_edits(&f.old_uri, &f.new_uri, &index, &roots)
-                })
-                .collect()
-        };
-        if raw_edits.is_empty() {
-            return Ok(None);
-        }
-        // Group by dependent URI, resolving each span against that
-        // document's source (open buffer or on-disk fallback).
-        let mut by_dep: HashMap<Uri, Vec<TextEdit>> = HashMap::new();
-        for edit in raw_edits {
-            let Ok(dep_url) = Uri::from_str(&edit.uri) else {
-                continue;
-            };
-            let Some(doc) = self.read_document(&dep_url).await else {
-                continue;
-            };
-            let line_index = doc.line_index.clone();
-            by_dep.entry(dep_url).or_default().push(TextEdit {
-                range: lift_span(&doc.text, &line_index, edit.span),
-                new_text: edit.new_text,
-            });
+        let mut by_dep = HashMap::new();
+        for attempt in 0.. {
+            let settled = self.settled_workspace().await;
+            by_dep = self
+                .source_edits_for(&params.files, &settled.index, &roots)
+                .await;
+            if by_dep.is_empty() || self.edits_still_hold(&settled).await? {
+                break;
+            }
+            if attempt == 7 {
+                return Err(workspace_changed_error());
+            }
         }
         if by_dep.is_empty() {
             return Ok(None);
@@ -31154,6 +31236,14 @@ fn refuse_a_taken_name(
 /// wrong signal when the symbol *is* renameable but the rename would break the
 /// program.  `InvalidRequest` with the gate's own reason puts that reason in
 /// front of the user.
+fn workspace_changed_error() -> jsonrpc::Error {
+    jsonrpc::Error {
+        code: jsonrpc::ErrorCode::ContentModified,
+        message: "the workspace changed while the rename was computed".into(),
+        data: None,
+    }
+}
+
 fn rename_refusal_error(refusal: core_rename_safety::RenameRefusal, uri: &Uri) -> jsonrpc::Error {
     jsonrpc::Error {
         code: jsonrpc::ErrorCode::InvalidRequest,
@@ -59796,6 +59886,74 @@ proc p {} {
         std::fs::remove_file(ws.0.join("main.tcl")).unwrap();
         backend.reindex_index_from_disk(&main).await;
         assert!(!(backend.workspace_index.read().await).contains_document(main.as_str()));
+    }
+
+    /// Until the disk is read, the index holds a file that was closed without
+    /// saving as it was in the editor. No edit may take its spans from that.
+    #[tokio::test]
+    async fn no_edit_is_made_from_the_text_of_a_file_closed_without_saving() {
+        let ws = TmpWs::new("closed-unsaved");
+        let library = "proc work {} {return 1}\n";
+        let saved = "source library.tcl\nwork\n";
+        ws.write("library.tcl", library);
+        ws.write("main.tcl", saved);
+        let backend = test_backend();
+        *backend.workspace_folders.lock().await = vec![Uri::from_file_path(&ws.0).unwrap()];
+        backend.scan_workspace_folders().await;
+        let uri = |name: &str| Uri::from_file_path(ws.0.join(name)).unwrap();
+        let (library_uri, main) = (uri("library.tcl"), uri("main.tcl"));
+        register(&backend, &library_uri, library).await;
+
+        let rename = || {
+            backend.rename(RenameParams {
+                text_document_position: TextDocumentPositionParams {
+                    text_document: TextDocumentIdentifier {
+                        uri: library_uri.clone(),
+                    },
+                    position: Position::new(0, 6),
+                },
+                new_name: "labour".to_owned(),
+                work_done_progress_params:
+                    tower_lsp_server::ls_types::WorkDoneProgressParams::default(),
+            })
+        };
+        let move_library = || {
+            backend.will_rename_files(RenameFilesParams {
+                files: vec![tower_lsp_server::ls_types::FileRename {
+                    old_uri: library_uri.to_string(),
+                    new_uri: uri("moved.tcl").to_string(),
+                }],
+            })
+        };
+        let line_in_main =
+            |edit: Option<WorkspaceEdit>| edit.unwrap().changes.unwrap()[&main][0].range.start.line;
+
+        for (text, fits) in [
+            ("# note\n\nsource library.tcl\nwork\n", false),
+            (saved, true),
+        ] {
+            register(&backend, &main, text).await;
+            let before_the_close = backend.settled_workspace().await;
+            assert_eq!(backend.edits_still_hold(&before_the_close).await, Ok(true));
+
+            let disk_read = backend.workspace_scan_gate.lock().await;
+            let close = backend.did_close(DidCloseTextDocumentParams {
+                text_document: TextDocumentIdentifier { uri: main.clone() },
+            });
+            let requests = async {
+                while backend.documents.unread_closes().texts.is_empty() {
+                    tokio::task::yield_now().await;
+                }
+                assert_eq!(backend.edits_still_hold(&before_the_close).await, Ok(false));
+                assert_eq!(rename().await.is_ok(), fits);
+                assert_eq!(move_library().await.is_ok(), fits);
+                drop(disk_read);
+            };
+            tokio::join!(close, requests);
+            assert!(backend.documents.unread_closes().texts.is_empty());
+            assert_eq!(line_in_main(rename().await.unwrap()), 1);
+            assert!(move_library().await.unwrap().is_some());
+        }
     }
 
     #[test]
