@@ -1344,8 +1344,11 @@ impl<'a> CfgBuilder<'a> {
         &self,
         words: tcl_registry::InvocationWords<'_>,
     ) -> Vec<usize> {
+        let from_a_package = (words.head_literal())
+            .and_then(|head| self.registry.get(head))
+            .is_some_and(|spec| spec.owning_package().is_some());
         let resolution = self.registry.resolve_structured_invocation(words, None);
-        let Some(invocation) = resolution.resolved() else {
+        let Some(invocation) = resolution.resolved().filter(|_| from_a_package) else {
             return Vec::new();
         };
         let roles = invocation.arg_roles().unwrap_or_default();
