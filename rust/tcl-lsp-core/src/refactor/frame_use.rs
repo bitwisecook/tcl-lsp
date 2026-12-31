@@ -22,6 +22,7 @@ use std::collections::BTreeSet;
 
 use tcl_compiler::dynamic_names::written_command_barrier;
 use tcl_compiler::segmenter::SegmentedCommand;
+use tcl_lexer::TokenType;
 use tcl_registry::{ArgRole, CommandRegistry, Traits};
 use tcl_syntax::word_rules::WordValueRules;
 
@@ -261,6 +262,11 @@ impl Surroundings {
                 continue;
             }
             out.add_command(command, registry, rules);
+            for name in escaped_references(command, registry, walk.config) {
+                out.known.insert(name.clone());
+                out.referenced.insert(name.clone());
+                out.shared.insert(name);
+            }
             out.add_links_within(source, walk, registry, command, 0);
             out.unnamed |=
                 !written_command_barrier(command, registry, walk.config, frame.is_global())
@@ -408,6 +414,34 @@ impl Surroundings {
             }
         }
     }
+}
+
+/// The variables of `\$name` references that `command` substitutes itself:
+/// `expr \$x*2` gets the text `$x*2`.
+pub(super) fn escaped_references(
+    command: &SegmentedCommand,
+    registry: &CommandRegistry,
+    config: tcl_lexer::LexerConfig,
+) -> Vec<String> {
+    if !command.args().iter().any(|word| word.contains("\\$")) {
+        return Vec::new();
+    }
+    let head = command.name();
+    let args: Vec<&str> = command.args().iter().map(String::as_str).collect();
+    let mut indices = registry.arg_indices_for_role(head, &args, ArgRole::Expr);
+    indices.extend(registry.arg_indices_for_role(head, &args, ArgRole::Body));
+    let all = registry
+        .substitutions_performed(head, &args)
+        .is_some_and(|kinds| kinds.variables);
+    args.iter()
+        .zip(command.arg_tokens())
+        .enumerate()
+        .filter(|(index, (_, token))| {
+            token.kind != TokenType::Str && (all || indices.contains(index))
+        })
+        .flat_map(|(_, (word, _))| variable_reference_spans(&word.replace("\\$", "$"), config))
+        .map(|(name, _, _)| base_name(&name).0.to_owned())
+        .collect()
 }
 
 /// The variable names `command` names through a registry `VarRead` /

@@ -32,7 +32,7 @@ use tcl_registry::hooks::LoweringHookId;
 use tcl_registry::{ArgRole, CommandRegistry, Traits};
 use tcl_syntax::word_rules::WordValueRules;
 
-use super::super::frame_use::{base_name, is_plain_word, words_of};
+use super::super::frame_use::{base_name, escaped_references, is_plain_word, words_of};
 use super::super::{FrameWalk, command_span_offsets, frame_traits, variable_reference_spans};
 
 /// One use of a variable, and where it happens.
@@ -207,6 +207,9 @@ impl SelectionWalk<'_> {
             } else {
                 data.push(word);
             }
+        }
+        for name in escaped_references(command, self.registry, self.walk.config) {
+            self.record_reference(&name, false, command.span.start(), true);
         }
         let certain: Vec<(u32, u32)> = holes.iter().chain(&data).copied().collect();
         let (start, end) = command_span_offsets(self.source, command);
