@@ -4202,6 +4202,37 @@ fn w210_a_built_script_for_a_frame_sets_the_globals_there() {
     }
 }
 
+/// A `try` with a clause built by `list` keeps what its other clauses set, and
+/// `{*}[list set b 1]` sets `b`.
+#[test]
+fn w210_what_a_try_or_an_expanded_command_sets_in_any_case_is_set() {
+    let commands = [
+        ("try {set b 1} finally [list close $f]", 0),
+        ("try {set b 1} on error {} [list puts $f]", 0),
+        ("try {puts $f} finally [list set b 1]", 0),
+        ("try {set b 1} finally [list unset b]", 1),
+        ("try {set b 1; unset b} finally [list close $f]", 1),
+        ("try {if {$f} {set b 1}} finally [list close $f]", 1),
+        ("try {foreach b $f {}} finally [list close $f]", 1),
+        ("try {error x; set b 1} finally [list close $f]", 1),
+        (
+            "try {puts $f} on error {} {set b 1} finally [list close $f]",
+            1,
+        ),
+        ("if {$f} {try {set b 1} finally [list close $f]}", 1),
+        ("{*}[list set b $f]", 0),
+        ("{*}[list puts $f]", 1),
+        ("{*}[list unset b]", 1),
+        ("if {$f} {{*}[list set b 1]}", 1),
+    ];
+    for (command, expected) in commands {
+        let source = format!("proc p {{f}} {{\n    {command}\n    puts $b\n}}\n");
+        let found = diagnostics_at(&source, "tcl8.6", &["W210"]);
+        let count = found.iter().filter(|(_, _, code)| code == "W210").count();
+        assert_eq!(count, expected, "{source}");
+    }
+}
+
 /// `list` builds the patterns and scripts of a `switch`, not a command.
 #[test]
 fn w210_a_pattern_list_that_is_data_may_set_a_variable() {

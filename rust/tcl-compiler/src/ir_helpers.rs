@@ -2478,6 +2478,66 @@ fn protected_scripts(registry: &CommandRegistry, lookup: &str, args: &[&str]) ->
     })
 }
 
+/// The variables that the command `words` leaves set by the scripts it runs in
+/// any case (the body and the `finally` of a `try`), or as the one command that
+/// a `{*}` word spells. A script that is neither literal nor `built` sets none
+/// here.
+pub(crate) fn variables_set_in_any_case(
+    words: &[CommandWord],
+    registry: &CommandRegistry,
+    heads: EmbeddedHeadResolver<'_>,
+    built: ScriptBuilder<'_>,
+) -> BTreeSet<String> {
+    use tcl_registry::ClauseTiming::{Always, PerIteration, Protected};
+    let context = SubstitutionWalkContext::at_statement(registry, Some(heads));
+    let text = |word: &CommandWord| script_text(word, context.config).or_else(|| built(&word.text));
+    let mut set = BTreeSet::new();
+    let scripts: Vec<String> = match words {
+        [word] if word.expanded => text(word).into_iter().collect(),
+        _ if words.iter().any(|word| word.expanded) => return set,
+        _ => (clause_scripts(words, registry, heads, &[Protected, Always]).into_iter())
+            .filter_map(|index| text(&words[index + 1]))
+            .collect(),
+    };
+    for command in scripts.iter().flat_map(|script| context.commands(script)) {
+        if never_completes(&command, registry).is_some() {
+            break;
+        }
+        let unbound = unbind_only_variables([&command], registry);
+        // `foreach b {} …` sets no `b`.
+        if clause_scripts(&command, registry, heads, &[PerIteration]).is_empty() {
+            set.extend(variable_write_effects_from_commands([&command], registry).names);
+        }
+        set.retain(|name| !unbound.contains(name));
+    }
+    set
+}
+
+/// The arguments of the command `words` that are scripts of a clause it runs at
+/// one of `timings`.
+fn clause_scripts(
+    words: &[CommandWord],
+    registry: &CommandRegistry,
+    heads: EmbeddedHeadResolver<'_>,
+    timings: &[tcl_registry::ClauseTiming],
+) -> Vec<usize> {
+    let Some(head) = words.first().and_then(CommandWord::literal) else {
+        return Vec::new();
+    };
+    let target = heads(head);
+    if (target.as_ref()).is_some_and(|target| !target.prepended.is_empty()) {
+        return Vec::new();
+    }
+    let lookup = target.as_ref().map_or(head, |target| &target.command);
+    let args: Vec<&str> = words[1..].iter().map(|word| word.text.as_str()).collect();
+    registry.clause_plan(lookup, &args).map_or_default(|plan| {
+        (plan.clauses.iter())
+            .filter(|clause| timings.contains(&clause.timing))
+            .flat_map(|clause| clause.operands(tcl_registry::ArgRole::Body))
+            .collect()
+    })
+}
+
 /// Whether the command gives its script to another interpreter
 /// (`interp eval child {…}`), where `written` gives the word of an argument.
 fn runs_in_a_child<'w>(

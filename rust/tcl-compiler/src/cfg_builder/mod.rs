@@ -1588,6 +1588,7 @@ impl<'a> CfgBuilder<'a> {
                 .or_default()
                 .extend(reached);
         }
+        let surely_set = self.variables_set_in_any_case(&stmt);
         let span = stmt.span();
         let links = self.substituted_links_marker(stmt.span(), &embedded);
         let invalidated =
@@ -1600,6 +1601,9 @@ impl<'a> CfgBuilder<'a> {
         }
         let mut statements = invalidated.statements;
         statements.splice(0..0, links);
+        if !surely_set.is_empty() {
+            statements.push(Self::passed_names_marker(span, surely_set));
+        }
         statements
     }
 
@@ -3109,6 +3113,20 @@ impl<'a> CfgBuilder<'a> {
             let writes = self.writes_of_whole_cases(stmt);
             self.record_script_writes(span, writes.unwrap_or(ScriptWrites::Any));
         }
+    }
+
+    /// The variables that `stmt`, which lowering kept whole for a script or a
+    /// command built by `list`, sets in any case: `b` in
+    /// `try {set b 1} finally [list close $f]` and in `{*}[list set b 1]`.
+    fn variables_set_in_any_case(&self, stmt: &Statement) -> BTreeSet<String> {
+        let words = crate::ir_helpers::statement_command_words(stmt).unwrap_or_default();
+        if words.len() != 1 && !matches!(stmt, Statement::Barrier { .. }) {
+            return BTreeSet::new();
+        }
+        let bindings = self.bindings_before_call(stmt.span());
+        let heads = |head: &str| bindings.resolved_embedded_head(head, &self.invocation_namespace);
+        let built = |word: &str| self.built_script(word, bindings);
+        crate::ir_helpers::variables_set_in_any_case(&words, self.registry, &heads, &built)
     }
 
     /// Record what the scripts that `list` builds for a global command to run in

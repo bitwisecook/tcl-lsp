@@ -434,6 +434,10 @@ it sets at the top level, for none in a procedure. One that is only unset does
 not count. A procedure or a package's command
 counts as in `catch {cmd $c}`: for the names it is given or its summary states,
 and at the top level for any name where it always runs first.
+A `try` with such a clause is kept as one statement. What its body and its
+`finally` set in any case (`try {set b 1} finally [list close $f]`) is stated
+after it, as is the name that `{*}[list set b 1]` sets
+(`variables_set_in_any_case`).
 A command that writes a computed name (`eval $s`, `set $n 1`) has a place too
 (`UnseenEffects::computed`): it silences the reads it may precede and those of
 its own statement, not the whole function. Only an `unset x` that always runs
