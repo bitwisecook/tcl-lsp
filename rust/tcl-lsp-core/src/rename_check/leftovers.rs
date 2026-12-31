@@ -646,7 +646,10 @@ impl<'p> Scan<'p, '_> {
         };
         match &self.program.target.kind {
             Kind::Class(_) => {
-                uses.extend(with_roles(&[ArgRole::CommandName]));
+                uses.extend(with_roles(&[
+                    ArgRole::CommandName,
+                    ArgRole::CommandNameProbe,
+                ]));
                 if self.names_defined(statement) && computed(&1) {
                     uses.push(1);
                 }

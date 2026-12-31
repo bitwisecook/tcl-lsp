@@ -30,8 +30,9 @@ use tcl_lsp_core::rename_check::{self, RenamedDocument, has_a_pattern_for_one, h
 use tcl_lsp_core::rename_safety::RenameRefusal;
 use tcl_lsp_core::source_graph::RunPoint;
 use tcl_lsp_core::workspace_index::WorkspaceIndex;
+use tcl_registry::definer::TclOoDefinitionSide;
 use tcl_registry::hooks::AnalyserHookId;
-use tcl_registry::{ArgRole, CommandRegistry};
+use tcl_registry::{ArgRole, CommandRegistry, Traits};
 use tower_lsp_server::jsonrpc;
 use tower_lsp_server::ls_types::{Range, RenameParams, TextEdit, Uri, WorkspaceEdit};
 
@@ -75,6 +76,40 @@ fn runs_unresolved(text: &str, registry: &CommandRegistry) -> bool {
             word
         };
         is_unresolved_handler(registry, name) && defines() || installs()
+    })
+}
+
+/// Whether `text` seems to use a class whose name it computes: it defines
+/// classes, creates objects (`$class new`) or asks about them.
+fn uses_a_computed_class(text: &str, registry: &CommandRegistry) -> bool {
+    let is_edge = |c: char| matches!(c, '{' | '}' | '[' | ']' | '"' | ';');
+    let words: Vec<&str> = text.split_whitespace().collect();
+    (0..words.len()).any(|at| {
+        let head = words[at].trim_start_matches(is_edge);
+        let next = words
+            .get(at + 1)
+            .map_or("", |word| word.trim_matches(is_edge));
+        if head.starts_with('$') {
+            return registry.is_manufacturer_method(next);
+        }
+        let Some(spec) = registry.get(head) else {
+            return false;
+        };
+        let defines = spec.analyser_hook.and_then(TclOoDefinitionSide::for_hook);
+        if defines.is_some() || spec.traits.contains(Traits::IS_OO_METACLASS) {
+            return true;
+        }
+        let args: Vec<&str> = words[at + 1..]
+            .iter()
+            .take(5)
+            .map(|word| word.trim_matches(is_edge))
+            .collect();
+        (1..=args.len()).any(|count| {
+            [ArgRole::CommandName, ArgRole::CommandNameProbe]
+                .iter()
+                .flat_map(|role| registry.arg_indices_for_role(head, &args[..count], *role))
+                .any(|index| args.get(index).is_some_and(|word| word.starts_with('$')))
+        })
     })
 }
 
@@ -235,7 +270,8 @@ impl Backend {
                         .iter()
                         .any(|name| has_word(&doc.text, name))
                     || has_a_pattern_for_one(&doc.text, &old.name, &params.new_name)
-                    || old.command.is_none() && runs_unresolved(&doc.text, &registry))
+                    || old.command.is_none() && runs_unresolved(&doc.text, &registry)
+                    || old.is_class && uses_a_computed_class(&doc.text, &registry))
                 && (program.contains(uri.as_str())
                     || old.named_by.iter().any(|class| has_word(&doc.text, class)))
             {

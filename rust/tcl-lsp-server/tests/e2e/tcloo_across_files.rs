@@ -543,3 +543,30 @@ fn a_refusal_names_the_file_that_causes_it() {
     let (message, _) = refusal("namespace eval §old {proc p {} {}}\n", computed);
     assert!(message.contains(".tcl, line 3)"), "{message}");
 }
+
+#[test]
+fn a_helper_file_without_the_name_of_a_class_can_stop_its_rename() {
+    for (helper, call) in [
+        (
+            "proc add {cls n} {oo::define $cls method $n {} {}}\n",
+            "add C foo",
+        ),
+        ("proc add {cls} {$cls create x}\n", "add C"),
+        (
+            "proc add {cls} {return [info class methods $cls]}\n",
+            "add C",
+        ),
+        (
+            "proc add {cls} {oo::class create D [list superclass $cls]}\n",
+            "add C",
+        ),
+        (
+            "proc add {o cls} {info object isa typeof $o $cls}\n",
+            "add [C new] C",
+        ),
+    ] {
+        let class = format!("oo::class create §C {{method q {{}} {{}}}}\n{call}\n");
+        let (message, _) = refusal(&class, helper);
+        assert!(message.contains("cannot rename `C`"), "{helper}{message}");
+    }
+}

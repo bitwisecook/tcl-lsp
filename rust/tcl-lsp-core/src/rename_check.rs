@@ -89,6 +89,8 @@ pub struct Renamed {
     pub changes_export: bool,
     /// The qualified name of the procedure.
     pub command: Option<String>,
+    /// Whether it is a class.
+    pub is_class: bool,
 }
 
 /// What the edits of `documents` rename, if it is a class, a method, a
@@ -99,6 +101,7 @@ pub fn renamed(documents: &[RenamedDocument<'_>], new_name: &str) -> Option<Rena
     let named_by = target.kind.named_by();
     let changes_export = matches!(target.kind, Kind::Method(_))
         && starts_small(&target.name) != starts_small(new_name);
+    let is_class = matches!(target.kind, Kind::Class(_));
     let command = match target.kind {
         Kind::Procedure(command) => Some(command),
         _ => None,
@@ -108,6 +111,7 @@ pub fn renamed(documents: &[RenamedDocument<'_>], new_name: &str) -> Option<Rena
         command,
         named_by,
         changes_export,
+        is_class,
     })
 }
 
