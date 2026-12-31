@@ -2408,6 +2408,8 @@ pub struct WorkspaceIndex {
     run_order: Derived<crate::source_graph::RunOrder>,
     source_order: Derived<SourceOrder>,
     load_graph: Derived<program::LoadGraph>,
+    /// See [`WorkspaceIndex::imports_of`].
+    imports: Derived<program::ImportAnswer>,
     /// Per-document **imported** path constants — values source-graph
     /// ancestors establish before the document runs — see
     /// [`WorkspaceIndex::imported_constants`].
@@ -2465,23 +2467,23 @@ pub type ConstantFolder = fn(
 /// dropped by the mutation hook that bumps it.
 ///
 /// The workspace-indexing contract's rule 5 in one type, so the reset/build
-/// boilerplate is written once rather than per view. Excluded
-/// from equality and dropped on clone — the same discipline
-/// `tcl_compiler::analyser::HierarchyCache` uses for the class hierarchy it
-/// derives from `all_classes`. `Arc` because a caller may hold the view while
-/// the index it came from is dropped or re-derived.
+/// boilerplate is written once rather than per view. Excluded from equality.
+/// A clone shares the view until one of the two changes: a request works on a
+/// copy of the live index, and what it builds serves the next request too.
+/// `Arc` because a caller may hold the view while the index it came from is
+/// dropped or re-derived.
 #[derive(Debug)]
-struct Derived<T>(std::sync::OnceLock<Arc<T>>);
+struct Derived<T>(Arc<std::sync::OnceLock<Arc<T>>>);
 
 impl<T> Default for Derived<T> {
     fn default() -> Self {
-        Self(std::sync::OnceLock::new())
+        Self(Arc::default())
     }
 }
 
 impl<T> Clone for Derived<T> {
     fn clone(&self) -> Self {
-        Self::default()
+        Self(Arc::clone(&self.0))
     }
 }
 
@@ -2964,6 +2966,7 @@ impl WorkspaceIndex {
         self.run_order = Derived::default();
         self.source_order = Derived::default();
         self.load_graph = Derived::default();
+        self.imports = Derived::default();
         self.imported_constants = Derived::default();
         // The export snapshot captures the order, so it goes with it.
         self.export_snapshot = Derived::default();
@@ -2976,6 +2979,7 @@ impl WorkspaceIndex {
         self.run_order = Derived::default();
         self.source_order = Derived::default();
         self.load_graph = Derived::default();
+        self.imports = Derived::default();
         self.imported_constants = Derived::default();
         self.export_snapshot = Derived::default();
     }
@@ -3334,6 +3338,7 @@ impl WorkspaceIndex {
         self.program_hierarchy = Derived::default();
         self.class_callers = Derived::default();
         self.answered_manufacturers = Derived::default();
+        self.imports = Derived::default();
         if resolution_inputs_changed {
             self.command_names = Derived::default();
             self.live_links = Derived::default();

@@ -140,21 +140,15 @@ fn read_with_imports(
     encoding: Option<DeclaredEncoding>,
     left: Option<&str>,
 ) {
-    let importers: Vec<_> = (dialects.iter())
+    let documents = (dialects.iter())
         .filter(|(key, _)| left != Some(key.as_str()))
-        .filter_map(|(key, dialect)| {
-            let registry = registry_for_dialect(dialect.name);
-            let imports = index.loaded_imports(key, &registry);
-            (!imports.is_empty()).then(|| {
-                (
-                    key,
-                    *dialect,
-                    registry_with_imports(&registry, dialect.name, &imports),
-                )
-            })
-        })
+        .map(|(key, dialect)| (key.clone(), dialect.name.to_owned()))
         .collect();
-    for (key, dialect, registry) in importers {
+    let imports = index.imports_of(documents, 0, |name| Some(registry_for_dialect(name)));
+    for (key, imports) in imports.iter() {
+        let dialect = dialects[key];
+        let registry =
+            registry_with_imports(&registry_for_dialect(dialect.name), dialect.name, imports);
         let text = match inputs.get(key.as_str()) {
             Some(document) => document.analysis_source(),
             None => match read_source_file(Path::new(key), encoding) {
