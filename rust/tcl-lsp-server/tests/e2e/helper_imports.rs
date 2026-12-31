@@ -59,13 +59,15 @@ fn a_helper_that_imports_tcltest_makes_test_bodies_scripts() {
     let hover = lsp.hover(&test, 1, 1).to_string();
     assert!(hover.contains("single test case"), "{hover}");
 
-    // Without the import, `test` is unknown and its body is only a word.
+    // Without the import, the body is only a word. Whether `test` is then
+    // unknown (W123) depends on the Tcl library that the machine has.
     lsp.replace_document(&helper, 2, "package require tcltest\n");
-    settled(&lsp, &test, |diagnostics| {
-        has(diagnostics, "W123") && !has(diagnostics, "E002")
-    });
+    settled(&lsp, &test, |diagnostics| !has(diagnostics, "E002"));
     let pulled = lsp.pull_diagnostics(&test);
-    assert!(!has(&pulled, "E002") && has(&pulled, "W123"), "{pulled:?}");
+    assert!(!has(&pulled, "E002"), "{pulled:?}");
+
+    lsp.replace_document(&helper, 3, HELPER);
+    settled(&lsp, &test, |diagnostics| has(diagnostics, "E002"));
 }
 
 #[test]
