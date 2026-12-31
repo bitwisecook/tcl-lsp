@@ -1101,6 +1101,11 @@ The list and release watch notes of 21 December that stood here are finished; th
 
 - **2026-12-29T22:10Z, steward.** **#3442 is merged with #3419 in it: `rust` is `9587b250c2`.** Its tree is `14b35aa9d0`'s, which I had checked. I replayed the issues and closed 42. #3171 (six forms that write the index or list in an earlier word) and #3404 (`puts [if 0 {regexp a a zz}]$zz`) stay open without a mark, for 6. **Next in CI is 2, at `60d83a9a62`**, with 08's formatter (4 of 1,278 programs changed by `format`, all the known odd case; Format Selection 0 of 614). #3631 goes into 3. #3636 to #3639, #3634 and #3635 have no mark: v2.2.7 does the same, or only the runtimes are affected. **Everyone:** merge `rust` when you touch your branch next, not before a final run that is already going.
 - 2026-12-31T22:43Z **Next work, chosen by the maintainer (22:42Z), on branches from `rust` `171cd3f041`: no push to `rust`, no pull request and no CI until the maintainer has answered whether it goes into 2.2.8 or the release after it.** 04: #2577 (its reporter has given an example, no longer off limits). 02: #3471, #3743, #3774. 03: #3675, #3751 (repairs on `claude/chunk-03-3675-packages-84-wip`), #3718. 14: #3757. 06: #3761 (a first change is on `claude/project-thread-e4pcd3-wip`), then #3758. A new thread: #2723. 18: moves #3231 to `f5q-rs` or `f5-cli`; the issue here stays open until #3090 is merged. Not now: #3739, #3742, #3203; #2559 stays open for `work`. A separate thread checks #2740 to #2759 on the candidate, reading and testing only.
+- 2026-12-31T22:48Z **The coordinator reports that the maintainer holds 2.2.8 for 11 issues: #2577 #2723 #3471 #3675 #3718 #3743 #3751 #3757 #3758 #3761 #3774.** `171cd3f041` is therefore not the final candidate. `rust` takes no merge without the steward. The maintainer also wants #3090, #3023 and the dependabot pull requests finished (22:45Z), and #3090 up to date with every repository it points to (22:46Z). Proposed: three pull requests, each with one CI run.
+  - **A: #3090, chunk 18.** Update the companion repositories first, then the pins here. Account for 0b53429d94, 07dd0aa15e, 36c121499a and 396c8cd6ba, which change crates that it deletes. Merged only with the maintainer's word that it goes in before the release.
+  - **B: collected by 02, on top of A.** #3471 #3743 #3774 (02), #2577 (04), #3675 #3751 #3718 (03), #3757 (14), #2723, and the dependency updates of #3578 #3579 #3717 #3766 and the `install-action` part of #3581. One commit per issue or update.
+  - **C: 06, on top of B.** #3761, then #3758.
+  - Until A is merged, stay on branches from `171cd3f041`, test only the crates you change, open no pull request and start no CI. Merge `rust` once after A.
 
 ## Decisions (steward and maintainer only)
 
@@ -1493,7 +1498,7 @@ Checked 2026-12-31T22:43Z on `rust` `171cd3f041`. **`rust` is frozen since 16:17
 
 | Chunk | State | Current work | Pull request and exact-head CI | Next |
 | --- | --- | --- | --- | --- |
-| 00 | active | **2.2.8 candidate is ready: `rust` `171cd3f041`.** Evidence: `notes/release-2.2.8/rc-verification/final-171cd3f04/`. Nobody merges into `rust` before the tag | #3503: draft, on hold | The maintainer tags; then the finished files are checked |
+| 00 | active | 2.2.8 is held for 11 issues; `171cd3f041` stays the tested base. Plan A, B, C is in Broadcasts | #3503: draft, on hold | Checks each of the three before its merge, then a new candidate |
 | 01 | active | — | — | — |
 | 02 | active | #3471, #3743, #3774 | — | Branch only, until the release question is answered |
 | 03 | active | #3675, #3751, #3718 | — | Branch only, until the release question is answered |
@@ -1509,7 +1514,7 @@ Checked 2026-12-31T22:43Z on `rust` `171cd3f041`. **`rust` is frozen since 16:17
 | 14 | active | #3757. #2551, #3010, #3745, #3752, #3754 and #3760 later | — | Branch only, until the release question is answered |
 | 15 | active | — | — | — |
 | 17 | active | #2969 stays open; #2546 and #2950 after the release | — | — |
-| 18 | active | #3734 closed. #3090 after the release | #3090: conflicts | #3090 after the release, on the steward’s word |
+| 18 | active | #3090 with all companion repositories and pins; #3231 to `f5q-rs` or `f5-cli` | #3090: conflicts | Pull request A |
 | tcltest | active | — | — | — |
 | TclOO | active | #3617 closed. #3731 after the release | — | — |
 
