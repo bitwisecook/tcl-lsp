@@ -8348,7 +8348,22 @@ enum DiskRemovalPolicy<'a> {
 /// rebuild is needed. The cache also owns the plain-Tcl base
 /// registry under the empty-string key, so registries are dropped
 /// with the `Backend` rather than leaked for the process lifetime.
-pub struct Backend {
+///
+/// A clone is another handle on the same session: a long request takes one to
+/// a thread of its own ([`rt::run_apart`]).
+#[derive(Clone)]
+pub struct Backend(Arc<BackendState>);
+
+impl std::ops::Deref for Backend {
+    type Target = BackendState;
+
+    fn deref(&self) -> &Self::Target {
+        &self.0
+    }
+}
+
+/// What a [`Backend`] keeps for its session.
+pub struct BackendState {
     client: Client,
     /// Persistent latest-wins diagnostics delivery, isolated from every
     /// request-critical lock.
@@ -10456,7 +10471,7 @@ impl Backend {
             store.as_ref(),
             core_tcl_install::user_notices_dir(),
         ));
-        Self {
+        Self(Arc::new(BackendState {
             client,
             diagnostic_publisher,
             documents: Arc::new(DocumentStore::default()),
@@ -10548,7 +10563,7 @@ impl Backend {
             live_publication_uri_generations: std::sync::Mutex::new(HashMap::new()),
             live_publication_gate: Arc::new(Mutex::new(())),
             store: Arc::new(vfs::DeclaringStore::new(store)),
-        }
+        }))
     }
 
     /// Apply source replacements with all salsa maps already locked, returning
@@ -14550,7 +14565,7 @@ impl Backend {
     /// - **Not keyed by a URI at all** — session configuration, gates, salsa
     ///   inputs, and workspace-wide caches: everything else.
     fn per_uri_caches(&self) -> PerUriCaches<'_> {
-        let Self {
+        let BackendState {
             // The group.
             autoloaded_library_uris,
             rehomed_source_seeds,
@@ -14652,7 +14667,7 @@ impl Backend {
             live_publication_uri_generations: _,
             live_publication_gate: _,
             store: _,
-        } = self;
+        } = &*self.0;
         PerUriCaches {
             autoloaded_library_uris,
             rehomed_source_seeds,
@@ -30670,29 +30685,16 @@ impl LanguageServer for Backend {
         {
             return Ok(None);
         }
-        let uri = &params.text_document_position.text_document.uri;
         // The request's position is into the text of the edits before it.
         self.edits_settled().await;
-        let text = async || {
-            let docs = self.documents.lock("rename_text").await;
-            docs.get(uri).map(|doc| Arc::clone(&doc.text))
-        };
-        let asked = text().await;
-        // The edits are spans into live text, so none may move under them.
-        for _attempt in 0..8 {
-            let settled = self.settled_workspace().await;
-            let edit = self.rename_in(&params, &settled.index).await;
-            if text().await != asked {
-                break;
-            }
-            if !matches!(edit, Ok(Some(_))) && self.indexed_revisions().await == settled.revisions {
-                return edit;
-            }
-            if self.edits_still_hold(&settled).await? {
-                return edit;
-            }
-        }
-        Err(workspace_changed_error())
+        let uri = &params.text_document_position.text_document.uri;
+        let asked = self.live_text(uri).await;
+        let server = self.clone();
+        // It takes no request slot meanwhile.
+        crate::transport_liveness::await_outside_request_admission(crate::rt::run_apart(
+            async move { server.settled_rename(&params, asked).await },
+        ))
+        .await
     }
 
     /// `workspace/willRenameFiles`: when `.tcl` files are
@@ -40502,7 +40504,7 @@ mod tests {
         let client = service.inner().client.clone();
         let diagnostic_publisher = Arc::new(DiagnosticPublisher::new(client.clone()));
         let db_config = default_analyser_config(&db);
-        Backend {
+        Backend(Arc::new(BackendState {
             client,
             diagnostic_publisher,
             documents: Arc::new(DocumentStore::default()),
@@ -40594,7 +40596,7 @@ mod tests {
             live_publication_uri_generations: std::sync::Mutex::new(HashMap::new()),
             live_publication_gate: Arc::new(Mutex::new(())),
             store: Arc::new(vfs::DeclaringStore::new(Arc::new(vfs::NativeStore))),
-        }
+        }))
     }
 
     // Document-lifecycle + diagnostic-core internals: the
@@ -55532,7 +55534,7 @@ proc p {} {
         // assertion below, rather than a timeout, diagnoses that behaviour.
         store.release_first_read();
         let mut backend = test_backend();
-        backend.store = Arc::clone(&store) as Arc<dyn vfs::SourceStore>;
+        Arc::get_mut(&mut backend.0).unwrap().store = Arc::clone(&store) as _;
         let pending_uri = Uri::from_str("untitled:capacity-limit-1854").unwrap();
         let closed_uri = Uri::from_str("file:///capacity-limit-1854.tcl").unwrap();
         backend.documents.lock("test").await.insert(
@@ -55579,7 +55581,7 @@ proc p {} {
         let new_text = "proc closed_snapshot_symbol {} {}\n";
         let store = Arc::new(ClosedSymbolRaceStore::new(old_text));
         let mut backend = test_backend();
-        backend.store = Arc::clone(&store) as Arc<dyn vfs::SourceStore>;
+        Arc::get_mut(&mut backend.0).unwrap().store = Arc::clone(&store) as _;
         let backend = Arc::new(backend);
         let pending_uri = Uri::from_str("untitled:closed-source-race-1854").unwrap();
         let closed_uri = Uri::from_str("file:///closed-source-race-1854.tcl").unwrap();

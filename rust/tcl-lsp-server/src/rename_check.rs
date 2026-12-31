@@ -29,6 +29,7 @@ use tcl_compiler::naming::key_tail;
 use tcl_compiler::segmenter::segment_commands_with_offset_and_config;
 use tcl_lexer::{LexerConfig, Span};
 use tcl_lsp_core::definition::LspRange;
+use tcl_lsp_core::package_resolver::PackageResolver;
 use tcl_lsp_core::rename_check::{self, Renamed, RenamedDocument, has_a_pattern_for_one, has_word};
 use tcl_lsp_core::rename_safety::RenameRefusal;
 use tcl_lsp_core::source_graph::RunPoint;
@@ -40,7 +41,9 @@ use tower_lsp_server::jsonrpc;
 use tower_lsp_server::ls_types::{Range, RenameParams, TextEdit, Uri, WorkspaceEdit};
 
 use crate::package_navigation::Navigation;
-use crate::{Backend, DocumentState, WorkspaceClassNames, rename_refusal_error};
+use crate::{
+    Backend, DocumentState, WorkspaceClassNames, rename_refusal_error, workspace_changed_error,
+};
 
 struct File {
     uri: Uri,
@@ -230,6 +233,36 @@ impl File {
 }
 
 impl Backend {
+    pub(crate) async fn live_text(&self, uri: &Uri) -> Option<Arc<str>> {
+        let docs = self.documents.lock("rename_text").await;
+        docs.get(uri).map(|doc| Arc::clone(&doc.text))
+    }
+
+    /// The rename of a place in the text `asked`, made again when another file
+    /// changes meanwhile.
+    pub(crate) async fn settled_rename(
+        &self,
+        params: &RenameParams,
+        asked: Option<Arc<str>>,
+    ) -> jsonrpc::Result<Option<WorkspaceEdit>> {
+        let uri = &params.text_document_position.text_document.uri;
+        // The edits are spans into live text, so none may move under them.
+        for _attempt in 0..8 {
+            let settled = self.settled_workspace().await;
+            let edit = self.rename_in(params, &settled.index).await;
+            if self.live_text(uri).await != asked {
+                break;
+            }
+            if !matches!(edit, Ok(Some(_))) && self.indexed_revisions().await == settled.revisions {
+                return edit;
+            }
+            if self.edits_still_hold(&settled).await? {
+                return edit;
+            }
+        }
+        Err(workspace_changed_error())
+    }
+
     /// The rename against one settled copy of the workspace index, or why it
     /// would change what the program does.
     pub(crate) async fn rename_in(
@@ -380,6 +413,8 @@ impl Backend {
         let registry = self
             .registry_for_document(&files[0].uri, &files[0].doc.dialect)
             .await;
+        // A copy, because a writer that waits for the lock keeps readers out.
+        let resolver = self.package_resolver.read().await.clone();
         for uri in index.document_uris() {
             let Ok(uri) = Uri::from_str(&uri) else {
                 continue;
@@ -410,7 +445,7 @@ impl Backend {
                             &files[0],
                             params,
                             &file,
-                            index,
+                            (index, &resolver),
                         )
                         .await
                     }
@@ -433,11 +468,10 @@ impl Backend {
         requested: &File,
         params: &RenameParams,
         file: &File,
-        index: &WorkspaceIndex,
+        (index, resolver): (&WorkspaceIndex, &PackageResolver),
     ) -> bool {
         let prefer = self.default_package_prefer().await;
-        let resolver = self.package_resolver.read().await;
-        let navigation = Navigation::new(index, &resolver, prefer);
+        let navigation = Navigation::new(index, resolver, prefer);
         let origin = crate::symbol_point(
             &requested.uri,
             &requested.doc.text,
