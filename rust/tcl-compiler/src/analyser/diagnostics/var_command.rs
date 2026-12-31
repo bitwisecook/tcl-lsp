@@ -1812,11 +1812,11 @@ impl Analyser {
             })
             .flatten();
         let mut live_classes = self.live_classes_at_dispatch(all_object_types, site);
-        if let Some(set) = last_set
+        if let Some((set, is_only)) = last_set
             && !live_classes.is_empty()
         {
             // The classes of the other sets say nothing about this value.
-            if set.classes.is_empty() {
+            if set.classes.is_empty() && !is_only {
                 return None;
             }
             live_classes.extend(

@@ -19,6 +19,7 @@
 //! What can change behind the values that are followed: an object that is made
 //! again under its name, and a variable that is written without its name.
 
+use tcl_compiler::alias::frees_command_name;
 use tcl_compiler::naming::is_dynamic_word;
 use tcl_registry::{ArgRole, Traits};
 
@@ -49,6 +50,7 @@ impl Flow<'_, '_> {
             .filter(|(scan, statement, _)| scan.runs_text_elsewhere(statement))
             .map(|(.., scope)| *scope)
             .collect();
+        let (mut deletes, mut is_own_made) = (false, false);
         for (scan, statement, scope) in statements {
             let name = tcl_syntax::naming::key_tail(statement.command.name());
             let called = self.procedures.get(name).into_iter().flatten();
@@ -59,8 +61,17 @@ impl Flow<'_, '_> {
             if is_open {
                 self.open_scopes.insert(scope);
             }
-            self.is_remade |= scan.remakes_an_object(statement);
+            deletes |= scan.deletes_a_computed_command(statement);
+            for (class, is_made) in scan.classes_given(statement) {
+                let class = class.as_deref();
+                self.is_remade |= class.is_none_or(|class| program.is_other(class));
+                if class.is_none_or(|class| program.is_own(class)) {
+                    is_own_made |= is_made;
+                    self.is_own_again |= !is_made;
+                }
+            }
         }
+        self.is_own_again |= is_own_made && deletes;
         let by_name = self.writes.values().flatten();
         let unnamed: Vec<Scope> = by_name
             .filter(|write| is_computed_name(&write.name))
@@ -107,35 +118,70 @@ impl Scan<'_, '_> {
             && (1..command.texts.len()).any(|word| is_computed(statement, word))
     }
 
-    /// Whether an object with a computed name gets another class that answers
-    /// to the renamed name.
-    fn remakes_an_object(&self, statement: &Statement) -> bool {
+    /// The classes that the statement gives an object with a computed name,
+    /// `None` for a computed class, and whether it makes the object.
+    fn classes_given(&self, statement: &Statement) -> Vec<(Option<String>, bool)> {
         let document = self.file.document;
         let command = &statement.command;
         let at = command.span.start();
         let word = |index: usize| command.texts.get(index).map_or("", String::as_str);
+        let class_of = |name: &str| {
+            let known = document.receiver(name, at);
+            known.and_then(|(class, side)| (side == MethodBucket::Class).then_some(class))
+        };
         if crate::member_sites::object_definition_statements(document, command).is_some() {
-            return is_dynamic_word(word(1))
-                && command.texts[2..].iter().any(|text| {
-                    text.split_whitespace().any(|name| {
-                        document.receiver(name, at).is_some_and(|(class, side)| {
-                            side == MethodBucket::Class && self.program.is_other(&class)
-                        })
-                    })
-                });
+            if !is_dynamic_word(word(1)) {
+                return Vec::new();
+            }
+            let computed = crate::member_sites::object_class_words(document, command)
+                .iter()
+                .any(|token| is_dynamic_word(text_of(document.source, token)));
+            let texts = command.texts[2..].iter();
+            return texts
+                .flat_map(|text| text.split_whitespace())
+                .filter_map(class_of)
+                .map(|class| (Some(class), false))
+                .chain(computed.then_some((None, false)))
+                .collect();
         }
         let named = document
             .registry
             .uniform_manufacturer_names_instance_at(word(1));
-        named.is_some_and(|index| is_dynamic_word(word(index + 1)))
-            && match document.receiver(command.name(), at) {
-                Some((class, side)) => side == MethodBucket::Class && self.program.is_other(&class),
-                None => is_dynamic_word(command.name()),
-            }
+        if !named.is_some_and(|index| is_dynamic_word(word(index + 1))) {
+            return Vec::new();
+        }
+        match document.receiver(command.name(), at) {
+            Some((class, MethodBucket::Class)) => vec![(Some(class), true)],
+            None if is_dynamic_word(command.name()) => vec![(None, true)],
+            _ => Vec::new(),
+        }
+    }
+
+    /// Whether the statement can delete an object with a computed name.
+    fn deletes_a_computed_command(&self, statement: &Statement) -> bool {
+        let command = &statement.command;
+        let registry = self.file.document.registry;
+        let [head, args @ ..] = command.texts.as_slice() else {
+            return false;
+        };
+        let Some(first) = args.first() else {
+            return false;
+        };
+        is_dynamic_word(head) && registry.is_destructive_object_method(first)
+            || is_dynamic_word(first) && frees_command_name(registry, head, args)
     }
 }
 
 impl Program<'_> {
+    /// Whether an object of `class_q` can have the renamed member.
+    fn is_own(&self, class_q: &str) -> bool {
+        match &self.target.kind {
+            Kind::Method(family) => self.is_related(class_q, &family.classes),
+            Kind::Property(classes) => self.is_related(class_q, classes),
+            _ => false,
+        }
+    }
+
     /// Whether an object of `class_q` answers to the renamed name with a member
     /// that the rename doesn't change.
     fn is_other(&self, class_q: &str) -> bool {
@@ -165,4 +211,9 @@ fn is_computed_name(name: &str) -> bool {
 fn is_computed(statement: &Statement, word: usize) -> bool {
     let command = &statement.command;
     command.argv[word].kind != tcl_lexer::TokenType::Str && is_dynamic_word(&command.texts[word])
+}
+
+fn text_of<'s>(source: &'s str, token: &tcl_lexer::Token) -> &'s str {
+    let (start, end) = (token.span.start() as usize, token.span.end() as usize);
+    source.get(start..end).unwrap_or_default()
 }
