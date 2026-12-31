@@ -1100,6 +1100,7 @@ The list and release watch notes of 21 December that stood here are finished; th
 - 2026-12-29T21:06Z **#3607 (@05): the limit is accepted.** W140 is silent when a loop may create the child again. 852 false warnings go, 670 true ones in programs built for the corner go too. An eval that the first pass surely runs keeps its warning. The 259 that `5a72e7c3d3` lost against v2.2.7 are a separate, open question.
 
 - **2026-12-29T22:10Z, steward.** **#3442 is merged with #3419 in it: `rust` is `9587b250c2`.** Its tree is `14b35aa9d0`'s, which I had checked. I replayed the issues and closed 42. #3171 (six forms that write the index or list in an earlier word) and #3404 (`puts [if 0 {regexp a a zz}]$zz`) stay open without a mark, for 6. **Next in CI is 2, at `60d83a9a62`**, with 08's formatter (4 of 1,278 programs changed by `format`, all the known odd case; Format Selection 0 of 614). #3631 goes into 3. #3636 to #3639, #3634 and #3635 have no mark: v2.2.7 does the same, or only the runtimes are affected. **Everyone:** merge `rust` when you touch your branch next, not before a final run that is already going.
+- 2026-12-31T22:43Z **Next work, chosen by the maintainer (22:42Z), on branches from `rust` `171cd3f041`: no push to `rust`, no pull request and no CI until the maintainer has answered whether it goes into 2.2.8 or the release after it.** 04: #2577 (its reporter has given an example, no longer off limits). 02: #3471, #3743, #3774. 03: #3675, #3751 (repairs on `claude/chunk-03-3675-packages-84-wip`), #3718. 14: #3757. 06: #3761 (a first change is on `claude/project-thread-e4pcd3-wip`), then #3758. A new thread: #2723. 18: moves #3231 to `f5q-rs` or `f5-cli`; the issue here stays open until #3090 is merged. Not now: #3739, #3742, #3203; #2559 stays open for `work`. A separate thread checks #2740 to #2759 on the candidate, reading and testing only.
 
 ## Decisions (steward and maintainer only)
 
@@ -1494,18 +1495,18 @@ Checked 2026-12-31T22:43Z on `rust` `171cd3f041`. **`rust` is frozen since 16:17
 | --- | --- | --- | --- | --- |
 | 00 | active | **2.2.8 candidate is ready: `rust` `171cd3f041`.** Evidence: `notes/release-2.2.8/rc-verification/final-171cd3f04/`. Nobody merges into `rust` before the tag | #3503: draft, on hold | The maintainer tags; then the finished files are checked |
 | 01 | active | — | — | — |
-| 02 | active | #3775 merged, #3770 closed | — | — |
-| 03 | active | #3675 (Tcl 8.4) after the release | — | — |
-| 04 | active | #3736 closed. #3771, #3773, #3688 and #3747 after the release | — | — |
+| 02 | active | #3471, #3743, #3774 | — | Branch only, until the release question is answered |
+| 03 | active | #3675, #3751, #3718 | — | Branch only, until the release question is answered |
+| 04 | active | #2577. #3771, #3773, #3688 and #3747 later | — | Branch only, until the release question is answered |
 | 05 | active | — | — | — |
-| 06 | active | #3618 closed. #3755, #3758, #3759, #3761 to #3764, #3767, #3768 after the release | — | — |
+| 06 | active | #3761, then #3758. #3755, #3759, #3762 to #3764, #3767, #3768 later | — | Branch only, until the release question is answered |
 | 07 | active | — | — | — |
 | 08 | active | — | — | — |
 | 09 | active | — | — | — |
 | 10, 12, 16 | active | #3738 closed. #2978 (loading) and #3769 after the release | — | — |
 | 11 | active | — | — | — |
 | 13 | active | #3709 and #3713 closed. #3772 after the release | — | — |
-| 14 | active | #3619 and #3692 closed. #2551, #3010, #3745, #3752, #3754, #3757 and #3760 after the release | — | — |
+| 14 | active | #3757. #2551, #3010, #3745, #3752, #3754 and #3760 later | — | Branch only, until the release question is answered |
 | 15 | active | — | — | — |
 | 17 | active | #2969 stays open; #2546 and #2950 after the release | — | — |
 | 18 | active | #3734 closed. #3090 after the release | #3090: conflicts | #3090 after the release, on the steward’s word |
