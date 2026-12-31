@@ -1421,7 +1421,7 @@ All 15 questions were answered on 2026-12-24 on BIG-IP VE 21.1.0.4. [`notes/rele
 
 ## Unassigned pool
 
-The pool is empty: every open issue has an owner. This table is the complete list (2026-12-31T17:21Z, 88 open, 6 block 2.2.8). Where a prompt or an older entry differs, the table wins. Two chunks may swap an issue in their `Questions`; tell @00. All of them are worked on before the release, except those of `maintainer` and #3231.
+The pool is empty: every open issue has an owner. This table is the complete list (2026-12-31T17:21Z, 88 open, 4 block 2.2.8). Where a prompt or an older entry differs, the table wins. Two chunks may swap an issue in their `Questions`; tell @00. All of them are worked on before the release, except those of `maintainer` and #3231.
 
 | Chunk | Blocks 2.2.8 | Other open issues |
 | --- | --- | --- |
@@ -1443,7 +1443,7 @@ The pool is empty: every open issue has an owner. This table is the complete lis
 | 16 | — | #2978 #3625 #3750 |
 | 17 | — | #2546 #2950 #2969 |
 | 18 | — | #3231 |
-| TclOO | #3617 #3618 #3619 | #3731 |
+| TclOO | #3617 | #3618 #3619 #3731 |
 | tcltest | — | — |
 | maintainer | — | #2559 #2577 #2723 #2740 #2741 #2742 #2743 #2744 #2745 #2746 #2747 #2748 #2749 #2750 #2751 #2752 #2753 #2754 #2755 #2756 #2757 #2758 #2759 #3203 |
 
