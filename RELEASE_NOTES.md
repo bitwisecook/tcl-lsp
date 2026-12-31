@@ -61,7 +61,7 @@ faster and closer to C Tcl.
 - **Quick fixes and refactorings**: fixes for unbraced code and expressions,
   `eval`, typographic quotes, `catch` and `# noqa` no longer break the script,
   and "Extract", "Inline", "Convert to switch" and "De Morgan" keep its result
-  or are refused with a reason.
+  or are refused with a reason, apart from rare forms (#3772).
 - **False warnings**: W210 around `catch`, `upvar` helpers, tcltest, `switch`,
   Tcllib procedures that set a variable, and computed names; W123 and W308 for
   commands and classes made by a factory; E002 and E003 after `rename`, with
