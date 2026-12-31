@@ -967,4 +967,24 @@ mod tests {
         copy.add_document("/w/help.tcl", &analysis(HELPER));
         assert_eq!(imports(&copy), first);
     }
+
+    /// A new file that defines nothing still gets an entry in the kept graph.
+    #[test]
+    fn an_empty_new_file_can_be_asked_for_its_imports() {
+        let analysis = tcl_compiler::analyser::Analyser::new()
+            .analyse("", "")
+            .clone();
+        for has_free_slot in [false, true] {
+            let mut live = index(&[("/w/a.tcl", "source b.tcl\n"), ("/w/old.tcl", "")]);
+            if has_free_slot {
+                live.remove_document("/w/old.tcl");
+            }
+            let ask = |index: &WorkspaceIndex, uri: &str| index.loaded_imports(uri, registry());
+            assert!(ask(&live.clone(), "/w/a.tcl").is_empty());
+            live.replace_document("/w/b.tcl", &analysis);
+            let copy = live.clone();
+            assert!(ask(&copy, "/w/b.tcl").is_empty());
+            assert!(together(&copy, "/w/a.tcl", "/w/b.tcl"));
+        }
+    }
 }

@@ -3522,7 +3522,7 @@ impl WorkspaceIndex {
     /// each other.
     pub fn add_document(&mut self, uri: &str, analysis: &AnalysisResult) {
         let revision = self.allocate_document_revision();
-        let slot = self.slot_for(uri);
+        let (slot, _) = self.slot_for(uri);
         // `add_document` intentionally accumulates multiple source-site views
         // for one URI.  That is a resolution-input change unless this is an
         // empty analysis, so favour the conservative full invalidation here;
@@ -3549,11 +3549,11 @@ impl WorkspaceIndex {
     /// without deleting a newer writer's records for the same URI.
     pub fn replace_document_with_revision(&mut self, uri: &str, analysis: &AnalysisResult) -> u64 {
         let revision = self.allocate_document_revision();
-        let slot = self.slot_for(uri);
+        let (slot, is_new) = self.slot_for(uri);
         let old = self.docs[slot].settlement_dependencies();
         self.clear_slot(slot).index_document(uri, analysis);
         self.document_revisions[slot] = revision;
-        let changed = old != self.docs[slot].settlement_dependencies();
+        let changed = is_new || old != self.docs[slot].settlement_dependencies();
         self.invalidate(changed, slot);
         revision
     }
@@ -3562,9 +3562,9 @@ impl WorkspaceIndex {
     /// in-process revision even when the seed was restored.
     pub fn replace_disk_seed(&mut self, uri: &str, seed: &DiskIndexSeed) {
         let revision = self.allocate_document_revision();
-        let slot = self.slot_for(uri);
-        let changed =
-            self.docs[slot].settlement_dependencies() != seed.records.settlement_dependencies();
+        let (slot, is_new) = self.slot_for(uri);
+        let changed = is_new
+            || self.docs[slot].settlement_dependencies() != seed.records.settlement_dependencies();
         self.docs[slot] = Arc::clone(&seed.records);
         self.document_revisions[slot] = revision;
         self.invalidate(changed, slot);
@@ -3572,7 +3572,7 @@ impl WorkspaceIndex {
 
     /// Append records for another source-site view of the same document.
     pub fn add_disk_seed(&mut self, uri: &str, seed: DiskIndexSeed) {
-        let slot = self.slot_for(uri);
+        let (slot, _) = self.slot_for(uri);
         let revision = self.allocate_document_revision();
         let current = Arc::make_mut(&mut self.docs[slot]);
         let DocumentRecords {
@@ -3636,14 +3636,16 @@ impl WorkspaceIndex {
     }
 
     /// `uri`'s slot, allocating one — the most recently freed, else a fresh
-    /// one — if it has none.
+    /// one — if it has none. Also whether it had none: the views that hold an
+    /// entry for each slot, or know the names of the files, are then outdated,
+    /// even if the document defines nothing.
     ///
     /// The free list is LIFO so that the server's remove-then-add re-index
     /// hands the document straight back the slot it just gave up, keeping its
     /// position (and its tables' allocations) across a publish.
-    fn slot_for(&mut self, uri: &str) -> usize {
+    fn slot_for(&mut self, uri: &str) -> (usize, bool) {
         if let Some(&slot) = self.slots.get(uri) {
-            return slot;
+            return (slot, false);
         }
         let slot = if let Some(free) = self.free_slots.pop() {
             free
@@ -3653,7 +3655,7 @@ impl WorkspaceIndex {
             self.docs.len() - 1
         };
         self.slots.insert(uri.to_owned(), slot);
-        slot
+        (slot, true)
     }
 
     /// Allocate a token which no earlier document revision in this index has
