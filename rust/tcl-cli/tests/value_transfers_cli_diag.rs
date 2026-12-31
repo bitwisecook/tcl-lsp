@@ -4174,6 +4174,41 @@ fn w210_a_later_command_of_one_bracket_reads_what_scan_was_given() {
     }
 }
 
+/// Words are substituted from left to right, so a later word of the command
+/// reads what a bracket before it gave to `scan`; an earlier word does not.
+#[test]
+fn w210_a_later_word_reads_what_scan_was_given_in_a_bracket() {
+    let commands = [
+        ("puts \"[scan $c %c r] $r\"", false),
+        ("puts [scan $c %c r][set r]", false),
+        ("puts [list [scan $c %c r] $r]", false),
+        ("puts [list [scan $c %c r] [set r]]", false),
+        ("puts [list [scan $c %c r] x$r]", false),
+        ("puts [list [scan $c %c r] {*}$r]", false),
+        ("puts [list [regexp {(.)} $c -> r] $r]", false),
+        ("puts [list $r [scan $c %c r]]", true),
+        ("puts \"$r [scan $c %c r]\"", true),
+        ("puts [set r][scan $c %c r]", true),
+        ("puts [list [scan $c %c q] $r]", true),
+        ("puts [list [scan $c %c r] [unset r] $r]", true),
+        ("puts [list [scan b x%c r] $r]", true),
+        ("puts [switch [regexp b $c r] {0 {set r}}]", true),
+        ("puts [if [regexp b $c r] {set r} else {set r}]", true),
+        ("puts [expr {[regexp b $c r] + $r}]", true),
+    ];
+    for (command, unset) in commands {
+        let source = format!("proc p {{c}} {{\n    {command}\n}}\np a\n");
+        let found = w210_positions(&source, "tcl8.6");
+        assert_eq!(!found.is_empty(), unset, "{source}");
+        for (series, tclsh) in tclshs_from("8.6") {
+            let run = common::run_tclsh_file(std::path::Path::new(&tclsh), &source)
+                .expect("run the control");
+            let missing = String::from_utf8_lossy(&run.stderr).contains("can't read");
+            assert_eq!(missing, unset, "tclsh{series}: {source}");
+        }
+    }
+}
+
 /// A script built by `list` has a known command wherever it stands: a loop's or
 /// a condition's own commands are no part of it.
 #[test]

@@ -241,6 +241,17 @@ impl Flow {
     }
 
     /// Whether the first run of the script may not come this way.
+    fn offered(&self) -> FxHashMap<String, bool> {
+        (self.normal.as_ref()).map_or_else(FxHashMap::default, |facts| facts.offered.clone())
+    }
+
+    /// What comes next reads the places that were offered since `around`.
+    fn read_later(&mut self, around: &FxHashMap<String, bool>) {
+        for (name, later) in self.normal.iter_mut().flat_map(|facts| &mut facts.offered) {
+            *later |= !around.contains_key(name);
+        }
+    }
+
     fn is_conditional(&self) -> bool {
         self.normal.as_ref().is_some_and(|facts| facts.conditional)
     }
@@ -571,8 +582,13 @@ impl Reads<'_> {
     }
 
     fn words(&mut self, words: &[WordExpr], base: u32, flow: &mut Flow, depth: u32) {
+        let around = flow.offered();
         for word in words {
             self.word(word, base, flow, depth);
+        }
+        // Only the words read it: a script of the command may run because it is unset.
+        for (name, later) in flow.normal.iter_mut().flat_map(|facts| &mut facts.offered) {
+            *later &= around.get(name) == Some(&true);
         }
     }
 
@@ -582,7 +598,9 @@ impl Reads<'_> {
                 self.variable(base + source.span.start(), flow, depth);
             }
             WordExpr::CommandSubstitution { source, spelling } => {
+                let around = flow.offered();
                 self.substitution(spelling, base + source.span.start(), flow, depth);
+                flow.read_later(&around);
             }
             WordExpr::Template { parts, .. } => {
                 for part in parts {
@@ -591,7 +609,9 @@ impl Reads<'_> {
                             self.variable(base + source.span.start(), flow, depth);
                         }
                         WordPart::CommandSubstitution { source, spelling } => {
+                            let around = flow.offered();
                             self.substitution(spelling, base + source.span.start(), flow, depth);
+                            flow.read_later(&around);
                         }
                         WordPart::Text { .. } | WordPart::Opaque { .. } => {}
                     }
@@ -712,12 +732,10 @@ impl Reads<'_> {
         self.work_left = left;
         let config = self.analyser.lexer_config();
         let map = map_of(self.map, text, base);
-        let around = (flow.normal.as_ref()).map_or_else(FxHashMap::default, |f| f.offered.clone());
+        let around = flow.offered();
         for seg in segment_commands_with_offset_and_config(text, base, config) {
             // As for two statements: what `scan` was given is taken to be set.
-            for (name, later) in flow.normal.iter_mut().flat_map(|facts| &mut facts.offered) {
-                *later |= !around.contains_key(name);
-            }
+            flow.read_later(&around);
             let seg = self.with_unpacked_options(seg);
             let tokens = CommandTokens::from_segmented(&map, config, &seg);
             self.command(
