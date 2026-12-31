@@ -1,0 +1,12 @@
+$ (cd run/own; python3 rt.py 8.5 p10m p9c)
+8.5 421
+tclvm p10m wrong 3 {'F.': 1, 'T.ap': 1, 'T.aft': 1}
+tclvm p9c wrong 4 {'F.': 1, 'T.aft': 2, 'T.ap': 1}
+  tclvm WORSE than p9c 1 ['T.aft.brk']
+     T.aft.brk 'proc inner {} {error deep}\nputs [catch {\nafter 0 {break}\nafter 5 {set d 1}\nvwait d\n} m]:$m\nputs $errorInfo\nputs $errorCode\n' 
+        want '0:\ninvoked "break" outside of a loop\n    ("after" script)\nNONE\n' 
+        got  '0:\n'
+run_script p10m wrong 1 {'F.': 1}
+run_script p9c wrong 1 {'F.': 1}
+  run_script WORSE than p9c 0 []
+[exit 0, 115 s]

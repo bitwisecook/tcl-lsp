@@ -1,0 +1,15 @@
+$ (cd run/own; python3 rt.py 9.0 p10m p9c)
+9.0 522
+tclvm p10m wrong 21 {'F.': 3, 'T.try': 12, 'T.aft': 2, 'T.cat': 2, 'T.ap': 1, 'S.': 1}
+tclvm p9c wrong 19 {'F.': 3, 'T.try': 12, 'T.cat': 2, 'T.ap': 1, 'S.': 1}
+  tclvm WORSE than p9c 2 ['T.aft.unk', 'T.aft.arg']
+     T.aft.unk 'proc inner {} {error deep}\nputs [catch {\nafter 0 {nosuch 1}\nafter 5 {set d 1}\nvwait d\n} m]:$m\nputs $errorInfo\nputs $errorCode\n' 
+        want '0:\ninvalid command name "nosuch"\n    while executing\n"nosuch 1"\n    ("after" script)\nTCL LOOKUP COMMAND nosuch\n' 
+        got  '0:\n'
+     T.aft.arg 'proc inner {} {error deep}\nputs [catch {\nafter 0 {string length}\nafter 5 {set d 1}\nvwait d\n} m]:$m\nputs $errorInfo\nputs $errorCode\n' 
+        want '0:\nwrong # args: should be "string length string"\n    while executing\n"string length"\n    ("after" script)\nTCL WRONGARGS\n' 
+        got  '0:\n'
+run_script p10m wrong 17 {'F.': 3, 'T.try': 12, 'T.cat': 2}
+run_script p9c wrong 17 {'F.': 3, 'T.try': 12, 'T.cat': 2}
+  run_script WORSE than p9c 0 []
+[exit 0, 136 s]

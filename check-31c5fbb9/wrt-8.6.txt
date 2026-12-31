@@ -1,0 +1,8 @@
+$ (cd run/wrt; python3 p.py 9/24 vm-p10m vm-p9c rs-p10m rs-p9c)
+8.6 7562 315 skip 0
+  vm-p10m wrong 29 [('C.format %5.2f', 2), ('C.format %05d', 2), ('C.format %i', 2), ('C.format %s%s', 2), ('C.apply', 2), ('C.::tcl::mathop::+', 2), ('U.try', 2), ('C.format', 1), ('C.format %d', 1), ('C.format %c', 1), ('C.format %e', 1), ('C.format %ld', 1), ('C.format %b', 1), ('C.format %o', 1), ('C.format %#x', 1), ('C.::tcl::mathop::+ 1', 1), ('C.tailcall', 1), ('E.5', 1), ('E.6', 1), ('E.11', 1), ('E.12', 1), ('U.ap', 1)]
+  vm-p9c wrong 29 [('C.format %5.2f', 2), ('C.format %05d', 2), ('C.format %i', 2), ('C.format %s%s', 2), ('C.apply', 2), ('C.::tcl::mathop::+', 2), ('U.try', 2), ('C.format', 1), ('C.format %d', 1), ('C.format %c', 1), ('C.format %e', 1), ('C.format %ld', 1), ('C.format %b', 1), ('C.format %o', 1), ('C.format %#x', 1), ('C.::tcl::mathop::+ 1', 1), ('C.tailcall', 1), ('E.5', 1), ('E.6', 1), ('E.11', 1), ('E.12', 1), ('U.ap', 1)]
+  rs-p10m wrong 21 [('C.format %5.2f', 2), ('C.format %05d', 2), ('C.format %i', 2), ('C.format %s%s', 2), ('C.apply', 2), ('U.try', 2), ('C.format', 1), ('C.format %d', 1), ('C.format %c', 1), ('C.format %e', 1), ('C.format %ld', 1), ('C.format %b', 1), ('C.format %o', 1), ('C.format %#x', 1), ('C.tailcall', 1)]
+  rs-p9c wrong 21 [('C.format %5.2f', 2), ('C.format %05d', 2), ('C.format %i', 2), ('C.format %s%s', 2), ('C.apply', 2), ('U.try', 2), ('C.format', 1), ('C.format %d', 1), ('C.format %c', 1), ('C.format %e', 1), ('C.format %ld', 1), ('C.format %b', 1), ('C.format %o', 1), ('C.format %#x', 1), ('C.tailcall', 1)]
+  worse than rs-p9c 8 ['C.193.3', 'C.193.27', 'C.194.21', 'E.5.14', 'E.6.15', 'E.11.20', 'E.12.21', 'U.ap.reti']
+[exit 0, 64 s]

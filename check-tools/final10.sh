@@ -1,0 +1,12 @@
+# final10.sh TAG SHA: 10's final head, really clean build, then refactorings, quick fixes, method renames (three answers each) and Tcllib against 31c5fbb9ac (p10m)
+N=$1; H=$2; D=check-${H:0:8}; O=/home/user/out/$D; mkdir -p $O; L=/tmp/log/final-$N; W=/mnt/project-files/release-2.2.8; B=/home/user/bin; export BIN=$B; S=$B/tcl-lsp-server-$N; Z=$W/wways/small
+[ -e $B/tcl-$N ] || bash /tmp/log/build12.sh $N=$H > $L.build 2>&1; [ -x $S ] || { echo "BUILD FAILED"; exit 1; }
+echo BUILT
+z(){ (cd $Z; PART=$2 J=1 python3 $1.py $S 8.6 > $O/$1-${2%/*}.txt 2>&1; echo "== $1 $2 $(grep TOTAL $O/$1-${2%/*}.txt)"); }
+m(){ (cd $W/woren/stable; python3 same.py $1 $S 8.6 > $O/same-$2.txt 2>&1; echo "== same $2 $(grep '^SAME' $O/same-$2.txt || tail -1 $O/same-$2.txt)"); }
+q1(){ cd $W/wact; J=1 python3 op.py $S 8.6 > $O/op.txt 2>&1; echo "== op $(grep 'programs {' $O/op.txt)"; for q in "1 8.6" "2 9.0" "3 8.6"; do set -- $q; SEED=$1 N=43 J=1 python3 gen.py $S $2 > $O/act-$1.txt 2>&1; echo "== act $q $(grep 'programs {' $O/act-$1.txt)"; done; J=1 python3 ext.py $S 8.6 > $O/ext-8.6.txt 2>&1; echo "== ext $(grep 'programs {' $O/ext-8.6.txt)"; echo Q1; }
+q2(){ (cd $Z; J=1 python3 r2.py $S 8.6 > $O/r2.txt 2>&1; echo "== r2 $(grep TOTAL $O/r2.txt)"); for i in 0 1; do z r3 $i/2; done; z direct 0/1; (cd $Z; python3 w308.py 8.6 $N p9ek v227 > $O/w308.txt 2>&1; echo "== w308"; grep "^==\|programs" $O/w308.txt); (cd $W/woren/stable; J=1 python3 var.py $S 8.6 > $O/var.txt 2>&1; echo "== var $(grep TOTAL $O/var.txt)"); TIMES=6 m var.py var; echo Q2; }
+q3(){ for i in 0 1; do z r4 $i/2; PART=$i/2 m $Z/r4.py r4-$i; done; SEED=61 N=60 m $W/woren/gen.py woren-61; SEED=71 N=60 m $W/woren/gen.py woren-71; echo Q3; }
+q4(){ for i in 0 1; do PART=$i/2 m $Z/r3.py r3-$i; done; SEED=62 N=60 m $W/wways/gen.py wways-62; SEED=63 N=60 m $W/wways/gen2.py gen2-63; for q in "gen2 81 8.6" "gen 82 9.0"; do set -- $q; (cd $W/wways; SEED=$2 N=60 J=1 python3 $1.py $S $3 > $O/$1-$2.txt 2>&1; echo "== $q $(grep TOTAL $O/$1-$2.txt)"); done; (cd $W/woren; SEED=83 N=60 J=1 python3 gen.py $S 8.6 > $O/woren-83.txt 2>&1; echo "== woren 83 $(grep TOTAL $O/woren-83.txt)"); echo Q4; }
+q1 & q2 & q3 & q4 & wait; echo PROGRAMSDONE
+for x in "files-src src" "files-wide wide"; do set -- $x; s=; [ $2 = wide ] && s=-wide; FILES=/tmp/steward/run/$1 SUF=$s python3 /home/user/scripts/rawc.py /tmp/r/raw10 $N p10m > $O/raw-$2.txt 2>&1; echo "== $2 exit $?"; grep '^==' $O/raw-$2.txt; done; echo FINALDONE

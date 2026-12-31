@@ -1,0 +1,9 @@
+9.0 102 programs {'ok': 3833}
+  ok       3638  Extract selection into proc
+  ok        128  Extract into variable Q
+  ok         31  Inline variable Q
+  ok         12  Add catch result variable(s)
+  ok         12  Add catch result + options variable(s)
+  ok          6  Wrap code block in braces
+  ok          3  Rewrite to Q (passes each substituted word as one argument; no re-pars
+  ok          3  Insert Q option terminator

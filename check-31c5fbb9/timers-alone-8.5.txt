@@ -1,0 +1,7 @@
+8.5 28
+tclvm p10m wrong 1 {'T.ap': 1}
+tclvm p9c wrong 1 {'T.ap': 1}
+  tclvm WORSE than p9c 0 []
+run_script p10m wrong 0 {}
+run_script p9c wrong 0 {}
+  run_script WORSE than p9c 0 []

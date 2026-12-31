@@ -1,0 +1,8 @@
+$ (cd run/wrt; python3 p.py 13/24 vm-p10m vm-p9c rs-p10m rs-p9c)
+8.4 7199 300 skip 0
+  vm-p10m wrong 5 [('C.lsort -integer', 1), ('C.info vars', 1), ('C.linsert {a b c}', 1), ('C.time', 1), ('E.13', 1)]
+  vm-p9c wrong 5 [('C.lsort -integer', 1), ('C.info vars', 1), ('C.linsert {a b c}', 1), ('C.time', 1), ('E.13', 1)]
+  rs-p10m wrong 13 [('C.lsort -integer', 1), ('C.info vars', 1), ('C.linsert {a b c}', 1), ('C.time', 1), ('E.0', 1), ('E.1', 1), ('E.2', 1), ('E.3', 1), ('E.11', 1), ('E.12', 1), ('E.13', 1), ('F.ceil', 1), ('F.atan2', 1)]
+  rs-p9c wrong 13 [('C.lsort -integer', 1), ('C.info vars', 1), ('C.linsert {a b c}', 1), ('C.time', 1), ('E.0', 1), ('E.1', 1), ('E.2', 1), ('E.3', 1), ('E.11', 1), ('E.12', 1), ('E.13', 1), ('F.ceil', 1), ('F.atan2', 1)]
+  worse than rs-p9c 0 []
+[exit 0, 26 s]

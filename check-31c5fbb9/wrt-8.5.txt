@@ -1,0 +1,8 @@
+$ (cd run/wrt; python3 p.py 11/24 vm-p10m vm-p9c rs-p10m rs-p9c)
+8.5 7338 306 skip 1
+  vm-p10m wrong 13 [('C.clock foo', 2), ('C.uplevel', 1), ('C.clock scan', 1), ('C.dict size', 1), ('C.apply', 1), ('C.linsert {a b c}', 1), ('C.time', 1), ('C.::tcl::mathop::+', 1), ('C.::tcl::mathop::+ 1', 1), ('E.4', 1), ('E.10', 1), ('U.tr', 1)]
+  vm-p9c wrong 13 [('C.clock foo', 2), ('C.uplevel', 1), ('C.clock scan', 1), ('C.dict size', 1), ('C.apply', 1), ('C.linsert {a b c}', 1), ('C.time', 1), ('C.::tcl::mathop::+', 1), ('C.::tcl::mathop::+ 1', 1), ('E.4', 1), ('E.10', 1), ('U.tr', 1)]
+  rs-p10m wrong 9 [('C.clock foo', 2), ('C.uplevel', 1), ('C.clock scan', 1), ('C.dict size', 1), ('C.linsert {a b c}', 1), ('E.4', 1), ('E.7', 1), ('U.tr', 1)]
+  rs-p9c wrong 9 [('C.clock foo', 2), ('C.uplevel', 1), ('C.clock scan', 1), ('C.dict size', 1), ('C.linsert {a b c}', 1), ('E.4', 1), ('E.7', 1), ('U.tr', 1)]
+  worse than rs-p9c 5 ['C.149.5', 'C.190.23', 'C.193.5', 'C.194.23', 'E.10.21']
+[exit 0, 62 s]

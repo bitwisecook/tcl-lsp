@@ -1,0 +1,15 @@
+$ (cd run/own; python3 rt.py 8.6 p10m p9c)
+8.6 522
+tclvm p10m wrong 22 {'F.': 2, 'T.try': 12, 'T.aft': 4, 'T.cat': 2, 'T.ap': 1, 'S.': 1}
+tclvm p9c wrong 21 {'F.': 2, 'T.try': 12, 'T.aft': 3, 'T.cat': 2, 'T.ap': 1, 'S.': 1}
+  tclvm WORSE than p9c 2 ['T.aft.int', 'T.aft.list']
+     T.aft.int 'proc inner {} {error deep}\nputs [catch {\nafter 0 {incr zz(1) abc}\nafter 5 {set d 1}\nvwait d\n} m]:$m\nputs $errorInfo\nputs $errorCode\n' 
+        want '0:\nexpected integer but got "abc"\n    (reading increment)\n    invoked from within\n"incr zz(1) abc"\n    ("after" script)\nTCL VALUE INTEGER\n' 
+        got  '0:\n'
+     T.aft.list 'proc inner {} {error deep}\nputs [catch {\nafter 0 {lindex "a \\{b" 0}\nafter 5 {set d 1}\nvwait d\n} m]:$m\nputs $errorInfo\nputs $errorCode\n' 
+        want '0:\nunmatched open brace in list\n    while executing\n"lindex "a \\{b" 0"\n    ("after" script)\nTCL VALUE LIST BRACE\n' 
+        got  '0:\n'
+run_script p10m wrong 17 {'F.': 2, 'T.try': 12, 'T.cat': 2, 'T.aft': 1}
+run_script p9c wrong 17 {'F.': 2, 'T.try': 12, 'T.cat': 2, 'T.aft': 1}
+  run_script WORSE than p9c 0 []
+[exit 0, 134 s]

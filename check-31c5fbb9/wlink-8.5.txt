@@ -1,0 +1,33 @@
+$ (cd run/wlink; python3 p.py 8.5 p10m p9c)
+8.5 1000 programs, stopped in tclsh 0
+vm p10m wrong 376 crash 0
+vm p9c wrong 376 crash 0
+  WORSE than p9c 0 [] better 0
+     69 00000 wrong # args: should be "upvar ?level? | bad level "x" <NONE>
+     68 00013 wrong # args: should be "upvar ?level? | bad level "-1" <NONE>
+     52 00075 expected integer but got "1a" <TCL VALUE | bad level "1a" <NONE>
+     23 00008 can't define "a(k)": name refers to an | can't define "a(k)": name refers to an
+     13 00149 ga=(1 2 k l) h=2 ::g=1 ::h=2 | 2 k l) h=2 ::g=1 ::h=2 ::ns::w=5
+     12 00071 can't define "arr(k)": name refers to an | can't define "arr(k)": name refers to an
+     10 00121 wrong # args: should be "upvar ?level? | <NONE>
+     7 00120 wrong # args: should be "upvar ?level? | bad variable name "nope(k)": can't create a
+     7 00130 bad level "x" <NONE> | bad level "1" <NONE>
+     6 00079 expected integer but got "1a" <TCL VALUE | bad level "1" <NONE>
+     6 00242 bad level "#9" <NONE> | <NONE>
+     5 00419 wrong # args: should be "upvar ?level? | bad variable name "::ns::u": can't create namespace
+rs p10m wrong 416 crash 0
+rs p9c wrong 416 crash 0
+  WORSE than p9c 0 [] better 0
+     69 00000 wrong # args: should be "upvar ?level? | bad level "x" <NONE>
+     67 00013 wrong # args: should be "upvar ?level? | bad level "-1" <NONE>
+     52 00075 expected integer but got "1a" <TCL VALUE | bad level "1a" <NONE>
+     23 00008 can't define "a(k)": name refers to an | can't define "a(k)": name refers to an
+     20 00110 ga=(1 2 k l) h=2 ::g=1 ::h=2 | 2 k l) h=2 ::g=1 ::h=2 ::ns::w=5
+     12 00071 can't define "arr(k)": name refers to an | can't define "arr(k)": name refers to an
+     10 00121 wrong # args: should be "upvar ?level? | <NONE>
+     9 00199 a args b arr <NONE> | a args arr b <NONE>
+     7 00120 wrong # args: should be "upvar ?level? | bad variable name "nope(k)": can't create a
+     7 00130 bad level "x" <NONE> | bad level "1" <NONE>
+     6 00079 expected integer but got "1a" <TCL VALUE | bad level "1" <NONE>
+     6 00173 o) ga=() ::g=1 ::h=2 ::ns::w=5 | o) ::g=1 ::h=2 ::ns::w=5
+[exit 0, 264 s]
