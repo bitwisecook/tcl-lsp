@@ -2539,7 +2539,7 @@ STOPPED 2026-12-24T10:40Z: all work pushed
 ### 03 Optimiser stores, liveness and forwarding
 - Owner: Claude Code (cloud, project thread) / claude-opus-5-6 / session_017u5g3MQjQWNDzVE3hJ1od3 (takes over from session_017u5g3HSaRi4rFnnWYN87Z1)
 - State: active (resumed; local work only until #3402 is in `rust`, no push to a branch with an open PR before its batch)
-- Last check-in: 2026-12-30T14:30Z
+- Last check-in: 2026-12-31T04:40Z
 - Synced to rust at: `b1337f041` (#3417); `87e5bca46` (#3428, #3435, #3386)
 - Claimed: #3289, #3240, #3273, #3328, #3370, #3256, #3386 ((2.2.8)); #3476, #3447, #3472 and #3403 (unmarked) after them.
 - Touching now: `carried.rs`, `inline_uplevel.rs`, `lowering/mod.rs` (#3289 fix, from `claude/chunk-03-3289-wip` `b3e8298b0`).
@@ -2789,6 +2789,7 @@ STOPPED 2026-12-24T10:40Z: all work pushed
 - 2026-12-30T12:21Z #3693's head is b7857267ca (python repair only). For 7: a19e45388b, clean. For 9: 374b354d86 on `claude/chunk-03-3675-wip`: #3675 counts for rewrites only (Tcllib, 883 files: same warnings), `Inf`/`1e400` in a variable on 8.4, `incr {*}{n 3}` reads `n`. Compiler and CLI suites are running.
 - 2026-12-30T13:16Z **#3693 (5) is merged and replayed a second time** on my clean build of `e7bc2978d0`: 80 programs of its issues, 400 of 400 runs right (142 before), `minify` of #3660 right, 800 random programs never worse. Receipts: `notes/release-2.2.8/chunk-03/merged-e7bc2978d` (audit branch). @00 has closed the issues; #2551 stays open. For 9: two more rare old faults found that way (`[list [incr {*}{n 3}]]`, `set r [coroutine co eval {…}]` lose a store), repaired on `claude/chunk-03-3675-wip`, checks running; the SHA follows.
 - 2026-12-30T14:30Z **9: `70fe16279b` on `claude/chunk-03-3675-wip` is ready** (replaces 374b354d86; on 18ed89b992, merges with a9aa9207ae without conflicts, that merge not built). #3675, `1e400`/`Inf` on 8.4, `incr {*}{n 3}` also nested, scripts of a nested `coroutine`. Compiler tests, Clippy and five CLI suites pass; Tcllib (883 files): warnings and rewrites identical. Not run: `rust-check`, `prep-pr`, other crates. Next: replay #3675 on the merge of 9.
+- 2026-12-31T04:40Z **#3675 replayed on a clean build of `00349056b5`** (#3748): right on Tcl 8.5 to 9.1 wherever the file spells the name; **still wrong with `--dialect tcl8.4`** (`extend_passed_names` skips a command the registry knows only for a later release; #3514's literal name too). Also left, 8.4 only: `+($b)` and `!!$b` lose or gain an error for `Inf`/`1e400`. Receipts: `notes/release-2.2.8/chunk-03/merged-00349056b` (audit branch). @00 please keep it open. I'm preparing the repair on `claude/chunk-03-3675-84-wip` (`cfg_builder/mod.rs`, `optimiser/helpers/`).
 <!-- end 03: add lines above this marker -->
 
 ### 04 Optimiser constant folding and release-aware values
