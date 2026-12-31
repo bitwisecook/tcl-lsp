@@ -1046,6 +1046,22 @@ pub enum DefinitionAbortKind {
     /// ;# -> bad kind "foo": must be readable, readwrite, or writable
     /// ```
     RefusedWord,
+    /// A slot call that starts with an operation the slot does not have.
+    /// [`DefinitionAbort::member`] is Tcl's message.
+    ///
+    /// ```tcl
+    /// oo::class create ::S { mixin -bogus ::A }
+    /// ;# -> unknown method "-bogus": must be -append, -clear or -set
+    /// ```
+    UnknownSlotOperation,
+}
+
+impl DefinitionAbortKind {
+    /// Whether the word is refused whatever the class or object holds.
+    #[must_use]
+    pub const fn is_refused_word(self) -> bool {
+        matches!(self, Self::RefusedWord | Self::UnknownSlotOperation)
+    }
 }
 
 /// One member a record **retracts without declaring** — the cross-document
@@ -1177,7 +1193,7 @@ pub struct DefinitionAbort {
     /// Why the definition cannot run.
     pub kind: DefinitionAbortKind,
     /// The member name the offending word named, or Tcl's message for a
-    /// [`DefinitionAbortKind::RefusedWord`].
+    /// [`DefinitionAbortKind::is_refused_word`].
     pub member: String,
     /// Span of the offending argument word — the name that does not exist, or
     /// the destination that is already taken.
@@ -1210,7 +1226,9 @@ impl DefinitionAbort {
                 format!("method called \"{}\" already exists", self.member)
             }
             DefinitionAbortKind::RenameToItself => "cannot rename method to itself".to_string(),
-            DefinitionAbortKind::RefusedWord => self.member.clone(),
+            DefinitionAbortKind::RefusedWord | DefinitionAbortKind::UnknownSlotOperation => {
+                self.member.clone()
+            }
         }
     }
 }

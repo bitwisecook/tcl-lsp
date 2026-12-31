@@ -33,7 +33,7 @@ use std::collections::{HashMap, HashSet};
 use tcl_core_types::DiagCode;
 use tcl_lexer::{Span, Token, TokenType};
 use tcl_registry::definer::{
-    DefinerFamily, DefinitionBodyGrammar, MemberEffect, RelationSlot, TclOoDefinitionSide,
+    DefinerFamily, DefinitionBodyGrammar, MemberEffect, RelationSlot, SlotOp, TclOoDefinitionSide,
 };
 use tcl_registry::{
     ArgRole, CommandBindingDefinitionKind, CommandBindingTransition, CommandRegistry,
@@ -560,7 +560,7 @@ impl Load<'_> {
         else {
             return;
         };
-        let Some((_, values)) = member.slot.and_then(|slot| slot.split_call(words)) else {
+        let Some((operation, values)) = member.slot.and_then(|slot| slot.split_call(words)) else {
             return;
         };
         let superclass = slot == RelationSlot::Superclass;
@@ -615,6 +615,9 @@ impl Load<'_> {
             }
             if !seen.insert(name) {
                 return false;
+        if operation == SlotOp::Remove {
+            return;
+        }
             }
         }
         false

@@ -282,6 +282,7 @@ variants!(StoredDefinitionAbortKind for DefinitionAbortKind {
     DestinationExists,
     RenameToItself,
     RefusedWord,
+    UnknownSlotOperation,
 });
 
 variants!(StoredMemberSide for MemberSide {

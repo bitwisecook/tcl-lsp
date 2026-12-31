@@ -43,8 +43,7 @@ renamemethod_unknown	8.6-9.1	2	W315	warning	expected	the error
 renamemethod_exists	8.6-9.1	2	W315	warning	expected	the error
 variable_qualified	8.6-9.1	1	W315	warning	expected	the error
 variable_array	8.6-9.1	1	W315	warning	expected	the error
-slot_badop	8.6	*	*	*	missing	unknown method "-frob": must be -append, -clear or -set
-slot_badop	9.0-9.1	*	*	*	missing	unknown method "-frob": must be -append, -appendifnew, -clear, -prepend, -remove or -set
+slot_badop	8.6-9.1	1	W315	warning	expected	the error
 class_exists	8.6-9.1	2	W160	warning	expected	the error
 obj_exists	8.6-9.1	3	W160	warning	expected	the error
 use_after_destroy	8.6-9.1	*	*	*	missing	invalid command name "::oo::Obj#"
@@ -180,7 +179,7 @@ definitionns	8.6	2	W002	warning	expected	not in this release
 objdefine_prop	8.6	1	W002	warning	expected	not in this release
 objdefine_prop	8.6	3	W002	warning	expected	not in this release
 objdefine_prop	8.6	3	W123	hint	expected	the error
-slots9	8.6	*	*	*	missing	unknown method "-appendifnew": must be -append, -clear or -set
+slots9	8.6	2	W315	warning	expected	the error
 delegate_ns	8.6	*	*	*	missing	wrong # args: should be "self arg ?arg ...?"
 info_creationid	8.6	1	W135	warning	expected	not in this release
 info_creationid	8.6	1	W135	warning	expected	not in this release

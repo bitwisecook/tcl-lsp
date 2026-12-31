@@ -240,6 +240,15 @@ impl SlotOp {
             .map(|entry| entry.operation)
     }
 
+    /// Whether the slots of `dialect`'s release have the operation `word`.
+    #[must_use]
+    pub fn is_available(word: &str, dialect: Option<&SurfaceQuery<'_>>) -> bool {
+        TCLOO_SLOT_OPERATIONS
+            .iter()
+            .find(|entry| entry.name == word)
+            .is_some_and(|entry| !entry.since_9 || surface_admits(SpecSurface::TCL90_PLUS, dialect))
+    }
+
     /// How many value words may follow this operation word, or `None` when
     /// any number may: `-clear` takes none (tclsh 8.6.18 and 9.0.4:
     /// `mixin -clear A` → `wrong # args: should be "mixin -clear"`), every

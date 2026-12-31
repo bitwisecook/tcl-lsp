@@ -73,6 +73,14 @@ oo::class create H { mixin g }                  ;# may only mix in classes
 oo::define G { superclass G }                   ;# circular dependency graph
 ```
 
+An operation that a slot word does not have in the chosen release is refused
+too. Tcl 8.6 knows `-append`, `-clear` and `-set`; 9.0 adds `-appendifnew`,
+`-prepend` and `-remove`:
+
+```tcl
+oo::class create I { mixin -bogus M }           ;# unknown method "-bogus"
+```
+
 ### The two sides
 
 A class keeps the members it gives its *instances* and the members defined on
