@@ -118,13 +118,15 @@ classmethod_args	8.6	1	W002	warning	expected	not in this release
 classmethod_args	8.6	2	E002	error	expected	the error
 classmethod_args	9.0-9.1	2	E002	error	expected	the error
 link_unknown	8.6	1	W120	warning	expected	a package has it in this release
-link_unknown	9.0-9.1	*	*	*	missing	unknown method "nope": must be <cloned>, destroy, eval, m, unknown, variable or varname
+link_unknown	8.6	1	W308	warning	expected	the error
+link_unknown	9.0-9.1	1	W308	warning	expected	the error
 callback_unknown	8.6	1	W002	warning	expected	not in this release
 callback_unknown	8.6	1	W123	hint	expected	the error
-callback_unknown	9.0-9.1	*	*	*	missing	unknown method "nope": must be <cloned>, destroy, eval, m, unknown, variable or varname
+callback_unknown	8.6	1	W308	warning	expected	the error
+callback_unknown	9.0-9.1	1	W308	warning	expected	the error
 myclass_unknown	8.6	1	W002	warning	expected	not in this release
 myclass_unknown	8.6	1	W123	hint	expected	the error
-myclass_unknown	9.0-9.1	*	*	*	missing	unknown method "nope": must be <cloned>, create, createWithNamespace, destroy, eval, new, unknown, variable or varname
+myclass_unknown	9.0-9.1	1	W308	warning	expected	the error
 method_bad_flag	8.6-9.1	1	E003	error	expected	the error
 defns_badkind	8.6	1	W002	warning	expected	not in this release
 defns_badkind	9.0-9.1	1	E003	error	expected	the error
