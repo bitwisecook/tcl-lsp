@@ -7465,5 +7465,19 @@
     "title": "T100 is reported twice for an array element that a procedure taints",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3740",
     "added_after_initial_inventory": true
+  },
+  {
+    "number": 3741,
+    "state": "open",
+    "title": "`tcl format` moves a trailing `;#` comment below its command, onto the next one",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3741",
+    "added_after_initial_inventory": true
+  },
+  {
+    "number": 3742,
+    "state": "open",
+    "title": "Formatter: a setting to keep columns aligned by hand",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3742",
+    "added_after_initial_inventory": true
   }
 ]

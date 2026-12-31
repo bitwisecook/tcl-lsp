@@ -83,3 +83,5 @@
 3738	`tclvm`: `clock format`, `scan` and `add` fail with the library of Tcl 8.5 (2.2.8)
 3739	Spec packs: let a command declare a file-wide constant that procedures read without `global` (false W210)
 3740	T100 is reported twice for an array element that a procedure taints
+3741	`tcl format` moves a trailing `;#` comment below its command, onto the next one
+3742	Formatter: a setting to keep columns aligned by hand
