@@ -29,3 +29,4 @@ The 26 are listed in `result.txt`, each once for 8.6 and once for 9.0:
 - **#3738:** `clock format`, `scan` and `add` print what tclsh 8.5, 8.6, 9.0 and 9.1 print, each with the library of its release. The row "clock 8.6 DIFF" comes from an 8.6.19 library, which demands exactly 8.6.19 of any Tcl.
 - **#3756:** completion after each of the three lines answers in 0.01 s.
 - **#3617, #3619:** the renames are right or refused. The rows listed as not right are those that #3752 and #3745 keep open.
+- **#3618:** `tcloo-editor.py` asks for signature help, hover, completion and definition at 21 places of a file with two classes and of a second file that sources it. 63039a618b answers all 21, 00349056b5 answers 20 and v2.2.7 answers 6.
