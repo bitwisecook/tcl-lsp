@@ -1307,13 +1307,14 @@ impl<'a> CfgBuilder<'a> {
         combined: &mut ResolvedUpvarEffects,
         words: tcl_registry::InvocationWords<'_>,
     ) {
-        let resolution = self
-            .registry
-            .resolve_structured_invocation(words, self.registry.own_surface_query());
-        let Some(invocation) = resolution.resolved() else {
-            return;
+        let own = self.registry.own_surface_query();
+        let resolution = self.registry.resolve_structured_invocation(words, own);
+        let operands = if let Some(invocation) = resolution.resolved() {
+            invocation.undescribed_operands()
+        } else {
+            self.operands_described_for_another_release(words)
         };
-        for index in invocation.undescribed_operands() {
+        for index in operands {
             let Some(word) = words.arguments().literal_at(index) else {
                 let names = self.command_bindings.variables_spelled_as_data();
                 if self.command_bindings.serves_reports() {
@@ -1334,6 +1335,32 @@ impl<'a> CfgBuilder<'a> {
                     .insert(crate::naming::element_var_name(word).to_owned());
             }
         }
+    }
+
+    /// The operands that may name a variable where `words` calls a package's
+    /// command whose entry covers other releases only: an older version of the
+    /// package may define it here, and nothing else reads its entry.
+    fn operands_described_for_another_release(
+        &self,
+        words: tcl_registry::InvocationWords<'_>,
+    ) -> Vec<usize> {
+        let resolution = self.registry.resolve_structured_invocation(words, None);
+        let Some(invocation) = resolution.resolved() else {
+            return Vec::new();
+        };
+        let roles = invocation.arg_roles().unwrap_or_default();
+        let named = roles
+            .into_iter()
+            .filter(|(_, role)| {
+                matches!(
+                    role,
+                    tcl_registry::ArgRole::VarWrite | tcl_registry::ArgRole::VarRead
+                )
+            })
+            .map(|(index, _)| index);
+        let mut operands = invocation.undescribed_operands();
+        operands.extend(named);
+        operands
     }
 
     /// Observe aliases from the same effective invocation used to project
