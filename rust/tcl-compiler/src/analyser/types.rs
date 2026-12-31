@@ -126,7 +126,7 @@ pub enum DiagnosticSubject {
     /// An `expr` math function no binding resolves (W123).
     UnresolvedMathFunction(Box<str>),
     /// The procedures of the document that may have returned the object
-    /// (W308). Another file of the program can define one again.
+    /// (W308, E002, E003). Another file of the program can define one again.
     ProcedureResult(Box<[Box<str>]>),
 }
 

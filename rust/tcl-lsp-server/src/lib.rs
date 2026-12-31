@@ -104,8 +104,8 @@ use tcl_lsp_core::completion::{
     CompletionKind as CoreCompletionKind,
 };
 use tcl_lsp_core::cross_file_calls::{
-    CrossFileCalls, cross_file_arity_diagnostics, needs_workspace_index_w308,
-    refine_workspace_index_w002, refine_workspace_index_w123, refine_workspace_index_w308,
+    CrossFileCalls, cross_file_arity_diagnostics, needs_workspace_index_results,
+    refine_workspace_index_results, refine_workspace_index_w002, refine_workspace_index_w123,
     settle_call_against_workspace, settle_cross_file_calls,
 };
 use tcl_lsp_core::declaration as core_declaration;
@@ -6774,7 +6774,7 @@ async fn publish_fast_tier(
     let fast: Vec<tcl_compiler::analyser::Diagnostic> = analysis
         .diagnostics
         .iter()
-        .filter(|d| is_fast_tier(d.code) && !needs_workspace_index_w308(std::slice::from_ref(d)))
+        .filter(|d| is_fast_tier(d.code) && !needs_workspace_index_results(std::slice::from_ref(d)))
         .cloned()
         .collect();
     let analysis_lifts = Arc::clone(analysis);
@@ -33126,17 +33126,17 @@ fn refine_w123_diagnostics(
         .collect()
 }
 
-/// [`refine_workspace_index_w308`], with the index locked only when it is
+/// [`refine_workspace_index_results`], with the index locked only when it is
 /// needed.
 async fn without_redefined_results(
     diags: Vec<tcl_compiler::analyser::Diagnostic>,
     index: &TrackedRwLock<core_workspace_index::WorkspaceIndex>,
     uri: &Uri,
 ) -> Vec<tcl_compiler::analyser::Diagnostic> {
-    if !needs_workspace_index_w308(&diags) {
+    if !needs_workspace_index_results(&diags) {
         return diags;
     }
-    refine_workspace_index_w308(diags, &*index.read().await, uri.as_str())
+    refine_workspace_index_results(diags, &*index.read().await, uri.as_str())
 }
 
 /// Whether [`refine_workspace_index_w123`] can change anything for this

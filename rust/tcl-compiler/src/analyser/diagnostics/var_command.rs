@@ -1195,7 +1195,7 @@ impl Analyser {
             .map(Box::from)
             .collect();
         procedures.sort_unstable();
-        if procedures.is_empty() || diag.code != DiagCode::W308 {
+        if procedures.is_empty() {
             return diag;
         }
         diag.with_subject(super::types::DiagnosticSubject::ProcedureResult(
@@ -1900,19 +1900,16 @@ impl Analyser {
         }
         self.add_classes_made_again(&mut live_classes);
         if !live_classes.is_empty() {
-            return self
+            let diag = self
                 .w308_for_object_var(site, &live_classes, hierarchy, objdefined_vars)
-                .map(|diag| {
-                    let from: &[HashSet<String>] = if is_result {
-                        std::slice::from_ref(&live_classes)
-                    } else {
-                        &[]
-                    };
-                    self.with_result_subject(diag, from.iter().flatten())
-                })
                 .or_else(|| {
                     self.property_option_diagnostic(site, &live_classes, hierarchy, objdefined_vars)
-                });
+                })?;
+            return Some(if is_result {
+                self.with_result_subject(diag, &live_classes)
+            } else {
+                diag
+            });
         }
 
         // A named receiver already supplies a literal command word.
