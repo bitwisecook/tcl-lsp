@@ -143,6 +143,18 @@ pub fn frees_command_name(registry: &CommandRegistry, head: &str, args: &[String
             .any(deletes)
 }
 
+/// Whether a command named `name` runs for calls of unknown commands, or for a
+/// call with an empty name.
+#[must_use]
+pub fn is_unresolved_handler(registry: &CommandRegistry, name: &str) -> bool {
+    let tail = tcl_syntax::naming::key_tail(name);
+    tail.is_empty()
+        || registry.get(tail).is_some_and(|spec| {
+            spec.traits
+                .contains(tcl_registry::Traits::UNRESOLVED_COMMAND_HANDLER)
+        })
+}
+
 /// How many of the words of `head args…`, counted from the end, an alias it
 /// creates passes to its target on every call.
 #[must_use]

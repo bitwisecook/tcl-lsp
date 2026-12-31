@@ -187,3 +187,47 @@ fn an_object_that_gets_the_renamed_class_under_another_name() {
     let program = format!("{CLASSES}set o [A new]\nset n b1\nB create $n\n$o sum\n");
     assert!(can_rename_at(&program, 4), "{program}");
 }
+
+const EMPTY_RESULTS: [(&str, &str); 7] = [
+    ("proc mk f {if {$f} {return [A new]}}", "[mk 0]"),
+    ("proc mk f {if {$f} {A new}}", "[mk 0]"),
+    (
+        "oo::class create F {method mk f {if {$f} {return [A new]}}}\nset f [F new]",
+        "[$f mk 0]",
+    ),
+    (
+        "proc mk f {if {$f == 1} {return [A new]} elseif {$f == 2} {return [A new]}}",
+        "[mk 0]",
+    ),
+    ("proc mk f {switch $f {1 {return [A new]}}}", "[mk 0]"),
+    ("proc mk f {while {$f} {return [A new]}}", "[mk 0]"),
+    ("proc mk f {foreach x $f {return [A new]}}", "[mk {}]"),
+];
+
+/// A result that can be empty: the call then runs another command.
+#[test]
+fn an_empty_result_in_front_of_the_method() {
+    let only = CLASSES.replacen("sum {} {return b}", "other {} {return b}", 1);
+    for (made, value) in EMPTY_RESULTS {
+        for (other, expands) in [
+            ("proc sum args {return p}", "{*}"),
+            ("proc unknown args {return $args}", ""),
+            ("namespace eval n {proc unknown args {return $args}}", ""),
+            ("proc un args {return $args}\nnamespace unknown un", ""),
+            ("proc {} m {return $m}", ""),
+        ] {
+            for call in [
+                format!("{expands}{value} sum"),
+                format!("set o {value}\n{expands}$o sum"),
+            ] {
+                let program = format!("{only}{made}\n{other}\n{call}\n");
+                assert!(!can_rename(&program), "{program}");
+            }
+        }
+        let program = format!("{only}{made}\nset o {value}\n$o sum\n");
+        assert!(can_rename(&program), "{program}");
+    }
+    let whole = "proc mk f {if {$f} {return [A new]} else {A new}}";
+    let program = format!("{only}{whole}\nproc unknown args {{}}\nset o [mk 0]\n$o sum\n");
+    assert!(can_rename(&program), "{program}");
+}
