@@ -42,6 +42,7 @@ mod method_result;
 mod properties;
 mod registry_class;
 mod self_arity;
+mod unseen_changes;
 mod visibility;
 
 use rustc_hash::{FxHashMap, FxHashSet};
@@ -893,6 +894,9 @@ impl Analyser {
             if !bare.contains("::")
                 && let Some(sig) = self.registry.as_deref().and_then(|r| r.get(bare))
             {
+                if !sig.options.is_empty() && prepended.iter().any(|word| word.starts_with('-')) {
+                    return None;
+                }
                 let Some(word) = prepended.first().filter(|_| !sig.subcommands.is_empty()) else {
                     arity = Some(sig.arity);
                     break;

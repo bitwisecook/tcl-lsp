@@ -46,13 +46,16 @@ impl Analyser {
         }) else {
             return;
         };
-        let found: Vec<Diagnostic> = self
+        let mut found: Vec<Diagnostic> = self
             .result
             .command_invocations
             .iter()
             .filter(|call| !call.resolved_user_definition)
             .flat_map(|call| self.helper_dispatch_diagnostics(call, hierarchy))
             .collect();
+        if !found.is_empty() && self.definitions_may_change_unseen() {
+            found.clear();
+        }
         self.result.diagnostics.extend(found);
     }
 
@@ -78,6 +81,12 @@ impl Analyser {
         } else {
             call.subcommand_word.into_iter().collect()
         };
+        let is_used = self
+            .enclosing_class_at_offset(call.range.start())
+            .is_some_and(|class| self.has_an_object_here(&class.qualified_name, hierarchy));
+        if !is_used {
+            return Vec::new();
+        }
         let judge = |word: Span| {
             let method = self
                 .source

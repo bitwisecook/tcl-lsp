@@ -2121,9 +2121,11 @@ impl Analyser {
     }
 
     /// Whether this document can give the slots more operations: they are
-    /// methods of `oo::Slot`.
+    /// methods of `oo::Slot`, or of a command such as `oo::define::mixin`.
     fn may_extend_slots(&self) -> bool {
-        self.source.contains("::Slot")
+        ["Slot", "define::"]
+            .iter()
+            .any(|name| self.source.contains(name))
     }
 
     fn report_definition_aborts(&mut self, aborts: &[super::types::DefinitionAbort]) {

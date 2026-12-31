@@ -1732,9 +1732,10 @@ impl Analyser {
         };
         let ensemble = format!("{command} {}", sub.name);
         // Code that names the ensemble's own command may give it operations.
-        let may_be_extended = shipped_ensemble_members(&ensemble)
-            .filter_map(|(_, target)| target.trim_start_matches("::").rsplit_once("::"))
-            .any(|(namespace, _)| self.source.contains(namespace));
+        let may_be_extended = self.source.contains("ensemble")
+            || shipped_ensemble_members(&ensemble)
+                .filter_map(|(_, target)| target.trim_start_matches("::").rsplit_once("::"))
+                .any(|(namespace, _)| self.source.contains(namespace));
         if shipped_ensemble_name(&ensemble).is_none()
             || may_be_extended
             || (sub.sub_subcommands.iter()).any(|known| known.name.starts_with(word.as_str()))
