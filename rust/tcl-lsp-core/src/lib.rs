@@ -87,6 +87,7 @@ pub mod namespace_rename;
 pub mod namespace_symbol;
 pub mod oo_body;
 mod oo_dispatch;
+pub mod oo_words;
 pub mod package_resolver;
 pub mod refactor;
 pub mod references;

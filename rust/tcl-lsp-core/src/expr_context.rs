@@ -158,11 +158,21 @@ fn innermost_unclosed_opener(source: &str, probe: usize) -> Option<(usize, char)
 /// bracketed, and quoted words are consumed opaquely, so a nested body counts
 /// as exactly one word.
 pub(crate) fn command_words_at(source: &str, probe: usize) -> Option<(Vec<String>, usize)> {
+    let words: Vec<String> = command_word_spans_at(source, probe)?
+        .into_iter()
+        .map(|(start, end)| source.get(start..end).unwrap_or_default().to_owned())
+        .collect();
+    let index = words.len();
+    Some((words, index))
+}
+
+/// Where the words of [`command_words_at`] start and end.
+pub(crate) fn command_word_spans_at(source: &str, probe: usize) -> Option<Vec<(usize, usize)>> {
     let region_start = innermost_unclosed_opener(source, probe).map_or(0, |(pos, _)| pos + 1);
     let text = source.get(region_start..probe)?;
     let bytes = source.as_bytes();
     let mut pos = region_start + command_start_in_region(text);
-    let mut words: Vec<String> = Vec::new();
+    let mut words = Vec::new();
     while pos < probe {
         while pos < probe && matches!(bytes[pos], b' ' | b'\t' | b'\r' | b'\n') {
             pos += 1;
@@ -178,11 +188,10 @@ pub(crate) fn command_words_at(source: &str, probe: usize) -> Option<(Vec<String
             // counts towards the argument index.
             break;
         }
-        words.push(source.get(pos..end).unwrap_or_default().to_owned());
+        words.push((pos, end));
         pos = end;
     }
-    let index = words.len();
-    Some((words, index))
+    Some(words)
 }
 
 /// Byte offset just after the word starting at `start`, capped at `limit`.

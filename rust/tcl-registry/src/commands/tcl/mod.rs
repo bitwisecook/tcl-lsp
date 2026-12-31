@@ -82,6 +82,7 @@ mod http;
 mod if_;
 mod incr_;
 mod info_;
+pub(crate) use info_::info_operation_values;
 pub use info_::{
     InfoOoEnsembleKind, InfoOoMethodScope, InfoOoPropertiesOption, InfoOoSubcommands,
     info_oo_method_options, info_oo_private_option, info_oo_subcommands, info_oo_unavailable,

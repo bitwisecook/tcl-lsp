@@ -187,6 +187,23 @@ oo::configurable create Q {property wide -get {return 1} -set {}}
         main: "set p [P new]\n$p configure -§size 3\nset q [Q new]\n$q configure -§wide\n",
         renamed: &[None, Some(2)],
     },
+    Program {
+        library: "oo::class create Base {
+    # Make one.
+    constructor {name} {puts $name}
+}
+oo::configurable create Sized {property size}
+",
+        main: "oo::class create Kid {superclass Base}
+Base §new a
+Kid §create k a
+oo::configurable create Wide {superclass Sized; property width}
+set w [Wide new]
+$w configure -§size 3
+$w §destroy
+",
+        renamed: &[Some(0), Some(0), Some(2), Some(0)],
+    },
 ];
 
 /// What the server says about one place, in lines of the joined program.

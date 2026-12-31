@@ -257,6 +257,41 @@ fn info_object_arg_roles(args: &[&str]) -> Vec<(u8, ArgRole)> {
 /// table on 8.6.18 and 9.0.4).
 const INFO_OBJECT_ISA_CLASS_CATEGORIES_ALL: &[&str] =
     &["class", "metaclass", "mixin", "object", "typeof"];
+/// [`INFO_OBJECT_ISA_CLASS_CATEGORIES_ALL`], with what each one tests.
+const INFO_OBJECT_ISA_VALUES: &[ArgValue] = &[
+    isa_value("class", "Whether the object is a class."),
+    isa_value(
+        "metaclass",
+        "Whether the object is a class that can make classes.",
+    ),
+    isa_value(
+        "mixin",
+        "Whether the class named after the object is mixed directly into it.",
+    ),
+    isa_value("object", "Whether the word names an object."),
+    isa_value(
+        "typeof",
+        "Whether the class named after the object is its class, a superclass of it, or one that is mixed in.",
+    ),
+];
+
+const fn isa_value(value: &'static str, detail: &'static str) -> ArgValue {
+    ArgValue {
+        value,
+        detail,
+        ..ArgValue::DEFAULT
+    }
+}
+
+/// The words that the operation `operation` of `info ENSEMBLE` takes first,
+/// where they are a fixed set.
+pub(crate) fn info_operation_values(ensemble: &str, operation: &str) -> &'static [ArgValue] {
+    match (ensemble, operation) {
+        ("object", "isa") => INFO_OBJECT_ISA_VALUES,
+        _ => &[],
+    }
+}
+
 /// The `info object isa` categories that take a class-name word.
 const INFO_OBJECT_ISA_CLASS_CATEGORIES: &[&str] = &["mixin", "typeof"];
 
