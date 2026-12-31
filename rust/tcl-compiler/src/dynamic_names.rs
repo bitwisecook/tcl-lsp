@@ -143,10 +143,11 @@ use std::cell::RefCell;
 use std::collections::BTreeSet;
 
 use tcl_lexer::{
-    LexerConfig, backslash_escape_end_in, backslash_subst_in, command_substitution_end,
+    LexerConfig, Span, backslash_escape_end_in, backslash_subst_in, command_substitution_end,
     var_ref_extent,
 };
 use tcl_registry::frame_effect::{FrameArgLayout, FrameEffectSpec, FrameLevel};
+use tcl_registry::hooks::AnalyserHookId;
 use tcl_registry::{ArgRole, CommandRegistry, Traits};
 use tcl_syntax::naming::split_written_element_ref;
 
@@ -496,29 +497,34 @@ pub fn dynamic_name_barrier_from(
     barrier
 }
 
-/// Whether `cfg`'s own commands write a computed name when an alias of one is
-/// not counted as such a write, and the locals of those aliases. An alias
+/// Where `cfg`'s own commands write a computed name when neither an alias of one
+/// nor a script that spells its commands is counted as such a write, a
+/// terminator being `usize::MAX`, and the locals of those aliases. An alias
 /// whose local is computed too still counts.
 pub(crate) fn writes_beside_links(
     cfg: &CfgFunction,
     registry: &CommandRegistry,
     config: LexerConfig,
-) -> (bool, BTreeSet<String>) {
+) -> (Vec<(crate::cfg::BlockId, usize)>, BTreeSet<String>) {
     let links = RefCell::new(BTreeSet::new());
-    let commands = Commands {
+    let commands = |span: Option<Span>| Commands {
         links: Some(&links),
+        spelled_scripts: span.is_some_and(|span| cfg.spelled_scripts.contains(&span)),
         ..Commands::in_cfg(cfg, registry)
     };
-    let writes = cfg.blocks.values().any(|block| {
-        block
-            .statements
-            .iter()
-            .any(|stmt| cfg_statement_barrier(stmt, cfg, commands, config).writes)
-            || block
-                .terminator
-                .as_ref()
-                .is_some_and(|end| scan_terminator(end, commands, config).writes)
-    });
+    let mut writes = Vec::new();
+    for (&id, block) in &cfg.blocks {
+        for (index, stmt) in block.statements.iter().enumerate() {
+            let own = commands(Some(stmt.span()));
+            if cfg_statement_barrier(stmt, cfg, own, config).writes {
+                writes.push((id, index));
+            }
+        }
+        let end = block.terminator.as_ref();
+        if end.is_some_and(|end| scan_terminator(end, commands(end.span()), config).writes) {
+            writes.push((id, usize::MAX));
+        }
+    }
     (writes, links.into_inner())
 }
 
@@ -542,6 +548,7 @@ pub fn statement_barrier(
         declared,
         global_frame: false,
         links: None,
+        spelled_scripts: false,
     };
     scan_statement_barrier(stmt, commands, config, true)
 }
@@ -560,6 +567,7 @@ pub(crate) fn own_statement_barrier(
         declared,
         global_frame: false,
         links: None,
+        spelled_scripts: false,
     };
     scan_statement(stmt, commands, &mut barrier, config, true);
     barrier
@@ -698,6 +706,9 @@ pub(crate) struct Commands<'a> {
     /// Where the local of an alias of a computed name goes when the alias
     /// is not itself a write ([`writes_beside_links`]).
     pub links: Option<&'a RefCell<BTreeSet<String>>>,
+    /// Whether a script the code runs in this frame spells its commands
+    /// ([`CfgFunction::spelled_scripts`]).
+    pub spelled_scripts: bool,
 }
 
 /// The word an alias spells its local with.
@@ -714,6 +725,7 @@ impl<'a> Commands<'a> {
             declared: &cfg.declared_frame_effects,
             global_frame: cfg.top_level,
             links: None,
+            spelled_scripts: false,
         }
     }
 
@@ -1032,6 +1044,46 @@ pub(crate) fn invocation_barrier(
     barrier
 }
 
+/// The computed-name facts one command as written raises itself, without the
+/// commands nested in it: for a consumer that works on the source text and has
+/// no function unit. The keys of a dictionary that a command turns into
+/// variables (`dict with d {}`) are such names too. `global_frame` says whether
+/// the command runs in the global frame.
+#[must_use]
+pub fn written_command_barrier(
+    command: &crate::segmenter::SegmentedCommand,
+    registry: &CommandRegistry,
+    config: LexerConfig,
+    global_frame: bool,
+) -> DynamicNameBarrier {
+    let mut barrier = DynamicNameBarrier::default();
+    let braced: Vec<bool> = command
+        .arg_tokens()
+        .iter()
+        .zip(command.arg_single_token())
+        .map(|(token, single)| token.kind == tcl_lexer::TokenType::Str && *single)
+        .collect();
+    let words = CommandWords {
+        args: command.args(),
+        braced: Some(&braced),
+    };
+    let declared = DeclaredFrameEffects::default();
+    let commands = Commands {
+        registry,
+        declared: &declared,
+        global_frame,
+        links: None,
+        spelled_scripts: false,
+    };
+    scan_command(command.name(), &words, commands, &mut barrier, (0, config));
+    barrier.writes |= binds_a_computed_name(command.name(), &words, registry)
+        || registry
+            .get(command.name())
+            .and_then(|spec| spec.resolve_subcommand(command.args().first()?))
+            .is_some_and(|sub| sub.analyser_hook == Some(AnalyserHookId::DictWith));
+    barrier
+}
+
 /// Raise the flags a frame-crossing command imposes on the frame it is
 /// *written in*.
 ///
@@ -1061,7 +1113,7 @@ fn scan_frame_effect(
         // definition-list mini-language, which nothing here interprets.
         FrameArgLayout::OpaqueCallerVars => barrier.writes = true,
         FrameArgLayout::ScriptInCurrentFrame => {
-            if script_words_are_opaque(args, arg_braced, 0) {
+            if !commands.spelled_scripts && script_words_are_opaque(args, arg_braced, 0) {
                 *barrier = barrier.union(DynamicNameBarrier::OPAQUE_SCRIPT);
             }
         }
@@ -1071,7 +1123,9 @@ fn scan_frame_effect(
             // A caller-frame or further-up `uplevel` is the callee's effect
             // on *its* caller, summarised per proc and applied at call
             // sites; it does not blind the frame it is written in.
-            if !level.is_current_frame() && !level.is_global_frame() {
+            if !level.is_current_frame() && !level.is_global_frame()
+                || level.is_current_frame() && commands.spelled_scripts
+            {
                 return;
             }
             if script_words_are_opaque(script, arg_braced, taken) {

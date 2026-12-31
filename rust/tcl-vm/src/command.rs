@@ -1454,6 +1454,12 @@ fn cmd_proc(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
         Err(e) => return err(e),
     };
     let body_str = body_text.to_str();
+    if reg_name == "clock"
+        && vm.command_is_shipped(&reg_name)
+        && tcl_registry::shipped_ensembles::makes_clock_loaders(&body_str)
+    {
+        return ok(Value::empty());
+    }
     let body = match vm.define_procedure_body(
         (&body_key, &params.to_str()),
         &params_vec,

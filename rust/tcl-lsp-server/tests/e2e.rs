@@ -51,6 +51,8 @@ mod edit_tracking_stress;
 mod editor_features;
 #[path = "e2e/environment_notice.rs"]
 mod environment_notice;
+#[path = "e2e/folder_of_scripts.rs"]
+mod folder_of_scripts;
 #[path = "e2e/helper_imports.rs"]
 mod helper_imports;
 #[path = "e2e/hover.rs"]
@@ -202,6 +204,8 @@ mod tcloo_class_references;
 mod tcloo_dispatch_references;
 #[path = "e2e/tcloo_navigation.rs"]
 mod tcloo_navigation;
+#[path = "e2e/test_names.rs"]
+mod test_names;
 #[path = "e2e/test_runner.rs"]
 mod test_runner;
 #[path = "e2e/tk_dialect.rs"]

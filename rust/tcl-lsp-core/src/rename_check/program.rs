@@ -18,20 +18,26 @@
 
 //! The program a rename works on, and what it renames.
 
-use std::collections::HashMap;
+use std::cell::OnceCell;
+use std::collections::{HashMap, HashSet};
 
 use tcl_compiler::analyser::class_hierarchy::{ClassHierarchy, build_class_hierarchy};
 use tcl_compiler::analyser::program_objects::is_in_this_document;
-use tcl_compiler::analyser::{ClassDef, MethodDef};
+use tcl_compiler::analyser::types::EnsembleTable;
+use tcl_compiler::analyser::{ClassDef, MethodDef, ProcDef};
 use tcl_compiler::naming::is_dynamic_word;
 use tcl_compiler::segmenter::SegmentedCommand;
 use tcl_lexer::{LineIndex, Span, TokenType};
+use tcl_registry::CommandRegistry;
 use tcl_registry::definer::{
     DefinitionBodyGrammar, MemberEffect, MemberKind, MemberReceiver, MemberSpec,
     TclOoDefinitionSide,
 };
+use tcl_syntax::naming::key_tail;
 
 use super::RenamedDocument;
+use super::leftovers::CODE;
+use super::ordinary::Cell;
 use crate::definition::{MethodBucket, byte_offset_at};
 use crate::instance_variables::Holder;
 use crate::member_sites::Document;
@@ -42,12 +48,127 @@ pub(super) struct File<'a> {
     pub(super) document: Document<'a>,
     pub(super) edits: Vec<Span>,
     pub(super) statements: Vec<Statement>,
+    pub(super) elsewhere: OnceCell<Elsewhere>,
+    /// Where each namespace looks for commands, from every file.
+    paths: HashMap<String, Vec<String>>,
+}
+
+/// The words of a file that run as scripts somewhere else.
+pub(super) struct Elsewhere {
+    /// In a namespace that the analysis doesn't see.
+    pub(super) namespaces: Vec<Span>,
+    /// In another interpreter.
+    pub(super) children: Vec<Span>,
+}
+
+/// What a check asks for each place, and only the whole program answers.
+#[derive(Default)]
+pub(super) struct Answers {
+    /// The commands that make interpreters.
+    pub(super) makers: OnceCell<Vec<String>>,
+    pub(super) asks_for_the_parameter: OnceCell<bool>,
+    pub(super) runs_a_value_elsewhere: OnceCell<bool>,
+}
+
+/// Gives each file the `namespace path` of every other one.
+fn join_paths(files: &mut [File<'_>]) {
+    let all: Vec<_> = files.iter().map(|file| file.paths.clone()).collect();
+    for (index, file) in files.iter_mut().enumerate() {
+        let others = all.iter().enumerate().filter(|(other, _)| *other != index);
+        for (namespace, path) in others.flat_map(|(_, paths)| paths) {
+            let known = file.paths.entry(namespace.clone()).or_default();
+            known.extend(path.iter().cloned());
+        }
+    }
+}
+
+/// Gives a command that comes from a `namespace import` of a package its whole
+/// name, by which the registry knows it: `test` is `tcltest::test`.
+fn name_imported_commands(files: &mut [File<'_>]) {
+    let imports: Vec<(String, String)> = files
+        .iter()
+        .flat_map(|file| &file.document.analysis.namespace_imports)
+        .map(|import| {
+            (
+                tcl_syntax::naming::qualify("::", &import.ns),
+                import.pattern.clone(),
+            )
+        })
+        .collect();
+    let own: HashSet<String> = files
+        .iter()
+        .flat_map(|file| file.document.analysis.all_procs.keys())
+        .map(|name| tcl_syntax::naming::key_tail(name).to_owned())
+        .collect();
+    let mut packages: HashMap<String, Option<String>> = HashMap::new();
+    for file in files {
+        let File {
+            document,
+            statements,
+            ..
+        } = file;
+        let (analysis, registry) = (document.analysis, document.registry);
+        for statement in statements {
+            let command = &mut statement.command;
+            let head = command.name();
+            if head.contains("::")
+                || own.contains(head)
+                || is_dynamic_word(head)
+                || registry
+                    .get(head)
+                    .is_some_and(|spec| spec.required_package.is_none())
+            {
+                continue;
+            }
+            let here = crate::definition::namespace_context_at(
+                &analysis.global_scope,
+                command.span.start(),
+                &analysis.namespace_overrides,
+            );
+            let known = imports
+                .iter()
+                .filter(|(namespace, _)| namespace == "::" || *namespace == here)
+                .filter_map(|(_, pattern)| {
+                    tcl_cmd_core::namespace::imported_command_candidate(pattern, head)
+                })
+                .map(|name| name.trim_start_matches("::").to_owned())
+                .find(|name| registry.get(name).is_some());
+            // The file that loads this one can hold the import.
+            statement.is_a_guess = known.is_none();
+            let known = known.or_else(|| {
+                let of_package = packages
+                    .entry(head.to_owned())
+                    .or_insert_with(|| code_command_of_a_package(registry, head));
+                of_package.clone()
+            });
+            if let Some(name) = known {
+                command.texts[0] = name;
+            }
+        }
+    }
+}
+
+/// The command of a package that an unknown `name` can be, if it takes code:
+/// `tcltest::test` for `test`.
+fn code_command_of_a_package(registry: &CommandRegistry, name: &str) -> Option<String> {
+    registry
+        .command_names()
+        .filter(|known| known.contains("::") && tcl_syntax::naming::key_tail(known) == name)
+        .filter(|known| {
+            let mut roles = CODE.iter();
+            roles.any(|role| registry.may_have_arg_role(known, *role))
+        })
+        .min()
+        .map(str::to_owned)
 }
 
 /// A command, or one statement of a class or object definition.
 pub(super) struct Statement {
     pub(super) command: SegmentedCommand,
     pub(super) definition: Option<Definition>,
+    /// Whether its command is only taken for one of a package, because the
+    /// program doesn't show where the name comes from.
+    pub(super) is_a_guess: bool,
 }
 
 /// Where a definition statement stands.
@@ -69,10 +190,22 @@ pub(super) struct Target {
     pub(super) kind: Kind,
 }
 
+impl Target {
+    /// The classes whose method or property gets another name.
+    pub(super) fn classes(&self) -> &[String] {
+        match &self.kind {
+            Kind::Method(Family { classes, .. }) | Kind::Property(classes) => classes,
+            _ => &[],
+        }
+    }
+}
+
 pub(super) enum Kind {
     Class(String),
-    /// Only its new name is checked.
     Procedure(String),
+    Namespace(String),
+    /// A variable of no class.
+    Cell(Cell),
     Method(Family),
     Property(Vec<String>),
     Variable(Variable),
@@ -82,15 +215,18 @@ impl Kind {
     pub(super) fn named_by(&self) -> Vec<String> {
         let tail = |class: &String| tcl_syntax::naming::key_tail(class).to_owned();
         match self {
-            Self::Class(class) => {
-                let written = class.trim_start_matches("::");
+            Self::Class(name)
+            | Self::Procedure(name)
+            | Self::Namespace(name)
+            | Self::Cell(Cell::Shared(name)) => {
+                let written = name.trim_start_matches("::");
                 let in_namespace = written.contains("::");
                 in_namespace
                     .then(|| written.to_owned())
                     .into_iter()
                     .collect()
             }
-            Self::Procedure(_) => Vec::new(),
+            Self::Cell(Cell::Local { .. }) => Vec::new(),
             Self::Method(Family { classes, .. })
             | Self::Property(classes)
             | Self::Variable(Variable { classes, .. }) => classes.iter().map(tail).collect(),
@@ -119,6 +255,11 @@ pub(super) struct Program<'a> {
     pub(super) files: Vec<File<'a>>,
     pub(super) hierarchy: ClassHierarchy,
     pub(super) target: Target,
+    pub(super) answers: Answers,
+    /// Whether someone still waits for the answer.
+    is_wanted: &'a dyn Fn() -> bool,
+    /// Whether a list grew too long to go on.
+    pub(super) is_too_large: std::cell::Cell<bool>,
 }
 
 impl<'a> Program<'a> {
@@ -126,19 +267,39 @@ impl<'a> Program<'a> {
         Target::in_any(&File::of(documents))
     }
 
-    pub(super) fn of(documents: &[RenamedDocument<'a>]) -> Option<Self> {
+    pub(super) fn of(
+        documents: &[RenamedDocument<'a>],
+        goes_on: &'a dyn Fn() -> bool,
+    ) -> Option<Self> {
         let mut files = File::of(documents);
         let target = Target::in_any(&files)?;
         let hierarchy = build_class_hierarchy(joined_classes(&files));
         let target = target.complete(&files, &hierarchy);
-        for file in &mut files {
+        for file in files.iter_mut().take_while(|_| goes_on()) {
             file.statements = file.read_statements();
         }
+        name_imported_commands(&mut files);
+        join_paths(&mut files);
         Some(Self {
             files,
             hierarchy,
             target,
+            answers: Answers::default(),
+            is_wanted: goes_on,
+            is_too_large: std::cell::Cell::new(false),
         })
+    }
+
+    pub(super) fn goes_on(&self) -> bool {
+        !self.is_too_large.get() && (self.is_wanted)()
+    }
+
+    /// The statements of `file`, as long as the check goes on.
+    pub(super) fn statements<'f>(
+        &'f self,
+        file: &'f File<'a>,
+    ) -> impl Iterator<Item = &'f Statement> {
+        file.statements.iter().take_while(|_| self.goes_on())
     }
 
     pub(super) fn class(&self, class_q: &str) -> Option<&ClassDef> {
@@ -197,13 +358,63 @@ impl<'a> Program<'a> {
             of_objects
                 .filter(|record| record.def.name == *name)
                 .any(|record| !file.is_edited(record.def.name_span))
-        }) || self.hierarchy.classes.iter().any(|(class_q, class)| {
-            let has = |name: &str| {
-                class.methods.contains_key(name) || class.class_methods.contains_key(name)
-            };
-            let answers = has(name) || has("unknown");
-            answers && !family.classes.contains(class_q) || class.is_computed()
+        }) || self.has_ensemble_command(name)
+            || self.has_empty_results() && self.runs_unresolved()
+            || self.hierarchy.classes.iter().any(|(class_q, class)| {
+                let has = |name: &str| {
+                    class.methods.contains_key(name) || class.class_methods.contains_key(name)
+                };
+                let answers = has(name) || has("unknown");
+                answers && !family.classes.contains(class_q) || class.is_computed()
+            })
+    }
+
+    /// Whether a procedure or method can return an empty value.
+    pub(super) fn has_empty_results(&self) -> bool {
+        let mut files = self.files.iter();
+        files.any(|file| {
+            let facts = &file.document.analysis.object_handle_facts;
+            !facts.returns_nothing.is_empty()
         })
+    }
+
+    fn runs_unresolved(&self) -> bool {
+        let mut files = self.files.iter();
+        files.any(|file| file.document.analysis.object_handle_facts.runs_unresolved)
+    }
+
+    /// Whether `word` names a command that is no object or class.
+    pub(super) fn is_command(&self, word: &str) -> bool {
+        let tail = key_tail(word);
+        let is_known = |name: &String| key_tail(name) == tail;
+        !tail.is_empty()
+            && !is_dynamic_word(word)
+            && self.files.iter().any(|file| {
+                let analysis = file.document.analysis;
+                file.document.registry.get(word).is_some()
+                    || analysis.all_procs.keys().any(is_known)
+                    || analysis.command_aliases.keys().any(is_known)
+                    || analysis
+                        .ensembles
+                        .iter()
+                        .any(|record| is_known(&record.ensemble))
+            })
+    }
+
+    /// Whether an ensemble has the subcommand `name`, or can have it.
+    fn has_ensemble_command(&self, name: &str) -> bool {
+        let analyses = || self.files.iter().map(|file| file.document.analysis);
+        analyses()
+            .flat_map(|analysis| &analysis.ensembles)
+            .any(|record| match &record.table {
+                EnsembleTable::Exports(namespace) => {
+                    let command = format!("{}::{name}", namespace.trim_end_matches(':'));
+                    analyses().any(|analysis| analysis.all_procs.contains_key(&command))
+                }
+                EnsembleTable::Explicit(commands) => {
+                    commands.is_empty() || commands.iter().any(|(known, _)| known == name)
+                }
+            })
     }
 
     /// Whether an object of `class_q` can have one of `classes`. An empty name
@@ -271,12 +482,20 @@ impl Target {
             .find_map(Self::of)
             .or_else(|| files.iter().find_map(File::used_class_target))
             .or_else(|| files.iter().find_map(File::called_method_target))
+            .or_else(|| super::ordinary::target(files))
     }
 
     /// What the edits of `file` rename, if a definition in it says so.
     fn of(file: &File<'_>) -> Option<Self> {
         let analysis = file.document.analysis;
-        let edited = |span: Span| is_in_this_document(span) && file.is_edited(span);
+        // A rename of the namespace edits the front part of a qualified name.
+        let edited = |span: Span| {
+            is_in_this_document(span)
+                && file
+                    .edits
+                    .iter()
+                    .any(|edit| edit.start() < span.end() && span.end() <= edit.end() + 1)
+        };
         for class in analysis.all_classes.values() {
             if edited(class.name_span) {
                 let kind = Kind::Class(class.qualified_name.clone());
@@ -328,7 +547,7 @@ impl Target {
     fn complete(mut self, files: &[File<'_>], hierarchy: &ClassHierarchy) -> Self {
         let name = &self.name;
         match &mut self.kind {
-            Kind::Class(_) | Kind::Procedure(_) => {}
+            Kind::Class(_) | Kind::Procedure(_) | Kind::Namespace(_) | Kind::Cell(_) => {}
             Kind::Method(family) => {
                 for file in files {
                     for class in file.document.analysis.all_classes.values() {
@@ -347,24 +566,46 @@ impl Target {
                 }
             }
             Kind::Variable(variable) if variable.holder != Holder::Object => {}
-            Kind::Property(classes) | Kind::Variable(Variable { classes, .. }) => {
-                let related: Vec<String> = hierarchy
-                    .classes
-                    .keys()
-                    .map(|class| hierarchy.mro_or_self(class))
-                    .filter(|line| line.iter().any(|class| classes.contains(class)))
-                    .flatten()
-                    .filter(|class| hierarchy.classes.contains_key(class))
-                    .collect();
-                for class in related {
-                    if !classes.contains(&class) {
-                        classes.push(class);
-                    }
+            Kind::Property(classes) => {
+                for file in files {
+                    let edited = file.document.analysis.all_classes.values().filter(|class| {
+                        (class.properties.get(name)).is_some_and(|property| {
+                            is_in_this_document(property.name_span)
+                                && file.is_edited(property.name_span)
+                        })
+                    });
+                    classes.extend(edited.map(|class| class.qualified_name.clone()));
                 }
+                add_related(classes, hierarchy);
+            }
+            Kind::Variable(Variable { classes, .. }) => {
+                for file in files {
+                    let words = crate::instance_variables::words_naming(file.document, name);
+                    let edited = words
+                        .iter()
+                        .filter(|word| word.holder == Holder::Object && file.is_edited(word.span));
+                    classes.extend(edited.map(|word| word.class_q.to_owned()));
+                }
+                add_related(classes, hierarchy);
             }
         }
         self
     }
+}
+
+/// Add the classes that one object can have together with one of `classes`.
+fn add_related(classes: &mut Vec<String>, hierarchy: &ClassHierarchy) {
+    let related: Vec<String> = hierarchy
+        .classes
+        .keys()
+        .map(|class| hierarchy.mro_or_self(class))
+        .filter(|line| line.iter().any(|class| classes.contains(class)))
+        .flatten()
+        .filter(|class| hierarchy.classes.contains_key(class))
+        .collect();
+    classes.extend(related);
+    classes.sort_unstable();
+    classes.dedup();
 }
 
 fn declared_at(
@@ -406,11 +647,21 @@ impl<'a> File<'a> {
                 })
                 .collect(),
             statements: Vec::new(),
+            elsewhere: OnceCell::new(),
+            paths: document.analysis.namespace_paths.clone(),
         }
     }
 }
 
 impl File<'_> {
+    /// Every procedure that the file defines, with those that a later
+    /// definition replaces.
+    pub(super) fn procedures(&self) -> impl Iterator<Item = &ProcDef> {
+        let analysis = self.document.analysis;
+        let replaced = analysis.superseded_procs.values().flatten();
+        analysis.all_procs.values().chain(replaced)
+    }
+
     pub(super) fn offset_at(&self, line: u32, character: u32) -> u32 {
         let source = self.document.source;
         byte_offset_at(&LineIndex::new(source), source, line, character)
@@ -488,10 +739,7 @@ impl File<'_> {
             offset,
             &analysis.namespace_overrides,
         );
-        let path = analysis
-            .namespace_paths
-            .get(&namespace)
-            .map_or(&[][..], Vec::as_slice);
+        let path = self.paths.get(&namespace).map_or(&[][..], Vec::as_slice);
         tcl_syntax::naming::command_resolution_candidates(&namespace, path, word)
             .into_iter()
             .find(|name| exists(name))
@@ -624,7 +872,7 @@ impl File<'_> {
     }
 
     /// The variable that an edited word names.
-    fn edited_name(&self, edit: Span) -> String {
+    pub(super) fn edited_name(&self, edit: Span) -> String {
         tcl_syntax::naming::key_tail(
             self.text(edit)
                 .trim_matches(|c: char| matches!(c, '$' | '{' | '}' | '"')),
@@ -709,6 +957,7 @@ impl File<'_> {
             found.push(Statement {
                 command,
                 definition: None,
+                is_a_guess: false,
             });
         }
         found
@@ -805,6 +1054,7 @@ impl File<'_> {
                     MethodBucket::Instance
                 },
             }),
+            is_a_guess: false,
         });
     }
 

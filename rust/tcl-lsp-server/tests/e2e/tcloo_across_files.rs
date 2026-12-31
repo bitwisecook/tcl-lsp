@@ -187,6 +187,23 @@ oo::configurable create Q {property wide -get {return 1} -set {}}
         main: "set p [P new]\n$p configure -§size 3\nset q [Q new]\n$q configure -§wide\n",
         renamed: &[None, Some(2)],
     },
+    Program {
+        library: "oo::class create Base {
+    # Make one.
+    constructor {name} {puts $name}
+}
+oo::configurable create Sized {property size}
+",
+        main: "oo::class create Kid {superclass Base}
+Base §new a
+Kid §create k a
+oo::configurable create Wide {superclass Sized; property width}
+set w [Wide new]
+$w configure -§size 3
+$w §destroy
+",
+        renamed: &[Some(0), Some(0), Some(2), Some(0)],
+    },
 ];
 
 /// What the server says about one place, in lines of the joined program.
@@ -542,4 +559,31 @@ fn a_refusal_names_the_file_that_causes_it() {
     let computed = "set n old\nnamespace eval $n {}\n";
     let (message, _) = refusal("namespace eval §old {proc p {} {}}\n", computed);
     assert!(message.contains(".tcl, line 3)"), "{message}");
+}
+
+#[test]
+fn a_helper_file_without_the_name_of_a_class_can_stop_its_rename() {
+    for (helper, call) in [
+        (
+            "proc add {cls n} {oo::define $cls method $n {} {}}\n",
+            "add C foo",
+        ),
+        ("proc add {cls} {$cls create x}\n", "add C"),
+        (
+            "proc add {cls} {return [info class methods $cls]}\n",
+            "add C",
+        ),
+        (
+            "proc add {cls} {oo::class create D [list superclass $cls]}\n",
+            "add C",
+        ),
+        (
+            "proc add {o cls} {info object isa typeof $o $cls}\n",
+            "add [C new] C",
+        ),
+    ] {
+        let class = format!("oo::class create §C {{method q {{}} {{}}}}\n{call}\n");
+        let (message, _) = refusal(&class, helper);
+        assert!(message.contains("cannot rename `C`"), "{helper}{message}");
+    }
 }

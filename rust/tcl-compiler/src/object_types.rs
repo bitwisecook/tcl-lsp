@@ -146,6 +146,27 @@ pub struct ObjectHandleFacts {
     /// The keys of the two maps above whose body runs a script that its caller
     /// gives. A call in another file can make such a body return anything.
     pub runs_given_script: HashSet<String>,
+    /// The computed values that `set` gives a variable, by the key of
+    /// [`Self::by_scope`] and in source order.
+    pub sets: HashMap<(String, String), Vec<ObjectSet>>,
+    /// The known part of each computed name that a command of the document
+    /// gets. Such a command can replace a procedure.
+    pub computed_commands: std::collections::BTreeSet<String>,
+    /// The keys of [`Self::returns_object`] without a `return`. Where another
+    /// file can define one again, the class is good enough for navigation, not
+    /// for a warning.
+    pub implicit_returns: HashSet<String>,
+    /// Whether the document runs another file.
+    pub runs_files: bool,
+    /// The objects that get the name of another one: where, the variable that
+    /// holds the name, and the class.
+    pub made_again: Vec<(u32, String, String)>,
+    /// The simple names of the procedures and methods that can return an empty
+    /// value on some way out.
+    pub returns_nothing: HashSet<String>,
+    /// Whether the document defines what runs for an unknown command, or a
+    /// command with an empty name.
+    pub runs_unresolved: bool,
     /// The classes whose own object may answer a constructor word, so that
     /// `[my new]` in a class method of one gives an unknown object.
     pub unproved_constructors: HashSet<String>,
@@ -155,7 +176,32 @@ pub struct ObjectHandleFacts {
     pub global_object_cells: HashMap<String, HashSet<String>>,
 }
 
+/// One `set` of a variable to a computed value.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ObjectSet {
+    /// The whole command.
+    pub span: Span,
+    /// The classes the value can have, empty when it isn't known.
+    pub classes: HashSet<String>,
+    /// Whether the value can be empty instead ([`ObjectHandleFacts::can_be_empty`]).
+    pub can_be_empty: bool,
+    /// Whether the value is what a command returns, other than a constructor.
+    pub is_result: bool,
+}
+
 impl ObjectHandleFacts {
+    /// The keys of [`Self::implicit_returns`] that give an object of `class`.
+    pub fn implicit_results(&self, class: &str) -> impl Iterator<Item = &str> {
+        let class = class.trim_start_matches(':').to_owned();
+        self.implicit_returns
+            .iter()
+            .filter(move |key| {
+                let known = self.returns_object.get(*key);
+                known.is_some_and(|known| known.trim_start_matches(':') == class)
+            })
+            .map(String::as_str)
+    }
+
     /// The innermost owning scope containing `offset`, or `None` at a byte no
     /// tracked definition covers (top-level code outside every proc/method).
     ///
@@ -191,6 +237,38 @@ impl ObjectHandleFacts {
                     .as_ref()
                     .and_then(|c| self.by_scope.get(&(c.clone(), var.to_owned())))
             })
+    }
+
+    /// Whether `value` reads a variable or calls something that can return an
+    /// empty value, when the document has such a procedure or method.
+    #[must_use]
+    pub fn can_be_empty(&self, value: &str) -> bool {
+        if self.returns_nothing.is_empty() {
+            return false;
+        }
+        let Some(call) = value.trim().strip_prefix('[') else {
+            return true;
+        };
+        let call = call.strip_suffix(']').unwrap_or(call);
+        call.split_whitespace().take(2).any(|word| {
+            self.returns_nothing
+                .contains(tcl_syntax::naming::key_tail(word))
+        })
+    }
+
+    /// The last `set` that stands before `offset` and gives `var` a computed
+    /// value in the scope around it, and whether the scope has no other one.
+    #[must_use]
+    pub fn set_before(&self, offset: u32, var: &str) -> Option<(&ObjectSet, bool)> {
+        let owner = self.owner_at(offset)?;
+        let cells = [Some(self.owner_cell(&owner.unit)), owner.class.as_deref()];
+        let mut sets = cells
+            .into_iter()
+            .flatten()
+            .filter_map(|cell| self.sets.get(&(cell.to_owned(), var.to_owned())));
+        let sets = sets.next()?;
+        let last = sets.iter().rfind(|set| set.span.end() <= offset)?;
+        Some((last, sets.len() == 1))
     }
 
     /// The namespace variables that hold an object: the namespace, the simple
@@ -408,6 +486,8 @@ pub struct ProgramObjects {
     pub class_object_methods: HashMap<String, Vec<crate::analyser::ObjectMethodDef>>,
     /// Their [`ObjectHandleFacts::returns_object`].
     pub returns_object: HashMap<String, String>,
+    /// Their [`ObjectHandleFacts::computed_commands`].
+    pub computed_commands: std::collections::BTreeSet<String>,
     /// Their [`ObjectHandleFacts::method_returns`].
     pub method_returns: HashMap<String, ReturnedObjects>,
     /// Namespace and name of the variables they leave an object in, with its
@@ -490,7 +570,11 @@ fn build_facts_gated(
         }
     }
     sink.stats.seeds = sink.facts.any_scope.len();
-    let exits = exits::Exits::of(cu, registry);
+    let exits = exits::Exits::of(
+        cu,
+        registry,
+        elsewhere.map(|other| &other.computed_commands),
+    );
     let mut returns = returning_procs(cu, &exits);
     returns.retain(|_, class| !unproved.contains(*class));
     // Fast path.  The early-out inside `propagate_object_flow`
@@ -530,6 +614,7 @@ fn build_facts_gated(
         for (proc, class) in &elsewhere.returns_object {
             if !cu.ir_module.procedures.contains_key(proc)
                 && !cu.caller_scope.proc_binding_trust.names(proc)
+                && !exits.may_replace(proc)
                 && !unproved.contains(class)
             {
                 facts.returns_object.insert(proc.clone(), class.clone());
@@ -553,17 +638,10 @@ fn build_facts_gated(
     let stats = sink.stats;
     let mut facts = sink.facts;
     if mode == FactMode::Full {
-        let module = &cu.ir_module;
-        let procedures = module.procedures.iter().map(|(k, p)| (k, &p.body));
-        let methods = module.methods.iter().map(|(k, m)| (k, &m.body));
-        facts.runs_given_script = procedures
-            .chain(methods)
-            .filter(|(key, body)| {
-                (facts.returns_object.contains_key(*key) || facts.method_returns.contains_key(*key))
-                    && exits.runs_given_script(body)
-            })
-            .map(|(key, _)| key.clone())
-            .collect();
+        add_exit_facts(&mut facts, cu, &exits);
+        if let Some(calls) = &calls {
+            facts.sets = calls.computed_sets(cu, &facts, &owners);
+        }
         facts.owner_spans = owners.spans;
         facts.body_cells = owners.cells;
         facts.collections = object_collection_classes(cu);
@@ -578,6 +656,32 @@ fn build_facts_gated(
             .collect();
     }
     (facts, stats)
+}
+
+/// The facts that the ways out of the bodies and the commands in them give.
+fn add_exit_facts(facts: &mut ObjectHandleFacts, cu: &CompilationUnit, exits: &exits::Exits<'_>) {
+    let module = &cu.ir_module;
+    let procedures = module.procedures.iter().map(|(k, p)| (k, &p.body));
+    let methods = module.methods.iter().map(|(k, m)| (k, &m.body));
+    facts.runs_given_script = procedures
+        .chain(methods)
+        .filter(|(key, body)| {
+            (facts.returns_object.contains_key(*key) || facts.method_returns.contains_key(*key))
+                && exits.runs_given_script(body)
+        })
+        .map(|(key, _)| key.clone())
+        .collect();
+    facts
+        .computed_commands
+        .clone_from(exits.computed_commands());
+    facts.made_again = exits.made_again();
+    facts.runs_files = exits.runs_files();
+    facts.implicit_returns = exits.without_return();
+    facts
+        .implicit_returns
+        .retain(|key| facts.returns_object.contains_key(key));
+    facts.returns_nothing = exits.returns_nothing();
+    facts.runs_unresolved = exits.runs_unresolved();
 }
 
 /// Which unit — or class — owns a name written inside a given
@@ -785,6 +889,7 @@ fn returning_procs<'a>(
                 .filter(|_| {
                     let proc = cu.ir_module.procedures.get(key);
                     !cu.caller_scope.proc_binding_trust.names(key)
+                        && !exits.may_replace(key)
                         && proc.is_none_or(|proc| exits.lattice_reads_all(key, &proc.body))
                 })
                 .map(|c| (fu.name.as_str(), c))

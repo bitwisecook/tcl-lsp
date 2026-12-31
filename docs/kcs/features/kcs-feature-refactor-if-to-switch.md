@@ -85,6 +85,7 @@ The refactoring parses each branch's test expression looking for `$var eq "value
 - Complex test expressions beyond simple equality.
 - A compared value that carries a substitution (`$y`, `[cmd]`, a `\`-escape):
   switch patterns are literal, so the arm would never match.
+- A compared value or a body that braces cannot hold in a clause list.
 
 ## Samples
 

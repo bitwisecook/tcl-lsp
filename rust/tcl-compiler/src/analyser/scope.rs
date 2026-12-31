@@ -386,10 +386,19 @@ pub(super) fn innermost_scope_is_callable(root: &Scope, byte_offset: u32) -> boo
 /// before the target word's offset.
 pub(super) const DYNAMIC_NAMESPACE_PREFIX: &str = "@dynns@";
 
+/// Whether `namespace` is, or lies in, one that a computed `namespace eval`
+/// opens.
+#[must_use]
+pub fn is_unknown_namespace(namespace: &str) -> bool {
+    namespace
+        .split("::")
+        .any(|part| part.starts_with(DYNAMIC_NAMESPACE_PREFIX))
+}
+
 /// Whether the script at `byte_offset` runs in a namespace the source does not
 /// name: an `uplevel` into a caller, or a computed `namespace eval`.
 #[must_use]
-pub(super) fn runs_in_unknown_namespace(root: &Scope, byte_offset: u32) -> bool {
+pub fn runs_in_unknown_namespace(root: &Scope, byte_offset: u32) -> bool {
     let mut unknown = false;
     let mut cursor = root;
     while let Some(child) = innermost_containing_child(cursor, byte_offset) {
@@ -1094,6 +1103,27 @@ impl Analyser {
             for site in extra {
                 self.record_var_read_braced(&site.name, site.span, scope_path, site.braced_literal);
             }
+        }
+    }
+
+    /// Record the variables that the expression in the braced word `token`
+    /// reads, in the scope at `scope_path`.
+    pub(super) fn record_expression_reads(&mut self, token: Token, scope_path: &[usize]) {
+        let Some(registry) = self.registry.clone() else {
+            return;
+        };
+        let mut reads = Vec::new();
+        collect_expr_reads(
+            &self.source,
+            token,
+            &registry,
+            self.lexer_config(),
+            &mut reads,
+            None,
+            &mut None,
+        );
+        for site in reads {
+            self.record_var_read_braced(&site.name, site.span, scope_path, site.braced_literal);
         }
     }
 
@@ -1903,6 +1933,9 @@ impl Analyser {
             .1
             .filter(|e| !e.is_empty())
             .map(ToString::to_string);
+        if let Some(element) = &element {
+            self.record_constraint_element(base_name, element, read_span, scope_path, false);
+        }
 
         // Local scope first.
         let path = scope_path.to_vec();
@@ -2129,6 +2162,9 @@ impl Analyser {
             .1
             .filter(|e| !e.is_empty())
             .map(ToString::to_string);
+        if let Some(element) = element.as_deref().filter(|_| !self.structural_rebind) {
+            self.record_constraint_element(base_name, element, span, scope_path, true);
+        }
 
         let path = scope_path.to_vec();
         // First definition of this variable → the W215 reachability check
@@ -2493,7 +2529,7 @@ impl VarReadSite {
 /// **reads** — the `m` of `info exists m` / `array get m` / `[set m]`, and
 /// the literal `$n` of `[set {$n}]`.
 ///
-/// Registry-driven via [`crate::var_refs::variable_name_role_words`], so no
+/// Registry-driven via [`crate::var_refs::variable_or_array_name_role_words`], so no
 /// command is named here: any spec declaring an [`ArgRole::VarRead`] position
 /// contributes its use sites to `VarDef::references`, which is what
 /// Find References / document-highlight / the minifier's rename pass consume.
@@ -2511,7 +2547,7 @@ fn collect_name_role_reads(
         spec.traits
             .contains(tcl_registry::Traits::DESTROYS_VARIABLE)
     });
-    let words = crate::var_refs::variable_name_role_words(cmd, registry).into_iter();
+    let words = crate::var_refs::variable_or_array_name_role_words(cmd, registry).into_iter();
     out.extend(
         words
             .filter(|word| destroys || word.role == tcl_registry::ArgRole::VarRead)

@@ -178,6 +178,8 @@ symptom with several possible causes worth telling apart. See rule 13 in
   — why a workspace spec pack's hook bodies do not run until the editor
   trusts the folder, what keeps working meanwhile, and how to trust the
   workspace in VS Code.
+- [kcs-qa-why-does-the-editor-refuse-a-rename.md](kcs-qa-why-does-the-editor-refuse-a-rename.md)
+  — which places stop a rename, and what to do about them.
 - [kcs-qa-why-was-my-pack-codegen-hook-refused.md](kcs-qa-why-was-my-pack-codegen-hook-refused.md)
   — why a spec pack's `codegen_hook`, `inline_codegen_hook`, or intrinsic
   `semantic_operation` row draws a warning outside a bundled pack or

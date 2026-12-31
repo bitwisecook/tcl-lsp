@@ -219,11 +219,10 @@ fn find_references_reports_the_dispatch_site_under_both_provenances_end_to_end()
 
 #[test]
 fn a_dynamic_map_keeps_its_dispatch_word_unattributed_end_to_end() {
-    // The abstention the issue asks to preserve: a `-map` built from a
-    // variable records no mapping at all, so the dispatch word is never
-    // attributed to the target and rename cannot rewrite it — the same answer
-    // the `-map` gate gives, reached by never having the fact rather than by
-    // discarding it. (References agrees: it reports only the declaration.)
+    // A `-map` built from a variable records no mapping, so the dispatch word
+    // is never attributed to the target. The list that fills the variable
+    // still names the procedure: with only the declaration renamed, tclsh
+    // 8.6.18 and 9.0.5 answer `invalid command name "::app::widget::Show"`.
     let mut lsp = Lsp::tcl();
     let uri = unique_uri("tcl");
     let src = concat!(
@@ -234,11 +233,8 @@ fn a_dynamic_map_keeps_its_dispatch_word_unattributed_end_to_end() {
         "puts [::app::widget show]\n",
     );
     lsp.open_ready(&uri, src);
-    let out = renamed_source(&mut lsp, &uri, src, (1, 20), "Display");
-    assert!(
-        out.contains("puts [::app::widget show]\n"),
-        "a dynamic map leaves the dispatch word unattributed: {out}",
-    );
+    let refusal = lsp.rename_error(&uri, 1, 20, "Display").to_string();
+    assert!(refusal.contains("line 3"), "{refusal}");
 }
 
 /// An ensemble created without `-map` / `-subcommands` dispatches to its

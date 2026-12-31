@@ -1787,7 +1787,8 @@ impl Analyser {
             // Registry-owned expression arguments must be diagnosed before
             // body-owning handlers take their early-return paths.
             let expanded = arg_expand_in.get(1..).unwrap_or(&[]);
-            self.dispatch_expr_arguments(cmd_name, args, arg_tokens, expanded, cmd_tok);
+            let fragments = word_fragments.get(1..).unwrap_or(&[]);
+            self.dispatch_expr_arguments(cmd_name, args, arg_tokens, expanded, cmd_tok, fragments);
             // W105 likewise, so a body a hook handler walks itself (`proc`,
             // `foreach`, `catch`, …) is checked like any other.
             let words =
@@ -3537,6 +3538,7 @@ impl Analyser {
         arg_tokens: &[Token],
         expanded: &[bool],
         cmd_tok: Token,
+        fragments: &[Vec<crate::segmenter::WordFragment>],
     ) {
         // An earlier unconditional user `proc` of the same name shadows
         // the builtin at this call site (Tcl resolves the proc, not
@@ -3590,7 +3592,13 @@ impl Analyser {
         // W100: unbraced expression argument. Runs for every
         // EXPR-role form, including the `expr 1 + 2` multi-word case
         // handled by the early return below.
-        self.emit_w100_unbraced_expr(cmd_name, args, arg_tokens, (&indices, concatenates_args));
+        self.emit_w100_unbraced_expr(
+            cmd_name,
+            args,
+            arg_tokens,
+            fragments,
+            (&indices, concatenates_args),
+        );
 
         // Special-case the whole-tail expression command
         // (`concatenates_args` — `expr`): when the user wrote multiple
@@ -5769,7 +5777,8 @@ impl Analyser {
         self.emit_dispatch_site_diagnostics(&site);
         self.emit_substitution_w105(seg, scope_path);
         let expanded = arg_expand.get(1..).unwrap_or(&[]);
-        self.dispatch_expr_arguments(&cmd_name, args, arg_tokens, expanded, cmd_tok);
+        let fragments = seg.word_fragments.get(1..).unwrap_or(&[]);
+        self.dispatch_expr_arguments(&cmd_name, args, arg_tokens, expanded, cmd_tok, fragments);
         // A command named as data inside a substitution (`puts [info class
         // methods Widget]`, `set b [info body helper]`) is the same reference
         // the top-level walk records: rename must rewrite it, or the renamed
@@ -5818,6 +5827,7 @@ impl Analyser {
         // go-to-definition / hover / find-references exactly where it matters
         // most.
         self.record_namespace_name_references(&cmd_name, args, arg_tokens, scope_path);
+        self.record_nested_symbol(&cmd_name, cmd_tok, args, arg_tokens, arg_single, scope_path);
         let hook = self.resolve_analyser_hook(&cmd_name, args);
         self.dispatch_nested_effects(&site, hook, *region, *execution);
 
@@ -6132,6 +6142,36 @@ impl Analyser {
         } else {
             frags
         }
+    }
+
+    /// Record the symbol that a command in a substitution names, such as
+    /// `if {[testConstraint net]} {…}`. An iRules event is only one at the top
+    /// level.
+    fn record_nested_symbol(
+        &mut self,
+        cmd_name: &str,
+        cmd_tok: Token,
+        args: &[String],
+        arg_tokens: &[Token],
+        arg_single: &[bool],
+        scope_path: &[usize],
+    ) {
+        if self.profile.is_irules() {
+            return;
+        }
+        let resolved = self
+            .head_identities
+            .head_words(cmd_name, cmd_tok.span.start())
+            .resolved
+            .to_owned();
+        self.handle_defines_symbol(&resolved, args, arg_tokens, arg_single, scope_path);
+    }
+
+    /// Record what the braced word `token` calls and reads when the command
+    /// evaluates it as an expression in the scope at `scope_path`.
+    pub(super) fn record_nested_expression(&mut self, token: Token, scope_path: &[usize]) {
+        self.record_invocations_from_expr_token(token, scope_path, &NestedSyntax::default());
+        self.record_expression_reads(token, scope_path);
     }
 
     /// Inner: a braced ``Str`` *expression* argument (`if {[acl_ok]} …`).

@@ -57,6 +57,7 @@ pub mod item_tree;
 pub mod namespace_exports;
 mod object_teardown;
 pub mod oo;
+mod oo_refusals;
 pub mod param_traits;
 pub mod per_item;
 pub mod program_objects;
@@ -83,9 +84,9 @@ pub use item_tree::{FileDecls, Item, ItemId, ItemKind, ItemSig, ItemTree};
 // `tcl_compiler::analyser::…`.
 pub use scope::{
     VariableAliasLink, command_resolution_namespace_at, implicit_command_namespace_path_at,
-    innermost_scope_is_oo_method_frame, innermost_scope_reaches_oo_helpers,
+    innermost_scope_is_oo_method_frame, innermost_scope_reaches_oo_helpers, is_unknown_namespace,
     lookup_var_by_qualified_name, lookup_var_in_namespace, namespace_variables, oo_method_frame_at,
-    qualified_name_for_var_decl, variable_alias_links,
+    qualified_name_for_var_decl, runs_in_unknown_namespace, variable_alias_links,
 };
 pub use snapshot::AnalyserSnapshot;
 pub use source_integrity::bidi_control_diagnostics;
@@ -98,9 +99,9 @@ pub use types::{
     LoadTarget, ManufacturerSpec, MemberRetractionRecord, MemberSide, MetaclassProvenance,
     MethodDef, NamespacePathHistory, ObjectMemberState, ObjectMethodDef, ProcArgTrait, ProcDef,
     PropertyDef, QualifiedVarRef, RenamedMember, Scope, ScopeKind, Severity, StubFlags,
-    SubclassProvidedMethods, TestCase, TestWord, UnknownProcInfo, VarDef, WorkspaceClassDefs,
-    class_constructor_key, class_destructor_key, class_member_key, class_property_key,
-    object_method_key,
+    SubclassProvidedMethods, TestCase, TestNameUse, TestWord, UnknownProcInfo, VarDef,
+    WorkspaceClassDefs, class_constructor_key, class_destructor_key, class_member_key,
+    class_property_key, object_method_key,
 };
 // The one `# noqa` / `# tcl-lsp: disable=…` suppression contract, beside the
 // pre-scan that builds the map it reads. Every diagnostic surface — the

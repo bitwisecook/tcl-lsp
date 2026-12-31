@@ -50,6 +50,7 @@ mod package_navigation;
 pub mod path_glob;
 mod program_objects;
 mod rename_check;
+mod request_stop;
 pub mod rt;
 pub mod service;
 mod shared_names;
@@ -57,6 +58,7 @@ mod shared_names;
 /// it is `tokio::io::Stdout` end to end, and a browser worker has no stdio.
 #[cfg(not(target_family = "wasm"))]
 pub mod stdio_pump;
+mod test_names;
 pub mod transport_liveness;
 #[cfg(not(target_family = "wasm"))]
 pub use index_persistence::{document_artifact_keys, validate_index_probes};
@@ -103,8 +105,9 @@ use tcl_lsp_core::completion::{
     CompletionKind as CoreCompletionKind,
 };
 use tcl_lsp_core::cross_file_calls::{
-    CrossFileCalls, cross_file_arity_diagnostics, refine_workspace_index_w002,
-    refine_workspace_index_w123, settle_call_against_workspace, settle_cross_file_calls,
+    CrossFileCalls, cross_file_arity_diagnostics, needs_workspace_index_results,
+    refine_workspace_index_results, refine_workspace_index_w002, refine_workspace_index_w123,
+    settle_call_against_workspace, settle_cross_file_calls,
 };
 use tcl_lsp_core::declaration as core_declaration;
 use tcl_lsp_core::definition::{self as core_definition, LspRange as CoreLspRange};
@@ -1521,6 +1524,16 @@ impl<T> TrackedRwLock<T> {
 /// won the tokio mutex, so nothing else can be contending for the tag. Cleared
 /// on guard drop.
 struct DocumentStore {
+    /// The files whose stored commands (`SourceFile::loaded_imports`) changed
+    /// since the workspace index read them. The two change at different times,
+    /// so a request must not trust the index about these. A file leaves the set
+    /// under `rehoming_gate`, once its new records are in the index; an open
+    /// one, whose own run writes them, stays.
+    stale_importers: std::sync::Mutex<HashSet<Uri>>,
+    /// See [`UnreadCloses`].
+    unread_closes: std::sync::Mutex<UnreadCloses>,
+    /// The renames that read them.
+    running_renames: request_stop::Running,
     docs: Mutex<HashMap<Uri, DocumentState>>,
     /// Who holds the map, who held it last, and how many times it has been
     /// taken — under **one** lock, deliberately.
@@ -1715,9 +1728,25 @@ impl DocumentsHolder {
     }
 }
 
+/// The closed files that the workspace index still holds as they were in the
+/// editor, because it has not read them from the disk yet. Spans of these are
+/// good for navigation. An edit may use them only when the text on the disk is
+/// the same ([`Backend::edits_still_hold`]).
+#[derive(Clone, Default)]
+struct UnreadCloses {
+    /// How many documents were ever closed.
+    count: u64,
+    /// The text of each that the index holds, or `None` for a file that was
+    /// closed before the index had read its last edit.
+    texts: Vec<(Uri, Option<Arc<str>>)>,
+}
+
 impl Default for DocumentStore {
     fn default() -> Self {
         Self {
+            stale_importers: std::sync::Mutex::default(),
+            unread_closes: std::sync::Mutex::default(),
+            running_renames: request_stop::Running::default(),
             docs: Mutex::new(HashMap::new()),
             tracking: std::sync::Mutex::new(DocumentsTracking::default()),
         }
@@ -1725,6 +1754,30 @@ impl Default for DocumentStore {
 }
 
 impl DocumentStore {
+    fn unread_closes(&self) -> std::sync::MutexGuard<'_, UnreadCloses> {
+        self.unread_closes
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+    }
+
+    /// Record that `uri` was closed as `doc`. Call with the map held.
+    fn begin_close(&self, uri: &Uri, doc: DocumentState) {
+        let indexed = doc.publication.indexed() && doc.indexed_revision == doc.revision;
+        let mut closes = self.unread_closes();
+        closes.count += 1;
+        closes
+            .texts
+            .push((uri.clone(), indexed.then_some(doc.text)));
+    }
+
+    /// The index has read `uri` from the disk, or it is open again.
+    fn finish_close(&self, uri: &Uri) {
+        let mut closes = self.unread_closes();
+        if let Some(at) = closes.texts.iter().position(|(closed, _)| closed == uri) {
+            closes.texts.remove(at);
+        }
+    }
+
     /// Take the open-document map, recording `site` as the holder for as long
     /// as the returned guard lives.
     ///
@@ -2826,6 +2879,8 @@ struct DiagJob {
     currency: DiagCurrency,
     version: Option<i32>,
     file: Option<tcl_lsp_db::SourceFile>,
+    /// What the files that `uri` loads import, for a run without `file`.
+    imports: Vec<(String, String)>,
     config: tcl_lsp_db::AnalyserConfig,
 }
 
@@ -3608,6 +3663,7 @@ impl DiagInputs {
             currency: DiagCurrency::Open(revision),
             version,
             file,
+            imports: Vec::new(),
             config,
         })
     }
@@ -4180,6 +4236,8 @@ struct SalsaAnalysisCtx<'a> {
     db: &'a Arc<TrackedMutex<tcl_lsp_db::TclDatabase>>,
     uri: &'a Uri,
     file: Option<tcl_lsp_db::SourceFile>,
+    /// See [`DiagJob::imports`].
+    imports: &'a [(String, String)],
     config: tcl_lsp_db::AnalyserConfig,
     text: &'a str,
     dialect: &'static tcl_dialect::DialectProfile,
@@ -4283,14 +4341,15 @@ async fn sync_overlay_epoch(db: &TrackedMutex<tcl_lsp_db::TclDatabase>) {
 }
 
 /// The overlay `file` is read with ([`tcl_lsp_db::command_overlay`]), or the
-/// workspace's packs alone for a document the database doesn't hold.
+/// workspace's packs and `imports` for a document read without the database.
 fn command_overlay(
     db: &tcl_lsp_db::TclDatabase,
     file: Option<tcl_lsp_db::SourceFile>,
+    imports: &[(String, String)],
     config: tcl_lsp_db::AnalyserConfig,
 ) -> u64 {
     file.map_or_else(
-        || config.spec_pack_key(db),
+        || tcl_registry::overlay_with_imports(config.spec_pack_key(db), imports),
         |file| tcl_lsp_db::command_overlay(db, file, config),
     )
 }
@@ -4319,6 +4378,7 @@ async fn compute_base_analysis(
         db,
         uri,
         file,
+        imports,
         config,
         text,
         dialect,
@@ -4344,7 +4404,7 @@ async fn compute_base_analysis(
         let (a_packs, a_resource) = {
             let db = db.lock().await;
             (
-                command_overlay(&db, file, config),
+                command_overlay(&db, file, imports, config),
                 ResourceAnalyserInputs::from_db_config(config, &*db),
             )
         };
@@ -4409,7 +4469,7 @@ async fn compute_base_analysis(
         let (a_packs, a_resource) = {
             let db = db.lock().await;
             (
-                command_overlay(&db, file, config),
+                command_overlay(&db, file, imports, config),
                 ResourceAnalyserInputs::from_db_config(config, &*db),
             )
         };
@@ -4724,6 +4784,7 @@ async fn compute_compiler_diags(
         config,
         text,
         dialect,
+        ..
     } = ctx;
     if let Some(file) = file {
         let snapshot = db.snapshot("compute_compiler_diags").await;
@@ -5058,7 +5119,7 @@ async fn refresh_cross_file_evidence(
     // Foreign class records (#2613) ride the same single-round refresh, and
     // so do the commands a document's loaded files import.
     let importers = sync_loaded_imports(handles).await;
-    reindex_unopened_importers(handles, importers.clone()).await;
+    reindex_unopened_importers(handles).await;
     for moved in (sync_workspace_class_defs(handles).await.into_iter()).chain(importers) {
         if !views_moved.contains(&moved) {
             views_moved.push(moved);
@@ -5200,14 +5261,21 @@ async fn reindex_unopened_factory_consumers(
     })
     .await
     .unwrap_or_default();
-    publish_unopened_seeds(handles, &analysed).await;
+    let indexed = publish_unopened_seeds(handles, &analysed).await;
+    let db = handles.db.lock().await;
+    let files = handles.db_files.lock().await;
+    let has_imports =
+        |uri: &&Uri| (files.get(*uri)).is_some_and(|file| !file.loaded_imports(&*db).is_empty());
+    lock_stale(&handles.documents.stale_importers)
+        .extend(indexed.into_iter().filter(has_imports).cloned());
 }
 
 /// Put `analysed` in the workspace index, without the documents opened since.
-async fn publish_unopened_seeds(
+/// Returns those it put there.
+async fn publish_unopened_seeds<'a>(
     handles: &EvidenceHandles,
-    analysed: &[(Uri, core_workspace_index::DiskIndexSeed)],
-) {
+    analysed: &'a [(Uri, core_workspace_index::DiskIndexSeed)],
+) -> HashSet<&'a Uri> {
     loop {
         let docs = handles.documents.lock("publish_unopened_seeds").await;
         let Ok(mut index) = handles.workspace_index.try_write() else {
@@ -5215,12 +5283,14 @@ async fn publish_unopened_seeds(
             drop(handles.workspace_index.write().await);
             continue;
         };
+        let mut indexed = HashSet::new();
         for (uri, seed) in analysed {
             if !docs.contains_key(uri) {
                 index.replace_disk_seed(uri.as_str(), seed);
+                indexed.insert(uri);
             }
         }
-        break;
+        return indexed;
     }
 }
 
@@ -5229,15 +5299,18 @@ async fn publish_unopened_seeds(
 async fn reschedule_peers(
     slots: &Arc<Mutex<HashMap<Uri, DiagSlot>>>,
     self_uri: &Uri,
-    peers: Vec<Uri>,
+    mut peers: Vec<Uri>,
 ) {
+    peers.retain(|peer| peer != self_uri);
+    reschedule_documents(slots, peers).await;
+}
+
+/// Run the diagnostics of `documents` again.
+async fn reschedule_documents(slots: &Arc<Mutex<HashMap<Uri, DiagSlot>>>, documents: Vec<Uri>) {
     let mut to_spawn = Vec::new();
     {
         let mut guard = slots.lock().await;
-        for peer in peers {
-            if &peer == self_uri {
-                continue;
-            }
+        for peer in documents {
             let Some(slot) = guard.get_mut(&peer) else {
                 continue;
             };
@@ -5990,71 +6063,84 @@ async fn sync_workspace_class_defs(handles: &EvidenceHandles) -> Vec<Uri> {
 /// import (`WorkspaceIndex::loaded_imports`), compare-then-set like
 /// [`sync_workspace_class_defs`]. Returns the documents whose commands moved.
 async fn sync_loaded_imports(handles: &EvidenceHandles) -> Vec<Uri> {
+    // A copy, because holding the index while waiting for the database is
+    // against the lock order.
+    let index = handles.workspace_index.read().await.clone();
+    sync_loaded_imports_of(handles, &index).await
+}
+
+/// [`sync_loaded_imports`] with the facts in `index`.
+async fn sync_loaded_imports_of(
+    handles: &EvidenceHandles,
+    index: &core_workspace_index::WorkspaceIndex,
+) -> Vec<Uri> {
     use salsa::Setter as _;
-    let documents: Vec<(Uri, String)> = {
+    let mut documents: Vec<(String, String)> = {
         let db = handles.db.lock().await;
         let files = handles.db_files.lock().await;
         (files.iter())
-            .map(|(uri, file)| (uri.clone(), file.dialect(&*db).clone()))
+            .map(|(uri, file)| (uri.as_str().to_owned(), file.dialect(&*db).clone()))
             .collect()
     };
-    let wanted: HashMap<Uri, Vec<(String, String)>> = {
-        let index = handles.workspace_index.read().await;
-        let mut registries: HashMap<String, Option<Arc<CommandRegistry>>> = HashMap::new();
-        let mut wanted = HashMap::new();
-        for (uri, dialect) in documents {
-            let registry = registries.entry(dialect).or_insert_with_key(|dialect| {
-                tcl_lsp_core::environment_for_dialect(dialect)
-                    .context_registry(
-                        &tcl_registry::model::KeyedVersions::default(),
-                        handles.pack_key,
-                    )
-                    .ok()
-                    .map(|generation| Arc::clone(generation.commands()))
-            });
-            let Some(registry) = registry else { continue };
-            let imports = index.loaded_imports(uri.as_str(), registry);
-            if !imports.is_empty() {
-                wanted.insert(uri, imports);
-            }
-        }
-        wanted
-    };
+    documents.sort_unstable();
+    let wanted = index.imports_of(documents, handles.pack_key, |dialect| {
+        tcl_lsp_core::environment_for_dialect(dialect)
+            .context_registry(
+                &tcl_registry::model::KeyedVersions::default(),
+                handles.pack_key,
+            )
+            .ok()
+            .map(|generation| Arc::clone(generation.commands()))
+    });
     let mut db = handles.db.lock().await;
     let db_files = handles.db_files.lock().await;
     let mut changed = Vec::new();
     for (uri, &file) in db_files.iter() {
-        let want = wanted.get(uri).map_or(&[] as &[_], Vec::as_slice);
+        let want = wanted.get(uri.as_str()).map_or(&[] as &[_], Vec::as_slice);
         if file.loaded_imports(&*db).as_slice() != want {
             file.set_loaded_imports(&mut *db).to(want.to_vec());
             changed.push(uri.clone());
         }
     }
+    // Before the database is free: who sees the new commands sees this too.
+    lock_stale(&handles.documents.stale_importers).extend(changed.iter().cloned());
     changed
 }
 
-/// Index the **unopened** documents among `importers` again, with the commands
-/// [`sync_loaded_imports`] just gave them: what their test bodies call was
-/// not read as script before. An open document's own run does this.
-async fn reindex_unopened_importers(handles: &EvidenceHandles, importers: Vec<Uri>) {
-    if importers.is_empty() {
+fn lock_stale(files: &std::sync::Mutex<HashSet<Uri>>) -> std::sync::MutexGuard<'_, HashSet<Uri>> {
+    files
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
+}
+
+/// Index the **unopened** documents of [`DocumentStore::stale_importers`] again, with
+/// the commands [`sync_loaded_imports`] gave them: what their test bodies call
+/// was not read as script before. An open document's own run does this.
+async fn reindex_unopened_importers(handles: &EvidenceHandles) {
+    if lock_stale(&handles.documents.stale_importers).is_empty() {
         return;
     }
     let _rehoming_guard = handles.rehoming_gate.lock().await;
     let unopened: Vec<Uri> = {
         let open = handles.documents.lock("reindex_unopened_importers").await;
-        (importers.into_iter())
+        (lock_stale(&handles.documents.stale_importers).iter())
             .filter(|uri| !open.contains_key(uri))
+            .cloned()
             .collect()
     };
+    if unopened.is_empty() {
+        return;
+    }
+    let mut read = HashMap::new();
     let (oracle, work) = {
         let db = handles.db.lock().await;
         let files = handles.db_files.lock().await;
         let work: Vec<_> = (unopened.into_iter())
             .filter_map(|uri| {
                 let file = files.get(&uri)?;
-                let overlay =
-                    tcl_registry::overlay_with_imports(handles.pack_key, file.loaded_imports(&*db));
+                let imports = file.loaded_imports(&*db);
+                let overlay = tcl_registry::overlay_with_imports(handles.pack_key, imports);
+                read.insert(uri.clone(), imports.clone());
                 Some((
                     uri,
                     file.text(&*db).clone(),
@@ -6082,7 +6168,14 @@ async fn reindex_unopened_importers(handles: &EvidenceHandles, importers: Vec<Ur
     })
     .await
     .unwrap_or_default();
-    publish_unopened_seeds(handles, &analysed).await;
+    let indexed = publish_unopened_seeds(handles, &analysed).await;
+    let db = handles.db.lock().await;
+    let files = handles.db_files.lock().await;
+    lock_stale(&handles.documents.stale_importers).retain(|uri| {
+        files.get(uri).is_some_and(|file| {
+            !indexed.contains(&uri) || read.get(uri) != Some(file.loaded_imports(&*db))
+        })
+    });
 }
 
 /// The evidence `uri` should be carrying, or `None` when the host cannot claim
@@ -6204,14 +6297,16 @@ fn files_with_covered_load_targets(
         .collect()
 }
 
-/// The registry of `inputs` with the commands that the files `file` loads import.
+/// The registry of `inputs` with the commands that the files `file` loads
+/// import, or with `imports` for a run without `file`.
 async fn registry_with_loaded_imports(
     inputs: &DiagInputs,
     file: Option<tcl_lsp_db::SourceFile>,
+    imports: &[(String, String)],
     dialect: &str,
 ) -> Arc<CommandRegistry> {
     let Some(file) = file else {
-        return Arc::clone(&inputs.registry);
+        return tcl_lsp_core::registry_with_imports(&inputs.registry, dialect, imports);
     };
     let db = inputs.db.lock().await;
     let imports = file.loaded_imports(&*db);
@@ -6246,9 +6341,10 @@ async fn run_diagnostics_core(mut inputs: DiagInputs, uri: &Uri, job: DiagJob) -
         currency,
         version,
         file,
+        imports,
         config,
     } = job;
-    inputs.registry = registry_with_loaded_imports(&inputs, file, &dialect).await;
+    inputs.registry = registry_with_loaded_imports(&inputs, file, &imports, &dialect).await;
     // `text` is the client's exact buffer; `analysis_text` is what the parser
     // must see — a lone `\r` is a command terminator to `tclsh` (its script
     // channel's `-translation auto` rewrites it before the parser runs), not
@@ -6306,6 +6402,7 @@ async fn run_diagnostics_core(mut inputs: DiagInputs, uri: &Uri, job: DiagJob) -
         db: &inputs.db,
         uri,
         file,
+        imports: &imports,
         config,
         text: &analysis_text,
         dialect: tcl_lsp_core::profile_for_dialect(&dialect),
@@ -6607,6 +6704,8 @@ async fn run_deep_diagnostics(
         ControlFlow::Continue(None) | ControlFlow::Break(true) => analysis.diagnostics.clone(),
         ControlFlow::Break(false) => return false,
     };
+    let analyser_diags =
+        without_redefined_results(analyser_diags, inputs.workspace_index, delivery.uri).await;
 
     // What the workspace `source` graph contributes to this document (in both
     // the ancestor and the `source`-descendant direction), and its call sites
@@ -6735,7 +6834,7 @@ async fn run_deep_diagnostics(
 /// source of truth for which codes a workspace / cross-file pass can retract) —
 /// this consumer only *asks* it, never re-encodes the set.  A code is fast
 /// unless the deep pass might refine it away; the deep pass only ever *removes*
-/// those (currently W002/W120/W123) and *adds* new diagnostics (compiler/optimiser,
+/// those (currently W002/W120/W123, and a W308 that depends on another file) and *adds* new diagnostics (compiler/optimiser,
 /// synthesised cross-file arity), so the fast tier is a strict subset of the
 /// deep tier — no fast-tier diagnostic is ever contradicted (no false-positive
 /// flicker).
@@ -6759,7 +6858,7 @@ async fn publish_fast_tier(
     let fast: Vec<tcl_compiler::analyser::Diagnostic> = analysis
         .diagnostics
         .iter()
-        .filter(|d| is_fast_tier(d.code))
+        .filter(|d| is_fast_tier(d.code) && !needs_workspace_index_results(std::slice::from_ref(d)))
         .cloned()
         .collect();
     let analysis_lifts = Arc::clone(analysis);
@@ -7880,6 +7979,9 @@ async fn publish_diagnostics_result(
                 cache = None;
             }
         }
+        // The disk publication owns the records of a closed file, which it may
+        // hold under other source-site views or a helper's commands.
+        let closed = matches!(delivery.currency, DiagCurrency::ClosedFromDisk(_));
         let (change, mut consumers) = {
             docs.retag("publish_diagnostics_result: index update");
             let previous = IndexedDiagnosticFacts::capture(&index, delivery.uri.as_str());
@@ -7889,7 +7991,7 @@ async fn publish_diagnostics_result(
             });
             if orphaned {
                 index.remove_document(delivery.uri.as_str());
-            } else {
+            } else if !closed {
                 analysis.replace_in(&mut index, delivery.uri.as_str());
             }
             let (change, mut consumers) = indexed_diagnostic_consumers(
@@ -7930,11 +8032,13 @@ async fn publish_diagnostics_result(
         // The document is now indexed standalone: invalidate its applied
         // source-site seed record so the next cross-document query
         // re-applies the seeded views.
-        docs.retag("publish_diagnostics_result: rehomed_source_seeds");
-        rehomed_source_seeds
-            .lock()
-            .await
-            .remove(delivery.uri.as_str());
+        if !closed {
+            docs.retag("publish_diagnostics_result: rehomed_source_seeds");
+            rehomed_source_seeds
+                .lock()
+                .await
+                .remove(delivery.uri.as_str());
+        }
         drop(rehoming_guard);
         // A pull arriving after this index update but before the peer worker
         // republishes must compute against the new facts, never return the old
@@ -8136,11 +8240,18 @@ struct ReopenPublicationLocks<'a> {
     workspace_class_analyses: tokio::sync::MutexGuard<'a, HashMap<Uri, WorkspaceClassAnalysis>>,
 }
 
+/// The re-homing gate, the live publication gate, and the claim to the next
+/// moment without snapshots.
+type DiskPublicationGates<'a> = (
+    tokio::sync::MutexGuard<'a, ()>,
+    tokio::sync::MutexGuard<'a, ()>,
+    SnapshotDrainGuard,
+);
+
 /// Every derived live-buffer cache retired by `didClose`, acquired
 /// optimistically so the final closed-state check and cleanup are atomic with
 /// respect to a racing `didOpen`.
 struct ClosePublicationLocks<'a> {
-    index: TrackedWriteGuard<'a, core_workspace_index::WorkspaceIndex>,
     diag_slots: tokio::sync::MutexGuard<'a, HashMap<Uri, DiagSlot>>,
     last_semantic_tokens: tokio::sync::MutexGuard<'a, HashMap<Uri, (String, Vec<u32>)>>,
     semantic_tokens_refresh_asked: tokio::sync::MutexGuard<'a, HashMap<Uri, u64>>,
@@ -8241,7 +8352,22 @@ enum DiskRemovalPolicy<'a> {
 /// rebuild is needed. The cache also owns the plain-Tcl base
 /// registry under the empty-string key, so registries are dropped
 /// with the `Backend` rather than leaked for the process lifetime.
-pub struct Backend {
+///
+/// A clone is another handle on the same session: a long request takes one to
+/// a thread of its own ([`rt::run_apart`]).
+#[derive(Clone)]
+pub struct Backend(Arc<BackendState>);
+
+impl std::ops::Deref for Backend {
+    type Target = BackendState;
+
+    fn deref(&self) -> &Self::Target {
+        &self.0
+    }
+}
+
+/// What a [`Backend`] keeps for its session.
+pub struct BackendState {
     client: Client,
     /// Persistent latest-wins diagnostics delivery, isolated from every
     /// request-critical lock.
@@ -9814,6 +9940,7 @@ struct SettledWorkspace {
     source_seeds: HashMap<String, Vec<String>>,
     /// The revisions of the open documents `index` holds.
     revisions: HashMap<Uri, u64>,
+    unread_closes: UnreadCloses,
 }
 
 impl SettledWorkspace {
@@ -10348,7 +10475,7 @@ impl Backend {
             store.as_ref(),
             core_tcl_install::user_notices_dir(),
         ));
-        Self {
+        Self(Arc::new(BackendState {
             client,
             diagnostic_publisher,
             documents: Arc::new(DocumentStore::default()),
@@ -10440,7 +10567,7 @@ impl Backend {
             live_publication_uri_generations: std::sync::Mutex::new(HashMap::new()),
             live_publication_gate: Arc::new(Mutex::new(())),
             store: Arc::new(vfs::DeclaringStore::new(store)),
-        }
+        }))
     }
 
     /// Apply source replacements with all salsa maps already locked, returning
@@ -10890,10 +11017,6 @@ impl Backend {
     fn try_close_publication_locks(
         &self,
     ) -> Result<ClosePublicationLocks<'_>, LivePublicationWait> {
-        let index = self
-            .workspace_index
-            .try_write()
-            .map_err(|_| LivePublicationWait::WorkspaceIndex)?;
         let diag_slots = self
             .diag_slots
             .try_lock()
@@ -10911,7 +11034,6 @@ impl Backend {
             .try_lock()
             .map_err(|_| LivePublicationWait::WorkspaceClassAnalyses)?;
         Ok(ClosePublicationLocks {
-            index,
             diag_slots,
             last_semantic_tokens,
             semantic_tokens_refresh_asked,
@@ -11084,21 +11206,33 @@ impl Backend {
 
     async fn restart_disk_publication<'a>(
         &'a self,
-        rehoming: tokio::sync::MutexGuard<'a, ()>,
-        live_publication: tokio::sync::MutexGuard<'a, ()>,
-        snapshot_drain: SnapshotDrainGuard,
+        (rehoming, live_publication, snapshot_drain): DiskPublicationGates<'a>,
         site: &'static str,
         wait: LivePublicationWait,
-    ) -> (
-        tokio::sync::MutexGuard<'a, ()>,
-        tokio::sync::MutexGuard<'a, ()>,
-        SnapshotDrainGuard,
-    ) {
+    ) -> DiskPublicationGates<'a> {
         drop(live_publication);
         drop(rehoming);
         self.wait_for_disk_publication_dependency(site, wait).await;
+        // A request that holds a gate may be waiting for a snapshot, and gets
+        // none while the drain lasts. So never wait for a gate with it.
+        if let (Ok(rehoming), Ok(live_publication)) = (
+            self.rehoming_gate.try_lock(),
+            self.live_publication_gate.try_lock(),
+        ) {
+            return (rehoming, live_publication, snapshot_drain);
+        }
+        drop(snapshot_drain);
         let rehoming = self.rehoming_gate.lock().await;
         let live_publication = self.live_publication_gate.lock().await;
+        let snapshot_drain = self.db.begin_snapshot_drain();
+        // New snapshots were taken meanwhile. Let them end here for a moment,
+        // or steady readers would keep this publication from its turn.
+        for _ in 0..250 {
+            if self.db.snapshot_report().outstanding == 0 {
+                break;
+            }
+            crate::rt::sleep(std::time::Duration::from_millis(1)).await;
+        }
         (rehoming, live_publication, snapshot_drain)
     }
 
@@ -11181,25 +11315,20 @@ impl Backend {
         // the check-to-mutation gap. A live mutation that becomes visible
         // while this waits either changes the removal classification below or
         // republishes after this transaction releases the gate.
-        let mut rehoming_guard = rehoming_guard;
-        let mut live_publication = self.live_publication_gate.lock().await;
+        let live_publication = self.live_publication_gate.lock().await;
         // Claim writer intent before the first optimistic bundle attempt.
         // Otherwise sustained readers queued on Tokio's fair `db` mutex can
         // prevent `try_lock` from ever reaching the census check below.
-        let mut snapshot_drain = self.db.begin_snapshot_drain();
+        let mut gates = (
+            rehoming_guard,
+            live_publication,
+            self.db.begin_snapshot_drain(),
+        );
         loop {
             let locks = match self.try_publication_locks() {
                 Ok(locks) => locks,
                 Err(wait) => {
-                    (rehoming_guard, live_publication, snapshot_drain) = self
-                        .restart_disk_publication(
-                            rehoming_guard,
-                            live_publication,
-                            snapshot_drain,
-                            site,
-                            wait,
-                        )
-                        .await;
+                    gates = self.restart_disk_publication(gates, site, wait).await;
                     continue;
                 }
             };
@@ -11209,14 +11338,8 @@ impl Backend {
             // background transaction. Holding `db` makes this zero stable.
             if self.db.snapshot_report().outstanding != 0 {
                 drop(locks);
-                (rehoming_guard, live_publication, snapshot_drain) = self
-                    .restart_disk_publication(
-                        rehoming_guard,
-                        live_publication,
-                        snapshot_drain,
-                        site,
-                        LivePublicationWait::SalsaSnapshots,
-                    )
+                gates = self
+                    .restart_disk_publication(gates, site, LivePublicationWait::SalsaSnapshots)
                     .await;
                 continue;
             }
@@ -11226,15 +11349,7 @@ impl Backend {
                     Ok(rebuild) => Some(rebuild),
                     Err(wait) => {
                         drop(locks);
-                        (rehoming_guard, live_publication, snapshot_drain) = self
-                            .restart_disk_publication(
-                                rehoming_guard,
-                                live_publication,
-                                snapshot_drain,
-                                site,
-                                wait,
-                            )
-                            .await;
+                        gates = self.restart_disk_publication(gates, site, wait).await;
                         continue;
                     }
                 }
@@ -11245,14 +11360,8 @@ impl Backend {
             let Some(docs) = self.documents.try_lock(site) else {
                 drop(rebuild);
                 drop(locks);
-                (rehoming_guard, live_publication, snapshot_drain) = self
-                    .restart_disk_publication(
-                        rehoming_guard,
-                        live_publication,
-                        snapshot_drain,
-                        site,
-                        LivePublicationWait::Documents,
-                    )
+                gates = self
+                    .restart_disk_publication(gates, site, LivePublicationWait::Documents)
                     .await;
                 continue;
             };
@@ -11271,10 +11380,16 @@ impl Backend {
                 && removals.is_empty()
                 && index_only_removals.is_empty()
             {
-                return (Vec::new(), rehoming_guard);
+                return (Vec::new(), gates.0);
             }
 
-            Self::apply_disk_publication(locks, &removals, &index_only_removals, &replacements);
+            Self::apply_disk_publication(
+                locks,
+                &self.documents.stale_importers,
+                &removals,
+                &index_only_removals,
+                &replacements,
+            );
             if let Some(mut rebuild) = rebuild {
                 *rebuild.resolver = rebuild
                     .staged
@@ -11284,6 +11399,7 @@ impl Backend {
                     .expect("the staged resolver is consumed once");
                 rebuild.library_uris.clear();
             }
+            let (rehoming_guard, _live_publication, snapshot_drain) = gates;
             drop(snapshot_drain);
 
             return (
@@ -11349,6 +11465,7 @@ impl Backend {
     /// Apply a fully-acquired disk publication bundle without awaiting.
     fn apply_disk_publication<T: DiskIndexRecords>(
         locks: PublicationLocks<'_>,
+        stale_importers: &std::sync::Mutex<HashSet<Uri>>,
         removals: &[&Uri],
         index_only_removals: &[&Uri],
         replacements: &[&DiskFile<T>],
@@ -11387,6 +11504,12 @@ impl Backend {
                 .chain(index_only_removals.iter().copied()),
             replacements.iter().map(|entry| &entry.0),
             removed_members || added_members,
+        );
+        // What is read from the disk is read without the commands of others.
+        lock_stale(stale_importers).extend(
+            (replacements.iter().map(|entry| &entry.0))
+                .filter(|uri| !files[*uri].loaded_imports(&*db).is_empty())
+                .cloned(),
         );
         Self::sync_disk_index(
             &mut index,
@@ -12085,13 +12208,11 @@ impl Backend {
                 return false;
             }
             let ClosePublicationLocks {
-                mut index,
                 mut diag_slots,
                 mut last_semantic_tokens,
                 mut semantic_tokens_refresh_asked,
                 mut workspace_class_analyses,
             } = locks;
-            index.remove_document(uri.as_str());
             if let Some(slot) = diag_slots.get_mut(uri) {
                 if slot.running {
                     slot.latest_inputs = None;
@@ -12121,6 +12242,15 @@ impl Backend {
         let db = self.db.lock().await;
         let files = self.db_files.lock().await;
         files.get(uri)?.workspace_class_factories(&*db).clone()
+    }
+
+    /// The registry overlay of `uri`: packs, and what the files that load it
+    /// import.
+    async fn command_overlay_for(&self, uri: &Uri) -> u64 {
+        let config = self.resolved_db_config(uri).await;
+        let db = self.db.lock().await;
+        let file = self.db_files.lock().await.get(uri).copied();
+        command_overlay(&db, file, &[], config)
     }
 
     /// The widest class-factory oracle currently published anywhere in the
@@ -12507,28 +12637,14 @@ impl Backend {
     /// anything else routed through [`Backend::cached_analysis`] —
     /// shares the diagnostics worker's already-computed analysis for this
     /// revision instead of paying for an independent whole-file walk.
-    async fn db_file_analysis(
-        &self,
-        uri: &Uri,
-    ) -> Option<Arc<tcl_compiler::analyser::AnalysisResult>> {
-        // Await the `JoinHandle` variant so the spawn-and-catch lives in one
-        // place; callers that need to race it against a budget take the handle
-        // directly (see [`db_file_analysis_handle`]).
-        self.db_file_analysis_handle(uri)
-            .await?
-            .await
-            .ok()
-            .flatten()
-    }
-
-    /// [`db_file_analysis`], but returns the worker `JoinHandle` immediately
+    ///
+    /// It returns the worker `JoinHandle` immediately
     /// instead of awaiting it — so `semantic_tokens_range` can race the read
     /// against the fast-path budget and, on timeout, keep awaiting it from a
     /// detached convergence continuation rather than dropping it and
-    /// losing the enriched result.  Same cancellable per-item query and the same
-    /// liveness invariant as [`db_semantic_tokens`] (the read is unwound at a
-    /// per-item boundary by a concurrent `set_text`).  `None` when there is no
-    /// salsa input for `uri`.
+    /// losing the enriched result.  Same liveness invariant as
+    /// [`db_semantic_tokens`] (the read is unwound at a per-item boundary by a
+    /// concurrent `set_text`).
     async fn db_file_analysis_handle(
         &self,
         uri: &Uri,
@@ -12630,16 +12746,33 @@ impl Backend {
     }
 
     /// Read the memoised `AnalysisResult` for `uri` from the query database, if
-    /// the document has a `SourceFile` input.  Returns the shared `Arc` so the
+    /// that is the analysis of `text`.  Returns the shared `Arc` so the
     /// caller can move a refcounted handle into a `spawn_blocking` worker (and
     /// deref it there) rather than paying an O(file) deep copy per feature
-    /// request.  `None` when there is no input (the caller analyses fresh) or a
-    /// concurrent edit cancelled the read.
+    /// request.  `None` when there is no input (the caller analyses fresh), a
+    /// concurrent edit cancelled the read, or the database holds another text:
+    /// an edit came after the caller read `text`, or a closed file changed on
+    /// the disk. The positions of that analysis would not fit `text`.
     async fn cached_analysis(
         &self,
         uri: &Uri,
+        text: &Arc<str>,
     ) -> Option<Arc<tcl_compiler::analyser::AnalysisResult>> {
-        self.db_file_analysis(uri).await
+        let file = (*self.db_files.lock().await).get(uri).copied()?;
+        let config = self.resolved_db_config(uri).await;
+        let text = Arc::clone(text);
+        let snapshot = self.db.snapshot("cached_analysis").await;
+        crate::rt::spawn_blocking(move || {
+            salsa::Cancelled::catch(|| {
+                (**file.text(&*snapshot) == *tcl_lexer::normalise_lone_cr(&text))
+                    .then(|| tcl_lsp_db::file_analysis_incremental(&*snapshot, file, config))
+            })
+            .ok()
+            .flatten()
+        })
+        .await
+        .ok()
+        .flatten()
     }
 
     /// Resolve an analysis for the document.  Consults the
@@ -12659,7 +12792,7 @@ impl Backend {
         text: Arc<str>,
         dialect: String,
     ) -> Arc<tcl_compiler::analyser::AnalysisResult> {
-        if let Some(cached) = self.cached_analysis(uri).await {
+        if let Some(cached) = self.cached_analysis(uri, &text).await {
             return cached;
         }
         self.fresh_analysis_for(uri, text, dialect).await
@@ -12828,7 +12961,7 @@ impl Backend {
                     config.disabled_diagnostics(&*db).iter().cloned().collect(),
                     config.non_ascii_mode(&*db),
                     config.extra_commands(&*db).iter().cloned().collect(),
-                    command_overlay(&db, file, config),
+                    command_overlay(&db, file, &[], config),
                     ResourceAnalyserInputs::from_db_config(config, &*db),
                 )
             };
@@ -14273,9 +14406,9 @@ impl Backend {
         };
         // Read the handle's text under the `db` lock alone (the `db_files` lock
         // is released), preserving the global `db` → `db_files` order.
-        let text = {
+        let (text, imports) = {
             let db = self.db.lock().await;
-            file.text(&*db).clone()
+            (file.text(&*db).clone(), file.loaded_imports(&*db).clone())
         };
         // Resolve the dialect from the on-disk source the same way `did_open`
         // does (basename / BIG-IP, in-source `# tcl-dialect:` directive, folder
@@ -14320,6 +14453,7 @@ impl Backend {
             // input stays in the `Project` so its *lightweight* decls/signature
             // queries keep serving open documents' cross-file resolution.
             file: None,
+            imports,
             config,
         };
         run_diagnostics_core(inputs, uri, job).await;
@@ -14438,7 +14572,7 @@ impl Backend {
     /// - **Not keyed by a URI at all** — session configuration, gates, salsa
     ///   inputs, and workspace-wide caches: everything else.
     fn per_uri_caches(&self) -> PerUriCaches<'_> {
-        let Self {
+        let BackendState {
             // The group.
             autoloaded_library_uris,
             rehomed_source_seeds,
@@ -14540,7 +14674,7 @@ impl Backend {
             live_publication_uri_generations: _,
             live_publication_gate: _,
             store: _,
-        } = self;
+        } = &*self.0;
         PerUriCaches {
             autoloaded_library_uris,
             rehomed_source_seeds,
@@ -15050,6 +15184,9 @@ impl Backend {
                 .namespace_declaration_locations(uri, &doc.text, &analysis, &cell)
                 .await);
         }
+        if let Some(name) = Self::test_name(&doc.text, &analysis, pos) {
+            return Ok(self.test_name_definitions(uri, &analysis, name).await);
+        }
         let in_doc = self
             .in_document_definition(uri, &doc.text, &analysis, pos)
             .await?;
@@ -15128,6 +15265,12 @@ impl Backend {
         let next = self.next_member_definition(uri, &doc, pos).await;
         if !next.is_empty() {
             return Ok(next);
+        }
+        let named = self
+            .named_member_definition(uri, &doc, &analysis, pos)
+            .await;
+        if !named.is_empty() {
+            return Ok(named);
         }
         // Cross-file namespace variable: `$::NS::var` whose declaring
         // `namespace eval NS { variable var }` is in another document.
@@ -16815,10 +16958,12 @@ impl Backend {
         // declarations from a namespace's only declaring block produces —
         // would otherwise route the query to `workspace_resolved_references`,
         // the proc/class tier.
-        if let Some(cell) = Self::namespace_cell(&doc.text, analysis, position) {
-            return self
-                .namespace_reference_locations(uri, analysis, &cell, include_declaration)
-                .await;
+        // So is the name of a test, a constraint or a match mode.
+        if let Some(locations) = self
+            .settled_name_references(uri, doc, analysis, position, include_declaration)
+            .await
+        {
+            return locations;
         }
         if let Some((owner, owner_doc, owner_analysis, declared)) = self
             .owner_of_redeclared_name(uri, doc, analysis, position)
@@ -16981,12 +17126,19 @@ impl Backend {
         // manufactures through a cross-file metaclass at all, and a method
         // lookup on one would miss where the cached tier resolves it.
         let workspace_class_factories = self.class_factories_for(uri).await;
+        let overlay = self.command_overlay_for(uri).await;
         let fingerprint = workspace_class_analysis_fingerprint(
             source,
             dialect,
             &classes.all,
             &classes.bare_word,
             workspace_class_factories.as_deref(),
+        );
+        let fingerprint = (
+            fingerprint.0 ^ overlay,
+            fingerprint.1,
+            fingerprint.2,
+            fingerprint.3,
         );
         if let Some(hit) = self
             .workspace_class_analyses
@@ -17008,6 +17160,7 @@ impl Backend {
                     .with_workspace_classes(workspace_classes)
                     .with_workspace_bare_word_classes(workspace_bare_word_classes)
                     .with_workspace_class_factories(workspace_class_factories)
+                    .with_pack_overlay(overlay)
                     .analyse_in_program(&owned_source, owned_dialect.name, &objects),
             )
         })
@@ -17747,6 +17900,7 @@ impl Backend {
         &self,
         params: &RenameParams,
         index: &core_workspace_index::WorkspaceIndex,
+        stop: &request_stop::Stop,
     ) -> jsonrpc::Result<Option<WorkspaceEdit>> {
         let uri = params.text_document_position.text_document.uri.clone();
         let pos = params.text_document_position.position;
@@ -17767,7 +17921,7 @@ impl Backend {
             let mut params = params.clone();
             params.text_document_position.text_document.uri = owner;
             params.text_document_position.position = declared;
-            return Box::pin(self.rename_in(&params, index)).await;
+            return Box::pin(self.rename_in(&params, index, stop)).await;
         }
         // The gated tiers, before any ordinary edit is built: the `TclOO`
         // member safety gate and the workspace namespace-variable rename.
@@ -17847,10 +18001,16 @@ impl Backend {
         {
             return Ok(None);
         }
-        if changes.is_empty() {
-            return Ok(None);
-        }
-        Ok(Some(WorkspaceEdit {
+        let here: Vec<CoreLspRange> = changes
+            .get(&uri)
+            .into_iter()
+            .flatten()
+            .map(|edit| core_lsp_range(edit.range))
+            .collect();
+        let is_renamed =
+            core_rename::changes_the_word_at(&doc.text, pos.line, pos.character, &here)
+                || !changes.is_empty() && runs_a_command(index, &uri, &doc.text, &analysis, pos);
+        Ok(is_renamed.then_some(WorkspaceEdit {
             changes: Some(changes),
             document_changes: None,
             change_annotations: None,
@@ -17954,6 +18114,30 @@ impl Backend {
                     })),
                 },
             );
+        }
+        if let Some(name) = Self::test_name(&doc.text, analysis, pos) {
+            return Some(
+                self.rename_test_name(uri, doc, analysis, name, new_name, index)
+                    .await
+                    .map(|changes| {
+                        Some(WorkspaceEdit {
+                            changes: Some(changes),
+                            document_changes: None,
+                            change_annotations: None,
+                        })
+                    })
+                    .map_err(|refusal| rename_refusal_error(refusal, uri)),
+            );
+        }
+        let registry = self.registry_for_dialect(&doc.dialect).await;
+        if let Some(refusal) = tcl_lsp_core::test_symbol::constraint_array_refusal(
+            &doc.text,
+            analysis,
+            &registry,
+            pos.line,
+            pos.character,
+        ) {
+            return Some(Err(rename_refusal_error(refusal, uri)));
         }
         // Safety gate: when the cursor names a `TclOO` member whose dispatch
         // this rename cannot account for anywhere in the workspace, refuse
@@ -19014,6 +19198,7 @@ impl Backend {
             let navigation = package_navigation::Navigation::new(&index, &resolver, prefer);
             let origin = symbol_point(uri, source, analysis, pos);
             refuse_lost_ensemble_export(&index, &symbols, new_name)?;
+            refuse_a_taken_name(&index, &symbols, new_name)?;
             // Every identity of a multi-seeded declaration must accept the
             // rename (no collision, no unwritable indirect dispatch) — a
             // partial multi-symbol edit would leave the views inconsistent,
@@ -19220,9 +19405,8 @@ impl Backend {
             .map(|(class_q, method)| (class_q.to_owned(), method.to_owned()));
         for (doc_uri, source, dialect) in docs {
             let analysis = self
-                .cached_analysis(&doc_uri)
-                .await
-                .unwrap_or_else(|| Arc::new(Analyser::new().analyse(&source, &dialect)));
+                .analysis_for(&doc_uri, Arc::clone(&source), dialect.clone())
+                .await;
             if let Some((target_class, method)) = &method_target {
                 let receivers: Vec<(String, bool)> = {
                     let index = self.workspace_index.read().await;
@@ -23706,6 +23890,8 @@ impl Backend {
             None
         };
         let analyser_diags = refine_workspace_index_w002(analyser_diags, &settled_calls);
+        let analyser_diags =
+            without_redefined_results(analyser_diags, &self.workspace_index, uri).await;
         let mut out = refine_workspace_index_w123(
             analyser_diags,
             analysis,
@@ -25070,6 +25256,7 @@ impl Backend {
                 index: (*index).clone(),
                 source_seeds: HashMap::new(),
                 revisions: Self::revisions_in(&docs),
+                unread_closes: self.documents.unread_closes().clone(),
             };
             drop(index);
             let behind: Vec<(Uri, DocumentState)> = in_index()
@@ -25083,7 +25270,22 @@ impl Backend {
             for (uri, doc) in &behind {
                 self.overlay_live_facts(&mut settled, uri, doc).await;
             }
+            // `didOpen` empties the slot of a file, so one that was closed soon
+            // after may have no records, nor the `source` that gives it a
+            // helper's commands.
+            for (uri, _) in settled.unread_closes.texts.clone() {
+                if let RehomingDocumentSnapshot::Ready(doc, _) =
+                    self.rehoming_document_snapshot(&uri).await
+                {
+                    self.overlay_live_facts(&mut settled, &uri, &doc).await;
+                }
+            }
             self.rehome_settled(&mut settled).await;
+            let handles = self.evidence_handles().await;
+            let moved = self.settle_loaded_imports(&mut settled, &handles).await;
+            drop(rehoming_guard);
+            reindex_unopened_importers(&handles).await;
+            reschedule_documents(&self.diag_slots, moved).await;
             return settled;
         }
     }
@@ -25111,6 +25313,65 @@ impl Backend {
             .filter(|(_, doc)| !doc.outside_index())
             .map(|(uri, doc)| (uri.clone(), doc.revision))
             .collect()
+    }
+
+    /// The edits to the `source` commands that name a file of `renamed`.
+    async fn source_edits_for(
+        &self,
+        renamed: &[tower_lsp_server::ls_types::FileRename],
+        index: &core_workspace_index::WorkspaceIndex,
+        roots: &[String],
+    ) -> HashMap<Uri, Vec<TextEdit>> {
+        let raw_edits = renamed.iter().flat_map(|file| {
+            core_file_ops::compute_rename_edits(&file.old_uri, &file.new_uri, index, roots)
+        });
+        // Group by dependent URI, resolving each span against that
+        // document's source (open buffer or on-disk fallback).
+        let mut by_dep: HashMap<Uri, Vec<TextEdit>> = HashMap::new();
+        for edit in raw_edits {
+            let Ok(dep_url) = Uri::from_str(&edit.uri) else {
+                continue;
+            };
+            let Some(doc) = self.read_document(&dep_url).await else {
+                continue;
+            };
+            by_dep.entry(dep_url).or_default().push(TextEdit {
+                range: lift_span(&doc.text, &doc.line_index, edit.span),
+                new_text: edit.new_text,
+            });
+        }
+        by_dep
+    }
+
+    /// Whether edits made from `settled` still fit the files they are for. No
+    /// is worth another attempt. The error is a file that was closed without
+    /// saving, whose spans don't fit the text on the disk, or before the index
+    /// had read its last edit.
+    async fn edits_still_hold(&self, settled: &SettledWorkspace) -> jsonrpc::Result<bool> {
+        for (uri, closed) in &settled.unread_closes.texts {
+            let on_disk = match uri.to_file_path() {
+                Some(path) => {
+                    let (path, store) = (path.into_owned(), Arc::clone(&self.store));
+                    crate::rt::spawn_blocking(move || store.read_source(&path)).await
+                }
+                None => continue,
+            };
+            let on_disk = on_disk.ok().and_then(Result::ok);
+            if closed.is_none() || on_disk.as_ref().map(|(text, _)| &**text) != closed.as_deref() {
+                return Err(jsonrpc::Error {
+                    code: jsonrpc::ErrorCode::InvalidRequest,
+                    message: format!(
+                        "the workspace is being updated after {} was closed, please try again",
+                        uri.as_str().rsplit('/').next().unwrap_or_default()
+                    )
+                    .into(),
+                    data: None,
+                });
+            }
+        }
+        let docs = self.documents.lock("edits_still_hold").await;
+        Ok(Self::revisions_in(&docs) == settled.revisions
+            && self.documents.unread_closes().count == settled.unread_closes.count)
     }
 
     async fn indexed_revisions(&self) -> HashMap<Uri, u64> {
@@ -25161,6 +25422,65 @@ impl Backend {
         }
     }
 
+    /// Give the documents of the private copy the commands that the files they
+    /// load, or are loaded by, import. Returns the documents whose view of
+    /// them moved.
+    ///
+    /// The shared index reads an open document with them only in the document's
+    /// next diagnostics run. Each round can show calls that the one before did
+    /// not see as script.
+    async fn settle_loaded_imports(
+        &self,
+        settled: &mut SettledWorkspace,
+        handles: &EvidenceHandles,
+    ) -> Vec<Uri> {
+        let mut moved = sync_loaded_imports_of(handles, &settled.index).await;
+        let mut behind: Vec<Uri> = {
+            let db = self.db.lock().await;
+            let files = self.db_files.lock().await;
+            (settled.revisions.keys())
+                .filter(|uri| {
+                    (files.get(uri)).is_some_and(|file| !file.loaded_imports(&*db).is_empty())
+                })
+                .cloned()
+                .chain(lock_stale(&self.documents.stale_importers).iter().cloned())
+                .collect()
+        };
+        for _round in 0..4 {
+            if behind.is_empty() {
+                break;
+            }
+            behind.sort_unstable_by(|a, b| a.as_str().cmp(b.as_str()));
+            behind.dedup();
+            for uri in &behind {
+                if let RehomingDocumentSnapshot::Ready(doc, _) =
+                    self.rehoming_document_snapshot(uri).await
+                {
+                    self.overlay_live_facts(settled, uri, &doc).await;
+                }
+            }
+            behind = sync_loaded_imports_of(handles, &settled.index).await;
+            moved.extend(behind.iter().cloned());
+        }
+        moved
+    }
+
+    async fn evidence_handles(&self) -> EvidenceHandles {
+        EvidenceHandles {
+            db: Arc::clone(&self.db),
+            db_files: Arc::clone(&self.db_files),
+            db_project_members: Arc::clone(&self.db_project_members),
+            db_project: Arc::clone(&self.db_project),
+            workspace_index: Arc::clone(&self.workspace_index),
+            documents: Arc::clone(&self.documents),
+            rehoming_gate: Arc::clone(&self.rehoming_gate),
+            live_publication_gate: Arc::clone(&self.live_publication_gate),
+            class_factory_generation: Arc::clone(&self.class_factory_generation),
+            store: Arc::clone(&self.store),
+            pack_key: self.spec_packs().await.key,
+        }
+    }
+
     /// Replace `uri`'s records in a private index copy with those of its live
     /// text, under the source-site views it is indexed with.
     async fn overlay_live_facts(
@@ -25179,7 +25499,7 @@ impl Backend {
         // cancels the read, so ask again before settling for less.
         if Self::is_standalone_view(&seeds) {
             for _attempt in 0..8 {
-                if let Some(analysis) = self.db_file_analysis(uri).await {
+                if let Some(analysis) = self.cached_analysis(uri, &doc.text).await {
                     index.replace_document(uri.as_str(), &analysis);
                     return;
                 }
@@ -25623,10 +25943,10 @@ impl Backend {
     /// afresh because Salsa may still memoise the pre-open disk source.
     ///
     /// A **cancelled** memo read must not be read as "this document has no
-    /// symbols".  [`Self::cached_analysis`] answers `None` for two unrelated
-    /// facts — "there is no salsa input for this URI" and "the read was
-    /// cancelled" — and acting on both by silently dropping the document is
-    /// wrong.  The second is not a fact about the document at
+    /// symbols".  [`Self::cached_analysis`] answers `None` for unrelated
+    /// facts — "there is no salsa input for this URI", "it holds another text"
+    /// and "the read was cancelled" — and acting on all by silently dropping
+    /// the document is wrong.  The last is not a fact about the document at
     /// all, and the write that causes it is the very publish this window
     /// exists because of: `did_open` schedules the debounced diagnostics run,
     /// that run's `sync_workspace_call_site_evidence` writes
@@ -26083,19 +26403,7 @@ impl Backend {
         // its very first pass, or its outline and navigation come back empty
         // for every class a cross-file metaclass manufactures until some later
         // edit happens to re-run the diagnostics worker.
-        let scan_handles = EvidenceHandles {
-            db: Arc::clone(&self.db),
-            db_files: Arc::clone(&self.db_files),
-            db_project_members: Arc::clone(&self.db_project_members),
-            db_project: Arc::clone(&self.db_project),
-            workspace_index: Arc::clone(&self.workspace_index),
-            documents: Arc::clone(&self.documents),
-            rehoming_gate: Arc::clone(&self.rehoming_gate),
-            live_publication_gate: Arc::clone(&self.live_publication_gate),
-            class_factory_generation: Arc::clone(&self.class_factory_generation),
-            store: Arc::clone(&self.store),
-            pack_key: self.spec_packs().await.key,
-        };
+        let scan_handles = self.evidence_handles().await;
         let factory_sync = sync_workspace_class_factories(
             &scan_handles,
             None,
@@ -26120,8 +26428,8 @@ impl Backend {
         // to wake: nothing has published diagnostics yet.
         sync_workspace_subclass_methods(&scan_handles).await;
         sync_workspace_class_defs(&scan_handles).await;
-        let importers = sync_loaded_imports(&scan_handles).await;
-        reindex_unopened_importers(&scan_handles, importers).await;
+        sync_loaded_imports(&scan_handles).await;
+        reindex_unopened_importers(&scan_handles).await;
     }
 
     /// Builds the package database and walks the workspace trees for
@@ -27734,7 +28042,9 @@ impl LanguageServer for Backend {
             // after the turn is free.
             turn.at("did_close: documents.lock");
             let mut docs = self.documents.lock("did_close").await;
-            docs.remove(uri);
+            if let Some(doc) = docs.remove(uri) {
+                self.documents.begin_close(uri, doc);
+            }
         }
         self.invalidate_live_publication(std::iter::once(uri));
         drop(turn);
@@ -27744,6 +28054,7 @@ impl LanguageServer for Backend {
         // state without ever waiting while holding either lock. A racing open
         // is authoritative and cancels this stale close tail.
         if !self.commit_closed_live_state(uri).await {
+            self.documents.finish_close(uri);
             return;
         }
         // The transaction above also releases the diagnostics slot,
@@ -27773,6 +28084,7 @@ impl LanguageServer for Backend {
         {
             let _scan_guard = self.workspace_scan_gate.lock().await;
             self.reindex_index_from_disk(uri).await;
+            self.documents.finish_close(uri);
         }
         // Keep the file's Problems / File-Explorer badge after its editor tab
         // closes.  An unconditional empty publish would make a
@@ -28316,32 +28628,14 @@ impl LanguageServer for Backend {
         let workspace_index = Arc::clone(&self.workspace_index);
         // Pure-CPU work; spawn_blocking off the LSP event loop.
         let items = crate::rt::spawn_blocking(move || {
-            if !event_sites.is_empty() {
-                let offset = doc.line_index.offset_at_utf16(
-                    pos.line,
-                    tcl_lexer::Utf16Col::new(pos.character),
-                    &doc.text,
-                );
-                if let Some(items) = core_completion::event_substitution_completions(
-                    &doc.text,
-                    offset,
-                    &event_sites,
-                    &analysis,
-                    &registry,
-                    profile,
-                ) {
-                    return items;
-                }
-            }
-            let workspace = workspace_index.blocking_read();
-            core_completion::completions(
-                &doc.text,
-                pos.line,
-                pos.character,
+            completion_items(
+                &doc,
+                &uri,
+                pos,
+                &event_sites,
                 &analysis,
-                Some(&registry),
-                Some(&*workspace),
-                tcl_lsp_core::profile_for_dialect(&doc.dialect),
+                &registry,
+                &workspace_index,
             )
         })
         .await
@@ -30398,30 +30692,18 @@ impl LanguageServer for Backend {
         {
             return Ok(None);
         }
-        let uri = &params.text_document_position.text_document.uri;
         // The request's position is into the text of the edits before it.
         self.edits_settled().await;
-        let text = async || {
-            let docs = self.documents.lock("rename_text").await;
-            docs.get(uri).map(|doc| Arc::clone(&doc.text))
-        };
-        let asked = text().await;
-        // The edits are spans into live text, so none may move under them.
-        for _attempt in 0..8 {
-            let settled = self.settled_workspace().await;
-            let edit = self.rename_in(&params, &settled.index).await;
-            if text().await != asked {
-                break;
-            }
-            if self.indexed_revisions().await == settled.revisions {
-                return edit;
-            }
-        }
-        Err(jsonrpc::Error {
-            code: jsonrpc::ErrorCode::ContentModified,
-            message: "the workspace changed while the rename was computed".into(),
-            data: None,
-        })
+        let uri = &params.text_document_position.text_document.uri;
+        let asked = self.live_text(uri).await;
+        let stop = self.documents.running_renames.start();
+        let _handler = stop.with_the_handler();
+        let server = self.clone();
+        // It takes no request slot meanwhile.
+        crate::transport_liveness::await_outside_request_admission(crate::rt::run_apart(
+            async move { server.settled_rename(&params, asked, &stop).await },
+        ))
+        .await
     }
 
     /// `workspace/willRenameFiles`: when `.tcl` files are
@@ -30452,34 +30734,18 @@ impl LanguageServer for Backend {
             .iter()
             .map(|u| u.as_str().to_owned())
             .collect();
-        let raw_edits: Vec<core_file_ops::RenameEdit> = {
-            let index = self.workspace_index.read().await;
-            params
-                .files
-                .iter()
-                .flat_map(|f| {
-                    core_file_ops::compute_rename_edits(&f.old_uri, &f.new_uri, &index, &roots)
-                })
-                .collect()
-        };
-        if raw_edits.is_empty() {
-            return Ok(None);
-        }
-        // Group by dependent URI, resolving each span against that
-        // document's source (open buffer or on-disk fallback).
-        let mut by_dep: HashMap<Uri, Vec<TextEdit>> = HashMap::new();
-        for edit in raw_edits {
-            let Ok(dep_url) = Uri::from_str(&edit.uri) else {
-                continue;
-            };
-            let Some(doc) = self.read_document(&dep_url).await else {
-                continue;
-            };
-            let line_index = doc.line_index.clone();
-            by_dep.entry(dep_url).or_default().push(TextEdit {
-                range: lift_span(&doc.text, &line_index, edit.span),
-                new_text: edit.new_text,
-            });
+        let mut by_dep = HashMap::new();
+        for attempt in 0.. {
+            let settled = self.settled_workspace().await;
+            by_dep = self
+                .source_edits_for(&params.files, &settled.index, &roots)
+                .await;
+            if by_dep.is_empty() || self.edits_still_hold(&settled).await? {
+                break;
+            }
+            if attempt == 7 {
+                return Err(workspace_changed_error());
+            }
         }
         if by_dep.is_empty() {
             return Ok(None);
@@ -30637,11 +30903,9 @@ impl LanguageServer for Backend {
         // counts describe the whole workspace rather than just this document.
         // `None` means no file in view declares the namespace, which is a real
         // "no hover", not a licence to fall through to command documentation.
-        if let Some(cell) = Self::namespace_cell(&doc.text, &analysis, pos) {
-            return Ok(self
-                .namespace_hover(&uri, &analysis, &cell)
-                .await
-                .map(lift_hover));
+        // So is the name of a test, a constraint or a match mode.
+        if let Some(hover) = self.settled_name_hover(&uri, &doc, &analysis, pos).await {
+            return Ok(hover.map(lift_hover));
         }
         // An iRulesLX method word names a JavaScript function, not a Tcl one,
         // so it is answered here rather than by the command-documentation
@@ -30755,6 +31019,57 @@ fn lift_completion_kind(k: CoreCompletionKind) -> CompletionItemKind {
     }
 }
 
+/// What completes at `pos` of `doc`, whose event substitutions are
+/// `event_sites`.
+fn completion_items(
+    doc: &DocumentState,
+    uri: &Uri,
+    pos: Position,
+    event_sites: &[tcl_compiler::analyser::EventSubstitutionCommand],
+    analysis: &AnalysisResult,
+    registry: &CommandRegistry,
+    workspace_index: &TrackedRwLock<core_workspace_index::WorkspaceIndex>,
+) -> Vec<CoreCompletionItem> {
+    let profile = tcl_lsp_core::profile_for_dialect(&doc.dialect);
+    if !event_sites.is_empty() {
+        let offset = doc.line_index.offset_at_utf16(
+            pos.line,
+            tcl_lexer::Utf16Col::new(pos.character),
+            &doc.text,
+        );
+        if let Some(items) = core_completion::event_substitution_completions(
+            &doc.text,
+            offset,
+            event_sites,
+            analysis,
+            registry,
+            profile,
+        ) {
+            return items;
+        }
+    }
+    let workspace = workspace_index.blocking_read();
+    if let Some(items) = tcl_lsp_core::test_symbol::completions(
+        &doc.text,
+        pos.line,
+        pos.character,
+        analysis,
+        registry,
+        || workspace.linked_test_names(uri.as_str()),
+    ) {
+        return items;
+    }
+    core_completion::completions(
+        &doc.text,
+        pos.line,
+        pos.character,
+        analysis,
+        Some(registry),
+        Some(&*workspace),
+        profile,
+    )
+}
+
 fn lift_completion_item(item: CoreCompletionItem, line: u32) -> CompletionItem {
     // An explicit single-line replacement edit (var / switch / array) — the
     // editor applies it verbatim so the `$`/`-` prefix isn't dropped/duplicated.
@@ -30865,6 +31180,32 @@ fn position_is_command_head(
     })
 }
 
+/// Whether the word at `pos` runs a command, by any of its names or through an
+/// ensemble of another file, so that a rename there means that command.
+fn runs_a_command(
+    index: &core_workspace_index::WorkspaceIndex,
+    uri: &Uri,
+    source: &str,
+    analysis: &AnalysisResult,
+    pos: Position,
+) -> bool {
+    let offset = offset_at(source, pos);
+    core_rename::calls_a_command_at(analysis, offset)
+        || index
+            .own_ensemble_calls(uri.as_str(), analysis)
+            .iter()
+            .any(|(span, _)| span.start() <= offset && offset <= span.end())
+}
+
+fn core_lsp_range(range: Range) -> CoreLspRange {
+    CoreLspRange {
+        start_line: range.start.line,
+        start_character: range.start.character,
+        end_line: range.end.line,
+        end_character: range.end.character,
+    }
+}
+
 fn lift_lsp_range(r: CoreLspRange) -> Range {
     Range {
         start: Position {
@@ -30924,6 +31265,14 @@ fn refuse_a_taken_name(
             })
         })
         .map_or(Ok(()), Err)
+}
+
+fn workspace_changed_error() -> jsonrpc::Error {
+    jsonrpc::Error {
+        code: jsonrpc::ErrorCode::ContentModified,
+        message: "the workspace changed while the rename was computed".into(),
+        data: None,
+    }
 }
 
 /// Turn a rename safety refusal into the LSP error response the editor shows.
@@ -32937,6 +33286,19 @@ fn refine_w123_diagnostics(
             !(resolver.auto_loads_command(name, "::") || package_commands.contains(name))
         })
         .collect()
+}
+
+/// [`refine_workspace_index_results`], with the index locked only when it is
+/// needed.
+async fn without_redefined_results(
+    diags: Vec<tcl_compiler::analyser::Diagnostic>,
+    index: &TrackedRwLock<core_workspace_index::WorkspaceIndex>,
+    uri: &Uri,
+) -> Vec<tcl_compiler::analyser::Diagnostic> {
+    if !needs_workspace_index_results(&diags) {
+        return diags;
+    }
+    refine_workspace_index_results(diags, &*index.read().await, uri.as_str())
 }
 
 /// Whether [`refine_workspace_index_w123`] can change anything for this
@@ -40151,7 +40513,7 @@ mod tests {
         let client = service.inner().client.clone();
         let diagnostic_publisher = Arc::new(DiagnosticPublisher::new(client.clone()));
         let db_config = default_analyser_config(&db);
-        Backend {
+        Backend(Arc::new(BackendState {
             client,
             diagnostic_publisher,
             documents: Arc::new(DocumentStore::default()),
@@ -40243,7 +40605,7 @@ mod tests {
             live_publication_uri_generations: std::sync::Mutex::new(HashMap::new()),
             live_publication_gate: Arc::new(Mutex::new(())),
             store: Arc::new(vfs::DeclaringStore::new(Arc::new(vfs::NativeStore))),
-        }
+        }))
     }
 
     // Document-lifecycle + diagnostic-core internals: the
@@ -41694,6 +42056,54 @@ mod tests {
         );
         drop(cache);
         std::fs::remove_dir_all(&root).ok();
+    }
+
+    /// A closed file can change on the disk before its watch event comes, and
+    /// an edit can come between the read of a text and of its analysis.
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn an_analysis_is_always_the_one_of_the_text_that_was_read() {
+        let root = unique_scratch_dir("changed-on-disk");
+        let on_disk = root.join("shape.tcl");
+        let stored = "oo::class create Shape {\n  method draw {} {return 12345}\n}\n";
+        // The old body ends inside a letter of the new text.
+        let end = stored.find("}\n}").unwrap() + 1;
+        let class = "oo::class create Shape {method draw {} {}}\n";
+        let changed = format!("{class}#{}é\n", "x".repeat(end - class.len() - 2));
+        assert!(!changed.is_char_boundary(end));
+        std::fs::write(&on_disk, &changed).unwrap();
+        let backend = test_backend();
+        let uri = Uri::from_file_path(&on_disk).unwrap();
+        backend
+            .db_set_source(&uri, stored, "tcl8.6".to_owned())
+            .await;
+
+        let doc = backend.read_document(&uri).await.unwrap();
+        assert_eq!(*doc.text, *changed);
+        let analysis = backend
+            .analysis_for(&uri, doc.text.clone(), doc.dialect.clone())
+            .await;
+        let body = analysis.all_classes["::Shape"].methods["draw"].body_span;
+        assert_eq!(
+            doc.text.get(body.start() as usize..body.end() as usize),
+            Some("{}"),
+        );
+        let old = backend.cached_analysis(&uri, &stored.into()).await;
+        assert!(old.is_some(), "the stored text keeps its stored analysis");
+        std::fs::remove_dir_all(&root).ok();
+    }
+
+    /// A buffer with old Mac line ends is stored with line feeds. Both are the
+    /// same text.
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn a_text_with_lone_carriage_returns_keeps_its_stored_analysis() {
+        let backend = test_backend();
+        let uri = Uri::from_str("file:///mac.tcl").unwrap();
+        let sent = "proc a {} {}\rproc b {} {}\r";
+        backend.db_set_source(&uri, sent, "tcl8.6".to_owned()).await;
+        for text in [sent.to_owned(), sent.replace('\r', "\n")] {
+            let analysis = backend.cached_analysis(&uri, &text.into()).await;
+            assert_eq!(analysis.expect("stored").all_procs.len(), 2);
+        }
     }
 
     /// Deleting a closed, badged file on disk clears its badge.
@@ -45211,7 +45621,7 @@ proc p {} {
         // The query database still reflects the current document (its input was
         // never changed to the stale text).
         let analysis = backend
-            .cached_analysis(&uri)
+            .cached_analysis(&uri, &current_src.into())
             .await
             .expect("current analysis available from the query database");
         assert!(analysis.all_procs.contains_key("::current"));
@@ -51862,6 +52272,25 @@ proc p {} {
         assert!(wrong.is_empty(), "{}", wrong.join("\n"));
     }
 
+    /// Only a try that an edit stopped waits for a pause in the typing.
+    #[tokio::test]
+    async fn a_rename_right_after_an_edit_waits_for_nothing() {
+        let backend = quiet_backend().await;
+        let uri = Uri::from_str("file:///typed.tcl").unwrap();
+        register(&backend, &uri, "proc helper {} {}\n").await;
+        let typed = "proc helper {} {}\nhelper\n";
+        let (mut edits, mut longest) = (0, std::time::Duration::ZERO);
+        for blank_lines in 0..5 {
+            let text = typed.to_owned() + &"\n".repeat(blank_lines);
+            edit_whole(&backend, &uri, &text).await;
+            let begun = crate::rt::Instant::now();
+            edits += rename_at(&backend, &uri, &text, "helper").await[&uri].len();
+            longest = longest.max(begun.elapsed());
+        }
+        assert_eq!(edits, 10);
+        assert!(longest < std::time::Duration::from_secs(1), "{longest:?}");
+    }
+
     /// The safety gate types receivers with the classes the edits are built
     /// from, so a subclass an edit introduced does not read as untracked.
     #[tokio::test]
@@ -52009,7 +52438,10 @@ proc p {} {
             backend
                 .db_set_source(&sample, reference, "tcl8.6".to_owned())
                 .await;
-            let indexed = backend.db_file_analysis(&sample).await.expect("analysed");
+            let indexed = backend
+                .cached_analysis(&sample, &reference.into())
+                .await
+                .expect("analysed");
             let mut index = core_workspace_index::WorkspaceIndex::new();
             index.add_document(sample.as_str(), &indexed);
             assert_eq!(index.variable_refs_of("::pkg::version", "").len(), 1);
@@ -52560,6 +52992,81 @@ proc p {} {
                 .workspace_command_exists("::disk_fair_queue"),
             "the queued transaction must publish its complete index update",
         );
+    }
+
+    /// A request takes the re-homing gate while a disk publication waits for
+    /// something else, and then needs a snapshot. Neither may wait for the other.
+    #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+    async fn a_waiting_disk_publication_leaves_snapshots_to_the_gate_holder() {
+        let backend = Arc::new(test_backend());
+        let uri = Uri::from_str("file:///gate-holder.tcl").unwrap();
+        let text = "proc written {} {}\n";
+        let analysis = Analyser::new().analyse(text, "tcl8.6").clone();
+        let limit = std::time::Duration::from_secs(5);
+
+        let seeds = backend.rehomed_source_seeds.lock().await;
+        let publishing = crate::rt::spawn({
+            let backend = Arc::clone(&backend);
+            let file = (uri.clone(), text.to_owned(), "tcl8.6".to_owned(), analysis);
+            async move {
+                let policy = DiskRemovalPolicy::ClosedOnly;
+                (backend.publish_disk_results(&[file], &[], policy, "test_gate_holder")).await
+            }
+        });
+        let intent = &backend.db.snapshots.publication_intent;
+        while intent.load(std::sync::atomic::Ordering::Acquire) == 0 {
+            crate::rt::yield_now().await;
+        }
+        let gate = crate::rt::timeout(limit, backend.rehoming_gate.lock())
+            .await
+            .expect("the publisher leaves the gate while it waits");
+        drop(seeds);
+        let snapshot = crate::rt::timeout(limit, backend.db.snapshot("test_gate_holder"))
+            .await
+            .expect("the holder of the gate gets its snapshot");
+        drop(snapshot);
+        drop(gate);
+
+        let published = crate::rt::timeout(limit, publishing).await;
+        assert_eq!(published.unwrap().unwrap(), vec![uri]);
+    }
+
+    /// Readers that always ask for the next snapshot, some of them with the
+    /// re-homing gate, must not keep a disk publication from its turn.
+    #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+    async fn steady_readers_do_not_starve_a_disk_publication() {
+        let backend = Arc::new(test_backend());
+        let uri = Uri::from_str("file:///starved.tcl").unwrap();
+        let text = "proc written {} {}\n";
+        let readers: Vec<_> = (0..6)
+            .map(|reader| {
+                let backend = Arc::clone(&backend);
+                crate::rt::spawn(async move {
+                    loop {
+                        let gate = match reader {
+                            0 | 1 => Some(backend.rehoming_gate.lock().await),
+                            _ => None,
+                        };
+                        let snapshot = backend.db.snapshot("test_steady_reader").await;
+                        crate::rt::sleep(std::time::Duration::from_millis(5)).await;
+                        drop(snapshot);
+                        drop(gate);
+                    }
+                })
+            })
+            .collect();
+        for _ in 0..5 {
+            let analysis = Analyser::new().analyse(text, "tcl8.6").clone();
+            let file = (uri.clone(), text.to_owned(), "tcl8.6".to_owned(), analysis);
+            let policy = DiskRemovalPolicy::ClosedOnly;
+            let files = [file];
+            let publishing = backend.publish_disk_results(&files, &[], policy, "test_starved");
+            let published = crate::rt::timeout(std::time::Duration::from_secs(5), publishing).await;
+            assert_eq!(published.unwrap(), std::slice::from_ref(&uri));
+        }
+        for reader in readers {
+            reader.abort();
+        }
     }
 
     /// Releasing the outer gates must not let a newer disk snapshot overtake a
@@ -55106,7 +55613,7 @@ proc p {} {
         // assertion below, rather than a timeout, diagnoses that behaviour.
         store.release_first_read();
         let mut backend = test_backend();
-        backend.store = Arc::clone(&store) as Arc<dyn vfs::SourceStore>;
+        Arc::get_mut(&mut backend.0).unwrap().store = Arc::clone(&store) as _;
         let pending_uri = Uri::from_str("untitled:capacity-limit-1854").unwrap();
         let closed_uri = Uri::from_str("file:///capacity-limit-1854.tcl").unwrap();
         backend.documents.lock("test").await.insert(
@@ -55153,7 +55660,7 @@ proc p {} {
         let new_text = "proc closed_snapshot_symbol {} {}\n";
         let store = Arc::new(ClosedSymbolRaceStore::new(old_text));
         let mut backend = test_backend();
-        backend.store = Arc::clone(&store) as Arc<dyn vfs::SourceStore>;
+        Arc::get_mut(&mut backend.0).unwrap().store = Arc::clone(&store) as _;
         let backend = Arc::new(backend);
         let pending_uri = Uri::from_str("untitled:closed-source-race-1854").unwrap();
         let closed_uri = Uri::from_str("file:///closed-source-race-1854.tcl").unwrap();
@@ -56580,11 +57087,8 @@ proc p {} {
             new_name: "do_it".to_owned(),
             work_done_progress_params: WorkDoneProgressParams::default(),
         };
-        let edit = backend.rename(params).await.expect("ok");
-        assert!(
-            edit.is_none(),
-            "a collision with an existing workspace command must refuse: {edit:?}"
-        );
+        let refusal = backend.rename(params).await.expect_err("a taken name");
+        assert!(refusal.message.contains("already exists"), "{refusal:?}");
     }
 
     #[tokio::test]
@@ -59414,6 +59918,305 @@ proc p {} {
         assert_eq!(cross[0].to.name, "::helper");
         assert_eq!(cross[0].to.uri, lib);
         assert_eq!(cross[0].from_ranges.len(), 1, "{cross:?}");
+    }
+
+    /// The commands of an unopened test are stored before the index reads the
+    /// test with them. A request in between must see the new state.
+    #[tokio::test]
+    async fn a_request_sees_new_imports_that_the_index_has_not_read() {
+        let ws = TmpWs::new("stale-importer");
+        let import = "package require tcltest\nnamespace import ::tcltest::*\n";
+        ws.write("tools.tcl", import);
+        ws.write("library.tcl", "proc work {} {return 1}\n");
+        ws.write(
+            "work.test",
+            "source tools.tcl\nsource library.tcl\ntest w-1 {} -body {\n    work\n}\n",
+        );
+        let backend = test_backend();
+        *backend.workspace_folders.lock().await = vec![Uri::from_file_path(&ws.0).unwrap()];
+        backend.scan_workspace_folders().await;
+        let handles = backend.evidence_handles().await;
+        let tools = Uri::from_file_path(ws.0.join("tools.tcl")).unwrap();
+        let test = Uri::from_file_path(ws.0.join("work.test")).unwrap();
+        let calls_work = |index: &core_workspace_index::WorkspaceIndex| {
+            (index.invocations()).any(|call| call.uri == test.as_str() && call.name == "work")
+        };
+        assert!(calls_work(&backend.settled_workspace().await.index));
+
+        for (text, want) in [("package require tcltest\n", false), (import, true)] {
+            let analysis = Analyser::new().analyse(text, "tcl8.6").clone();
+            (backend.workspace_index.write().await).replace_document(tools.as_str(), &analysis);
+            assert_eq!(
+                sync_loaded_imports(&handles).await,
+                std::slice::from_ref(&test)
+            );
+            assert_eq!(calls_work(&*backend.workspace_index.read().await), !want);
+
+            assert_eq!(calls_work(&backend.settled_workspace().await.index), want);
+            assert_eq!(calls_work(&*backend.workspace_index.read().await), want);
+            assert!(lock_stale(&backend.documents.stale_importers).is_empty());
+        }
+    }
+
+    /// The diagnostics of a closed file run last, also after a request had its
+    /// records read again with the commands of its helper.
+    #[tokio::test]
+    async fn the_diagnostics_of_a_closed_file_keep_the_calls_in_its_tests() {
+        let ws = TmpWs::new("closed-importer");
+        ws.write(
+            "tools.tcl",
+            "package require tcltest\nnamespace import ::tcltest::*\n",
+        );
+        ws.write("library.tcl", "proc work {} {return 1}\n");
+        let text = "source tools.tcl\nsource library.tcl\ntest w-1 {} -body {\n    work\n}\n";
+        ws.write("work.test", text);
+        let backend = test_backend();
+        *backend.workspace_folders.lock().await = vec![Uri::from_file_path(&ws.0).unwrap()];
+        backend.scan_workspace_folders().await;
+        let suite = Uri::from_file_path(ws.0.join("work.test")).unwrap();
+        let calls_work = |index: &core_workspace_index::WorkspaceIndex| {
+            (index.invocations()).any(|call| call.uri == suite.as_str() && call.name == "work")
+        };
+        assert!(calls_work(&backend.settled_workspace().await.index));
+
+        backend.publish_closed_file_diagnostics(&suite).await;
+        assert!(calls_work(&*backend.workspace_index.read().await));
+        assert!(lock_stale(&backend.documents.stale_importers).is_empty());
+    }
+
+    /// A request between a close and the disk read still sees the file.
+    #[tokio::test]
+    async fn a_file_being_closed_keeps_its_records_until_the_disk_is_read() {
+        let ws = TmpWs::new("closing-file");
+        ws.write("library.tcl", "proc work {} {return 1}\n");
+        let text = "source library.tcl\nwork\n";
+        ws.write("main.tcl", text);
+        let backend = test_backend();
+        *backend.workspace_folders.lock().await = vec![Uri::from_file_path(&ws.0).unwrap()];
+        backend.scan_workspace_folders().await;
+        let main = Uri::from_file_path(ws.0.join("main.tcl")).unwrap();
+        register(&backend, &main, text).await;
+
+        backend.documents.lock("test").await.remove(&main);
+        assert!(backend.commit_closed_live_state(&main).await);
+        assert!(
+            (backend.settled_workspace().await.index.invocations())
+                .any(|call| call.uri == main.as_str() && call.name == "work")
+        );
+
+        std::fs::remove_file(ws.0.join("main.tcl")).unwrap();
+        backend.reindex_index_from_disk(&main).await;
+        assert!(!(backend.workspace_index.read().await).contains_document(main.as_str()));
+    }
+
+    /// A program whose check follows `names` times `variables` ways: each
+    /// computed name can be any of the variables.
+    fn program_with_computed_names(names: usize, variables: usize) -> String {
+        use std::fmt::Write as _;
+        let mut text = "proc make {} { return 1 }\nmake\n".to_owned();
+        for i in 0..variables {
+            writeln!(text, "set v{i} n{i}").unwrap();
+        }
+        text += "proc names {} { return [list";
+        for i in 0..variables {
+            write!(text, " v{i}").unwrap();
+        }
+        text += "] }\n";
+        for i in 0..names {
+            writeln!(text, "set at{i} [names]\nset $at{i} make").unwrap();
+        }
+        text
+    }
+
+    #[tokio::test]
+    async fn a_hover_is_answered_while_a_rename_is_checked_until_its_cancel() {
+        let backend = test_backend();
+        let uri = Uri::from_str("file:///long.tcl").unwrap();
+        let text = program_with_computed_names(950, 2000);
+        register(&backend, &uri, &text).await;
+        let other = Uri::from_str("file:///other.tcl").unwrap();
+        let other_text = "proc other {} {}\n";
+        register(&backend, &other, other_text).await;
+        let place = symbol_rename_params(&other, other_text, "other").text_document_position;
+        let hovers = async {
+            for _ in 0..20 {
+                let hover = backend.hover(HoverParams {
+                    text_document_position_params: place.clone(),
+                    work_done_progress_params: WorkDoneProgressParams::default(),
+                });
+                hover.await.unwrap();
+                crate::rt::sleep(std::time::Duration::from_millis(20)).await;
+            }
+        };
+        tokio::select! {
+            biased;
+            _ = backend.rename(symbol_rename_params(&uri, &text, "make")) => {
+                panic!("the hovers waited for the rename");
+            }
+            () = hovers => {}
+        }
+        crate::rt::timeout(std::time::Duration::from_secs(5), async {
+            while backend.documents.running_renames.is_any_left() {
+                crate::rt::sleep(std::time::Duration::from_millis(20)).await;
+            }
+        })
+        .await
+        .expect("the check ends with its request");
+    }
+
+    #[tokio::test]
+    async fn a_rename_starts_again_after_an_edit_of_another_file() {
+        let backend = test_backend();
+        let uri = Uri::from_str("file:///w/long.tcl").unwrap();
+        let other = Uri::from_str("file:///w/other.tcl").unwrap();
+        let text = program_with_computed_names(100, 1000);
+        register(&backend, &uri, &text).await;
+        register(&backend, &other, "source long.tcl\nmake\n").await;
+        let stop = request_stop::Stop::new();
+        let params = symbol_rename_params(&uri, &text, "make");
+        let asked = backend.live_text(&uri).await;
+        let edited = "source long.tcl\n\n\nmake\n";
+        let (answer, ()) = tokio::join!(backend.settled_rename(&params, asked, &stop), async {
+            crate::rt::sleep(std::time::Duration::from_millis(100)).await;
+            let mut docs = backend.documents.lock("test").await;
+            let doc = docs.get_mut(&other).unwrap();
+            doc.revision += 1;
+            doc.text = Arc::from(edited);
+            doc.line_index = tcl_lexer::LineIndex::new(edited);
+        });
+        let changes = answer.unwrap().unwrap().changes.unwrap();
+        assert_eq!(changes[&other][0].range.start, Position::new(3, 0));
+    }
+
+    #[tokio::test]
+    async fn a_rename_that_takes_too_long_is_refused() {
+        let backend = test_backend();
+        let uri = Uri::from_str("file:///long.tcl").unwrap();
+        let text = program_with_computed_names(950, 2000);
+        register(&backend, &uri, &text).await;
+        let stop = request_stop::Stop::new();
+        let params = symbol_rename_params(&uri, &text, "make");
+        let asked = backend.live_text(&uri).await;
+        let (answer, ()) = tokio::join!(backend.settled_rename(&params, asked, &stop), async {
+            stop.ask(request_stop::Why::Late);
+        });
+        let error = answer.unwrap_err();
+        assert_eq!(error.code, jsonrpc::ErrorCode::InvalidRequest);
+        assert!(error.message.contains("too many places"), "{error}");
+    }
+
+    /// Until the disk is read, the index holds a file that was closed without
+    /// saving as it was in the editor. No edit may take its spans from that.
+    #[tokio::test]
+    async fn no_edit_is_made_from_the_text_of_a_file_closed_without_saving() {
+        let ws = TmpWs::new("closed-unsaved");
+        let library = "proc work {} {return 1}\n";
+        let saved = "source library.tcl\nwork\n";
+        ws.write("library.tcl", library);
+        ws.write("main.tcl", saved);
+        let backend = test_backend();
+        *backend.workspace_folders.lock().await = vec![Uri::from_file_path(&ws.0).unwrap()];
+        backend.scan_workspace_folders().await;
+        let uri = |name: &str| Uri::from_file_path(ws.0.join(name)).unwrap();
+        let (library_uri, main) = (uri("library.tcl"), uri("main.tcl"));
+        register(&backend, &library_uri, library).await;
+
+        let rename = || {
+            backend.rename(RenameParams {
+                text_document_position: TextDocumentPositionParams {
+                    text_document: TextDocumentIdentifier {
+                        uri: library_uri.clone(),
+                    },
+                    position: Position::new(0, 6),
+                },
+                new_name: "labour".to_owned(),
+                work_done_progress_params:
+                    tower_lsp_server::ls_types::WorkDoneProgressParams::default(),
+            })
+        };
+        let move_library = || {
+            backend.will_rename_files(RenameFilesParams {
+                files: vec![tower_lsp_server::ls_types::FileRename {
+                    old_uri: library_uri.to_string(),
+                    new_uri: uri("moved.tcl").to_string(),
+                }],
+            })
+        };
+        let line_in_main =
+            |edit: Option<WorkspaceEdit>| edit.unwrap().changes.unwrap()[&main][0].range.start.line;
+
+        let edited = "# note\n\nsource library.tcl\nwork\n";
+        // The text the index holds, the last one, the saved one.
+        for (indexed, last, on_disk, fits) in [
+            (edited, edited, saved, false),
+            (saved, saved, saved, true),
+            (saved, edited, edited, false),
+        ] {
+            register(&backend, &main, indexed).await;
+            let before_the_close = backend.settled_workspace().await;
+            assert_eq!(backend.edits_still_hold(&before_the_close).await, Ok(true));
+
+            if last != indexed {
+                let mut docs = backend.documents.lock("test").await;
+                let doc = docs.get_mut(&main).unwrap();
+                doc.text = Arc::from(last);
+                doc.revision += 1;
+            }
+            ws.write("main.tcl", on_disk);
+            let disk_read = backend.workspace_scan_gate.lock().await;
+            let close = backend.did_close(DidCloseTextDocumentParams {
+                text_document: TextDocumentIdentifier { uri: main.clone() },
+            });
+            let requests = async {
+                while backend.documents.unread_closes().texts.is_empty() {
+                    tokio::task::yield_now().await;
+                }
+                assert_eq!(backend.edits_still_hold(&before_the_close).await, Ok(false));
+                assert_eq!(rename().await.is_ok(), fits);
+                assert_eq!(move_library().await.is_ok(), fits);
+                drop(disk_read);
+            };
+            tokio::join!(close, requests);
+            assert!(backend.documents.unread_closes().texts.is_empty());
+            let line = if on_disk == saved { 1 } else { 3 };
+            assert_eq!(line_in_main(rename().await.unwrap()), line);
+            assert!(move_library().await.unwrap().is_some());
+        }
+    }
+
+    /// A file that was closed before the index had read it has no records, not
+    /// even the `source` that gives it the commands of its helper.
+    #[tokio::test]
+    async fn a_file_closed_before_it_was_indexed_gets_the_imports_of_its_helper() {
+        let ws = TmpWs::new("closed-early");
+        let helper = "package require tcltest\n";
+        ws.write("tools.tcl", helper);
+        ws.write("library.tcl", "proc work {} {return 1}\n");
+        ws.write(
+            "work.test",
+            "source tools.tcl\nsource library.tcl\ntest w-1 {} -body {\n    work\n}\n",
+        );
+        let backend = test_backend();
+        *backend.workspace_folders.lock().await = vec![Uri::from_file_path(&ws.0).unwrap()];
+        backend.scan_workspace_folders().await;
+        let suite = Uri::from_file_path(ws.0.join("work.test")).unwrap();
+        let tools = Uri::from_file_path(ws.0.join("tools.tcl")).unwrap();
+        backend.settled_workspace().await;
+
+        let mut doc = DocumentState::new(String::new(), "tcl8.6".to_owned());
+        doc.indexed_revision = DocumentState::NOT_INDEXED;
+        backend.documents.begin_close(&suite, doc);
+        let import = format!("{helper}namespace import ::tcltest::*\n");
+        let analysis = Analyser::new().analyse(&import, "tcl8.6").clone();
+        {
+            let mut index = backend.workspace_index.write().await;
+            index.remove_document(suite.as_str());
+            index.replace_document(tools.as_str(), &analysis);
+        }
+        assert!(
+            (backend.settled_workspace().await.index.invocations())
+                .any(|call| call.uri == suite.as_str() && call.name == "work")
+        );
     }
 
     #[test]

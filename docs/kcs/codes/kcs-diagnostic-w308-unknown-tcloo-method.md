@@ -34,7 +34,9 @@ proves, not just a direct `set p [Point new]` assignment: a handle returned
 by a factory procedure or a method (`set p [mk]`, `set p [$f make]`) or
 aliased (`set q $p`) is checked too. The same facts drive hover,
 go-to-definition, and Find All References, so this warning and those features
-always agree on the receiver's class. A handle the lattice cannot type — one
+always agree on the receiver's class. The result of a procedure without a
+`return` is left alone when the program may define that procedure again, in
+another of its files or under a computed name. A handle the lattice cannot type — one
 read from an array element, for example — draws
 [`W307`](kcs-diagnostic-w307-non-literal-command.md) instead.
 

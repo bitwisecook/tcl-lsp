@@ -424,12 +424,24 @@ that only comes later in a loop does not count for a read, or for a `catch
 
 A script that `list` builds spells its command, so it may only write what that
 command does (`ScriptWrites::Names`), whether it is run by a statement, in a
-condition or as the body of a loop: `catch [list set b 1]` silences a read of
+condition or as the body of a loop, joined by `eval` or run in another
+namespace: `catch [list set b 1]` silences a read of
 `b`, `catch [list incr z]` and `catch [list puts $c]` do not. `[list $c x]` and
 `[list {*}$c]` may write any name, and so may a script in the brackets of a
-statement (`set r [catch [list puts $c]]`). A procedure or a package's command
+statement (`set r [catch [list puts $c]]`). A script that
+`namespace code` wraps counts as `namespace inscope` with it does: for the names
+it sets at the top level, for none in a procedure. One that is only unset does
+not count. A procedure or a package's command
 counts as in `catch {cmd $c}`: for the names it is given or its summary states,
 and at the top level for any name where it always runs first.
+A `try` with such a clause is kept as one statement. What its body and its
+`finally` set in any case (`try {set b 1} finally [list close $f]`) is stated
+after it, as is the name that `{*}[list set b 1]` sets
+(`variables_set_in_any_case`).
+A command that writes a computed name (`eval $s`, `set $n 1`) has a place too
+(`UnseenEffects::computed`): it silences the reads it may precede and those of
+its own statement, not the whole function. Only an `unset x` that always runs
+ends that, so `eval $s; if {$c} {unset x}; puts $x` stays silent.
 
 This is a known limit: `catch $s; puts $b` and `if {$c} $s; puts $b` are silent
 although the script may not set `b`, or may not run; `while` and `foreach` with

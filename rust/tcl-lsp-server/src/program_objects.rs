@@ -27,8 +27,11 @@ use std::sync::Arc;
 use tcl_compiler::analyser::class_hierarchy::class_member_def;
 use tcl_compiler::analyser::{AnalysisResult, ClassDef};
 use tcl_compiler::object_types::ProgramObjects;
+use tcl_lexer::Span;
 use tcl_lsp_core::definition as core_definition;
+use tcl_lsp_core::oo_words::NamedMember;
 use tcl_lsp_core::rename_safety::ObjectHints;
+use tcl_lsp_core::signature_help::may_name_a_member;
 use tcl_lsp_core::workspace_index::{SourceOrder, WorkspaceIndex, WorkspaceSharedObject};
 use tcl_lsp_db::FileObjects;
 use tower_lsp_server::ls_types::{Location, Position, Uri};
@@ -219,20 +222,54 @@ impl Backend {
         else {
             return Vec::new();
         };
+        self.declaration_in_program(&class_q, |analysis| {
+            class_member_def(analysis.all_classes.get(&class_q)?, &member)
+                .map(|method| method.name_span)
+        })
+        .await
+    }
+
+    /// Where the constructor that `C new` at the cursor runs is written, or
+    /// the property that an option there names.
+    pub(crate) async fn named_member_definition(
+        &self,
+        uri: &Uri,
+        doc: &DocumentState,
+        analysis: &AnalysisResult,
+        pos: Position,
+    ) -> Vec<Location> {
+        let (line, character) = (pos.line, pos.character);
+        let registry = self.registry_for_document(uri, &doc.dialect).await;
+        if !may_name_a_member(&doc.text, line, character, analysis, &registry) {
+            return Vec::new();
+        }
+        let dialect = tcl_lsp_core::profile_for_dialect(&doc.dialect);
+        let analysis = self.analysis_in_program(uri, &doc.text, dialect).await;
+        let Some(member) = NamedMember::at(&doc.text, line, character, &analysis) else {
+            return Vec::new();
+        };
+        self.declaration_in_program(member.class(), |analysis| member.declared_in(analysis))
+            .await
+    }
+
+    /// The first place that `declared_in` finds in a file that defines
+    /// `class_q`.
+    async fn declaration_in_program(
+        &self,
+        class_q: &str,
+        declared_in: impl Fn(&AnalysisResult) -> Option<Span>,
+    ) -> Vec<Location> {
         let holders: Vec<String> = {
             let index = self.workspace_index.read().await;
-            let classes = index.class_definitions_qualified(&class_q, "");
+            let classes = index.class_definitions_qualified(class_q, "");
             classes.into_iter().map(|class| class.uri.clone()).collect()
         };
         for holder in holders {
             if let Ok(uri) = Uri::from_str(&holder)
                 && let Some((_, analysis)) = self.object_analysis(&uri).await
-                && let Some(class) = analysis.all_classes.get(&class_q)
-                && let Some(method) = class_member_def(class, &member)
+                && let Some(span) = declared_in(&analysis)
             {
-                return self
-                    .resolve_target_locations(vec![(holder, method.name_span)])
-                    .await;
+                return self.resolve_target_locations(vec![(holder, span)]).await;
             }
         }
         Vec::new()
@@ -266,7 +303,9 @@ impl Backend {
             }
         }
         let (text, analysis) = self.object_analysis(&uri).await?;
-        Some(Arc::new(FileObjects::of(text, &analysis)))
+        crate::rt::spawn_blocking(move || Arc::new(FileObjects::of(text, &analysis)))
+            .await
+            .ok()
     }
 
     async fn object_analysis(&self, uri: &Uri) -> Option<(Arc<str>, Arc<AnalysisResult>)> {
@@ -342,6 +381,10 @@ fn joined(reached: &Reached, sources: &HashMap<String, Arc<FileObjects>>) -> Pro
         if !records.contains(&record) {
             records.push(record);
         }
+    }
+    for source in sources.values() {
+        let computed = &source.records.object_handle_facts.computed_commands;
+        program.computed_commands.extend(computed.iter().cloned());
     }
     for (holder, name) in &reached.procs {
         let class = sources

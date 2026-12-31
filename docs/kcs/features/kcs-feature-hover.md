@@ -40,6 +40,12 @@ Hover only looks further afield for a **command being called**. An ordinary
 argument word that happens to share a name with a proc in another file shows
 nothing, so a `puts widget` never pops up an unrelated `widget` procedure.
 
+### Methods of every object
+
+`$obj destroy`, `my varname`, `my eval` and `self object` show Tcl's own
+description, not that of a command with the same name such as Tk's `destroy`.
+A method that the class declares itself comes first.
+
 ### `expr` math functions
 
 Inside an `expr` expression, hovering a function call shows that function's

@@ -79,6 +79,7 @@ use tcl_lexer::LexerConfig;
 use tcl_registry::CommandRegistry;
 
 use crate::definition::utf16_col_to_char_col;
+use crate::definition_words::DefinitionPosition;
 use tcl_dialect::model::SpecSurface;
 
 /// LSP completion-item kind for our surface.  Keep narrow —
@@ -244,6 +245,18 @@ fn decorate_fuzzy_items(items: &mut [CompletionItem], typed: &str) {
         item.filter_text = Some(typed.to_string());
         item.sort_text = Some(format!("F{rank:02}_{}", item.label));
     }
+}
+
+/// `items` through the shared candidate filter.
+pub(crate) fn filtered_items(partial: &str, items: Vec<CompletionItem>) -> Vec<CompletionItem> {
+    let FilteredCandidates {
+        candidates: mut items,
+        fuzzy,
+    } = filter_candidates(partial, items, |item| &item.label);
+    if fuzzy {
+        decorate_fuzzy_items(&mut items, partial);
+    }
+    items
 }
 
 /// Candidate name of an assembled completion item for fragment
@@ -779,6 +792,58 @@ fn hide_commands_behind(items: &mut Vec<CompletionItem>, definition_words: usize
     );
 }
 
+/// The methods or subcommands the command at the cursor dispatches to.
+///
+/// `my ` / `[self] ` / `callback ` inside a method body: the head is the
+/// object's own dispatch. Like a nested ensemble, it is found from the command
+/// at the cursor, not from the line's first word.
+fn dispatch_completions(
+    source: &str,
+    line: u32,
+    character: u32,
+    analysis: &AnalysisResult,
+    registry: &CommandRegistry,
+    partial: &str,
+    profile: &'static tcl_dialect::DialectProfile,
+) -> Option<Vec<CompletionItem>> {
+    let at = (source, line, character);
+    self_dispatch_completions(at, analysis, registry, partial, profile).or_else(|| {
+        let index = tcl_lexer::LineIndex::new(source);
+        let offset = crate::definition::byte_offset_at(&index, source, line, character);
+        nested_subcommand_completions(source, offset, analysis, registry, partial, profile).or_else(
+            || operation_value_completions(source, offset, analysis, registry, partial, profile),
+        )
+    })
+}
+
+/// The words of a fixed set that an operation of an ensemble takes first
+/// (`info object isa class`), wherever the command is written.
+fn operation_value_completions(
+    source: &str,
+    offset: u32,
+    analysis: &AnalysisResult,
+    registry: &CommandRegistry,
+    partial: &str,
+    profile: &'static tcl_dialect::DialectProfile,
+) -> Option<Vec<CompletionItem>> {
+    // A cheap reading of the text first: most positions stop here.
+    let (before, _) = crate::expr_context::command_words_at(source, offset as usize)?;
+    if before.len() != 3 {
+        return None;
+    }
+    let words = crate::cursor_command::words_at(source, offset as usize, registry, profile)?;
+    let [head, args @ .., _] = words.as_slice() else {
+        return None;
+    };
+    let qualified = tcl_compiler::naming::qualify("::", head);
+    if args.len() != 2 || analysis.all_procs.contains_key(&qualified) {
+        return None;
+    }
+    let args: Vec<&str> = args.iter().map(String::as_str).collect();
+    let values = registry.operation_values(head, &args);
+    (!values.is_empty()).then(|| arg_value_completions_from(values.iter().collect(), partial))
+}
+
 /// Compute completions for a position in `source`.
 ///
 /// `analysis` is the pre-computed analyser result; the caller
@@ -818,6 +883,12 @@ pub fn completions(
     {
         return items;
     }
+    if let Some(registry) = registry
+        && let Some(items) =
+            crate::test_symbol::completions(source, line, character, analysis, registry, Vec::new)
+    {
+        return items;
+    }
     let partial = word_partial_at_position(source, line, character);
     // Shared by the position lookups below instead of each rebuilding its own.
     let line_index = tcl_lexer::LineIndex::new(source);
@@ -825,21 +896,10 @@ pub fn completions(
     // interned profile identity, including legacy iRules aliases.
     let profile = dialect;
 
-    // `my ` / `[self] ` / `callback ` inside a method body: the head is the
-    // object's own dispatch. Like a nested ensemble, it is found from the
-    // command at the cursor, not from the line's first word.
     if let Some(registry) = registry
-        && let Some(items) = self_dispatch_completions(
-            (source, line, character),
-            analysis,
-            registry,
-            &partial,
-            profile,
+        && let Some(items) = dispatch_completions(
+            source, line, character, analysis, registry, &partial, profile,
         )
-        .or_else(|| {
-            let offset = crate::definition::byte_offset_at(&line_index, source, line, character);
-            nested_subcommand_completions(source, offset, analysis, registry, &partial, profile)
-        })
     {
         return items;
     }
@@ -1851,30 +1911,17 @@ fn property_option_completions(
     registry: &CommandRegistry,
     profile: &'static tcl_dialect::DialectProfile,
 ) -> Option<Vec<CompletionItem>> {
-    let (head, args, argument) = crate::signature_help::command_context_with_args(
-        source, line, character, profile, registry,
-    )?;
-    // `configure -a 1 -b 2`: an option stands at every odd argument.
-    if argument % 2 == 0 {
-        return None;
-    }
-    let offset = crate::definition::byte_offset_at(
-        &tcl_lexer::LineIndex::new(source),
+    let index = tcl_lexer::LineIndex::new(source);
+    let class = crate::oo_words::accessor_option_class(DefinitionPosition {
         source,
         line,
         character,
-    );
-    let class = if crate::definition::is_self_dispatch_keyword(&head) {
-        crate::definition::enclosing_class_at(analysis, offset)?
-    } else {
-        let (receiver, is_dollar) = dispatch_receiver_of(&head, profile)?;
-        crate::definition::receiver_instance_class_at(analysis, &receiver, is_dollar, offset)?
-    };
+        offset: crate::definition::byte_offset_at(&index, source, line, character),
+        analysis,
+        registry,
+        profile,
+    })?;
     let hierarchy = analysis.class_hierarchy();
-    hierarchy
-        .property_accessor_methods(Some(registry), class)
-        .contains(&args.first()?.as_str())
-        .then_some(())?;
     let line_text = source.split('\n').nth(line as usize)?;
     let end = utf16_col_to_char_col(line_text, character);
     let typed: String = line_text.chars().take(end).collect();
@@ -3048,6 +3095,43 @@ mod tests {
     fn analyse9(source: &str) -> AnalysisResult {
         let mut a = Analyser::new();
         a.analyse(source, "tcl9.0").clone()
+    }
+
+    /// Half-typed lines once made the word scan stand still at a `;`.
+    #[test]
+    fn completion_ends_at_every_position_of_a_half_typed_line() {
+        let (done, finished) = std::sync::mpsc::channel();
+        std::thread::spawn(move || {
+            let registry = CommandRegistry::build_default();
+            let dialect =
+                tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile();
+            for source in [
+                "if {$a} {puts 1} else{puts 2; puts 3} ",
+                "x{;} ",
+                "x{a;b} ",
+                "regsub -all , $s \\; s ",
+                "puts \"a;b\"{;}[c;d]\\; é{;é} \\",
+                "set x [a{;} \u{a0};{b;}\u{2028}{;} \u{1f600}",
+            ] {
+                let analysis = analyse(source);
+                let width = u32::try_from(source.encode_utf16().count()).expect("a short line");
+                for character in 0..=width {
+                    let _ = completions(
+                        source,
+                        0,
+                        character,
+                        &analysis,
+                        Some(&registry),
+                        None,
+                        dialect,
+                    );
+                }
+            }
+            done.send(()).expect("the test waits");
+        });
+        finished
+            .recv_timeout(std::time::Duration::from_secs(60))
+            .expect("completion must end at every position");
     }
 
     #[test]

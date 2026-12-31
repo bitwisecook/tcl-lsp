@@ -106,8 +106,8 @@ pub(super) struct CommandArg {
 #[derive(Clone)]
 pub(super) struct CommentLine {
     /// Leading whitespace on the comment's original line, when the comment
-    /// stood alone at the start of its line. `None` for a relocated inline
-    /// (`;#`) comment, which has no standalone column to preserve.
+    /// stood alone at the start of its line. `None` for one behind a `;` that
+    /// no command precedes, which has no standalone column to preserve.
     orig_indent: Option<String>,
     /// The comment text, starting at `#`.
     text: String,
@@ -132,6 +132,8 @@ pub(super) struct ParsedCommand {
     /// line (no newline). Lets the emitter keep `a; b` on one line when
     /// `replace_semicolons_with_newlines` is disabled.
     terminated_by_semicolon: bool,
+    /// The comment behind this command, on its last line: `cmd ;# text`.
+    trailing_comment: Option<String>,
 }
 
 // Token → raw source reconstruction
@@ -287,6 +289,8 @@ pub(super) fn parse_commands(
 
     let mut argv: Vec<CommandArg> = Vec::new();
     let mut prev_type = TokenType::Eol;
+    // The last command ended with a `;`, and its line goes on.
+    let mut on_command_line = false;
 
     let flush = |argv: &mut Vec<CommandArg>,
                  pending_comments: &mut Vec<CommentLine>,
@@ -310,6 +314,7 @@ pub(super) fn parse_commands(
             preceding_comments: std::mem::take(pending_comments),
             preceding_blank_lines: pending_blank_lines,
             terminated_by_semicolon,
+            trailing_comment: None,
         });
     };
 
@@ -317,6 +322,10 @@ pub(super) fn parse_commands(
         match tok.kind {
             TokenType::Eof => break,
             TokenType::Comment => {
+                if on_command_line && let Some(command) = commands.last_mut() {
+                    command.trailing_comment = Some(sm.text(tok.span).to_owned());
+                    continue;
+                }
                 pending_comments.push(CommentLine {
                     orig_indent: comment_orig_indent(source, tok.span.start() as usize),
                     text: sm.text(tok.span).to_owned(),
@@ -328,17 +337,18 @@ pub(super) fn parse_commands(
                 continue;
             }
             TokenType::Eol => {
-                let newlines = count_newlines(sm.text(tok.span));
+                let separator = sm.text(tok.span);
+                let newlines = count_newlines(separator);
+                let same_line = !separator.contains('\n');
+                on_command_line = same_line && (on_command_line || !argv.is_empty());
                 if argv.is_empty() {
                     pending_blank_lines += newlines;
                 } else {
-                    // A pure `;` separator (no newline in the Eol run) means
-                    // this command shared a line with the next.
                     flush(
                         &mut argv,
                         &mut pending_comments,
                         pending_blank_lines,
-                        newlines == 0,
+                        same_line,
                         &mut commands,
                     );
                     pending_blank_lines = newlines;
@@ -997,6 +1007,18 @@ fn body_can_be_inline(
     inline_len <= config.goal_line_length
 }
 
+/// Whether a comment stands behind a command of `body`: it needs the rest of
+/// its line, which the closing brace would share.
+fn has_trailing_comment(body: &str, config: &FormatterConfig) -> bool {
+    body.contains(";#")
+        && closed_tokens(body, config.lexer_config()).is_some_and(|tokens| {
+            parse_commands(body, &SourceMap::new(body), &tokens)
+                .0
+                .iter()
+                .any(|command| command.trailing_comment.is_some())
+        })
+}
+
 // Command reconstruction
 
 /// Push a leading separator space before the next part, unless
@@ -1020,7 +1042,8 @@ fn append_body_no_space(
     current_line_len: usize,
     inline: InlineBody,
 ) {
-    let on_one_line = body_can_be_inline(body, config, current_line_len, inline);
+    let on_one_line = body_can_be_inline(body, config, current_line_len, inline)
+        && !has_trailing_comment(body, config);
     let stripped = body.trim();
     if stripped.is_empty() {
         parts.push("{}".to_owned());
@@ -1561,9 +1584,12 @@ pub(crate) fn format_body(
             commands[i].args[index].kind = ArgKind::Body;
         }
         for (a, arg) in commands[i].args.iter_mut().enumerate() {
+            // Text directly after the closing brace is an error in Tcl. The word
+            // stays as written, or it would become a part of the body.
             if arg.kind == ArgKind::Body
                 && arg.is_braced
-                && closed_tokens(&arg.text, config.lexer_config()).is_none()
+                && (arg.tokens.len() > 1
+                    || closed_tokens(&arg.text, config.lexer_config()).is_none())
             {
                 arg.kind = ArgKind::Word;
             } else if arg.kind == ArgKind::Body && arg.is_braced {
@@ -1623,27 +1649,7 @@ pub(crate) fn format_body(
 
         let line = reconstruct_command(&sm, &commands[i], config, registry, &indent, indent_level);
 
-        // Keep `a; b` on one line when the user disabled
-        // `replace_semicolons_with_newlines`, but only in the simple case:
-        // the previous command ended with a bare `;`, neither this command
-        // nor the previous rendered line spans multiple lines, and this
-        // command has no leading comment/blank that would force a break.
-        // Any other shape falls back to the default
-        // one-command-per-line layout.
-        let joinable = !config.replace_semicolons_with_newlines
-            && i > 0
-            && commands[i - 1].terminated_by_semicolon
-            && commands[i].preceding_comments.is_empty()
-            && !line.contains('\n')
-            && lines.last().is_some_and(|prev| !prev.contains('\n'));
-        if joinable {
-            let prev = lines.last_mut().expect("previous line exists");
-            let trimmed = line.trim_start();
-            prev.push_str("; ");
-            prev.push_str(trimmed);
-        } else {
-            lines.push(line);
-        }
+        append_command(&mut lines, line, &commands[..=i], config);
     }
 
     for comment in &trailing_comments {
@@ -1651,6 +1657,42 @@ pub(crate) fn format_body(
     }
 
     lines.join("\n")
+}
+
+/// Add `line`, the text of the last of `commands`, and the comment behind it.
+///
+/// `a; b` stays on one line when the user disabled
+/// `replace_semicolons_with_newlines`, but only in the simple case: the
+/// previous command ended with a bare `;`, neither this command nor the
+/// previous rendered line spans multiple lines, and no comment or blank stands
+/// between them. Any other shape falls back to the default
+/// one-command-per-line layout.
+fn append_command(
+    lines: &mut Vec<String>,
+    line: String,
+    commands: &[ParsedCommand],
+    config: &FormatterConfig,
+) {
+    let [before @ .., command] = commands else {
+        return;
+    };
+    let joinable = !config.replace_semicolons_with_newlines
+        && before.last().is_some_and(|previous| {
+            previous.terminated_by_semicolon && previous.trailing_comment.is_none()
+        })
+        && command.preceding_comments.is_empty()
+        && !line.contains('\n');
+    let mut text = match lines
+        .pop_if(|previous| joinable && !previous.is_empty() && !previous.contains('\n'))
+    {
+        Some(previous) => format!("{previous}; {}", line.trim_start()),
+        None => line,
+    };
+    if let Some(comment) = &command.trailing_comment {
+        text.push_str(" ;");
+        text.push_str(&format_comment(comment, config));
+    }
+    lines.push(text);
 }
 
 /// Emit a comment into `out`, either re-indented to the code column
@@ -2621,6 +2663,35 @@ mod tests {
     #[test]
     fn trailing_comment() {
         check("puts hi\n# trailing\n", "puts hi\n# trailing\n");
+    }
+
+    #[test]
+    fn a_comment_behind_a_command_stays_on_its_line_3741() {
+        check(
+            "set slit 2 ;# must be even\nset fall_ms 520\n\nproc wait {ms} {\n  after $ms;  # milliseconds\n  return $ms\n} ;# end\nset b 1\n",
+            "set slit 2 ;# must be even\nset fall_ms 520\n\nproc wait {ms} {\n    after $ms ;# milliseconds\n    return $ms\n} ;# end\n\nset b 1\n",
+        );
+        // The line of the last command, a comment of two lines, a blank line.
+        check(
+            "set a 1; set b 2 ;# b\nputs \\\n  $a ;# x \\\n  y\n\nputs $b ;#puts $c\n",
+            "set a 1\nset b 2 ;# b\nputs $a ;# x \\\n  y\n\nputs $b ;#puts $c\n",
+        );
+        // A brace doesn't join the comment's line, and a comment on a line of
+        // its own belongs to what follows.
+        check(
+            "if {1} {puts a ;# x\n}\nswitch $x { a { b ;# c } }\nputs a\n;# next\nputs b\n",
+            "if {1} {\n    puts a ;# x\n}\nswitch $x {\n    a {\n        b ;# c\n    }\n}\nputs a\n# next\nputs b\n",
+        );
+    }
+
+    #[test]
+    fn a_comment_behind_a_command_ends_a_joined_line_3741() {
+        let config = FormatterConfig {
+            replace_semicolons_with_newlines: false,
+            ..FormatterConfig::default()
+        };
+        let source = "set a 1; set b 2 ;# both\nputs $a\nputs $b\n";
+        assert_eq!(fmt_with(source, &config), source);
     }
 
     #[test]

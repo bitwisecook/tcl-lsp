@@ -25,6 +25,7 @@
 #![allow(dead_code)]
 
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet, VecDeque};
+use std::rc::Rc;
 
 use tcl_registry::InlineBodyErrorContext;
 
@@ -1152,13 +1153,17 @@ fn finalize_function(
     // execution of the outer command.
     let mut source_owner: Option<(u32, Option<tcl_lexer::Span>, String, String)> = None;
     let mut nested_start_owner: Option<(u32, Option<tcl_lexer::Span>, String, String)> = None;
+    // The last site of a span wins.
+    let binding_sites: HashMap<_, _> = cfg
+        .command_binding_sites
+        .iter()
+        .map(|site| (site.span, site))
+        .collect();
     for instruction in &mut ctx.instructions {
-        if let Some(site) = instruction.source_span.and_then(|span| {
-            cfg.command_binding_sites
-                .iter()
-                .rev()
-                .find(|site| site.span == span)
-        }) {
+        if let Some(site) = instruction
+            .source_span
+            .and_then(|span| binding_sites.get(&span))
+        {
             instruction
                 .source_command_namespace
                 .clone_from(&site.binding.resolution_namespace);
@@ -1203,14 +1208,13 @@ fn finalize_function(
         }
     }
 
-    let direct_commands = std::mem::take(&mut ctx.direct_commands);
+    let direct_commands = Rc::clone(&ctx.direct_commands);
     for instruction in &mut ctx.instructions {
         instruction.script_command = instruction.source_command_boundary.is_start()
             && instruction
                 .source_span
                 .is_some_and(|span| direct_commands.contains(&span));
     }
-    ctx.direct_commands = direct_commands;
 
     stamp_release_units(ctx, cfg, block_order);
 

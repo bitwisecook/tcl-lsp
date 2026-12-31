@@ -514,7 +514,7 @@ fn a_script_that_a_nested_coroutine_runs_reads_globals() {
 #[test]
 fn a_double_out_of_range_stays_in_its_variable_on_tcl_84() {
     for value in ["Inf", "-Inf", "NaN", "1e400"] {
-        for condition in ["$b", "($b)", "!($b)", "+($b)"] {
+        for condition in ["$b", "($b)", "!($b)"] {
             let source = format!(
                 "proc p {{}} {{set b {value}; if {{{condition}}} {{return yes}}; return no}}\n"
             );
@@ -522,6 +522,32 @@ fn a_double_out_of_range_stays_in_its_variable_on_tcl_84() {
             assert!(optimised.contains("$b"), "{source}\n{optimised}");
         }
     }
+    for (value, condition) in [
+        ("Inf", "+($b)"),
+        ("Inf", "!!$b"),
+        ("NaN", "!!$b"),
+        ("NaN", "+($b)"),
+        ("NaN", "$b + 0"),
+        ("1e400", "!!$b"),
+        ("Inf", "$b + 0"),
+        ("1e400", "+($b)"),
+        ("1e400", "$b + 0"),
+        ("1e-400", "$b + 0"),
+    ] {
+        let source = format!(
+            "proc p {{}} {{set b {value}; if {{{condition}}} {{return yes}}; return no}}\n"
+        );
+        let optimised = run_tcl(&["opt", "--source", &source, "--dialect", "tcl8.4"]);
+        assert!(!optimised.contains("if {$b}"), "{source}\n{optimised}");
+    }
+    let source = "proc p x {if {!!$x} {return yes}; return no}\n";
+    for dialect in ["tcl8.4", "tcl8.6"] {
+        let optimised = run_tcl(&["opt", "--source", source, "--dialect", dialect]);
+        assert!(optimised.contains("if {$x}"), "{dialect}\n{optimised}");
+    }
+    let source = "proc p {} {set b Inf; if {!!$b} {return yes}; return no}\n";
+    let optimised = run_tcl(&["opt", "--source", source, "--dialect", "tcl8.6"]);
+    assert!(!optimised.contains("!!"), "{source}\n{optimised}");
     let source = "proc p {} {set b 1.5; if {$b > [clock seconds]} {return yes}; return no}\n";
     let optimised = run_tcl(&["opt", "--source", source, "--dialect", "tcl8.4"]);
     assert!(optimised.contains("1.5 >"), "{source}\n{optimised}");

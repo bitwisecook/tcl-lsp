@@ -58,7 +58,9 @@ pub struct DiagWorkspace {
 impl DiagWorkspace {
     /// The workspace over the inputs and their statically resolved source
     /// targets, or `None` when there is only one document. `sole` is the
-    /// analysis of the only input when the caller already has it.
+    /// analysis of the only input when the caller already has it; where a loaded
+    /// file imports commands into that input, the caller analyses it again and
+    /// gives the result to [`Self::replace_sole`].
     pub fn build(
         documents: &[InputDocument],
         profiles: &[&'static DialectProfile],
@@ -95,7 +97,8 @@ impl DiagWorkspace {
         let texts = (keys.iter().zip(documents))
             .filter_map(|(key, document)| Some((key.as_deref()?, document)))
             .collect();
-        read_with_imports(&mut index, &texts, &dialects, encoding);
+        let left = sole.and(keys.first()).and_then(Option::as_deref);
+        read_with_imports(&mut index, &texts, &dialects, encoding, left);
         Ok((dialects.len() > 1).then(|| {
             let source_binding_files = if keys.iter().all(Option::is_some) {
                 source_binding_files(&index, &dialects, encoding)
@@ -110,6 +113,13 @@ impl DiagWorkspace {
         }))
     }
 
+    /// Index the only input from `analysis`.
+    pub fn replace_sole(&mut self, analysis: &AnalysisResult) {
+        if let [Some(key)] = self.keys.as_slice() {
+            self.index.replace_document(key, analysis);
+        }
+    }
+
     /// The view of input `i` (in the order [`Self::build`] was given).
     pub fn view(&self, i: usize) -> Option<WorkspaceView<'_>> {
         self.keys.get(i)?.as_deref().map(|uri| WorkspaceView {
@@ -121,27 +131,24 @@ impl DiagWorkspace {
 }
 
 /// Analyse again each document whose loaded files import commands: what a
-/// `test` body there calls was not read as script before.
+/// `test` body there calls was not read as script before. `left` is left to
+/// the caller.
 fn read_with_imports(
     index: &mut WorkspaceIndex,
     inputs: &HashMap<&str, &InputDocument>,
     dialects: &HashMap<String, &'static DialectProfile>,
     encoding: Option<DeclaredEncoding>,
+    left: Option<&str>,
 ) {
-    let importers: Vec<_> = (dialects.iter())
-        .filter_map(|(key, dialect)| {
-            let registry = registry_for_dialect(dialect.name);
-            let imports = index.loaded_imports(key, &registry);
-            (!imports.is_empty()).then(|| {
-                (
-                    key,
-                    *dialect,
-                    registry_with_imports(&registry, dialect.name, &imports),
-                )
-            })
-        })
+    let documents = (dialects.iter())
+        .filter(|(key, _)| left != Some(key.as_str()))
+        .map(|(key, dialect)| (key.clone(), dialect.name.to_owned()))
         .collect();
-    for (key, dialect, registry) in importers {
+    let imports = index.imports_of(documents, 0, |name| Some(registry_for_dialect(name)));
+    for (key, imports) in imports.iter() {
+        let dialect = dialects[key];
+        let registry =
+            registry_with_imports(&registry_for_dialect(dialect.name), dialect.name, imports);
         let text = match inputs.get(key.as_str()) {
             Some(document) => document.analysis_source(),
             None => match read_source_file(Path::new(key), encoding) {
@@ -346,6 +353,26 @@ mod tests {
         let build = |sole| DiagWorkspace::build(documents, &[profile], sole).expect("threads");
         assert!(build(None).is_none());
         assert!(build(Some(&sourcing)).is_some());
+
+        // Nor when the file gives it commands: that is the caller's to do.
+        std::fs::write(
+            &library,
+            "package require tcltest\nnamespace import ::tcltest::*\n",
+        )
+        .expect("library");
+        let sourcing = analyse(
+            "source lib.tcl\nproc mine {} {}\n",
+            main.to_str(),
+            profile,
+            None,
+        );
+        let workspace = build(Some(&sourcing)).expect("a sourced file");
+        let view = workspace.view(0).expect("the input");
+        let imports = (view.index)
+            .loaded_imports(view.uri, &registry_for_dialect(profile.name))
+            .len();
+        assert!(imports > 0);
+        assert!(view.index.command_names().contains("mine"));
         std::fs::remove_dir_all(&dir).expect("temporary directory");
     }
 

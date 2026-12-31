@@ -55,8 +55,7 @@ struct Script {
     text: String,
     /// The last part of the namespace it runs in, or `None` for the global one.
     namespace: Option<String>,
-    /// It is kept to run later.
-    deferred: bool,
+    runs: Runs,
 }
 
 /// What the `namespace eval` bodies of `cu` set.
@@ -112,7 +111,8 @@ impl Analyser {
         let mut first: BTreeMap<String, Span> = BTreeMap::new();
         for (at, (top_level, here)) in found.iter().enumerate() {
             let text = &here.script.text;
-            if *top_level && !here.script.deferred
+            if here.script.runs == Runs::InItsOwn
+                || *top_level && here.script.runs == Runs::AtOnce
                 || !heads(text, config).iter().all(|head| resolves(head))
             {
                 continue;
@@ -155,7 +155,7 @@ impl Analyser {
         for (at, here) in found
             .iter()
             .enumerate()
-            .filter(|(_, found)| !found.script.deferred)
+            .filter(|(_, found)| found.script.runs == Runs::AtOnce)
         {
             for name in reads(&here.script.text, self.lexer_config(), registry) {
                 let mut others = found.iter().enumerate().filter(|(other, _)| *other != at);
@@ -327,7 +327,7 @@ fn collect_scripts(
                     collect_scripts(head, args, &braced, registry, depth + 1, found);
                 }
             }
-        } else if let Some(runs) = runs_in_shared_frame(command, &words, registry) {
+        } else if let Some(runs) = runs_elsewhere(command, &words, registry) {
             let named = registry.arg_indices_for_role(command, &words, ArgRole::NamespaceName);
             let namespace = named.first().and_then(|&index| words.get(index));
             found.push(Script {
@@ -336,7 +336,7 @@ fn collect_scripts(
                     .and_then(|name| name.rsplit("::").next())
                     .filter(|name| !name.is_empty())
                     .map(str::to_owned),
-                deferred: runs == Runs::Later,
+                runs,
             });
         }
     }
@@ -346,14 +346,23 @@ fn collect_scripts(
 enum Runs {
     AtOnce,
     Later,
+    /// Later, with variables of its own (`snit::method`), or those of a
+    /// connection (`when`): it may set one of another script here, and what it
+    /// reads isn't judged here.
+    InItsOwn,
 }
 
-/// When a body that the command keeps from the enclosing frame runs, where that
-/// is in the global frame or a namespace, with no variables of its own.
-fn runs_in_shared_frame(command: &str, words: &[&str], registry: &CommandRegistry) -> Option<Runs> {
+/// When a body that the command keeps from the enclosing frame runs, unless it
+/// is the body of a procedure.
+fn runs_elsewhere(command: &str, words: &[&str], registry: &CommandRegistry) -> Option<Runs> {
     let traits = registry.invocation_traits(command, words, registry.own_surface_query());
     if traits.contains(Traits::DEFERS_BODY) {
-        return (!traits.contains(Traits::DEFINES_PROCEDURE)).then_some(Runs::Later);
+        let runs = if traits.contains(Traits::BODY_RUNS_IN_OWN_FRAME) {
+            Runs::InItsOwn
+        } else {
+            Runs::Later
+        };
+        return (!traits.contains(Traits::DEFINES_PROCEDURE)).then_some(runs);
     }
     let shared = traits.contains(Traits::EVALUATES_CODE | Traits::SCRIPT_CONCATENATES_ARGS)
         && registry

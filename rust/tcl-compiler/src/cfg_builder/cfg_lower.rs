@@ -319,6 +319,9 @@ impl CfgBuilder<'_> {
                 // its reads so the store feeding an `[incr n]` there is not
                 // taken for a dead one.
                 dispatch = self.push_condition_effects(&clause.condition, *span, &dispatch);
+                if self.spelled_scripts.contains(span) {
+                    self.spelled_scripts.insert(clause.condition_span);
+                }
             }
             let then_block = self.new_block("if_then");
             let next_dispatch = self.new_block("if_next");

@@ -2478,6 +2478,66 @@ fn protected_scripts(registry: &CommandRegistry, lookup: &str, args: &[&str]) ->
     })
 }
 
+/// The variables that the command `words` leaves set by the scripts it runs in
+/// any case (the body and the `finally` of a `try`), or as the one command that
+/// a `{*}` word spells. A script that is neither literal nor `built` sets none
+/// here.
+pub(crate) fn variables_set_in_any_case(
+    words: &[CommandWord],
+    registry: &CommandRegistry,
+    heads: EmbeddedHeadResolver<'_>,
+    built: ScriptBuilder<'_>,
+) -> BTreeSet<String> {
+    use tcl_registry::ClauseTiming::{Always, PerIteration, Protected};
+    let context = SubstitutionWalkContext::at_statement(registry, Some(heads));
+    let text = |word: &CommandWord| script_text(word, context.config).or_else(|| built(&word.text));
+    let mut set = BTreeSet::new();
+    let scripts: Vec<String> = match words {
+        [word] if word.expanded => text(word).into_iter().collect(),
+        _ if words.iter().any(|word| word.expanded) => return set,
+        _ => (clause_scripts(words, registry, heads, &[Protected, Always]).into_iter())
+            .filter_map(|index| text(&words[index + 1]))
+            .collect(),
+    };
+    for command in scripts.iter().flat_map(|script| context.commands(script)) {
+        if never_completes(&command, registry).is_some() {
+            break;
+        }
+        let unbound = unbind_only_variables([&command], registry);
+        // `foreach b {} …` sets no `b`.
+        if clause_scripts(&command, registry, heads, &[PerIteration]).is_empty() {
+            set.extend(variable_write_effects_from_commands([&command], registry).names);
+        }
+        set.retain(|name| !unbound.contains(name));
+    }
+    set
+}
+
+/// The arguments of the command `words` that are scripts of a clause it runs at
+/// one of `timings`.
+fn clause_scripts(
+    words: &[CommandWord],
+    registry: &CommandRegistry,
+    heads: EmbeddedHeadResolver<'_>,
+    timings: &[tcl_registry::ClauseTiming],
+) -> Vec<usize> {
+    let Some(head) = words.first().and_then(CommandWord::literal) else {
+        return Vec::new();
+    };
+    let target = heads(head);
+    if (target.as_ref()).is_some_and(|target| !target.prepended.is_empty()) {
+        return Vec::new();
+    }
+    let lookup = target.as_ref().map_or(head, |target| &target.command);
+    let args: Vec<&str> = words[1..].iter().map(|word| word.text.as_str()).collect();
+    registry.clause_plan(lookup, &args).map_or_default(|plan| {
+        (plan.clauses.iter())
+            .filter(|clause| timings.contains(&clause.timing))
+            .flat_map(|clause| clause.operands(tcl_registry::ArgRole::Body))
+            .collect()
+    })
+}
+
 /// Whether the command gives its script to another interpreter
 /// (`interp eval child {…}`), where `written` gives the word of an argument.
 fn runs_in_a_child<'w>(
@@ -2526,6 +2586,38 @@ fn joined_script_start<'w>(
                 .min()
                 .filter(|start| start + 1 < args.len())
         })
+}
+
+/// The script a command joins for a frame that it selects (`namespace eval ::
+/// {…}`, `uplevel #0 {…}`); a computed command stands for one whose text is not
+/// known here.
+pub(crate) fn script_run_elsewhere(
+    words: &[CommandWord],
+    registry: &CommandRegistry,
+) -> Option<String> {
+    let lookup = words.first()?.literal()?;
+    let args: Vec<&str> = words[1..]
+        .iter()
+        .map(|word| word.literal().unwrap_or_default())
+        .collect();
+    let written = |index: usize| words.get(index + 1);
+    let joins = registry
+        .invocation_traits(lookup, &args, registry.own_surface_query())
+        .contains(tcl_registry::Traits::SCRIPT_CONCATENATES_ARGS);
+    if !joins
+        || runs_in_a_child(registry, (lookup, &args), written)
+        || joined_script_start(registry, (lookup, &args), written).is_some()
+        || !registry.plain_body_arg_indices(lookup, &args).is_empty()
+    {
+        return None;
+    }
+    let bodies = registry.arg_indices_for_role(lookup, &args, tcl_registry::ArgRole::Body);
+    let start = bodies.into_iter().min()?;
+    let script = words[start + 1..].iter();
+    let script: Option<Vec<&str>> = script
+        .map(|word| word.literal().filter(|_| !word.expanded))
+        .collect();
+    Some(script.map_or_else(|| "$script".to_owned(), concat_strings))
 }
 
 /// The arguments that are scripts the command runs in this interpreter before
@@ -2596,7 +2688,13 @@ fn walk_frame_scripts(
             let script: Option<Vec<String>> = (start..args.len())
                 .map(|index| script_at(index).or_else(|| context.built_script(written(index))))
                 .collect();
-            out.add_built(script.map(|script| concat_strings(script.iter().map(String::as_str))));
+            let script = script.map(|script| concat_strings(script.iter().map(String::as_str)));
+            // The code after `eval [list error $x]` does not run.
+            let completes = |script: &String| {
+                let commands = context.commands(script);
+                !(commands.iter()).any(|words| never_completes(words, registry).is_some())
+            };
+            out.add_built(script.filter(|script| reach == Reach::Protected || completes(script)));
         }
         return;
     }
@@ -2627,7 +2725,9 @@ fn walk_frame_scripts(
     let case = registry
         .case_invocation(lookup, &case_args, registry.own_surface_query())
         .filter(|_| !unresolved);
-    out.opaque |= !unresolved && !case_layout_is_known(registry, lookup, &case_args, words, shift);
+    let layout_is_known = case_layout_is_known(registry, lookup, &case_args, words, shift)
+        || context.built.is_some() && first_word_is_the_subject(args, shift);
+    out.opaque |= !unresolved && !layout_is_known;
     bodies.extend(case.as_ref().and_then(|(_, call)| call.clause_list_index));
     bodies.sort_unstable();
     bodies.dedup();
@@ -2660,6 +2760,13 @@ fn walk_frame_scripts(
     if !unresolved {
         walk_template_regions(words, (lookup, args, shift), context, depth, out);
     }
+}
+
+/// Whether the first word of a command with a clause list is the value it
+/// compares, computed or not: as an option (`switch $o a b {…}`) it would leave
+/// a pattern without a body.
+fn first_word_is_the_subject(args: &[&str], shift: usize) -> bool {
+    shift == 0 && args.len() > 3 && args.len() % 2 == 1 && args[0].is_empty()
 }
 
 /// Whether a command that takes a clause list has one layout whatever its
@@ -2823,7 +2930,7 @@ fn walk_frame_script(
 
 /// The head of the command `words` calls, where the registry says that the
 /// call never completes normally (`error`, `return`, `break`).
-fn never_completes(words: &[CommandWord], registry: &CommandRegistry) -> Option<String> {
+pub(crate) fn never_completes(words: &[CommandWord], registry: &CommandRegistry) -> Option<String> {
     let (head, args) = words.split_first()?;
     let args: Vec<tcl_registry::InvocationWord<'_>> = args
         .iter()

@@ -344,8 +344,14 @@ pub fn definition_with(
     // declaration.  Checked before the proc lookup so a method
     // call resolves to the method even when a same-named proc
     // exists.
-    if let Some(result) = instance_method_definition(analysis, source, &line_index, line, character)
-    {
+    let method = instance_method_definition(analysis, source, &line_index, line, character);
+    if let Some(result) = method.as_ref().filter(|result| !result.is_empty()) {
+        return result.clone();
+    }
+    if let Some(span) = crate::oo_words::named_word_definition(source, line, character, analysis) {
+        return vec![span_to_range(source, &line_index, span)];
+    }
+    if let Some(result) = method {
         return result;
     }
     // `<ensemble> <subcommand>` — a static `namespace ensemble create
@@ -701,6 +707,14 @@ fn position_definition(
             line_index,
             var_def.definition_span,
         )]);
+    }
+    if let Some(name) = crate::test_symbol::test_name_at(analysis, cursor_off) {
+        return Some(
+            crate::test_symbol::definition_spans(analysis, name)
+                .into_iter()
+                .map(|span| span_to_range(source, line_index, span))
+                .collect(),
+        );
     }
     // A word naming a namespace (`namespace children ::tomato`, and the
     // `::tomato` of `namespace eval ::tomato { … }` itself).
@@ -3269,24 +3283,28 @@ pub fn qualified_variable_cell_at(
 /// same variable resolves correctly. Instead this walks every scope in
 /// the whole tree unconditionally, checking each `VarDef`'s own
 /// `definition_span` and every span in `references` for byte-offset
-/// containment. This is safe without any scope-visibility filtering: a
-/// byte-offset span match is unambiguous by construction (no two distinct
-/// declaration/write occurrences in a file share a byte range), unlike a
-/// *name*-based lookup which would need scope-aware disambiguation.
+/// containment. This needs no scope-visibility filtering, unlike a
+/// *name*-based lookup.
+///
+/// `dict with d {…}` declares a variable for each key of `d`, all at the word
+/// `d`. The variable that is used at that word, `d` itself, comes first.
 pub(crate) fn var_def_at_declaration_offset(
     scope: &tcl_compiler::analyser::Scope,
     byte_offset: u32,
 ) -> Option<&tcl_compiler::analyser::VarDef> {
     let contains = |span: tcl_lexer::Span| span.start() <= byte_offset && byte_offset < span.end();
-    for v in scope.variables.values() {
-        if contains(v.definition_span) || v.references.iter().any(|&r| contains(r)) {
-            return Some(v);
-        }
-    }
+    let is_used = |v: &tcl_compiler::analyser::VarDef| v.references.iter().any(|&r| contains(r));
     scope
-        .children
-        .iter()
-        .find_map(|child| var_def_at_declaration_offset(child, byte_offset))
+        .variables
+        .values()
+        .filter(|v| contains(v.definition_span) || is_used(v))
+        .min_by_key(|v| (!is_used(v), v.name.as_str()))
+        .or_else(|| {
+            scope
+                .children
+                .iter()
+                .find_map(|child| var_def_at_declaration_offset(child, byte_offset))
+        })
 }
 
 /// The [`VarDef`](tcl_compiler::analyser::VarDef) a `$name` **read** at
@@ -3716,6 +3734,35 @@ fn proc_visible_from_namespace<'a>(
     tcl_syntax::naming::command_resolution_candidates(namespace, path, word)
         .into_iter()
         .find_map(|qname| analysis.all_procs.get(&qname))
+}
+
+/// Every definition in this document of the procedure that Tcl's own lookup
+/// finds for the call `word` at `call_off`. Empty where the document can't say
+/// which procedure runs: it defines none under a name the lookup tries (no
+/// match by the last part of the name), or an import takes the name.
+pub(crate) fn definitions_of_called_proc<'a>(
+    analysis: &'a AnalysisResult,
+    source: &str,
+    word: &str,
+    call_off: u32,
+    registry: &tcl_registry::CommandRegistry,
+) -> Vec<&'a tcl_compiler::analyser::ProcDef> {
+    let namespace = namespace_context_at(
+        &analysis.global_scope,
+        call_off,
+        &analysis.namespace_overrides,
+    );
+    let resolution = CallResolution::document_only().with_registry(registry);
+    let called = resolve_called_proc(analysis, source, &namespace, word, call_off, resolution);
+    let Some(called) = proc_visible_from_namespace(analysis, &namespace, word).filter(|visible| {
+        called.is_some_and(|called| called.qualified_name == visible.qualified_name)
+    }) else {
+        return Vec::new();
+    };
+    let earlier = analysis.superseded_procs.get(&called.qualified_name);
+    std::iter::once(called)
+        .chain(earlier.into_iter().flatten())
+        .collect()
 }
 
 /// The qualified name C Tcl's command resolution **commits to** when the

@@ -2253,6 +2253,20 @@ impl Interp {
         namespaces.resolve_generation(GLOBAL, name)
     }
 
+    /// Whether a procedure `name` with `body`, defined here and now, only loads
+    /// what this runtime's own `clock` stands in for.
+    pub(crate) fn proc_loads_clock(&self, name: &[u8], body: &[u8]) -> bool {
+        tcl_syntax::naming::written_command_tail(name) == b"clock"
+            && self
+                .namespaces
+                .borrow_mut()
+                .command_home_ns(self.current_ns.get(), name)
+                == GLOBAL
+            && (self.shipped_builtin_generation(b"clock").is_some()
+                || self.shipped_ensemble_generation(b"clock").is_some())
+            && tcl_registry::shipped_ensembles::makes_clock_loaders(&String::from_utf8_lossy(body))
+    }
+
     /// Whether the member command `target` loads what this runtime's own
     /// ensemble stands in for.
     fn member_loads_script(&self, target: &[u8]) -> bool {

@@ -156,9 +156,13 @@ impl Document<'_> {
         let clauses = case_list_body_index(command, self.config, self.registry);
         let mut scripts = Vec::new();
         for (index, arg) in command.args.iter().enumerate() {
-            let Some(token) = arg.tokens.first().filter(|_| arg.is_braced) else {
+            // Text after the closing brace is no part of the script.
+            let [token] = arg.tokens[..] else {
                 continue;
             };
+            if !arg.is_braced {
+                continue;
+            }
             let start = script.start + token.span.start() + u32::from(token.content_offset);
             let mut add = |range: std::ops::Range<usize>, levels: usize| {
                 if let (Ok(from), Ok(to)) = (u32::try_from(range.start), u32::try_from(range.end)) {

@@ -29,10 +29,10 @@ use tcl_registry::{CommandRegistry, MethodDispatchKind};
 use tcl_syntax::naming::command_resolution_candidates;
 
 use super::exits::Exits;
-use super::{ObjectHandleFacts, OwnerIndex, deref_arg_var};
+use super::{ObjectHandleFacts, ObjectSet, OwnerIndex, constructor_class, deref_arg_var};
 use crate::analyser::class_hierarchy::{ClassHierarchy, MethodBucket};
 use crate::compilation_unit::{CompilationUnit, FunctionUnit};
-use crate::ir::{MethodKind, Statement};
+use crate::ir::{MethodKind, Statement, for_each_statement};
 use crate::value_shapes::parse_command_substitution_with_config;
 
 /// How deep a value may nest calls and variables before it counts as unknown.
@@ -121,6 +121,7 @@ impl<'a> CallResults<'a> {
             if let Some(unit) = cu.procedures.get(key)
                 && !module.redefined_procedures.contains(key)
                 && !cu.caller_scope.proc_binding_trust.names(key)
+                && !exits.may_replace(key)
                 && let Some(values) = exits.returned_values(unit, &proc.body)
             {
                 bodies.push((
@@ -229,6 +230,58 @@ impl<'a> CallResults<'a> {
             member: None,
         };
         instances(scope.objects(value, 0)).unwrap_or_default()
+    }
+
+    /// Every `set` of the module that computes its value.
+    pub(super) fn computed_sets(
+        &self,
+        cu: &CompilationUnit,
+        facts: &ObjectHandleFacts,
+        owners: &OwnerIndex,
+    ) -> HashMap<(String, String), Vec<ObjectSet>> {
+        let module = &cu.ir_module;
+        let procedures = module.procedures.iter().map(|(k, p)| (k.as_str(), &p.body));
+        let methods = module.methods.iter().map(|(k, m)| (k.as_str(), &m.body));
+        let bodies = module.body_units.iter().map(|(k, b)| (k.as_str(), &b.body));
+        let mut sets: HashMap<_, Vec<ObjectSet>> = HashMap::new();
+        for (unit, body) in std::iter::once((crate::cfg::TOP_LEVEL_KEY, &module.top_level))
+            .chain(procedures)
+            .chain(methods)
+            .chain(bodies)
+        {
+            for_each_statement(body, &mut |statement| {
+                let Statement::AssignValue {
+                    name, value, span, ..
+                } = statement
+                else {
+                    return;
+                };
+                let key = (owners.owner_for(unit, name).to_owned(), name.clone());
+                let made = constructor_class(value, self.registry);
+                sets.entry(key).or_default().push(ObjectSet {
+                    span: *span,
+                    can_be_empty: made.is_none() && facts.can_be_empty(value),
+                    is_result: made.is_none() && self.is_result(value),
+                    classes: made.map_or_else(
+                        || self.value_classes(value, unit, facts, owners),
+                        |class| HashSet::from([class.to_owned()]),
+                    ),
+                });
+            });
+        }
+        for sets in sets.values_mut() {
+            sets.sort_by_key(|set| (set.span.start(), set.span.end()));
+        }
+        sets
+    }
+
+    /// Whether `value` is what a command returns, other than a constructor.
+    fn is_result(&self, value: &str) -> bool {
+        let config = tcl_lexer::LexerConfig::for_profile(self.registry.profile());
+        parse_command_substitution_with_config(value.trim(), config).is_some_and(|(_, args)| {
+            let makes = |word: &String| self.registry.is_manufacturer_method(word);
+            !args.first().is_some_and(makes)
+        })
     }
 
     fn class(&self, name: &str) -> Option<&'a str> {

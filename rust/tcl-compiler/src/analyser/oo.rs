@@ -409,7 +409,7 @@ impl<'a> MemberStatement<'a> {
 /// [`MemberEffect`] the `TclOO` fold and the snit and itcl body walkers share,
 /// so no walker routes a member by its keyword.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum MemberLanding {
+pub(super) enum MemberLanding {
     /// A body recorded as a [`MethodDef`] in the table this kind names.
     Method(MethodKind),
     /// A procedure in the definition's own namespace (snit's `proc`): an
@@ -3744,6 +3744,62 @@ fn retract_named_members(
     }
 }
 
+/// Apply a retracting word to the names that `self forward` gave the class
+/// object, and return the words left for [`retract_named_members`].
+///
+/// A renamed member keeps its visibility: after `self {forward f list;
+/// renamemethod f Q}` a call `C Q` runs (tclsh 8.6, 9.0).
+fn retract_class_forwards(
+    grammar: &DefinitionBodyGrammar,
+    (member, names, tokens): (&MemberSpec, &[String], &[Token]),
+    class_def: &mut ClassDef,
+) -> (Vec<String>, Vec<Token>) {
+    let all = || (names.to_vec(), tokens.to_vec());
+    let Some(words) = member.retraction.map(|retraction| retraction.split(names)) else {
+        return all();
+    };
+    let is_forward = |class_def: &ClassDef, name: &String| {
+        class_def.class_forwards.contains(name) && !class_def.class_methods.contains_key(name)
+    };
+    let Some(arrival) = words.arrives_at else {
+        let gone: Vec<bool> = (names.iter())
+            .map(|name| is_forward(class_def, name))
+            .collect();
+        class_def
+            .class_forwards
+            .retain(|name| !names.contains(name));
+        let left = names.iter().zip(tokens).zip(gone).filter(|(_, gone)| !gone);
+        return left
+            .map(|((name, token), _)| (name.clone(), *token))
+            .unzip();
+    };
+    let (Some(old), Some(new)) = (words.retracted.first(), names.get(arrival)) else {
+        return all();
+    };
+    let is_taken =
+        class_def.class_methods.contains_key(new) || class_def.class_forwards.contains(new);
+    if is_taken || !is_forward(class_def, old) {
+        return all();
+    }
+    let exported = !class_def.class_unexports.contains(old)
+        && (class_def.class_exports.contains(old) || grammar.member_default_exported(old));
+    class_def.class_forwards.retain(|name| name != old);
+    if tokens
+        .get(arrival)
+        .is_some_and(|token| !has_substitution(new, token))
+    {
+        class_def.class_forwards.push(new.clone());
+        let (set, other) = if exported {
+            (&mut class_def.class_exports, &mut class_def.class_unexports)
+        } else {
+            (&mut class_def.class_unexports, &mut class_def.class_exports)
+        };
+        set.insert(new.clone());
+        other.remove(new);
+    }
+    (Vec::new(), Vec::new())
+}
+
 /// Apply a member word's **visibility effect** — `export` / `unexport` — to the
 /// members it names, scoped to `side`.
 ///
@@ -4045,6 +4101,12 @@ pub(super) fn apply_oo_subcommand_in(
         return;
     };
     let (member, words, tokens) = (statement.member, statement.args(), statement.arg_tokens());
+    super::oo_refusals::note_refused_words(
+        (member, statement.landing(), side),
+        (words, tokens),
+        class_def,
+        dialect.surface,
+    );
     match statement.landing() {
         MemberLanding::Method(kind) => record_declared_method(&statement, kind, class_def, dialect),
         // `class_methods` holds the `classmethod`-kind entries the
@@ -4078,7 +4140,15 @@ pub(super) fn apply_oo_subcommand_in(
         MemberLanding::Relation(slot) => {
             apply_relation_member(member, slot, words, class_def, side);
         }
-        MemberLanding::Retraction => retract_named_members(member, words, tokens, class_def, side),
+        MemberLanding::Retraction => {
+            let (words, tokens) = match side {
+                MemberSide::ClassObject => {
+                    retract_class_forwards(grammar, (member, words, tokens), class_def)
+                }
+                MemberSide::Instance => (words.to_vec(), tokens.to_vec()),
+            };
+            retract_named_members(member, &words, &tokens, class_def, side);
+        }
         MemberLanding::Visibility => apply_visibility_member(member, words, class_def, side),
         MemberLanding::Accessors if side == MemberSide::Instance => {
             extract_property_defs(words, tokens, class_def);

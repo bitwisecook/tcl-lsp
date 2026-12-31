@@ -54,6 +54,7 @@ use crate::interprocedural::resolve_call_target;
 use crate::naming::normalise_var_name;
 use crate::ssa::{SsaFunction, Symbol, ValueKey};
 use crate::taint::by_name::{NamedLocals, NamedPlace, named_places};
+use crate::taint::code_words;
 #[cfg(test)]
 use crate::taint::local_instance_classes;
 use crate::taint::{
@@ -187,6 +188,9 @@ pub struct ProcTaintSummary {
     pub return_by_param_basis: Vec<(String, Vec<TaintLattice>)>,
     /// What the call leaves in the variables its arguments name.
     pub places: Vec<NamedPlace>,
+    /// Whether the body may evaluate a value it is given, so that text in
+    /// braces is code to it (`uplevel 1 $script`).
+    pub runs_text: bool,
 }
 
 impl ProcTaintSummary {
@@ -210,6 +214,7 @@ impl ProcTaintSummary {
                 .map(|p| (p.clone(), vec![clean; TaintBasis::ALL.len()]))
                 .collect(),
             places: Vec::new(),
+            runs_text: false,
         }
     }
 
@@ -217,6 +222,7 @@ impl ProcTaintSummary {
     fn unproven(mut self) -> Self {
         let tainted = TaintLattice::tainted();
         self.return_base = tainted;
+        self.runs_text = true;
         let scenarios = self.return_by_param_basis.iter_mut();
         scenarios.for_each(|(_, taints)| taints.fill(tainted));
         self.places = self.places.into_iter().map(NamedPlace::unproven).collect();
@@ -515,8 +521,12 @@ pub fn infer_proc_summary(
     // below, so a constant-return procedure costs nothing at all.
     let locals = NamedLocals::of(params, fu, registry);
     let is_constant = return_taint_is_constant(fu);
+    let runs_text = code_words::runs_text(fu, registry, summaries);
     if is_constant && locals.is_empty() {
-        return ProcTaintSummary::untainted(qname, params);
+        return ProcTaintSummary {
+            runs_text,
+            ..ProcTaintSummary::untainted(qname, params)
+        };
     }
 
     // One index build for the baseline propagation and every scenario below.
@@ -539,6 +549,7 @@ pub fn infer_proc_summary(
     if is_constant {
         return ProcTaintSummary {
             places,
+            runs_text,
             ..ProcTaintSummary::untainted(qname, params)
         };
     }
@@ -584,6 +595,7 @@ pub fn infer_proc_summary(
         return_base,
         return_by_param_basis: by_param_basis,
         places,
+        runs_text,
     }
 }
 
@@ -654,6 +666,11 @@ fn resolve_call_flows(
             }
 
             let statement_ctx = ctx.at(stmt.span().start());
+            let cmd_args = if matches!(stmt, crate::ir::Statement::Call { .. }) {
+                code_words::evaluated_statement_args(stmt, &cmd_args, ctx)
+            } else {
+                code_words::evaluated_text_args(&cmd_name, &cmd_args, ctx)
+            };
             let arg_taints: Vec<TaintLattice> = cmd_args
                 .iter()
                 .map(|arg| word_taint(arg, &ssa_stmt.uses, taints, statement_ctx))
@@ -1834,6 +1851,7 @@ mod tests {
             return_base,
             return_by_param_basis: by_param_basis,
             places: summaries[target].places.clone(),
+            runs_text: summaries[target].runs_text,
         }
     }
 

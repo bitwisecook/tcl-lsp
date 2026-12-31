@@ -22,13 +22,23 @@
 use super::plain_form::tail_of;
 use super::root_script::with_bare;
 use super::{
-    Existence, FunctionUnit, Guards, LoweringHookId, MAX_BRACKET_TEXT_DEPTH, Role,
-    SegmentedCommand, Span, is_braced, mentions,
+    Definer, Existence, FunctionUnit, Guards, LoweringHookId, MAX_BRACKET_TEXT_DEPTH, Role,
+    SegmentedCommand, Span, Traits, is_braced, mentions,
 };
+
+/// The global a caught script is asked about.
+#[derive(Clone, Copy)]
+struct Name<'n> {
+    fu: &'n FunctionUnit,
+    tail: &'n str,
+    /// Whether the document unsets it anywhere.
+    unset: bool,
+}
 
 impl Guards<'_> {
     /// Whether a command of the document's own level sets the global `name`
-    /// before `read` whatever a `catch` in it stops, and nothing unsets it.
+    /// before `read` whatever a `catch` in it stops, and nothing unsets it
+    /// after that.
     /// `source` is the plain form of the document.
     pub(in super::super) fn is_surely_set(
         &self,
@@ -41,8 +51,11 @@ impl Guards<'_> {
         }
         let name = tail_of(name);
         let index = self.index();
-        let mut writers = index.writers_of_tail(name);
-        if writers.any(|id| index.definers[id].role == Role::Destroyer) {
+        let destroyers: Vec<_> = (index.writers_of_tail(name))
+            .map(|id| &index.definers[id])
+            .filter(|definer| definer.role == Role::Destroyer)
+            .collect();
+        if destroyers.iter().any(|definer| self.runs_later(definer)) {
             return false;
         }
         let commands = self.commands(source, 0);
@@ -50,24 +63,43 @@ impl Guards<'_> {
             .take_while(|command| command.span.end() <= read.start())
             .any(|command| {
                 let (text, at) = (&source[command.span.as_range()], command.span.start());
-                self.surely_sets((command, text, at), (fu, name), 0)
+                let later = (destroyers.iter())
+                    .any(|destroyer| destroyer.command.start() >= command.span.end());
+                let name = Name {
+                    fu,
+                    tail: name,
+                    unset: !destroyers.is_empty(),
+                };
+                !later && self.surely_sets((command, text, at), name, 0)
             })
     }
 
+    /// Whether a procedure or a script such as `after`'s holds `definer`.
+    fn runs_later(&self, definer: &Definer) -> bool {
+        let scopes = &self.index().scopes;
+        let mut around = definer.scope.map(|scope| &scopes[scope]);
+        while let Some(scope) = around {
+            let command = self.only_command(scope.command);
+            let head = command.as_ref().and_then(|command| command.texts.first());
+            let spec = head.and_then(|head| self.builtin(head, scope.command.start()));
+            if scope.deferred || spec.is_none_or(|spec| spec.traits.contains(Traits::DEFERS_BODY)) {
+                return true;
+            }
+            around = scope.parent.map(|parent| &scopes[parent]);
+        }
+        false
+    }
+
     /// Whether a command of `script` does so, and none before it may fail.
-    fn script_surely_sets(
-        &self,
-        (script, at): (&str, u32),
-        name: (&FunctionUnit, &str),
-        depth: u32,
-    ) -> bool {
+    fn script_surely_sets(&self, (script, at): (&str, u32), name: Name<'_>, depth: u32) -> bool {
         if MAX_BRACKET_TEXT_DEPTH.exceeded(depth) {
             return false;
         }
         for command in self.commands(script, 0) {
             let text = script.get(command.span.as_range()).unwrap_or_default();
             if self.surely_sets((&command, text, at), name, depth) {
-                return true;
+                let rest = script.get(command.span.end() as usize..);
+                return !name.unset || rest.is_some_and(|rest| !mentions(rest, name.tail));
             }
             if self.words_may_fail(&command, at, depth)
                 || self.command_may_fail(&command, at).is_break()
@@ -83,16 +115,24 @@ impl Guards<'_> {
     fn surely_sets(
         &self,
         (command, text, at): (&SegmentedCommand, &str, u32),
-        (fu, name): (&FunctionUnit, &str),
+        written: Name<'_>,
         depth: u32,
     ) -> bool {
+        let Name {
+            fu,
+            tail: name,
+            unset,
+        } = written;
         if !mentions(text, name) {
             return false;
         }
-        let sets = |script: &str| self.script_surely_sets((script, at), (fu, name), depth + 1);
+        let sets = |script: &str| self.script_surely_sets((script, at), written, depth + 1);
         let fails = self.words_may_fail(command, at, depth);
         let mut substituted = self.brackets(command, at).into_iter();
-        if (depth == 0 || !fails) && substituted.any(|(script, runs)| runs && sets(&script)) {
+        let alone = |script: &str| !unset || !mentions(&text.replacen(script, "", 1), name);
+        if (depth == 0 || !fails)
+            && substituted.any(|(script, runs)| runs && alone(&script) && sets(&script))
+        {
             return true;
         }
         let hook = command
@@ -104,6 +144,14 @@ impl Guards<'_> {
         }
         if hook == Some(LoweringHookId::Catch) {
             return command.texts.len() > 1 && is_braced(command, 1) && sets(&command.texts[1]);
+        }
+        if hook == Some(LoweringHookId::Foreach) && !unset {
+            // The first pass runs, and what stops a later one leaves the value.
+            let [_, _, list, body] = command.texts.as_slice() else {
+                return false;
+            };
+            let some = !list.contains(['$', '[', '\\', '"', '{']) && !list.trim().is_empty();
+            return some && is_braced(command, 3) && sets(body);
         }
         let writes = match hook {
             Some(LoweringHookId::Set | LoweringHookId::AppendOrLappend) => true,

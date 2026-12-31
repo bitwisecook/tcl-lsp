@@ -167,6 +167,20 @@ impl DefinitionPosition<'_> {
         }
     }
 
+    /// The class and side whose member `name`, the word at the cursor, the
+    /// statement there moves to another name.
+    pub(crate) fn moved_member(&self, name: &str) -> Option<(String, MethodBucket)> {
+        let statement = self.statement()?;
+        let (word, before) = statement.words.split_first()?;
+        let mut words = before.to_vec();
+        words.push(name.to_owned());
+        words.push(String::new());
+        let retraction = self.member(&statement, word)?.retraction?;
+        let split = retraction.split(&words);
+        (split.arrives_at.is_some() && split.retracted.len() == before.len() + 1)
+            .then_some(statement.target)?
+    }
+
     /// What `member` does, when the registry says.
     fn help(&self, statement: &Statement, member: &MemberSpec) -> Option<&'static str> {
         (statement.grammar.family == DefinerFamily::TclOo)

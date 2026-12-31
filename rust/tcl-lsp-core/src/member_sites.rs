@@ -569,7 +569,7 @@ pub(crate) fn object_definition_statements(
 
 /// The class words of the statements by which `command` changes the class or
 /// the mixins of one object (`oo::objdefine $o mixin M`).
-fn object_class_words(document: Document<'_>, command: &SegmentedCommand) -> Vec<Token> {
+pub(crate) fn object_class_words(document: Document<'_>, command: &SegmentedCommand) -> Vec<Token> {
     let Some((grammar, statements)) = object_definition_statements(document, command) else {
         return Vec::new();
     };

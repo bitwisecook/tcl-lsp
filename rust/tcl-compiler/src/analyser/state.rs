@@ -3870,6 +3870,9 @@ impl Analyser {
         self.flush_gated_arity_calls();
         self.flush_gated_bare_ensembles();
         self.flush_arity_diagnostics();
+        self.flush_definition_aborts();
+        self.emit_w159_nothing_to_call_next();
+        self.emit_tcloo_load_errors();
         self.flush_ctor_arity_diagnostics();
         self.flush_next_arity_diagnostics();
         self.emit_missing_package_require_diagnostics(&diag_registry);
@@ -3983,6 +3986,9 @@ impl Analyser {
         self.result
             .test_cases
             .sort_by_key(|case| (case.span.start(), case.span.end()));
+        self.result
+            .test_names
+            .sort_by_key(|name| (name.span.start(), name.span.end()));
         self.result
             .all_defined_symbols
             .sort_by_key(|symbol| (symbol.name_span.start(), symbol.name_span.end()));
@@ -6398,6 +6404,24 @@ mod tests {
         );
     }
 
+    /// Oracle (tclsh 8.6, 9.0): `catch {error oops} result` would replace the
+    /// value that the last command prints.
+    #[test]
+    fn w302_fix_takes_a_name_the_document_does_not_use() {
+        assert_eq!(
+            apply_w302_fix(
+                "set result keep\ncatch {error oops}\nputs $result\n",
+                1,
+                "tcl9.0"
+            ),
+            "set result keep\ncatch {error oops} result_2 options\nputs $result\n"
+        );
+        assert_eq!(
+            apply_w302_fix("set results 1\ncatch {error oops}\n", 0, "tcl9.0"),
+            "set results 1\ncatch {error oops} result\n"
+        );
+    }
+
     #[test]
     fn w302_fix_handles_a_multiline_body() {
         let src = "catch {\n    error oops\n}\n";
@@ -7403,6 +7427,25 @@ mod tests {
         // substitution at any level.
         let diags = w101_diags("eval puts hello\n");
         assert!(diags.is_empty(), "got {diags:?}");
+    }
+
+    /// Oracle, all tclsh 8.4 to 9.1: with `a b` in `x`, `eval "puts [list $x]"`
+    /// prints `a b`, and `eval [list puts [list $x]]` prints `{a b}`.
+    #[test]
+    fn analyse_w101_fix_only_for_a_command_that_list_builds() {
+        for (source, fixed) in [
+            ("eval \"puts $x\"", true),
+            ("eval \"puts [clock seconds]$x\"", true),
+            ("eval \"puts [list $x]\"", false),
+            ("eval \"puts $args\"", false),
+            ("eval \"cmd [lrange $x 1 end]\"", false),
+            ("eval \"set a $x; set b 2\"", false),
+            ("eval \"$c $x\"", false),
+        ] {
+            let diags = w101_diags(source);
+            assert_eq!(diags.len(), 1, "{source}");
+            assert_eq!(!diags[0].fixes.is_empty(), fixed, "{source}");
+        }
     }
 
     #[test]

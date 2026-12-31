@@ -280,7 +280,7 @@ fn collect_document_rows(
             dialect,
             &base,
             None,
-            None,
+            workspace.as_ref().and_then(|ws| ws.view(0)),
             Some(sole),
             options,
         )]);
@@ -467,42 +467,44 @@ impl<'a> AnalysisInputs<'a> {
     }
 }
 
-/// The report's own analysis of a command line's only input. It says which
-/// files that input sources, and stands as the report's when there are none.
-fn sole_analysis(
-    documents: &[InputDocument],
-    dialects: &[&'static tcl_dialect::DialectProfile],
-    layers: &ConfigLayers,
-    options: RowOptions,
-) -> Option<StandaloneAnalysis> {
-    let ([document], [dialect]) = (documents, dialects) else {
-        return None;
-    };
-    if document.abstains_on_encoding() || is_bigip_dialect(dialect.name) {
-        return None;
-    }
-    let base = layers.builder_for(document.path.as_deref());
-    let inputs = AnalysisInputs::new(document, dialect, &base, options);
-    Some(standalone_analysis(
-        &inputs.document(None, None),
-        &inputs.skip,
-    ))
+/// The report's own analysis of a command line's only input, and the registry
+/// it was made with.
+struct SoleAnalysis {
+    analysis: StandaloneAnalysis,
+    registry: Arc<CommandRegistry>,
 }
 
-/// The files the inputs source, or the analysis that stands for a lone input
-/// with none.
+/// The files the inputs source, and the analysis of a lone input.
+///
+/// The first analysis of a lone input says which files it sources, and stands
+/// as the report's when there are none. Otherwise the one that knows those
+/// files does, and the index gets it too if they give the input commands.
 fn workspace_or_sole(
     documents: &[InputDocument],
     dialects: &[&'static tcl_dialect::DialectProfile],
     layers: &ConfigLayers,
     options: RowOptions,
-) -> anyhow::Result<(Option<DiagWorkspace>, Option<StandaloneAnalysis>)> {
-    let sole = sole_analysis(documents, dialects, layers, options);
-    let analysis = sole.as_ref().map(|sole| &sole.analysis);
-    Ok(match DiagWorkspace::build(documents, dialects, analysis)? {
-        None => (None, sole),
-        workspace => (workspace, None),
-    })
+) -> anyhow::Result<(Option<DiagWorkspace>, Option<SoleAnalysis>)> {
+    let ([document], [dialect]) = (documents, dialects) else {
+        return Ok((DiagWorkspace::build(documents, dialects, None)?, None));
+    };
+    if document.abstains_on_encoding() || is_bigip_dialect(dialect.name) {
+        return Ok((DiagWorkspace::build(documents, dialects, None)?, None));
+    }
+    let base = layers.builder_for(document.path.as_deref());
+    let mut inputs = AnalysisInputs::new(document, dialect, &base, options);
+    let mut analysis = standalone_analysis(&inputs.document(None, None), &inputs.skip);
+    let mut workspace = DiagWorkspace::build(documents, dialects, Some(&analysis.analysis))?;
+    if let Some(workspace) = &mut workspace {
+        let plain = Arc::clone(&inputs.registry);
+        inputs.registry = document_registry(dialect, workspace.view(0));
+        analysis = standalone_analysis(&inputs.document(None, workspace.view(0)), &inputs.skip);
+        if !Arc::ptr_eq(&plain, &inputs.registry) {
+            workspace.replace_sole(&analysis.analysis);
+        }
+    }
+    let registry = inputs.registry;
+    Ok((workspace, Some(SoleAnalysis { analysis, registry })))
 }
 
 /// Every diagnostic the editor surfaces for one document, as rows: the
@@ -523,7 +525,7 @@ fn collect_rows(
     base: &PolicyBuilder,
     external_call_sites: Option<&CallSiteEvidence>,
     workspace: Option<WorkspaceView<'_>>,
-    analysed: Option<StandaloneAnalysis>,
+    analysed: Option<SoleAnalysis>,
     options: RowOptions,
 ) -> DocumentRows {
     let RowOptions {
@@ -581,7 +583,11 @@ fn collect_rows(
     }
 
     let mut inputs = AnalysisInputs::new(document, dialect, policy_base, options);
-    inputs.registry = document_registry(dialect, workspace);
+    let (analysed, registry) = match analysed {
+        Some(SoleAnalysis { analysis, registry }) => (Some(analysis), registry),
+        None => (None, document_registry(dialect, workspace)),
+    };
+    inputs.registry = registry;
     let doc_inputs = inputs.document(external_call_sites, workspace);
     let standalone = analysed
         .unwrap_or_else(|| standalone_analysis(&doc_inputs, &inputs.skip))

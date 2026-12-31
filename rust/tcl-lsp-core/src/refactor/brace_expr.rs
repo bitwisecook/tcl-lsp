@@ -20,15 +20,16 @@
 //! `expr $a + $b` to the braced `expr {$a + $b}` form for safety and
 //! performance.
 
+use tcl_compiler::brace_edit;
 use tcl_lexer::LexerConfig;
 use tcl_registry::CommandRegistry;
 
-use super::{RefactorEdit, Refactoring, find_command_at, token_end_offset};
+use super::{RefactorEdit, Refactoring, find_command_at};
 use crate::code_actions::ActionKind;
 
 /// Convert the `expr` command at `cursor` to braced form, or `None` when the
-/// cursor is not on an `expr` command, the expr has no arguments, or it is
-/// already braced.
+/// cursor is not on an `expr` command, the expr has no arguments, it is
+/// already braced, or the braces would change what it computes.
 ///
 /// `config` is the document's [`LexerConfig`] — the command search re-lexes
 /// nested bodies under it.
@@ -46,40 +47,22 @@ pub fn brace_expr(
         return None;
     }
 
-    // The raw source span of every argument after `expr`. The first argument
-    // starts the span; the closing delimiter belongs to the final argument, so
-    // widen its end via `token_end_offset` (the authoritative word-closer) so an
-    // empty trailing `{}` / `[]` / `""` is not overshot.
-    let first_arg = cmd.argv.get(1)?;
-    let last_arg = *cmd.argv.last()?;
-    let raw_start = first_arg.span.start();
-    let raw_end = token_end_offset(source, last_arg);
-    let raw = source.get(raw_start as usize..raw_end as usize)?;
-
     // Already braced — nothing to do.
-    if raw.starts_with('{') && raw.ends_with('}') {
+    if cmd.argv.len() == 2 && source.as_bytes().get(cmd.argv[1].span.start() as usize)? == &b'{' {
         return None;
     }
-
-    // Unwrap a quoted expression argument (`expr "$a + $b"` → `expr {$a + $b}`)
-    // only when the whole expression is a *single* quoted word (`argv` is
-    // `expr` + one arg).  A multi-word expression that merely starts and ends
-    // with `"` (`expr "1" + "2"`) must be braced verbatim — stripping the outer
-    // quotes there would leave stray inner quotes (`{1" + "2}`) that fail to
-    // parse.
-    let single_quoted_arg =
-        cmd.argv.len() == 2 && raw.starts_with('"') && raw.ends_with('"') && raw.len() >= 2;
-    let braced = if single_quoted_arg {
-        format!("{{{}}}", &raw[1..raw.len() - 1])
-    } else {
-        format!("{{{raw}}}")
-    };
+    let words = cmd.word_fragments[1..]
+        .iter()
+        .map(|fragments| brace_edit::written_span(fragments, source, config))
+        .collect::<Option<Vec<_>>>()?;
+    let (start, end) = (words.first()?.start(), words.last()?.end());
+    let braced = brace_edit::braced_expression(source, &words, true, config, registry.profile())?;
 
     Some(Refactoring {
         title: "Brace expr for safety and performance".to_owned(),
         edits: vec![RefactorEdit {
-            start: raw_start,
-            end: raw_end,
+            start,
+            end,
             new_text: braced,
         }],
         kind: ActionKind::RefactorRewrite,
@@ -131,6 +114,21 @@ mod tests {
         let r = brace_expr(src, offset(src, 0, 0), &reg(), LexerConfig::default())
             .expect("expr at cursor");
         assert_eq!(r.apply(src), "expr {\"1\" + \"2\"}\n");
+    }
+
+    /// Oracle (tclsh 8.6, 9.0): each of these computes something else, or
+    /// nothing, between braces.
+    #[test]
+    fn an_expression_that_braces_would_change_is_none() {
+        for src in [
+            "expr $e\n",
+            "expr \"1 + 1\" * 2\n",
+            "expr [list 1 +] 2\n",
+            "expr \\{a eq b\n",
+        ] {
+            let edit = brace_expr(src, 0, &reg(), LexerConfig::default());
+            assert!(edit.is_none(), "{src}: {:?}", edit.map(|it| it.apply(src)));
+        }
     }
 
     #[test]

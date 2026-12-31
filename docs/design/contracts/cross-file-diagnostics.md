@@ -154,6 +154,8 @@ editor request of the document reads the call, and the script in it, as if the
 document had made the import. The language server keeps the list on the
 document (`SourceFile::loaded_imports`) and indexes a file that isn't open
 again when its list changes; `tcl diag` does the same for the files of one run.
+For a lone input it indexes the analysis that it reports, so none is made only
+for the index.
 
 The names count from the first line, also above the `source`. An import in a
 loop, or under an `if`, counts as run.
@@ -162,6 +164,13 @@ A namespace of the document may import the same command under a condition, as
 Tcl's `io.test` does in `namespace eval io`. `test` runs `tcltest::test` with
 and without that import, so the import adds no binding of its own
 (`CommandRegistry::is_loaded_import`).
+
+The loaded file ran a `package require`, which may define any command, and a
+test makes objects that are commands. So the braced words of such a test get no
+W123, as in a document with a `package require` of its own. Calls outside the
+tests are still judged, and a call in a test keeps its record in
+`unresolved_command_sites`, so E002 and E003 against another file's procedure
+stay.
 
 ## The `source` graph — a two-way channel
 

@@ -19,12 +19,12 @@
 //! The record of every test a document writes ([`TestCase`]).
 
 use tcl_lexer::{Span, Token, TokenType, word_span_at};
-use tcl_registry::test_call::{TestPart, constraint_names};
-use tcl_registry::{InvocationArguments, InvocationWord};
+use tcl_registry::test_call::{ConstraintForm, TestPart, constraint_names};
+use tcl_registry::{DefinedSymbolKind, InvocationArguments, InvocationWord};
 
 use super::commands::WordFacts;
 use super::state::Analyser;
-use super::types::{TestCase, TestWord};
+use super::types::{TestCase, TestNameUse, TestWord};
 
 impl Analyser {
     /// Record the call when `cmd_name` is a test-definition command.
@@ -93,6 +93,14 @@ impl Analyser {
         {
             let (form, names) = constraint_names(value);
             case.constraint_form = Some(form);
+            // The command evaluates it with `uplevel #0 expr`. The words of any
+            // other but a braced one are substituted, and recorded, before.
+            if form == ConstraintForm::Computed && token.kind == TokenType::Str {
+                self.record_nested_expression(token, &[]);
+            }
+            for name in names.clone() {
+                self.record_test_name(DefinedSymbolKind::Constraint, value, name, token, false);
+            }
             case.constraints = names
                 .into_iter()
                 .map(|name| {
@@ -102,6 +110,13 @@ impl Analyser {
                     )
                 })
                 .collect();
+        }
+        if let Some(index) = call.and_then(|call| call.part(TestPart::Match))
+            && let (Some(value), Some(&token)) = (&values[index], tokens.get(index))
+        {
+            let start = value.len() - value.trim_start().len();
+            let range = start..start + value.trim().len();
+            self.record_test_name(DefinedSymbolKind::Matcher, value, range, token, false);
         }
         case.words = values
             .into_iter()
@@ -115,6 +130,84 @@ impl Analyser {
             })
             .collect();
         self.result.test_cases.push(case);
+    }
+
+    /// Record that `range` of `value`, the value of the word `token`, names a
+    /// test, a constraint or a match mode. An event is none of them.
+    pub(super) fn record_test_name(
+        &mut self,
+        kind: DefinedSymbolKind,
+        value: &str,
+        range: std::ops::Range<usize>,
+        token: Token,
+        defines: bool,
+    ) {
+        let name = &value[range.clone()];
+        if name.is_empty() || kind == DefinedSymbolKind::Event {
+            return;
+        }
+        let span = self.part_of_word(token, value, range);
+        self.result.test_names.push(TestNameUse {
+            kind,
+            name: name.to_owned(),
+            spelled: self.source.get(span.start() as usize..span.end() as usize) == Some(name),
+            span,
+            defines,
+        });
+    }
+
+    /// Record `element` of the array `base` when that is the array the test
+    /// package keeps its constraints in. `at` is the word with the variable.
+    pub(super) fn record_constraint_element(
+        &mut self,
+        base: &str,
+        element: &str,
+        at: Span,
+        scope_path: &[usize],
+        defines: bool,
+    ) {
+        if !base.contains("::") {
+            return;
+        }
+        let array = crate::naming::qualify(&self.command_resolution_namespace(scope_path), base);
+        let known = self
+            .registry
+            .as_deref()
+            .is_some_and(|registry| registry.is_constraint_array(&array));
+        if !known || !tcl_registry::test_call::is_constraint_name(element) {
+            return;
+        }
+        let from = at.start() as usize;
+        let written = format!("{base}({element})");
+        let Some(offset) = self.source.get(from..).and_then(|rest| {
+            // Only the sigil and the braces of the word stand before it.
+            rest.find(&written).filter(|&offset| offset <= 2)
+        }) else {
+            return;
+        };
+        let start = from + offset + base.len() + 1;
+        let (Ok(from), Ok(to)) = (u32::try_from(start), u32::try_from(start + element.len()))
+        else {
+            return;
+        };
+        let span = Span::new(from, to);
+        if let Some(known) = self
+            .result
+            .test_names
+            .iter_mut()
+            .rev()
+            .find(|n| n.span == span)
+        {
+            known.defines |= defines;
+            return;
+        }
+        self.result.test_names.push(TestNameUse {
+            kind: DefinedSymbolKind::Constraint,
+            name: element.to_owned(),
+            spelled: true,
+            span,
+            defines,
+        });
     }
 
     /// Where `range` of a word's value is written: that part of the word, or
@@ -166,6 +259,17 @@ mod tests {
 
     fn at(source: &str, span: tcl_lexer::Span) -> &str {
         &source[span.start() as usize..span.end() as usize]
+    }
+
+    #[test]
+    fn a_computed_constraint_calls_and_reads_at_global_level() {
+        let source = "package require tcltest\nset fast 1\nproc mk {} {return 1}\n\
+             namespace eval n {tcltest::test a d -constraints {$fast && [mk]} -body {} }\n";
+        let result = Analyser::new().analyse(source, "tcl9.0").clone();
+        let call = (result.command_invocations.iter()).find(|call| call.name == "mk");
+        let resolved = call.expect("the call").resolved_qualified_name.as_deref();
+        assert_eq!(resolved, Some("::mk"));
+        assert_eq!(result.global_scope.variables["fast"].references.len(), 1);
     }
 
     #[test]
@@ -260,6 +364,56 @@ mod tests {
         assert_eq!(whole.test_cases.len(), 2);
         assert_eq!(whole.test_cases, parts.test_cases);
         assert_eq!(whole.all_defined_symbols, parts.all_defined_symbols);
+        assert_eq!(whole.test_names.len(), 3);
+        assert_eq!(whole.test_names, parts.test_names);
         assert_eq!(whole.global_scope, parts.global_scope);
+    }
+
+    #[test]
+    fn every_word_that_names_a_test_a_constraint_or_a_match_mode_is_recorded() {
+        let source = format!(
+            "{IMPORT}{}",
+            concat!(
+                "testConstraint {net} [catch {exit}]\n",
+                "tcltest::customMatch near ::close\n",
+                "if {[testConstraint net]} {puts up}\n",
+                "test a-1 d -constraints {net && !slow} -match near -body {} -result 1\n",
+                "test b-1 d {-match  near -constraints {net}}\n",
+                "test c-1 d net {} 1\n",
+                "set c net; testConstraint $c 1\n",
+                "testConstraint $unknown 1\n",
+            )
+        );
+        let found = Analyser::new().analyse(&source, "tcl").test_names;
+        let read: Vec<_> = found
+            .iter()
+            .map(|name| {
+                let span = name.span.start() as usize..name.span.end() as usize;
+                (name.name.as_str(), &source[span], name.defines)
+            })
+            .collect();
+        assert_eq!(
+            read,
+            [
+                ("net", "net", true),
+                ("near", "near", true),
+                ("net", "net", false),
+                ("a-1", "a-1", true),
+                ("net", "net", false),
+                ("slow", "slow", false),
+                ("near", "near", false),
+                ("b-1", "b-1", true),
+                ("near", "near", false),
+                ("net", "net", false),
+                ("c-1", "c-1", true),
+                ("net", "net", false),
+                ("net", "$c", true),
+            ]
+        );
+        assert!(
+            found
+                .iter()
+                .all(|name| name.spelled == (name.span.end() - name.span.start() != 2))
+        );
     }
 }

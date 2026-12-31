@@ -21,7 +21,9 @@
 
 use tcl_compiler::naming::is_dynamic_word;
 use tcl_lexer::{Span, TokenType};
-use tcl_registry::definer::{DefinerFamily, MemberEffect, MemberRefKind};
+
+use tcl_registry::definer::{DefinerFamily, MemberEffect, MemberRefKind, TclOoDefinitionSide};
+use tcl_registry::hooks::InlineCodegenHookId;
 use tcl_registry::types::TclType;
 use tcl_registry::{ArgRole, Traits};
 
@@ -33,11 +35,16 @@ use crate::definition::{self as def, MethodBucket};
 use crate::member_sites::contains;
 
 /// What an unchanged old name means for the rename.
-enum Verdict {
+pub(super) enum Verdict {
     /// Another thing of the same name, or a text that only a reader sees.
     Harmless,
     /// It can only matter if the program takes a name or a call from a value.
     Text,
+    /// It can only matter if the frame of the renamed local variable takes a
+    /// name or a call from a value.
+    TextForTheFrame,
+    /// It can only matter if the program compares it with the names it has.
+    Case,
     /// The program runs it or looks it up, for this reason.
     Used(&'static str),
 }
@@ -46,13 +53,24 @@ const UNCERTAIN: &str = "nothing proves that this call always reaches the rename
 const UNCERTAIN_OPTION: &str = "nothing proves that this object always has the renamed property";
 const COMPARED: &str = "the old name stands in a text that the program can compare with the name \
                         of a class or method";
-const RUN: &str = "the old name stands in a text that the program runs";
-const NAMES: &str = "the old name stands here as a name that the program looks up";
+pub(super) const RUN: &str = "the old name stands in a text that the program runs";
+pub(super) const NAMES: &str = "the old name stands here as a name that the program looks up";
 const CALLS: &str = "nothing proves that this call reaches another method";
 const DEFINES: &str = "this statement names the method too, and the rename does not change it";
-const VARIABLE: &str = "this place can name the same variable, and the rename does not change it";
-const COMPUTED: &str = "the old name stands in a text, and the program takes names or calls from \
+pub(super) const VARIABLE: &str =
+    "this place can name the same variable, and the rename does not change it";
+pub(super) const COMPUTED: &str = "the old name stands in a text, and the program takes names or calls from \
                         values that it computes, so it can use this one";
+
+const LISTED: &str = "the program compares this text with names that it looks up";
+
+/// The roles of words that hold code.
+pub(super) const CODE: [ArgRole; 4] = [
+    ArgRole::Body,
+    ArgRole::OpaqueScript,
+    ArgRole::LambdaLiteral,
+    ArgRole::CommandPrefix,
+];
 
 /// The first place that forbids the rename.
 pub(super) fn find(program: &Program<'_>) -> Option<Finding> {
@@ -65,12 +83,21 @@ pub(super) fn find(program: &Program<'_>) -> Option<Finding> {
                 Verdict::Harmless => {
                     let (object, offset) = scan.object_before(&place)?;
                     let flow = flow.get_or_insert_with(|| Flow::of(program));
-                    if flow.is_certain(index, object, offset) {
+                    let can_be_own = flow.is_own_again && object.starts_with(['$', '[']);
+                    if !can_be_own && flow.is_certain(index, object, offset) {
                         return None;
                     }
                     CALLS
                 }
                 Verdict::Used(reason) => reason,
+                Verdict::Case => flow
+                    .get_or_insert_with(|| Flow::of(program))
+                    .is_compared_with_names(index, place.span.start())
+                    .then_some(LISTED)?,
+                Verdict::TextForTheFrame => flow
+                    .get_or_insert_with(|| Flow::of(program))
+                    .reaches_the_frame(index, place.span.start())
+                    .then_some(COMPUTED)?,
                 Verdict::Text => {
                     // A list of the program's names can be compared with it.
                     let compared = *lists.get_or_insert_with(|| {
@@ -84,7 +111,7 @@ pub(super) fn find(program: &Program<'_>) -> Option<Finding> {
                     } else if flow.is_compared(index, at) {
                         COMPARED
                     } else {
-                        return None;
+                        flow.is_compared_with_names(index, at).then_some(LISTED)?
                     }
                 }
             };
@@ -105,19 +132,36 @@ pub(super) fn uncertain_edit(program: &Program<'_>) -> Option<Finding> {
         Kind::Property(classes) => (classes, UNCERTAIN_OPTION),
         _ => return None,
     };
-    if !program.has_other_answers() {
-        return None;
-    }
+    let has_other_answers = program.has_other_answers();
+    let is_replaced = program.replaces_an_object();
+    let is_run_alone = program.has_empty_results() && program.is_command(&program.target.name);
     let mut flow = None;
     program.files.iter().enumerate().find_map(|(index, file)| {
         let scan = Scan { program, file };
-        let edit = file.edits.iter().find(|edit| {
+        let mut edits = file.edits.iter().take_while(|_| program.goes_on());
+        let edit = edits.find(|edit| {
             file.statement_at(edit.start())
-                .and_then(|(statement, word)| scan.object_in_front(statement, word))
-                .is_some_and(|(object, offset)| {
+                .and_then(|(statement, word)| {
+                    let (object, offset) = scan.object_in_front(statement, word)?;
+                    let expands = statement.command.expand_word.as_ref();
+                    let is_expanded = expands.is_some_and(|words| words.first() == Some(&true));
+                    let is_replaced = is_replaced && object.starts_with(['$', '[']);
+                    let can_be_other =
+                        has_other_answers || is_replaced || is_run_alone && is_expanded;
+                    (can_be_other || scan.can_hold_a_command(object)).then_some((
+                        object,
+                        offset,
+                        can_be_other,
+                    ))
+                })
+                .is_some_and(|(object, offset, can_be_other)| {
                     let flow = flow.get_or_insert_with(|| Flow::of(program));
+                    if !can_be_other {
+                        return !flow.holds_objects(index, object, offset);
+                    }
                     let known = file.document.receiver(object, offset);
-                    known.is_some_and(|(class, _)| !program.is_related(&class, classes))
+                    is_replaced && object.starts_with(['$', '['])
+                        || known.is_some_and(|(class, _)| !program.is_related(&class, classes))
                         || !flow.is_certain(index, object, offset)
                 })
         })?;
@@ -139,15 +183,16 @@ const NAMELESS: [TclType; 5] = [
 ];
 
 /// One place where a file still writes the old name.
-struct Place<'a> {
-    span: Span,
+pub(super) struct Place<'a> {
+    pub(super) span: Span,
     /// The command whose own word holds it, and which word.
-    statement: &'a Statement,
-    index: usize,
+    pub(super) statement: &'a Statement,
+    pub(super) index: usize,
     /// The word is the name and nothing else, apart from quotes.
-    whole: bool,
+    pub(super) whole: bool,
 }
 
+#[derive(Clone, Copy)]
 pub(super) struct Scan<'p, 'a> {
     pub(super) program: &'p Program<'a>,
     pub(super) file: &'p File<'a>,
@@ -158,7 +203,8 @@ impl<'p> Scan<'p, '_> {
         let file = self.file;
         let name = self.program.target.name.as_str();
         let source = file.document.source;
-        word_places(source, name).filter_map(move |at| {
+        let places = word_places(source, name).take_while(|_| self.program.goes_on());
+        places.filter_map(move |at| {
             let start = u32::try_from(at).ok()?;
             let span = Span::new(start, start + u32::try_from(name.len()).ok()?);
             if file.is_edited(span) || crate::inert_text::offset_in_comment(source, start) {
@@ -181,31 +227,51 @@ impl<'p> Scan<'p, '_> {
         })
     }
 
-    fn verdict(&self, place: &Place<'_>) -> Verdict {
+    pub(super) fn verdict(&self, place: &Place<'_>) -> Verdict {
+        let verdict = self.verdict_here(place);
+        match verdict {
+            Verdict::Used(_) => verdict,
+            _ => self.passed_verdict(place).unwrap_or(verdict),
+        }
+    }
+
+    /// The verdict on a place, by the statement that has it as a word.
+    pub(super) fn verdict_here(&self, place: &Place<'_>) -> Verdict {
         match &self.program.target.kind {
             Kind::Class(class) => self.class_verdict(class, place),
-            Kind::Procedure(_) => Verdict::Harmless,
+            Kind::Procedure(command) => self.procedure_verdict(command, place),
+            Kind::Namespace(namespace) => self.namespace_verdict(namespace, place),
+            Kind::Cell(cell) => self.cell_verdict(cell, place),
             Kind::Method(family) => self.method_verdict(family, place),
             Kind::Property(classes) => self.property_verdict(classes, place),
             Kind::Variable(variable) => self.variable_verdict(variable, place),
         }
     }
 
-    fn before(&self, place: &Place<'_>) -> &str {
+    pub(super) fn before(&self, place: &Place<'_>) -> &str {
         &self.file.document.source[..place.span.start() as usize]
     }
 
     /// Whether the name can be one word of code or of a list where it stands,
     /// and not a part of another word such as `<name>` or `name.tcl`.
     /// A member has no qualified name, so `ns::name` is not one.
-    fn is_element(&self, place: &Place<'_>) -> bool {
+    pub(super) fn is_element(&self, place: &Place<'_>) -> bool {
         let source = self.file.document.source;
         let qualified = matches!(
             self.program.target.kind,
-            Kind::Class(_) | Kind::Procedure(_) | Kind::Variable(_)
+            Kind::Class(_)
+                | Kind::Procedure(_)
+                | Kind::Namespace(_)
+                | Kind::Cell(_)
+                | Kind::Variable(_)
         );
+        let is_array = matches!(self.program.target.kind, Kind::Cell(_) | Kind::Variable(_));
         let ends =
-            |c: char| c.is_whitespace() || "\"{}[]();\\".contains(c) || (qualified && c == ':');
+            |c: char| c.is_whitespace() || "\"{}[]);,|\\".contains(c) || (qualified && c == ':');
+        // `$name+1` is a use, whatever follows.
+        if self.before(place).ends_with('$') {
+            return true;
+        }
         let mut before = self.before(place).chars().rev().peekable();
         // `id="name"` is no word either.
         let quoted = before.next_if_eq(&'"').is_some();
@@ -215,10 +281,31 @@ impl<'p> Scan<'p, '_> {
         }
         let before = if quoted { None } else { before };
         let after = source[place.span.end() as usize..].chars().next();
-        before.is_none_or(|c| ends(c) || matches!(c, '$' | '-')) && after.is_none_or(ends)
+        let is_option = matches!(self.program.target.kind, Kind::Property(_));
+        before.is_none_or(|c| ends(c) || c == '$' || c == '(' || is_option && c == '-')
+            && after.is_none_or(|c| ends(c) || is_array && c == '(')
     }
 
-    fn is_variable_reference(&self, place: &Place<'_>) -> bool {
+    /// Whether the name is a namespace of a longer name there (`::name::x`).
+    fn is_qualifier(&self, place: &Place<'_>) -> bool {
+        self.file.document.source[place.span.end() as usize..].starts_with("::")
+    }
+
+    /// Whether the name is a part of a pattern such as `*name*`.
+    pub(super) fn in_a_pattern(&self, place: &Place<'_>) -> bool {
+        let source = self.file.document.source;
+        source[place.span.end() as usize..].starts_with(['*', '?'])
+            || source[..self.path_of(place).0 as usize].ends_with(['*', '?'])
+    }
+
+    pub(super) fn case_verdict(&self, place: &Place<'_>) -> Verdict {
+        match self.text_verdict(place) {
+            Verdict::Harmless if !self.in_a_pattern(place) => Verdict::Harmless,
+            _ => Verdict::Case,
+        }
+    }
+
+    pub(super) fn is_variable_reference(&self, place: &Place<'_>) -> bool {
         let before = self.before(place).trim_end_matches("::");
         before.ends_with('$') || before.ends_with("${")
     }
@@ -230,6 +317,19 @@ impl<'p> Scan<'p, '_> {
             .texts
             .get(index)
             .map_or("", String::as_str)
+    }
+
+    /// Whether a statement has both the variable in `object` and the name of a
+    /// command among its words.
+    fn can_hold_a_command(&self, object: &str) -> bool {
+        let Some(name) = object.strip_prefix('$') else {
+            return false;
+        };
+        self.file.statements.iter().any(|statement| {
+            let words = &statement.command.texts[1..];
+            words.iter().any(|word| word == name)
+                && words.iter().any(|word| self.program.is_command(word))
+        })
     }
 
     pub(super) fn has_role(&self, statement: &Statement, index: usize, roles: &[ArgRole]) -> bool {
@@ -244,6 +344,23 @@ impl<'p> Scan<'p, '_> {
                 .arg_indices_for_role(statement.command.name(), &args, *role)
                 .contains(&argument)
         })
+    }
+
+    /// The same, also for a list whose elements can have one of the roles:
+    /// `rename {*}$names`.
+    pub(super) fn can_have_role(
+        &self,
+        statement: &Statement,
+        index: usize,
+        roles: &[ArgRole],
+    ) -> bool {
+        let (registry, head) = (self.file.document.registry, statement.command.name());
+        let flags = statement.command.expand_word.as_ref();
+        self.has_role(statement, index, roles)
+            || flags.is_some_and(|flags| flags.get(index) == Some(&true))
+                && roles
+                    .iter()
+                    .any(|role| registry.may_have_arg_role(head, *role))
     }
 
     /// Whether the result of the command can hold no name.
@@ -280,20 +397,20 @@ impl<'p> Scan<'p, '_> {
 
     /// What a text that is no name of its own does, by the command that gets
     /// it.
-    fn text_verdict(&self, place: &Place<'_>) -> Verdict {
+    pub(super) fn text_verdict(&self, place: &Place<'_>) -> Verdict {
         if !self.is_element(place) {
             return Verdict::Harmless;
         }
         let command = &place.statement.command;
+        if self.is_shown(place) || self.is_ensemble_word(place) {
+            return Verdict::Harmless;
+        }
+        if self.runs_in_a_child(place.statement, place.index) {
+            return Verdict::Used(RUN);
+        }
         let Some(spec) = self.file.document.registry.get(command.name()) else {
             return Verdict::Text;
         };
-        if spec.taint_output_sink.is_some() && spec.taint_output_sink_subcommands.is_empty() {
-            return Verdict::Harmless;
-        }
-        if self.runs(place.statement, place.index) {
-            return Verdict::Used(RUN);
-        }
         let inert = [
             ArgRole::VarWrite,
             ArgRole::VarRead,
@@ -302,16 +419,109 @@ impl<'p> Scan<'p, '_> {
             ArgRole::ParamList,
             ArgRole::StaticVarList,
             ArgRole::Name,
+        ];
+        let is_namespace = !matches!(self.program.target.kind, Kind::Namespace(_))
+            && self.has_role(place.statement, place.index, &[ArgRole::NamespaceName]);
+        if !is_namespace && self.runs(place.statement, place.index) {
+            return Verdict::Used(RUN);
+        }
+        if place.statement.is_a_guess {
+            return Verdict::Text;
+        }
+        if is_namespace
+            || self.has_role(place.statement, place.index, &inert)
+            || self.is_fixed_word(command.name(), &arguments(place.statement), place.index)
+        {
+            return Verdict::Harmless;
+        }
+        // `list trace info variable $n` makes a call.
+        let makes_a_call =
+            spec.inline_codegen_hook == Some(InlineCodegenHookId::List) && place.index > 1 && {
+                let args: Vec<&str> = command.texts.iter().skip(2).map(String::as_str).collect();
+                let head = Self::word(place.statement, 1).trim_start_matches("::");
+                self.is_fixed_word(head, &args, place.index - 1)
+            };
+        if makes_a_call {
+            return Verdict::Harmless;
+        }
+        Verdict::Text
+    }
+
+    /// Whether a command that only shows its text to a reader gets the word.
+    pub(super) fn is_shown(&self, place: &Place<'_>) -> bool {
+        let head = place.statement.command.name();
+        let tail = tcl_syntax::naming::key_tail(head);
+        let is_own = || {
+            let mut files = self.program.files.iter();
+            files.any(|file| {
+                let mut names = file.document.analysis.all_procs.keys();
+                names.any(|name| tcl_syntax::naming::key_tail(name) == tail)
+            })
+        };
+        let registry = self.file.document.registry;
+        let argument = place.index.checked_sub(1);
+        (registry.only_shows_text(head)
+            || argument.is_some_and(|index| registry.describes_a_symbol(head, index)))
+            && !is_own()
+    }
+
+    /// Whether the word is the subcommand of an ensemble that the program makes
+    /// from procedures: `write field` runs `write::field`.
+    fn is_ensemble_word(&self, place: &Place<'_>) -> bool {
+        let head = Self::word(place.statement, 0);
+        let is_procedure = |word: &str| {
+            let exists = |name: &str| {
+                let mut files = self.program.files.iter();
+                files.any(|file| file.document.analysis.all_procs.contains_key(name))
+            };
+            let found = self.file.command_named(word, place.span.start(), exists);
+            found.is_some()
+        };
+        place.whole
+            && place.index == 1
+            && !matches!(self.program.target.kind, Kind::Procedure(_))
+            && !is_dynamic_word(head)
+            && !is_procedure(head)
+            && is_procedure(&format!("{head}::{}", self.program.target.name))
+    }
+
+    /// Whether the word at `index` of the call `head args…` is fixed by the
+    /// command: a subcommand, an option, or a value that the registry lists for
+    /// its place, as `r` is for `open`.
+    fn is_fixed_word(&self, head: &str, args: &[&str], index: usize) -> bool {
+        let registry = self.file.document.registry;
+        let (Some(spec), Some(argument)) = (registry.get(head), index.checked_sub(1)) else {
+            return false;
+        };
+        let fixed = [
             ArgRole::Option,
             ArgRole::Subcommand,
             ArgRole::Channel,
             ArgRole::Index,
             ArgRole::Keyword,
         ];
-        if self.has_role(place.statement, place.index, &inert) {
-            return Verdict::Harmless;
+        let has_role = fixed.iter().any(|role| {
+            let places = registry.arg_indices_for_role(head, args, *role);
+            places.contains(&argument)
+        });
+        let word = args.get(argument).copied().unwrap_or_default();
+        let sub_word = args.first().copied().unwrap_or_default();
+        let is_operation = match argument {
+            0 => spec.resolve_subcommand(word).is_some(),
+            1 => registry.is_operation_word(head, sub_word, word),
+            _ => false,
+        };
+        if has_role || is_operation {
+            return true;
         }
-        Verdict::Text
+        let at = |index: Option<usize>| index.and_then(|index| u8::try_from(index).ok());
+        let of_command = at(Some(argument)).map(|index| spec.arg_values_at(index));
+        let of_subcommand = spec
+            .resolve_subcommand(sub_word)
+            .zip(at(argument.checked_sub(1)))
+            .map(|(sub, index)| sub.arg_values_at(index));
+        let mut values = of_command.into_iter().chain(of_subcommand).flatten();
+        values.any(|known| known.value == word)
     }
 
     /// Whether the command runs the word at `index` as code or as a part of
@@ -336,23 +546,68 @@ impl<'p> Scan<'p, '_> {
                 || is_object_word(statement.command.argv[0].kind)
                 || self.receiver(statement).is_some());
         object_runs_it
+            || self.runs_in_a_child(statement, index)
+            || self
+                .joined_script(statement)
+                .is_some_and(|first| index >= first)
             || index > 0
                 && (traits.is_some_and(|traits| traits.intersects(runs_all))
-                    || self.has_role(
-                        statement,
-                        index,
-                        &[
-                            ArgRole::Body,
-                            ArgRole::OpaqueScript,
-                            ArgRole::LambdaLiteral,
-                            ArgRole::CommandPrefix,
-                        ],
-                    ))
+                    || self.has_role(statement, index, &CODE)
+                    || self.gives_a_code_option(statement, index))
+    }
+
+    /// Whether the word is code behind options that a list gives, or such a
+    /// list: `test a-1 text {*}$options -body $script`.
+    fn gives_a_code_option(&self, statement: &Statement, index: usize) -> bool {
+        let Some(flags) = &statement.command.expand_word else {
+            return false;
+        };
+        let Some(spec) = self
+            .file
+            .document
+            .registry
+            .get(statement.command.name())
+            .filter(|_| flags.iter().take(index + 1).any(|flag| *flag))
+        else {
+            return false;
+        };
+        if self.can_have_role(statement, index, &CODE) {
+            return true;
+        }
+        let sub = spec.resolve_subcommand(Self::word(statement, 1));
+        let mut options = spec
+            .options
+            .iter()
+            .chain(sub.map_or(&[][..], |sub| sub.options))
+            .filter(|option| {
+                let roles = [option.value_role(), option.value_also_role()];
+                roles.into_iter().flatten().any(|role| CODE.contains(&role))
+            });
+        index > 0 && options.any(|option| option.name == Self::word(statement, index - 1))
+    }
+
+    fn sources_a_file(&self, statement: &Statement) -> bool {
+        self.is_file_command(statement.command.name())
+    }
+
+    pub(super) fn is_file_command(&self, name: &str) -> bool {
+        let spec = self.file.document.registry.get(name);
+        spec.is_some_and(|spec| spec.traits.contains(Traits::SOURCES_FILE))
     }
 
     /// The words of `statement` whose computed value is a name of the renamed
     /// kind, or code.
     pub(super) fn computed_uses(&self, statement: &Statement) -> Vec<usize> {
+        let mut uses = self.computed_uses_here(statement);
+        if let Some(call) = self.passed_call(statement) {
+            let of_the_call = self.computed_uses_here(&call.statement).into_iter();
+            let own = of_the_call.filter_map(|index| index.checked_sub(call.before));
+            uses.extend(own.map(|index| index + call.from));
+        }
+        uses
+    }
+
+    fn computed_uses_here(&self, statement: &Statement) -> Vec<usize> {
         let command = &statement.command;
         let words = command.argv.len();
         let expanded = |index: usize| {
@@ -369,12 +624,16 @@ impl<'p> Scan<'p, '_> {
             })
         };
         if let Some(definition) = &statement.definition {
-            let names = self.definition_names(definition, words);
+            let mut names = self.definition_names(definition, words);
+            if matches!(self.program.target.kind, Kind::Class(_)) && self.names_defined(statement) {
+                names.push(1);
+            }
             return names.into_iter().filter(computed).collect();
         }
         let mut uses: Vec<usize> = (1..words)
             .filter(computed)
             .filter(|index| self.runs(statement, *index))
+            .filter(|_| !self.sources_a_file(statement))
             .collect();
         if expanded(0) {
             uses.push(0);
@@ -389,12 +648,20 @@ impl<'p> Scan<'p, '_> {
         };
         match &self.program.target.kind {
             Kind::Class(_) => {
-                uses.extend(with_roles(&[ArgRole::CommandName]));
+                uses.extend(with_roles(&[
+                    ArgRole::CommandName,
+                    ArgRole::CommandNameProbe,
+                ]));
+                if self.names_defined(statement) && computed(&1) {
+                    uses.push(1);
+                }
                 if on_object(0) && receiver().is_none_or(|(_, side)| side == MethodBucket::Class) {
                     uses.push(0);
                 }
             }
-            Kind::Procedure(_) => {}
+            Kind::Procedure(_) => uses.extend(self.command_uses(statement, &computed)),
+            Kind::Namespace(_) => uses.extend(self.namespace_uses(statement, &computed)),
+            Kind::Cell(cell) => return self.cell_uses(cell, statement, uses, &computed),
             Kind::Method(family) => {
                 if computed(&1)
                     && (on_object(0) || self.is_self(statement))
@@ -434,6 +701,15 @@ impl<'p> Scan<'p, '_> {
             && !self.computed_uses(statement).contains(&1)
     }
 
+    /// Whether the first argument is the class or object to define, as in
+    /// `oo::define C method m {} {}`.
+    fn names_defined(&self, statement: &Statement) -> bool {
+        let spec = self.file.document.registry.get(statement.command.name());
+        spec.and_then(|spec| spec.analyser_hook)
+            .and_then(TclOoDefinitionSide::for_hook)
+            .is_some()
+    }
+
     /// The words of a definition statement that name something of the renamed
     /// kind.
     fn definition_names(&self, definition: &Definition, words: usize) -> Vec<usize> {
@@ -444,7 +720,7 @@ impl<'p> Scan<'p, '_> {
         let all_if = |names: bool| if names { all() } else { Vec::new() };
         match &self.program.target.kind {
             Kind::Class(_) => all_if(member.all_args_ref == Some(MemberRefKind::Class)),
-            Kind::Procedure(_) => Vec::new(),
+            Kind::Procedure(_) | Kind::Namespace(_) | Kind::Cell(_) => Vec::new(),
             Kind::Method(_) => match member.effect {
                 MemberEffect::Callable {
                     name_slot: Some(slot),
@@ -468,7 +744,7 @@ impl<'p> Scan<'p, '_> {
     }
 
     /// The object that the statement calls.
-    fn receiver(&self, statement: &Statement) -> Option<(String, MethodBucket)> {
+    pub(super) fn receiver(&self, statement: &Statement) -> Option<(String, MethodBucket)> {
         let head = statement.command.name();
         let offset = statement.command.span.start();
         let known = self.file.document.receiver(head, offset);
@@ -508,6 +784,11 @@ impl<'p> Scan<'p, '_> {
             && !def::is_self_dispatch_keyword(head)
             && tail(head) != tail(object)
             && !are_related()
+    }
+
+    /// Whether the word behind the head is the name of a method.
+    fn calls_an_object(&self, statement: &Statement) -> bool {
+        self.is_self(statement) || self.receiver(statement).is_some()
     }
 
     /// The computed object that a method's or option's name belongs to, and
@@ -570,7 +851,7 @@ impl<'p> Scan<'p, '_> {
     // --- methods
 
     fn method_verdict(&self, family: &Family, place: &Place<'_>) -> Verdict {
-        if self.is_variable_reference(place) {
+        if self.is_variable_reference(place) || self.is_qualifier(place) {
             return Verdict::Harmless;
         }
         if let Some(definition) = &place.statement.definition {
@@ -644,7 +925,7 @@ impl<'p> Scan<'p, '_> {
     /// the enclosing class or of a class below it.
     fn own_call_may_reach(&self, family: &Family, place: &Place<'_>) -> bool {
         let offset = place.span.start();
-        let Some((class_q, _)) = self
+        let Some((class_q, bucket)) = self
             .receiver(place.statement)
             .or_else(|| self.owner_class(offset))
             .or_else(|| {
@@ -659,7 +940,11 @@ impl<'p> Scan<'p, '_> {
             .classes
             .keys()
             .filter(|class| self.program.hierarchy.mro_or_self(class).contains(&class_q))
-            .any(|class| self.call_may_reach(family, class, family.bucket))
+            .any(|class| {
+                self.call_may_reach(family, class, family.bucket)
+                    || bucket == MethodBucket::Class
+                        && self.call_may_reach(family, class, MethodBucket::Class)
+            })
     }
 
     /// The class of the object whose own method holds `offset`.
@@ -671,6 +956,12 @@ impl<'p> Scan<'p, '_> {
     }
 
     fn call_may_reach(&self, family: &Family, class_q: &str, bucket: MethodBucket) -> bool {
+        if bucket == MethodBucket::Class
+            && family.bucket == MethodBucket::Instance
+            && self.class_object_has_one_of(class_q, &family.classes)
+        {
+            return true;
+        }
         let name = &self.program.target.name;
         let line = self.program.hierarchy.mro_or_self(class_q);
         let provider = line.iter().find(|class| {
@@ -683,6 +974,37 @@ impl<'p> Scan<'p, '_> {
             Some(provider) => family.bucket == bucket && family.classes.contains(provider),
             None => self.program.is_related(class_q, &family.classes),
         }
+    }
+
+    /// Whether the class itself, as an object, has one of `classes` as a mixin
+    /// (`self mixin M`, `oo::objdefine C mixin M`).
+    fn class_object_has_one_of(&self, class_q: &str, classes: &[String]) -> bool {
+        self.program.files.iter().any(|file| {
+            let gives = |statement: &Statement| {
+                let Some(definition) = &statement.definition else {
+                    return false;
+                };
+                let offset = statement.command.span.start();
+                let mut words = statement.command.texts.iter().skip(definition.at + 1);
+                (definition.side == MethodBucket::Class || definition.class_q.is_none())
+                    && definition
+                        .member
+                        .is_some_and(|member| member.all_args_ref == Some(MemberRefKind::Class))
+                    && definition
+                        .class_q
+                        .as_ref()
+                        .is_none_or(|class| class == class_q)
+                    && words.any(|word| {
+                        is_dynamic_word(word)
+                            || file
+                                .command_named(word, offset, |name| {
+                                    self.program.class(name).is_some()
+                                })
+                                .is_some_and(|mixin| self.program.is_related(&mixin, classes))
+                    })
+            };
+            file.statements.iter().any(gives)
+        })
     }
 
     /// Whether the call's head is a name that no definition explains and that
@@ -832,13 +1154,51 @@ impl<'p> Scan<'p, '_> {
         if self.is_variable_reference(place) {
             return Verdict::Harmless;
         }
+        let (start, path) = self.path_of(place);
+        let is_whole_path = !self.is_qualifier(place);
+        // `a::name` and `name::x` are parts of other names.
+        let is_other_path = || {
+            let own = path.trim_start_matches(':');
+            let class = class.trim_start_matches(':');
+            !class
+                .strip_suffix(own)
+                .is_some_and(|before| before.is_empty() || before.ends_with("::"))
+        };
+        if self.is_parameter_name(place)
+            || (!is_whole_path || path.contains("::"))
+                && is_other_path()
+                && !self.file.document.source[..start as usize].ends_with(['}', ']', ')'])
+                && !super::ordinary::is_imported_as(self.program, class, path)
+            || path.starts_with("::")
+                && path != class
+                && is_whole_path
+                && !self.file.document.source[..start as usize].ends_with(['}', ']', ')'])
+                && !super::ordinary::is_imported_as(self.program, class, path)
+        {
+            return Verdict::Harmless;
+        }
         let document = self.file.document;
         let word = Self::word(place.statement, place.index);
         let is_name = !word.contains(char::is_whitespace)
             && tcl_syntax::naming::key_tail(word) == self.program.target.name
             && !is_dynamic_word(word);
         if !is_name {
-            return self.text_verdict(place);
+            // `method {export object} {…} {…}`
+            let names_a_member = place
+                .statement
+                .definition
+                .as_ref()
+                .is_some_and(|definition| {
+                    place.index == definition.at + 1
+                        && definition.member.is_some_and(|member| {
+                            matches!(member.effect, MemberEffect::Callable { .. })
+                        })
+                });
+            return if names_a_member {
+                Verdict::Harmless
+            } else {
+                self.text_verdict(place)
+            };
         }
         match self.names_class(class, word, place.span.start()) {
             Some(false) => return Verdict::Harmless,
@@ -855,6 +1215,9 @@ impl<'p> Scan<'p, '_> {
             } else {
                 Verdict::Harmless
             };
+        }
+        if place.index == 1 && self.calls_an_object(place.statement) {
+            return Verdict::Harmless;
         }
         let verdict = self.text_verdict(place);
         let looks_up = || {
@@ -934,6 +1297,9 @@ impl<'p> Scan<'p, '_> {
     fn variable_verdict(&self, variable: &Variable, place: &Place<'_>) -> Verdict {
         let document = self.file.document;
         let offset = place.span.start();
+        if self.is_qualifier(place) {
+            return Verdict::Harmless;
+        }
         let class_q = def::enclosing_class_at(document.analysis, offset)
             .map(str::to_owned)
             .or_else(|| self.owner_class(offset).map(|(class, _)| class));
@@ -954,8 +1320,19 @@ impl<'p> Scan<'p, '_> {
         if in_computed_namespace {
             return Verdict::Used(VARIABLE);
         }
+        let token = place.statement.command.argv.get(place.index);
+        let is_text = token.is_some_and(|token| token.kind == TokenType::Str);
+        // A logged text, or a value that the calling code reads itself.
+        if is_text && self.is_shown(place)
+            || !concerns && !is_text && self.is_variable_reference(place)
+        {
+            return Verdict::Harmless;
+        }
         if !concerns {
-            return if self.is_argument_of_object(&variable.classes, offset) {
+            return if self.is_argument_of_object(&variable.classes, offset)
+                || self.links_the_objects_own(variable, place, class_q.as_deref())
+                || self.names_one_in_an_unknown_namespace(place)
+            {
                 Verdict::Used(VARIABLE)
             } else {
                 Verdict::Harmless
@@ -994,18 +1371,67 @@ impl<'p> Scan<'p, '_> {
         let command = &place.statement.command;
         let introspects = document.registry.get(command.name()).is_some_and(|spec| {
             let sub = spec.resolve_subcommand(Self::word(place.statement, 1));
-            sub.map_or(spec.traits, |sub| sub.traits)
-                .contains(Traits::INTROSPECTS_BY_NAME)
+            sub.is_none_or(|sub| sub.sub_subcommands.is_empty())
+                && sub
+                    .map_or(spec.traits, |sub| sub.traits)
+                    .contains(Traits::INTROSPECTS_BY_NAME)
         });
+        let fixed = self.is_fixed_word(command.name(), &arguments(place.statement), place.index);
         if place.whole
+            && !fixed
             && (introspects || self.has_role(place.statement, place.index, &[ArgRole::Pattern]))
         {
             return Verdict::Used(VARIABLE);
         }
-        if place.whole && place.index <= 1 && self.receiver(place.statement).is_some() {
+        if place.whole && place.index <= 1 && self.calls_an_object(place.statement) {
             return Verdict::Harmless;
         }
         self.text_verdict(place)
+    }
+
+    /// Whether a method of the object's class links or declares the variable
+    /// that `oo::objdefine` gives the object: `my variable v`.
+    fn links_the_objects_own(
+        &self,
+        variable: &Variable,
+        place: &Place<'_>,
+        class_q: Option<&str>,
+    ) -> bool {
+        let Some(definition) = variable.of_object.first() else {
+            return false;
+        };
+        let object = self.program.files.iter().find_map(|file| {
+            let mut statements = file.statements.iter();
+            let statement = statements
+                .find(|statement| statement.command.span.start() == definition.start())?;
+            let object = statement.command.texts.get(1)?;
+            file.receiver_named(object, definition.start())
+        });
+        let may_be_its_class = object.is_none_or(|(class, _)| {
+            class_q.is_none_or(|class_q| self.program.related(class_q, &class))
+        });
+        may_be_its_class
+            && crate::instance_variables::words_naming(
+                self.file.document,
+                &self.program.target.name,
+            )
+            .iter()
+            .any(|word| word.span == place.span && word.holder == variable.holder)
+    }
+
+    /// Whether the place names a variable in a namespace that can be the one of
+    /// an object: `namespace eval [info object namespace $o] {variable v}`.
+    fn names_one_in_an_unknown_namespace(&self, place: &Place<'_>) -> bool {
+        let offset = place.span.start();
+        self.links_from_a_computed_namespace(place)
+            || (self.is_variable_reference(place)
+                || place.whole
+                    && self.has_role(
+                        place.statement,
+                        place.index,
+                        &[ArgRole::VarWrite, ArgRole::VarRead, ArgRole::VarCell],
+                    ))
+                && self.is_in_an_unknown_namespace(offset)
     }
 
     /// Whether the word at `span` declares or links a variable of the same
@@ -1018,7 +1444,7 @@ impl<'p> Scan<'p, '_> {
     }
 
     /// Whether `offset` stands in a lambda, which has variables of its own.
-    fn in_lambda(&self, offset: u32) -> bool {
+    pub(super) fn in_lambda(&self, offset: u32) -> bool {
         self.file
             .statements
             .iter()
@@ -1076,6 +1502,11 @@ impl<'p> Scan<'p, '_> {
                     .argv
                     .get(2)
                     .is_some_and(|token| token.span.start() <= offset)
+            })
+            // The body of a new class is no code for the metaclass.
+            .filter(|statement| {
+                let spec = self.file.document.registry.get(statement.command.name());
+                !spec.is_some_and(|spec| spec.traits.contains(Traits::IS_OO_METACLASS))
             })
             .filter_map(|statement| self.receiver(statement))
             .any(|(class, _)| self.program.is_related(&class, classes))

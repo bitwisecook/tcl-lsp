@@ -92,6 +92,12 @@ pub struct TestCallSpec {
     pub packed: bool,
     /// The constraints the package defines itself.
     pub constraints: &'static [&'static str],
+    /// The array with the value of each constraint, without its namespace. A
+    /// script can use it in place of the command.
+    pub constraint_array: &'static str,
+    /// The settings that choose tests by patterns of their names. Each is an
+    /// option of the configuration command, a command and a variable.
+    pub name_filters: &'static [&'static str],
 }
 
 /// How a call was written.
@@ -262,6 +268,15 @@ pub enum ConstraintForm {
     /// `{$tcl_version > 8.5}` or `{[cmd]}`: an expression over other things,
     /// in which no word is known to name a constraint.
     Computed,
+}
+
+/// Whether `text` can name a constraint in every form of a constraints value.
+#[must_use]
+pub fn is_constraint_name(text: &str) -> bool {
+    !text.is_empty()
+        && text
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || matches!(c, '_' | '.'))
 }
 
 /// The form of a constraints value, and where in it each name stands.

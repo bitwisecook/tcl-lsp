@@ -1128,16 +1128,20 @@ pub(crate) fn nested_writes(
     registry: &CommandRegistry,
     out: &mut BTreeSet<String>,
 ) {
-    use crate::ir_helpers::{
-        defs_from_ir_script, evaluated_command_substitutions, variable_write_effects_from_commands,
-    };
-    out.extend(defs_from_ir_script(script));
+    out.extend(crate::ir_helpers::defs_from_ir_script(script));
     out.extend(collapsed_extra_defs(script, registry, 0));
-    crate::ir::for_each_statement(script, &mut |inner| {
-        out.extend(defs_of_with_registry(inner, Some(registry)));
-        let embedded = evaluated_command_substitutions(inner, registry);
-        out.extend(variable_write_effects_from_commands(embedded.all_commands(), registry).names);
-    });
+    crate::ir::for_each_statement(script, &mut |inner| out.extend(writes_of(inner, registry)));
+}
+
+/// Every name `stmt` itself, or a `[…]` substitution in its words, may write.
+pub(crate) fn writes_of(stmt: &Statement, registry: &CommandRegistry) -> BTreeSet<String> {
+    use crate::ir_helpers::{
+        evaluated_command_substitutions, variable_write_effects_from_commands,
+    };
+    let embedded = evaluated_command_substitutions(stmt, registry);
+    let mut names = variable_write_effects_from_commands(embedded.all_commands(), registry).names;
+    names.extend(defs_of_with_registry(stmt, Some(registry)));
+    names.into_iter().collect()
 }
 
 // Dominator algorithms
@@ -3028,12 +3032,6 @@ fn switch_reads_uncached(
             &mut reads.substituted
         };
         pattern_sink.extend(scanner.scan_word(&arm.pattern, registry));
-        if let Some(body) = &arm.body {
-            reads.merge(free_reads_in_script(body, scanner, registry));
-        }
-    }
-    if let Some(db) = default_body {
-        reads.merge(free_reads_in_script(db, scanner, registry));
     }
     for body in arms
         .iter()
@@ -3044,12 +3042,36 @@ fn switch_reads_uncached(
         // whether it may see an unset cell depends on guards, conditions and
         // completions inside the arm that the collapsed statement cannot
         // carry, so read-before-set is left to the lowered pipeline.
-        for name in arm_entry_reads(body, scanner, registry) {
-            reads.quoted.insert(name.clone());
-            reads_own_def.insert(name);
+        let at_entry = arm_entry_reads(body, scanner, registry);
+        let mut free = free_reads_in_script(body, scanner, registry);
+        // A substitution in the arm sets the name before every read of it
+        // (`set rc [catch {…} err]; puts $err`).
+        if !destroys_a_variable(body, registry) {
+            let mut written = BTreeSet::new();
+            nested_writes(body, registry, &mut written);
+            (free.substituted).retain(|name| at_entry.contains(name) || !written.contains(name));
         }
+        reads.merge(free);
+        reads.quoted.extend(at_entry.iter().cloned());
+        reads_own_def.extend(at_entry);
     }
     reads
+}
+
+/// Whether a command of `body`, or one in a `[…]` there, unsets a variable.
+fn destroys_a_variable(body: &crate::ir::Script, registry: &CommandRegistry) -> bool {
+    use crate::ir_helpers::{destroyed_by_commands, evaluated_command_substitutions};
+    let mut found = false;
+    crate::ir::for_each_statement(body, &mut |stmt| {
+        found = found
+            || crate::cfg_builder::destroyed_names(stmt, registry).is_some()
+            || !destroyed_by_commands(
+                evaluated_command_substitutions(stmt, registry).all_commands(),
+                registry,
+            )
+            .is_empty();
+    });
+    found
 }
 
 /// The names `body`, run as an opaque `switch` arm, may read before it writes

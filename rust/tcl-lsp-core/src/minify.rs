@@ -710,8 +710,9 @@ fn alias_repeats(
     tag: &str,
     symbol_map: &mut SymbolMap,
 ) -> String {
+    let analysis = Analyser::new().analyse(renamed, dialect.name);
     let mut claimed_names = collect_symbol_shorts(symbol_map);
-    claimed_names.extend(collect_live_names(renamed, dialect, registry));
+    claimed_names.extend(collect_live_names(renamed, &analysis, dialect, registry));
     // A computed name (`set ::$n 1`) is built from words the script holds.
     if uses_computed_names(renamed, dialect, registry) {
         claimed_names.extend(
@@ -720,8 +721,14 @@ fn alias_repeats(
                 .map(ToOwned::to_owned),
         );
     }
-    let (renamed, cmd_aliases) =
-        alias_repeated_commands(renamed, dialect, &mut claimed_names, registry, tag);
+    let (renamed, cmd_aliases) = alias_repeated_commands(
+        renamed,
+        &analysis,
+        dialect,
+        &mut claimed_names,
+        registry,
+        tag,
+    );
     symbol_map.command_aliases = cmd_aliases;
     let (renamed, arg_aliases) =
         alias_repeated_arguments(&renamed, dialect, &mut claimed_names, registry, tag);
@@ -2200,13 +2207,13 @@ fn collect_symbol_shorts(sm: &SymbolMap) -> HashSet<String> {
 /// an alias name is rejected on any hit.
 fn collect_live_names(
     source: &str,
+    analysis: &AnalysisResult,
     dialect: &'static tcl_dialect::DialectProfile,
     registry: &CommandRegistry,
 ) -> HashSet<String> {
     let mut out: HashSet<String> = HashSet::new();
 
     // Analyser scope tables.
-    let analysis = Analyser::new().analyse(source, dialect.name).clone();
     let mut stack: Vec<&Scope> = vec![&analysis.global_scope];
     while let Some(scope) = stack.pop() {
         out.extend(scope.variables.keys().cloned());
@@ -2352,12 +2359,12 @@ fn is_aliasable_word(text: &str) -> bool {
 /// three aliasing passes.
 fn alias_repeated_commands(
     source: &str,
+    analysis: &AnalysisResult,
     dialect: &'static tcl_dialect::DialectProfile,
     claimed: &mut HashSet<String>,
     registry: &CommandRegistry,
     tag: &str,
 ) -> (String, BTreeMap<String, String>) {
-    let analysis = Analyser::new().analyse(source, dialect.name).clone();
     let identities = tcl_compiler::realm::document_realm_bindings(source, dialect, registry);
     let env = MinifyEnv {
         dialect,

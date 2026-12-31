@@ -585,22 +585,45 @@ fn definition_displaced_from_its_name(
     decl_off: u32,
     call_off: u32,
 ) -> bool {
+    displaced_since(analysis, def_qualified, decl_off, call_off).is_some()
+}
+
+/// Where the binding stands that took the name over, if one did.
+fn displaced_since(
+    analysis: &AnalysisResult,
+    def_qualified: &str,
+    decl_off: u32,
+    call_off: u32,
+) -> Option<u32> {
     let canonical = tcl_syntax::naming::normalise_qualified_name(def_qualified);
-    let Some(hop) = tcl_compiler::analyser::indirection::walk(
+    let hop = tcl_compiler::analyser::indirection::walk(
         analysis,
         &canonical,
         call_off,
         &tcl_syntax::naming::normalise_qualified_name,
-    ) else {
-        return false;
-    };
+    )?;
     if hop.target == canonical || hop.established < decl_off {
-        return false;
+        return None;
     }
-    match analysis.innermost_definition_body_span(hop.established) {
-        None => true,
-        Some(body) => body.start() <= call_off && call_off < body.end(),
-    }
+    let is_in_effect = analysis
+        .innermost_definition_body_span(hop.established)
+        .is_none_or(|body| body.start() <= call_off && call_off < body.end());
+    is_in_effect.then_some(hop.established)
+}
+
+/// Where the command starts that `def`'s name stands for at `at`, when that is
+/// another one than `def`: a binding that took the name over, or a procedure
+/// of the same name before or after it.
+pub(crate) fn another_command_at(
+    analysis: &AnalysisResult,
+    def: &tcl_compiler::analyser::ProcDef,
+    at: u32,
+) -> Option<u32> {
+    displaced_since(analysis, &def.qualified_name, def.name_span.start(), at).or_else(|| {
+        let lives = NameLives::of(analysis, &def.qualified_name)?;
+        let other = lives.proc_at(at)?;
+        (!lives.same(def.name_span.start(), at)).then(|| other.name_span.start())
+    })
 }
 
 /// [`invocation_references_named`] specialised for a [`ProcDef`](tcl_compiler::analyser::ProcDef).
@@ -930,7 +953,7 @@ pub fn references_in_program(
     // inside a namespace-name argument, so a class or proc that happens to
     // share the spelling must not claim it.  Namespaces are their own symbol
     // space in Tcl, disjoint from commands and variables.
-    if let Some(out) = namespace_references(&ctx) {
+    if let Some(out) = namespace_references(&ctx).or_else(|| test_name_references(&ctx)) {
         return out;
     }
 
@@ -1058,6 +1081,22 @@ fn namespace_references(ctx: &RefCtx<'_>) -> Option<Vec<LspRange>> {
         crate::namespace_symbol::namespace_all_spans(analysis, &cell, include_declaration)
             .into_iter()
             .map(|span| crate::definition::span_to_range(source, line_index, span))
+            .collect(),
+    )
+}
+
+/// References for the test, constraint or match mode the cursor names.
+fn test_name_references(ctx: &RefCtx<'_>) -> Option<Vec<LspRange>> {
+    let name = crate::test_symbol::test_name_at_position(
+        ctx.source,
+        ctx.analysis,
+        ctx.line,
+        ctx.character,
+    )?;
+    Some(
+        crate::test_symbol::occurrences(ctx.analysis, name, ctx.include_declaration)
+            .into_iter()
+            .map(|(span, _)| span_to_range(ctx.source, ctx.line_index, span))
             .collect(),
     )
 }
@@ -4980,13 +5019,13 @@ fn command_prefix_builders(
 /// present.  The analyser's body / member spans are inclusive of the braces,
 /// but the segmenter treats a leading `{` as a braced-literal opener and
 /// refuses to descend into it, so every re-scanned body needs the braces
-/// stripped first.  Out-of-bounds / empty input is returned unchanged — the
-/// caller is expected to bounds-check before segmenting.
+/// stripped first.  A span that `source` has no text at, out of bounds or
+/// inside a letter, gives an empty region.
 pub(crate) fn strip_outer_braces(source: &str, span: tcl_lexer::Span) -> (usize, usize) {
     let mut start = span.start() as usize;
     let mut end = span.end() as usize;
-    if start >= source.len() || end > source.len() || start > end {
-        return (start, end);
+    if source.get(start..end).is_none() {
+        return (0, 0);
     }
     if source.as_bytes().get(start) == Some(&b'{') {
         start += 1;
@@ -5966,6 +6005,19 @@ pub fn document_highlights_in_program(
             out.push((span_to_range(source, &line_index, r), HighlightKind::Read));
         }
         return dedup_kinded(out);
+    }
+    if let Some(name) = crate::test_symbol::test_name_at(analysis, byte_offset) {
+        return crate::test_symbol::occurrences(analysis, name, true)
+            .into_iter()
+            .map(|(span, defines)| {
+                let kind = if defines {
+                    HighlightKind::Write
+                } else {
+                    HighlightKind::Read
+                };
+                (span_to_range(source, &line_index, span), kind)
+            })
+            .collect();
     }
 
     let Some((word, _start, _end)) = find_word_span_at_position(source, line, character) else {

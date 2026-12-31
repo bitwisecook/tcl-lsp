@@ -1652,14 +1652,6 @@ impl Analyser {
                 return;
             }
         }
-        // A command that defines only in one form (the `testConstraint NAME
-        // value` setter, not the `testConstraint NAME` getter) records a symbol
-        // only when its defining argument is present.
-        if let Some(req) = sym.requires_arg
-            && args.get(req as usize).is_none()
-        {
-            return;
-        }
         let name_idx = sym.name_arg as usize;
         let (Some(name_tok), Some(name_text), Some(name_single)) = (
             arg_tokens.get(name_idx).copied(),
@@ -1674,6 +1666,16 @@ impl Analyser {
             return;
         };
         if name.is_empty() {
+            return;
+        }
+        // A command that defines only in one form (the `testConstraint NAME
+        // value` setter, not the `testConstraint NAME` getter) records a symbol
+        // only when its defining argument is present.
+        let defines = sym
+            .requires_arg
+            .is_none_or(|required| args.get(required as usize).is_some());
+        self.record_test_name(sym.kind, &name, 0..name.len(), name_tok, defines);
+        if !defines {
             return;
         }
 
@@ -2060,13 +2062,18 @@ impl Analyser {
     /// no outline at all in real Tcl, but degrading navigation to nothing is
     /// worse than describing what the author meant, the same judgement parse
     /// errors already get.
-    pub(super) fn emit_w315_definition_cannot_run(&mut self, class: &mut super::types::ClassDef) {
-        let aborts = core::mem::take(&mut class.definition_aborts);
+    pub(super) fn emit_w315_definition_cannot_run(
+        &mut self,
+        class: &mut super::types::ClassDef,
+        extends: bool,
+    ) {
+        let mut aborts = core::mem::take(&mut class.definition_aborts);
         if class.via_define {
             // A cross-file extension stub knows nothing about the class's real
-            // member tables, so it has no evidence for any of these — the
-            // retraction's tombstone carries the fact instead.
-            return;
+            // member tables, so it has evidence only for a word that Tcl
+            // refuses in any class — the retraction's tombstone carries the
+            // other facts instead.
+            aborts.retain(|abort| abort.kind.is_refused_word());
         }
         // The walker records a tombstone *and* an abort for the same retraction,
         // because only here is it known which reading applies. This record has
@@ -2081,6 +2088,81 @@ impl Analyser {
                 })
             });
         }
+        // Code further on, or in a computed form, may tell more about the
+        // members or the slots: `flush_definition_aborts` decides at the end.
+        let (certain, open): (Vec<_>, Vec<_>) = aborts.into_iter().partition(|abort| {
+            abort.kind == super::types::DefinitionAbortKind::RefusedWord
+                || !extends && abort.kind != super::types::DefinitionAbortKind::UnknownSlotOperation
+        });
+        aborts = certain;
+        class.definition_aborts = open;
+        self.report_definition_aborts(&aborts);
+    }
+
+    /// Report the open aborts that nothing unread can explain.
+    pub(super) fn flush_definition_aborts(&mut self) {
+        let mut open = Vec::new();
+        for (name, class) in &mut self.result.all_classes {
+            for abort in core::mem::take(&mut class.definition_aborts) {
+                open.push((name.clone(), abort));
+            }
+        }
+        open.sort_by_key(|(_, abort)| abort.span.start());
+        let slots_may_change = self.may_extend_slots();
+        let certain: Vec<_> = open
+            .into_iter()
+            .filter(|(class, abort)| {
+                if abort.kind == super::types::DefinitionAbortKind::UnknownSlotOperation {
+                    return !slots_may_change;
+                }
+                !self.unread_code_may_define_member(class, &abort.member)
+                    && !self.loads_a_file_before(class, abort.span.start())
+            })
+            .map(|(_, abort)| abort)
+            .collect();
+        self.report_definition_aborts(&certain);
+    }
+
+    /// Whether this program may give the slots more operations. They are
+    /// methods of `oo::Slot`, or of a command such as `oo::define::mixin`,
+    /// which a definition namespace can replace.
+    ///
+    /// Read from the text, so that every way to spell the change counts: a
+    /// definition command that is an argument (`rename oo::define x`), its
+    /// namespace, a computed receiver, a sourced file.
+    fn may_extend_slots(&self) -> bool {
+        let names = ["Slot", "define::", "definitionnamespace"];
+        let is_argument = |at: usize| {
+            let before = self.source[..at]
+                .trim_end_matches("::")
+                .trim_end_matches([' ', '\t']);
+            !(before.is_empty() || before.ends_with(['\n', ';', '[', '{', '"']))
+        };
+        let has_computed_receiver = |at: usize, command: &str| {
+            let after = self.source[at + command.len()..].trim_start_matches([' ', '\t']);
+            after.starts_with(['$', '[', '"'])
+        };
+        names.iter().any(|name| self.source.contains(name))
+            || (self.source)
+                .split(|c: char| c.is_whitespace() || "{}[]();\"".contains(c))
+                .any(|word| word.trim_start_matches("::") == "oo")
+            || ["oo::define", "oo::objdefine", "oo::class"]
+                .iter()
+                .any(|command| {
+                    self.source
+                        .match_indices(command)
+                        .any(|(at, _)| is_argument(at))
+                })
+            || (self.source.match_indices("oo::define"))
+                .any(|(at, command)| has_computed_receiver(at, command))
+            || self.result.command_invocations.iter().any(|call| {
+                (self.registry.as_deref())
+                    .and_then(|registry| registry.get(&call.name))
+                    .is_some_and(|spec| spec.traits.contains(tcl_registry::Traits::SOURCES_FILE))
+            })
+    }
+
+    fn report_definition_aborts(&mut self, aborts: &[super::types::DefinitionAbort]) {
         for abort in aborts {
             self.result
                 .diagnostics
@@ -4634,15 +4716,14 @@ impl Analyser {
                 // `-subcommands {a b c}` — each subcommand `a` dispatches to
                 // the command `<ns>::a` in the ensemble's namespace.
                 Ok(CreateOption::Subcommands) => {
+                    let key = ensemble_key.as_deref();
+                    let configured = key.filter(|_| is_configure);
+                    let home = self.ensemble_home(configured, &ns_prefix);
                     let entries = explicit.get_or_insert_with(Vec::new);
-                    if let (Some(value), Some(tok)) = (value, value_tok)
+                    if let Some((value, tok)) = value.zip(value_tok)
                         && let Some(elements) = self.ensemble_list_elements(value, tok)
                     {
-                        entries.extend(self.record_ensemble_subcommands(
-                            &elements,
-                            &ns_prefix,
-                            ensemble_key.as_deref(),
-                        ));
+                        entries.extend(self.record_ensemble_subcommands(&elements, &home, key));
                     }
                 }
                 Ok(CreateOption::Prefixes) => {
@@ -4668,6 +4749,27 @@ impl Analyser {
         if is_configure {
             self.record_load_time_ensemble_configuration(args, arg_tokens, words, scope_path);
         }
+    }
+
+    /// The namespace whose commands an ensemble runs, without the leading `::`:
+    /// `here` when it is created, and for one that is `configured`, the
+    /// namespace that made it or has its name.
+    fn ensemble_home(&self, configured: Option<&str>, here: &str) -> String {
+        let Some(ensemble) = configured else {
+            return here.to_owned();
+        };
+        let made_by = self
+            .result
+            .ensembles
+            .iter()
+            .rev()
+            .filter(|record| record.ensemble == ensemble)
+            .find_map(|record| match &record.table {
+                super::types::EnsembleTable::Exports(ns) => Some(ns.as_str()),
+                super::types::EnsembleTable::Explicit(_) => None,
+            });
+        let namespace = made_by.unwrap_or(ensemble);
+        namespace.trim_start_matches(':').to_owned()
     }
 
     fn namespace_ensemble_operation(args: &[String]) -> Option<NamespaceEnsembleOperation> {
@@ -7074,9 +7176,10 @@ impl Analyser {
                 state.exports.remove(name);
             }
             state.conditional |= block_conditional;
-            state.members_unread |= object_class.member_set_incomplete
-                || !object_class.mixins.is_empty()
-                || !object_class.filters.is_empty();
+            state.members_computed |=
+                object_class.member_set_incomplete || !object_class.filters.is_empty();
+            state.members_unread |= state.members_computed || !object_class.mixins.is_empty();
+            state.mixins.extend(object_class.mixins.iter().cloned());
         }
     }
 
@@ -7177,7 +7280,9 @@ impl Analyser {
         let mut diagnostics = Vec::new();
         for cand in &candidates {
             let emit = match cand.abort.kind {
-                super::types::DefinitionAbortKind::RenameToItself => true,
+                super::types::DefinitionAbortKind::RenameToItself
+                | super::types::DefinitionAbortKind::RefusedWord => true,
+                super::types::DefinitionAbortKind::UnknownSlotOperation => !self.may_extend_slots(),
                 super::types::DefinitionAbortKind::DestinationExists => {
                     !cand.prior_state_conditional
                 }
@@ -11987,7 +12092,7 @@ impl Analyser {
         // **W315** — a retraction the body could not legally make. Drained
         // here, after the whole body walk, so a class extended by several
         // `oo::define` blocks reports each block's own aborts once.
-        self.emit_w315_definition_cannot_run(&mut class);
+        self.emit_w315_definition_cannot_run(&mut class, false);
         // Is the class we just recorded *itself* a class factory?  Answered
         // here, once, so every later `ThisClass create …` — in this file or,
         // via the workspace factory index, in another — reads a derived fact
@@ -12136,7 +12241,7 @@ impl Analyser {
         // **W315** — as on the creation path, except that a `via_define` stub's
         // aborts are dropped rather than reported: a class created in another
         // file leaves this record with no member tables to judge against.
-        self.emit_w315_definition_cannot_run(&mut class_def);
+        self.emit_w315_definition_cannot_run(&mut class_def, true);
         // `oo::define C { superclass oo::class }` turns an ordinary class into
         // a factory, and `self method create …` changes the shape of the
         // classes it makes, so the derived factory record is recomputed here

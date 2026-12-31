@@ -158,11 +158,21 @@ fn innermost_unclosed_opener(source: &str, probe: usize) -> Option<(usize, char)
 /// bracketed, and quoted words are consumed opaquely, so a nested body counts
 /// as exactly one word.
 pub(crate) fn command_words_at(source: &str, probe: usize) -> Option<(Vec<String>, usize)> {
+    let words: Vec<String> = command_word_spans_at(source, probe)?
+        .into_iter()
+        .map(|(start, end)| source.get(start..end).unwrap_or_default().to_owned())
+        .collect();
+    let index = words.len();
+    Some((words, index))
+}
+
+/// Where the words of [`command_words_at`] start and end.
+pub(crate) fn command_word_spans_at(source: &str, probe: usize) -> Option<Vec<(usize, usize)>> {
     let region_start = innermost_unclosed_opener(source, probe).map_or(0, |(pos, _)| pos + 1);
     let text = source.get(region_start..probe)?;
     let bytes = source.as_bytes();
     let mut pos = region_start + command_start_in_region(text);
-    let mut words: Vec<String> = Vec::new();
+    let mut words = Vec::new();
     while pos < probe {
         while pos < probe && matches!(bytes[pos], b' ' | b'\t' | b'\r' | b'\n') {
             pos += 1;
@@ -170,7 +180,15 @@ pub(crate) fn command_words_at(source: &str, probe: usize) -> Option<(Vec<String
         if pos >= probe {
             break;
         }
-        let end = word_end(source, pos, probe);
+        // `command_start_in_region` counts braces that Tcl reads as text, as in
+        // `else{a; b}`, so a separator can still stand here.
+        if bytes[pos] == b';' {
+            words.clear();
+            pos += 1;
+            continue;
+        }
+        // Every step moves on, even where `word_end` finds no word.
+        let end = word_end(source, pos, probe).max(source.ceil_char_boundary(pos + 1));
         if end >= probe {
             // The word reaches `probe`: it *is* the word at the cursor (the
             // cursor sits inside it, or immediately after its last typed
@@ -178,11 +196,10 @@ pub(crate) fn command_words_at(source: &str, probe: usize) -> Option<(Vec<String
             // counts towards the argument index.
             break;
         }
-        words.push(source.get(pos..end).unwrap_or_default().to_owned());
+        words.push((pos, end));
         pos = end;
     }
-    let index = words.len();
-    Some((words, index))
+    Some(words)
 }
 
 /// Byte offset just after the word starting at `start`, capped at `limit`.
@@ -226,9 +243,11 @@ pub(crate) fn word_end(source: &str, start: usize, limit: usize) -> usize {
     // probe, which runs on half-typed source at a cursor where a full
     // tokenise is not affordable and often not possible.
     while pos < limit && !matches!(bytes[pos], b' ' | b'\t' | b'\r' | b'\n' | b';') {
-        pos += 1;
+        // An escaped separator belongs to the word; a line continuation doesn't.
+        let escapes = bytes[pos] == b'\\' && !matches!(bytes.get(pos + 1), Some(b'\r' | b'\n'));
+        pos += if escapes { 2 } else { 1 };
     }
-    pos
+    pos.min(limit)
 }
 
 /// Byte offset (relative to `text`) where the last command in `text` begins —
@@ -379,5 +398,25 @@ mod tests {
         let (words, idx) = command_words_at("puts hello ", 11).expect("in a command");
         assert_eq!(words, vec!["puts".to_owned(), "hello".to_owned()]);
         assert_eq!(idx, 2);
+    }
+
+    #[test]
+    fn a_separator_inside_a_brace_attached_to_a_bare_word_ends_the_command() {
+        for source in ["x{;}", "x{;} ", "x{a;b} "] {
+            assert!(command_words_at(source, source.len()).is_some(), "{source}");
+        }
+        let source = "else{puts 2; puts 3} ";
+        let (words, idx) = command_words_at(source, source.len()).expect("in a command");
+        assert_eq!(words, vec!["puts".to_owned(), "3}".to_owned()]);
+        assert_eq!(idx, 2);
+    }
+
+    #[test]
+    fn an_escaped_separator_stays_in_its_word() {
+        let source = "puts a\\;b ";
+        let (words, idx) = command_words_at(source, source.len()).expect("in a command");
+        assert_eq!(words, vec!["puts".to_owned(), "a\\;b".to_owned()]);
+        assert_eq!(idx, 2);
+        assert_eq!(word_end("a\\", 0, 2), 2);
     }
 }

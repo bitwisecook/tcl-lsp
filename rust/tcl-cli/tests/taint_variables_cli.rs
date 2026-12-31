@@ -26,6 +26,11 @@ use std::process::Command;
 
 /// The `line:column` of each T100 finding.
 fn t100(source: &str, dialect: &str) -> Vec<String> {
+    findings("T100", source, dialect)
+}
+
+/// The `line:column` of each finding with `code`.
+fn findings(code: &str, source: &str, dialect: &str) -> Vec<String> {
     let output = Command::new(env!("CARGO_BIN_EXE_tcl"))
         .args(["diag", "--json", "--dialect", dialect, "--source", source])
         .output()
@@ -35,7 +40,7 @@ fn t100(source: &str, dialect: &str) -> Vec<String> {
         .as_array()
         .expect("diagnostics array")
         .iter()
-        .filter(|item| item["code"] == "T100")
+        .filter(|item| item["code"] == code)
         .map(|item| format!("{}:{}", item["line"], item["column"]))
         .collect()
 }
@@ -699,4 +704,183 @@ fn issue_3688_a_script_reads_what_a_procedure_left_by_name() {
     // Another procedure stores it too.
     let stored = program("set v list; r") + "proc r {} {set ::a [gets stdin]}\n";
     check_line(&stored, "4");
+}
+
+#[test]
+fn issue_3736_text_in_braces_is_no_input() {
+    let start = "set f [open x]\n\
+        proc id {s} {return $s}\n\
+        proc trimmed {s} {set r [string trim $s]; lappend r b; return $r}\n\
+        proc store {n s} {upvar 1 $n v; set v [string trim $s]; return}\n\
+        proc substituted {s} {return [subst $s]}\n\
+        proc run {s} {return [string trim [uplevel 1 $s]]}\n\
+        proc outer {s} {return [string trim [inner $s]]}\n\
+        proc inner {s} {return [uplevel 2 $s]}\n\
+        proc given {c s} {return [$c $s]}\n\
+        proc computed {s} {return [expr $s]}\n\
+        proc run_into {n s} {upvar 1 $n v; set v [uplevel 1 $s]; return}\n";
+    let line = (start.lines().count() + 2).to_string();
+    let program = |command: &str| format!("{start}{command}\nexec -- $q\n");
+    for text in [
+        "set q [string tolower {puts [read $f]}]",
+        "set q [string tolower [string trim {puts [read $f]}]]",
+        "set q [list a {puts [read $f]}]",
+        "set d [read $f]; lappend q {puts $d}",
+        "append q {puts [read $f]}",
+        "regsub a b {[read $f]} q",
+        "lassign {[read $f] b} q",
+        "variable q {puts [read $f]}",
+        "set q [id {puts [read $f]}]",
+        "set q [trimmed {puts [read $f]}]",
+        "store q {puts [read $f]}",
+    ] {
+        assert_eq!(t100(&program(text), "tcl8.6"), [""; 0], "{text}");
+    }
+    for code in [
+        "set q [string tolower [read $f]]",
+        "set q [string tolower \"puts [read $f]\"]",
+        "set q [list {a [read $f]} [read $f]]",
+        "set q [subst {puts [read $f]}]",
+        "set q [expr {[read $f]}]",
+        "set q [if 1 {string tolower [read $f]}]",
+        "set q [namespace eval :: {string tolower [read $f]}]",
+        "set q [apply {f {string tolower [read $f]}} $f]",
+        "set q [switch a a {string tolower [read $f]}]",
+        "set q [coroutine c eval {string tolower [read $f]}]",
+        "set q [unknown_here {string tolower [read $f]}]",
+        "set q [id [read $f]]",
+        "store q [read $f]",
+        "set q [substituted {puts [read $::f]}]",
+        "set q [run {string tolower [read $f]}]",
+        "set q [outer {string tolower [read $f]}]",
+        "set q [given eval {string tolower [read $::f]}]",
+        "set q [computed {[read $::f]}]",
+        "run_into q {string tolower [read $f]}",
+    ] {
+        let found = t100(&program(code), "tcl8.6");
+        let at_exec = |at: &String| at.split(':').next() == Some(&line);
+        assert!(found.iter().any(at_exec), "{code}: {found:?}");
+    }
+}
+
+#[test]
+fn issue_3736_an_imported_command_takes_text_in_a_test() {
+    let program = |command: &str| {
+        format!(
+            "package require tcltest\nnamespace import ::tcltest::*\n\
+             set p [{command}]\ntest e r -body {{\n exec tclsh $p\n}} -result {{}}\n"
+        )
+    };
+    check(&program("makeFile {puts [read stdin]} cat"), &[]);
+    check_line(&program("makeFile [read stdin] cat"), "5");
+}
+
+#[test]
+fn issue_3736_a_script_keeps_what_it_held_across_a_call() {
+    let import = "package require tcltest\nnamespace import ::tcltest::*\n";
+    let tests = "test a s -setup {\n set d x\n} -body {\n $d get\n} -cleanup {\n $d close\n} \
+                 -result {}\ntest b s -body {\n set d [read stdin]\n} -result {}\n";
+    check(&format!("{import}{tests}"), &[]);
+    check("set d a\nother\n$d close\nset d [read stdin]\n", &[]);
+    for later in [
+        "set d(x) [read stdin]",
+        "array set d [read stdin]",
+        "set d([pid]) [read stdin]",
+    ] {
+        check(&format!("set d(x) b\nother\neval $d(x)\n{later}\n"), &[]);
+    }
+    for (source, line) in [
+        ("set d [read stdin]\nother\nother\neval $d\n", "4"),
+        (
+            "set d a\nif {[pid]} {set d [read stdin]}\nset r [other]\neval $d\n",
+            "4",
+        ),
+        ("while 1 {\n other\n eval $d\n set d [read stdin]\n}\n", "3"),
+        ("set d(x) [read stdin]\nother\neval $d(x)\n", "3"),
+        ("array set d [read stdin]\nother\neval $d(x)\n", "3"),
+        (
+            "set d(x) b\nset d([pid]) [read stdin]\nother\neval $d(x)\n",
+            "4",
+        ),
+        (
+            "upvar #0 d e\nset e(x) [read stdin]\nother\neval $d(x)\n",
+            "4",
+        ),
+        ("upvar #0 d e\nset e [read stdin]\nother\neval $d\n", "4"),
+        (
+            "proc p {} {set ::d [read stdin]}\nset d a\np\neval $d\nset d [read stdin]\n",
+            "4",
+        ),
+    ] {
+        check_line(source, line);
+    }
+    let by_a_procedure = "proc p {} {set ::d(x) [read stdin]}\nset d(x) a\np\neval $d(x)\n\
+                          set d(x) [read stdin]\n";
+    assert!(!t100(by_a_procedure, "tcl8.6").is_empty());
+}
+
+#[test]
+fn issue_3736_a_script_for_another_interpreter_reads_its_own_variable() {
+    let lines = |command: &str| {
+        let source = format!("set x [read stdin]\nset i [interp create]\n{command}\n");
+        let found = findings("T105", &source, "tcl8.6");
+        let lines = found.iter().filter_map(|at| at.split(':').next());
+        lines.map(str::to_owned).collect::<Vec<_>>()
+    };
+    for command in [
+        "interp eval $i {puts $x}",
+        "interp eval $i puts {$x}",
+        "set r [interp eval $i {puts $x}]",
+        "interp eval child {proc readX {} {global x; return $x}}",
+        "console eval {puts $x}",
+    ] {
+        assert_eq!(lines(command), [""; 0], "{command}");
+    }
+    for command in [
+        "interp eval $i \"puts $x\"",
+        "interp eval $i puts $x",
+        "interp eval $i {puts $x} $x",
+        "interp eval {} {eval $x}",
+        "console eval $x",
+    ] {
+        assert_eq!(lines(command), ["3"], "{command}");
+    }
+}
+
+#[test]
+fn issue_3736_input_given_to_another_interpreter_is_followed() {
+    let lines = |script: &str| {
+        let source = format!("set x [gets stdin]\n{script}\n");
+        let found = findings("T105", &source, "tcl8.6");
+        let lines = found.iter().filter_map(|at| at.split(':').next());
+        lines.map(str::to_owned).collect::<Vec<_>>()
+    };
+    let run = "interp eval $i {eval $x}";
+    for script in [
+        format!("interp eval $i [list set x $x]\n{run}"),
+        format!("$i eval [list set x $x]\n{run}"),
+        format!("interp eval $i [list set ::x $x]\n{run}"),
+        format!("interp eval $i {{set x [gets stdin]}}\n{run}"),
+        format!("interp eval $i {{gets stdin x}}\n{run}"),
+        format!("interp eval $i [list set y $x]\ninterp eval $i {{set x $y}}\n{run}"),
+        format!("set r [interp eval $i [list set x $x]]\n{run}"),
+    ] {
+        let last = script.lines().count() + 1;
+        assert!(lines(&script).contains(&last.to_string()), "{script}");
+    }
+    for script in [
+        "interp eval $i {set x [gets stdin]; eval $x}",
+        "set z [interp eval {} {eval $x}]",
+        "set z [interp eval \"\" {eval $x}]",
+    ] {
+        assert_eq!(lines(script), ["2"], "{script}");
+    }
+    for script in [
+        format!("interp eval $i [list set y $x]\n{run}"),
+        format!("interp eval $i {{set x 1}}\n{run}"),
+        format!("interp eval $i {{set y [gets stdin]}}\n{run}"),
+        format!("puts [list set x $x]\n{run}"),
+    ] {
+        assert_eq!(lines(&script), [""; 0], "{script}");
+    }
 }

@@ -95,6 +95,27 @@ fn an_import_in_a_procedure_counts_when_it_is_called() {
     }
 }
 
+/// The helper's `package require` may define the commands a test calls; a call
+/// outside the tests is still unknown.
+#[test]
+fn an_unknown_command_in_a_test_body_draws_no_hint() {
+    let mut lsp = Lsp::tcl();
+    let helper = unique_uri("tcl");
+    lsp.open_ready(&helper, HELPER);
+    let test = unique_uri("test");
+    let body = format!(
+        "source {}\nmistyped 1\ntest a-1 {{}} {{\n    matrix m\n    m add\n    lindex\n}} {{}}\n",
+        basename(&helper)
+    );
+    lsp.open_ready(&test, &body);
+    settled(&lsp, &test, |diagnostics| has(diagnostics, "E002"));
+    let pulled = lsp.pull_diagnostics(&test);
+    let lines: Vec<_> = (pulled.iter().filter(|d| d["code"] == "W123"))
+        .map(|d| d["range"]["start"]["line"].as_u64())
+        .collect();
+    assert_eq!(lines, [Some(1)], "{pulled:?}");
+}
+
 /// References and Rename reach a call in the test body of a file that isn't
 /// open.
 #[test]
@@ -125,5 +146,90 @@ fn a_call_in_an_unopened_test_is_found() {
     );
     let edits = lsp.rename(&uri, 0, 6, "labour").to_string();
     assert!(edits.contains("work.test"), "{edits}");
+    std::fs::remove_dir_all(&root).unwrap();
+}
+
+/// What the files import is kept between requests. An answer from before a
+/// change must not stay.
+#[test]
+fn references_follow_every_change_of_the_helper() {
+    const NO_IMPORT: &str = "package require tcltest\n";
+    let root = std::env::temp_dir().join(format!("tcl-lsp-e2e-kept-{}", std::process::id()));
+    std::fs::create_dir_all(&root).unwrap();
+    let uri_of = |name: &str| format!("file://{}", root.join(name).to_string_lossy());
+    let library = "proc work {} {return 1}\n";
+    let test = "source tools.tcl\nsource library.tcl\ntest w-1 {} -body {\n    work\n}\n";
+    std::fs::write(root.join("library.tcl"), library).unwrap();
+    std::fs::write(root.join("work.test"), test).unwrap();
+    std::fs::write(root.join("tools.tcl"), HELPER).unwrap();
+    let (library_uri, helper) = (uri_of("library.tcl"), uri_of("tools.tcl"));
+
+    let mut lsp = Lsp::at_workspace_root(&root);
+    lsp.open_ready(&library_uri, library);
+    let finds = |references: &Value| references.to_string().contains("work.test");
+    let found = |lsp: &mut Lsp| finds(&lsp.references(&library_uri, 0, 6, true));
+    // The server learns of a change on disk from a notification.
+    let comes_to = |lsp: &mut Lsp, want: bool, after: &str| {
+        let end = std::time::Instant::now() + Duration::from_secs(20);
+        while found(lsp) != want {
+            assert!(std::time::Instant::now() < end, "{after}");
+            std::thread::sleep(Duration::from_millis(50));
+        }
+    };
+    assert!(found(&mut lsp) && found(&mut lsp));
+
+    lsp.open_ready(&helper, HELPER);
+    assert!(found(&mut lsp));
+    for round in 0..3 {
+        lsp.replace_document(&helper, 2 * round + 2, NO_IMPORT);
+        assert!(!found(&mut lsp), "round {round}");
+        lsp.replace_document(&helper, 2 * round + 3, HELPER);
+        assert!(found(&mut lsp), "round {round}");
+    }
+
+    // A request is on its way when the edit comes.
+    let params = serde_json::json!({
+        "textDocument": {"uri": library_uri},
+        "position": {"line": 0, "character": 6},
+        "context": {"includeDeclaration": true},
+    });
+    let early = lsp.send_request_no_wait("textDocument/references", params);
+    lsp.replace_document(&helper, 10, NO_IMPORT);
+    assert!(!found(&mut lsp));
+    lsp.await_response(early, "textDocument/references", Duration::from_secs(20));
+    assert!(!found(&mut lsp));
+
+    // An open test gets its own new records only in its next diagnostics run.
+    let test_uri = uri_of("work.test");
+    lsp.open_ready(&test_uri, test);
+    for round in 0..3 {
+        lsp.replace_document(&helper, 2 * round + 11, HELPER);
+        assert!(found(&mut lsp), "open, round {round}");
+        lsp.replace_document(&helper, 2 * round + 12, NO_IMPORT);
+        assert!(!found(&mut lsp), "open, round {round}");
+    }
+    lsp.close_document(&test_uri);
+    comes_to(&mut lsp, false, "the test closed");
+
+    lsp.close_document(&helper);
+    comes_to(&mut lsp, true, "closed without saving");
+
+    let changed = |lsp: &mut Lsp, name: &str, kind: u8| {
+        lsp.notify(
+            "workspace/didChangeWatchedFiles",
+            serde_json::json!({"changes": [{"uri": uri_of(name), "type": kind}]}),
+        );
+    };
+    for (text, want) in [(NO_IMPORT, false), (HELPER, true)] {
+        std::fs::write(root.join("tools.tcl"), text).unwrap();
+        changed(&mut lsp, "tools.tcl", 2);
+        comes_to(&mut lsp, want, "changed on disk");
+    }
+    std::fs::remove_file(root.join("tools.tcl")).unwrap();
+    changed(&mut lsp, "tools.tcl", 3);
+    comes_to(&mut lsp, false, "deleted");
+    std::fs::write(root.join("tools.tcl"), HELPER).unwrap();
+    changed(&mut lsp, "tools.tcl", 1);
+    comes_to(&mut lsp, true, "added");
     std::fs::remove_dir_all(&root).unwrap();
 }

@@ -351,4 +351,24 @@ if ! printf '%s\n' "$output" | grep -Fq 'unsupported native release binary'; the
     exit 1
 fi
 
+# The macOS legs name no runner. Their /bin/bash is 3.2, so run the script with
+# that where it is this host's.
+stub_dir=$(mktemp -d)
+trap 'rm -rf "$stub_dir"' EXIT
+printf '#!/bin/sh\necho "tcl 1.2.3+gabc"\n' >"$stub_dir/tcl"
+chmod +x "$stub_dir/tcl"
+for runner in '' env; do
+    if ! output=$(TCL_LSP_RELEASE_BINARIES=tcl /bin/bash "$verify_versions" \
+        1.2.3+gabc "$stub_dir" ${runner:+"$runner"} 2>&1); then
+        echo "verify-native-versions rejected a matching binary with runner '$runner':" >&2
+        printf '%s\n' "$output" >&2
+        exit 1
+    fi
+done
+# shellcheck disable=SC2016
+if grep -E '"\$\{runner\[@\]\}"' "$verify_versions" | grep -Fvq '${runner[@]+"${runner[@]}"}'; then
+    echo "verify-native-versions must guard its empty runner for bash 3.2" >&2
+    exit 1
+fi
+
 echo "release dependency graph contract passed"

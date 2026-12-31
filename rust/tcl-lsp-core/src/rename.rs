@@ -235,6 +235,13 @@ pub fn prepare_rename_in_program(
             },
         );
     }
+    if let Some(name) = crate::test_symbol::test_name_at_position(source, analysis, line, character)
+    {
+        return Some(PrepareRename {
+            range: span_to_range(source, &line_index, name.span),
+            placeholder: name.name.clone(),
+        });
+    }
     // Variable?  Shared `$ref` gate: a `$name`-shaped substring in a comment
     // or a data brace is not a reference, so it is not renameable either —
     // and neither is the `$n` inside a brace-quoted *name* word.
@@ -559,6 +566,31 @@ pub fn rename_with_diagnosis(
     )
 }
 
+fn rename_test_name(
+    source: &str,
+    analysis: &AnalysisResult,
+    registry: Option<&CommandRegistry>,
+    name: &tcl_compiler::analyser::TestNameUse,
+    new_name: &str,
+) -> Result<Vec<TextEdit>, crate::rename_safety::RenameRefusal> {
+    let line_index = LineIndex::new(source);
+    let spans = crate::test_symbol::rename_in_document(
+        source,
+        analysis,
+        registry,
+        name,
+        new_name,
+        &line_index,
+    )?;
+    Ok(spans
+        .into_iter()
+        .map(|span| TextEdit {
+            range: span_to_range(source, &line_index, span),
+            new_text: new_name.to_owned(),
+        })
+        .collect())
+}
+
 /// [`rename_with_diagnosis`] with the caller's whole-program export view
 /// attached — the entry point a host with a workspace index should call.
 ///
@@ -572,6 +604,83 @@ pub fn rename_with_diagnosis(
 /// `resolution` carries the registry and the oracle together, which also keeps
 /// this entry point at [`rename_with_diagnosis`]'s arity.
 pub fn rename_in_program(
+    source: &str,
+    dialect: &'static tcl_dialect::DialectProfile,
+    line: u32,
+    character: u32,
+    new_name: &str,
+    analysis: &AnalysisResult,
+    resolution: crate::definition::CallResolution<'_>,
+) -> Result<Vec<TextEdit>, crate::rename_safety::RenameRefusal> {
+    // The names of tests, constraints and match modes have rules of their own:
+    // `io-1.2` is one, and no command or variable name.
+    if let Some(name) = crate::test_symbol::test_name_at_position(source, analysis, line, character)
+    {
+        return rename_test_name(source, analysis, resolution.registry, name, new_name);
+    }
+    if let Some(refusal) = resolution.registry.and_then(|registry| {
+        crate::test_symbol::constraint_array_refusal(source, analysis, registry, line, character)
+    }) {
+        return Err(refusal);
+    }
+    let edits = program_edits(
+        source, dialect, line, character, new_name, analysis, resolution,
+    )?;
+    // The tiers go by the word at the cursor, which can be the name without
+    // standing for it: the second `greet` of `puts greet`.
+    let ranges: Vec<LspRange> = edits.iter().map(|edit| edit.range).collect();
+    let index = LineIndex::new(source);
+    let offset = crate::definition::byte_offset_at(&index, source, line, character);
+    let is_a_call = !edits.is_empty() && calls_a_command_at(analysis, offset);
+    Ok(
+        if is_a_call || changes_the_word_at(source, line, character, &ranges) {
+            edits
+        } else {
+            Vec::new()
+        },
+    )
+}
+
+/// Whether the word at `offset` runs a command. It can have another name there
+/// than the command's own: after `rename`, or as the key of an ensemble's map.
+#[must_use]
+pub fn calls_a_command_at(analysis: &AnalysisResult, offset: u32) -> bool {
+    let mut calls = analysis.command_invocations.iter();
+    calls.any(|call| call.range.start() <= offset && offset <= call.range.end())
+}
+
+/// Whether one of `edits` is in the word at the cursor. A rename that leaves
+/// that word alone is one of something else.
+#[must_use]
+pub fn changes_the_word_at(source: &str, line: u32, character: u32, edits: &[LspRange]) -> bool {
+    let Some(text) = source.split('\n').nth(line as usize) else {
+        return false;
+    };
+    // The sigil, the qualifier and an element belong to the name.
+    let ends = |c: char| c.is_whitespace() || "[];\"".contains(c);
+    let cursor = text
+        .char_indices()
+        .nth(crate::definition::utf16_col_to_char_col(text, character))
+        .map_or(text.len(), |(at, _)| at);
+    let before = &text[..cursor];
+    let start = before.rfind(ends).map_or(0, |at| {
+        at + before[at..].chars().next().map_or(1, char::len_utf8)
+    });
+    let end = cursor + text[cursor..].find(ends).unwrap_or(text.len() - cursor);
+    let (from, to) = (
+        crate::definition::utf16_len(&text[..start]),
+        crate::definition::utf16_len(&text[..end]),
+    );
+    edits.iter().any(|edit| {
+        edit.start_line <= line
+            && line <= edit.end_line
+            && (edit.start_line < line || edit.start_character <= to)
+            && (edit.end_line > line || edit.end_character >= from)
+    })
+}
+
+/// The edits for the word at the cursor, whatever the word is there.
+fn program_edits(
     source: &str,
     dialect: &'static tcl_dialect::DialectProfile,
     line: u32,
@@ -2415,7 +2524,8 @@ pub fn cross_document_symbol_edits(
 }
 
 /// The command the workspace already has under the name that `qualified_name`
-/// gets when it is renamed to `new_name`.
+/// gets when it is renamed to `new_name`. One that a script deletes later is
+/// in the way too: the rename would give both one name while it exists.
 #[must_use]
 pub fn command_in_the_way(
     qualified_name: &str,
@@ -2423,7 +2533,8 @@ pub fn command_in_the_way(
     index: &crate::workspace_index::WorkspaceIndex,
 ) -> Option<String> {
     let renamed = new_qualified_name(namespace_prefix_of(qualified_name), new_name);
-    index.workspace_command_exists(&renamed).then_some(renamed)
+    (index.workspace_command_exists(&renamed) || index.declares_command(&renamed))
+        .then_some(renamed)
 }
 
 /// Compute the **whole-workspace** edit set for renaming the command whose
@@ -2796,6 +2907,65 @@ mod tests {
             result.replace_range(start..end, new_text);
         }
         result
+    }
+
+    /// The program after the rename of the word at `|`.
+    fn renamed(marked: &str, new_name: &str) -> String {
+        let offset = marked.find('|').expect("a cursor");
+        let source = marked.replacen('|', "", 1);
+        let before = &source[..offset];
+        let line = u32::try_from(before.matches('\n').count()).unwrap();
+        let column = offset - before.rfind('\n').map_or(0, |at| at + 1);
+        let edits = rename(
+            &source,
+            crate::profile_for_dialect("tcl8.6"),
+            line,
+            u32::try_from(column).unwrap(),
+            new_name,
+            &analyse(&source),
+            None,
+        );
+        apply_edits(&source, &edits)
+    }
+
+    #[test]
+    fn a_rename_reaches_the_word_that_unsets_the_variable() {
+        for program in [
+            "set |cell 1\nunset cell\nset cell 2\nputs $cell",
+            "set cell 1\nunset -nocomplain |cell other",
+            "proc p {} {\n set |cell 1\n unset cell\n}",
+            "namespace eval n {\n variable |cell 1\n unset cell\n}",
+        ] {
+            assert_eq!(
+                renamed(program, "fresh"),
+                program.replace('|', "").replace("cell", "fresh"),
+                "{program}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_word_that_only_spells_a_command_renames_nothing() {
+        for program in [
+            "proc greet {} {puts |greet}\ngreet",
+            "proc greet {} {}\nputs {a |greet b}",
+            "oo::class create Dog {}\nputs |Dog",
+        ] {
+            assert_eq!(renamed(program, "fresh"), program.replace('|', ""));
+        }
+        assert_eq!(
+            renamed("proc greet {} {puts greet}\nset x [|greet]", "fresh"),
+            "proc fresh {} {puts greet}\nset x [fresh]"
+        );
+    }
+
+    #[test]
+    fn a_command_that_is_deleted_later_still_has_its_name() {
+        use crate::workspace_index::WorkspaceIndex;
+        let analysis = analyse("proc a {} {}\nproc b {} {}\na\nrename a {}\nb");
+        let index = WorkspaceIndex::from_documents([("file:///m.tcl", &analysis)]);
+        assert_eq!(command_in_the_way("::b", "a", &index), Some("::a".into()));
+        assert_eq!(command_in_the_way("::b", "c", &index), None);
     }
 
     /// The `-map` half. Renaming the target must rewrite the

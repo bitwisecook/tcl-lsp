@@ -89,7 +89,7 @@ status="$(curl -sS -o "$body" -w '%{http_code}' \
     -X POST \
     -H "Authorization: Bearer $TOKEN" \
     -F "pluginId=${PLUGIN_ID}" \
-    "${channel_field[@]}" \
+    ${channel_field[@]+"${channel_field[@]}"} \
     -F "file=@${ZIP}" \
     https://plugins.jetbrains.com/api/updates/upload)"
 

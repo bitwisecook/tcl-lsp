@@ -24,16 +24,17 @@
 //! runs may hold another `return`.
 
 use std::cell::OnceCell;
-use std::collections::HashSet;
+use std::collections::{BTreeSet, HashSet};
 
 use tcl_registry::completion::CompletionCode;
 use tcl_registry::hooks::LoweringHookId;
 use tcl_registry::value_transfer::completion::ReturnDecoding;
 use tcl_registry::{
-    ArgRole, CommandBindingTransition, CommandRegistry, InvocationArguments, InvocationWord, Traits,
+    ArgRole, CommandBindingDefinitionKind, CommandBindingTransition, CommandRegistry,
+    InvocationArguments, InvocationWord, NamespaceTransition, Traits, TransitionSubject,
 };
 
-use crate::alias::invocation_transitions;
+use crate::alias::{invocation_transitions, is_unresolved_handler};
 use crate::compilation_unit::{CompilationUnit, FunctionUnit};
 use crate::ir::{CommandTokens, Module, Script, Statement, for_each_statement};
 use crate::ir_helpers::{
@@ -49,15 +50,24 @@ pub(super) struct Exits<'a> {
     leaving: OnceCell<HashSet<&'a str>>,
     /// The commands and methods that are given a text with a `return` in it.
     given_returns: OnceCell<HashSet<String>>,
+    computed_commands: OnceCell<BTreeSet<String>>,
+    /// The same of the other files of the program.
+    computed_elsewhere: Option<&'a BTreeSet<String>>,
 }
 
 impl<'a> Exits<'a> {
-    pub(super) fn of(cu: &'a CompilationUnit, registry: &'a CommandRegistry) -> Self {
+    pub(super) fn of(
+        cu: &'a CompilationUnit,
+        registry: &'a CommandRegistry,
+        computed_elsewhere: Option<&'a BTreeSet<String>>,
+    ) -> Self {
         Self {
             module: &cu.ir_module,
             registry,
             leaving: OnceCell::new(),
             given_returns: OnceCell::new(),
+            computed_commands: OnceCell::new(),
+            computed_elsewhere,
         }
     }
 
@@ -193,6 +203,184 @@ impl<'a> Exits<'a> {
                 && written
                     .any(|word| word.contains(['$', '[']) || strict && inside && *word == name)
             || args.iter().any(reads) && self.moves_a_command(words)
+    }
+
+    /// Whether a command that gets a computed name may replace the procedure
+    /// `key`, so that it is another one than its definition shows.
+    pub(super) fn may_replace(&self, key: &str) -> bool {
+        self.computed_commands()
+            .iter()
+            .chain(self.computed_elsewhere.into_iter().flatten())
+            .any(|known_part| key.contains(known_part.as_str()))
+    }
+
+    /// The part in front of the first substitution of each computed name that
+    /// a command gets.
+    pub(super) fn computed_commands(&self) -> &BTreeSet<String> {
+        self.computed_commands.get_or_init(|| {
+            let mut found = BTreeSet::new();
+            self.for_each_command(|_, words| self.add_computed_names(words, &mut found));
+            found
+        })
+    }
+
+    fn add_computed_names(&self, words: &[CommandWord], found: &mut BTreeSet<String>) {
+        let Some((head, args)) = words.split_first() else {
+            return;
+        };
+        let Some(head) = head.literal() else {
+            return;
+        };
+        let texts = args;
+        // `uplevel #0 [list proc $name {} $body]`
+        if self.registry.is_canonical_list_command(head) {
+            self.add_computed_names(texts, found);
+        }
+        let args: Vec<InvocationWord<'_>> = args.iter().map(CommandWord::invocation_word).collect();
+        for binding in invocation_transitions(self.registry, head, &args).command_bindings() {
+            let name = match binding {
+                CommandBindingTransition::Move { to: name, .. }
+                | CommandBindingTransition::Alias { alias: name, .. }
+                | CommandBindingTransition::Define {
+                    name,
+                    kind: CommandBindingDefinitionKind::Procedure,
+                } => name,
+                CommandBindingTransition::Unknown { .. } => {
+                    found.insert(String::new());
+                    continue;
+                }
+                _ => continue,
+            };
+            if let TransitionSubject::Unknown { argument_index, .. } = name {
+                let text = texts.get(*argument_index).map_or("", |word| &word.text);
+                found.insert(known_part(text));
+            }
+        }
+    }
+
+    /// Whether the module runs another file.
+    pub(super) fn runs_files(&self) -> bool {
+        let mut sources = false;
+        self.for_each_command(|_, words| {
+            sources |= words[0]
+                .literal()
+                .and_then(|head| self.registry.get(head))
+                .is_some_and(|spec| spec.traits.contains(Traits::SOURCES_FILE));
+        });
+        sources
+    }
+
+    /// The procedures without a `return`.
+    pub(super) fn without_return(&self) -> HashSet<String> {
+        let has_return = |body: &Script| {
+            let mut found = false;
+            for_each_statement(body, &mut |statement| {
+                found |= matches!(statement, Statement::Return { .. });
+            });
+            found
+        };
+        let procedures = self.module.procedures.iter();
+        procedures
+            .filter(|(_, proc)| !has_return(&proc.body))
+            .map(|(key, _)| key.clone())
+            .collect()
+    }
+
+    /// The simple names of the procedures and methods with a way out that gives
+    /// an empty value.
+    pub(super) fn returns_nothing(&self) -> HashSet<String> {
+        let procedures = self.module.procedures.iter().map(|(k, p)| (k, &p.body));
+        let methods = self.module.methods.iter().map(|(k, m)| (k, &m.body));
+        procedures
+            .chain(methods)
+            .filter(|(_, body)| {
+                let mut leaves_empty = ends_empty(body);
+                for_each_statement(body, &mut |statement| {
+                    leaves_empty |= matches!(
+                        statement,
+                        Statement::Return {
+                            value: None,
+                            expr: None,
+                            ..
+                        }
+                    );
+                });
+                leaves_empty
+            })
+            .map(|(name, _)| simple_name(name).to_owned())
+            .collect()
+    }
+
+    /// Whether the module gives a command to run for an unknown name or for an
+    /// empty one.
+    pub(super) fn runs_unresolved(&self) -> bool {
+        let is_handler = |name: &str| is_unresolved_handler(self.registry, name);
+        let mut found = self.module.procedures.keys().any(|name| is_handler(name));
+        self.for_each_command(|_, words| {
+            let Some((head, args)) = words.split_first() else {
+                return;
+            };
+            let args: Vec<InvocationWord<'_>> =
+                args.iter().map(CommandWord::invocation_word).collect();
+            let Some(head) = head.literal().filter(|_| !found) else {
+                return;
+            };
+            let changes = invocation_transitions(self.registry, head, &args);
+            found |= changes
+                .namespace_transitions()
+                .any(|change| matches!(change, NamespaceTransition::SetUnknown { .. }))
+                || changes.command_bindings().any(|binding| match binding {
+                    CommandBindingTransition::Move { to: name, .. }
+                    | CommandBindingTransition::Alias { alias: name, .. } => {
+                        name.literal().is_some_and(is_handler)
+                    }
+                    _ => false,
+                });
+        });
+        found
+    }
+
+    /// The objects that a command makes under the name that a variable holds:
+    /// where, the variable, and the class.
+    pub(super) fn made_again(&self) -> Vec<(u32, String, String)> {
+        let mut made = Vec::new();
+        self.for_each_command(|offset, words| {
+            let named = words
+                .get(1)
+                .and_then(|word| word.literal())
+                .and_then(|word| self.registry.uniform_manufacturer_names_instance_at(word))
+                .and_then(|at| words.get(at + 1));
+            if let (Some(class), Some(name)) = (words[0].literal(), named)
+                && let Some(variable) = read_variable(&name.text)
+            {
+                made.push((offset, variable.to_owned(), class.to_owned()));
+            }
+        });
+        made
+    }
+
+    /// Every command of the module, with the start of the statement it is in.
+    fn for_each_command(&self, mut visit: impl FnMut(u32, &[CommandWord])) {
+        let module = self.module;
+        let procedures = module.procedures.values().map(|proc| &proc.body);
+        let methods = module.methods.values().map(|method| &method.body);
+        let bodies = module.body_units.values().map(|unit| &unit.body);
+        for body in std::iter::once(&module.top_level)
+            .chain(procedures)
+            .chain(methods)
+            .chain(bodies)
+        {
+            for_each_statement(body, &mut |statement| {
+                let offset = statement.span().start();
+                let embedded = evaluated_command_substitutions(statement, self.registry);
+                let written = statement_command_words(statement);
+                for words in embedded.all_commands().chain(&written) {
+                    if !words.is_empty() {
+                        visit(offset, words);
+                    }
+                }
+            });
+        }
     }
 
     /// Whether the call renames or deletes a command.
@@ -482,6 +670,44 @@ fn returned_names(body: &Script) -> HashSet<String> {
     names
 }
 
+/// Whether the last command of `script` can give an empty value because no
+/// branch of it runs.
+fn ends_empty(script: &Script) -> bool {
+    let mut branches = match script.statements.last() {
+        None
+        | Some(
+            Statement::Foreach { is_lmap: false, .. }
+            | Statement::While { .. }
+            | Statement::For { .. }
+            | Statement::If {
+                else_body: None, ..
+            }
+            | Statement::Switch {
+                default_body: None, ..
+            },
+        ) => return true,
+        Some(Statement::If {
+            clauses, else_body, ..
+        }) => clauses
+            .iter()
+            .map(|clause| &clause.body)
+            .chain(else_body)
+            .collect::<Vec<_>>(),
+        Some(Statement::Switch {
+            arms, default_body, ..
+        }) => {
+            let bodies = arms.iter().filter_map(|arm| arm.body.as_ref());
+            bodies.chain(default_body).collect()
+        }
+        Some(Statement::Try { body, handlers, .. }) => {
+            let bodies = handlers.iter().map(|handler| &handler.body);
+            std::iter::once(body).chain(bodies).collect()
+        }
+        Some(_) => Vec::new(),
+    };
+    branches.drain(..).any(ends_empty)
+}
+
 /// Whether `text` is a read of the variable `name` and nothing else.
 fn reads_only(text: &str, name: &str) -> bool {
     text.strip_prefix('$').is_some_and(|read| {
@@ -491,6 +717,16 @@ fn reads_only(text: &str, name: &str) -> bool {
                 .and_then(|read| read.strip_suffix('}'))
                 == Some(name)
     })
+}
+
+/// The variable that `text` is a read of.
+fn read_variable(text: &str) -> Option<&str> {
+    let read = text.strip_prefix('$')?;
+    let braced = read
+        .strip_prefix('{')
+        .and_then(|read| read.strip_suffix('}'));
+    let name = braced.unwrap_or(read);
+    (!name.contains(['$', '[', '(', '{'])).then_some(name)
 }
 
 /// Whether `text` holds `name` as a word that is not a read of the variable.
@@ -503,6 +739,17 @@ fn holds_name(text: &str, name: &str) -> bool {
             && !before.ends_with("${")
             && !text[at + name.len()..].starts_with(is_word)
     })
+}
+
+/// The text in front of the first substitution of a computed name, without the
+/// colons that it starts with.
+fn known_part(name: &str) -> String {
+    let known = name.find(['$', '[', '\\']).map_or(name, |end| &name[..end]);
+    let mut known = known.trim_start_matches(':').to_owned();
+    while known.contains(":::") {
+        known = known.replace(":::", "::");
+    }
+    known
 }
 
 fn simple_name(name: &str) -> &str {

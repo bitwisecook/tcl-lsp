@@ -124,6 +124,37 @@ pub fn moved_command<'a>(
         .then_some((from, to))
 }
 
+/// Whether `head args…` can take the name that `args` start with from its
+/// command, by a deletion or a move.
+#[must_use]
+pub fn frees_command_name(registry: &CommandRegistry, head: &str, args: &[String]) -> bool {
+    let deletes = |binding: &CommandBindingTransition| {
+        matches!(
+            binding,
+            CommandBindingTransition::Delete {
+                interpreter: None,
+                ..
+            }
+        )
+    };
+    moved_command(registry, head, args).is_some()
+        || command_table_transitions(registry, head, args)
+            .command_bindings()
+            .any(deletes)
+}
+
+/// Whether a command named `name` runs for calls of unknown commands, or for a
+/// call with an empty name.
+#[must_use]
+pub fn is_unresolved_handler(registry: &CommandRegistry, name: &str) -> bool {
+    let tail = tcl_syntax::naming::key_tail(name);
+    tail.is_empty()
+        || registry.get(tail).is_some_and(|spec| {
+            spec.traits
+                .contains(tcl_registry::Traits::UNRESOLVED_COMMAND_HANDLER)
+        })
+}
+
 /// How many of the words of `head args…`, counted from the end, an alias it
 /// creates passes to its target on every call.
 #[must_use]
@@ -157,6 +188,31 @@ pub fn created_command_names(
             },
             _ => None,
         })
+        .collect()
+}
+
+/// The computed names, and the new name of a moved command, that `head args…` gives to a
+/// command.
+#[must_use]
+pub fn given_command_names<'a>(
+    registry: &CommandRegistry,
+    head: &str,
+    args: &'a [String],
+) -> Vec<&'a str> {
+    let moved = moved_command(registry, head, args).map(|(_, to)| to);
+    command_table_transitions(registry, head, args)
+        .command_bindings()
+        .filter_map(|binding| match binding {
+            CommandBindingTransition::Define { name, .. }
+            | CommandBindingTransition::Alias { alias: name, .. } => match name {
+                TransitionSubject::Literal(_) => None,
+                TransitionSubject::Unknown { argument_index, .. } => {
+                    args.get(*argument_index).map(String::as_str)
+                }
+            },
+            _ => None,
+        })
+        .chain(moved)
         .collect()
 }
 

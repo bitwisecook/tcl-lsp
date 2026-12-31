@@ -642,6 +642,8 @@ diagnostic_codes! {
     W151 => "W151", diag(Warning, true, "Numeral changes meaning or validity across the project's declared version-target range — e.g. a leading-zero literal is octal under Tcl 8.x targets and decimal under 9.0.");
     W152 => "W152", diag(Warning, true, "A registry-declared option relation is unmet — an option or argument the call supplied requires a companion option or argument it did not (`-command` without `-channel`), or the invocation supplies none of a required set.");
     W153 => "W153", diag(Warning, true, "A `# tcl-lsp:` stub declaration is written outside a `stubs-begin` / `stubs-end` block, so it declares nothing.");
+    W159 => "W159", diag(Warning, true, "`next` or `nextto` has nothing to call — no superclass or mixin of any class that runs the method defines it, so Tcl raises an error.");
+    W160 => "W160", diag(Warning, true, "Object or class created under a name that is a command already — Tcl raises an error instead of replacing it.");
     W200 => "W200", diag(Warning, true, "Unsigned (`u`) suffix on a `binary format`/`binary scan` field requires a newer Tcl release.");
     W201 => "W201", diag(Warning, true, "Manual path concatenation — use `file join` instead.");
     W202 => "W202", diag(Warning, true, "`binary format`/`binary scan` field letter requires a newer Tcl release — `t`, `n`, `m`, `r`, `R`, `q` and `Q` arrive in Tcl 8.5.");
@@ -776,6 +778,10 @@ impl DiagCode {
     /// - **W123** — "unresolved command": suppressed once the package database
     ///   resolves it (`refine_workspace_w123`) or a workspace proc defines
     ///   it (the cross-file `project_diagnostics` pass).
+    ///
+    /// Single diagnostics of another code can depend on other files too, such
+    /// as a W308 whose object comes from a procedure
+    /// (`refine_workspace_index_results`). Their subject says so.
     ///
     /// Codes that the deep pass only ever *adds* (compiler / optimiser findings,
     /// synthesised cross-file arity) are **not** listed here: they are simply

@@ -18,8 +18,10 @@
 
 //! Convert an `if`/`elseif` equality chain to a `switch` statement.
 
-use tcl_lexer::{LexerConfig, LineIndex};
-use tcl_registry::{ArgRole, CommandRegistry};
+use tcl_compiler::segmenter::SegmentedCommand;
+use tcl_lexer::{LexerConfig, LineIndex, TokenType};
+use tcl_registry::{ArgRole, CaseListSpec, CommandRegistry};
+use tcl_syntax::list::list_element;
 
 use super::{RefactorEdit, Refactoring, find_command_at, reindent_body};
 use crate::code_actions::ActionKind;
@@ -133,26 +135,25 @@ fn parse_var_word(word: &str, config: LexerConfig) -> Option<String> {
         .then(|| name.to_owned())
 }
 
-/// Remove surrounding double quotes if present.
-fn strip_quotes(s: &str) -> &str {
-    let b = s.as_bytes();
-    if b.len() >= 2 && b[0] == b'"' && b[b.len() - 1] == b'"' {
-        &s[1..s.len() - 1]
-    } else {
-        s
-    }
+/// The value of a literal operand: the text inside its quotes or braces.
+fn literal_text(operand: &str) -> &str {
+    let inner = |open, close| operand.strip_prefix(open)?.strip_suffix(close);
+    inner('"', '"')
+        .or_else(|| inner('{', '}'))
+        .unwrap_or(operand)
 }
 
-/// Render a switch pattern, preserving whitespace literals by bracing.
-fn render_switch_pattern(value: &str) -> String {
-    if value.is_empty() {
-        return "{}".to_owned();
-    }
-    if value.chars().any(char::is_whitespace) {
-        format!("{{{}}}", value.replace('}', "\\}"))
-    } else {
-        value.to_owned()
-    }
+/// Whether the text of argument word *`index`* is the script the command runs:
+/// a braced word, or a bare one with nothing to substitute.
+fn is_written_script(source: &str, cmd: &SegmentedCommand, index: usize) -> bool {
+    cmd.arg_tokens().get(index).is_some_and(|token| {
+        token.kind == TokenType::Str
+            || (cmd.arg_single_token().get(index) == Some(&true)
+                && token.kind == TokenType::Esc
+                && source
+                    .get(token.span.as_range())
+                    .is_some_and(|word| !word.contains(['"', '\\'])))
+    })
 }
 
 /// Convert an `if`/`elseif` chain at byte offset `cursor` to a `switch`.
@@ -190,7 +191,11 @@ pub fn if_to_switch(
     let mut target_var: Option<String> = None;
 
     for clause in &plan.clauses {
-        let body = args[clause.operand(ArgRole::Body)?].to_owned();
+        let body_index = clause.operand(ArgRole::Body)?;
+        if !is_written_script(source, &cmd, body_index) {
+            return None;
+        }
+        let body = args[body_index].to_owned();
         if clause.is_default {
             else_body = Some(body);
             continue;
@@ -207,7 +212,7 @@ pub fn if_to_switch(
         if parsed.negated {
             return None;
         }
-        let value = strip_quotes(&parsed.value);
+        let value = literal_text(&parsed.value);
         // The emitted `switch -exact -- $x { … }` uses the braced case-list
         // form, whose patterns are LITERAL. A RHS that carried a substitution
         // in the original `eq` comparison (`$y`, `[cmd]`, a `\`-escape) cannot
@@ -220,7 +225,12 @@ pub fn if_to_switch(
     }
 
     let target_var = target_var?;
-    if branches.len() < 2 {
+    // A last pattern `default` matches every value.
+    let ends_in_default = else_body.is_none()
+        && branches.last().is_some_and(|(value, _)| {
+            CaseListSpec::SWITCH.is_keyword_pattern(value, branches.len() - 1, branches.len())
+        });
+    if branches.len() < 2 || ends_in_default {
         return None;
     }
 
@@ -235,7 +245,7 @@ pub fn if_to_switch(
     let mut parts: Vec<String> = vec![format!("switch -exact -- ${target_var} {{")];
     for (value, body) in &branches {
         let body_trimmed = reindent_body(body, &format!("{inner}    "));
-        parts.push(format!("{inner}{} {{", render_switch_pattern(value)));
+        parts.push(format!("{inner}{} {{", list_element(value)));
         parts.push(body_trimmed);
         parts.push(format!("{inner}}}"));
     }

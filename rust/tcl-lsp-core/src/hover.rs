@@ -911,6 +911,43 @@ pub fn hover_with_profile(
     hover_in_program(source, line, character, analysis, registry, profile, None)
 }
 
+/// Hover on a word whose span names a namespace, a test, a constraint or a
+/// match mode.
+///
+/// A word naming a namespace — span-precise, so it is asked
+/// before every word-based resolver AND it is **definitive**: once the
+/// cursor is provably inside a registry-declared `ArgRole::NamespaceName`
+/// argument, a proc, class, or built-in command of the same spelling is
+/// not what it refers to.  Tcl keeps namespaces in their own symbol
+/// space, so falling through on an empty local answer produced *command*
+/// documentation for `namespace exists string` whenever `::string` was
+/// declared in a sibling document — and, because that is a `Some`, the
+/// server returned it and never consulted the cross-document namespace
+/// tier at all.  `None` here means "no
+/// local answer", which is exactly the signal that tier needs.
+fn symbol_hover(
+    source: &str,
+    analysis: &AnalysisResult,
+    registry: &CommandRegistry,
+    line: u32,
+    character: u32,
+) -> PositionHover {
+    let text = if let Some(cell) =
+        crate::namespace_symbol::namespace_cell_at(source, analysis, line, character)
+    {
+        crate::namespace_symbol::namespace_hover_text(analysis, &cell)
+    } else if let Some(name) =
+        crate::test_symbol::test_name_at_position(source, analysis, line, character)
+    {
+        crate::test_symbol::hover_text(source, analysis, Some(registry), name, &[])
+    } else {
+        return PositionHover::FallThrough;
+    };
+    text.map_or(PositionHover::Abstain, |text| {
+        PositionHover::Answer(Hover::markdown(text))
+    })
+}
+
 /// The body of [`hover_with_profile`] / [`hover_in_program`], stated once over
 /// the [`crate::definition::CallResolution`] both build.
 fn hover_impl(
@@ -954,24 +991,12 @@ fn hover_impl(
         return None;
     }
 
-    // A word naming a namespace — span-precise, so it is asked
-    // before every word-based resolver AND it is **definitive**: once the
-    // cursor is provably inside a registry-declared `ArgRole::NamespaceName`
-    // argument, a proc, class, or built-in command of the same spelling is
-    // not what it refers to.  Tcl keeps namespaces in their own symbol
-    // space, so falling through on an empty local answer produced *command*
-    // documentation for `namespace exists string` whenever `::string` was
-    // declared in a sibling document — and, because that is a `Some`, the
-    // server returned it and never consulted the cross-document namespace
-    // tier at all.  `None` here means "no
-    // local answer", which is exactly the signal that tier needs.
-    if let Some(cell) =
-        crate::namespace_symbol::namespace_cell_at(source, analysis, line, character)
-    {
-        return crate::namespace_symbol::namespace_hover_text(analysis, &cell).map(Hover::markdown);
-    }
-
     let hover_registry = registry.unwrap_or_else(|| crate::registry_for_dialect_profile(profile));
+    match symbol_hover(source, analysis, hover_registry, line, character) {
+        PositionHover::Answer(hover) => return Some(hover),
+        PositionHover::Abstain => return None,
+        PositionHover::FallThrough => {}
+    }
     if let Some(hover) = registry_pattern_format_hover(
         source,
         line,
@@ -1078,7 +1103,9 @@ fn hover_impl(
         {
             return Some(Hover::markdown(text));
         }
-        if let Some(text) = builtin_command_hover_text(registry, &word, analysis, cursor_offset) {
+        if let Some(text) =
+            builtin_command_hover_text(registry, &word, analysis, cursor_offset, dialect)
+        {
             return Some(Hover::markdown(text));
         }
     }
@@ -1098,6 +1125,7 @@ fn builtin_command_hover_text(
     name: &str,
     analysis: &AnalysisResult,
     cursor_offset: u32,
+    dialect: Option<SurfaceQuery<'_>>,
 ) -> Option<String> {
     use std::fmt::Write;
     // Resolve the head through the document's `namespace import`s: a bare
@@ -1106,6 +1134,12 @@ fn builtin_command_hover_text(
     // to imports actually in effect at the cursor).
     let (name, spec) = crate::command_head::spec_at(registry, name, analysis, cursor_offset)?;
     let name = name.as_ref();
+    // Tcl's own command, where a package has one of the same name for another
+    // release.
+    let spec = registry
+        .get_for_surface(name, dialect)
+        .filter(|own| spec.required_package.is_some() && own.required_package.is_none())
+        .unwrap_or(spec);
     // A command whose *bare* spelling only works inside a `TclOO` method
     // context (`link` / `my` / `next` / `nextto` / `self` /
     // `classvariable`) has no hover anywhere else: at the top level real Tcl
@@ -1302,7 +1336,6 @@ fn subcommand_hover_text(
     cursor_word: &str,
     dialect: Option<SurfaceQuery<'_>>,
 ) -> Option<String> {
-    use std::fmt::Write;
     let line_text = source.split('\n').nth(line as usize)?;
     let chars: Vec<char> = line_text.chars().collect();
     let col = utf16_col_to_char_col(line_text, character).min(chars.len());
@@ -1322,6 +1355,16 @@ fn subcommand_hover_text(
     // Resolve unique-prefix abbreviations (`string le` ⇒ `length`) like Tcl,
     // honouring the active dialect for the prefix's uniqueness.
     let sub = spec.resolve_subcommand_for_dialect(sub_name, dialect)?;
+    Some(subcommand_text(registry, spec, cmd_name, sub))
+}
+
+pub(crate) fn subcommand_text(
+    registry: &CommandRegistry,
+    spec: &tcl_registry::CommandSpec,
+    cmd_name: &str,
+    sub: &tcl_registry::SubCommand,
+) -> String {
+    use std::fmt::Write;
     let mut out = format!("**`{cmd_name} {}`** — subcommand\n", sub.name);
     if let Some(hover) = sub.hover.as_ref() {
         if !hover.summary.is_empty() {
@@ -1344,7 +1387,7 @@ fn subcommand_hover_text(
             let _ = write!(out, "\n```tcl\n{}\n```\n", sub.synopsis);
         }
     }
-    Some(out)
+    out
 }
 
 /// The part of `prefix` after its last unclosed `[`: the command being
@@ -3521,7 +3564,19 @@ fn method_dispatch_hover(
     {
         return ControlFlow::Break(Some(Hover::markdown(text)));
     }
-    ControlFlow::Continue(())
+    let at = crate::definition_words::DefinitionPosition {
+        source,
+        line,
+        character,
+        offset: cursor_offset,
+        analysis,
+        registry: registry.unwrap_or_else(|| crate::registry_for_dialect_profile(profile)),
+        profile,
+    };
+    crate::oo_words::object_word_hover(at, (&inst, &method, is_dollar))
+        .map_or(ControlFlow::Continue(()), |text| {
+            ControlFlow::Break(Some(Hover::markdown(text)))
+        })
 }
 
 /// The one-line method summary for a dispatch whose **provider was resolved
@@ -4285,9 +4340,13 @@ mod tests {
     fn irules_command_hover_lists_valid_events() {
         let mut registry = CommandRegistry::build_default();
         registry.load_surface(SurfaceLayer::Core(Family::F5Irules, ""));
-        if let Some(text) =
-            builtin_command_hover_text(&registry, "ASM::is_authenticated", &analyse(""), u32::MAX)
-        {
+        if let Some(text) = builtin_command_hover_text(
+            &registry,
+            "ASM::is_authenticated",
+            &analyse(""),
+            u32::MAX,
+            None,
+        ) {
             assert!(text.contains("**Valid events**"), "{text}");
             assert!(text.contains("ASM_REQUEST_BLOCKING"), "{text}");
             assert!(text.contains("**Requires**: profile ASM"), "{text}");
@@ -4307,6 +4366,7 @@ mod tests {
             "DIAMETER::retransmission_default",
             &analyse(""),
             u32::MAX,
+            None,
         )
         .expect("hover");
         assert!(
@@ -5597,8 +5657,8 @@ moved 1 2
     #[test]
     fn builtin_command_hover_surfaces_summary_from_registry() {
         let registry = tcl_registry::CommandRegistry::build_default();
-        let t =
-            builtin_command_hover_text(&registry, "puts", &analyse(""), u32::MAX).expect("hover");
+        let t = builtin_command_hover_text(&registry, "puts", &analyse(""), u32::MAX, None)
+            .expect("hover");
         assert!(t.contains("built-in command"), "{t}");
         assert!(t.contains("`puts`"), "{t}");
     }
@@ -5606,8 +5666,8 @@ moved 1 2
     #[test]
     fn builtin_command_hover_lists_subcommands() {
         let registry = tcl_registry::CommandRegistry::build_default();
-        let t =
-            builtin_command_hover_text(&registry, "string", &analyse(""), u32::MAX).expect("hover");
+        let t = builtin_command_hover_text(&registry, "string", &analyse(""), u32::MAX, None)
+            .expect("hover");
         assert!(t.contains("Subcommands:"), "{t}");
         assert!(t.contains("length"), "{t}");
     }
@@ -5616,8 +5676,14 @@ moved 1 2
     fn builtin_command_hover_returns_none_for_unknown() {
         let registry = tcl_registry::CommandRegistry::build_default();
         assert!(
-            builtin_command_hover_text(&registry, "totallyMadeUpCommand", &analyse(""), u32::MAX,)
-                .is_none()
+            builtin_command_hover_text(
+                &registry,
+                "totallyMadeUpCommand",
+                &analyse(""),
+                u32::MAX,
+                None
+            )
+            .is_none()
         );
     }
 

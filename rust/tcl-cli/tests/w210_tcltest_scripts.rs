@@ -390,13 +390,13 @@ keep {puts $x}
 interp eval {} $H",
             &["x"],
         ),
-        missed(
+        right(
             r"proc keep body {global G; set G $body}
 keep {puts $x}
 eval $G",
             &["x"],
         ),
-        missed(
+        right(
             r"proc keep {name body} {upvar 1 $name v; set v $body}
 keep s {puts $x}
 eval $s",

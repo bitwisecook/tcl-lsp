@@ -125,14 +125,19 @@ pub enum DiagnosticSubject {
     UnresolvedCommand(Box<str>),
     /// An `expr` math function no binding resolves (W123).
     UnresolvedMathFunction(Box<str>),
+    /// The procedures of the document that may have returned the object
+    /// (W308, E002, E003). Another file of the program can define one again.
+    ProcedureResult(Box<[Box<str>]>),
 }
 
 impl DiagnosticSubject {
-    /// The name exactly as written at the diagnostic's span.
+    /// The name exactly as written at the diagnostic's span, or that of the
+    /// first procedure.
     #[must_use]
     pub fn name(&self) -> &str {
         match self {
             Self::UnresolvedCommand(name) | Self::UnresolvedMathFunction(name) => name,
+            Self::ProcedureResult(names) => names.first().map_or("", |name| name),
         }
     }
 }
@@ -618,6 +623,25 @@ pub struct DefinedSymbol {
     pub detail: Option<String>,
 }
 
+/// A word that names a test, a test constraint or a match mode. These names
+/// belong to no namespace.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TestNameUse {
+    /// What the word names.
+    pub kind: tcl_registry::DefinedSymbolKind,
+    /// The name it stands for.
+    pub name: String,
+    /// The name as written, or the whole word where the source does not spell
+    /// the name there ([`Self::spelled`]).
+    pub span: Span,
+    /// Whether [`Self::span`] is the name letter by letter, not a `$name` or
+    /// an escape that gives it.
+    pub spelled: bool,
+    /// Whether the word creates the name: `testConstraint NAME value`,
+    /// `customMatch MODE command`, `test NAME …`.
+    pub defines: bool,
+}
+
 /// One call of a test-definition command (`tcltest::test`), in any of its
 /// forms, as [`tcl_registry::test_call::TestCallSpec`] reads it.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -888,6 +912,11 @@ pub struct ObjectMemberState {
     /// Whether a block gave the object members this record cannot name: a
     /// computed name or body, or a mixin.
     pub members_unread: bool,
+    /// The classes that the blocks mixed into the object, as written.
+    pub mixins: Vec<String>,
+    /// Whether [`Self::members_unread`] has another reason than
+    /// [`Self::mixins`]: a computed name or body, or a filter.
+    pub members_computed: bool,
 }
 
 /// `TclOO` property definition.
@@ -1017,6 +1046,32 @@ pub enum DefinitionAbortKind {
     /// ;# -> cannot rename method to itself
     /// ```
     RenameToItself,
+    /// A word that the definition command refuses whatever the class holds.
+    /// [`DefinitionAbort::member`] is Tcl's message.
+    ///
+    /// ```tcl
+    /// oo::class create ::V { variable a::b }
+    /// ;# -> invalid declared variable name "a::b": must not contain namespace separators
+    /// oo::configurable create ::P { property x -kind foo }
+    /// ;# -> bad kind "foo": must be readable, readwrite, or writable
+    /// ```
+    RefusedWord,
+    /// A slot call that starts with an operation the slot does not have.
+    /// [`DefinitionAbort::member`] is Tcl's message.
+    ///
+    /// ```tcl
+    /// oo::class create ::S { mixin -bogus ::A }
+    /// ;# -> unknown method "-bogus": must be -append, -clear or -set
+    /// ```
+    UnknownSlotOperation,
+}
+
+impl DefinitionAbortKind {
+    /// Whether the word is refused whatever the class or object holds.
+    #[must_use]
+    pub const fn is_refused_word(self) -> bool {
+        matches!(self, Self::RefusedWord | Self::UnknownSlotOperation)
+    }
 }
 
 /// One member a record **retracts without declaring** — the cross-document
@@ -1147,7 +1202,8 @@ impl RenamedMember {
 pub struct DefinitionAbort {
     /// Why the definition cannot run.
     pub kind: DefinitionAbortKind,
-    /// The member name the offending word named.
+    /// The member name the offending word named, or Tcl's message for a
+    /// [`DefinitionAbortKind::is_refused_word`].
     pub member: String,
     /// Span of the offending argument word — the name that does not exist, or
     /// the destination that is already taken.
@@ -1180,6 +1236,9 @@ impl DefinitionAbort {
                 format!("method called \"{}\" already exists", self.member)
             }
             DefinitionAbortKind::RenameToItself => "cannot rename method to itself".to_string(),
+            DefinitionAbortKind::RefusedWord | DefinitionAbortKind::UnknownSlotOperation => {
+                self.member.clone()
+            }
         }
     }
 }
@@ -2546,6 +2605,9 @@ pub struct AnalysisResult {
     pub all_defined_symbols: Vec<DefinedSymbol>,
     /// Every call of a test-definition command, in source order.
     pub test_cases: Vec<TestCase>,
+    /// Every word that names a test, a constraint or a match mode, in source
+    /// order.
+    pub test_names: Vec<TestNameUse>,
     /// Diagnostics emitted during analysis, in source order.
     pub diagnostics: Vec<Diagnostic>,
     /// Command invocations (lightweight `name + span` records,
@@ -2948,6 +3010,13 @@ pub struct AnalysisResult {
     pub library_versions: tcl_dialect::LibraryVersionOverrides,
 }
 
+/// The namespace of the qualified name `class_q`, empty for the global one.
+fn namespace_of(class_q: &str) -> &str {
+    class_q
+        .rsplit_once("::")
+        .map_or("", |(namespace, _)| namespace)
+}
+
 /// The qualified name `class_q` and every spelling of it without its leading
 /// namespaces.
 fn relative_spellings(class_q: &str) -> impl Iterator<Item = &str> {
@@ -3063,7 +3132,7 @@ impl AnalysisResult {
             || class.class_forwards.iter().any(|name| name == word)
             || self
                 .object_states_of(class)
-                .any(|state| state.members_unread)
+                .any(|state| self.object_state_may_answer(state, class, word))
             || self.class_chain_any(class, |provider, own| {
                 provider
                     .class_methods
@@ -3079,6 +3148,56 @@ impl AnalysisResult {
                             !provider.mixins.is_empty() || !provider.filters.is_empty()
                         })
                 })
+    }
+
+    /// Whether members of `class`'s object that `state` does not name may
+    /// answer `word`.
+    fn object_state_may_answer(
+        &self,
+        state: &ObjectMemberState,
+        class: &ClassDef,
+        word: &str,
+    ) -> bool {
+        let namespace = namespace_of(&class.qualified_name);
+        state.members_unread && !self.known_mixins_lack(state, namespace, &[word])
+    }
+
+    /// Whether only mixins make `state` unread, and all their methods are
+    /// known and none has or exports one of `words`. Their names are looked up from
+    /// `namespace`.
+    #[must_use]
+    pub fn known_mixins_lack(
+        &self,
+        state: &ObjectMemberState,
+        namespace: &str,
+        words: &[&str],
+    ) -> bool {
+        let known = |name: &str, namespace: &str| -> Vec<&ClassDef> {
+            crate::naming::bareword_resolution_candidates(namespace, name)
+                .iter()
+                .filter_map(|name| self.all_classes.get(name))
+                .collect()
+        };
+        let lacks_words = |mixin: &ClassDef| {
+            !self.class_chain_any(mixin, |provider, _| {
+                let namespace = namespace_of(&provider.qualified_name);
+                (words.iter()).any(|&word| {
+                    provider.methods.contains_key(word) || provider.exports.contains(word)
+                }) || provider.member_set_incomplete
+                    || provider.inheritance_unknown
+                    || provider.via_define
+                    || !provider.mixins.is_empty()
+                    || !provider.filters.is_empty()
+                    || (provider.superclasses.iter()).any(|name| known(name, namespace).is_empty())
+            })
+        };
+        !state.members_computed
+            && !state.conditional
+            && !self.all_classes.values().any(ClassDef::is_computed)
+            && state.mixins.iter().all(|name| {
+                let classes = known(name, namespace);
+                !classes.is_empty() && classes.into_iter().all(lacks_words)
+            })
     }
 
     /// The classes whose own object may answer one of their family's

@@ -92,7 +92,7 @@ use crate::workspace_symbols::{
 use tcl_compiler::analyser::class_hierarchy::{build_tail_index, resolve_class_name};
 use tcl_compiler::analyser::namespace_exports::{self, ExportEvent, ExportSet};
 use tcl_compiler::analyser::{
-    AnalysisResult, ClassDef, MemberRetractionRecord, MemberSide, WorkspaceClassDefs,
+    AnalysisResult, ClassDef, MemberRetractionRecord, MemberSide, TestNameUse, WorkspaceClassDefs,
 };
 use tcl_compiler::ir::MethodKind;
 use tcl_compiler::signature_scan::types::EnsembleSubcommandProvenance;
@@ -683,6 +683,15 @@ impl WorkspaceSharedObject {
     }
 }
 
+/// A word that names a test, a constraint or a match mode, in one document.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct WorkspaceTestName {
+    /// Document the word is in.
+    pub uri: String,
+    /// What it names, and where.
+    pub name: TestNameUse,
+}
+
 /// Whether a word carries a substitution marker, so its run-time text is not
 /// the text as written.
 fn is_computed_word(word: &str) -> bool {
@@ -1181,6 +1190,7 @@ struct DocumentRecords {
     variable_refs: Vec<WorkspaceVariableRef>,
     variable_aliases: Vec<WorkspaceVariableAlias>,
     namespace_refs: Vec<WorkspaceNamespaceRef>,
+    test_names: Vec<WorkspaceTestName>,
     invocations: Vec<WorkspaceInvocation>,
     sources: Vec<WorkspaceSource>,
     /// Raw path-constant facts, straight from
@@ -1419,6 +1429,7 @@ impl DocumentRecords {
             variable_refs,
             variable_aliases,
             namespace_refs,
+            test_names,
             invocations,
             sources,
             contributes_auto_path,
@@ -1447,6 +1458,7 @@ impl DocumentRecords {
         variable_refs.clear();
         variable_aliases.clear();
         namespace_refs.clear();
+        test_names.clear();
         invocations.clear();
         sources.clear();
         package_requires.clear();
@@ -1644,6 +1656,11 @@ impl DocumentRecords {
         }
         self.index_variables(uri, analysis);
         self.index_namespace_refs(uri, analysis);
+        self.test_names
+            .extend(analysis.test_names.iter().map(|name| WorkspaceTestName {
+                uri: uri.to_owned(),
+                name: name.clone(),
+            }));
         self.index_invocations(uri, analysis);
         self.index_ensembles(uri, analysis);
         self.index_shared_objects(uri, analysis);
@@ -2391,6 +2408,8 @@ pub struct WorkspaceIndex {
     run_order: Derived<crate::source_graph::RunOrder>,
     source_order: Derived<SourceOrder>,
     load_graph: Derived<program::LoadGraph>,
+    /// See [`WorkspaceIndex::imports_of`].
+    imports: Derived<program::ImportAnswer>,
     /// Per-document **imported** path constants — values source-graph
     /// ancestors establish before the document runs — see
     /// [`WorkspaceIndex::imported_constants`].
@@ -2448,23 +2467,23 @@ pub type ConstantFolder = fn(
 /// dropped by the mutation hook that bumps it.
 ///
 /// The workspace-indexing contract's rule 5 in one type, so the reset/build
-/// boilerplate is written once rather than per view. Excluded
-/// from equality and dropped on clone — the same discipline
-/// `tcl_compiler::analyser::HierarchyCache` uses for the class hierarchy it
-/// derives from `all_classes`. `Arc` because a caller may hold the view while
-/// the index it came from is dropped or re-derived.
+/// boilerplate is written once rather than per view. Excluded from equality.
+/// A clone shares the view until one of the two changes: a request works on a
+/// copy of the live index, and what it builds serves the next request too.
+/// `Arc` because a caller may hold the view while the index it came from is
+/// dropped or re-derived.
 #[derive(Debug)]
-struct Derived<T>(std::sync::OnceLock<Arc<T>>);
+struct Derived<T>(Arc<std::sync::OnceLock<Arc<T>>>);
 
 impl<T> Default for Derived<T> {
     fn default() -> Self {
-        Self(std::sync::OnceLock::new())
+        Self(Arc::default())
     }
 }
 
 impl<T> Clone for Derived<T> {
     fn clone(&self) -> Self {
-        Self::default()
+        Self(Arc::clone(&self.0))
     }
 }
 
@@ -2947,6 +2966,7 @@ impl WorkspaceIndex {
         self.run_order = Derived::default();
         self.source_order = Derived::default();
         self.load_graph = Derived::default();
+        self.imports = Derived::default();
         self.imported_constants = Derived::default();
         // The export snapshot captures the order, so it goes with it.
         self.export_snapshot = Derived::default();
@@ -2959,6 +2979,7 @@ impl WorkspaceIndex {
         self.run_order = Derived::default();
         self.source_order = Derived::default();
         self.load_graph = Derived::default();
+        self.imports = Derived::default();
         self.imported_constants = Derived::default();
         self.export_snapshot = Derived::default();
     }
@@ -3317,6 +3338,7 @@ impl WorkspaceIndex {
         self.program_hierarchy = Derived::default();
         self.class_callers = Derived::default();
         self.answered_manufacturers = Derived::default();
+        self.imports = Derived::default();
         if resolution_inputs_changed {
             self.command_names = Derived::default();
             self.live_links = Derived::default();
@@ -3500,7 +3522,7 @@ impl WorkspaceIndex {
     /// each other.
     pub fn add_document(&mut self, uri: &str, analysis: &AnalysisResult) {
         let revision = self.allocate_document_revision();
-        let slot = self.slot_for(uri);
+        let (slot, _) = self.slot_for(uri);
         // `add_document` intentionally accumulates multiple source-site views
         // for one URI.  That is a resolution-input change unless this is an
         // empty analysis, so favour the conservative full invalidation here;
@@ -3527,11 +3549,11 @@ impl WorkspaceIndex {
     /// without deleting a newer writer's records for the same URI.
     pub fn replace_document_with_revision(&mut self, uri: &str, analysis: &AnalysisResult) -> u64 {
         let revision = self.allocate_document_revision();
-        let slot = self.slot_for(uri);
+        let (slot, is_new) = self.slot_for(uri);
         let old = self.docs[slot].settlement_dependencies();
         self.clear_slot(slot).index_document(uri, analysis);
         self.document_revisions[slot] = revision;
-        let changed = old != self.docs[slot].settlement_dependencies();
+        let changed = is_new || old != self.docs[slot].settlement_dependencies();
         self.invalidate(changed, slot);
         revision
     }
@@ -3540,9 +3562,9 @@ impl WorkspaceIndex {
     /// in-process revision even when the seed was restored.
     pub fn replace_disk_seed(&mut self, uri: &str, seed: &DiskIndexSeed) {
         let revision = self.allocate_document_revision();
-        let slot = self.slot_for(uri);
-        let changed =
-            self.docs[slot].settlement_dependencies() != seed.records.settlement_dependencies();
+        let (slot, is_new) = self.slot_for(uri);
+        let changed = is_new
+            || self.docs[slot].settlement_dependencies() != seed.records.settlement_dependencies();
         self.docs[slot] = Arc::clone(&seed.records);
         self.document_revisions[slot] = revision;
         self.invalidate(changed, slot);
@@ -3550,7 +3572,7 @@ impl WorkspaceIndex {
 
     /// Append records for another source-site view of the same document.
     pub fn add_disk_seed(&mut self, uri: &str, seed: DiskIndexSeed) {
-        let slot = self.slot_for(uri);
+        let (slot, _) = self.slot_for(uri);
         let revision = self.allocate_document_revision();
         let current = Arc::make_mut(&mut self.docs[slot]);
         let DocumentRecords {
@@ -3561,6 +3583,7 @@ impl WorkspaceIndex {
             variable_refs,
             variable_aliases,
             namespace_refs,
+            test_names,
             invocations,
             sources,
             contributes_auto_path,
@@ -3589,6 +3612,7 @@ impl WorkspaceIndex {
         current.variable_refs.extend(variable_refs);
         current.variable_aliases.extend(variable_aliases);
         current.namespace_refs.extend(namespace_refs);
+        current.test_names.extend(test_names);
         current.invocations.extend(invocations);
         current.sources.extend(sources);
         current
@@ -3612,14 +3636,16 @@ impl WorkspaceIndex {
     }
 
     /// `uri`'s slot, allocating one — the most recently freed, else a fresh
-    /// one — if it has none.
+    /// one — if it has none. Also whether it had none: the views that hold an
+    /// entry for each slot, or know the names of the files, are then outdated,
+    /// even if the document defines nothing.
     ///
     /// The free list is LIFO so that the server's remove-then-add re-index
     /// hands the document straight back the slot it just gave up, keeping its
     /// position (and its tables' allocations) across a publish.
-    fn slot_for(&mut self, uri: &str) -> usize {
+    fn slot_for(&mut self, uri: &str) -> (usize, bool) {
         if let Some(&slot) = self.slots.get(uri) {
-            return slot;
+            return (slot, false);
         }
         let slot = if let Some(free) = self.free_slots.pop() {
             free
@@ -3629,7 +3655,7 @@ impl WorkspaceIndex {
             self.docs.len() - 1
         };
         self.slots.insert(uri.to_owned(), slot);
-        slot
+        (slot, true)
     }
 
     /// Allocate a token which no earlier document revision in this index has
@@ -5369,6 +5395,36 @@ impl WorkspaceIndex {
             .collect()
     }
 
+    /// The words that name a test, a constraint or a match mode, by document.
+    #[must_use]
+    pub fn test_names_by_document(&self) -> HashMap<&str, Vec<&TestNameUse>> {
+        let mut names: HashMap<&str, Vec<&TestNameUse>> = HashMap::new();
+        for row in self.docs.iter().flat_map(|doc| doc.test_names.iter()) {
+            names.entry(&row.uri).or_default().push(&row.name);
+        }
+        names
+    }
+
+    /// The words that name a constraint or a match mode in the files linked to
+    /// `uri` by `source`, without those of `uri` itself.
+    #[must_use]
+    pub fn linked_test_names(&self, uri: &str) -> Vec<crate::test_symbol::NameInFile<'_>> {
+        let order = self.source_order();
+        let linked = order.component(uri).unwrap_or_default();
+        let mut names: Vec<_> = self
+            .docs
+            .iter()
+            .flat_map(|doc| doc.test_names.iter())
+            .filter(|row| crate::test_symbol::is_shared(row.name.kind))
+            .filter(|row| row.uri != uri && linked.contains(&row.uri))
+            .map(|row| (row.uri.as_str(), &row.name))
+            .collect();
+        // A file has its rows once for each namespace it is loaded in.
+        names.sort_by_key(|(uri, name)| (*uri, name.span.start(), name.span.end()));
+        names.dedup();
+        names
+    }
+
     /// Non-declaring occurrences of the namespace `qualified_name`, excluding
     /// any in `exclude_uri` — the reference-side twin of
     /// [`Self::namespace_declarations_qualified`].
@@ -5879,6 +5935,16 @@ impl WorkspaceIndex {
     pub fn workspace_command_exists(&self, qualified_name: &str) -> bool {
         self.defined_command_names(true)
             .contains(qualified_name.trim_start_matches("::"))
+    }
+
+    /// Whether a procedure or a class is declared under `qualified_name`
+    /// (leading `::` ignored), one that a script deletes again included.
+    #[must_use]
+    pub fn declares_command(&self, qualified_name: &str) -> bool {
+        let target = qualified_name.trim_start_matches("::");
+        let named = |name: &str| name.trim_start_matches("::") == target;
+        self.procs().any(|proc| named(&proc.qualified_name))
+            || self.classes().any(|class| named(&class.qualified_name))
     }
 
     /// Whether a method on class `class_q`'s own object may answer `word`

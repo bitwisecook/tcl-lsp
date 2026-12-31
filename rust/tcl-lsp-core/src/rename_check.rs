@@ -36,9 +36,11 @@ mod leftovers;
 mod measured;
 mod moved;
 mod new_name;
+mod ordinary;
 mod program;
 mod removed;
 mod sources;
+mod unseen;
 
 use tcl_compiler::analyser::AnalysisResult;
 use tcl_lexer::{LineIndex, Span};
@@ -62,6 +64,20 @@ pub struct RenamedDocument<'a> {
     pub edits: Vec<LspRange>,
 }
 
+/// Whether a file can depend on the rename although it holds neither name: it
+/// has a pattern such as `::box::c*` that matches only one of the two.
+#[must_use]
+pub fn has_a_pattern_for_one(source: &str, old_name: &str, new_name: &str) -> bool {
+    source
+        .split(|c: char| c.is_whitespace() || matches!(c, '{' | '}' | '"' | ';' | ']'))
+        .filter(|word| word.contains(['*', '?']))
+        .any(|word| {
+            let pattern = tcl_syntax::naming::key_tail(word);
+            tcl_syntax::glob::string_match(pattern, old_name)
+                != tcl_syntax::glob::string_match(pattern, new_name)
+        })
+}
+
 /// What a rename changes the name of.
 pub struct Renamed {
     /// The old name.
@@ -71,6 +87,10 @@ pub struct Renamed {
     /// Another set of callers can find the method under the new name, so a file
     /// that lists the methods sees the change too.
     pub changes_export: bool,
+    /// The qualified name of the procedure.
+    pub command: Option<String>,
+    /// Whether it is a class.
+    pub is_class: bool,
 }
 
 /// What the edits of `documents` rename, if it is a class, a method, a
@@ -81,10 +101,17 @@ pub fn renamed(documents: &[RenamedDocument<'_>], new_name: &str) -> Option<Rena
     let named_by = target.kind.named_by();
     let changes_export = matches!(target.kind, Kind::Method(_))
         && starts_small(&target.name) != starts_small(new_name);
+    let is_class = matches!(target.kind, Kind::Class(_));
+    let command = match target.kind {
+        Kind::Procedure(command) => Some(command),
+        _ => None,
+    };
     Some(Renamed {
         name: target.name,
+        command,
         named_by,
         changes_export,
+        is_class,
     })
 }
 
@@ -100,7 +127,7 @@ fn starts_small(name: &str) -> bool {
 }
 
 /// Where `text` has `name` as a word of its own.
-fn word_places<'a>(text: &'a str, name: &'a str) -> impl Iterator<Item = usize> + 'a {
+pub fn word_places<'a>(text: &'a str, name: &'a str) -> impl Iterator<Item = usize> + 'a {
     let is_part = |c: char| c.is_alphanumeric() || c == '_';
     text.match_indices(name)
         .map(|(at, _)| at)
@@ -139,20 +166,68 @@ pub fn starts_at(
     }
 }
 
+type Step<'c> = &'c dyn Fn(&Program<'_>) -> Option<Finding>;
+
 /// Why the rename that writes `new_name` over the edited places of
 /// `documents` would change what the program does. The first document is the
 /// one the request came from: only a place in it becomes the refusal's range.
 /// `None` for a rename of something else, such as a procedure.
 #[must_use]
 pub fn refusal(documents: &[RenamedDocument<'_>], new_name: &str) -> Option<RenameRefusal> {
-    let program = Program::of(documents)?;
-    let finding = new_name::taken(&program, new_name)
-        .or_else(|| new_name::changes_export(&program, new_name))
-        .or_else(|| leftovers::find(&program))
-        .or_else(|| moved::find(&program))
-        .or_else(|| leftovers::uncertain_edit(&program))
-        .or_else(|| measured::find(&program))?;
-    Some(finding.refusal(&program, new_name))
+    refusal_while(documents, new_name, &|| true)
+}
+
+/// The same check, which ends early once `goes_on` says no. What it answers
+/// then means nothing.
+#[must_use]
+pub fn refusal_while(
+    documents: &[RenamedDocument<'_>],
+    new_name: &str,
+    goes_on: &dyn Fn() -> bool,
+) -> Option<RenameRefusal> {
+    let program = Program::of(documents, goes_on)?;
+    let steps: [Step<'_>; 20] = [
+        &|program| new_name::taken(program, new_name),
+        &|program| new_name::changes_export(program, new_name),
+        &ordinary::edits_another_name,
+        &ordinary::edits_another_definition,
+        &ordinary::edits_a_call_of_another,
+        &ordinary::is_the_global_one,
+        &ordinary::edits_in_an_unknown_frame,
+        &ordinary::edits_in_another_interpreter,
+        &ordinary::edits_in_an_unknown_namespace,
+        &ordinary::edits_a_name_of_its_own,
+        &ordinary::edits_an_uncertain_path,
+        &ordinary::runs_at_another_time,
+        &ordinary::edits_a_call_of_an_ensemble,
+        &ordinary::is_listed_beside_a_map,
+        &|program| ordinary::pattern_loses_it(program, new_name),
+        &leftovers::find,
+        &moved::find,
+        &leftovers::uncertain_edit,
+        &|program| ordinary::compared_pattern_loses_it(program, new_name),
+        &measured::find,
+    ];
+    let finding = steps
+        .into_iter()
+        .take_while(|_| program.goes_on())
+        .find_map(|step| step(&program));
+    if program.is_too_large.get() {
+        return Some(RenameRefusal {
+            reason: too_many_uses(new_name),
+            range: None,
+        });
+    }
+    Some(finding?.refusal(&program, new_name))
+}
+
+/// Why a rename is refused whose check would take too long or too much memory.
+#[must_use]
+pub fn too_many_uses(new_name: &str) -> String {
+    format!(
+        "cannot rename this name to `{new_name}`: it is used in too many places to check the \
+         rename. Rename it by hand."
+    )
 }
 
 /// Why a rename at a place that it finds nothing to change for is refused: the
@@ -194,5 +269,91 @@ impl Finding {
             self.span,
         )
         .placed_in(uri)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::fmt::Write as _;
+
+    use super::*;
+    use tcl_compiler::analyser::Analyser;
+
+    fn checked(names: usize, goes_on: &dyn Fn() -> bool) -> Option<RenameRefusal> {
+        let mut source = "proc make {} {}\nset v1 1\nset v2 1\nset v3 1\nset v4 1\n".to_owned();
+        for at in 0..names {
+            writeln!(
+                source,
+                "set at{at} [lindex {{v1 v2 v3 v4}} 1]\nset $at{at} make"
+            )
+            .unwrap();
+        }
+        checked_in(&source, goes_on)
+    }
+
+    fn checked_in(source: &str, goes_on: &dyn Fn() -> bool) -> Option<RenameRefusal> {
+        let analysis = Analyser::new().analyse(source, "tcl9.0").clone();
+        let document = RenamedDocument {
+            uri: "file:///main.tcl",
+            source,
+            dialect: tcl_registry::model::ingress::resolve_environment("tcl9.0").analyser_profile(),
+            analysis: &analysis,
+            edits: vec![LspRange {
+                start_line: 0,
+                start_character: 5,
+                end_line: 0,
+                end_character: 9,
+            }],
+        };
+        refusal_while(&[document], "fresh", goes_on)
+    }
+
+    #[test]
+    fn a_check_that_grows_too_large_refuses_the_rename() {
+        assert!(checked(100, &|| true).is_none());
+        let refusal = checked(1000, &|| true).expect("a refusal");
+        assert_eq!(refusal.reason, too_many_uses("fresh"));
+    }
+
+    #[test]
+    fn a_check_ends_when_nobody_waits_for_it() {
+        let asked = std::cell::Cell::new(0);
+        let goes_on = || {
+            asked.set(asked.get() + 1);
+            asked.get() < 4
+        };
+        assert!(checked(1000, &goes_on).is_none());
+        assert!(asked.get() < 20, "{}", asked.get());
+    }
+
+    #[test]
+    fn a_check_asks_at_each_statement_of_a_program() {
+        let asked = |plain: usize| {
+            let asked = std::cell::Cell::new(0);
+            let source = "proc make {} {}\nset at [lindex {v1 v2} 1]\nset $at make\n".to_owned()
+                + &"puts plain\n".repeat(plain);
+            let _ = checked_in(&source, &|| {
+                asked.set(asked.get() + 1);
+                true
+            });
+            asked.get()
+        };
+        // Four loops read all statements to see where a text can go.
+        let (few, many) = (asked(100), asked(200));
+        assert!(many >= few + 400, "{few} {many}");
+    }
+
+    #[test]
+    fn a_check_asks_at_each_place_of_a_common_word() {
+        let asked = |places: usize| {
+            let asked = std::cell::Cell::new(0);
+            let source = "proc make {} {}\n".to_owned() + &"puts {make it}\n".repeat(places);
+            let _ = checked_in(&source, &|| {
+                asked.set(asked.get() + 1);
+                true
+            });
+            asked.get()
+        };
+        assert!(asked(200) >= asked(100) + 100);
     }
 }
