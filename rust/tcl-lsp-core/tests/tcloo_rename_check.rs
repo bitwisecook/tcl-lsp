@@ -754,12 +754,16 @@ fn a_class_name_that_goes_to_another_class() {
     for moves in [
         "rename K S\noo::class create K {superclass S}\nrun [K new]\n",
         "proc swap {} {rename K S; rename B K}\nswap\nrun [K new]\n",
-        "set n S\nrename K $n\nrun [S new]\n",
     ] {
         refused(&format!("{start}{moves}"), "run", "line 5");
     }
-    let either = "if {[info exists x]} {rename K S} else {rename B S}\nrun [S new]\n";
-    refused(&format!("{start}{either}"), "run", "class is not tracked");
+    for moves in [
+        "if {[info exists x]} {rename K S} else {rename B S}\n",
+        "set n S\nrename K $n\n",
+    ] {
+        let program = format!("{start}{moves}run [S new]\n");
+        refused(&program, "run", "class is not tracked");
+    }
     let one = "oo::class create K {method |go {} {puts k}}\nrename K S\n[S new] go\n";
     changes(one, "go", "run");
 }
