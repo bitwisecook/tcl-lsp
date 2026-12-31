@@ -101,7 +101,7 @@ elif __name__=='__main__':
             for f,t in L.P[n][0].items():
                 o=OUT[b,n,f];ls=t.split('\n')
                 for m in re.finditer(r'(?m)^\S+?:(\d+):(\d+): \w+ +(W308) +(.*)$',o):
-                    u=re.search(r'"(U\d+) bad',ls[int(m[1])-1]);W[b][n,f,m[1],m[2]]=('outside' if not u else 'false' if T[n][u[1]] and 'typeof' not in ls[int(m[1])-1] else 'guarded' if T[n][u[1]] else 'true',m[4])
+                    u=re.search(r'"(U\d+) bad',ls[int(m[1])-1]);W[b][n,f,m[1],m[2]]=('outside' if not u else 'not run' if u[1] not in T[n] else 'false' if T[n][u[1]] and 'typeof' not in ls[int(m[1])-1] else 'guarded' if T[n][u[1]] else 'true',m[4])
     print(V,len(T),'programs',dict(c),'calls',sum(map(len,T.values())),'that never work',sum(not x for t in T.values() for x in t.values()))
     for b in B:print(b,'W308',dict(collections.Counter(k for k,_ in W[b].values())))
     for q,(k,t) in list(W[B[0]].items()):

@@ -1,0 +1,19 @@
+9.0 70 programs {} calls 453 that never work 179
+p8u W308 {'true': 4, 'guarded': 2}
+p8r W308 {'true': 11, 'guarded': 12, 'false': 3}
+v227 W308 {'true': 8, 'guarded': 2}
+   GUARDED w.0008 main.tcl 24 120 Unknown method 'onlyb' on class '::A'; did you mean 'onlya'?
+   GUARDED w.0008 main.tcl 24 136 Unknown method 'onlyd' on class '::A'; did you mean 'onlya'?
+LOST against p8r 7 | NEW true 0
+   LOST w.0014 main.tcl 107 18 Unknown method 'nosuch' on class '::A'
+   LOST w.0014 main.tcl 108 18 Unknown method 'onlyd' on class '::A'; did you mean 'onlya'?
+   LOST w.0029 main.tcl 63 18 Unknown method 'onlyd' on class '::B'; did you mean 'onlyb'?
+   LOST w.0029 main.tcl 64 18 Unknown method 'nosuch' on class '::B'
+   LOST w.0061 main.tcl 58 18 Unknown method 'nosuch' on class '::B'
+   LOST w.0069 main.tcl 28 25 Unknown method 'nosuch' on class '::A'
+   LOST w.0069 main.tcl 29 25 Unknown method 'onlyd' on class '::A'; did you mean 'onlya'?
+LOST against v227 4 | NEW true 0
+   LOST w.0044 main.tcl 83 25 Unknown method 'nosuch' on class '::D'
+   LOST w.0066 main.tcl 134 25 Unknown method 'nosuch' on class '::A'
+   LOST w.0069 main.tcl 28 25 Unknown method 'nosuch' on class '::A'
+   LOST w.0069 main.tcl 29 25 Unknown method 'onlyd' on class '::A'; did you mean 'onlya'?

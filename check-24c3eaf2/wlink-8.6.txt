@@ -1,0 +1,33 @@
+$ (cd run/wlink; python3 p.py 8.6 p10f p9c)
+8.6 1000 programs, stopped in tclsh 0
+vm p10f wrong 127 crash 0
+vm p9c wrong 127 crash 0
+  WORSE than p9c 0 [] better 0
+     46 00011 ga=(1 2 k l) h=2 ::g=1 ::h=2 | 2 k l) h=2 ::g=1 ::h=2 ::ns::w=5
+     19 00036 can't set "a(k)": variable isn't array <TCL | can't set "a(k)": variable isn't array <TCL
+     16 00007 can't set "arr(k)": variable isn't array <TCL | can't set "arr(k)": variable isn't array <TCL
+     7 00014 bad level "1a" <TCL LOOKUP LEVEL 1a> | bad level "1" <TCL LOOKUP LEVEL 1>
+     4 00018 bad level "1" <TCL LOOKUP LEVEL 1> | bad level "-1" <TCL LOOKUP LEVEL -1>
+     3 00164 ::g=1 ::h=2 ::ns::w=5 | ga=(1 2 k l) ::g=1 ::h=2 ::ns::w=5
+     3 00192 ga=(1 2 k l) h=2 ::g=7 ::h=2 | 2 k l) h=2 ::g=7 ::h=2 ::ns::w=5
+     2 00262 ga=(1 2 k l) h=2 ::g=1 ::h=2 | 2 k l) h=2 ::g=1 ::h=2 ::ns::w=6
+     2 00326 ::g=1 ::h=2 ::ns::w=5 | ::h=2 ::ns::w=5
+     2 00476 k) ::g=1 ::h=2 ::ns::w=5 | k) ga=(1 2 k l) ::g=1 ::h=2
+     1 00055 ga=(1 2 k l) h=7 ::g=1 ::h=7 | 2 k l) h=7 ::g=1 ::h=7 ::ns::w=5
+     1 00060 ::ns::w=5 | ::g=1 ::h=2 ::ns::w=5
+rs p10f wrong 263 crash 0
+rs p9c wrong 263 crash 0
+  WORSE than p9c 0 [] better 0
+     48 00135 ga=(1 2 k l) h=2 ::g=1 ::h=2 | 2 k l) h=2 ::g=1 ::h=2 ::ns::w=5
+     30 00011 can't define "a(k)": name refers to an | can't define "a(k)": name refers to an
+     22 00015 can't define "ga(k)": name refers to an | can't define "ga(k)": name refers to an
+     21 00035 can't read "w": no such variable <TCL | can't read "w": no such variable <TCL
+     18 00096 can't unset "x": no such variable <TCL | can't unset "x": no such variable <TCL
+     17 00055 can't define "arr(k)": name refers to an | can't define "arr(k)": name refers to an
+     16 00016 can't unset "g": no such variable <TCL | can't unset "g": no such variable <TCL
+     9 00010 o) ga=() ::g=1 ::h=2 ::ns::w=5 | o) ::g=1 ::h=2 ::ns::w=5
+     8 00024 can't unset "arr(k)": no such variable <TCL | can't unset "arr(k)": no such variable <TCL
+     7 00014 bad level "1a" <TCL LOOKUP LEVEL 1a> | bad level "1" <TCL LOOKUP LEVEL 1>
+     7 00025 can't unset "arr": no such variable <TCL | can't unset "arr": no such variable <TCL
+     6 00089 can't unset "b": no such variable <TCL | can't unset "b": no such variable <TCL
+[exit 0, 225 s]

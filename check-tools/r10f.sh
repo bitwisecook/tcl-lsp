@@ -1,0 +1,8 @@
+# 10's joined head 24c3eaf267 (p10f) against 9 (p9c)
+until grep -q "runtime ok\|FAILED" /tmp/log/build-p10f.out; do sleep 2; done
+N=p10f; R=p9c; D=check-24c3eaf2; O=/home/user/out/$D; mkdir -p $O; J_=/home/user/scripts/j.sh; W=/mnt/project-files/release-2.2.8; for b in $N $R; do for x in tcl tclvm run_script; do ln -sf /home/user/bin/$x-$b /tmp/steward/bin/$x-$b; done; done; export PATH=/tmp/steward/bin:$PATH
+a(){ cd $W/wact; for V in 8.6 9.0; do J=2 python3 ext.py /home/user/bin/tcl-lsp-server-$N $V > $O/ext-$V.txt 2>&1; echo "== ext $V $(grep -c CHANGED $O/ext-$V.txt) $(tail -2 $O/ext-$V.txt | cut -c1-200)"; done; echo LANEA; }
+t(){ cd $W/wtaint; for q in "1 8.6" "2 8.6" "3 9.0" "4 8.6" "5 9.1" "6 8.6"; do set -- $q; SEED=$1 N=300 J=1 python3 gen.py $2 $N $R v227 > $O/taint-$1.txt 2>&1; echo "== taint $1 $2"; grep "LOST\|^vs.*false\|^p" $O/taint-$1.txt | cut -c1-160; done; $J_ $D wtaint-elements wtaint python3 p.py $N $R v227; echo LANET; }
+r(){ i=0; for V in 8.6 9.0 8.5 9.1 8.4; do i=$((i+1)); SEED=8$i N=40 J=1 $J_ $D wevict-$V wevict python3 p.py $V $N $R; SEED=47 $J_ $D wlink-$V wlink python3 p.py $V $N $R; [ $V = 8.4 ] || SEED=47 $J_ $D wdict-$V wdict python3 p.py $V $N $R; $J_ $D own-rt-$V own python3 rt.py $V $N $R; V=$V $J_ $D wrt-$V wrt python3 p.py $((i+2))/24 vm-$N vm-$R rs-$N rs-$R; done; /home/user/scripts/oo.sh $D $N; echo LANER; }
+f(){ for V in 8.6 9.0; do SEED=91 $J_ $D wfold-$V wfold python3 p.py $V $N $R; SEED=91${V%.*} $J_ $D wparen-$V wparen python3 p.py $V $N $R; SEED=31 $J_ $D wtst-$V wtst python3 p.py $V $N $R; done; echo LANEF; }
+a & t & r & f & wait; echo R10FDONE
