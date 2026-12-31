@@ -1,0 +1,3 @@
+$ (cd run/wtaint; python3 p.py p10f p9c v227)
+p10f 864 warn w/o flow 36 {'aset': 15, 'dyn': 15, 'clr': 6} silent with flow 21 {'appj': 3, 'asetc': 9, 'dync': 9} {'tm': 3, 'ev': 6, 'loop': 6, 'pl': 6}
+p9c 864 warn w/o flow 36 {'aset': 15, 'dyn': 15, 'clr': 6} silent with flow 21 {'appj': 3, 'asetc': 9, 'dync': 9} {'tm': 3, 'ev': 6, 'loop': 6, 'pl': 6}

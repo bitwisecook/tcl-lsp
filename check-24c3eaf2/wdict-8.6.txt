@@ -1,1 +1,15 @@
 $ (cd run/wdict; python3 p.py 8.6 p10f p9c)
+8.6 1000 programs, stopped in tclsh 0
+vm p10f wrong 3 ['00668', '00669', '00670']
+vm p9c wrong 2 ['00666', '00667']
+  vm WORSE than p9c 3 ['00668', '00669', '00670']
+    00668 want 0 0:a 1 b 2 c 3 
+      got 
+    00669 want 0 0:a 1 b 2 c 3 
+      got 
+    00670 want 0 0:a 1 b 2 c 3 
+      got 
+rs p10f wrong 0 []
+rs p9c wrong 0 []
+  rs WORSE than p9c 0 []
+[exit 0, 1574 s]
