@@ -784,19 +784,19 @@ impl<'p, 'a> Flow<'p, 'a> {
                 }
             }
         }
-        let near = near.into_iter().filter(|(callee, _)| {
+        let near = near.into_iter().filter(|(called, _)| {
             let mut callers = own.iter();
-            callers.any(|caller| self.may_call(*caller, *callee))
+            callers.any(|caller| self.may_call(*caller, *called))
         });
         uses.near = near.map(|(_, word)| word).collect();
         uses
     }
 
-    /// Whether the procedure with the body `callee` can run in the frame of the
+    /// Whether the procedure with the body `procedure` can run in the frame of the
     /// one with the body `caller`.
-    fn may_call(&self, caller: Scope, callee: Scope) -> bool {
+    fn may_call(&self, caller: Scope, procedure: Scope) -> bool {
         let calls = self.calls.get_or_init(|| self.find_calls());
-        let Some(name) = calls.names.get(&callee) else {
+        let Some(name) = calls.names.get(&procedure) else {
             return true;
         };
         let runs_a_value = calls.runs_anywhere || calls.runs.contains(&caller);
