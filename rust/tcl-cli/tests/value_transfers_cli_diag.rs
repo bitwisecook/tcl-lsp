@@ -4150,7 +4150,9 @@ fn w210_a_script_built_by_list_counts_where_its_command_may_set_a_variable() {
         ("[list runner {set b 1}]", 0),
         ("[list set b 1]", 0),
         ("[list append b $c]", 0),
-        ("[list unset -nocomplain b]", 0),
+        ("[list unset -nocomplain b]", 1),
+        ("[namespace code [list puts $c]]", 1),
+        ("[namespace code {set b 1}]", 1),
         ("[list $c x]", 0),
         ("[list {*}$c]", 0),
         ("[list eval $c]", 0),
@@ -4165,6 +4167,35 @@ fn w210_a_script_built_by_list_counts_where_its_command_may_set_a_variable() {
                  proc runner {{script}} {{uplevel 1 $script}}\n\
                  proc q {{c}} {{\n    {host}\n    puts $b\n}}\n"
             );
+            let found = diagnostics_at(&source, "tcl8.6", &["W210"]);
+            let count = found.iter().filter(|(_, _, code)| code == "W210").count();
+            assert_eq!(count, expected, "{source}");
+        }
+    }
+}
+
+/// At the top level, a script for the global frame sets the same variables.
+#[test]
+fn w210_a_built_script_for_a_frame_sets_the_globals_there() {
+    let scripts = [
+        ("[list namespace eval :: {set b 1}]", 0),
+        ("[list namespace eval :: [list set b 1]]", 0),
+        ("[list namespace eval :: set b 1]", 0),
+        ("[list uplevel #0 [list set b 1]]", 0),
+        ("[list namespace eval nn {set ::b 1}]", 0),
+        ("[namespace code {set b 1}]", 0),
+        ("[list namespace eval :: {incr z}]", 1),
+        ("[list uplevel #0 [list incr z]]", 1),
+        ("[namespace code {incr z}]", 1),
+    ];
+    for host in [
+        "catch SCRIPT",
+        "if 1 SCRIPT",
+        "if {[catch SCRIPT m]} {puts $m}",
+    ] {
+        for (script, expected) in scripts {
+            let host = host.replace("SCRIPT", script);
+            let source = format!("set z 0\n{host}\nputs $b\n");
             let found = diagnostics_at(&source, "tcl8.6", &["W210"]);
             let count = found.iter().filter(|(_, _, code)| code == "W210").count();
             assert_eq!(count, expected, "{source}");

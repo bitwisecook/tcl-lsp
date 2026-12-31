@@ -2528,6 +2528,38 @@ fn joined_script_start<'w>(
         })
 }
 
+/// The script a command joins for a frame that it selects (`namespace eval ::
+/// {…}`, `uplevel #0 {…}`); a computed command stands for one whose text is not
+/// known here.
+pub(crate) fn script_run_elsewhere(
+    words: &[CommandWord],
+    registry: &CommandRegistry,
+) -> Option<String> {
+    let lookup = words.first()?.literal()?;
+    let args: Vec<&str> = words[1..]
+        .iter()
+        .map(|word| word.literal().unwrap_or_default())
+        .collect();
+    let written = |index: usize| words.get(index + 1);
+    let joins = registry
+        .invocation_traits(lookup, &args, registry.own_surface_query())
+        .contains(tcl_registry::Traits::SCRIPT_CONCATENATES_ARGS);
+    if !joins
+        || runs_in_a_child(registry, (lookup, &args), written)
+        || joined_script_start(registry, (lookup, &args), written).is_some()
+        || !registry.plain_body_arg_indices(lookup, &args).is_empty()
+    {
+        return None;
+    }
+    let bodies = registry.arg_indices_for_role(lookup, &args, tcl_registry::ArgRole::Body);
+    let start = bodies.into_iter().min()?;
+    let script = words[start + 1..].iter();
+    let script: Option<Vec<&str>> = script
+        .map(|word| word.literal().filter(|_| !word.expanded))
+        .collect();
+    Some(script.map_or_else(|| "$script".to_owned(), concat_strings))
+}
+
 /// The arguments that are scripts the command runs in this interpreter before
 /// it returns: `namespace code` and `after` keep theirs for later.
 fn bodies_run_here<'w>(

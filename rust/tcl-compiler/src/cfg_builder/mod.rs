@@ -2050,7 +2050,11 @@ impl<'a> CfgBuilder<'a> {
 
     /// The names that `scripts` may unset after the last of the scripts at
     /// `data`, or another command that may write any name, and not set again.
-    fn unset_after_data(&self, scripts: &[&Script], data: &FxHashMap<Span, ScriptWrites>) -> BTreeSet<String> {
+    fn unset_after_data(
+        &self,
+        scripts: &[&Script],
+        data: &FxHashMap<Span, ScriptWrites>,
+    ) -> BTreeSet<String> {
         let declared = self.command_bindings.declared_frame_effects();
         let mut unset = BTreeSet::new();
         for script in scripts {
@@ -3305,8 +3309,8 @@ impl<'a> CfgBuilder<'a> {
     }
 
     /// The variables of this frame that the commands `own`, or the code they
-    /// reach, may write, unset or link. As where the commands stand by
-    /// themselves, a command the module does not hold reaches a procedure's
+    /// reach, may write or link: one that they only unset is no less unset
+    /// after them. As where the commands stand by themselves, a command the module does not hold reaches a procedure's
     /// variables only by the names it is given.
     fn writes_of_commands(
         &self,
@@ -3353,13 +3357,27 @@ impl<'a> CfgBuilder<'a> {
         let given: Vec<String> = given.map(str::to_owned).collect();
         let outer = global.names.into_iter();
         let outer = outer.filter(|name| self.outer_write_reaches(name));
-        ScriptWrites::Names(
-            (writes.names.into_iter().chain(callers.defs))
+        let unbound = crate::ir_helpers::unbind_only_variables(own.all_commands(), self.registry);
+        let names = writes.names.into_iter();
+        let names = names.filter(|name| !unbound.contains(name));
+        let names = ScriptWrites::Names(
+            (names.chain(callers.defs))
                 .chain(callers.passed_names)
                 .chain(outer)
                 .chain(given)
                 .collect(),
-        )
+        );
+        if !global_frame {
+            return names;
+        }
+        own.all_commands()
+            .filter_map(|words| crate::ir_helpers::script_run_elsewhere(words, self.registry))
+            .map(|script| {
+                let heads = self.embedded_head_resolver();
+                crate::ir_helpers::commands_of_script(&script, self.registry, Some(&heads))
+            })
+            .map(|run| self.writes_of_commands(&run, bindings))
+            .fold(names, ScriptWrites::and)
     }
 
     /// The embedded-substitution half of [`Self::upvar_invalidated`]: the

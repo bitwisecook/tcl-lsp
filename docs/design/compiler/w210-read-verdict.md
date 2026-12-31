@@ -428,7 +428,10 @@ condition or as the body of a loop, joined by `eval` or run in another
 namespace: `catch [list set b 1]` silences a read of
 `b`, `catch [list incr z]` and `catch [list puts $c]` do not. `[list $c x]` and
 `[list {*}$c]` may write any name, and so may a script in the brackets of a
-statement (`set r [catch [list puts $c]]`). A procedure or a package's command
+statement (`set r [catch [list puts $c]]`). A script that
+`namespace code` wraps counts as `namespace inscope` with it does: for the names
+it sets at the top level, for none in a procedure. One that is only unset does
+not count. A procedure or a package's command
 counts as in `catch {cmd $c}`: for the names it is given or its summary states,
 and at the top level for any name where it always runs first.
 A command that writes a computed name (`eval $s`, `set $n 1`) has a place too
