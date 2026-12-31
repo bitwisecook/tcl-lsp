@@ -63,6 +63,36 @@ fn silent(source: &str, dialects: &[&str]) {
 }
 
 #[test]
+fn a_misspelt_info_operation() {
+    let class = "oo::class create A {method m {} {}}\nset a [A new]\n";
+    for (call, word) in [
+        ("info class methds A", "methds"),
+        ("info object clss $a", "clss"),
+        ("puts [info object bogus $a]", "bogus"),
+    ] {
+        reports(&format!("{class}{call}\n"), BOTH, "W001", word);
+    }
+    for call in [
+        "info class methods A",
+        "info class meth A",
+        "set op methods; info class $op A",
+        "info class {*}{methods A}",
+    ] {
+        silent(&format!("{class}{call}\n"), BOTH);
+    }
+    silent(
+        "proc ::oo::InfoClass::extra c {}\nnamespace ensemble configure ::oo::InfoClass -map [dict merge [namespace ensemble configure ::oo::InfoClass -map] {extra ::oo::InfoClass::extra}]\ninfo class extra A\n",
+        BOTH,
+    );
+    for extension in [
+        "set m [namespace ensemble configure info -map]\ndict set m class list\nnamespace ensemble configure info -map $m",
+        "namespace ensemble configure [dict get [namespace ensemble configure info -map] class] -unknown {apply {args {return list}}}",
+    ] {
+        silent(&format!("{extension}\n{class}info class extra A\n"), BOTH);
+    }
+}
+
+#[test]
 fn a_method_that_self_forward_gives_the_class() {
     for definition in [
         "oo::class create C {self forward f list a}",
