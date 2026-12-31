@@ -37,6 +37,7 @@ use tcl_core_types::DiagCode;
 
 mod class_object;
 mod foreign_classes;
+mod helpers;
 mod method_result;
 mod properties;
 mod registry_class;
@@ -487,9 +488,9 @@ impl Analyser {
         {
             return None;
         }
-        let mut found = false;
         let object_answers = objdefined_vars.contains(&site.var_name)
             && self.redefined_object_may_answer(method_name);
+        let mut found = false;
         let mut has_local_class = false;
         let mut hidden: Option<visibility::HiddenMethod> = None;
         let (reach, bucket) = (
@@ -1807,6 +1808,7 @@ impl Analyser {
         self.emit_cmd_command_diagnostics(&all_object_types, registry, hierarchy.as_ref());
         // ``Cls method`` sites — W308 on a class object.
         self.emit_class_command_diagnostics(hierarchy.as_ref());
+        self.emit_helper_dispatch_diagnostics(hierarchy.as_ref());
         self.restore_local_classes(displaced);
     }
 
@@ -2096,14 +2098,14 @@ impl Analyser {
                             ReceiverKind::Instance,
                         ),
                     );
-                    if let Err(hidden) = verdict
-                        && Self::method_word_is_literal(method)
                     if verdict.is_ok()
                         && let Some(diag) =
                             self.new_object_arity_diagnostic(site, method, &cls_qn, hierarchy)
                     {
                         self.result.diagnostics.push(diag);
                     }
+                    if let Err(hidden) = verdict
+                        && Self::method_word_is_literal(method)
                     {
                         let w308_site = W308DiagnosticSite {
                             reach: tcl_registry::definer::MethodReach::ObjectCommand,

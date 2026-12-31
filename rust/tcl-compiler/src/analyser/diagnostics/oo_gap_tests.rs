@@ -214,3 +214,42 @@ fn the_argument_count_of_a_forward() {
         silent(&format!("{class}{call}\n"), BOTH);
     }
 }
+
+#[test]
+fn a_method_that_a_helper_names() {
+    for (body, word) in [
+        ("{*}[callback nope]", "nope"),
+        ("{*}[mymethod nope 1]", "nope"),
+        ("link nope; nope", "nope"),
+        ("link m {a nope}; a", "nope"),
+        ("myclass nope", "nope"),
+    ] {
+        let source = format!("oo::class create C {{method m {{}} {{{body}}}}}\n[C new] m\n");
+        reports(&source, NINE, "W308", word);
+    }
+    let known = |body: &str| {
+        format!(
+            "oo::class create C {{method m {{}} {{{body}}}\nmethod Hidden {{}} {{}}\nclassmethod make {{}} {{}}}}\n[C new] m\n"
+        )
+    };
+    for body in [
+        "callback Hidden",
+        "callback m",
+        "link Hidden",
+        "link {h Hidden} m",
+        "myclass make",
+        "myclass new",
+        "set n Hidden; callback $n",
+    ] {
+        silent(&known(body), NINE);
+    }
+    for source in [
+        "oo::class create C {method m {} {callback nope}\nmethod unknown args {}}\n[C new] m\n",
+        "oo::class create B {method m {} {callback Hook}}\noo::class create C {superclass B; method Hook {} {}}\n[C new] m\n",
+        "oo::class create B {method m {} {myclass make}}\noo::class create C {superclass B; classmethod make {} {}}\n[C new] m\n",
+        "oo::class create B {method m {} {myclass make}\nself method make {} {}}\n[B new] m\n",
+        "proc callback args {}\noo::class create C {method m {} {::callback nope}}\n[C new] m\n",
+    ] {
+        silent(source, NINE);
+    }
+}

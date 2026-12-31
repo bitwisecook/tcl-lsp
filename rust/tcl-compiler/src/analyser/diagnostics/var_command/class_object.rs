@@ -255,7 +255,7 @@ impl Analyser {
     /// fails for `B superclass A`, `A self method make`), a class-object
     /// built-in of its class system, or an instance method of its user
     /// metaclass.
-    fn class_object_has_method(
+    pub(super) fn class_object_has_method(
         &self,
         cd: &ClassDef,
         method: &str,
@@ -275,9 +275,20 @@ impl Analyser {
             })
     }
 
+    /// Whether `method` is a constructor with a name, which the metaclass of
+    /// `cd` hides: `create` on an `oo::singleton`.
+    fn refuses_to_name_an_instance(&self, cd: &ClassDef, method: &str) -> bool {
+        self.registry
+            .as_deref()
+            .and_then(|registry| registry.get(&cd.metaclass))
+            .filter(|spec| spec.traits.contains(Traits::SINGLETON_CLASS_FACTORY))
+            .and_then(|spec| spec.definition_body?.manufacturer(method))
+            .is_some_and(|manufacturer| manufacturer.names_instance_at.is_some())
+    }
+
     /// The "did you mean…?" pool for a class-object W308: the same three
     /// sources [`Self::class_object_has_method`] accepts.
-    fn class_object_candidates(
+    pub(super) fn class_object_candidates(
         &self,
         cd: &ClassDef,
         hierarchy: &ClassHierarchy,
@@ -305,17 +316,6 @@ impl Analyser {
                                 .builtin_object_method(b.name, MethodReach::ObjectCommand)
                                 .is_some()
                     })
-    /// Whether `method` is a constructor with a name, which the metaclass of
-    /// `cd` hides: `create` on an `oo::singleton`.
-    fn refuses_to_name_an_instance(&self, cd: &ClassDef, method: &str) -> bool {
-        self.registry
-            .as_deref()
-            .and_then(|registry| registry.get(&cd.metaclass))
-            .filter(|spec| spec.traits.contains(Traits::SINGLETON_CLASS_FACTORY))
-            .and_then(|spec| spec.definition_body?.manufacturer(method))
-            .is_some_and(|manufacturer| manufacturer.names_instance_at.is_some())
-    }
-
                     .map(|b| b.name.to_owned()),
             );
         }

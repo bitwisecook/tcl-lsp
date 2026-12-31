@@ -77,6 +77,15 @@ oo::class create Widget {
 The analyser reports **`W308`** on `[self] paint` — `Widget` has no
 `paint` method — exactly as it would for `my paint`.
 
+## Methods that a helper names
+
+In Tcl 9.0 and later, the method in `callback m`, `mymethod m` and `link m` is
+checked as `my m` is. `myclass m` calls the class of the object, so it is
+reported only when neither the class nor any subclass in the file has a class
+method `m`.
+
+An `oo::singleton` class has no `create`, so `Single create x` is reported too.
+
 ## Methods the class system generates for you
 
 A method does not have to be written as a `method` to exist. A class
