@@ -1421,7 +1421,7 @@ All 15 questions were answered on 2026-12-24 on BIG-IP VE 21.1.0.4. [`notes/rele
 
 ## Unassigned pool
 
-The pool is empty: every open issue has an owner. This table is the complete list (2026-12-31T16:45Z, 85 open, 7 block 2.2.8). Where a prompt or an older entry differs, the table wins. Two chunks may swap an issue in their `Questions`; tell @00. All of them are worked on before the release, except those of `maintainer` and #3231.
+The pool is empty: every open issue has an owner. This table is the complete list (2026-12-31T16:46Z, 85 open, 7 block 2.2.8). Where a prompt or an older entry differs, the table wins. Two chunks may swap an issue in their `Questions`; tell @00. All of them are worked on before the release, except those of `maintainer` and #3231.
 
 | Chunk | Blocks 2.2.8 | Other open issues |
 | --- | --- | --- |
@@ -1436,7 +1436,7 @@ The pool is empty: every open issue has an owner. This table is the complete lis
 | 09 | — | — |
 | 10 | — | — |
 | 11 | — | #3008 #3659 |
-| 12 | — | #3701 |
+| 12 | — | #3701 #3769 |
 | 13 | #3709 #3713 | #3014 |
 | 14 | — | #2551 #3010 #3692 #3745 #3752 #3754 #3757 #3760 |
 | 15 | — | — |
@@ -1488,7 +1488,7 @@ Notes for the successors:
 
 ## Status
 
-Checked 2026-12-31T16:45Z on `rust` `63039a618b`. **`rust` is frozen since 16:17Z: only a repair that a replay shows to be needed for the release goes in, with the steward's word.** The titles with "(2.2.8)" decide what blocks 2.2.8: 17 of 83 open issues. Issues by chunk: [owners table](#unassigned-pool). Numbers 2 to 10 are the pull requests. **2 to 5 (#3643 #3661 #3687 #3693), 6 (#3727), 7 (#3732), and 8 with 9 (#3737, #3748, at 04:27Z on 31 December) are merged. 10 is next, and 11 is the last one, for the rest of TclOO.**
+Checked 2026-12-31T16:46Z on `rust` `63039a618b`. **`rust` is frozen since 16:17Z: only a repair that a replay shows to be needed for the release goes in, with the steward's word.** The titles with "(2.2.8)" decide what blocks 2.2.8: 17 of 83 open issues. Issues by chunk: [owners table](#unassigned-pool). Numbers 2 to 10 are the pull requests. **2 to 5 (#3643 #3661 #3687 #3693), 6 (#3727), 7 (#3732), and 8 with 9 (#3737, #3748, at 04:27Z on 31 December) are merged. 10 is next, and 11 is the last one, for the rest of TclOO.**
 
 | Chunk | State | Current work | Pull request and exact-head CI | Next |
 | --- | --- | --- | --- | --- |
