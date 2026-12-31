@@ -1,0 +1,5 @@
+places 5549 missing 0
+Extract selection into proc {'absent -> absent': 3922, 'offered -> offered': 917, 'refused -> refused': 710}
+  changed 0 []
+Inline proc {'absent -> absent': 4276, 'refused -> refused': 1272, 'offered -> offered': 1}
+  changed 0 []
