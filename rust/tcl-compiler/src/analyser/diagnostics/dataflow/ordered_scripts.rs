@@ -66,6 +66,9 @@ struct Facts {
     /// Names a command unbound and nothing has written since, whatever a
     /// variable trace may have done about it.
     unbound: FxHashSet<String>,
+    /// Places that a command such as `scan` was given to write, on every path
+    /// that leaves them unset: whether a later command of its script reads them.
+    offered: FxHashMap<String, bool>,
     /// The literal each place was last given.
     values: FxHashMap<String, String>,
     /// The arrays that hold no element but those in `places`.
@@ -113,6 +116,7 @@ impl Facts {
         self.places.clear();
         self.written.clear();
         self.unbound.clear();
+        self.offered.clear();
         self.values.clear();
         self.whole.clear();
         self.opaque = true;
@@ -199,10 +203,27 @@ impl Facts {
             self.whole.remove(&name);
         }
         self.unbound.remove(globalless(&name));
+        self.offered.remove(&name);
         self.values.remove(&name);
         self.written.insert(name.clone());
         self.places.insert(name, fact);
     }
+}
+
+/// Whether each of two paths that join has `name` bound or offered, one at
+/// least offered, and if so whether a later command reads it.
+fn offered_on_paths(name: &str, paths: [(&Facts, Existence); 2]) -> Option<bool> {
+    let mut found = None;
+    for (facts, fact) in paths {
+        match (fact, facts.offered.get(name)) {
+            (Existence::Bound(_), _) => {}
+            (Existence::MayBound, Some(&later)) => {
+                found = Some(later && found.unwrap_or(true));
+            }
+            _ => return None,
+        }
+    }
+    found
 }
 
 #[derive(Default)]
@@ -220,6 +241,17 @@ impl Flow {
     }
 
     /// Whether the first run of the script may not come this way.
+    fn offered(&self) -> FxHashMap<String, bool> {
+        (self.normal.as_ref()).map_or_else(FxHashMap::default, |facts| facts.offered.clone())
+    }
+
+    /// What comes next reads the places that were offered since `around`.
+    fn read_later(&mut self, around: &FxHashMap<String, bool>) {
+        for (name, later) in self.normal.iter_mut().flat_map(|facts| &mut facts.offered) {
+            *later |= !around.contains_key(name);
+        }
+    }
+
     fn is_conditional(&self) -> bool {
         self.normal.as_ref().is_some_and(|facts| facts.conditional)
     }
@@ -413,11 +445,16 @@ impl Reads<'_> {
             .keys()
             .chain(incoming.places.keys())
             .collect();
+        let mut offered = FxHashMap::default();
         let places = names
             .into_iter()
             .map(|name| {
                 let before = self.at(current, name);
                 let after = self.at(&incoming, name);
+                let paths = [(&*current, before), (&incoming, after)];
+                if let Some(later) = offered_on_paths(name, paths) {
+                    offered.insert(name.clone(), later);
+                }
                 let fact = if before == Existence::Pending || after == Existence::Pending {
                     Existence::Pending
                 } else {
@@ -435,6 +472,7 @@ impl Reads<'_> {
         current.links.join(&incoming.links);
         *current = Facts {
             places,
+            offered,
             links: std::mem::take(&mut current.links),
             written: std::mem::take(&mut current.written),
             unbound: std::mem::take(&mut current.unbound),
@@ -514,6 +552,7 @@ impl Reads<'_> {
             .iter()
             .any(|name| tcl_syntax::naming::is_qualified(name.as_bytes()))
             && !facts.unset_on_some_path(name);
+        let offered = facts.offered.get(&place) == Some(&true);
         if facts.conditional && (self.rebinds)(&place) {
             // The path that goes on found it bound.
             if matches!(fact, Existence::Unbound | Existence::MayBound) {
@@ -523,7 +562,7 @@ impl Reads<'_> {
             }
             return;
         }
-        if (fact == Existence::Unbound || (fact == Existence::MayBound && !shared))
+        if (fact == Existence::Unbound || (fact == Existence::MayBound && !shared && !offered))
             && !self.guards.error_was_caught(name, span)
         {
             self.first
@@ -543,8 +582,13 @@ impl Reads<'_> {
     }
 
     fn words(&mut self, words: &[WordExpr], base: u32, flow: &mut Flow, depth: u32) {
+        let around = flow.offered();
         for word in words {
             self.word(word, base, flow, depth);
+        }
+        // Only the words read it: a script of the command may run because it is unset.
+        for (name, later) in flow.normal.iter_mut().flat_map(|facts| &mut facts.offered) {
+            *later &= around.get(name) == Some(&true);
         }
     }
 
@@ -554,7 +598,9 @@ impl Reads<'_> {
                 self.variable(base + source.span.start(), flow, depth);
             }
             WordExpr::CommandSubstitution { source, spelling } => {
+                let around = flow.offered();
                 self.substitution(spelling, base + source.span.start(), flow, depth);
+                flow.read_later(&around);
             }
             WordExpr::Template { parts, .. } => {
                 for part in parts {
@@ -563,7 +609,9 @@ impl Reads<'_> {
                             self.variable(base + source.span.start(), flow, depth);
                         }
                         WordPart::CommandSubstitution { source, spelling } => {
+                            let around = flow.offered();
                             self.substitution(spelling, base + source.span.start(), flow, depth);
+                            flow.read_later(&around);
                         }
                         WordPart::Text { .. } | WordPart::Opaque { .. } => {}
                     }
@@ -684,7 +732,10 @@ impl Reads<'_> {
         self.work_left = left;
         let config = self.analyser.lexer_config();
         let map = map_of(self.map, text, base);
+        let around = flow.offered();
         for seg in segment_commands_with_offset_and_config(text, base, config) {
+            // As for two statements: what `scan` was given is taken to be set.
+            flow.read_later(&around);
             let seg = self.with_unpacked_options(seg);
             let tokens = CommandTokens::from_segmented(&map, config, &seg);
             self.command(
@@ -2439,6 +2490,10 @@ impl Reads<'_> {
             };
             self.starts_array(facts, &name);
             facts.write(&name, fact);
+            if fact == Existence::MayBound {
+                let place = facts.place(&name).into_owned();
+                facts.offered.insert(place, false);
+            }
         }
     }
 

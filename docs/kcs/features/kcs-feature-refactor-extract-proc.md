@@ -41,6 +41,7 @@ The extraction classifies each variable the selection touches:
 |---|---|
 | Read, never written | An ordinary value parameter — a copy is correct, nothing writes it back. |
 | Written, and read again after the selection | Passed **by name** and re-bound with `upvar 1`, so the assignment lands in the caller's frame. |
+| Read and then written, in the body of a loop (`puts $prev; set prev $i`) | Passed **by name** too: the next round reads what this one assigned. |
 | Written, and never read again | A proc local. It stops leaking into the caller entirely. |
 | An array the selection reads or writes, or a name it uses other than by its value (`incr n`, `info exists n`, `helper n`) | Passed **by name**: an array has no value to pass, and the command needs the variable itself. |
 | Linked to another frame by the code around the selection (`global n`, `variable n`, `upvar 1 x n`) and written | Passed **by name** too, so the assignment still reaches the other frame. |

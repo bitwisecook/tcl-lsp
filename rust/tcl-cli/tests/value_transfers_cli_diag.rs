@@ -229,11 +229,16 @@ fn w210_ordered_reads_keep_reaching_bindings_3122() {
         assert_eq!(w210_positions(source, &dialect), [(2, 16)], "{dialect}");
         let other = "proc p {line} {\n    while {[regexp {(a)} $line -> start]} {\n        puts [list $start $other]\n        break\n    }\n}\np abc\n";
         assert_eq!(w210_positions(other, &dialect), [(3, 27)], "{dialect}");
+        // What `regexp` was given counts as set for a later command (#3770).
         let after = "proc p {line} {\n    puts [list [eval {if {[regexp {(a)} $line -> start]} {}; puts $start}] [set dummy 1]]\n}\np b\n";
-        assert_eq!(w210_positions(after, &dialect), [(2, 67)], "{dialect}");
+        assert_eq!(w210_positions(after, &dialect), [], "{dialect}");
         let unmatched =
             "proc p {line} {\n    regexp {a} $line m\n    puts [list $m [set n 1]]\n}\np b\n";
-        assert_eq!(w210_positions(unmatched, &dialect), [(3, 16)], "{dialect}");
+        assert_eq!(w210_positions(unmatched, &dialect), [], "{dialect}");
+        let never = unmatched.replace("$line m", "b m");
+        assert_eq!(w210_positions(&never, &dialect), [(3, 16)], "{dialect}");
+        let alone = never.replace(" [set n 1]", "");
+        assert_eq!(w210_positions(&alone, &dialect), [(3, 16)], "{dialect}");
         let rebound = "proc noout args {return 1}\nset target noout\ninterp alias {} regexp {} $target\nproc p {line} {\n    while {[regexp {(a)} $line -> start]} {\n        set start [lindex $start 0]\n        break\n    }\n}\np abc\n";
         assert_eq!(w210_positions(rebound, &dialect), [(6, 27)], "{dialect}");
     }
@@ -4124,6 +4129,123 @@ fn w210_a_nested_catch_does_not_stop_a_caught_global_script() {
                 let missing = String::from_utf8_lossy(&run.stderr).contains("can't read");
                 assert_eq!(missing, unset, "tclsh{series}: {source}");
             }
+        }
+    }
+}
+
+/// What `scan`, `binary scan` or `regexp` is given to write counts as set for
+/// the later commands of the same bracket, as it does for two statements.
+#[test]
+fn w210_a_later_command_of_one_bracket_reads_what_scan_was_given() {
+    let brackets = [
+        ("scan $c %c r; set r", false),
+        ("scan $c %c r; expr {$r + 1}", false),
+        ("scan $c %c r; format %x $r", false),
+        ("scan $c %c%c r s; list $r", false),
+        ("scan $c %c r; string length x; set r", false),
+        ("binary scan $c H* r; set r", false),
+        ("regexp {(.)} $c -> r; set r", false),
+        ("eval {scan $c %c r; set r}", false),
+        ("if {[regexp a $c r]} {puts z}; set r", false),
+        ("catch {scan $c %c r; error x}; set r", false),
+        ("scan $c %c r; unset r; scan $c %c r; set r", false),
+        ("catch {error x} m; set r", true),
+        ("string length $c; set r", true),
+        ("scan $c %c q; set r", true),
+        ("scan b x%c r; set r", true),
+        ("set r; scan $c %c r", true),
+        ("scan $c %c r; unset r; set r", true),
+        ("scan $c %c r; unset r; scan b x%c q; set r", true),
+        ("catch {error x; scan $c %c r}; set r", true),
+        ("if {$c eq {b}} {scan $c %c r}; set r", true),
+        (
+            "if {$c eq {b}} {} else {scan $c %c r; unset r}; set r",
+            true,
+        ),
+        ("if {![regexp b $c r]} {puts z; set r}", true),
+        ("if {[scan b$c x%c r] < 1} {puts z; set r}", true),
+        ("expr {[regexp b $c r] || $r eq {a}}", true),
+    ];
+    for (bracket, unset) in brackets {
+        let source = format!("proc p {{c}} {{\n    puts [{bracket}]\n}}\np a\n");
+        let found = w210_positions(&source, "tcl8.6");
+        assert_eq!(!found.is_empty(), unset, "{source}");
+        for (series, tclsh) in tclshs_from("8.6") {
+            let run = common::run_tclsh_file(std::path::Path::new(&tclsh), &source)
+                .expect("run the control");
+            let missing = String::from_utf8_lossy(&run.stderr).contains("can't read");
+            assert_eq!(missing, unset, "tclsh{series}: {source}");
+        }
+    }
+}
+
+/// Words are substituted from left to right, so a later word of the command
+/// reads what a bracket before it gave to `scan`; an earlier word does not.
+#[test]
+fn w210_a_later_word_reads_what_scan_was_given_in_a_bracket() {
+    let commands = [
+        ("puts \"[scan $c %c r] $r\"", false),
+        ("puts [scan $c %c r][set r]", false),
+        ("puts [list [scan $c %c r] $r]", false),
+        ("puts [list [scan $c %c r] [set r]]", false),
+        ("puts [list [scan $c %c r] x$r]", false),
+        ("puts [list [scan $c %c r] {*}$r]", false),
+        ("puts [list [regexp {(.)} $c -> r] $r]", false),
+        ("puts [list $r [scan $c %c r]]", true),
+        ("puts \"$r [scan $c %c r]\"", true),
+        ("puts [set r][scan $c %c r]", true),
+        ("puts [list [scan $c %c q] $r]", true),
+        ("puts [list [scan $c %c r] [unset r] $r]", true),
+        ("puts [list [scan b x%c r] $r]", true),
+        ("puts [switch [regexp b $c r] {0 {set r}}]", true),
+        ("puts [if [regexp b $c r] {set r} else {set r}]", true),
+        ("puts [expr {[regexp b $c r] + $r}]", true),
+    ];
+    for (command, unset) in commands {
+        let source = format!("proc p {{c}} {{\n    {command}\n}}\np a\n");
+        let found = w210_positions(&source, "tcl8.6");
+        assert_eq!(!found.is_empty(), unset, "{source}");
+        for (series, tclsh) in tclshs_from("8.6") {
+            let run = common::run_tclsh_file(std::path::Path::new(&tclsh), &source)
+                .expect("run the control");
+            let missing = String::from_utf8_lossy(&run.stderr).contains("can't read");
+            assert_eq!(missing, unset, "tclsh{series}: {source}");
+        }
+    }
+}
+
+/// What `regexp` was given in an earlier statement counts as set where a
+/// bracket reads it too, not only where `$r` does.
+#[test]
+fn w210_a_bracket_reads_what_an_earlier_regexp_was_given() {
+    let bodies = [
+        ("regexp {(.)} $c -> r; puts [set r]", false),
+        ("regexp {(.)} $c -> r; puts [string length [set r]]", false),
+        ("regexp {(.)} $c -> r; puts \"a[set r]\"", false),
+        (
+            "regexp {(.)(.)} ${c}b -> r s; puts [list [set r] [set s]]",
+            false,
+        ),
+        ("regexp {(.)} $c -> r; puts x; puts [set r]", false),
+        ("set z [regexp {(.)} $c -> r]; puts [set r]", false),
+        ("puts [set r]; regexp {(.)} $c -> r", true),
+        ("regexp {(.)} $c -> q; puts [set r]", true),
+        ("regexp {(.)} $c -> r; unset r; puts [set r]", true),
+        ("regexp b a r; puts [set r]", true),
+        ("if {$c eq {b}} {regexp {(.)} $c -> r}; puts [set r]", true),
+        ("puts [expr {[regexp b $c r] || $r eq {a}}]", true),
+        ("puts [expr {[regexp b $c r] || [set r] eq {a}}]", true),
+        ("if {[regexp b $c r] || [set r] eq {a}} {puts x}", true),
+    ];
+    for (body, unset) in bodies {
+        let source = format!("proc p {{c}} {{\n    {body}\n}}\np a\n");
+        let found = w210_positions(&source, "tcl8.6");
+        assert_eq!(!found.is_empty(), unset, "{source}");
+        for (series, tclsh) in tclshs_from("8.6") {
+            let run = common::run_tclsh_file(std::path::Path::new(&tclsh), &source)
+                .expect("run the control");
+            let missing = String::from_utf8_lossy(&run.stderr).contains("can't read");
+            assert_eq!(missing, unset, "tclsh{series}: {source}");
         }
     }
 }
