@@ -1,0 +1,45 @@
+bodies.tcl 8.4 tclvm same standalone DIFFERS
+   want (False, b'quote time: 1 <missing "> <>\nquote uplevel: 1 <missing "> <a>\nquote proc: 0 <> <>\nquote call: 1 <missing "> <>\nquote elseif: 1 <missing "> <>\nquote nested: 1 <missing "> <>\nquote nested-loop: 1 <missing "> <>\nquote default: 1 <missing "> <>\nquote fallthrough: 1 <missing "> <>\nquote not-taken: 0 <ok> <ok>\nquote second-pass: 1 <missing "> <>\nquote break: 1 <missing "> <>\nquote first: 1 <missing "> <>\nbracket time: 1 <missing close-bracket> <>\nbracket uplevel: 1 <missing close-bracket> <a>\nbracket proc: 0 <> <>\nbracket call: 1 <missing close-bracket> <>\nbracket elseif: 1 <missing close-bracket> <>\nbracket nested: 1 <missing close-bracket> <>\nbracket nested-loop: 1 <missing close-bracket> <>\nbracket default: 1 <missing close-bracket> <>\nbracket fallthrough: 1 <missing close-bracket> <>\nbracket not-taken: 0 <ok> <ok>\nbracket second-pass: 1 <missing close-bracket> <>\nbracket break: 1 <missing close-bracket> <>\nbracket first: 1 <missing close-bracket> <>\nbrace time: 1 <missing close-brace> <>\nbrace uplevel: 1 <missing close-brace> <a>\nbrace proc: 0 <> <>\nbrace call: 1 <missing close-brace> <>\nbrace elseif: 1 <missing close-brace> <>\nbrace nested: 1 <missing close-brace> <>\nbrace nested-loop: 1 <missing close-brace> <>\nbrace default: 1 <missing close-brace> <>\nbrace fallthrough: 1 <missing close-brace> <>\nbrace not-taken: 0 <ok> <ok>\nbrace second-pass: 1 <missing close-brace> <>\nbrace break: 1 <missing close-brace> <>\nbrace first: 1 <missing close-brace> <>\nextra time: 1 <extra characters after close-brace> <>\nextra uplevel: 1 <extra characters after close-brace> <a>\nextra proc: 0 <> <>\nextra call: 1 <extra characters after close-brace> <>\nextra elseif: 1 <extra characters after close-brace> <>\nextra nested: 1 <extra characters after close-brace> <>\nextra nested-loop: 1 <extra characters after close-brace> <>\nextra default: 1 <extra characters after close-brace> <>\nextra fallthrough: 1 <extra characters after close-brace> <>\nextra not-taken: 0 <ok> <ok>\nextra second-pass: 1 <extra characters after close-brace> <>\nextra break: 1 <extra characters after close-brace> <>\nextra first: 1 <extra characters after close-brace> <>\nvar time: 1 <missing close-brace for variable name> <>\nvar uplevel: 1 <missing close-brace for variable name> <a>\nvar proc: 0 <> <>\nvar call: 1 <missing close-brace for variable name> <>\nvar elseif: 1 <missing close-brace for variable name> <>\nvar nested: 1 <missing close-brace for variable name> <>\nvar nested-loop: 1 <missing close-brace for variable name> <>\nvar default: 1 <missing close-brace for variable name> <>\nvar fallthrough: 1 <missing close-brace for variable name> <>\nvar not-taken: 0 <ok> <ok>\nvar second-pass: 1 <missing close-brace for variable name> <>\nvar break: 1 <missing close-brace for variable name> <>\nvar first: 1 <missing close-brace for variable name> <>\nindex time: 1 <missing )> <>\nindex uplevel: 1 <missing )> <a>\nindex proc: 0 <> <>\nindex call: 1 <missing )> <>\nindex elseif: 1 <missing )> <>\nindex nested: 1 <missing )> <>\nindex nested-loop: 1 <missing )> <>\nindex default: 1 <missing )> <>\nindex fallthrough: 1 <missing )> <>\nindex not-taken: 0 <ok> <ok>\nindex second-pass: 1 <missing )> <>\nindex break: 1 <missing )> <>\nindex first: 1 <missing )> <>\n', '') 
+   got  (False, b'quote time: 1 <missing "> <a>\nquote uplevel: 1 <missing "> <a>\nquote proc: 0 <> <>\nquote call: 1 <missing "> <>\nquote elseif: 1 <missing "> <a>\nquote nested: 1 <missing "> <a>\nquote nested-loop: 1 <missing "> <a>\nquote default: 1 <missing "> <a>\nquote fallthrough: 1 <missing "> <a>\nquote not-taken: 0 <ok> <ok>\nquote second-pass: 1 <missing "> <>\nquote break: 0 <> <a>\nquote first: 1 <missing "> <>\nbracket time: 1 <missing close-bracket> <a>\nbracket uplevel: 1 <missing close-bracket> <a>\nbracket proc: 0 <> <>\nbracket call: 1 <missing close-bracket> <>\nbracket elseif: 1 <missing close-bracket> <a>\nbracket nested: 1 <missing close-bracket> <a>\nbracket nested-loop: 1 <missing close-bracket> <a>\nbracket default: 1 <missing close-bracket> <a>\nbracket fallthrough: 1 <missing close-bracket> <a>\nbracket not-taken: 0 <ok> <ok>\nbracket second-pass: 1 <missing close-bracket> <>\nbracket break: 0 <> <a>\nbracket first: 1 <missing close-bracket> <>\nbrace time: 1 <missing close-brace> <a>\nbrace uplevel: 1 <missing close-brace> <a>\nbrace proc: 0 <> <>\nbrace call: 1 <missing close-brace> <>\nbrace elseif: 1 <missing close-brace> <a>\nbrace nested: 1 <missing close-brace> <a>\nbrace nested-loop: 1 <missing close-brace> <a>\nbrace default: 1 <missing close-brace> <a>\nbrace fallthrough: 1 <missing close-brace> <a>\nbrace not-taken: 0 <ok> <ok>\nbrace second-pass: 1 <missing close-brace> <>\nbrace break: 0 <> <a>\nbrace first: 1 <missing close-brace> <>\nextra time: 1 <extra characters after close-brace> <a>\nextra uplevel: 1 <extra characters after close-brace> <a>\nextra proc: 0 <> <>\nextra call: 1 <extra characters after close-brace> <>\nextra elseif: 1 <extra characters after close-brace> <a>\nextra nested: 1 <extra characters after close-brace> <a>\nextra nested-loop: 1 <extra characters after close-brace> <a>\nextra default: 1 <extra characters after close-brace> <a>\nextra fallthrough: 1 <extra characters after close-brace> <a>\nextra not-taken: 0 <ok> <ok>\nextra second-pass: 1 <extra characters after close-brace> <>\nextra break: 0 <> <a>\nextra first: 1 <extra characters after close-brace> <>\nvar time: 1 <missing close-brace for variable name> <a>\nvar uplevel: 1 <missing close-brace for variable name> <a>\nvar proc: 0 <> <>\nvar call: 1 <missing close-brace for variable name> <>\nvar elseif: 1 <missing close-brace for variable name> <a>\nvar nested: 1 <missing close-brace for variable name> <a>\nvar nested-loop: 1 <missing close-brace for variable name> <a>\nvar default: 1 <missing close-brace for variable name> <a>\nvar fallthrough: 1 <missing close-brace for variable name> <a>\nvar not-taken: 0 <ok> <ok>\nvar second-pass: 1 <missing close-brace for variable name> <>\nvar break: 0 <> <a>\nvar first: 1 <missing close-brace for variable name> <>\nindex time: 1 <missing )> <a>\nindex uplevel: 1 <missing )> <a>\nindex proc: 0 <> <>\nindex call: 1 <missing )> <>\nindex elseif: 1 <missing )> <a>\nindex nested: 1 <missing )> <a>\nindex nested-loop: 1 <missing )> <a>\nindex default: 1 <missing )> <a>\nindex fallthrough: 1 <missing )> <a>\nindex not-taken: 0 <ok> <ok>\nindex second-pass: 1 <missing )> <>\nindex break: 0 <> <a>\nindex first: 1 <missing )> <>\n', '')
+bodies.tcl 8.5 tclvm same standalone same
+bodies.tcl 8.6 tclvm same standalone same
+bodies.tcl 9.0 tclvm same standalone same
+bodies.tcl 9.1 tclvm same standalone same
+issue.tcl 8.4 tclvm same standalone DIFFERS
+   want (False, b'1:missing ":\n1:missing ":\n1:missing close-bracket:\n1:missing ":\n1:missing ":a\n', '') 
+   got  (False, b'1:missing ":a\n1:missing ":\n1:missing close-bracket:a\n1:missing ":\n1:missing ":a\n', '')
+issue.tcl 8.5 tclvm same standalone same
+issue.tcl 8.6 tclvm same standalone same
+issue.tcl 9.0 tclvm same standalone same
+issue.tcl 9.1 tclvm same standalone same
+subst.tcl 8.4 tclvm DIFFERS standalone DIFFERS
+   want (False, b'1:missing close-bracket:a\n', '') 
+   got  (False, b'1:missing ":\n', '')
+   want (False, b'1:missing close-bracket:a\n', '') 
+   got  (False, b'1:missing ":\n', '')
+subst.tcl 8.5 tclvm DIFFERS standalone DIFFERS
+   want (False, b'1:missing ":a\n', '') 
+   got  (False, b'1:missing ":\n', '')
+   want (False, b'1:missing ":a\n', '') 
+   got  (False, b'1:missing ":\n', '')
+subst.tcl 8.6 tclvm DIFFERS standalone DIFFERS
+   want (False, b'1:missing ":a\n', '') 
+   got  (False, b'1:missing ":\n', '')
+   want (False, b'1:missing ":a\n', '') 
+   got  (False, b'1:missing ":\n', '')
+subst.tcl 9.0 tclvm DIFFERS standalone DIFFERS
+   want (False, b'1:missing ":a\n', '') 
+   got  (False, b'1:missing ":\n', '')
+   want (False, b'1:missing ":a\n', '') 
+   got  (False, b'1:missing ":\n', '')
+subst.tcl 9.1 tclvm DIFFERS standalone DIFFERS
+   want (False, b'1:missing ":a\n', '') 
+   got  (False, b'1:missing ":\n', '')
+   want (False, b'1:missing ":a\n', '') 
+   got  (False, b'1:missing ":\n', '')
+valid.tcl 8.4 tclvm same standalone same
+valid.tcl 8.5 tclvm same standalone same
+valid.tcl 8.6 tclvm same standalone same
+valid.tcl 9.0 tclvm same standalone same
+valid.tcl 9.1 tclvm same standalone same
+differences: 12
