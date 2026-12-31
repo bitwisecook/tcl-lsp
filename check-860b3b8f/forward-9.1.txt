@@ -1,0 +1,128 @@
+9.1 315 commands 6615 programs, wrong # args in 4005
+new reports 2902 right 2778
+FALSE 0 other error 124
+OTHER package_vsatisfies@3 ["Too many arguments for 'o m': expected at most 2, got 3"] | 1 expected version number but got "a"
+OTHER package_vsatisfies@4 ["Too many arguments for 'o m': expected at most 2, got 4"] | 1 expected version number but got "a"
+OTHER package_vsatisfies@5 ["Too many arguments for 'o m': expected at most 2, got 5"] | 1 expected version number but got "a"
+OTHER package_vsatisfies@6 ["Too many arguments for 'o m': expected at most 2, got 6"] | 1 expected version number but got "a"
+OTHER package_vsatisfies+a@2 ["Too many arguments for 'o m': expected at most 1, got 2"] | 1 expected version number but got "a"
+OTHER package_vsatisfies+a@3 ["Too many arguments for 'o m': expected at most 1, got 3"] | 1 expected version number but got "a"
+OTHER package_vsatisfies+a@4 ["Too many arguments for 'o m': expected at most 1, got 4"] | 1 expected version number but got "a"
+OTHER package_vsatisfies+a@5 ["Too many arguments for 'o m': expected at most 1, got 5"] | 1 expected version number but got "a"
+OTHER package_vsatisfies+a@6 ["Too many arguments for 'o m': expected at most 1, got 6"] | 1 expected version number but got "a"
+OTHER package_vsatisfies+x@2 ["Too many arguments for 'o m': expected at most 1, got 2"] | 1 expected version number but got "-x"
+OTHER package_vsatisfies+x@3 ["Too many arguments for 'o m': expected at most 1, got 3"] | 1 expected version number but got "-x"
+OTHER package_vsatisfies+x@4 ["Too many arguments for 'o m': expected at most 1, got 4"] | 1 expected version number but got "-x"
+OTHER package_vsatisfies+x@5 ["Too many arguments for 'o m': expected at most 1, got 5"] | 1 expected version number but got "-x"
+OTHER package_vsatisfies+x@6 ["Too many arguments for 'o m': expected at most 1, got 6"] | 1 expected version number but got "-x"
+OTHER trace+a@1 ["Too few arguments for 'o m': expected at least 4, got 1"] | 1 bad option "a": must be execution, command, or variable
+OTHER trace+a@2 ["Too few arguments for 'o m': expected at least 4, got 2"] | 1 bad option "a": must be execution, command, or variable
+OTHER trace+a@3 ["Too few arguments for 'o m': expected at least 4, got 3"] | 1 bad option "a": must be execution, command, or variable
+OTHER trace+a@5 ["Too many arguments for 'o m': expected at most 4, got 5"] | 1 bad option "a": must be execution, command, or variable
+OTHER trace+a@6 ["Too many arguments for 'o m': expected at most 4, got 6"] | 1 bad option "a": must be execution, command, or variable
+OTHER trace_add@1 ["Too few arguments for 'o m': expected at least 4, got 1"] | 1 bad option "a": must be execution, command, or variable
+OTHER trace_add@2 ["Too few arguments for 'o m': expected at least 4, got 2"] | 1 bad option "a": must be execution, command, or variable
+OTHER trace_add@3 ["Too few arguments for 'o m': expected at least 4, got 3"] | 1 bad option "a": must be execution, command, or variable
+OTHER trace_add@5 ["Too many arguments for 'o m': expected at most 4, got 5"] | 1 bad option "a": must be execution, command, or variable
+OTHER trace_add@6 ["Too many arguments for 'o m': expected at most 4, got 6"] | 1 bad option "a": must be execution, command, or variable
+OTHER trace_add+a@0 ["Too few arguments for 'o m': expected at least 3, got 0"] | 1 bad option "a": must be execution, command, or variable
+OTHER trace_add+a@1 ["Too few arguments for 'o m': expected at least 3, got 1"] | 1 bad option "a": must be execution, command, or variable
+OTHER trace_add+a@2 ["Too few arguments for 'o m': expected at least 3, got 2"] | 1 bad option "a": must be execution, command, or variable
+OTHER trace_add+a@4 ["Too many arguments for 'o m': expected at most 3, got 4"] | 1 bad option "a": must be execution, command, or variable
+OTHER trace_add+a@5 ["Too many arguments for 'o m': expected at most 3, got 5"] | 1 bad option "a": must be execution, command, or variable
+OTHER trace_add+a@6 ["Too many arguments for 'o m': expected at most 3, got 6"] | 1 bad option "a": must be execution, command, or variable
+OTHER trace_add+x@0 ["Too few arguments for 'o m': expected at least 3, got 0"] | 1 bad option "-x": must be execution, command, or variable
+OTHER trace_add+x@1 ["Too few arguments for 'o m': expected at least 3, got 1"] | 1 bad option "-x": must be execution, command, or variable
+OTHER trace_add+x@2 ["Too few arguments for 'o m': expected at least 3, got 2"] | 1 bad option "-x": must be execution, command, or variable
+OTHER trace_add+x@4 ["Too many arguments for 'o m': expected at most 3, got 4"] | 1 bad option "-x": must be execution, command, or variable
+OTHER trace_add+x@5 ["Too many arguments for 'o m': expected at most 3, got 5"] | 1 bad option "-x": must be execution, command, or variable
+OTHER trace_add+x@6 ["Too many arguments for 'o m': expected at most 3, got 6"] | 1 bad option "-x": must be execution, command, or variable
+OTHER trace_info@1 ["Too few arguments for 'o m': expected at least 2, got 1"] | 1 bad option "a": must be execution, command, or variable
+OTHER trace_info@3 ["Too many arguments for 'o m': expected at most 2, got 3"] | 1 bad option "a": must be execution, command, or variable
+OTHER trace_info@4 ["Too many arguments for 'o m': expected at most 2, got 4"] | 1 bad option "a": must be execution, command, or variable
+OTHER trace_info@5 ["Too many arguments for 'o m': expected at most 2, got 5"] | 1 bad option "a": must be execution, command, or variable
+OTHER trace_info@6 ["Too many arguments for 'o m': expected at most 2, got 6"] | 1 bad option "a": must be execution, command, or variable
+OTHER trace_info+a@0 ["Too few arguments for 'o m': expected at least 1, got 0"] | 1 bad option "a": must be execution, command, or variable
+OTHER trace_info+a@2 ["Too many arguments for 'o m': expected at most 1, got 2"] | 1 bad option "a": must be execution, command, or variable
+OTHER trace_info+a@3 ["Too many arguments for 'o m': expected at most 1, got 3"] | 1 bad option "a": must be execution, command, or variable
+OTHER trace_info+a@4 ["Too many arguments for 'o m': expected at most 1, got 4"] | 1 bad option "a": must be execution, command, or variable
+OTHER trace_info+a@5 ["Too many arguments for 'o m': expected at most 1, got 5"] | 1 bad option "a": must be execution, command, or variable
+OTHER trace_info+a@6 ["Too many arguments for 'o m': expected at most 1, got 6"] | 1 bad option "a": must be execution, command, or variable
+OTHER trace_info+x@0 ["Too few arguments for 'o m': expected at least 1, got 0"] | 1 bad option "-x": must be execution, command, or variable
+OTHER trace_info+x@2 ["Too many arguments for 'o m': expected at most 1, got 2"] | 1 bad option "-x": must be execution, command, or variable
+OTHER trace_info+x@3 ["Too many arguments for 'o m': expected at most 1, got 3"] | 1 bad option "-x": must be execution, command, or variable
+OTHER trace_info+x@4 ["Too many arguments for 'o m': expected at most 1, got 4"] | 1 bad option "-x": must be execution, command, or variable
+OTHER trace_info+x@5 ["Too many arguments for 'o m': expected at most 1, got 5"] | 1 bad option "-x": must be execution, command, or variable
+OTHER trace_info+x@6 ["Too many arguments for 'o m': expected at most 1, got 6"] | 1 bad option "-x": must be execution, command, or variable
+OTHER trace_remove@1 ["Too few arguments for 'o m': expected at least 4, got 1"] | 1 bad option "a": must be execution, command, or variable
+OTHER trace_remove@2 ["Too few arguments for 'o m': expected at least 4, got 2"] | 1 bad option "a": must be execution, command, or variable
+OTHER trace_remove@3 ["Too few arguments for 'o m': expected at least 4, got 3"] | 1 bad option "a": must be execution, command, or variable
+OTHER trace_remove@5 ["Too many arguments for 'o m': expected at most 4, got 5"] | 1 bad option "a": must be execution, command, or variable
+OTHER trace_remove@6 ["Too many arguments for 'o m': expected at most 4, got 6"] | 1 bad option "a": must be execution, command, or variable
+OTHER trace_remove+a@0 ["Too few arguments for 'o m': expected at least 3, got 0"] | 1 bad option "a": must be execution, command, or variable
+OTHER trace_remove+a@1 ["Too few arguments for 'o m': expected at least 3, got 1"] | 1 bad option "a": must be execution, command, or variable
+OTHER trace_remove+a@2 ["Too few arguments for 'o m': expected at least 3, got 2"] | 1 bad option "a": must be execution, command, or variable
+OTHER trace_remove+a@4 ["Too many arguments for 'o m': expected at most 3, got 4"] | 1 bad option "a": must be execution, command, or variable
+OTHER trace_remove+a@5 ["Too many arguments for 'o m': expected at most 3, got 5"] | 1 bad option "a": must be execution, command, or variable
+OTHER trace_remove+a@6 ["Too many arguments for 'o m': expected at most 3, got 6"] | 1 bad option "a": must be execution, command, or variable
+OTHER trace_remove+x@0 ["Too few arguments for 'o m': expected at least 3, got 0"] | 1 bad option "-x": must be execution, command, or variable
+OTHER trace_remove+x@1 ["Too few arguments for 'o m': expected at least 3, got 1"] | 1 bad option "-x": must be execution, command, or variable
+OTHER trace_remove+x@2 ["Too few arguments for 'o m': expected at least 3, got 2"] | 1 bad option "-x": must be execution, command, or variable
+OTHER trace_remove+x@4 ["Too many arguments for 'o m': expected at most 3, got 4"] | 1 bad option "-x": must be execution, command, or variable
+OTHER trace_remove+x@5 ["Too many arguments for 'o m': expected at most 3, got 5"] | 1 bad option "-x": must be execution, command, or variable
+OTHER trace_remove+x@6 ["Too many arguments for 'o m': expected at most 3, got 6"] | 1 bad option "-x": must be execution, command, or variable
+OTHER trace_variable@0 ["Too few arguments for 'o m': expected at least 3, got 0"] | 1 bad option "variable": must be add, info, or remove
+OTHER trace_variable@1 ["Too few arguments for 'o m': expected at least 3, got 1"] | 1 bad option "variable": must be add, info, or remove
+OTHER trace_variable@2 ["Too few arguments for 'o m': expected at least 3, got 2"] | 1 bad option "variable": must be add, info, or remove
+OTHER trace_variable@4 ["Too many arguments for 'o m': expected at most 3, got 4"] | 1 bad option "variable": must be add, info, or remove
+OTHER trace_variable@5 ["Too many arguments for 'o m': expected at most 3, got 5"] | 1 bad option "variable": must be add, info, or remove
+OTHER trace_variable@6 ["Too many arguments for 'o m': expected at most 3, got 6"] | 1 bad option "variable": must be add, info, or remove
+OTHER trace_variable+a@0 ["Too few arguments for 'o m': expected at least 2, got 0"] | 1 bad option "variable": must be add, info, or remove
+OTHER trace_variable+a@1 ["Too few arguments for 'o m': expected at least 2, got 1"] | 1 bad option "variable": must be add, info, or remove
+OTHER trace_variable+a@3 ["Too many arguments for 'o m': expected at most 2, got 3"] | 1 bad option "variable": must be add, info, or remove
+OTHER trace_variable+a@4 ["Too many arguments for 'o m': expected at most 2, got 4"] | 1 bad option "variable": must be add, info, or remove
+OTHER trace_variable+a@5 ["Too many arguments for 'o m': expected at most 2, got 5"] | 1 bad option "variable": must be add, info, or remove
+OTHER trace_variable+a@6 ["Too many arguments for 'o m': expected at most 2, got 6"] | 1 bad option "variable": must be add, info, or remove
+OTHER trace_variable+x@0 ["Too few arguments for 'o m': expected at least 2, got 0"] | 1 bad option "variable": must be add, info, or remove
+OTHER trace_variable+x@1 ["Too few arguments for 'o m': expected at least 2, got 1"] | 1 bad option "variable": must be add, info, or remove
+OTHER trace_variable+x@3 ["Too many arguments for 'o m': expected at most 2, got 3"] | 1 bad option "variable": must be add, info, or remove
+OTHER trace_variable+x@4 ["Too many arguments for 'o m': expected at most 2, got 4"] | 1 bad option "variable": must be add, info, or remove
+OTHER trace_variable+x@5 ["Too many arguments for 'o m': expected at most 2, got 5"] | 1 bad option "variable": must be add, info, or remove
+OTHER trace_variable+x@6 ["Too many arguments for 'o m': expected at most 2, got 6"] | 1 bad option "variable": must be add, info, or remove
+OTHER trace_vdelete@0 ["Too few arguments for 'o m': expected at least 3, got 0"] | 1 bad option "vdelete": must be add, info, or remove
+OTHER trace_vdelete@1 ["Too few arguments for 'o m': expected at least 3, got 1"] | 1 bad option "vdelete": must be add, info, or remove
+OTHER trace_vdelete@2 ["Too few arguments for 'o m': expected at least 3, got 2"] | 1 bad option "vdelete": must be add, info, or remove
+OTHER trace_vdelete@4 ["Too many arguments for 'o m': expected at most 3, got 4"] | 1 bad option "vdelete": must be add, info, or remove
+OTHER trace_vdelete@5 ["Too many arguments for 'o m': expected at most 3, got 5"] | 1 bad option "vdelete": must be add, info, or remove
+OTHER trace_vdelete@6 ["Too many arguments for 'o m': expected at most 3, got 6"] | 1 bad option "vdelete": must be add, info, or remove
+OTHER trace_vdelete+a@0 ["Too few arguments for 'o m': expected at least 2, got 0"] | 1 bad option "vdelete": must be add, info, or remove
+OTHER trace_vdelete+a@1 ["Too few arguments for 'o m': expected at least 2, got 1"] | 1 bad option "vdelete": must be add, info, or remove
+OTHER trace_vdelete+a@3 ["Too many arguments for 'o m': expected at most 2, got 3"] | 1 bad option "vdelete": must be add, info, or remove
+OTHER trace_vdelete+a@4 ["Too many arguments for 'o m': expected at most 2, got 4"] | 1 bad option "vdelete": must be add, info, or remove
+OTHER trace_vdelete+a@5 ["Too many arguments for 'o m': expected at most 2, got 5"] | 1 bad option "vdelete": must be add, info, or remove
+OTHER trace_vdelete+a@6 ["Too many arguments for 'o m': expected at most 2, got 6"] | 1 bad option "vdelete": must be add, info, or remove
+OTHER trace_vdelete+x@0 ["Too few arguments for 'o m': expected at least 2, got 0"] | 1 bad option "vdelete": must be add, info, or remove
+OTHER trace_vdelete+x@1 ["Too few arguments for 'o m': expected at least 2, got 1"] | 1 bad option "vdelete": must be add, info, or remove
+OTHER trace_vdelete+x@3 ["Too many arguments for 'o m': expected at most 2, got 3"] | 1 bad option "vdelete": must be add, info, or remove
+OTHER trace_vdelete+x@4 ["Too many arguments for 'o m': expected at most 2, got 4"] | 1 bad option "vdelete": must be add, info, or remove
+OTHER trace_vdelete+x@5 ["Too many arguments for 'o m': expected at most 2, got 5"] | 1 bad option "vdelete": must be add, info, or remove
+OTHER trace_vdelete+x@6 ["Too many arguments for 'o m': expected at most 2, got 6"] | 1 bad option "vdelete": must be add, info, or remove
+OTHER trace_vinfo@0 ["Too few arguments for 'o m': expected at least 1, got 0"] | 1 bad option "vinfo": must be add, info, or remove
+OTHER trace_vinfo@2 ["Too many arguments for 'o m': expected at most 1, got 2"] | 1 bad option "vinfo": must be add, info, or remove
+OTHER trace_vinfo@3 ["Too many arguments for 'o m': expected at most 1, got 3"] | 1 bad option "vinfo": must be add, info, or remove
+OTHER trace_vinfo@4 ["Too many arguments for 'o m': expected at most 1, got 4"] | 1 bad option "vinfo": must be add, info, or remove
+OTHER trace_vinfo@5 ["Too many arguments for 'o m': expected at most 1, got 5"] | 1 bad option "vinfo": must be add, info, or remove
+OTHER trace_vinfo@6 ["Too many arguments for 'o m': expected at most 1, got 6"] | 1 bad option "vinfo": must be add, info, or remove
+OTHER trace_vinfo+a@1 ["Too many arguments for 'o m': expected at most 0, got 1"] | 1 bad option "vinfo": must be add, info, or remove
+OTHER trace_vinfo+a@2 ["Too many arguments for 'o m': expected at most 0, got 2"] | 1 bad option "vinfo": must be add, info, or remove
+OTHER trace_vinfo+a@3 ["Too many arguments for 'o m': expected at most 0, got 3"] | 1 bad option "vinfo": must be add, info, or remove
+OTHER trace_vinfo+a@4 ["Too many arguments for 'o m': expected at most 0, got 4"] | 1 bad option "vinfo": must be add, info, or remove
+OTHER trace_vinfo+a@5 ["Too many arguments for 'o m': expected at most 0, got 5"] | 1 bad option "vinfo": must be add, info, or remove
+OTHER trace_vinfo+a@6 ["Too many arguments for 'o m': expected at most 0, got 6"] | 1 bad option "vinfo": must be add, info, or remove
+OTHER trace_vinfo+x@1 ["Too many arguments for 'o m': expected at most 0, got 1"] | 1 bad option "vinfo": must be add, info, or remove
+OTHER trace_vinfo+x@2 ["Too many arguments for 'o m': expected at most 0, got 2"] | 1 bad option "vinfo": must be add, info, or remove
+OTHER trace_vinfo+x@3 ["Too many arguments for 'o m': expected at most 0, got 3"] | 1 bad option "vinfo": must be add, info, or remove
+OTHER trace_vinfo+x@4 ["Too many arguments for 'o m': expected at most 0, got 4"] | 1 bad option "vinfo": must be add, info, or remove
+OTHER trace_vinfo+x@5 ["Too many arguments for 'o m': expected at most 0, got 5"] | 1 bad option "vinfo": must be add, info, or remove
+OTHER trace_vinfo+x@6 ["Too many arguments for 'o m': expected at most 0, got 6"] | 1 bad option "vinfo": must be add, info, or remove
+OTHER by command {'package_vsatisfies': 4, 'package_vsatisfies+a': 5, 'package_vsatisfies+x': 5, 'trace+a': 5, 'trace_add': 5, 'trace_add+a': 6, 'trace_add+x': 6, 'trace_info': 5, 'trace_info+a': 6, 'trace_info+x': 6, 'trace_remove': 5, 'trace_remove+a': 6, 'trace_remove+x': 6, 'trace_variable': 6, 'trace_variable+a': 6, 'trace_variable+x': 6, 'trace_vdelete': 6, 'trace_vdelete+a': 6, 'trace_vdelete+x': 6, 'trace_vinfo': 6, 'trace_vinfo+a': 6, 'trace_vinfo+x': 6}
