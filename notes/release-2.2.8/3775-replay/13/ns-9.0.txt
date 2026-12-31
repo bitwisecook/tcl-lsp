@@ -1,0 +1,12 @@
+lsp-r14 {'CHANGED': 22, 'refused': 130, 'ok': 26}
+   puts [namespace code g] ['CHANGED', 'CHANGED']
+   puts $sub::w ['CHANGED', 'CHANGED']
+   puts [set sub::w] ['CHANGED', 'CHANGED']
+   puts [array names sub::arr] ['CHANGED', 'CHANGED']
+   puts [oo::object create ob] ['CHANGED', 'CHANGED']
+   puts [coroutine co g] ['CHANGED', 'CHANGED']
+   puts [lsort -command cmp {b a}] ['CHANGED', 'CHANGED']
+   puts [info class instances K0] ['CHANGED', 'CHANGED']
+   K0 create o ['CHANGED', 'CHANGED']
+   puts [K0 new] ['CHANGED', 'CHANGED']
+   puts [expr {sq(3)}] ['CHANGED', 'CHANGED']
