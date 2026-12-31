@@ -2,9 +2,9 @@
 
 The release was published on 10 September 2026 at 19:16:09 UTC. The initial inventory has 412 issues, 49 open and 363 closed. Initial `rust` head is `5d64999c9`.
 
-**835 of 936 issues assigned here verified complete.** 39 issues are assigned to another chat. The audit excludes 3 issues and records 0 handoffs. The audit has added 533 findings.
+**839 of 936 issues assigned here verified complete.** 39 issues are assigned to another chat. The audit excludes 3 issues and records 0 handoffs. The audit has added 533 findings.
 
-0 issues have no individual review yet. 62 issues assigned here were open at the latest GitHub check.
+0 issues have no individual review yet. 58 issues assigned here were open at the latest GitHub check.
 
 `[ ]` means the individual review has not started. `[verified complete]` requires evidence the reported behaviour and its relevant controls pass through the affected product, the fix sits in the shared owning layer, and the fix is merged on `rust`. GitHub closure and labels must also be confirmed. Merge ancestry on its own keeps an issue `[investigating]`. `[behaviour verified]` records passing product and interpreter checks pending proof of the equivalent shared implementation on rust. The linked report is the source for issue scope.
 
@@ -20,8 +20,8 @@ The [residual issue index](notes/residual-issues.md) links structural follow-ups
 
 | Status | Issues |
 | --- | ---: |
-| verified complete | 835 |
-| reported | 53 |
+| verified complete | 839 |
+| reported | 49 |
 | other chat | 39 |
 | performance test | 23 |
 | partly fixed | 8 |
@@ -1113,13 +1113,13 @@ The [residual issue index](notes/residual-issues.md) links structural follow-ups
 - [reported] [#3713](https://github.com/bitwisecook/tcl-lsp/issues/3713) "Inline proc" moves a call to a command of another namespace (2.2.8) — Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md).
 - [reported] [#3714](https://github.com/bitwisecook/tcl-lsp/issues/3714) Quick fix for an unbraced expression changes it: `expr "abs(-2)" + 1`, `expr "1 + 1" * $x`, `expr \$x*2` (W100, "Brace expr") — Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md).
 - [reported] [#3715](https://github.com/bitwisecook/tcl-lsp/issues/3715) W304 asks for `--` where the release has no such option: `vwait -- $v` fails before Tcl 9.0 — Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md).
-- [reported] [#3716](https://github.com/bitwisecook/tcl-lsp/issues/3716) W210 false positive: a variable set by an `upvar` helper, in a file with a deferred script that calls an unknown command (`after 2000 {foo 1}`) — Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md).
+- [verified complete] [#3716](https://github.com/bitwisecook/tcl-lsp/issues/3716) W210 false positive: a variable set by an `upvar` helper, in a file with a deferred script that calls an unknown command (`after 2000 {foo 1}`) — Merged, replayed from a clean build of the merge and closed. [GitHub verification](https://github.com/bitwisecook/tcl-lsp/issues/3716#issuecomment-8245215023)
 - [reported] [#3718](https://github.com/bitwisecook/tcl-lsp/issues/3718) Miscompile: `tcl opt` drops the braces of a variable name that holds a `$` (`set {a$b} [expr {1+2}]`) — Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md).
 - [verified complete] [#3719](https://github.com/bitwisecook/tcl-lsp/issues/3719) Standalone runtime: a link to an element ignores the array default, and `array default` accepts an element name — Merged, replayed from a clean build of the merge and closed. [GitHub verification](https://github.com/bitwisecook/tcl-lsp/issues/3719#issuecomment-8244318908)
-- [reported] [#3720](https://github.com/bitwisecook/tcl-lsp/issues/3720) Miscompile: `tcl opt` deletes a store that a lambda kept in a variable reads through `upvar` (`apply $::lam $nm`) — Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md).
-- [reported] [#3721](https://github.com/bitwisecook/tcl-lsp/issues/3721) `tcl minify --compact` renames a variable that an evaluated script in a variable reads through `upvar` (`set s {upvar 1 $nm v; …}; eval $s`) — Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md).
+- [verified complete] [#3720](https://github.com/bitwisecook/tcl-lsp/issues/3720) Miscompile: `tcl opt` deletes a store that a lambda kept in a variable reads through `upvar` (`apply $::lam $nm`) — Merged, replayed from a clean build of the merge and closed. [GitHub verification](https://github.com/bitwisecook/tcl-lsp/issues/3720#issuecomment-8244649430)
+- [verified complete] [#3721](https://github.com/bitwisecook/tcl-lsp/issues/3721) `tcl minify --compact` renames a variable that an evaluated script in a variable reads through `upvar` (`set s {upvar 1 $nm v; …}; eval $s`) — Merged, replayed from a clean build of the merge and closed. [GitHub verification](https://github.com/bitwisecook/tcl-lsp/issues/3721#issuecomment-8244650454)
 - [reported] [#3722](https://github.com/bitwisecook/tcl-lsp/issues/3722) `tcl format`: `enforceBracedExpr` braces an expression whose variable holds an operator or a whole expression (`expr $a $op 2`) — Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md).
-- [reported] [#3724](https://github.com/bitwisecook/tcl-lsp/issues/3724) W210 false positive: a variable that a script given to `catch $script` or `subst $text` sets — Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md).
+- [verified complete] [#3724](https://github.com/bitwisecook/tcl-lsp/issues/3724) W210 false positive: a variable that a script given to `catch $script` or `subst $text` sets — Merged, replayed from a clean build of the merge and closed. [GitHub verification](https://github.com/bitwisecook/tcl-lsp/issues/3724#issuecomment-8245216114)
 - [verified complete] [#3726](https://github.com/bitwisecook/tcl-lsp/issues/3726) `tcl opt` takes seconds on a procedure that calls itself several times with growing arguments — Merged, replayed from a clean build of the merge and closed. [GitHub verification](https://github.com/bitwisecook/tcl-lsp/issues/3726#issuecomment-8244320243)
 - [verified complete] [#3728](https://github.com/bitwisecook/tcl-lsp/issues/3728) TclVM: `eval [list if 1 $x]` runs a script whose last quote or bracket is not closed — Merged, replayed from a clean build of the merge and closed. [GitHub verification](https://github.com/bitwisecook/tcl-lsp/issues/3728#issuecomment-8244362499)
 - [reported] [#3729](https://github.com/bitwisecook/tcl-lsp/issues/3729) False W210 after a caught global script that always sets the variable — Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md).

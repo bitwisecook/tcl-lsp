@@ -62,12 +62,8 @@
 3713	"Inline proc" moves a call to a command of another namespace (2.2.8)
 3714	Quick fix for an unbraced expression changes it: `expr "abs(-2)" + 1`, `expr "1 + 1" * $x`, `expr \$x*2` (W100, "Brace expr")
 3715	W304 asks for `--` where the release has no such option: `vwait -- $v` fails before Tcl 9.0
-3716	W210 false positive: a variable set by an `upvar` helper, in a file with a deferred script that calls an unknown command (`after 2000 {foo 1}`)
 3718	Miscompile: `tcl opt` drops the braces of a variable name that holds a `$` (`set {a$b} [expr {1+2}]`)
-3720	Miscompile: `tcl opt` deletes a store that a lambda kept in a variable reads through `upvar` (`apply $::lam $nm`)
-3721	`tcl minify --compact` renames a variable that an evaluated script in a variable reads through `upvar` (`set s {upvar 1 $nm v; …}; eval $s`)
 3722	`tcl format`: `enforceBracedExpr` braces an expression whose variable holds an operator or a whole expression (`expr $a $op 2`)
-3724	W210 false positive: a variable that a script given to `catch $script` or `subst $text` sets
 3729	False W210 after a caught global script that always sets the variable
 3731	Rename refuses names that it could rename (in Tcllib 42 of 292 TclOO and snit places, 44 of 353 ordinary ones)
 3734	W210 false positives: `[set [pick a]]`, a caught error read in a `switch -glob` arm, and `snit::macro` parameters

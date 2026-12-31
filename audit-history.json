@@ -7342,7 +7342,7 @@
   },
   {
     "number": 3716,
-    "state": "open",
+    "state": "closed",
     "title": "W210 false positive: a variable set by an `upvar` helper, in a file with a deferred script that calls an unknown command (`after 2000 {foo 1}`)",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3716",
     "added_after_initial_inventory": true
@@ -7363,14 +7363,14 @@
   },
   {
     "number": 3720,
-    "state": "open",
+    "state": "closed",
     "title": "Miscompile: `tcl opt` deletes a store that a lambda kept in a variable reads through `upvar` (`apply $::lam $nm`)",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3720",
     "added_after_initial_inventory": true
   },
   {
     "number": 3721,
-    "state": "open",
+    "state": "closed",
     "title": "`tcl minify --compact` renames a variable that an evaluated script in a variable reads through `upvar` (`set s {upvar 1 $nm v; …}; eval $s`)",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3721",
     "added_after_initial_inventory": true
@@ -7384,7 +7384,7 @@
   },
   {
     "number": 3724,
-    "state": "open",
+    "state": "closed",
     "title": "W210 false positive: a variable that a script given to `catch $script` or `subst $text` sets",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3724",
     "added_after_initial_inventory": true
