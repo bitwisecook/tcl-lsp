@@ -7244,49 +7244,49 @@
   },
   {
     "number": 3702,
-    "state": "open",
+    "state": "closed",
     "title": "Quick fix \"Wrap code block in braces\" leaves a stray quote or changes what a quoted script does (W105) (2.2.8)",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3702",
     "added_after_initial_inventory": true
   },
   {
     "number": 3703,
-    "state": "open",
+    "state": "closed",
     "title": "Quick fix \"Rewrite to `eval [list …]`\" breaks a script of several commands or with nested quotes (W101) (2.2.8)",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3703",
     "added_after_initial_inventory": true
   },
   {
     "number": 3704,
-    "state": "open",
+    "state": "closed",
     "title": "Quick fix for a typographic quote leaves a line that does not parse (W108) (2.2.8)",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3704",
     "added_after_initial_inventory": true
   },
   {
     "number": 3705,
-    "state": "open",
+    "state": "closed",
     "title": "\"Suppress … with a noqa comment\" inserts the comment inside a continued command or a string (2.2.8)",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3705",
     "added_after_initial_inventory": true
   },
   {
     "number": 3706,
-    "state": "open",
+    "state": "closed",
     "title": "\"Extract to data-group\" is offered in plain Tcl files and writes `class match` there (2.2.8)",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3706",
     "added_after_initial_inventory": true
   },
   {
     "number": 3707,
-    "state": "open",
+    "state": "closed",
     "title": "\"Convert to switch\" writes a broken list for a value with spaces in braces (`$x eq {a b}`) (2.2.8)",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3707",
     "added_after_initial_inventory": true
   },
   {
     "number": 3708,
-    "state": "open",
+    "state": "closed",
     "title": "\"Inline variable\" deletes a variable that is still used by its name or from another frame (2.2.8)",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3708",
     "added_after_initial_inventory": true
@@ -7300,21 +7300,21 @@
   },
   {
     "number": 3710,
-    "state": "open",
+    "state": "closed",
     "title": "\"Apply De Morgan's law\" ignores precedence: `!($a && $b || $c)` becomes `!$a || !$b || $c` (2.2.8)",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3710",
     "added_after_initial_inventory": true
   },
   {
     "number": 3711,
-    "state": "open",
+    "state": "closed",
     "title": "Quick fix \"Add catch result variable(s)\" overwrites a variable called `result` or `options` (W302) (2.2.8)",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3711",
     "added_after_initial_inventory": true
   },
   {
     "number": 3712,
-    "state": "open",
+    "state": "closed",
     "title": "\"Extract into variable\" inserts `set result …` between the clauses of a `switch` (2.2.8)",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3712",
     "added_after_initial_inventory": true
@@ -7328,14 +7328,14 @@
   },
   {
     "number": 3714,
-    "state": "open",
+    "state": "closed",
     "title": "Quick fix for an unbraced expression changes it: `expr \"abs(-2)\" + 1`, `expr \"1 + 1\" * $x`, `expr \\$x*2` (W100, \"Brace expr\")",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3714",
     "added_after_initial_inventory": true
   },
   {
     "number": 3715,
-    "state": "open",
+    "state": "closed",
     "title": "W304 asks for `--` where the release has no such option: `vwait -- $v` fails before Tcl 9.0",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3715",
     "added_after_initial_inventory": true
@@ -7420,7 +7420,7 @@
   {
     "number": 3731,
     "state": "open",
-    "title": "Rename refuses names that it could rename (in Tcllib 42 of 292 TclOO and snit places, 44 of 353 ordinary ones)",
+    "title": "Rename refuses names that it could rename (in Tcllib 122 of 292 TclOO and snit places are refused, and 40 of 352 ordinary ones without need)",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3731",
     "added_after_initial_inventory": true
   },
@@ -7433,21 +7433,21 @@
   },
   {
     "number": 3735,
-    "state": "open",
+    "state": "closed",
     "title": "\"Inline variable\" and \"Extract selection into proc\" miss variables that are set without being named (`dict with d {}`, `uplevel 0 {set t 2}`)",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3735",
     "added_after_initial_inventory": true
   },
   {
     "number": 3736,
-    "state": "open",
+    "state": "closed",
     "title": "Taint false positives in tcltest files: text in braces with `[read …]`, and `-cleanup` after another test's variable (2.2.8)",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3736",
     "added_after_initial_inventory": true
   },
   {
     "number": 3738,
-    "state": "open",
+    "state": "closed",
     "title": "`tclvm`: `clock format`, `scan` and `add` fail with the library of Tcl 8.5 (2.2.8)",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3738",
     "added_after_initial_inventory": true
@@ -7555,6 +7555,111 @@
     "state": "open",
     "title": "Rename does not know which files belong together: a separate script is edited too, and computed `source`, `eval`, child interpreters and `pkgIndex.tcl` are not seen",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3755",
+    "added_after_initial_inventory": true
+  },
+  {
+    "number": 3756,
+    "state": "closed",
+    "title": "Completion never ends and kills the server after `\\;` or a `;` in a brace attached to a word (2.2.8)",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3756",
+    "added_after_initial_inventory": true
+  },
+  {
+    "number": 3757,
+    "state": "open",
+    "title": "`tcl diag` and `tcl opt` panic in the lexer: an unclosed `[` and a no-break space after `{`",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3757",
+    "added_after_initial_inventory": true
+  },
+  {
+    "number": 3758,
+    "state": "open",
+    "title": "Renaming a method takes minutes in a very large workspace",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3758",
+    "added_after_initial_inventory": true
+  },
+  {
+    "number": 3759,
+    "state": "open",
+    "title": "Closing a diff view puts its old text into requests for a moment",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3759",
+    "added_after_initial_inventory": true
+  },
+  {
+    "number": 3760,
+    "state": "open",
+    "title": "W315 misses a circular class graph when two superclasses share a parent",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3760",
+    "added_after_initial_inventory": true
+  },
+  {
+    "number": 3761,
+    "state": "open",
+    "title": "Language server: in a large folder an edit, and every hover after it, waits until the whole project has been read",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3761",
+    "added_after_initial_inventory": true
+  },
+  {
+    "number": 3762,
+    "state": "open",
+    "title": "A cancelled rename can leave the warnings of another open file out of date",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3762",
+    "added_after_initial_inventory": true
+  },
+  {
+    "number": 3763,
+    "state": "open",
+    "title": "A rename can miss a call in a closed file that another program just changed",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3763",
+    "added_after_initial_inventory": true
+  },
+  {
+    "number": 3764,
+    "state": "open",
+    "title": "Find references can mark a wrong place when the file changes during the request",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3764",
+    "added_after_initial_inventory": true
+  },
+  {
+    "number": 3767,
+    "state": "open",
+    "title": "Go to definition: deletemethod, renamemethod in another file, and a class method beside an oo::define",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3767",
+    "added_after_initial_inventory": true
+  },
+  {
+    "number": 3768,
+    "state": "open",
+    "title": "Rename: the same rename is sometimes made and sometimes refused, from one server start to the next",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3768",
+    "added_after_initial_inventory": true
+  },
+  {
+    "number": 3769,
+    "state": "open",
+    "title": "`tclvm`: with the library of Tcl 8.6, calling `::tcl::clock::format` directly fails and breaks `clock`",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3769",
+    "added_after_initial_inventory": true
+  },
+  {
+    "number": 3770,
+    "state": "open",
+    "title": "(2.2.8) W210 false positive: a variable that `scan`, `binary scan` or `regexp` sets and a later command of the same bracket reads (`[scan $c %c r; set r]`)",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3770",
+    "added_after_initial_inventory": true
+  },
+  {
+    "number": 3771,
+    "state": "open",
+    "title": "False T100 for an imported `makeFile` whose result a procedure reads, and for a value stored later in a `namespace eval`",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3771",
+    "added_after_initial_inventory": true
+  },
+  {
+    "number": 3772,
+    "state": "open",
+    "title": "\"Inline proc\" and \"Extract selection into proc\": four rare forms still change the program",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3772",
     "added_after_initial_inventory": true
   }
 ]

@@ -1026,20 +1026,20 @@ issue	github_state	state_reason	labels	audit_status
 3694	closed	completed		verified complete
 3699	closed	completed		verified complete
 3701	open			reported
-3702	open		bug	reported
-3703	open		bug	reported
-3704	open		bug	reported
-3705	open		bug	reported
-3706	open		bug	reported
-3707	open		bug	reported
-3708	open		bug	reported
+3702	closed	completed	bug	verified complete
+3703	closed	completed	bug	verified complete
+3704	closed	completed	bug	verified complete
+3705	closed	completed	bug	verified complete
+3706	closed	completed	bug	verified complete
+3707	closed	completed	bug	verified complete
+3708	closed	completed	bug	verified complete
 3709	open		bug	reported
-3710	open		bug	reported
-3711	open		bug	reported
-3712	open		bug	reported
+3710	closed	completed	bug	verified complete
+3711	closed	completed	bug	verified complete
+3712	closed	completed	bug	verified complete
 3713	open		bug	reported
-3714	open		bug	reported
-3715	open		bug	reported
+3714	closed	completed	bug	verified complete
+3715	closed	completed	bug	verified complete
 3716	closed	completed	bug	verified complete
 3718	open		bug	reported
 3719	closed	completed		verified complete
@@ -1053,9 +1053,9 @@ issue	github_state	state_reason	labels	audit_status
 3730	closed	completed		verified complete
 3731	open			reported
 3734	open		bug	reported
-3735	open			reported
-3736	open			reported
-3738	open			reported
+3735	closed	completed		verified complete
+3736	closed	completed		verified complete
+3738	closed	completed		verified complete
 3739	open			reported
 3740	open			reported
 3741	open			reported
@@ -1071,3 +1071,18 @@ issue	github_state	state_reason	labels	audit_status
 3752	open			reported
 3754	open			reported
 3755	open		bug,lsp	reported
+3756	closed	completed		verified complete
+3757	open			reported
+3758	open		bug,lsp	reported
+3759	open		bug,lsp	reported
+3760	open			reported
+3761	open			reported
+3762	open			reported
+3763	open			reported
+3764	open			reported
+3767	open			reported
+3768	open		bug,lsp	reported
+3769	open			reported
+3770	open			reported
+3771	open			reported
+3772	open			reported

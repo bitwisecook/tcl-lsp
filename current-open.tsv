@@ -48,28 +48,13 @@
 3689	T100 false negatives: `append` and `lappend` results, scripts in variables, `uplevel #0`, run-time names and `socket -server` callbacks
 3692	Rename of a procedure, namespace or variable misses uses and breaks the program (13 causes)
 3701	On Windows, `tclvm` reads paths as Unix does and reports `tcl_platform(platform)` as `unix`
-3702	Quick fix "Wrap code block in braces" leaves a stray quote or changes what a quoted script does (W105) (2.2.8)
-3703	Quick fix "Rewrite to `eval [list …]`" breaks a script of several commands or with nested quotes (W101) (2.2.8)
-3704	Quick fix for a typographic quote leaves a line that does not parse (W108) (2.2.8)
-3705	"Suppress … with a noqa comment" inserts the comment inside a continued command or a string (2.2.8)
-3706	"Extract to data-group" is offered in plain Tcl files and writes `class match` there (2.2.8)
-3707	"Convert to switch" writes a broken list for a value with spaces in braces (`$x eq {a b}`) (2.2.8)
-3708	"Inline variable" deletes a variable that is still used by its name or from another frame (2.2.8)
 3709	"Extract selection into proc" changes the result: arrays, `args`, a global link, a variable handed over by name, multi-line values (2.2.8)
-3710	"Apply De Morgan's law" ignores precedence: `!($a && $b || $c)` becomes `!$a || !$b || $c` (2.2.8)
-3711	Quick fix "Add catch result variable(s)" overwrites a variable called `result` or `options` (W302) (2.2.8)
-3712	"Extract into variable" inserts `set result …` between the clauses of a `switch` (2.2.8)
 3713	"Inline proc" moves a call to a command of another namespace (2.2.8)
-3714	Quick fix for an unbraced expression changes it: `expr "abs(-2)" + 1`, `expr "1 + 1" * $x`, `expr \$x*2` (W100, "Brace expr")
-3715	W304 asks for `--` where the release has no such option: `vwait -- $v` fails before Tcl 9.0
 3718	Miscompile: `tcl opt` drops the braces of a variable name that holds a `$` (`set {a$b} [expr {1+2}]`)
 3722	`tcl format`: `enforceBracedExpr` braces an expression whose variable holds an operator or a whole expression (`expr $a $op 2`)
 3729	False W210 after a caught global script that always sets the variable
-3731	Rename refuses names that it could rename (in Tcllib 42 of 292 TclOO and snit places, 44 of 353 ordinary ones)
+3731	Rename refuses names that it could rename (in Tcllib 122 of 292 TclOO and snit places are refused, and 40 of 352 ordinary ones without need)
 3734	W210 false positives: `[set [pick a]]`, a caught error read in a `switch -glob` arm, and `snit::macro` parameters
-3735	"Inline variable" and "Extract selection into proc" miss variables that are set without being named (`dict with d {}`, `uplevel 0 {set t 2}`)
-3736	Taint false positives in tcltest files: text in braces with `[read …]`, and `-cleanup` after another test's variable (2.2.8)
-3738	`tclvm`: `clock format`, `scan` and `add` fail with the library of Tcl 8.5 (2.2.8)
 3739	Spec packs: let a command declare a file-wide constant that procedures read without `global` (false W210)
 3740	T100 is reported twice for an array element that a procedure taints
 3741	`tcl format` moves a trailing `;#` comment below its command, onto the next one
@@ -85,3 +70,17 @@
 3752	No report for some class mistakes: classvariable, destroyed objects, properties, argument counts, callback
 3754	W308 reports a method that a sourced file, an alias or a computed class name adds
 3755	Rename does not know which files belong together: a separate script is edited too, and computed `source`, `eval`, child interpreters and `pkgIndex.tcl` are not seen
+3757	`tcl diag` and `tcl opt` panic in the lexer: an unclosed `[` and a no-break space after `{`
+3758	Renaming a method takes minutes in a very large workspace
+3759	Closing a diff view puts its old text into requests for a moment
+3760	W315 misses a circular class graph when two superclasses share a parent
+3761	Language server: in a large folder an edit, and every hover after it, waits until the whole project has been read
+3762	A cancelled rename can leave the warnings of another open file out of date
+3763	A rename can miss a call in a closed file that another program just changed
+3764	Find references can mark a wrong place when the file changes during the request
+3767	Go to definition: deletemethod, renamemethod in another file, and a class method beside an oo::define
+3768	Rename: the same rename is sometimes made and sometimes refused, from one server start to the next
+3769	`tclvm`: with the library of Tcl 8.6, calling `::tcl::clock::format` directly fails and breaks `clock`
+3770	(2.2.8) W210 false positive: a variable that `scan`, `binary scan` or `regexp` sets and a later command of the same bracket reads (`[scan $c %c r; set r]`)
+3771	False T100 for an imported `makeFile` whose result a procedure reads, and for a value stored later in a `namespace eval`
+3772	"Inline proc" and "Extract selection into proc": four rare forms still change the program
