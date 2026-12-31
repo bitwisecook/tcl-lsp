@@ -174,6 +174,7 @@ pub(super) struct Place<'a> {
     pub(super) whole: bool,
 }
 
+#[derive(Clone, Copy)]
 pub(super) struct Scan<'p, 'a> {
     pub(super) program: &'p Program<'a>,
     pub(super) file: &'p File<'a>,

@@ -149,6 +149,9 @@ pub struct ObjectHandleFacts {
     /// The computed values that `set` gives a variable, by the key of
     /// [`Self::by_scope`] and in source order.
     pub sets: HashMap<(String, String), Vec<ObjectSet>>,
+    /// The objects that get the name of another one: where, the variable that
+    /// holds the name, and the class.
+    pub made_again: Vec<(u32, String, String)>,
     /// The classes whose own object may answer a constructor word, so that
     /// `[my new]` in a class method of one gives an unknown object.
     pub unproved_constructors: HashSet<String>,
@@ -555,6 +558,7 @@ fn build_facts_gated(
         for (proc, class) in &elsewhere.returns_object {
             if !cu.ir_module.procedures.contains_key(proc)
                 && !cu.caller_scope.proc_binding_trust.names(proc)
+                && !exits.replaces_unseen()
                 && !unproved.contains(class)
             {
                 facts.returns_object.insert(proc.clone(), class.clone());
@@ -589,6 +593,7 @@ fn build_facts_gated(
             })
             .map(|(key, _)| key.clone())
             .collect();
+        facts.made_again = exits.made_again();
         if let Some(calls) = &calls {
             facts.sets = calls.computed_sets(cu, &facts, &owners);
         }
@@ -813,6 +818,7 @@ fn returning_procs<'a>(
                 .filter(|_| {
                     let proc = cu.ir_module.procedures.get(key);
                     !cu.caller_scope.proc_binding_trust.names(key)
+                        && !exits.replaces_unseen()
                         && proc.is_none_or(|proc| exits.lattice_reads_all(key, &proc.body))
                 })
                 .map(|c| (fu.name.as_str(), c))

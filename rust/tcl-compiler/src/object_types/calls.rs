@@ -121,6 +121,7 @@ impl<'a> CallResults<'a> {
             if let Some(unit) = cu.procedures.get(key)
                 && !module.redefined_procedures.contains(key)
                 && !cu.caller_scope.proc_binding_trust.names(key)
+                && !exits.replaces_unseen()
                 && let Some(values) = exits.returned_values(unit, &proc.body)
             {
                 bodies.push((

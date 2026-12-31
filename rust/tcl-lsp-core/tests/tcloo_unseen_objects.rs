@@ -1,0 +1,143 @@
+// tcl-lsp — a language server and toolchain for Tcl
+// Copyright (C) 2026 James Deucker (bitwisecook) <https://github.com/bitwisecook>
+//
+// This program is free software: you can redistribute it and/or modify
+// it under the terms of the GNU Affero General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// This program is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU Affero General Public License for more details.
+//
+// You should have received a copy of the GNU Affero General Public License
+// along with this program.  If not, see <https://www.gnu.org/licenses/>.
+//
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+//! An object that is made again under its name, and a variable that is written
+//! without its name: a rename of `sum` would change the call in front of only
+//! one of the two classes, so it must be refused.
+
+use tcl_compiler::analyser::Analyser;
+use tcl_lsp_core::rename::rename_with_diagnosis;
+use tcl_lsp_core::rename_check::{RenamedDocument, refusal};
+use tcl_registry::CommandRegistry;
+
+const CLASSES: &str = "oo::class create A {
+    method sum {} {return a}
+}
+oo::class create B {
+    method sum {} {return b}
+}
+proc n1 {} {return o}
+proc quiet args {}
+";
+
+/// Whether the method `sum` of class `A` can be renamed.
+fn can_rename(program: &str) -> bool {
+    let analysis = Analyser::new().analyse(program, "tcl8.6").clone();
+    let registry = CommandRegistry::build_default();
+    let dialect = tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile();
+    let edits = rename_with_diagnosis(program, dialect, 1, 11, "fresh", &analysis, Some(&registry));
+    edits.is_ok_and(|edits| {
+        let document = RenamedDocument {
+            uri: "file:///main.tcl",
+            source: program,
+            dialect,
+            analysis: &analysis,
+            edits: edits.iter().map(|edit| edit.range).collect(),
+        };
+        refusal(&[document], "fresh").is_none()
+    })
+}
+
+/// `change` between the constructor and the call, outside and inside of a
+/// procedure and below an `if`.
+fn programs(helpers: &str, change: &str) -> [String; 3] {
+    let start = "set n o\nset o [A create ::ob]\n";
+    [
+        format!("{CLASSES}{helpers}\n{start}{change}\n$o sum\n"),
+        format!("{CLASSES}{helpers}\nproc go {{}} {{\n{start}{change}\n$o sum\n}}\ngo\n"),
+        format!("{CLASSES}{helpers}\n{start}if {{[llength $n]}} {{{change}}}\n$o sum\n"),
+    ]
+}
+
+#[track_caller]
+fn refused(helpers: &str, change: &str) {
+    for program in programs(helpers, change) {
+        assert!(!can_rename(&program), "{program}");
+    }
+}
+
+#[track_caller]
+fn renamed(helpers: &str, change: &str) {
+    for program in programs(helpers, change) {
+        assert!(can_rename(&program), "{program}");
+    }
+}
+
+#[test]
+fn an_object_that_is_made_again() {
+    for change in [
+        "$o destroy; B create $o",
+        "rename $o {}; B create $o",
+        "set p $o; $p destroy; B create $p",
+        "set p [lindex [list $o] 0]; $p destroy; B create $p",
+        "foreach p [list $o] {$p destroy; B create $p}",
+        "set h(k) $o; $h(k) destroy; B create $h(k)",
+        "foreach p [list $o] {oo::objdefine $p class B}",
+    ] {
+        refused("", change);
+    }
+    refused("proc remake p {$p destroy; B create $p}", "remake $o");
+    refused("proc change p {oo::objdefine $p class B}", "change $o");
+}
+
+#[test]
+fn a_variable_that_is_written_through_a_computed_name() {
+    for change in [
+        "set $n [B new]",
+        "quiet [set $n [B new]]",
+        "catch {set $n [B new]}",
+        "foreach $n [list [B new]] {}",
+        "foreach [n1] [list [B new]] {}",
+        "lmap $n [list [B new]] {}",
+        "lassign [list [B new]] $n",
+        "upvar 0 $n q; set q [B new]",
+        "upvar 0 o q; set q [B new]",
+    ] {
+        refused("", change);
+    }
+    refused("proc put {n v} {upvar 1 $n x; set x $v}", "put $n [B new]");
+}
+
+#[test]
+fn a_variable_that_a_script_writes() {
+    refused("", "set s {set o [B new]}; eval $s");
+    refused("", "eval [list set $n [B new]]");
+    refused(
+        "proc put {n v} {uplevel 1 [list set $n $v]}",
+        "put o [B new]",
+    );
+    refused("proc run s {uplevel 1 $s}", "run {set o [B new]}");
+}
+
+#[test]
+fn changes_that_keep_the_object_as_it_is() {
+    for change in [
+        "",
+        "$o destroy; A create $o",
+        "set h($n) [B new]",
+        "foreach p {1 2} {set q $p}",
+        "eval {set p 1}",
+        "B create other",
+    ] {
+        renamed("", change);
+    }
+    renamed(
+        "proc run s {uplevel 1 $s}\nproc other {} {run {set o 1}}",
+        "",
+    );
+}

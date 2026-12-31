@@ -49,7 +49,8 @@ impl<'p> Flow<'p, '_> {
         let Some(class) = self.receiver(file, head, offset) else {
             return true;
         };
-        self.has_class(file, head, offset, &class, &mut Seen::new())
+        !(self.is_remade && head.starts_with(['$', '[']))
+            && self.has_class(file, head, offset, &class, &mut Seen::new())
             && self.is_made_here(file, head, offset, &mut Seen::new())
     }
 
@@ -70,6 +71,9 @@ impl<'p> Flow<'p, '_> {
         let Some(name) = word.strip_prefix('$').filter(|_| whole) else {
             return false;
         };
+        if self.open_scopes.contains(&self.scope_at(file, offset)) {
+            return false;
+        }
         let first = seen.is_empty();
         let (sources, _) = self.sources(file, name, offset, seen);
         if sources.is_empty() {
