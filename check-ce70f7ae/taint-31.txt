@@ -1,0 +1,12 @@
+8.6 /tmp/wtaintq7mkrjk_ 300 programs, sinks {'true': 107, 'false': 430, 'not run': 102}
+p10j warned {'true': 21, 'false': 14, 'not run': 5}
+p10g warned {'true': 21, 'false': 14, 'not run': 5}
+p9e warned {'true': 22, 'not run': 24, 'false': 19}
+vs p10g true LOST 0
+vs p10g true NEW 0
+vs p10g false NEW 0
+vs p10g false GONE 0
+vs p9e true LOST 1 w.0065:20
+vs p9e true NEW 0
+vs p9e false NEW 0
+vs p9e false GONE 5 w.0087:16 w.0118:20 w.0152:27 w.0231:14 w.0244:18

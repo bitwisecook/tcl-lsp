@@ -1,0 +1,40 @@
+8.6 162 programs {'ok': 6609, 'meant': 3, 'CHANGED': 2}
+  CHANGED     2  Extract selection into proc
+  meant       3  Invert comparison
+  ok       6188  Extract selection into proc
+  ok        250  Inline variable Q
+  ok        159  Extract into variable Q
+  ok          6  Sanitise $t (strip CR/LF) before output
+  ok          3  Suppress SQ with a noqa comment
+  ok          3  Insert Q option terminator
+## CHANGED 2 lvl.proc Extract selection into proc refactor.extract ({'line': 27, 'character': 0}, {'line': 27, 'character': 8})
+    @@ -28 +28,4 @@
+    -puts [p]
+    +proc extracted_proc {tName} {
+    +    upvar 1 $tName t
+    +    puts [p]
+    +}
+    @@ -29,0 +33,2 @@
+    +extracted_proc t
+    +
+   OUTPUT
+    @@ -2 +2 @@
+    -1
+    +2
+## CHANGED 2 lvl.loop Extract selection into proc refactor.extract ({'line': 28, 'character': 0}, {'line': 28, 'character': 8})
+    @@ -29 +29,4 @@
+    -puts [p]
+    +proc extracted_proc {tName} {
+    +    upvar 1 $tName t
+    +    puts [p]
+    +}
+    @@ -30,0 +34,2 @@
+    +extracted_proc t
+    +
+   OUTPUT
+    @@ -2 +2 @@
+    -1
+    +2
+    @@ -5 +5 @@
+    -1
+    +2

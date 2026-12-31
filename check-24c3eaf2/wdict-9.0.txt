@@ -1,0 +1,9 @@
+$ (cd run/wdict; python3 p.py 9.0 p10f p9c)
+9.0 1000 programs, stopped in tclsh 0
+vm p10f wrong 0 []
+vm p9c wrong 0 []
+  vm WORSE than p9c 0 []
+rs p10f wrong 0 []
+rs p9c wrong 0 []
+  rs WORSE than p9c 0 []
+[exit 0, 163 s]

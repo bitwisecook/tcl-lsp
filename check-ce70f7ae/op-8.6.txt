@@ -1,0 +1,40 @@
+8.6 102 programs {'CHANGED': 30, 'ok': 3950}
+  CHANGED    30  Extract selection into proc
+  ok       3640  Extract selection into proc
+  ok        146  Inline variable Q
+  ok        128  Extract into variable Q
+  ok         12  Add catch result variable(s)
+  ok         12  Add catch result + options variable(s)
+  ok          6  Wrap code block in braces
+  ok          3  Rewrite to Q (passes each substituted word as one argument; no re-pars
+  ok          3  Insert Q option terminator
+## CHANGED 30 swls.top Extract selection into proc refactor.extract ({'line': 20, 'character': 0}, {'line': 20, 'character': 32})
+    @@ -21 +21,5 @@
+    -switch $k [list x $s default {}]
+    +proc extracted_proc {k s} {
+    +    switch $k [list x $s default {}]
+    +}
+    +
+    +extracted_proc $k $s
+   OUTPUT
+    @@ -2,2 +2,2 @@
+    -b 13
+    -end 13 0 1 2 2 1 g
+    +b 3
+    +end 3 0 1 2 2 1 g
+## CHANGED 30 swls.top Extract selection into proc refactor.extract ({'line': 19, 'character': 0}, {'line': 20, 'character': 32})
+    @@ -20,2 +20,6 @@
+    -puts a
+    -switch $k [list x $s default {}]
+    +proc extracted_proc {k s} {
+    +    puts a
+    +    switch $k [list x $s default {}]
+    +}
+    +
+    +extracted_proc $k $s
+   OUTPUT
+    @@ -2,2 +2,2 @@
+    -b 13
+    -end 13 0 1 2 2 1 g
+    +b 3
+    +end 3 0 1 2 2 1 g

@@ -1,0 +1,4 @@
+9.0 /tmp/wswoptyizowuda 250 programs; end normally for some value 233
+p10j changed text of 67 failed 0 other output 1 error text only 0 p.0227
+p9e2 changed text of 67 failed 0 other output 1 error text only 0 p.0227
+WORSE p10j than p9e2 0 | better 0

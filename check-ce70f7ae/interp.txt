@@ -1,0 +1,31 @@
+# input reaches the sink
+child-own                p10j- p10g-
+child-own-lines          p10j- p10g-
+child-own-outer-clean    p10j- p10g-
+child-own-outer-taint    p10j+ p10g+
+child-cmd-own            p10j- p10g-
+self-eval                p10j+ p10g+
+self-expr                p10j+ p10g+
+self-own                 p10j- p10g-
+self-lines               p10j- p10g-
+passed-list              p10j+ p10g+
+passed-quote             p10j+ p10g+
+direct-list              p10j- p10g-
+direct                   p10j+ p10g+
+direct-quote             p10j+ p10g+
+words                    p10j+ p10g+
+cmd-direct               p10j- p10g-
+self-subst               p10j+ p10g+
+self-subst-set           p10j+ p10g+
+self-set                 p10j+ p10g+
+self-catch               p10j+ p10g+
+self-subst-catch         p10j+ p10g+
+passed-set               p10j- p10g-
+passed-in-proc           p10j+ p10g+
+back                     p10j- p10g-
+back-self                p10j- p10g-
+plain-eval               p10j- p10g-
+ns-eval                  p10j+ p10g+
+# it does not
+other                    p10j- p10g-
+self-clean               p10j+ p10g+

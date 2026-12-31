@@ -1,0 +1,1 @@
+$ (cd run/wevict; python3 p.py 8.6 p10j p9c)
