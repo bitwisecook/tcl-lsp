@@ -1488,7 +1488,7 @@ Notes for the successors:
 
 ## Status
 
-Checked 2026-12-31T19:15Z on `rust` `171cd3f041`. **`rust` is frozen since 16:17Z: only a repair that a replay shows to be needed for the release goes in, with the steward's word.** The titles with "(2.2.8)" decide what blocks 2.2.8: 0 of 79 open issues. Issues by chunk: [owners table](#unassigned-pool). Numbers 2 to 10 are the pull requests. **2 to 5 (#3643 #3661 #3687 #3693), 6 (#3727), 7 (#3732), and 8 with 9 (#3737, #3748, at 04:27Z on 31 December) are merged. 10 is next, and 11 is the last one, for the rest of TclOO.**
+Checked 2026-12-31T19:06Z on `rust` `171cd3f041`. **`rust` is frozen since 16:17Z: only a repair that a replay shows to be needed for the release goes in, with the steward's word.** The titles with "(2.2.8)" decide what blocks 2.2.8: 0 of 79 open issues. Issues by chunk: [owners table](#unassigned-pool). Numbers 2 to 10 are the pull requests. **2 to 5 (#3643 #3661 #3687 #3693), 6 (#3727), 7 (#3732), and 8 with 9 (#3737, #3748, at 04:27Z on 31 December) are merged. 10 is next, and 11 is the last one, for the rest of TclOO.**
 
 | Chunk | State | Current work | Pull request and exact-head CI | Next |
 | --- | --- | --- | --- | --- |
