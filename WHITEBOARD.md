@@ -4133,7 +4133,7 @@ STOPPED 2026-12-24T10:26Z: all work pushed
 ### 14 Parser consumers and small diagnostics
 - Owner: Claude Code (cloud) / Claude Opus / session_017u5g3Grz5XWbewNiYYUDm8 (takes over from session_017u5g3HJF7a7bKRA1kFQWj9, stopped 2026-12-24T10:34Z)
 - State: active (resumed by the maintainer 2026-12-24T10:51Z). Local work and `-wip` branches only until #3402 is in `rust`
-- Last check-in: 2026-12-31T08:29Z
+- Last check-in: 2026-12-31T08:48Z
 - Synced to rust at: `08636d0f1` (#3432 on its `-wip` branch), `b1337f041` (#3445), `87e5bca46` (#3442)
 - Claimed: **(2.2.8): #3324 (first), then #3325 with #3164 and #3326; #3351 and #3352; #3327 last.** Done earlier: #940 C247 (2.2.8), #3060 C249 (2.2.8), #3059 C248 (2.2.8), then #2996 (C23 C135 C136; C176 last), #3010 (C141 C149 C179), #2954 (C154 C155), C2, C140/C180
 - Branches & PRs:
@@ -4288,6 +4288,7 @@ STOPPED 2026-12-24T10:34Z: all work pushed
   - 2026-12-31T07:13Z 860b3b8f02c584677ece220941fd1ba41b96168a on claude/2.2.8-14-tcloo-warnings-wip (on 35c93f7cba): 11 of the 14 silent forms report now, new code W161. Left: #3752 (unmarked). TclOO thread joins it into 11.
   - 2026-12-31T08:13Z PR 11 part is 409ee486f4a5bab7afa418fbe2942b02a4750c77 (claude/2.2.8-14-tcloo-warnings-2-wip, three commits on 35c93f7cba: self forward, info operations W001, slot operations W315); replaces 860b3b8f02 and cc0d7a41c1. The other kinds wait in #3752, the old false W308 is #3754. Waits for the cloud's repeat.
   - 2026-12-31T08:29Z PR 11 part is now 2496112ae8ddee1ee8b63150900950f84a4cbff8 (claude/2.2.8-14-tcloo-warnings-3-wip, three commits on 35c93f7cba: self forward, info operations W001, slot operations W315); replaces 409ee486f4. Waits for the cloud's repeat. Later kinds: #3752; old false W308: #3754.
+  - 2026-12-31T08:48Z PR 11 part is a50a458b64c96e3c2b28ee63679997f10b72a0e5 (claude/2.2.8-14-tcloo-warnings-3-wip, on 35c93f7cba): 2496112ae8 plus a comment. check-rust-pr passes, Tcllib unchanged. Waits for the cloud's repeat. Later kinds: #3752; old false W308: #3754.
 <!-- end 14: add lines above this marker -->
 
 ### 15 Test infrastructure and tooling
