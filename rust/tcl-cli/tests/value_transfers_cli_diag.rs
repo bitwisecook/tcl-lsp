@@ -4085,7 +4085,8 @@ fn w210_a_test_after_a_script_that_is_data_is_still_read_3724() {
 }
 
 /// Where nothing before the write in a caught script of the global frame can
-/// fail, a nested `catch` included, the write happens (#3673).
+/// fail, a nested `catch` included, the write happens (#3673), after an `unset`
+/// and in a loop over a literal list too (#3729).
 #[test]
 fn w210_a_nested_catch_does_not_stop_a_caught_global_script() {
     let bodies = [
@@ -4100,6 +4101,11 @@ fn w210_a_nested_catch_does_not_stop_a_caught_global_script() {
         ("catch {open /no/such}; error e; set a 1", true),
         ("catch {error e; set a 1}", true),
         ("catch {open /no/such}; set a 1; unset a", true),
+        ("catch {unset a}; set a 1", false),
+        ("catch {foreach i {1 2} {set a 1}}", false),
+        ("set a 1; catch {unset a}", true),
+        ("unset a; set a 1", true),
+        ("foreach i {} {set a 1}", true),
     ];
     for (body, unset) in bodies {
         for host in ["namespace eval ::", "uplevel #0"] {
