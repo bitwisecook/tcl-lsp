@@ -912,6 +912,11 @@ pub struct ObjectMemberState {
     /// Whether a block gave the object members this record cannot name: a
     /// computed name or body, or a mixin.
     pub members_unread: bool,
+    /// The classes that the blocks mixed into the object, as written.
+    pub mixins: Vec<String>,
+    /// Whether [`Self::members_unread`] has another reason than
+    /// [`Self::mixins`]: a computed name or body, or a filter.
+    pub members_computed: bool,
 }
 
 /// `TclOO` property definition.
@@ -3005,6 +3010,13 @@ pub struct AnalysisResult {
     pub library_versions: tcl_dialect::LibraryVersionOverrides,
 }
 
+/// The namespace of the qualified name `class_q`, empty for the global one.
+fn namespace_of(class_q: &str) -> &str {
+    class_q
+        .rsplit_once("::")
+        .map_or("", |(namespace, _)| namespace)
+}
+
 /// The qualified name `class_q` and every spelling of it without its leading
 /// namespaces.
 fn relative_spellings(class_q: &str) -> impl Iterator<Item = &str> {
@@ -3120,7 +3132,7 @@ impl AnalysisResult {
             || class.class_forwards.iter().any(|name| name == word)
             || self
                 .object_states_of(class)
-                .any(|state| state.members_unread)
+                .any(|state| self.object_state_may_answer(state, class, word))
             || self.class_chain_any(class, |provider, own| {
                 provider
                     .class_methods
@@ -3136,6 +3148,56 @@ impl AnalysisResult {
                             !provider.mixins.is_empty() || !provider.filters.is_empty()
                         })
                 })
+    }
+
+    /// Whether members of `class`'s object that `state` does not name may
+    /// answer `word`.
+    fn object_state_may_answer(
+        &self,
+        state: &ObjectMemberState,
+        class: &ClassDef,
+        word: &str,
+    ) -> bool {
+        let namespace = namespace_of(&class.qualified_name);
+        state.members_unread && !self.known_mixins_lack(state, namespace, &[word])
+    }
+
+    /// Whether only mixins make `state` unread, and all their methods are
+    /// known and none has or exports one of `words`. Their names are looked up from
+    /// `namespace`.
+    #[must_use]
+    pub fn known_mixins_lack(
+        &self,
+        state: &ObjectMemberState,
+        namespace: &str,
+        words: &[&str],
+    ) -> bool {
+        let known = |name: &str, namespace: &str| -> Vec<&ClassDef> {
+            crate::naming::bareword_resolution_candidates(namespace, name)
+                .iter()
+                .filter_map(|name| self.all_classes.get(name))
+                .collect()
+        };
+        let lacks_words = |mixin: &ClassDef| {
+            !self.class_chain_any(mixin, |provider, _| {
+                let namespace = namespace_of(&provider.qualified_name);
+                (words.iter()).any(|&word| {
+                    provider.methods.contains_key(word) || provider.exports.contains(word)
+                }) || provider.member_set_incomplete
+                    || provider.inheritance_unknown
+                    || provider.via_define
+                    || !provider.mixins.is_empty()
+                    || !provider.filters.is_empty()
+                    || (provider.superclasses.iter()).any(|name| known(name, namespace).is_empty())
+            })
+        };
+        !state.members_computed
+            && !state.conditional
+            && !self.all_classes.values().any(ClassDef::is_computed)
+            && state.mixins.iter().all(|name| {
+                let classes = known(name, namespace);
+                !classes.is_empty() && classes.into_iter().all(lacks_words)
+            })
     }
 
     /// The classes whose own object may answer one of their family's

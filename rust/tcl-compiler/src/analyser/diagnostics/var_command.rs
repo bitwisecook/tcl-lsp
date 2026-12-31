@@ -48,7 +48,7 @@ use rustc_hash::{FxHashMap, FxHashSet};
 use crate::analyser::indirection;
 use crate::analyser::state::Analyser;
 use crate::analyser::state::ReceiverKind;
-use crate::analyser::types::Severity;
+use crate::analyser::types::{ObjectMemberState, Severity};
 
 /// The command inside a recorded `[…]` head, brackets and padding removed.
 fn substitution_inner(cmd_text: &str) -> &str {
@@ -2987,14 +2987,15 @@ impl Analyser {
                     || class.methods.contains_key(method)
                     || class.class_methods.contains_key(method))
         });
-        any_class
-            || self.object_definition_adds(method)
-            || classes.into_iter().any(|class| {
-                hierarchy
-                    .mro_or_self(class.as_ref())
-                    .iter()
-                    .any(|ancestor| self.defines_own_objects_unread(ancestor))
-            })
+        let mut makes_classes = false;
+        let defines_own_objects = classes.into_iter().any(|class| {
+            makes_classes |= self.instances_are_classes(class.as_ref(), Some(hierarchy));
+            hierarchy
+                .mro_or_self(class.as_ref())
+                .iter()
+                .any(|ancestor| self.defines_own_objects_unread(ancestor))
+        });
+        any_class || defines_own_objects || self.object_definition_adds(method, makes_classes)
     }
 
     /// Whether a definition that this document computes may give `class` the
@@ -3053,17 +3054,35 @@ impl Analyser {
 
     /// Whether some `oo::objdefine` may add `method` to an object that this
     /// document also reaches by another variable: any block that names the
-    /// method, or an unreadable one in a procedure.
-    fn object_definition_adds(&self, method: &str) -> bool {
-        self.object_definition_declares(method)
-            || self
-                .result
-                .object_member_state
+    /// method, or an unreadable one in a procedure. `oo::objdefine C …` of a
+    /// class changes the class's own command and none of its objects, so it
+    /// counts only where the object itself is a class.
+    fn object_definition_adds(&self, method: &str, object_is_a_class: bool) -> bool {
+        let states = &self.result.object_member_state;
+        let of_a_class = |receiver: &String, state: &ObjectMemberState| {
+            !object_is_a_class && self.defines_a_class_object(receiver, state)
+        };
+        let declares = self
+            .result
+            .object_methods
+            .iter()
+            .any(|(receiver, methods)| {
+                methods.iter().any(|declared| {
+                    let mut states = states.get(receiver).into_iter().flatten();
+                    declared.def.name == method
+                        && !states.any(|state| {
+                            state.block_offsets.contains(&declared.objdefine_offset)
+                                && of_a_class(receiver, state)
+                        })
+                })
+            });
+        declares
+            || states
                 .iter()
                 .flat_map(|(receiver, states)| states.iter().map(move |state| (receiver, state)))
                 .any(|(receiver, state)| {
-                    state.methods.contains_key(method)
-                        || state.exports.contains(method)
+                    (state.methods.contains_key(method) || state.exports.contains(method))
+                        && !of_a_class(receiver, state)
                         || state.members_unread
                             && !crate::naming::is_dynamic_word(receiver)
                             && self.result.all_procs.values().any(|proc| {
@@ -3071,6 +3090,31 @@ impl Analyser {
                                     && state.anchor_offset <= proc.body_span.end()
                             })
                 })
+    }
+
+    /// Whether every block of `state` is an `oo::objdefine C …` that names a
+    /// class of this document and runs once, as the file loads.
+    fn defines_a_class_object(&self, receiver: &str, state: &ObjectMemberState) -> bool {
+        !state.conditional
+            && !self.command_name_disturbed(receiver)
+            && state.block_offsets.iter().all(|&offset| {
+                let is_written = self
+                    .source
+                    .get(offset as usize..)
+                    .is_some_and(|text| text.starts_with(receiver));
+                let namespace = crate::analyser::scope::command_resolution_namespace_at(
+                    &self.result.global_scope,
+                    offset,
+                );
+                let class = if receiver.starts_with("::") {
+                    receiver.to_owned()
+                } else {
+                    format!("{}::{receiver}", namespace.trim_end_matches("::"))
+                };
+                is_written
+                    && !self.result.offset_is_inside_any_definition_body(offset)
+                    && self.class_live_for_call(&class, offset)
+            })
     }
 
     /// Whether some `oo::objdefine` declares `method`. A later one may delete it

@@ -7176,9 +7176,10 @@ impl Analyser {
                 state.exports.remove(name);
             }
             state.conditional |= block_conditional;
-            state.members_unread |= object_class.member_set_incomplete
-                || !object_class.mixins.is_empty()
-                || !object_class.filters.is_empty();
+            state.members_computed |=
+                object_class.member_set_incomplete || !object_class.filters.is_empty();
+            state.members_unread |= state.members_computed || !object_class.mixins.is_empty();
+            state.mixins.extend(object_class.mixins.iter().cloned());
         }
     }
 
