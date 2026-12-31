@@ -25,6 +25,16 @@ all-editors, MCP, transform
   - `expandAbbreviations` (default `true`), `booleanForm` (default `true/false`)
   - `expandSingleLineBodies`, `blankLinesBetweenProcs`, and more.
 
+### Comments behind a command
+
+A `;#` comment stays on the last line of its command, one space behind it:
+
+```tcl
+set slit 2 ;# must be even
+```
+
+It stays there when the line gets longer than `maxLineLength`.
+
 ### Keyword abbreviations and boolean form
 
 Tcl accepts any unique prefix of an ensemble subcommand or an `-option`, so
