@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! TclOO calls that Tcl refuses for one word, a misspelt operation or an
+//! `TclOO` calls that Tcl refuses for one word, a misspelt operation or an
 //! unknown method, and the ones beside them that run (#3619).
 //!
 //! Every program reported here fails in the tclsh of each release it names;
