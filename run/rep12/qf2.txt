@@ -1,0 +1,110 @@
+=== a issue + global g before
+proc g {} {return global}
+namespace eval a {
+    proc g {} {return g}
+    proc f {} {
+        puts [g]
+    }
+}
+a::f
+=== b issue + parameter
+namespace eval a {
+    proc g {} {return g}
+    proc f {x} {
+        puts [g]$x
+    }
+}
+a::f 1
+=== c global g after
+namespace eval a {
+    proc g {} {return g}
+    proc f {} {
+        puts [g]
+    }
+}
+proc g {} {return global}
+a::f
+=== d no a::g
+proc g {} {return global}
+namespace eval a {
+    proc f {} {
+        puts [g]
+    }
+}
+a::f
+=== e qualified definitions
+proc g {} {return global}
+proc a::g {} {return g}
+proc ::b::g {} {return bg}
+namespace eval b {proc f {} {g}}
+namespace eval a {}
+puts [b::f]
+=== f statement g
+proc g {} {puts global}
+namespace eval a {
+    proc g {} {puts g}
+    proc f {} {
+        g
+    }
+}
+a::f
+=== g variable
+set v global
+namespace eval a {
+    variable v inner
+    proc f {} {
+        variable v
+        puts $v
+    }
+}
+a::f
+=== h call from a sibling namespace
+namespace eval a {
+    proc g {} {puts ag}
+    proc f {} {
+        g
+    }
+}
+namespace eval b {
+    proc g {} {puts bg}
+    proc h {} {
+        ::a::f
+    }
+}
+b::h
+=== i imported
+namespace eval a {
+    namespace export f
+    proc g {} {puts ag}
+    proc f {} {
+        g
+    }
+}
+proc g {} {puts glob}
+namespace import a::f
+f
+=== j shadowed builtin
+namespace eval a {
+    proc puts {x} {::puts <$x>}
+    proc f {} {
+        puts hi
+    }
+}
+a::f
+=== k expr function
+namespace eval a {
+    namespace eval tcl::mathfunc {proc dbl {x} {expr {$x*2}}}
+    proc f {} {
+        puts [expr {dbl(3)}]
+    }
+}
+a::f
+=== l callback by name
+proc g {} {puts glob}
+namespace eval a {
+    proc g {} {puts ag}
+    proc f {} {
+        foreach i {1} {eval g}
+    }
+}
+a::f

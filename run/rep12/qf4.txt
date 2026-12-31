@@ -1,0 +1,78 @@
+=== loop1
+proc p {} {
+    set prev none
+    foreach i {a b c} {
+        puts "$prev $i"
+        set prev $i
+    }
+}
+p
+=== loop2
+proc p {} {
+    set n 0
+    foreach i {a b c} {
+        incr n
+        lappend l $n
+    }
+    puts "$n $l"
+}
+p
+=== loop3
+proc p {} {
+    set first 1
+    while {[incr k] < 4} {
+        if {$first} {
+            puts first
+            set first 0
+        }
+        puts $k
+    }
+}
+p
+=== loop4
+proc p {} {
+    for {set i 0} {$i < 3} {incr i} {
+        if {[info exists last]} {puts $last}
+        set last $i
+    }
+}
+p
+=== loop5
+proc p {} {
+    set s {}
+    foreach i {a b c} {
+        append s $i
+        puts [string length $s]
+    }
+}
+p
+=== loop6
+proc p {} {
+    set old x
+    dict for {k v} {a 1 b 2} {
+        puts $old$k
+        set old $v
+    }
+    set q 0
+    lmap z {1 2 3} {
+        puts $q
+        set q $z
+    }
+}
+p
+=== loop7
+proc p {} {
+    foreach i {1 2} {
+        foreach j {a b} {
+            puts [info exists seen]
+            set seen $j
+        }
+    }
+}
+p
+=== loop8 top
+set prev none
+foreach i {a b c} {
+    puts "$prev $i"
+    set prev $i
+}
