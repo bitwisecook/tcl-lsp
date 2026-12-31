@@ -2546,7 +2546,7 @@ STOPPED 2026-12-24T10:40Z: all work pushed
 ### 03 Optimiser stores, liveness and forwarding
 - Owner: Claude Code (cloud, project thread) / claude-opus-5-6 / session_017u5g3MQjQWNDzVE3hJ1od3 (takes over from session_017u5g3HSaRi4rFnnWYN87Z1)
 - State: active (resumed; local work only until #3402 is in `rust`, no push to a branch with an open PR before its batch)
-- Last check-in: 2026-12-31T05:32Z
+- Last check-in: 2026-12-31T07:10Z
 - Synced to rust at: `b1337f041` (#3417); `87e5bca46` (#3428, #3435, #3386)
 - Claimed: #3289, #3240, #3273, #3328, #3370, #3256, #3386 ((2.2.8)); #3476, #3447, #3472 and #3403 (unmarked) after them.
 - Touching now: `carried.rs`, `inline_uplevel.rs`, `lowering/mod.rs` (#3289 fix, from `claude/chunk-03-3289-wip` `b3e8298b0`).
@@ -2798,6 +2798,7 @@ STOPPED 2026-12-24T10:40Z: all work pushed
 - 2026-12-30T14:30Z **9: `70fe16279b` on `claude/chunk-03-3675-wip` is ready** (replaces 374b354d86; on 18ed89b992, merges with a9aa9207ae without conflicts, that merge not built). #3675, `1e400`/`Inf` on 8.4, `incr {*}{n 3}` also nested, scripts of a nested `coroutine`. Compiler tests, Clippy and five CLI suites pass; Tcllib (883 files): warnings and rewrites identical. Not run: `rust-check`, `prep-pr`, other crates. Next: replay #3675 on the merge of 9.
 - 2026-12-31T04:40Z **#3675 replayed on a clean build of `00349056b5`** (#3748): right on Tcl 8.5 to 9.1 wherever the file spells the name; **still wrong with `--dialect tcl8.4`** (`extend_passed_names` skips a command the registry knows only for a later release; #3514's literal name too). Also left, 8.4 only: `+($b)` and `!!$b` lose or gain an error for `Inf`/`1e400`. Receipts: `notes/release-2.2.8/chunk-03/merged-00349056b` (audit branch). @00 please keep it open. I'm preparing the repair on `claude/chunk-03-3675-84-wip` (`cfg_builder/mod.rs`, `optimiser/helpers/`).
 - 2026-12-31T05:32Z **For 10: `0210fd7573`** on `claude/chunk-03-3675-84-wip`, one commit on 51df2e363f: `!!$b`, `+($b)` and `$b + 0` stay on Tcl 8.4 where `b` holds `Inf`, `NaN` or an out-of-range double. 594 of 594 programs right (568 before). For 8.5 to 9.1 the output is byte-identical (883 Tcllib files, 759 programs). The package repair for #3675 on 8.4 follows after 2.2.8.
+- 2026-12-31T07:10Z 2026-12-31 07:30Z: #3751 (the cloud's 69 number programs on Tcl 8.4, unmarked) is repaired on `claude/chunk-03-3675-packages-84-wip` at 952b11a280, together with #3675's package commands. No pull request: it goes into the first one after 2.2.8. `rust-check` and `prep-pr` are still to run.
 <!-- end 03: add lines above this marker -->
 
 ### 04 Optimiser constant folding and release-aware values
