@@ -1,0 +1,16 @@
+                       v227   p10m   p10y   p10x   want
+rule-later-event       -      -      v      -      ?
+rule-early-event       -      -      v      -      -
+rule-set-in-after      -      -      -      -      ?
+rule-nobody            -      v      v      v      v
+rule-proc              -      v      v      v      v
+rule-plain-nobody      v      v      v      v      v
+rule-static            -      -      -      -      -
+tcl-after              -      v      v      v      v
+tcl-after-proc         -      v      v      v      v
+tcl-after-snit         -      -      v      -      v
+tcl-after-macro        -      -      v      -      v
+tcl-after-oo           -      -      -      -      v
+tcl-snit-global        -      -      v      -      -
+tcl-macro-global       -      -      -      -      -
+tcl-eval-after-macro   v      v      v      v      v

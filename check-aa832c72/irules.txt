@@ -1,0 +1,129 @@
+p10x 630 programs, really read unset 142 | W210 on 98 true 91 FALSE 7 {'catch-none': 1, 'catch-cond': 1, 'catchr-cond': 1, 'catchr-after': 1, 'catch-after': 1, 'catchr-none': 1, 'info-none': 1}
+p10m 630 programs, really read unset 142 | W210 on 98 true 91 FALSE 7 {'catch-none': 1, 'catch-cond': 1, 'catchr-cond': 1, 'catchr-after': 1, 'catch-after': 1, 'catchr-none': 1, 'info-none': 1}
+p10y 630 programs, really read unset 142 | W210 on 222 true 112 FALSE 110 {'incr-before': 5, 'incr-both': 5, 'incr-after': 5, 'incr-event': 5, 'after_if-event': 2, 'after-after': 2, 'info-cond': 2, 'incr-none': 2, 'sw_after-before': 2, 'info-event': 2, 'after_if-after': 2, 'c_after-both': 2, 'if_after-event': 2, 'after-both': 2, 'info-before': 2, 'info-both': 2, 'after-before': 2, 'c_after-event': 2, 'aftere-both': 2, 'c_after-before': 2, 'aftere-after': 2, 'sw_after-both': 2, 'after_fe-both': 2, 'sw_after-event': 2, 'after_fe-before': 2, 'after_if-both': 2, 'info-after': 2, 'after_fe-after': 2, 'if_after-before': 2, 'after_c-before': 2}
+v227 630 programs, really read unset 142 | W210 on 70 true 63 FALSE 7 {'catch-none': 1, 'catch-cond': 1, 'catchr-cond': 1, 'catchr-none': 1, 'fe-event': 1, 'catchr-after': 1, 'catch-after': 1}
+== p10x against p10m
+== p10x against p10y
+   153 REMOVED W210 never unset ['after-read-after', 'after-read-before', 'after-read-both', 'after-read-event', 'after-two-after', 'after-two-before']
+   34 REMOVED W210 really unset ['after-read-cond', 'after-two-cond', 'after_c-read-cond', 'after_c-two-cond', 'after_fe-read-cond', 'after_fe-two-cond']
+== p10x against v227
+   1 ADDED W210 never unset ['info-two-none']
+   39 ADDED W210 really unset ['after-read-none', 'after-two-none', 'after_c-read-none', 'after_c-two-none', 'after_fe-read-none', 'after_fe-two-none']
+   826 ADDED W211 never unset ['after-incr-after', 'after-incr-before', 'after-incr-both', 'after-incr-event', 'after-info-after', 'after-info-before']
+   144 ADDED W211 really unset ['after-incr-cond', 'after-read-cond', 'after-two-cond', 'after_after-incr-cond', 'after_after-read-cond', 'after_after-two-cond']
+   41 ADDED W220 never unset ['after-incr-both', 'after_after-incr-both', 'after_c-incr-both', 'after_fe-incr-both', 'after_if-incr-both', 'aftere-incr-both']
+   10 REMOVED I230 never unset ['eval-info-none', 'fe-info-none', 'if-info-none', 'info-incr-none', 'info-info-none', 'info-read-none']
+   1 REMOVED IRULE4004 never unset ['cc-unset-before']
+   1 REMOVED W210 never unset ['fe-incr-event']
+   941 REMOVED W211 never unset ['after-incr-after', 'after-incr-before', 'after-incr-both', 'after-incr-event', 'after-info-after', 'after-info-before']
+   144 REMOVED W211 really unset ['after-incr-cond', 'after-read-cond', 'after-two-cond', 'after_after-incr-cond', 'after_after-read-cond', 'after_after-two-cond']
+   1 REMOVED W213 never unset ['fe-unset-event']
+   282 REMOVED W220 never unset ['after-incr-after', 'after-incr-before', 'after-incr-both', 'after-info-after', 'after-info-before', 'after-info-both']
+   71 REMOVED W220 really unset ['after-incr-cond', 'after-read-cond', 'after-two-cond', 'after_after-incr-cond', 'after_after-read-cond', 'after_after-two-cond']
+programs with a false W210 by build:
+   after-read-before - - yes -
+   after-read-after - - yes -
+   after-read-both - - yes -
+   after-read-event - - yes -
+   after-two-before - - yes -
+   after-two-after - - yes -
+   after-two-both - - yes -
+   after-two-event - - yes -
+   aftere-read-before - - yes -
+   aftere-read-after - - yes -
+   aftere-read-both - - yes -
+   aftere-read-event - - yes -
+   aftere-two-before - - yes -
+   aftere-two-after - - yes -
+   aftere-two-both - - yes -
+   aftere-two-event - - yes -
+   c_after-read-before - - yes -
+   c_after-read-after - - yes -
+   c_after-read-both - - yes -
+   c_after-read-event - - yes -
+   c_after-two-before - - yes -
+   c_after-two-after - - yes -
+   c_after-two-both - - yes -
+   c_after-two-event - - yes -
+   after_c-read-before - - yes -
+   after_c-read-after - - yes -
+   after_c-read-both - - yes -
+   after_c-read-event - - yes -
+   after_c-two-before - - yes -
+   after_c-two-after - - yes -
+   after_c-two-both - - yes -
+   after_c-two-event - - yes -
+   if_after-read-before - - yes -
+   if_after-read-after - - yes -
+   if_after-read-both - - yes -
+   if_after-read-event - - yes -
+   if_after-two-before - - yes -
+   if_after-two-after - - yes -
+   if_after-two-both - - yes -
+   if_after-two-event - - yes -
+   after_if-read-before - - yes -
+   after_if-read-after - - yes -
+   after_if-read-both - - yes -
+   after_if-read-event - - yes -
+   after_if-two-before - - yes -
+   after_if-two-after - - yes -
+   after_if-two-both - - yes -
+   after_if-two-event - - yes -
+   sw_after-read-before - - yes -
+   sw_after-read-after - - yes -
+   sw_after-read-both - - yes -
+   sw_after-read-event - - yes -
+   sw_after-two-before - - yes -
+   sw_after-two-after - - yes -
+   sw_after-two-both - - yes -
+   sw_after-two-event - - yes -
+   fe-incr-event - - - yes
+   after_fe-read-before - - yes -
+   after_fe-read-after - - yes -
+   after_fe-read-both - - yes -
+   after_fe-read-event - - yes -
+   after_fe-two-before - - yes -
+   after_fe-two-after - - yes -
+   after_fe-two-both - - yes -
+   after_fe-two-event - - yes -
+   info-read-before - - yes -
+   info-read-after - - yes -
+   info-read-both - - yes -
+   info-read-none - - yes -
+   info-read-cond - - yes -
+   info-read-event - - yes -
+   info-two-before - - yes -
+   info-two-after - - yes -
+   info-two-both - - yes -
+   info-two-none yes yes yes -
+   info-two-cond - - yes -
+   info-two-event - - yes -
+   afterset-two-before - - yes -
+   afterset-two-after - - yes -
+   afterset-two-both - - yes -
+   afterset-two-event - - yes -
+   incr-read-before - - yes -
+   incr-read-after - - yes -
+   incr-read-both - - yes -
+   incr-read-event - - yes -
+   incr-incr-before - - yes -
+   incr-incr-after - - yes -
+   incr-incr-both - - yes -
+   incr-incr-event - - yes -
+   incr-two-before - - yes -
+   incr-two-after - - yes -
+   incr-two-both - - yes -
+   incr-two-event - - yes -
+   incr-unset-before - - yes -
+   incr-unset-after - - yes -
+   incr-unset-both - - yes -
+   incr-unset-none - - yes -
+   incr-unset-cond - - yes -
+   incr-unset-event - - yes -
+   incr-info-before - - yes -
+   incr-info-after - - yes -
+   incr-info-both - - yes -
+   incr-info-none - - yes -
+   incr-info-cond - - yes -
+   incr-info-event - - yes -
+order p10x p10m p10y v227

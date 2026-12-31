@@ -1,0 +1,8 @@
+== p10x 882 files 780 with warnings 48571 warnings
+== p10y 882 files 780 with warnings 48571 warnings
+== p10m 882 files 780 with warnings 48572 warnings
+== p10x against p10y 0 lines differ
+p10x vs p10m ADDED modules/interp/deleg_method.tcl:42:2: info    S100     'delegate' merges string and list at control-flow join
+p10x vs p10m REMOVED modules/wip/wip.tcl:413:54: warning W210     Variable 'var' is read before it is set
+p10x vs p10m REMOVED modules/wip/wip2.tcl:414:54: warning W210     Variable 'var' is read before it is set
+== p10x against p10m 3 lines differ
