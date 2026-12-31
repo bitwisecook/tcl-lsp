@@ -42,7 +42,7 @@ impl Flow<'_, '_> {
         let mut statements = Vec::new();
         for (index, file) in program.files.iter().enumerate() {
             let scan = Scan { program, file };
-            for statement in &file.statements {
+            for statement in program.statements(file) {
                 let scope = self.scope_at(index, statement.command.span.start());
                 statements.push((scan, statement, scope));
             }
@@ -53,7 +53,7 @@ impl Flow<'_, '_> {
             .map(|(.., scope)| *scope)
             .collect();
         let (mut deletes, mut is_own_made) = (false, false);
-        for (scan, statement, scope) in statements {
+        for (scan, statement, scope) in statements.into_iter().take_while(|_| program.goes_on()) {
             let name = tcl_syntax::naming::key_tail(statement.command.name());
             let called = self.procedures.get(name).into_iter().flatten();
             let is_open = scan.writes_unnamed(statement)

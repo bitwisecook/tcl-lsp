@@ -138,7 +138,8 @@ pub(super) fn uncertain_edit(program: &Program<'_>) -> Option<Finding> {
     let mut flow = None;
     program.files.iter().enumerate().find_map(|(index, file)| {
         let scan = Scan { program, file };
-        let edit = file.edits.iter().find(|edit| {
+        let mut edits = file.edits.iter().take_while(|_| program.goes_on());
+        let edit = edits.find(|edit| {
             file.statement_at(edit.start())
                 .and_then(|(statement, word)| {
                     let (object, offset) = scan.object_in_front(statement, word)?;
@@ -202,7 +203,8 @@ impl<'p> Scan<'p, '_> {
         let file = self.file;
         let name = self.program.target.name.as_str();
         let source = file.document.source;
-        word_places(source, name).filter_map(move |at| {
+        let places = word_places(source, name).take_while(|_| self.program.goes_on());
+        places.filter_map(move |at| {
             let start = u32::try_from(at).ok()?;
             let span = Span::new(start, start + u32::try_from(name.len()).ok()?);
             if file.is_edited(span) || crate::inert_text::offset_in_comment(source, start) {

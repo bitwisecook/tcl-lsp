@@ -226,7 +226,7 @@ pub fn refusal_while(
 pub fn too_many_uses(new_name: &str) -> String {
     format!(
         "cannot rename this name to `{new_name}`: it is used in too many places to check the \
-         rename. Open only the folder it belongs to and try again, or rename it by hand."
+         rename. Rename it by hand."
     )
 }
 
@@ -288,10 +288,14 @@ mod tests {
             )
             .unwrap();
         }
-        let analysis = Analyser::new().analyse(&source, "tcl9.0").clone();
+        checked_in(&source, goes_on)
+    }
+
+    fn checked_in(source: &str, goes_on: &dyn Fn() -> bool) -> Option<RenameRefusal> {
+        let analysis = Analyser::new().analyse(source, "tcl9.0").clone();
         let document = RenamedDocument {
             uri: "file:///main.tcl",
-            source: &source,
+            source,
             dialect: tcl_registry::model::ingress::resolve_environment("tcl9.0").analyser_profile(),
             analysis: &analysis,
             edits: vec![LspRange {
@@ -319,6 +323,37 @@ mod tests {
             asked.get() < 4
         };
         assert!(checked(1000, &goes_on).is_none());
-        assert_eq!(asked.get(), 4);
+        assert!(asked.get() < 20, "{}", asked.get());
+    }
+
+    #[test]
+    fn a_check_asks_at_each_statement_of_a_program() {
+        let asked = |plain: usize| {
+            let asked = std::cell::Cell::new(0);
+            let source = "proc make {} {}\nset at [lindex {v1 v2} 1]\nset $at make\n".to_owned()
+                + &"puts plain\n".repeat(plain);
+            let _ = checked_in(&source, &|| {
+                asked.set(asked.get() + 1);
+                true
+            });
+            asked.get()
+        };
+        // Four loops read all statements to see where a text can go.
+        let (few, many) = (asked(100), asked(200));
+        assert!(many >= few + 400, "{few} {many}");
+    }
+
+    #[test]
+    fn a_check_asks_at_each_place_of_a_common_word() {
+        let asked = |places: usize| {
+            let asked = std::cell::Cell::new(0);
+            let source = "proc make {} {}\n".to_owned() + &"puts {make it}\n".repeat(places);
+            let _ = checked_in(&source, &|| {
+                asked.set(asked.get() + 1);
+                true
+            });
+            asked.get()
+        };
+        assert!(asked(200) >= asked(100) + 100);
     }
 }

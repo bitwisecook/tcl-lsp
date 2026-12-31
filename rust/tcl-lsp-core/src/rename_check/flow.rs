@@ -395,7 +395,7 @@ impl<'p, 'a> Flow<'p, 'a> {
                 program: self.program,
                 file,
             };
-            for (at, statement) in file.statements.iter().enumerate() {
+            for (at, statement) in self.program.statements(file).enumerate() {
                 let command = &statement.command;
                 if scan.computed_call_elsewhere(statement)
                     && !self.is_certain(index, command.name(), command.span.start())
@@ -472,7 +472,7 @@ impl<'p, 'a> Flow<'p, 'a> {
         let file = &program.files[index];
         let scan = Scan { program, file };
         let registry = file.document.registry;
-        for statement in &file.statements {
+        for statement in program.statements(file) {
             let texts = &statement.command.texts;
             let declares = statement.definition.as_ref().is_some_and(|definition| {
                 let member = definition.member;
@@ -802,7 +802,7 @@ impl<'p, 'a> Flow<'p, 'a> {
                 program: self.program,
                 file,
             };
-            for (at, statement) in file.statements.iter().enumerate() {
+            for (at, statement) in self.program.statements(file).enumerate() {
                 let words = scan.computed_uses(statement).into_iter();
                 let node = |word| Node::Word(index, at, word);
                 let frame = scan.used_frame(statement);
@@ -861,7 +861,7 @@ impl<'p, 'a> Flow<'p, 'a> {
         let program: &'p Program<'_> = self.program;
         for (index, file) in program.files.iter().enumerate() {
             let scan = Scan { program, file };
-            for statement in &file.statements {
+            for statement in program.statements(file) {
                 let command = &statement.command;
                 let has = |word: usize, role: ArgRole| scan.has_role(statement, word, &[role]);
                 if (1..command.argv.len()).any(|word| has(word, ArgRole::ParamList)) {
@@ -1032,7 +1032,7 @@ impl<'p, 'a> Flow<'p, 'a> {
             .collect();
         self.places.push(nesting.clone());
         let mut results: HashMap<usize, Node> = HashMap::new();
-        for (index, outer) in places {
+        for (index, outer) in places.into_iter().take_while(|_| program.goes_on()) {
             // The argument of `eval [list $o m]` is a statement of its own.
             if let Some((outer, word)) = outer
                 && contains(
@@ -1084,7 +1084,7 @@ impl<'p, 'a> Flow<'p, 'a> {
             }
             results.insert(index, result);
         }
-        for (index, statement) in statements.iter().enumerate() {
+        for (index, statement) in program.statements(scan.file).enumerate() {
             for word in scan.computed_uses(statement) {
                 self.uses = true;
                 self.add(Node::Word(file, index, word), Node::Used);

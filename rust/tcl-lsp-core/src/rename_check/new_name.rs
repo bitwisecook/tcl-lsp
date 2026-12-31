@@ -67,6 +67,7 @@ pub(super) fn in_files<T>(
         .files
         .iter()
         .enumerate()
+        .take_while(|_| program.goes_on())
         .find_map(|(index, file)| find(file).map(|found| (index, found)))
 }
 

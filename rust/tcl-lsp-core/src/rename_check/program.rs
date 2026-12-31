@@ -294,6 +294,14 @@ impl<'a> Program<'a> {
         !self.is_too_large.get() && (self.is_wanted)()
     }
 
+    /// The statements of `file`, as long as the check goes on.
+    pub(super) fn statements<'f>(
+        &'f self,
+        file: &'f File<'a>,
+    ) -> impl Iterator<Item = &'f Statement> {
+        file.statements.iter().take_while(|_| self.goes_on())
+    }
+
     pub(super) fn class(&self, class_q: &str) -> Option<&ClassDef> {
         self.hierarchy.classes.get(class_q)
     }
