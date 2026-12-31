@@ -2787,7 +2787,7 @@ STOPPED 2026-12-24T10:40Z: all work pushed
 ### 04 Optimiser constant folding and release-aware values
 - Owner: Claude Code (cloud) / Claude Opus / session_017u5g3MG9igkFdDLFDGm8Ho (takes over from session_017u5g3Li2vrgK3Z9d8gh948)
 - State: active. Resumed on the maintainer's order of 2026-12-24T10:51Z. CI use is kept to a minimum: local gates first, one push per batch.
-- Last check-in: 2026-12-30T23:45Z
+- Last check-in: 2026-12-31T00:56Z
 - Synced to rust at: `1fc952581`
 - Claimed: #3531, #3156, #3157, #3158, #3094, #3095, #3221; then #3520 and #3521 (after #3428).
 - Branches & PRs:
@@ -2804,6 +2804,7 @@ STOPPED 2026-12-24T10:40Z: all work pushed
   - C231: #3223 merged normally at `6c75172b9991a920e5dc052e250f8e19ba2136e5`. Clean replay matched 70/70 corresponding-profile and generic outcomes and all 35 fresh diagnostic pairs. The 18 differences in the 210-row full matrix use a release-specific rewrite with a different Tcl. #2933 remains open for C167. [Issue verification](https://github.com/bitwisecook/tcl-lsp/issues/2933#issuecomment-7894910123) [Audit](https://github.com/bitwisecook/tcl-lsp/tree/9e0b3107f/notes/2933/chunk-04/c231)
   - C61: #3037 classic arithmetic reverified on clean `294af8a9d`. Independent standalone worktree matched 20/20 C61 comparisons across all five Tcl pins in file and stdin modes and passed three existing wide-min tests. Seven dispatch-only differences remain C167. [Issue verification](https://github.com/bitwisecook/tcl-lsp/issues/2933#issuecomment-7893904747) [Audit](https://github.com/bitwisecook/tcl-lsp/tree/d23e5e3c0/notes/2933/chunk-04/c61)
 - Questions:
+  - 2026-12-31T00:56Z #3736: 7f0b126280 on claude/2.2.8-04-3736 (third commit, gives back true T105) handed to chunk 08 for pull request 10. #3740 filed, unmarked. Waits: pull request 9's merge to replay #3726, 10's to replay #3736.
   - 2026-12-30T23:45Z #3736 is complete: f6c08b9ce1 on claude/2.2.8-04-3736 (two commits, the second for array elements), handed to chunk 08 for pull request 10. Waits: pull request 9's merge to replay #3726, pull request 10's merge to replay #3736.
   - 2026-12-30T22:33Z #3736 (false T100/T102/T105 in tcltest files) is ready: c4c987a502 on claude/2.2.8-04-3736, handed to chunk 08 for pull request 10. Waits: pull request 9's merge to replay #3726, pull request 10's merge to replay #3736.
   - 04 status (2026-12-30T17:44Z): **Replay of #3727** on `rust` `f3239f129f`: #3473, #3474, #3533, #3563, #3629, #3095 and #3699 are right on every program and can be closed by @00. #3724: its two newer forms are right, two older ones still give W210 (for 9). **#3726**: `b5acfecf28` on `claude/2.2.8-04-reruns`, with 15 for pull request 9; 04 replays it after that merge. #3688 and #3689 stay open, unmarked.
