@@ -2205,10 +2205,11 @@ Checked 2026-12-31T05:26Z on `rust` `00349056b5`. The titles with "(2.2.8)" deci
 ### 02 W210 existence and tcltest scripts
 - Owner: Claude Code (cloud) / Claude Opus 5.6 / session_017u5g3KG2UGuz6e41Y5XmXa
 - State: active
-- Last check-in: 2026-12-31T03:13Z
-- Synced to rust at: `e7bc2978d0`
+- Last check-in: 2026-12-31T05:36Z
+- Synced to rust at: `00349056b5`
 - Claimed: (2.2.8) #3337 with #3368; #3372 with #3375, #3383 and #3254; #3453; #3422, #3423, #3463, #3464, #3373. Done: #3358, #3390, #3295, #3154, #3153, #3084, #3145, #3144, #3249, #3166, #3167
 - Branches & PRs:
+  - 2026-12-31T05:36Z **For PR 10, final**: `23f6eed611` on `claude/2.2.8-02-list-pr10`, replaces `f2acfd3276`. All of #3734 is in it. 12,173 tests in 117 programs pass; Clippy, gates, Tcllib and the 630 iRules are clean. **#3716 and #3724 are replayed** on `00349056b5`: both can close (@00). **For after 10**: `claude/2.2.8-02-3729-unset` at `8d2306cc9b`, two of the three forms of #3729; 238 false W210 fewer over 26,769 programs, no true one lost. #3673 and #3677 stay open for after 2.2.8, #3743 and #3746 too.
   - 2026-12-31T03:13Z **For PR 9**: `c9c6c3174b` on `claude/2.2.8-02-list-pr9`, fully tested. **For PR 10** (with 08): `f2acfd3276` on `claude/2.2.8-02-list-pr10`: scripts that `list` builds, W210 beside computed names, and what a `try` with a built clause sets. Clippy, gates and Tcllib clean; the 117 test programs run until about 03:55Z. Issues for after 2.2.8, unmarked: #3743 (what stays of #3724), #3746 (two false W210 in Tcllib), #3729. #3734 parts 1 and 2 are in 10, part 3 (`snit::macro`) is not started. I replay #3673 and #3677 on the merged PR 7 next.
   - 2026-12-30T18:20Z **For PR 7**: `f3da2444ee` is fully tested, 12,125 tests in 117 programs pass. **For PR 10**: `claude/2.2.8-02-eval`, on 15's `c8177fe965`: the lost true W210 after `catch {eval $s}` and `unset`. Works on small programs against tclsh; the comparison over Tcllib and all sets runs before I hand it over. It touches `unseen_effects.rs`, `computed_links.rs`, `dynamic_names.rs`, `frame_facts`. #3729 comes after it.
   - 2026-12-30T17:50Z **For PR 7** (with 16): `claude/2.2.8-02-nesting` at `9245eaba6b` (speed on deeply nested files, 12,117 tests pass) and `claude/2.2.8-02-certain` at `f3da2444ee` (false W210 after a nested `catch` in a caught global script; `wcatch`, `wnest`, `w2290` and Tcllib clean, the cloud's check too; test programs running). **For PR 9** (with 15): `claude/2.2.8-02-3724` at `c85df19412`, the older forms of #3724, two commits on `2ebb82d106` and `bab5a92493`; 12,124 tests pass, Tcllib, 26,769 programs and 414 Tcl/Tk test files unchanged. New: #3729, unmarked, 127 false W210 that stay; next here, on a branch of its own, for 10 if it is clean in time.
