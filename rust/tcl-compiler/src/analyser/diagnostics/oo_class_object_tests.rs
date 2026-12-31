@@ -103,3 +103,56 @@ fn an_indirect_definition_stays_silent() {
         assert_eq!(unknown_methods(&code), [""; 0], "{code}");
     }
 }
+
+#[test]
+fn an_object_that_mixes_a_known_class_into_itself() {
+    for (body, call) in [
+        (
+            "constructor {} {oo::objdefine [self] mixin X}",
+            "[A new] nope",
+        ),
+        (
+            "constructor {} {oo::objdefine [self] {mixin X}}",
+            "set a [A new]\n$a nope",
+        ),
+        (
+            "method go {} {oo::objdefine [self] mixin X}",
+            "set a [A new]\n$a go\n$a nope",
+        ),
+    ] {
+        let code = format!("oo::class create A {{{body}}}\n{call}");
+        assert_eq!(unknown_methods(&code), ["nope"], "{code}");
+    }
+}
+
+#[test]
+fn an_object_that_mixes_in_the_method_stays_silent() {
+    let classes = "oo::class create N {superclass X}
+oo::class create U {method unknown {n args} {}}
+oo::class create E {export Hidden}
+oo::class create S {method grow {} {oo::objdefine [self] mixin X}}
+oo::configurable create P {property xm}
+";
+    for (mixin, call) in [
+        ("X", "xm"),
+        ("X Y", "ym"),
+        ("N", "xm"),
+        ("U", "nope"),
+        ("E", "Hidden"),
+        ("S", "xm"),
+        ("P", "configure -xm 1"),
+        ("$other", "xm"),
+    ] {
+        let code = format!(
+            "{classes}oo::class create A {{variable other
+constructor {{}} {{set other X; oo::objdefine [self] mixin {mixin}}}
+method Hidden {{}} {{}}}}
+set a [A new]\ncatch {{$a grow}}\n$a {call}"
+        );
+        let found: Vec<String> = unknown_methods(&code)
+            .into_iter()
+            .filter(|name| name != "grow")
+            .collect();
+        assert_eq!(found, [""; 0], "{code}");
+    }
+}

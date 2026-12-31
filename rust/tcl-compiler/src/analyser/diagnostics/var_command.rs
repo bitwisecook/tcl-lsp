@@ -2993,7 +2993,7 @@ impl Analyser {
             hierarchy
                 .mro_or_self(class.as_ref())
                 .iter()
-                .any(|ancestor| self.defines_own_objects_unread(ancestor))
+                .any(|ancestor| self.gives_own_objects(ancestor, method, hierarchy))
         });
         any_class || defines_own_objects || self.object_definition_adds(method, makes_classes)
     }
@@ -3127,15 +3127,44 @@ impl Analyser {
             .any(|declared| declared.def.name == method)
     }
 
-    /// Whether a method of `class` runs an unreadable `oo::objdefine [self] …`.
-    fn defines_own_objects_unread(&self, class: &str) -> bool {
+    /// Whether a method of `class` runs an `oo::objdefine [self] …` whose
+    /// unread members may answer `method`. A mixin whose methods are all known
+    /// and are others does not.
+    fn gives_own_objects(
+        &self,
+        class: &str,
+        method: &str,
+        hierarchy: &super::class_hierarchy::ClassHierarchy,
+    ) -> bool {
+        let fallback = self
+            .class_definer_grammar(class)
+            .and_then(|grammar| grammar.unknown_dispatch_method);
+        let words: Vec<&str> = std::iter::once(method).chain(fallback).collect();
+        let mixin_answers = |name: &String| {
+            let mixin = format!("::{}", name.trim_start_matches("::"));
+            (hierarchy.mro_or_self(&mixin).iter())
+                .any(|class| self.unread_states_in(class).next().is_some())
+                || hierarchy.is_property_accessor(self.registry.as_deref(), &mixin, method)
+        };
+        self.unread_states_in(class).any(|state| {
+            !self.result.known_mixins_lack(state, "", &words)
+                || state.mixins.iter().any(mixin_answers)
+        })
+    }
+
+    /// The unread `oo::objdefine` states of computed objects, such as `[self]`,
+    /// in the methods of `class`.
+    fn unread_states_in<'a>(
+        &'a self,
+        class: &'a str,
+    ) -> impl Iterator<Item = &'a ObjectMemberState> + 'a {
         self.result
             .object_member_state
             .iter()
             .filter(|(receiver, _)| crate::naming::is_dynamic_word(receiver))
             .flat_map(|(_, states)| states)
             .filter(|state| state.members_unread)
-            .any(|state| {
+            .filter(move |state| {
                 self.result.class_body_spans.iter().any(|(owner, body)| {
                     owner == class
                         && body.start() <= state.anchor_offset
