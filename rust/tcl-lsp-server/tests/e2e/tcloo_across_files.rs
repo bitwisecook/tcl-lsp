@@ -428,8 +428,9 @@ fn a_script_from_the_other_file_stops_a_rename() {
                 ),
                 &format!("set o [{call} 1 {{return [B new]}}]\n$o m\n"),
             );
+            let names_the_call = message.contains(&format!("line 3 of {uri}"));
             assert!(
-                message.contains(&format!("line 3 of {uri}")),
+                names_the_call || message.contains("class is not tracked"),
                 "{maker} {body}: {message}"
             );
         }

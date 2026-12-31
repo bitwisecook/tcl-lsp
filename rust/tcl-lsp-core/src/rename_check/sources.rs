@@ -25,6 +25,7 @@ use std::collections::HashSet;
 use tcl_compiler::naming::is_dynamic_word;
 use tcl_compiler::value_shapes::parse_command_substitution_with_config;
 use tcl_registry::MethodDispatchKind;
+use tcl_registry::spec::ClassObjectReceiver;
 
 use super::flow::{Flow, Scope, TOP, Write, bare_name};
 use crate::definition::{self as def, MethodBucket};
@@ -59,16 +60,7 @@ impl<'p> Flow<'p, '_> {
         let document = self.program.files[file].document;
         let config = tcl_lexer::LexerConfig::for_profile(Some(document.dialect));
         if let Some((head, args)) = parse_command_substitution_with_config(word, config) {
-            let method = args.first().map(String::as_str);
-            let makes =
-                method.is_some_and(|method| document.registry.is_manufacturer_method(method));
-            return document.registry.method_dispatch_keyword(&head)
-                == Some(MethodDispatchKind::Introspection)
-                || makes
-                    && (def::is_self_dispatch_keyword(&head)
-                        || self
-                            .receiver(file, &head, offset)
-                            .is_some_and(|(_, side)| side == MethodBucket::Class));
+            return self.is_made_by(file, word, (&head, &args), offset, seen);
         }
         if !is_dynamic_word(word) {
             return true;
@@ -92,6 +84,41 @@ impl<'p> Flow<'p, '_> {
                 .value
                 .is_some_and(|value| self.is_made_here(source.file, value, source.offset, seen))
         })
+    }
+
+    /// The same for `word`, the call of `head` with `args`.
+    fn is_made_by(
+        &self,
+        file: usize,
+        word: &str,
+        (head, args): (&str, &[String]),
+        offset: u32,
+        seen: &mut Seen,
+    ) -> bool {
+        let registry = self.program.files[file].document.registry;
+        let texts: Vec<&str> = args.iter().map(String::as_str).collect();
+        if let Some(ClassObjectReceiver::ClassOfObject { object_arg }) =
+            registry.class_object_receiver(head, &texts)
+        {
+            return self.is_made_here(file, texts[object_arg], offset, seen);
+        }
+        if registry.method_dispatch_keyword(head) == Some(MethodDispatchKind::Introspection) {
+            return true;
+        }
+        if !(texts.first()).is_some_and(|method| registry.is_manufacturer_method(method)) {
+            return false;
+        }
+        // The new name of a renamed class is no class of its own.
+        let is_other_name = || {
+            !is_dynamic_word(head)
+                && self.receiver(file, head, offset).is_none()
+                && !(self.procedures).contains_key(tcl_syntax::naming::key_tail(head))
+                && self.receiver(file, word, offset).is_some()
+        };
+        def::is_self_dispatch_keyword(head)
+            || (self.receiver(file, head, offset))
+                .is_some_and(|(_, side)| side == MethodBucket::Class)
+            || is_other_name()
     }
 
     fn receiver(&self, file: usize, word: &str, offset: u32) -> Option<Receiver> {
