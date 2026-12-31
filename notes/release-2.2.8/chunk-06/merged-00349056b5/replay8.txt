@@ -1,0 +1,50 @@
+3539 ok  `[my draw]2`, from the definition | 3 edits at [('a.tcl', 2), ('a.tcl', 3), ('a.tcl', 7)], before ('d2\nd2\n', '') after ('d2\nd2\n', '')
+3539 ok  `[my draw]2`, from `my draw` | 3 edits at [('a.tcl', 2), ('a.tcl', 3), ('a.tcl', 7)], before ('d2\nd2\n', '') after ('d2\nd2\n', '')
+3539 ok  `[my draw]2`, from `$w draw` | 3 edits at [('a.tcl', 2), ('a.tcl', 3), ('a.tcl', 7)], before ('d2\nd2\n', '') after ('d2\nd2\n', '')
+3539 ok  `[my draw]2`, references | [('a.tcl', 2), ('a.tcl', 3), ('a.tcl', 7)] want [('a.tcl', 2), ('a.tcl', 3), ('a.tcl', 7)]
+3539 ok  `[my draw][my draw]`, from the definition | 5 edits at [('a.tcl', 2), ('a.tcl', 3), ('a.tcl', 3), ('a.tcl', 7), ('a.tcl', 7)], before ('dd\ndd\n', '') after ('dd\ndd\n', '')
+3539 ok  `[my draw][my draw]`, from `my draw` | 5 edits at [('a.tcl', 2), ('a.tcl', 3), ('a.tcl', 3), ('a.tcl', 7), ('a.tcl', 7)], before ('dd\ndd\n', '') after ('dd\ndd\n', '')
+3539 ok  `[my draw][my draw]`, from `$w draw` | 5 edits at [('a.tcl', 2), ('a.tcl', 3), ('a.tcl', 3), ('a.tcl', 7), ('a.tcl', 7)], before ('dd\ndd\n', '') after ('dd\ndd\n', '')
+3539 ok  `[my draw][my draw]`, references | [('a.tcl', 2), ('a.tcl', 3), ('a.tcl', 7)] want [('a.tcl', 2), ('a.tcl', 3), ('a.tcl', 7)]
+3539 ok  `a[my draw]b`, from the definition | 3 edits at [('a.tcl', 2), ('a.tcl', 3), ('a.tcl', 7)], before ('adb\nadb\n', '') after ('adb\nadb\n', '')
+3539 ok  `a[my draw]b`, from `my draw` | 3 edits at [('a.tcl', 2), ('a.tcl', 3), ('a.tcl', 7)], before ('adb\nadb\n', '') after ('adb\nadb\n', '')
+3539 ok  `a[my draw]b`, from `$w draw` | 3 edits at [('a.tcl', 2), ('a.tcl', 3), ('a.tcl', 7)], before ('adb\nadb\n', '') after ('adb\nadb\n', '')
+3539 ok  `a[my draw]b`, references | [('a.tcl', 2), ('a.tcl', 3), ('a.tcl', 7)] want [('a.tcl', 2), ('a.tcl', 3), ('a.tcl', 7)]
+3539 ok  `"[my draw]2"`, from the definition | 3 edits at [('a.tcl', 2), ('a.tcl', 3), ('a.tcl', 7)], before ('d2\nd2\n', '') after ('d2\nd2\n', '')
+3539 ok  `"[my draw]2"`, from `my draw` | 3 edits at [('a.tcl', 2), ('a.tcl', 3), ('a.tcl', 7)], before ('d2\nd2\n', '') after ('d2\nd2\n', '')
+3539 ok  `"[my draw]2"`, from `$w draw` | 3 edits at [('a.tcl', 2), ('a.tcl', 3), ('a.tcl', 7)], before ('d2\nd2\n', '') after ('d2\nd2\n', '')
+3539 ok  `"[my draw]2"`, references | [('a.tcl', 2), ('a.tcl', 3), ('a.tcl', 7)] want [('a.tcl', 2), ('a.tcl', 3), ('a.tcl', 7)]
+3539 ok  `[my draw x][my draw y]2`, from the definition | 5 edits at [('a.tcl', 2), ('a.tcl', 3), ('a.tcl', 3), ('a.tcl', 7), ('a.tcl', 7)], before ('xy2\nxy2\n', '') after ('xy2\nxy2\n', '')
+3539 ok  `[my draw x][my draw y]2`, from `my draw` | 5 edits at [('a.tcl', 2), ('a.tcl', 3), ('a.tcl', 3), ('a.tcl', 7), ('a.tcl', 7)], before ('xy2\nxy2\n', '') after ('xy2\nxy2\n', '')
+3539 ok  `[my draw x][my draw y]2`, from `$w draw` | 5 edits at [('a.tcl', 2), ('a.tcl', 3), ('a.tcl', 3), ('a.tcl', 7), ('a.tcl', 7)], before ('xy2\nxy2\n', '') after ('xy2\nxy2\n', '')
+3539 ok  `[my draw x][my draw y]2`, references | [('a.tcl', 2), ('a.tcl', 3), ('a.tcl', 7)] want [('a.tcl', 2), ('a.tcl', 3), ('a.tcl', 7)]
+3539 ok  `[my draw [my draw]2]3`, from the definition | 5 edits at [('a.tcl', 2), ('a.tcl', 3), ('a.tcl', 3), ('a.tcl', 7), ('a.tcl', 7)], before ('d23\nd23\n', '') after ('d23\nd23\n', '')
+3539 ok  `[my draw [my draw]2]3`, from `my draw` | 5 edits at [('a.tcl', 2), ('a.tcl', 3), ('a.tcl', 3), ('a.tcl', 7), ('a.tcl', 7)], before ('d23\nd23\n', '') after ('d23\nd23\n', '')
+3539 ok  `[my draw [my draw]2]3`, from `$w draw` | 5 edits at [('a.tcl', 2), ('a.tcl', 3), ('a.tcl', 3), ('a.tcl', 7), ('a.tcl', 7)], before ('d23\nd23\n', '') after ('d23\nd23\n', '')
+3539 ok  `[my draw [my draw]2]3`, references | [('a.tcl', 2), ('a.tcl', 3), ('a.tcl', 7)] want [('a.tcl', 2), ('a.tcl', 3), ('a.tcl', 7)]
+3539 ok  `[my draw]-[my draw]`, from the definition | 5 edits at [('a.tcl', 2), ('a.tcl', 3), ('a.tcl', 3), ('a.tcl', 7), ('a.tcl', 7)], before ('d-d\nd-d\n', '') after ('d-d\nd-d\n', '')
+3539 ok  `[my draw]-[my draw]`, from `my draw` | 5 edits at [('a.tcl', 2), ('a.tcl', 3), ('a.tcl', 3), ('a.tcl', 7), ('a.tcl', 7)], before ('d-d\nd-d\n', '') after ('d-d\nd-d\n', '')
+3539 ok  `[my draw]-[my draw]`, from `$w draw` | 5 edits at [('a.tcl', 2), ('a.tcl', 3), ('a.tcl', 3), ('a.tcl', 7), ('a.tcl', 7)], before ('d-d\nd-d\n', '') after ('d-d\nd-d\n', '')
+3539 ok  `[my draw]-[my draw]`, references | [('a.tcl', 2), ('a.tcl', 3), ('a.tcl', 7)] want [('a.tcl', 2), ('a.tcl', 3), ('a.tcl', 7)]
+3539 ok  `[list [my draw]2]`, from the definition | 3 edits at [('a.tcl', 2), ('a.tcl', 3), ('a.tcl', 7)], before ('d2\nd2\n', '') after ('d2\nd2\n', '')
+3539 ok  `[list [my draw]2]`, from `my draw` | 3 edits at [('a.tcl', 2), ('a.tcl', 3), ('a.tcl', 7)], before ('d2\nd2\n', '') after ('d2\nd2\n', '')
+3539 ok  `[list [my draw]2]`, from `$w draw` | 3 edits at [('a.tcl', 2), ('a.tcl', 3), ('a.tcl', 7)], before ('d2\nd2\n', '') after ('d2\nd2\n', '')
+3539 ok  `[list [my draw]2]`, references | [('a.tcl', 2), ('a.tcl', 3), ('a.tcl', 7)] want [('a.tcl', 2), ('a.tcl', 3), ('a.tcl', 7)]
+3539 ok  `[expr {"[my draw]2" eq "d2"}]`, from the definition | 3 edits at [('a.tcl', 2), ('a.tcl', 3), ('a.tcl', 7)], before ('1\n2\n', '') after ('1\n2\n', '')
+3539 ok  `[expr {"[my draw]2" eq "d2"}]`, from `my draw` | 3 edits at [('a.tcl', 2), ('a.tcl', 3), ('a.tcl', 7)], before ('1\n2\n', '') after ('1\n2\n', '')
+3539 ok  `[expr {"[my draw]2" eq "d2"}]`, from `$w draw` | 3 edits at [('a.tcl', 2), ('a.tcl', 3), ('a.tcl', 7)], before ('1\n2\n', '') after ('1\n2\n', '')
+3539 ok  `[expr {"[my draw]2" eq "d2"}]`, references | [('a.tcl', 2), ('a.tcl', 3), ('a.tcl', 7)] want [('a.tcl', 2), ('a.tcl', 3), ('a.tcl', 7)]
+3539 ok  `[set r [my draw]2]`, from the definition | 3 edits at [('a.tcl', 2), ('a.tcl', 3), ('a.tcl', 7)], before ('d2\nd2\n', '') after ('d2\nd2\n', '')
+3539 ok  `[set r [my draw]2]`, from `my draw` | 3 edits at [('a.tcl', 2), ('a.tcl', 3), ('a.tcl', 7)], before ('d2\nd2\n', '') after ('d2\nd2\n', '')
+3539 ok  `[set r [my draw]2]`, from `$w draw` | 3 edits at [('a.tcl', 2), ('a.tcl', 3), ('a.tcl', 7)], before ('d2\nd2\n', '') after ('d2\nd2\n', '')
+3539 ok  `[set r [my draw]2]`, references | [('a.tcl', 2), ('a.tcl', 3), ('a.tcl', 7)] want [('a.tcl', 2), ('a.tcl', 3), ('a.tcl', 7)]
+3539 ok  `[if {1} {set r [my draw]2}]`, from the definition | 3 edits at [('a.tcl', 2), ('a.tcl', 3), ('a.tcl', 7)], before ('d2\nd2\n', '') after ('d2\nd2\n', '')
+3539 ok  `[if {1} {set r [my draw]2}]`, from `my draw` | 3 edits at [('a.tcl', 2), ('a.tcl', 3), ('a.tcl', 7)], before ('d2\nd2\n', '') after ('d2\nd2\n', '')
+3539 ok  `[if {1} {set r [my draw]2}]`, from `$w draw` | 3 edits at [('a.tcl', 2), ('a.tcl', 3), ('a.tcl', 7)], before ('d2\nd2\n', '') after ('d2\nd2\n', '')
+3539 ok  `[if {1} {set r [my draw]2}]`, references | [('a.tcl', 2), ('a.tcl', 3), ('a.tcl', 7)] want [('a.tcl', 2), ('a.tcl', 3), ('a.tcl', 7)]
+3539 ok  class in a sourced file, from the definition | 3 edits at [('lib.tcl', 2), ('lib.tcl', 3), ('main.tcl', 3)], before ('d2d2\n', '') after ('d2d2\n', '')
+3539 ok  class in a sourced file, from `$w draw` | 3 edits at [('lib.tcl', 2), ('lib.tcl', 3), ('main.tcl', 3)], before ('d2d2\n', '') after ('d2d2\n', '')
+3539 ok  inherited method, from the definition | 5 edits at [('a.tcl', 1), ('a.tcl', 2), ('a.tcl', 2), ('a.tcl', 3), ('a.tcl', 5)], before ('d2\nd2\n', '') after ('d2\nd2\n', '')
+3539 ok  inherited method, from `my draw` in the subclass | 5 edits at [('a.tcl', 1), ('a.tcl', 2), ('a.tcl', 2), ('a.tcl', 3), ('a.tcl', 5)], before ('d2\nd2\n', '') after ('d2\nd2\n', '')
+3630 ok  a variable in `[set v]$w[incr v]2` and `unset v` | 5 edits at [('a.tcl', 2), ('a.tcl', 4), ('a.tcl', 4), ('a.tcl', 5), ('a.tcl', 6)], before ('1222\n02\n', '') after ('1222\n02\n', '')
+49 of 49

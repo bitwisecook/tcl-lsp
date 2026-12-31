@@ -24,11 +24,11 @@ The [residual issue index](notes/residual-issues.md) links structural follow-ups
 | reported | 58 |
 | other chat | 39 |
 | performance test | 23 |
-| partly fixed | 9 |
+| partly fixed | 8 |
 | blocked | 4 |
 | closed as duplicate | 4 |
+| fixing | 3 |
 | performance bad | 3 |
-| fixing | 2 |
 | performance ok | 2 |
 | closed not planned | 1 |
 | reproduced | 1 |
@@ -978,7 +978,7 @@ The [residual issue index](notes/residual-issues.md) links structural follow-ups
 - [verified complete] [#3536](https://github.com/bitwisecook/tcl-lsp/issues/3536) tclvm has no timerate command, and the standalone runtime defines it before 9.0 — Merged, replayed from a clean build of the merge and closed. [GitHub verification](https://github.com/bitwisecook/tcl-lsp/issues/3536#issuecomment-8220990622)
 - [verified complete] [#3537](https://github.com/bitwisecook/tcl-lsp/issues/3537) Standalone runtime ignores tcl_precision — Merged, replayed from a clean build of the merge and closed. [GitHub verification](https://github.com/bitwisecook/tcl-lsp/issues/3537#issuecomment-8220992210)
 - [verified complete] [#3538](https://github.com/bitwisecook/tcl-lsp/issues/3538) W210 false positive: a global set in a `namespace eval` or `uplevel #0` body, or in a file sourced there, and read at the top level — Merged, replayed from a clean build of the merge and closed. [GitHub verification](https://github.com/bitwisecook/tcl-lsp/issues/3538#issuecomment-8220993856)
-- [partly fixed] [#3539](https://github.com/bitwisecook/tcl-lsp/issues/3539) Rename breaks the program: exported and imported names, a braced procedure name, a method called through `my` or an object, and a variable read in `namespace eval` — PR #3727 merged at `rust` `f3239f129f`. Four of the five programs in its table are right. A method rename still misses a call where its word starts with a bracket and goes on after it (`[my draw]2`); that part goes with #3617. [Receipts](notes/release-2.2.8/chunk-06/merged-f3239f129f/README.md).
+- [fixing] [#3539](https://github.com/bitwisecook/tcl-lsp/issues/3539) Rename breaks the program: exported and imported names, a braced procedure name, a method called through `my` or an object, and a variable read in `namespace eval` — Merged with PRs #3727 and #3737 at `rust` `00349056b5`. A clean build is right in all 65 cases, `[my draw]2` among them; the steward replays and closes it. [Receipts](notes/release-2.2.8/chunk-06/merged-00349056b5/README.md).
 - [verified complete] [#3540](https://github.com/bitwisecook/tcl-lsp/issues/3540) Completion offers no subcommands after `;`, in one-line bodies, and in the bodies of `try`, `time`, `after`, `oo::define` and a bracketed `catch` — Merged, replayed from a clean build of the merge and closed. [GitHub verification](https://github.com/bitwisecook/tcl-lsp/issues/3540#issuecomment-8220995496)
 - [verified complete] [#3541](https://github.com/bitwisecook/tcl-lsp/issues/3541) False W210 since v2.2.7: a variable set and read in a `switch` arm of a script given to an object method (`$t walk root n {…}`) (2.2.8) — PR #3661 merged at `rust` `e7bc2978d0`. Clean merge build: every repro is right. [Receipts](notes/release-2.2.8/chunk-02/merged-e7bc2978d/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3541#issuecomment-8220997367). Issue closed.
 - [verified complete] [#3542](https://github.com/bitwisecook/tcl-lsp/issues/3542) tclvm: `file copy`, `rename`, `attributes`, `stat` and ten more subcommands are missing — Merged, replayed from a clean build of the merge and closed. [GitHub verification](https://github.com/bitwisecook/tcl-lsp/issues/3542#issuecomment-8220998820)

@@ -1,0 +1,53 @@
+3606 ok  from the parameter | 10 edits at [('a.tcl', 2), ('a.tcl', 3), ('a.tcl', 4), ('a.tcl', 5), ('a.tcl', 6), ('a.tcl', 7), ('a.tcl', 7), ('a.tcl', 8), ('a.tcl', 9), ('a.tcl', 10)], before ('acmdbde-cmdfcmd g\n', '') after ('acmdbde-cmdfcmd g\n', '')
+3606 ok  from `[$o a]` | 10 edits at [('a.tcl', 2), ('a.tcl', 3), ('a.tcl', 4), ('a.tcl', 5), ('a.tcl', 6), ('a.tcl', 7), ('a.tcl', 7), ('a.tcl', 8), ('a.tcl', 9), ('a.tcl', 10)], before ('acmdbde-cmdfcmd g\n', '') after ('acmdbde-cmdfcmd g\n', '')
+3606 ok  from `{*}$o` | 10 edits at [('a.tcl', 2), ('a.tcl', 3), ('a.tcl', 4), ('a.tcl', 5), ('a.tcl', 6), ('a.tcl', 7), ('a.tcl', 7), ('a.tcl', 8), ('a.tcl', 9), ('a.tcl', 10)], before ('acmdbde-cmdfcmd g\n', '') after ('acmdbde-cmdfcmd g\n', '')
+3606 ok  references of the parameter | [('a.tcl', 2), ('a.tcl', 3), ('a.tcl', 4), ('a.tcl', 5), ('a.tcl', 6), ('a.tcl', 7), ('a.tcl', 8), ('a.tcl', 9), ('a.tcl', 10)] want [('a.tcl', 2), ('a.tcl', 3), ('a.tcl', 4), ('a.tcl', 5), ('a.tcl', 6), ('a.tcl', 7), ('a.tcl', 8), ('a.tcl', 9), ('a.tcl', 10)]
+3606 ok  `$c {a b} 0`, no TclOO | 2 edits at [('a.tcl', 1), ('a.tcl', 2)], before ('a\n', '') after ('a\n', '')
+3606 ok  an array index `$a($i)`, from `set i` | 3 edits at [('a.tcl', 1), ('a.tcl', 3), ('a.tcl', 4)], before ('y\n1\n', '') after ('y\n1\n', '')
+3606 ok  the array of `$a($i)` | 2 edits at [('a.tcl', 2), ('a.tcl', 3)], before ('y\n1\n', '') after ('y\n1\n', '')
+3606 ok  `subst {$x}` | 2 edits at [('a.tcl', 2), ('a.tcl', 3)], before ('1\n', '') after ('1\n', '')
+3630 ok  unset v, from `set` | 4 edits at [('a.tcl', 2), ('a.tcl', 3), ('a.tcl', 4), ('a.tcl', 5)], before ('1\n0\n', '') after ('1\n0\n', '')
+3630 ok  unset v, from the last `v` | 4 edits at [('a.tcl', 2), ('a.tcl', 3), ('a.tcl', 4), ('a.tcl', 5)], before ('1\n0\n', '') after ('1\n0\n', '')
+3630 ok  unset -nocomplain v, from `set` | 4 edits at [('a.tcl', 2), ('a.tcl', 3), ('a.tcl', 4), ('a.tcl', 5)], before ('1\n0\n', '') after ('1\n0\n', '')
+3630 ok  unset -nocomplain v, from the last `v` | 4 edits at [('a.tcl', 2), ('a.tcl', 3), ('a.tcl', 4), ('a.tcl', 5)], before ('1\n0\n', '') after ('1\n0\n', '')
+3630 ok  unset -- v, from `set` | 4 edits at [('a.tcl', 2), ('a.tcl', 3), ('a.tcl', 4), ('a.tcl', 5)], before ('1\n0\n', '') after ('1\n0\n', '')
+3630 ok  unset -- v, from the last `v` | 4 edits at [('a.tcl', 2), ('a.tcl', 3), ('a.tcl', 4), ('a.tcl', 5)], before ('1\n0\n', '') after ('1\n0\n', '')
+3630 ok  if {1} {unset v}, from `set` | 4 edits at [('a.tcl', 2), ('a.tcl', 3), ('a.tcl', 4), ('a.tcl', 5)], before ('1\n0\n', '') after ('1\n0\n', '')
+3630 ok  if {1} {unset v}, from the last `v` | 4 edits at [('a.tcl', 2), ('a.tcl', 3), ('a.tcl', 4), ('a.tcl', 5)], before ('1\n0\n', '') after ('1\n0\n', '')
+3630 ok  set b 1
+    unset b v, from `set` | 4 edits at [('a.tcl', 2), ('a.tcl', 3), ('a.tcl', 5), ('a.tcl', 6)], before ('1\n0\n', '') after ('1\n0\n', '')
+3630 ok  set b 1
+    unset b v, from the last `v` | 4 edits at [('a.tcl', 2), ('a.tcl', 3), ('a.tcl', 5), ('a.tcl', 6)], before ('1\n0\n', '') after ('1\n0\n', '')
+3630 ok  catch {unset v}, from `set` | 4 edits at [('a.tcl', 2), ('a.tcl', 3), ('a.tcl', 4), ('a.tcl', 5)], before ('1\n0\n', '') after ('1\n0\n', '')
+3630 ok  catch {unset v}, from the last `v` | 4 edits at [('a.tcl', 2), ('a.tcl', 3), ('a.tcl', 4), ('a.tcl', 5)], before ('1\n0\n', '') after ('1\n0\n', '')
+3630 ok  references in the issue's program | [('a.tcl', 2), ('a.tcl', 3), ('a.tcl', 4), ('a.tcl', 5)] want [('a.tcl', 2), ('a.tcl', 3), ('a.tcl', 4), ('a.tcl', 5)]
+3630 ok  at the top level | 4 edits at [('a.tcl', 1), ('a.tcl', 2), ('a.tcl', 3), ('a.tcl', 4)], before ('1\n0\n', '') after ('1\n0\n', '')
+3630 ok  `unset a(x)` and `unset a` | 5 edits at [('a.tcl', 2), ('a.tcl', 3), ('a.tcl', 4), ('a.tcl', 5), ('a.tcl', 6)], before ('1\n0\n', '') after ('1\n0\n', '')
+3630 ok  in the body of a tcltest test | 4 edits at [('a.tcl', 4), ('a.tcl', 5), ('a.tcl', 6), ('a.tcl', 7)], before ('1\n', '') after ('1\n', '')
+3569 ok  references of the second `p` | [('c.tcl', 2), ('m.tcl', 4), ('m.tcl', 5)] want [('c.tcl', 2), ('m.tcl', 4), ('m.tcl', 5)]
+3569 ok  references of `p` in c.tcl | [('c.tcl', 2), ('m.tcl', 4), ('m.tcl', 5)] want [('c.tcl', 2), ('m.tcl', 4), ('m.tcl', 5)]
+3569 ok  rename the first `p` | 3 edits at [('m.tcl', 1), ('m.tcl', 2), ('m.tcl', 3)], before ('old\nnewold\nnewold\n', '') after ('old\nnewold\nnewold\n', '')
+3569 ok  rename the second `p` | 3 edits at [('c.tcl', 2), ('m.tcl', 4), ('m.tcl', 5)], before ('old\nnewold\nnewold\n', '') after ('old\nnewold\nnewold\n', '')
+3569 ok  rename `p` in c.tcl | 3 edits at [('c.tcl', 2), ('m.tcl', 4), ('m.tcl', 5)], before ('old\nnewold\nnewold\n', '') after ('old\nnewold\nnewold\n', '')
+3649 ok  the second `p` | [('a.tcl', 5), ('a.tcl', 7)] want [('a.tcl', 5), ('a.tcl', 7)]
+3649 ok  the first `p` | [('a.tcl', 1), ('a.tcl', 2), ('a.tcl', 3), ('a.tcl', 4), ('a.tcl', 6)] want [('a.tcl', 1), ('a.tcl', 2), ('a.tcl', 3), ('a.tcl', 4), ('a.tcl', 6)]
+3649 ok  the second `p`, import ::n::* | [('a.tcl', 5), ('a.tcl', 7)] want [('a.tcl', 5), ('a.tcl', 7)]
+3649 ok  the first `p`, import ::n::* | [('a.tcl', 1), ('a.tcl', 3), ('a.tcl', 4), ('a.tcl', 6)] want [('a.tcl', 1), ('a.tcl', 3), ('a.tcl', 4), ('a.tcl', 6)]
+3649 ok  rename the second `p` | 2 edits at [('a.tcl', 5), ('a.tcl', 7)], before ('OLD\nOLD\nNEW\n', '') after ('OLD\nOLD\nNEW\n', '')
+3649 ok  rename the first `p` | REFUSED LSP error -32600: this word also exports the other procedure that was `::n::p` (a.tcl, line 1).
+3196 ok  L4 references of the first `b::p` hold the first declaration | [('a.tcl', 1), ('a.tcl', 2), ('a.tcl', 3), ('a.tcl', 4), ('a.tcl', 5)] want [('a.tcl', 1), ('a.tcl', 2), ('a.tcl', 3), ('a.tcl', 4), ('a.tcl', 5)]
+3196 ok  L4 definition of the first `b::p` | [1] want 1
+3196 ok  L4 each declaration has a lens | [1, 4] want [1, 4]
+3539 ok  exported and imported, from the procedure | 4 edits at [('a.tcl', 1), ('a.tcl', 1), ('a.tcl', 2), ('a.tcl', 2)], before ('a\n', '') after ('a\n', '')
+3539 ok  exported and imported, from the export | 4 edits at [('a.tcl', 1), ('a.tcl', 1), ('a.tcl', 2), ('a.tcl', 2)], before ('a\n', '') after ('a\n', '')
+3539 ok  exported and imported, from the import | 4 edits at [('a.tcl', 1), ('a.tcl', 1), ('a.tcl', 2), ('a.tcl', 2)], before ('a\n', '') after ('a\n', '')
+3539 ok  exported and imported, from the call | 4 edits at [('a.tcl', 1), ('a.tcl', 1), ('a.tcl', 2), ('a.tcl', 2)], before ('a\n', '') after ('a\n', '')
+3539 ok  exported and imported with patterns | REFUSED LSP error -32600: `::a` exports this command through `namespace export h*`, which does not match `fresh`, so an import would no longer find it (a.tcl, line 2).
+3539 ok  `proc {helper}` | 2 edits at [('a.tcl', 1), ('a.tcl', 2)], before ('q\n', '') after ('q\n', '')
+3539 ok  `eval helper` | 2 edits at [('a.tcl', 1), ('a.tcl', 2)], before ('q\n', '') after ('q\n', '')
+3539 ok  method, from the definition | 3 edits at [('a.tcl', 1), ('a.tcl', 1), ('a.tcl', 3)], before ('dd2\n', '') after ('dd2\n', '')
+3539 ok  method, from `my draw` | 3 edits at [('a.tcl', 1), ('a.tcl', 1), ('a.tcl', 3)], before ('dd2\n', '') after ('dd2\n', '')
+3539 ok  method, from `$w draw` | 3 edits at [('a.tcl', 1), ('a.tcl', 1), ('a.tcl', 3)], before ('dd2\n', '') after ('dd2\n', '')
+3539 ok  variable in a reopened namespace | 2 edits at [('a.tcl', 1), ('a.tcl', 2)], before ('1\n', '') after ('1\n', '')
+3539 ok  variable, from `$version` | 2 edits at [('a.tcl', 1), ('a.tcl', 2)], before ('1\n', '') after ('1\n', '')
+all right (50 of 50)

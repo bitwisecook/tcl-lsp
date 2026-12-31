@@ -1,0 +1,47 @@
+3540 ok  set a 1; string le| | 1 offered
+3540 ok  if {1} {string le| abc} | 1 offered
+3540 ok  proc p {} {string le| abc} | 1 offered
+3540 ok  time {set c [string le| abc]} 3 | 1 offered
+3540 ok  after 10 {set c [string le| abc]} | 1 offered
+3540 ok  try {set c [string le| abc]} finally {} | 1 offered
+3540 ok  try {} finally {set c [string le| abc]} | 1 offered
+3540 ok  oo::define C {method m {} {set c [string le| abc]}} | 1 offered
+3540 ok  if {[catch {set c [string le| abc]} m]} {} | 1 offered
+3540 ok  if {1} {set c [expr {[string le|} | 1 offered
+3412 ok  control: no ensemble | ' O119  Remove packed set (moved to lassign)\n# O119  Remove packed set (moved to lassign)\n# O119  Pack set statements into lassign\n'
+3412 ok  the issue's program | ' O119  Remove packed set (moved to lassign)\n# O119  Remove packed set (moved to lassign)\n# O119  Pack set statements into lassign\n'
+3412 ok  `-command` | ' O119  Remove packed set (moved to lassign)\n# O119  Remove packed set (moved to lassign)\n# O119  Pack set statements into lassign\n'
+3412 ok  a literal `-map` | ' O119  Remove packed set (moved to lassign)\n# O119  Remove packed set (moved to lassign)\n# O119  Pack set statements into lassign\n'
+3204 ok  rename onto tclLog | tclsh 'can\'t rename to "tclLog": command already exists', []
+3204 ok  rename onto ::tcl::mathop::+ | tclsh 'can\'t rename to "::tcl::mathop::+": command already exists', []
+3204 ok  rename onto ::oo::define | tclsh 'can\'t rename to "::oo::define": command already exists', []
+3204 ok  rename onto set | tclsh 'can\'t rename to "set": command already exists', []
+3204 ok  rename onto ::tcl::dict::get | tclsh 'can\'t rename to "::tcl::dict::get": command already exists', []
+3204 ok  rename onto auto_load | tclsh 'can\'t rename to "auto_load": command already exists', []
+3196 ok  a call between two aliases | [0, 3]
+3196 ok  a forced import over the source, old source | [0, 2]
+3196 ok  a forced import over the source, new source | [1, 3, 4]
+3196 ok  L2 the alias of an import | [0, 1, 2, 3, 4]
+3196 ok  L3 an imported class | [0, 1, 2]
+3202 ok  apply in ::T | tclsh 'went\n' '', symbol True
+3202 ok  apply in T | tclsh 'went\n' '', symbol True
+3202 ok  apply in ::Empty | tclsh 'went\n' '', symbol True
+3202 ok  inscope ::T | tclsh 'went\n' '', symbol True
+3202 ok  inscope ::Empty | tclsh 'went\n' '', symbol True
+3202 ok  control: ::Missing made only in a procedure never called | tclsh '' 'namespace "::Missing" not found', symbol False
+3202 ok  control: ::Nope | tclsh '' 'namespace "::Nope" not found', symbol False
+3202 ok  `{*}{}` gives apply no argument | tclsh '' 'wrong # args: should be "apply lambdaExpr required"', symbol False
+3202 ok  F3 a callee that no call defines | tclsh '' 'invalid command name "helper"', symbol False
+3202 ok  F4 an unset variable | tclsh '' 'can\'t read "x": no such variable', symbol False
+3202 ok  F4 a direct read of an unset variable | tclsh '' 'can\'t read "x": no such variable', symbol False
+3582 ok  body after `::oo::objdefine::method` | 10 tokens, short form 10
+3582 ok  body after `oo::objdefine::method` | 10 tokens, short form 10
+3591 ok  f5-query query .ltm.pool[].name | 'p1\np2\n'
+3591 ok  f5-query validate | "validate: 3 finding(s) warning=3\n  [warning] BIGIP6038: file:///a.conf:8:23: /Common/v: Virtual server 'v' cannot reach iRule 'a' handler 'HTTP_REQUEST' at effective priority 500: the event requires profile FASTHTTP or HTTP, but active profiles are TCP.\n  [warning] empty-pool: /Common/p1: pool has n"
+3591 ok  f5-query stats | 'objects: 8 total\n  data-group     0\n  generic        4\n  monitor        0\n  node           0\n  persistence    0\n  pool           2\n  profile        0\n  rule           1\n  snatpool       0\n  virtual        1\n\npartitions:\n  /Common/             3\n\niRules: 1 (3 non-blank lines)\n  /Common/a             '
+3539 ok  ensemble made in the sourcing file, from the procedure | 7 edits, before ('11111\n', '') after ('11111\n', '')
+3539 ok  the same, from a call | 7 edits, before ('11111\n', '') after ('11111\n', '')
+3539 ok  nested ensembles | 3 edits, before ('h\n', '') after ('h\n', '')
+3539 ok  `-map [list ...]` | 3 edits, before ('hh\n', '') after ('hh\n', '')
+3539 ok  a body a loop runs in several namespaces | LSP error -32600: cannot rename this: a loop evaluates the body it is written in for several namespaces, so the one name stands for a command in each of them (a.tcl, line 1).
+all right (46 of 46)

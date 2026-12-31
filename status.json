@@ -3869,9 +3869,9 @@
     "note": "Merged, replayed from a clean build of the merge and closed. [GitHub verification](https://github.com/bitwisecook/tcl-lsp/issues/3538#issuecomment-8220993856)"
   },
   "3539": {
-    "status": "partly fixed",
+    "status": "fixing",
     "owner": "2.2.8 chunk 06",
-    "note": "PR #3727 merged at `rust` `f3239f129f`. Four of the five programs in its table are right. A method rename still misses a call where its word starts with a bracket and goes on after it (`[my draw]2`); that part goes with #3617. [Receipts](notes/release-2.2.8/chunk-06/merged-f3239f129f/README.md)."
+    "note": "Merged with PRs #3727 and #3737 at `rust` `00349056b5`. A clean build is right in all 65 cases, `[my draw]2` among them; the steward replays and closes it. [Receipts](notes/release-2.2.8/chunk-06/merged-00349056b5/README.md)."
   },
   "3540": {
     "status": "verified complete",
