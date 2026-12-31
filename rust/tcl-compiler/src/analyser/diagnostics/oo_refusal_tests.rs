@@ -339,3 +339,40 @@ fn a_name_that_a_method_frees() {
         "oo::class create K {self method reset {} {foreach o [info class instances [self]] {$o destroy}}}\nK create o\nK reset\nK create o\n",
     );
 }
+
+/// A definition body is a script: its commands run with the definition.
+#[test]
+fn a_definition_body_can_free_a_name() {
+    let classes = "oo::class create A {}\noo::class create B {}\nB create b\n";
+    for freed in ["A destroy", "rename ::A {}", "puts [A destroy]"] {
+        for definition in [
+            format!("oo::class create C {{{freed}}}"),
+            format!("oo::define B {{{freed}}}"),
+            format!("oo::define B {{self {{{freed}}}}}"),
+            format!("oo::objdefine b {{{freed}}}"),
+        ] {
+            silent(&format!("{classes}{definition}\noo::class create A {{}}\n"));
+            silent(&format!(
+                "{classes}{definition}\nproc A {{}} {{}}\noo::class create D {{superclass B}}\n"
+            ));
+        }
+    }
+    for definition in ["oo::define B A destroy", "oo::objdefine b A destroy"] {
+        silent(&format!("{classes}{definition}\noo::class create A {{}}\n"));
+    }
+}
+
+#[test]
+fn a_name_that_only_a_method_would_free() {
+    for freed in ["A destroy", "rename ::A {}"] {
+        for definition in [
+            format!("oo::class create B {{method m {{}} {{{freed}}}}}"),
+            format!("oo::class create B {{}}\noo::define B {{method m {{}} {{{freed}}}}}"),
+            format!("oo::class create B {{}}\noo::define B method m {{}} {{{freed}}}"),
+        ] {
+            let source =
+                format!("oo::class create A {{}}\n{definition}\noo::class create A {{}}\n");
+            reports(&source, BOTH, "W160", "A");
+        }
+    }
+}

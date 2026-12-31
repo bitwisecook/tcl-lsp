@@ -33,7 +33,8 @@ use std::collections::{HashMap, HashSet};
 use tcl_core_types::DiagCode;
 use tcl_lexer::{Span, Token, TokenType};
 use tcl_registry::definer::{
-    DefinerFamily, DefinitionBodyGrammar, MemberEffect, RelationSlot, TclOoDefinitionSide,
+    DefinerFamily, DefinitionBodyGrammar, InitTiming, MemberEffect, RelationSlot,
+    TclOoDefinitionSide,
 };
 use tcl_registry::{
     ArgRole, CommandBindingDefinitionKind, CommandBindingTransition, CommandRegistry,
@@ -44,11 +45,15 @@ use tcl_registry::{
 use crate::analyser::scope::inner_of;
 use crate::analyser::state::Analyser;
 use crate::analyser::types::{Diagnostic, Severity};
+use crate::naming::is_dynamic_word;
 use crate::segmenter::{SegmentedCommand, segment_commands_with_offset_and_config};
 
 use super::validity::qualify_candidates;
 
 const MAX_DEPTH: u32 = 32;
+
+/// Where the commands of a definition body run.
+const DEFINITION_NAMESPACE: &str = "::oo::define";
 
 /// What a name was bound to by the load so far.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -122,8 +127,8 @@ impl Analyser {
                 let word = call
                     .subcommand_word
                     .and_then(|span| self.source.get(span.start() as usize..span.end() as usize));
-                if crate::naming::is_dynamic_word(&call.name) {
-                    return word.is_none_or(crate::naming::is_dynamic_word);
+                if is_dynamic_word(&call.name) {
+                    return word.is_none_or(is_dynamic_word);
                 }
                 registry.get(&call.name).is_some_and(|spec| {
                     spec.traits
@@ -156,12 +161,7 @@ impl Load<'_> {
             self.known.clear();
             return Flow::Stops;
         }
-        for token in &command.all_tokens {
-            if token.kind == TokenType::Cmd {
-                let inner = Span::new(token.span.start() + 1, token.span.end());
-                self.script(inner, namespace, depth + 1);
-            }
-        }
+        self.substitutions(command, namespace, depth);
         let Some((head, words)) = command.texts.split_first() else {
             return Flow::Continues;
         };
@@ -169,7 +169,7 @@ impl Load<'_> {
             .expand_word
             .as_ref()
             .is_some_and(|flags| flags.iter().any(|flag| *flag));
-        if expanded || crate::naming::is_dynamic_word(head) {
+        if expanded || is_dynamic_word(head) {
             self.known.clear();
             return Flow::Continues;
         }
@@ -179,9 +179,24 @@ impl Load<'_> {
             tokens: &command.argv[1..],
             namespace,
         };
+        self.call(&call, depth)
+    }
+
+    /// The commands that stand in brackets in the words of `command`.
+    fn substitutions(&mut self, command: &SegmentedCommand, namespace: &str, depth: u32) {
+        for token in &command.all_tokens {
+            if token.kind == TokenType::Cmd {
+                let inner = Span::new(token.span.start() + 1, token.span.end());
+                self.script(inner, namespace, depth + 1);
+            }
+        }
+    }
+
+    fn call(&mut self, call: &Call<'_>, depth: u32) -> Flow {
+        let (head, namespace) = (call.head, call.namespace);
         if let Some((name, known)) = self.lookup(namespace, head) {
             let (name, thing) = (name.to_owned(), known.thing.clone());
-            return self.known_command(&call, &name, &thing);
+            return self.known_command(call, &name, &thing);
         }
         let candidates = qualify_candidates(namespace, head);
         if candidates
@@ -199,7 +214,7 @@ impl Load<'_> {
             self.user_code_ran();
             return Flow::Continues;
         }
-        self.registry_command(&call, depth)
+        self.registry_command(call, depth)
     }
 
     fn lookup(&self, namespace: &str, written: &str) -> Option<(&str, &Known)> {
@@ -225,7 +240,7 @@ impl Load<'_> {
     /// A call of a procedure, an object or a class of the document.
     fn known_command(&mut self, call: &Call<'_>, name: &str, thing: &Thing) -> Flow {
         let word = call.words.first().map(String::as_str);
-        let removes = word.is_none_or(crate::naming::is_dynamic_word)
+        let removes = word.is_none_or(is_dynamic_word)
             || word.is_some_and(|word| {
                 self.registry
                     .object_command_method(word)
@@ -275,8 +290,8 @@ impl Load<'_> {
                 .and_then(|resolved| resolved.analyser_hook)
                 .and_then(TclOoDefinitionSide::for_hook);
             match side {
-                Some(side) => self.definition(call, grammar, side),
-                None => self.class_creation(call, grammar),
+                Some(side) => self.definition(call, grammar, side, depth),
+                None => self.class_creation(call, grammar, depth),
             }
             return Flow::Continues;
         }
@@ -387,7 +402,12 @@ impl Load<'_> {
     }
 
     /// `METACLASS create NAME ?script?` of a metaclass that Tcl supplies.
-    fn class_creation(&mut self, call: &Call<'_>, grammar: &'static DefinitionBodyGrammar) {
+    fn class_creation(
+        &mut self,
+        call: &Call<'_>,
+        grammar: &'static DefinitionBodyGrammar,
+        depth: u32,
+    ) {
         let named = call
             .words
             .first()
@@ -416,9 +436,8 @@ impl Load<'_> {
                 superclasses: Vec::new(),
             },
         ) && let Some(token) = call.tokens.get(at + 1)
-            && token.kind == TokenType::Str
         {
-            self.definition_script(call.namespace, &class, *token, grammar);
+            self.definition_script((call.namespace, Some(&class)), *token, grammar, depth);
         }
         // `METACLASS create NAME` runs nothing of the document's.
     }
@@ -484,15 +503,14 @@ impl Load<'_> {
         call: &Call<'_>,
         grammar: &'static DefinitionBodyGrammar,
         side: TclOoDefinitionSide,
+        depth: u32,
     ) {
         let Some((target, token)) = call.words.first().zip(call.tokens.first()) else {
             return;
         };
-        if call.computed(0) {
-            return;
-        }
         let found = self
             .certain(call.namespace, target)
+            .filter(|_| !call.computed(0))
             .map(|(name, thing)| (name.to_owned(), thing.clone()));
         let refused = match found.as_ref().map(|(_, thing)| thing) {
             Some(Thing::Procedure) => Some("an object"),
@@ -504,43 +522,108 @@ impl Load<'_> {
             self.report(DiagCode::W315, token.span, &message);
             return;
         }
-        let Some((class, _)) = found.filter(|_| side == TclOoDefinitionSide::Class) else {
-            return;
-        };
+        let class = found
+            .filter(|_| side == TclOoDefinitionSide::Class)
+            .map(|(name, _)| name);
+        let place = (call.namespace, class.as_deref());
         if let [_, _] = call.words
             && let Some(token) = call.tokens.get(1)
-            && token.kind == TokenType::Str
         {
-            self.definition_script(call.namespace, &class, *token, grammar);
-        } else if let Some(keyword) = call.words.get(1) {
-            self.relation(
-                (call.namespace, &class),
-                (keyword, &call.words[2..], &call.tokens[2..]),
-                grammar,
-            );
+            self.definition_script(place, *token, grammar, depth);
+        } else if call.words.len() > 1 {
+            self.definition_statement(place, (&call.words[1..], &call.tokens[1..]), grammar, depth);
         }
     }
 
+    /// The script `body` of a definition, of a class where it is known.
     fn definition_script(
         &mut self,
-        namespace: &str,
-        class: &str,
+        place: (&str, Option<&str>),
         body: Token,
         grammar: &'static DefinitionBodyGrammar,
+        depth: u32,
     ) {
         let analyser = self.analyser;
-        let Some((text, start)) = inner_of(&analyser.source, body) else {
+        let written = (body.span.start() as usize)..(body.span.end() as usize);
+        if analyser.source.get(written) == Some("{}") {
+            return;
+        }
+        let Some((text, start)) = inner_of(&analyser.source, body).filter(|(text, _)| {
+            depth < MAX_DEPTH && (is_braced(&analyser.source, body) || !is_dynamic_word(text))
+        }) else {
+            self.user_code_ran();
             return;
         };
         let config = analyser.lexer_config();
         for statement in segment_commands_with_offset_and_config(text, start, config) {
-            if let Some((keyword, words)) = statement.texts.split_first() {
-                self.relation(
-                    (namespace, class),
-                    (keyword, words, &statement.argv[1..]),
-                    grammar,
-                );
+            if statement.is_partial {
+                self.known.clear();
+                return;
             }
+            self.substitutions(&statement, DEFINITION_NAMESPACE, depth);
+            let words = (&statement.texts[..], &statement.argv[..]);
+            self.definition_statement(place, words, grammar, depth);
+        }
+    }
+
+    /// One statement of a definition: a member, or any other command.
+    fn definition_statement(
+        &mut self,
+        place: (&str, Option<&str>),
+        (words, tokens): (&[String], &[Token]),
+        grammar: &'static DefinitionBodyGrammar,
+        depth: u32,
+    ) {
+        let Some((keyword, arguments)) = words.split_first() else {
+            return;
+        };
+        // A command wins over an abbreviated member: `rename` is not
+        // `renamemethod`.
+        let Some(member) = grammar
+            .member_named(keyword, None)
+            .filter(|member| member.keyword == keyword || self.registry.get(keyword).is_none())
+        else {
+            let expands = tokens.first().is_none_or(|token| {
+                let start = token.span.start() as usize;
+                self.analyser.source.get(start..start + 3) == Some("{*}")
+            });
+            if expands || is_dynamic_word(keyword) {
+                self.user_code_ran();
+                return;
+            }
+            let call = Call {
+                head: keyword,
+                words: arguments,
+                tokens: &tokens[1..],
+                namespace: DEFINITION_NAMESPACE,
+            };
+            self.call(&call, depth + 1);
+            return;
+        };
+        if let MemberEffect::InitScript {
+            timing: InitTiming::AtDefinition,
+            ..
+        } = member.effect
+        {
+            // It runs in the namespace of the class, whose name nobody knows.
+            self.known.clear();
+            return;
+        }
+        if member.wrapper_block_body {
+            let place = (place.0, None);
+            if let [_] = arguments {
+                self.definition_script(place, tokens[1], grammar, depth + 1);
+            } else {
+                self.definition_statement(place, (arguments, &tokens[1..]), grammar, depth + 1);
+            }
+            return;
+        }
+        if let Some(class) = place.1 {
+            self.relation(
+                (place.0, class),
+                (keyword, arguments, &tokens[1..]),
+                grammar,
+            );
         }
     }
 
@@ -567,7 +650,7 @@ impl Load<'_> {
         let skipped = words.len() - values.len();
         let mut parents = Vec::new();
         for (written, token) in values.iter().zip(&tokens[skipped..]) {
-            if token.kind != TokenType::Esc || crate::naming::is_dynamic_word(written) {
+            if token.kind != TokenType::Esc || is_dynamic_word(written) {
                 continue;
             }
             let Some((name, thing)) = self.certain(namespace, written) else {
@@ -631,6 +714,12 @@ impl Load<'_> {
     }
 }
 
+/// Whether the word at `token` stands in braces, so that nothing in it is
+/// substituted.
+pub(super) fn is_braced(source: &str, token: Token) -> bool {
+    source.as_bytes().get(token.span.start() as usize) == Some(&b'{')
+}
+
 /// One command of the load, with its words apart from the head.
 struct Call<'a> {
     head: &'a str,
@@ -644,9 +733,7 @@ impl Call<'_> {
         self.words
             .get(at)
             .zip(self.tokens.get(at))
-            .is_none_or(|(word, token)| {
-                token.kind != TokenType::Str && crate::naming::is_dynamic_word(word)
-            })
+            .is_none_or(|(word, token)| token.kind != TokenType::Str && is_dynamic_word(word))
     }
 
     /// The command that a definer binds for `written` in this namespace.
