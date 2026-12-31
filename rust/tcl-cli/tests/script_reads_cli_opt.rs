@@ -580,7 +580,12 @@ fn a_number_tcl_84_cannot_read_stays_in_its_variable_3751() {
         (
             "proc p {} {set b 08; for {set i 0} {$i < 1 && (!!$b)} {incr i} {return in}}\n"
                 .to_owned(),
-            "$b)",
+            "&& !!$b}",
+        ),
+        (
+            "proc p {} {set b 08; for {set i 0} {$i < 1 && ($b && 1)} {incr i} {return in}}\n"
+                .to_owned(),
+            "$b && 1",
         ),
     ] {
         let optimised = run_tcl(&["opt", "--source", &program, "--dialect", "tcl8.4"]);
