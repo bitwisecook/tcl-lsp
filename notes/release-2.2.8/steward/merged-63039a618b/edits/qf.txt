@@ -1,0 +1,328 @@
+=== 3702a
+set x abc
+eval "puts {$x}"
+set c {puts hi}
+eval "$c"
+=== 3702b
+set x {a b}
+proc cmd {args} {puts [llength $args]}
+set args {1 2 3}
+eval "puts [list $x]"
+eval "cmd $args"
+=== 3702c
+set x 5
+catch "puts $x"
+set y {z z}
+if 1 "puts {$y}"
+while 1 "puts \$x; break"
+foreach i {1 2} "puts \$i$x"
+=== 3703a
+set x 5
+eval "set a $x; set b 2"
+puts $a$b
+eval "puts [string length "$x"]"
+=== 3703b
+set x {a b}
+proc cmd {args} {puts [llength $args]:$args}
+eval "puts [list $x]"
+proc w {args} {eval "cmd [lrange $args 1 end]"; eval "cmd $args"}
+w 1 2 {3 4}
+eval "cmd lit $x"
+=== 3703c
+set n 3
+eval "set q$n 7"
+puts $q3
+eval "incr q$n $n"
+puts $q3
+uplevel #0 "set zz $n"
+puts $zz
+=== 3704a
+set x 5
+puts “it-is-$x”
+puts "a “b” c"
+=== 3704b
+set x 5
+set y ‘one’
+puts $y
+puts [string length “$x”]
+=== 3705a
+set n 5; set m "a \
+ b[string length $n]"; puts [expr {$n + 1}]$m
+=== 3705b
+set l [list 1 \
+    2 \
+    [expr 1 + 2] \
+    4]
+puts $l
+puts "x
+[expr 3 + 4]
+y"
+=== 3706
+set x a
+if {$x eq "a" || $x eq "b" || $x eq "c"} {puts yes}
+=== 3707a
+set x "a b"
+if {$x eq {a b}} {puts 1} elseif {$x eq "c"} {puts 2} else {puts 3}
+=== 3707b
+foreach x {{} a\{ "d e" -x * {$q} \# default} {
+    if {$x eq {}} {puts 1} elseif {$x eq "d e"} {puts 2} elseif {$x eq "-x"} {puts 3} elseif {$x eq {$q}} {puts 4} elseif {$x eq "default"} {puts 5} else {puts 6}
+}
+=== 3708a
+proc show {v} {upvar 1 $v x; puts $x}
+proc f {} {
+    set n 1
+    show n
+    puts $n
+}
+f
+=== 3708b
+proc g {} {
+    global n
+    set n 1
+    puts $n
+}
+g
+puts $::n
+namespace eval m {variable k 0; proc h {} {variable k; set k 4; puts $k}}
+m::h
+puts $m::k
+=== 3708c
+proc u {} {
+    set a 1
+    set b "$a [set a]"
+    puts $b
+    set s {p q}
+    puts [llength $s]
+    foreach i $s {puts $i}
+    unset a
+    puts [info exists a]
+}
+u
+=== 3709a
+proc f {} {
+    array set a {k 1}
+    puts $a(k)
+    set a(k) 2
+    return $a(k)
+}
+puts [f]
+proc g {args} {
+    puts [llength $args]
+}
+g 1 2 3
+=== 3709b
+proc h {} {
+    global n
+    set n 1
+    puts $n
+}
+h
+puts $n
+proc helper {v} {upvar 1 $v x; incr x}
+proc k {n} {
+    helper n
+    return $n
+}
+puts [k 4]
+=== 3709c
+namespace eval ::app {proc msg {} {return app}}
+proc ::app::run {} {
+    puts [msg]
+    set t "a
+b"
+    puts [string length $t]
+}
+::app::run
+proc sw {x} {
+    switch -regexp -matchvar m -- $x {
+        {(a+)} {puts [lindex $m 1]}
+        default {puts none}
+    }
+}
+sw xaay
+=== 3709d
+set v 0
+after 1 {set v 1}
+vwait v
+puts $v
+=== 3709e
+proc r {x} {
+    if {$x} {
+        return early
+    }
+    foreach i {1 2 3} {
+        if {$i == 2} {break}
+        puts $i
+    }
+    return late
+}
+puts [r 0][r 1]
+=== 3710a
+foreach a {0 1} {foreach b {0 1} {foreach c {0 1} {
+    if {!($a && $b || $c)} {puts yes$a$b$c}
+    if {!($a && $b) && $c} {puts two$a$b$c}
+    puts [expr {!($a || $b) == $c}]
+    puts [expr {!($a ? $b : $c)}]
+}}}
+=== 3710b
+foreach a {0 1} {foreach b {0 1} {
+    puts [expr {!($a < $b)}][expr {!($a == $b && $a)}][expr {!(!$a || $b)}][expr {!$a && !$b}][expr {!$a || !$b}]
+    if {!$a && !$b || $a} {puts q}
+}}
+=== 3711
+set result keep
+catch {error no}
+puts $result
+proc p {options} {
+    catch {error x}
+    return $options
+}
+puts [p 3]
+=== 3712a
+set x a
+switch $x {
+    a {puts [string length $x]}
+    b {puts 2}
+}
+if [info exists q] {puts [info exists q]} else {puts [string length abc]}
+=== 3712b
+proc c {x} {
+    while {[incr i] < 3} {
+        puts [string repeat $x $i]
+    }
+    if {[string length $x] > 1 && [string index $x 1] eq "b"} {puts yes}
+    return [string length [string trim " $x "]]
+}
+puts [c ab]
+puts [c a]
+=== 3713a
+namespace eval a {
+    proc g {} {return g}
+    proc f {} {
+        puts [g]
+    }
+}
+a::f
+=== 3713b
+proc g {} {return global}
+namespace eval a {
+    proc g {} {return g}
+    proc f {x} {
+        puts [g]$x
+    }
+}
+a::f 1
+proc m {a} {puts $a$a}
+set i 0
+m [incr i]
+puts $i
+=== 3714a
+set x 4
+puts [expr "abs(-2)" + 1]
+puts [expr "1 + 1" * $x]
+puts [expr \$x*2]
+if [info exists q] {puts none}
+puts [string length [string trim " a "]]
+=== 3714b
+set x {1 + 2}
+set y 3
+puts [expr $y * 2]
+puts [expr ($y+1)*2]
+puts [expr $y > 2 && $y < 4]
+if $y {puts t}
+while $y {incr y -1}
+puts $y
+puts [expr "$y" eq "0"]
+puts [expr $x * 3]
+=== 3715
+set v go
+after 0 {set ::go 1}
+vwait $v
+puts $go
+set s -x
+puts [string match $s -x]
+puts [regexp $s a-x]
+switch $s {-x {puts m}}
+=== 3735a
+proc f {d} {
+    set t 1
+    dict with d {}
+    puts $t
+}
+f {t 2}
+proc g {} {
+    set t 1
+    uplevel 0 {set t 2}
+    puts $t
+}
+g
+=== 3735b
+proc h {q} {
+    dict with q {}
+    puts $a
+}
+h {a 1}
+proc k {n} {
+    set t 1
+    set $n 2
+    puts $t
+}
+k t
+proc w {} {uplevel 1 {set t 2}}
+proc l {} {
+    set t 1
+    w
+    puts $t
+}
+l
+=== 3735c
+proc m {n} {
+    set t 1
+    upvar 0 $n b
+    set b 5
+    puts $t
+    eval "set $n 9"
+    puts $t
+    puts [set $n]
+}
+m t
+=== n1
+proc a {lst} {
+    set sum 0
+    foreach v $lst {
+        incr sum $v
+        lappend out [expr {$sum * 2}]
+    }
+    set txt [join $out ,]
+    regsub -all {,} $txt {;} txt
+    return "$sum $txt"
+}
+puts [a {1 2 3}]
+=== n2
+proc b {s} {
+    if {[regexp {(\w+)=(\w+)} $s -> k v]} {
+        set r "$k is $v"
+    } else {
+        set r none
+    }
+    scan $s %1s c
+    puts $c
+    return $r
+}
+puts [b a=b]
+puts [b zz]
+=== n3
+proc t {f} {
+    try {
+        set z [expr {1 / $f}]
+    } on error {msg o} {
+        set z "bad $msg"
+    } finally {
+        set done 1
+    }
+    puts $z$done
+    lassign {1 2 3} p q
+    puts $p$q
+}
+t 0
+t 1

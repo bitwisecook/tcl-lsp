@@ -1,0 +1,207 @@
+## m30 programs 37 edits 1294 changed result 26 in ['3702c', '3703b', '3704a', '3704b', '3707b', '3713b', '3714b', '3715']
+   3702c 8.6 Wrap code block in braces | '5\nz z\n5\nERR can\'t read "i5": no such variable' -> '5\nz z\n5\n15\n25\n'
+      # tcl-dialect: tcl8.6
+      set x 5
+      catch "puts $x"
+      set y {z z}
+      if 1 "puts {$y}"
+      while 1 "puts \$x; break"
+      foreach i {1 2} {puts $i$x}
+         3702c 9.0 Wrap code block in braces | '5\nz z\n5\nERR can\'t read "i5": no such variable' -> '5\nz z\n5\n15\n25\n'
+      # tcl-dialect: tcl9.0
+      set x 5
+      catch "puts $x"
+      set y {z z}
+      if 1 "puts {$y}"
+      while 1 "puts \$x; break"
+      foreach i {1 2} {puts $i$x}
+         3703b 8.6 Rewrite to `eval [list …]` (passes each substituted word as one argument; no re-parsing) | 'a b\n2:2 {3 4}\n3:1 2 {3 4}\n3:lit a b\n' -> 'a b\n2:2 {3 4}\n3:1 2 {3 4}\n2:lit {a b}\n'
+      # tcl-dialect: tcl8.6
+      set x {a b}
+      proc cmd {args} {puts [llength $args]:$args}
+      eval "puts [list $x]"
+      proc w {args} {eval "cmd [lrange $args 1 end]"; eval "cmd $args"}
+      w 1 2 {3 4}
+      eval [list cmd lit $x]
+         3703b 8.6 Wrap code block in braces | 'a b\n2:2 {3 4}\n3:1 2 {3 4}\n3:lit a b\n' -> 'a b\n2:2 {3 4}\n3:1 2 {3 4}\n2:lit {a b}\n'
+      # tcl-dialect: tcl8.6
+      set x {a b}
+      proc cmd {args} {puts [llength $args]:$args}
+      eval "puts [list $x]"
+      proc w {args} {eval "cmd [lrange $args 1 end]"; eval "cmd $args"}
+      w 1 2 {3 4}
+      eval {cmd lit $x}
+         3703b 9.0 Rewrite to `eval [list …]` (passes each substituted word as one argument; no re-parsing) | 'a b\n2:2 {3 4}\n3:1 2 {3 4}\n3:lit a b\n' -> 'a b\n2:2 {3 4}\n3:1 2 {3 4}\n2:lit {a b}\n'
+      # tcl-dialect: tcl9.0
+      set x {a b}
+      proc cmd {args} {puts [llength $args]:$args}
+      eval "puts [list $x]"
+      proc w {args} {eval "cmd [lrange $args 1 end]"; eval "cmd $args"}
+      w 1 2 {3 4}
+      eval [list cmd lit $x]
+         3703b 9.0 Wrap code block in braces | 'a b\n2:2 {3 4}\n3:1 2 {3 4}\n3:lit a b\n' -> 'a b\n2:2 {3 4}\n3:1 2 {3 4}\n2:lit {a b}\n'
+      # tcl-dialect: tcl9.0
+      set x {a b}
+      proc cmd {args} {puts [llength $args]:$args}
+      eval "puts [list $x]"
+      proc w {args} {eval "cmd [lrange $args 1 end]"; eval "cmd $args"}
+      w 1 2 {3 4}
+      eval {cmd lit $x}
+         3704a 8.6 Replace with ASCII equivalent | '“it-is-5”\na “b” c\n' -> 'it-is-5\na “b” c\n'
+      # tcl-dialect: tcl8.6
+      set x 5
+      puts "it-is-$x"
+      puts "a “b” c"
+         3704a 8.6 Replace with ASCII equivalent | '“it-is-5”\na “b” c\n' -> '“it-is-5”\na "b” c\n'
+      # tcl-dialect: tcl8.6
+      set x 5
+      puts “it-is-$x”
+      puts "a \"b” c"
+         3704a 8.6 Replace with ASCII equivalent | '“it-is-5”\na “b” c\n' -> '“it-is-5”\na “b" c\n'
+      # tcl-dialect: tcl8.6
+      set x 5
+      puts “it-is-$x”
+      puts "a “b\" c"
+         3704a 9.0 Replace with ASCII equivalent | '“it-is-5”\na “b” c\n' -> 'it-is-5\na “b” c\n'
+      # tcl-dialect: tcl9.0
+      set x 5
+      puts "it-is-$x"
+      puts "a “b” c"
+         3704a 9.0 Replace with ASCII equivalent | '“it-is-5”\na “b” c\n' -> '“it-is-5”\na "b” c\n'
+      # tcl-dialect: tcl9.0
+      set x 5
+      puts “it-is-$x”
+      puts "a \"b” c"
+         3704a 9.0 Replace with ASCII equivalent | '“it-is-5”\na “b” c\n' -> '“it-is-5”\na “b" c\n'
+      # tcl-dialect: tcl9.0
+      set x 5
+      puts “it-is-$x”
+      puts "a “b\" c"
+         3704b 8.6 Replace with ASCII equivalent | '‘one’\n3\n' -> "'one’\n3\n"
+      # tcl-dialect: tcl8.6
+      set x 5
+      set y 'one’
+      puts $y
+      puts [string length “$x”]
+         3704b 8.6 Replace with ASCII equivalent | '‘one’\n3\n' -> "‘one'\n3\n"
+      # tcl-dialect: tcl8.6
+      set x 5
+      set y ‘one'
+      puts $y
+      puts [string length “$x”]
+         3704b 8.6 Replace with ASCII equivalent | '‘one’\n3\n' -> '‘one’\n1\n'
+      # tcl-dialect: tcl8.6
+      set x 5
+      set y ‘one’
+      puts $y
+      puts [string length "$x"]
+         3704b 9.0 Replace with ASCII equivalent | '‘one’\n3\n' -> "'one’\n3\n"
+      # tcl-dialect: tcl9.0
+      set x 5
+      set y 'one’
+      puts $y
+      puts [string length “$x”]
+         3704b 9.0 Replace with ASCII equivalent | '‘one’\n3\n' -> "‘one'\n3\n"
+      # tcl-dialect: tcl9.0
+      set x 5
+      set y ‘one'
+      puts $y
+      puts [string length “$x”]
+         3704b 9.0 Replace with ASCII equivalent | '‘one’\n3\n' -> '‘one’\n1\n'
+      # tcl-dialect: tcl9.0
+      set x 5
+      set y ‘one’
+      puts $y
+      puts [string length "$x"]
+         3707b 8.6 Extract selection into proc | '1\n6\n2\n3\n6\n4\n6\n5\n' -> 'ERR can\'t read "q": no such variable'
+      proc extracted_proc {q x} {
+          if {$x eq {}} {puts 1} elseif {$x eq "d e"} {puts 2} elseif {$x eq "-x"} {puts 3} elseif {$x eq {$q}} {puts 4} elseif {$x eq "default"} {puts 5} else {puts 6}
+      }
+      
+      # tcl-dialect: tcl8.6
+      foreach x {{} a\{ "d e" -x * {$q} \# default} {
+          extracted_proc $q $x
+      }
+         3707b 9.0 Extract selection into proc | '1\n6\n2\n3\n6\n4\n6\n5\n' -> 'ERR can\'t read "q": no such variable'
+      proc extracted_proc {q x} {
+          if {$x eq {}} {puts 1} elseif {$x eq "d e"} {puts 2} elseif {$x eq "-x"} {puts 3} elseif {$x eq {$q}} {puts 4} elseif {$x eq "default"} {puts 5} else {puts 6}
+      }
+      
+      # tcl-dialect: tcl9.0
+      foreach x {{} a\{ "d e" -x * {$q} \# default} {
+          extracted_proc $q $x
+      }
+         3713b 8.6 Inline proc 'f' | 'g1\n11\n1\n' -> 'global1\n11\n1\n'
+      # tcl-dialect: tcl8.6
+      proc g {} {return global}
+      namespace eval a {
+          proc g {} {return g}
+          proc f {x} {
+              puts [g]$x
+          }
+      }
+      puts [g]1
+      proc m {a} {puts $a$a}
+      set i 0
+      m [incr i]
+      puts $i
+         3713b 9.0 Inline proc 'f' | 'g1\n11\n1\n' -> 'global1\n11\n1\n'
+      # tcl-dialect: tcl9.0
+      proc g {} {return global}
+      namespace eval a {
+          proc g {} {return g}
+          proc f {x} {
+              puts [g]$x
+          }
+      }
+      puts [g]1
+      proc m {a} {puts $a$a}
+      set i 0
+      m [incr i]
+      puts $i
+         3714b 8.6 Brace expr for safety and performance | 'TIMEOUT' -> '6\n8\n1\nt\n0\n1\n7\n'
+      # tcl-dialect: tcl8.6
+      set x {1 + 2}
+      set y 3
+      puts [expr $y * 2]
+      puts [expr ($y+1)*2]
+      puts [expr $y > 2 && $y < 4]
+      if $y {puts t}
+      while {$y} {incr y -1}
+      puts $y
+      puts [expr "$y" eq "0"]
+      puts [expr $x * 3]
+         3714b 9.0 Brace expr for safety and performance | 'TIMEOUT' -> '6\n8\n1\nt\n0\n1\n7\n'
+      # tcl-dialect: tcl9.0
+      set x {1 + 2}
+      set y 3
+      puts [expr $y * 2]
+      puts [expr ($y+1)*2]
+      puts [expr $y > 2 && $y < 4]
+      if $y {puts t}
+      while {$y} {incr y -1}
+      puts $y
+      puts [expr "$y" eq "0"]
+      puts [expr $x * 3]
+         3715 8.6 Insert '--' option terminator | '1\n1\nERR bad option "-x": must be -all, -about, -indices, -in' -> '1\n1\n1\nm\n'
+      # tcl-dialect: tcl8.6
+      set v go
+      after 0 {set ::go 1}
+      vwait $v
+      puts $go
+      set s -x
+      puts [string match $s -x]
+      puts [regexp -- $s a-x]
+      switch $s {-x {puts m}}
+         3715 9.0 Insert '--' option terminator | '1\n1\nERR bad option "-x": must be -all, -about, -indices, -in' -> '1\n1\n1\nm\n'
+      # tcl-dialect: tcl9.0
+      set v go
+      after 0 {set ::go 1}
+      vwait $v
+      puts $go
+      set s -x
+      puts [string match $s -x]
+      puts [regexp -- $s a-x]
+      switch $s {-x {puts m}}
+## r227 programs 37 edits 1200 changed result 185 in ['3702a', '3702b', '3702c', '3703a', '3703b', '3703c', '3704a', '3704b', '3705a', '3706', '3707a', '3707b', '3708a', '3708b', '3708c', '3709a', '3709b', '3709c', '3709d', '3711', '3712a', '3713a', '3713b', '3714a', '3714b', '3715', '3735a', '3735b', '3735c', 'n3']
+QEND

@@ -1,0 +1,171 @@
+=== word
+namespace eval a {
+    proc g {} {return g}
+    proc g2 {} {puts g2}
+    proc f {} {
+        puts [g]
+    }
+}
+a::f
+=== glued
+namespace eval a {
+    proc g {} {return g}
+    proc g2 {} {puts g2}
+    proc f {} {
+        puts [g]x
+    }
+}
+a::f
+=== prefix
+namespace eval a {
+    proc g {} {return g}
+    proc g2 {} {puts g2}
+    proc f {} {
+        puts x[g]
+    }
+}
+a::f
+=== quoted
+namespace eval a {
+    proc g {} {return g}
+    proc g2 {} {puts g2}
+    proc f {} {
+        puts "[g]"
+    }
+}
+a::f
+=== quoted2
+namespace eval a {
+    proc g {} {return g}
+    proc g2 {} {puts g2}
+    proc f {} {
+        puts "a [g] b"
+    }
+}
+a::f
+=== param
+namespace eval a {
+    proc g {} {return g}
+    proc g2 {} {puts g2}
+    proc f {x} {
+        puts [g]; puts $x
+    }
+}
+a::f 1
+=== nested
+namespace eval a {
+    proc g {} {return g}
+    proc g2 {} {puts g2}
+    proc f {} {
+        puts [string length [g]]
+    }
+}
+a::f
+=== nestq
+namespace eval a {
+    proc g {} {return g}
+    proc g2 {} {puts g2}
+    proc f {} {
+        puts [string length "[g] "]
+    }
+}
+a::f
+=== expr
+namespace eval a {
+    proc g {} {return g}
+    proc g2 {} {puts g2}
+    proc f {} {
+        puts [expr {[string length [g]] + 1}]
+    }
+}
+a::f
+=== exprq
+namespace eval a {
+    proc g {} {return g}
+    proc g2 {} {puts g2}
+    proc f {} {
+        puts [expr {"[g]a" eq "ga"}]
+    }
+}
+a::f
+=== if
+namespace eval a {
+    proc g {} {return g}
+    proc g2 {} {puts g2}
+    proc f {} {
+        if {[g] eq "g"} {puts y}
+    }
+}
+a::f
+=== ifbody
+namespace eval a {
+    proc g {} {return g}
+    proc g2 {} {puts g2}
+    proc f {} {
+        if {1} {puts "<[g]>"}
+    }
+}
+a::f
+=== set
+namespace eval a {
+    proc g {} {return g}
+    proc g2 {} {puts g2}
+    proc f {} {
+        set v a[g]; puts $v
+    }
+}
+a::f
+=== ret
+namespace eval a {
+    proc g {} {return g}
+    proc g2 {} {puts g2}
+    proc f {} {
+        return [g]z
+    }
+}
+a::f
+=== idx
+namespace eval a {
+    proc g {} {return g}
+    proc g2 {} {puts g2}
+    proc f {} {
+        array set q {g 1}; puts $q([g])
+    }
+}
+a::f
+=== cmdname
+namespace eval a {
+    proc g {} {return g}
+    proc g2 {} {puts g2}
+    proc f {} {
+        set z 1; [g]2
+    }
+}
+a::f
+=== foreach
+namespace eval a {
+    proc g {} {return g}
+    proc g2 {} {puts g2}
+    proc f {} {
+        foreach i [list [g]a] {puts $i}
+    }
+}
+a::f
+=== catch
+namespace eval a {
+    proc g {} {return g}
+    proc g2 {} {puts g2}
+    proc f {} {
+        catch {puts [g]b}
+    }
+}
+a::f
+=== expand
+namespace eval a {
+    proc g {} {return g}
+    proc g2 {} {puts g2}
+    proc f {} {
+        puts {*}[g]
+    }
+}
+a::f
