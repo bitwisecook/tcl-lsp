@@ -8,3 +8,5 @@ A procedure or method returns an `A` or a `B`, in 34 ways (`if` with and without
 On 30 Dec: 7 (a0aff9a658) has 2 false W308 and 12 wrong renames, 8 (fa00335c30) has 32 and 108.
 
 `progs2.py` holds 99 more programs: a local that a helper, a bracket, a trace, `dict with` or `apply` replaces, and procedures and classes that are redefined. Run them with `two.py`: `python3 two.py p.py BUILD` counts false W308, `python3 two.py r.py BUILD` renames. Three programs do not run and are left out of the W308 count. Pull request 7 gives 4 and 15; the aim is 0 and 0 for what 7 has right.
+
+`progs3.py` holds 246 programs: a procedure that seems to return an `A` and returns a `B` (three forms), and 82 ways for the result to reach the call `m`. `python3 three.py r.py BUILD` renames the method in both classes. No rename may be wrong; refusing is right.
