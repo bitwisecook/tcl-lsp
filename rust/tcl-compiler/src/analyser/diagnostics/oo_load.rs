@@ -21,6 +21,8 @@
 //! **W160**: `CLASS create NAME` where `NAME` is a command already.
 //! **W315**: a definition that names a procedure or a plain object as a class,
 //! or a class as its own ancestor.
+//! **W161**: `info class`, `info object` or `oo::copy` on a procedure, or
+//! `info class` on a plain object.
 //!
 //! The walk follows the commands that run one after the other when the file is
 //! loaded, `namespace eval` bodies included, and keeps the commands they
@@ -37,8 +39,8 @@ use tcl_registry::definer::{
 };
 use tcl_registry::{
     ArgRole, CommandBindingDefinitionKind, CommandBindingTransition, CommandRegistry,
-    CommandResolutionImpact, InvocationWord, StateTransition, StateTransitions, Traits,
-    TransitionSubject,
+    CommandResolutionImpact, InvocationWord, ObjectDispatchTransition, StateTransition,
+    StateTransitionDomain, StateTransitions, Traits, TransitionSubject,
 };
 
 use crate::analyser::scope::inner_of;
@@ -87,7 +89,21 @@ impl Analyser {
         let Some(registry) = self.registry.as_deref() else {
             return;
         };
-        if self.result.all_classes.is_empty() && !self.source.contains("::define") {
+        let concerns_objects = || {
+            self.result.command_invocations.iter().any(|call| {
+                registry
+                    .get(&call.name)
+                    .and_then(|spec| spec.state_transitions)
+                    .is_some_and(|changes| changes.may_touch(StateTransitionDomain::ObjectDispatch))
+                    || call
+                        .subcommand_word
+                        .and_then(|word| {
+                            self.source.get(word.start() as usize..word.end() as usize)
+                        })
+                        .is_some_and(|word| registry.introspects_objects(&call.name, word))
+            })
+        };
+        if self.result.all_classes.is_empty() && !concerns_objects() {
             return;
         }
         let mut load = Load {
@@ -280,6 +296,7 @@ impl Load<'_> {
             }
             return Flow::Continues;
         }
+        self.object_operand(call, &args);
         if let Some(name) = self.defined_procedure(call, &args) {
             self.known.insert(
                 call.qualified(&name),
@@ -298,6 +315,41 @@ impl Load<'_> {
         }
         self.known.clear();
         Flow::Continues
+    }
+
+    /// Report the word of an introspection or of a copy that names something
+    /// else than the class or object it has to.
+    fn object_operand(&mut self, call: &Call<'_>, args: &[&str]) {
+        let copies = || {
+            self.command_changes(call, args)
+                .facts()
+                .iter()
+                .any(|fact| {
+                    matches!(
+                        fact.transition,
+                        StateTransition::ObjectDispatch(ObjectDispatchTransition::Copy {
+                            source: TransitionSubject::Literal(_),
+                            ..
+                        })
+                    )
+                })
+                .then_some((0, false))
+        };
+        let Some((at, needs_class)) =
+            (self.registry.introspected_object(call.head, args)).or_else(copies)
+        else {
+            return;
+        };
+        if call.computed(at) || (0..at).any(|word| call.computed(word)) {
+            return;
+        }
+        let written = args[at];
+        let message = match self.certain(call.namespace, written) {
+            Some((_, Thing::Procedure)) => format!("{written} does not refer to an object"),
+            Some((_, Thing::Object)) if needs_class => format!("\"{written}\" is not a class"),
+            _ => return,
+        };
+        self.report(DiagCode::W161, call.tokens[at].span, &message);
     }
 
     /// The literal namespace and body of `namespace eval NAME {…}`.
@@ -563,6 +615,9 @@ impl Load<'_> {
         let Some((operation, values)) = member.slot.and_then(|slot| slot.split_call(words)) else {
             return;
         };
+        if operation == SlotOp::Remove {
+            return;
+        }
         let superclass = slot == RelationSlot::Superclass;
         let skipped = words.len() - values.len();
         let mut parents = Vec::new();
@@ -615,9 +670,6 @@ impl Load<'_> {
             }
             if !seen.insert(name) {
                 return false;
-        if operation == SlotOp::Remove {
-            return;
-        }
             }
         }
         false
