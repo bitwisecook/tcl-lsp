@@ -1,0 +1,37 @@
+names 165 programs; originals that raise at the top level: {'8.5': 0, '8.6': 0, '9.0': 0, '9.1': 0}
+tcl-m9 default 636/660 the same
+   an error before and after, other wording: 0 ; a result or an error differs: 24
+   8.5 6
+      ('htmlparse/4/top', ('\n', ''), ('4\n', ''))
+      ('htmlparse/4/proc', ('\n0\n\n', ''), ('4\n0\n\n', ''))
+      ('htmlparse/4/catch', ('0\n\n', ''), ('0\n4\n', ''))
+   8.6 6
+      ('htmlparse/4/top', ('\n', ''), ('4\n', ''))
+      ('htmlparse/4/proc', ('\n0\n\n', ''), ('4\n0\n\n', ''))
+      ('htmlparse/4/catch', ('0\n\n', ''), ('0\n4\n', ''))
+   9.0 6
+      ('htmlparse/4/top', ('\n', ''), ('4\n', ''))
+      ('htmlparse/4/proc', ('\n0\n\n', ''), ('4\n0\n\n', ''))
+      ('htmlparse/4/catch', ('0\n\n', ''), ('0\n4\n', ''))
+   9.1 6
+      ('htmlparse/4/top', ('\n', ''), ('4\n', ''))
+      ('htmlparse/4/proc', ('\n0\n\n', ''), ('4\n0\n\n', ''))
+      ('htmlparse/4/catch', ('0\n\n', ''), ('0\n4\n', ''))
+tcl-m9 --profile full 636/660 the same
+   an error before and after, other wording: 0 ; a result or an error differs: 24
+   8.5 6
+      ('htmlparse/4/top', ('\n', ''), ('4\n', ''))
+      ('htmlparse/4/proc', ('\n0\n\n', ''), ('4\n0\n\n', ''))
+      ('htmlparse/4/catch', ('0\n\n', ''), ('0\n4\n', ''))
+   8.6 6
+      ('htmlparse/4/top', ('\n', ''), ('4\n', ''))
+      ('htmlparse/4/proc', ('\n0\n\n', ''), ('4\n0\n\n', ''))
+      ('htmlparse/4/catch', ('0\n\n', ''), ('0\n4\n', ''))
+   9.0 6
+      ('htmlparse/4/top', ('\n', ''), ('4\n', ''))
+      ('htmlparse/4/proc', ('\n0\n\n', ''), ('4\n0\n\n', ''))
+      ('htmlparse/4/catch', ('0\n\n', ''), ('0\n4\n', ''))
+   9.1 6
+      ('htmlparse/4/top', ('\n', ''), ('4\n', ''))
+      ('htmlparse/4/proc', ('\n0\n\n', ''), ('4\n0\n\n', ''))
+      ('htmlparse/4/catch', ('0\n\n', ''), ('0\n4\n', ''))
