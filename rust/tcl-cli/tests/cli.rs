@@ -6313,6 +6313,30 @@ fn irules_a_store_for_the_next_request_is_kept_3390() {
     }
 }
 
+/// The body that `after` keeps in a `when` shares the connection's variables,
+/// so it may read what the handler, or another one, sets (#3734).
+#[test]
+fn irules_a_body_kept_by_after_reads_what_a_handler_sets_3734() {
+    let when = |event: &str, body: &str| format!("when {event} {{\n    {body}\n}}\n");
+    let warns = |source: &str| irules_diag_codes(source).iter().any(|code| code == "W210");
+    for kept in [
+        "after 9 { log local0. $v }",
+        "after 9 -periodic { log local0. $v }",
+        "catch {after 9 { log local0. $v }}",
+        "if {[HTTP::path] eq {/}} { after 9 { log local0. $v } }",
+    ] {
+        for source in [
+            when("HTTP_REQUEST", &format!("set v a; {kept}; set v b")),
+            when("HTTP_REQUEST", &format!("{kept}; set v b")),
+            when("CLIENT_ACCEPTED", "set v a") + &when("HTTP_REQUEST", kept),
+        ] {
+            assert!(!warns(&source), "{source}");
+        }
+        let never_set = when("CLIENT_ACCEPTED", "set w a") + &when("HTTP_REQUEST", kept);
+        assert!(warns(&never_set), "{never_set}");
+    }
+}
+
 /// A store is kept for a handler that may run after it: one of a later event
 /// that fires once, or another of the same event (#3390).
 #[test]
