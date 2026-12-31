@@ -447,10 +447,13 @@ impl Backend {
 /// all that those load, and the packages that `edited` require. A file that is
 /// only beside them, or only loads the same helper, is a script of its own.
 fn program_of(index: &WorkspaceIndex, edited: &[&str]) -> HashSet<String> {
-    let sources: Vec<(String, String)> = index
-        .resolved_sources()
-        .map(|(source, child)| (source.uri.clone(), child))
-        .collect();
+    let mut placed = HashSet::new();
+    let mut sources: Vec<(String, String)> = Vec::new();
+    for (source, child) in index.resolved_sources() {
+        placed.insert((source.uri.as_str(), source.range));
+        sources.push((source.uri.clone(), child));
+    }
+    sources.extend(loads_by_name(index, &placed));
     let mut providers: HashMap<&str, Vec<&str>> = HashMap::new();
     for provide in index.package_provides() {
         providers
@@ -487,6 +490,46 @@ fn program_of(index: &WorkspaceIndex, edited: &[&str]) -> HashSet<String> {
     let mut found = loaded_by.reached_from(users);
     found.extend(loads.reached_from(of_sources));
     found
+}
+
+/// The loads whose path is computed but ends in a written file name, with every
+/// file of that name: at worst, a file too many is checked.
+fn loads_by_name(index: &WorkspaceIndex, placed: &HashSet<(&str, Span)>) -> Vec<(String, String)> {
+    let named: Vec<(&str, &str)> = index
+        .sources()
+        .filter(|source| !source.is_literal)
+        .filter(|source| !placed.contains(&(source.uri.as_str(), source.range)))
+        .filter_map(|source| Some((source.uri.as_str(), written_file_name(&source.raw_path)?)))
+        .collect();
+    if named.is_empty() {
+        return Vec::new();
+    }
+    let mut files: HashMap<String, Vec<String>> = HashMap::new();
+    for uri in index.document_uris() {
+        let path = Uri::from_str(&uri).ok();
+        let path = path.as_ref().and_then(Uri::to_file_path);
+        if let Some(name) = path.as_ref().and_then(|path| path.file_name()) {
+            let name = name.to_string_lossy().into_owned();
+            files.entry(name).or_default().push(uri);
+        }
+    }
+    named
+        .into_iter()
+        .flat_map(|(parent, name)| {
+            let children = files.get(name).into_iter().flatten();
+            children.map(|child| (parent.to_owned(), child.clone()))
+        })
+        .collect()
+}
+
+/// `h.tcl` in `[file dirname [info script]]/h.tcl` and in `[file join $d h.tcl]`.
+fn written_file_name(raw_path: &str) -> Option<&str> {
+    let name = raw_path
+        .trim_end_matches([']', '"', '}'])
+        .rsplit(['/', ' ', '\t'])
+        .next()?
+        .trim_start_matches(['"', '{']);
+    (!name.is_empty() && !name.contains(['$', '[', ']', '\\'])).then_some(name)
 }
 
 #[derive(Default)]
@@ -579,5 +622,30 @@ mod tests {
         assert_eq!(program("one"), "deep help one");
         assert_eq!(program("three"), "all deep four help three");
         assert_eq!(program("deep"), "all deep four help one three two");
+    }
+
+    #[test]
+    fn a_computed_path_links_the_file_it_names() {
+        for (path, is_linked) in [
+            ("[file dirname [info script]]/helper.tcl", true),
+            ("\"[file dirname [info script]]/helper.tcl\"", true),
+            ("[file dirname [file normalize $argv0]]/helper.tcl", true),
+            ("[file join $elsewhere helper.tcl]", true),
+            ("[file dirname [info script]]/$name.tcl", false),
+            ("[file dirname [info script]]/other.tcl", false),
+            ("missing/helper.tcl", false),
+        ] {
+            let main = format!("source {path}\n");
+            let index = index(&[
+                ("file:///a/main.tcl", main.as_str()),
+                ("file:///a/helper.tcl", ""),
+            ]);
+            let program = program_of(&index, &["file:///a/main.tcl"]);
+            assert_eq!(
+                program.contains("file:///a/helper.tcl"),
+                is_linked,
+                "{path}"
+            );
+        }
     }
 }
