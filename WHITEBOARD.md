@@ -1488,28 +1488,28 @@ Notes for the successors:
 
 ## Status
 
-Checked 2026-12-31T19:15Z on `rust` `171cd3f041`. **`rust` is frozen since 16:17Z: only a repair that a replay shows to be needed for the release goes in, with the steward's word.** The titles with "(2.2.8)" decide what blocks 2.2.8: 17 of 83 open issues. Issues by chunk: [owners table](#unassigned-pool). Numbers 2 to 10 are the pull requests. **2 to 5 (#3643 #3661 #3687 #3693), 6 (#3727), 7 (#3732), and 8 with 9 (#3737, #3748, at 04:27Z on 31 December) are merged. 10 is next, and 11 is the last one, for the rest of TclOO.**
+Checked 2026-12-31T19:15Z on `rust` `171cd3f041`. **`rust` is frozen since 16:17Z: only a repair that a replay shows to be needed for the release goes in, with the steward's word.** The titles with "(2.2.8)" decide what blocks 2.2.8: 0 of 79 open issues. Issues by chunk: [owners table](#unassigned-pool). Numbers 2 to 10 are the pull requests. **2 to 5 (#3643 #3661 #3687 #3693), 6 (#3727), 7 (#3732), and 8 with 9 (#3737, #3748, at 04:27Z on 31 December) are merged. 10 is next, and 11 is the last one, for the rest of TclOO.**
 
 | Chunk | State | Current work | Pull request and exact-head CI | Next |
 | --- | --- | --- | --- | --- |
 | 00 | active | No open issue blocks 2.2.8. **`rust` is frozen at `171cd3f041`** for the candidate: native builds run, the external reports are replayed | #3503: draft, on hold | Candidate ready for the maintainer’s tag |
-| 01 | active | #3593 (stored bodies) merged in 7 | — | — |
+| 01 | active | — | — | — |
 | 02 | active | #3775 merged, #3770 closed | — | — |
-| 03 | active | `0210fd7573` is in 10. #3675 stays open for 8.4, after the release | — | 10 |
+| 03 | active | #3675 (Tcl 8.4) after the release | — | — |
 | 04 | active | #3736 closed. #3771, #3773, #3688 and #3747 after the release | — | — |
-| 05 | active | #3727 merged and replayed | — | 9 |
+| 05 | active | — | — | — |
 | 06 | active | #3618 closed. #3755, #3758, #3759, #3761 to #3764, #3767, #3768 after the release | — | — |
-| 07 | active | tcltest E and F are in 10 | — | — |
+| 07 | active | — | — | — |
 | 08 | active | — | — | — |
-| 09 | active | Issues of 4 and 5 replayed | — | 7 and 9 |
+| 09 | active | — | — | — |
 | 10, 12, 16 | active | #3738 closed. #2978 (loading) and #3769 after the release | — | — |
-| 11 | active | #3719 and #3730 merged in 9 | — | Replay of 9 |
+| 11 | active | — | — | — |
 | 13 | active | #3709 and #3713 closed. #3772 after the release | — | — |
 | 14 | active | #3619 and #3692 closed. #2551, #3010, #3745, #3752, #3754, #3757 and #3760 after the release | — | — |
-| 15 | active | `1949cee3de` is in 10; #3669 and #3719 closed | — | 10 |
+| 15 | active | — | — | — |
 | 17 | active | #2969 stays open; #2546 and #2950 after the release | — | — |
 | 18 | active | #3734 closed. #3090 after the release | #3090: conflicts | #3090 after the release, on the steward’s word |
-| tcltest | active | All parts are in 10 | — | — |
+| tcltest | active | — | — | — |
 | TclOO | active | #3617 closed. #3731 after the release | — | — |
 
 ## Chunks
