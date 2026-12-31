@@ -4188,12 +4188,11 @@ fn w210_a_built_script_for_a_frame_sets_the_globals_there() {
         ("[list uplevel #0 [list incr z]]", 1),
         ("[namespace code {incr z}]", 1),
     ];
-    for host in [
-        "catch SCRIPT",
-        "if 1 SCRIPT",
-        "if {[catch SCRIPT m]} {puts $m}",
-    ] {
+    let condition = "if {[catch SCRIPT m]} {puts $m}";
+    for host in ["catch SCRIPT", "if 1 SCRIPT", condition] {
         for (script, expected) in scripts {
+            // A script for another frame in a condition may still set any name.
+            let expected = if host == condition { 0 } else { expected };
             let host = host.replace("SCRIPT", script);
             let source = format!("set z 0\n{host}\nputs $b\n");
             let found = diagnostics_at(&source, "tcl8.6", &["W210"]);
