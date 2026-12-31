@@ -650,7 +650,15 @@ fn render_definition(name: &str, params: &Parameters, block: &str) -> String {
     body.push_str(block);
     // The parameter list is a Tcl *list*, so each name goes in as a properly
     // quoted element rather than raw text.
-    let param_list = tcl_syntax::list::join_list(params.by_value.iter().chain(&cells));
+    // Each element is a list itself, `name ?default?`, so `sp ace` needs two
+    // levels of quoting.
+    let formals = params.by_value.iter().chain(&cells).map(|name| {
+        let quoted = name.is_empty()
+            || name.starts_with(['{', '"'])
+            || name.contains(|c: char| c.is_whitespace() || c == '\\');
+        if quoted { word(name) } else { name.clone() }
+    });
+    let param_list = tcl_syntax::list::join_list(formals);
     format!("proc {name} {{{param_list}}} {{\n{body}}}\n\n")
 }
 
@@ -1765,6 +1773,38 @@ mod tests {
             program("extracted_proc b t")
         );
         assert_extracts(&program(selection), selection, &expected);
+    }
+
+    /// Oracle (tclsh 8.4–9.1): both programs print 2; the formal `{sp aceName}`
+    /// is a parameter `sp` with a default.
+    #[test]
+    fn tp_a_name_with_a_space_is_one_parameter() {
+        let selection = "set \"sp ace\" 2";
+        assert_extracts(
+            &format!("{selection}\nputs ${{sp ace}}\n"),
+            selection,
+            "proc extracted_proc {{{sp aceName}}} {\n    upvar 1 ${sp aceName} {sp ace}\n    \
+             set \"sp ace\" 2\n}\n\nextracted_proc {sp ace}\nputs ${sp ace}\n",
+        );
+    }
+
+    /// Oracle (tclsh 8.4–9.1): each program fails with `can't read "x"`
+    /// when the new procedure or its caller doesn't get the variable.
+    #[test]
+    fn tp_an_escaped_reference_in_an_expression_is_a_read() {
+        for (line, moves) in [
+            ("puts [expr \\$x*2]", true),
+            ("puts [expr \"\\$x*2\"]", true),
+            ("puts [subst \\$x]", false),
+        ] {
+            let src = format!("set x 4\n{line}\n");
+            if moves {
+                let result = outcome(&src, line).unwrap();
+                assert!(result.contains("extracted_proc $x\n"), "{result}");
+            }
+            let result = outcome(&src, "set x 4").unwrap();
+            assert!(result.contains("extracted_proc x\n"), "{result}");
+        }
     }
 
     /// Oracle (tclsh 8.6, 9.0): each program prints 8, and 3 with `$t` as a

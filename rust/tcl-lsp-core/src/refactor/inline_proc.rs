@@ -285,6 +285,13 @@ fn single_command_body(
         .get(span.start() as usize..span.end() as usize)
         .unwrap_or("")
         .trim();
+    if !raw.starts_with('{') && !source[..span.start() as usize].ends_with('{') {
+        return Err(
+            "the proc body is not in braces, so Tcl substitutes it before the \
+             procedure exists"
+                .to_string(),
+        );
+    }
     // `body_span` may exclude the proc's closing `}` (the lexer's inner-end
     // convention), so strip a trailing `}` only when it is the unbalanced
     // *outer* brace — a greedy `trim_end_matches('}')` would eat an inner
@@ -1058,6 +1065,16 @@ mod tests {
         let src = "proc two {} {\n    puts a\n    puts b\n}\ntwo\n";
         let reason = outcome(src, "two\n").unwrap_err();
         assert!(reason.contains("commands"), "{reason}");
+    }
+
+    /// Oracle (tclsh 8.4–9.1): `p 3` prints 3; the text of the body prints `$x`.
+    #[test]
+    fn fp_refuses_a_body_outside_braces() {
+        for body in ["\"puts \\$x\"", "puts\\ \\$x"] {
+            let src = format!("proc p {{x}} {body}\np 3\n");
+            let reason = outcome(&src, "p 3").unwrap_err();
+            assert!(reason.contains("braces"), "{body}: {reason}");
+        }
     }
 
     #[test]
