@@ -1,0 +1,235 @@
+file	line	col	kind	name	f10	j9
+aliasTracking.tcl	1	5	proc	fixed	ok	ok
+callerFrame.tcl	4	5	proc	NameProcess	ok	ok
+callerFrame.tcl	8	5	proc	build	ok	ok
+callerFrameCluster.tcl	8	5	proc	gridlayoutHasDataSetObj	ok	ok
+callerFrameCluster.tcl	18	11	method	dataset	ok	ok
+callerFrameCluster.tcl	23	5	proc	SetFocusGrab	ok	ok
+callerFrameCluster.tcl	28	5	proc	RestoreFocusGrab	ok	ok
+callerFrameCluster.tcl	39	11	method	NameProcess	ok	ok
+closedFileRetention.tcl	6	5	proc	foo	ref cannot rename `foo` to `fooZq`: the old name stands here as a name that the program looks up (arityLoopPrecision.tcl, line 6).	ok
+codeLensClassmethodRefs.tcl	2	16	classmethod	make	ref cannot rename `make` to `makeZq`: nothing proves that this call reaches another method (diagnostics-e001.tcl, line 53).	ok
+codeLensClassmethodRefs.tcl	6	16	classmethod	idle	ok	ok
+codeLensMethodRefs.tcl	7	11	method	get	ref cannot rename `get` to `getZq`: nothing proves that this call reaches another method (objMethodDispatch.tcl, line 5).	ok
+codeLensMethodRefs.tcl	11	11	method	unused	ok	ok
+codeLensRefs.tcl	2	5	proc	greet637	ok	ok
+codeLensRefs.tcl	6	9	proc	dup644	ok	ok
+codeLensRefs.tcl	9	9	proc	dup644	ok	ok
+colonNames.tcl	4	7	proc	b	ok	ok
+commandAliasTracking.tcl	9	5	proc	greet	ok	ok
+commandAliasTracking.tcl	18	12	proc	spinbox	ok	ok
+commandAliasTracking.tcl	21	11	proc	spinbox	ok	ok
+commandIdentityTokens.tcl	17	5	proc	reader	ok	ok
+commandIdentityTokens.tcl	24	5	proc	scan	ok	ok
+controlFlowRbs.tcl	2	5	proc	silent_tailcall	ok	ok
+controlFlowRbs.tcl	6	5	proc	silent_foreach	ok	ok
+controlFlowRbs.tcl	10	5	proc	silent_while1	ok	ok
+controlFlowRbs.tcl	14	5	proc	fires_empty_foreach	ok	ok
+controlFlowRbs.tcl	20	5	proc	silent_dynamic_foreach_accumulator	ok	ok
+controlFlowRbs.tcl	24	5	proc	silent_dynamic_while	ok	ok
+crossFileDefLib.tcl	4	5	proc	libtest	ok	ok
+crossFileMutableDef.tcl	1	5	proc	livearity	ok	ok
+deadStoreDedup.tcl	6	5	proc	single_unused	ok	ok
+deadStoreDedup.tcl	9	5	proc	overwritten_used	ok	ok
+declarations.tcl	2	5	proc	with_global	ok	ok
+declarations.tcl	10	9	proc	bump	ok	ok
+declarations.tcl	16	5	proc	with_upvar	ok	ok
+diagnosticTags.tcl	5	5	proc	greet	ok	ok
+diagnosticTags.tcl	11	5	proc	total	ref cannot rename `total` to `totalZq`: the old name stands in a text that the program runs (multiWordEval.tcl, line 3).	ok
+diagnosticTags.tcl	19	5	proc	report	ok	ok
+diagnostics-arity-tcloo-ctor.tcl	33	11	method	bar	ok	ok
+diagnostics-arity.tcl	1	5	proc	demonstrate	ok	ok
+diagnostics-arity.tcl	11	5	proc	need3	ok	ok
+diagnostics-arity.tcl	19	11	method	base	ok	ok
+diagnostics-e001.tcl	20	11	method	bark	ref cannot rename `bark` to `barkZq`: nothing proves that this call always reaches the renamed method (diagnostics-e001.tcl, line 26).	ok
+diagnostics-e001.tcl	32	11	method	meow	ok	ok
+diagnostics-e001.tcl	50	11	method	make	ref cannot rename `make` to `makeZq`: nothing proves that this call always reaches the renamed method (diagnostics-e001.tcl, line 53).	ok
+diagnostics-e101-known-proc.tcl	1	5	proc	renderReport	ok	ok
+diagnostics-e101-known-proc.tcl	5	5	proc	foo	ref cannot rename `foo` to `fooZq`: the old name stands here as a name that the program looks up (arityLoopPrecision.tcl, line 6).	ok
+diagnostics-e103-multi-statement.tcl	1	5	proc	foo	null	null
+diagnostics-e103-multi-statement.tcl	5	5	proc	bar	ok	ok
+diagnostics-rename-nonexistent.tcl	12	5	proc	greet	ok	ok
+diagnostics-rename.tcl	1	5	proc	greet	ok	ok
+diagnostics-w004.tcl	15	5	proc	lsearch	ok	ok
+dict-for-nesting.tcl	6	5	proc	issue_833_clean	ok	ok
+dict-for-nesting.tcl	17	5	proc	dict_for_body_dead_store	ok	ok
+ensembleShadowing.tcl	4	5	proc	string	ok	ok
+ensembleShadowing.tcl	8	5	proc	myInfo	ok	ok
+exprMathFunc.tcl	5	5	proc	sizzler	ok	ok
+folding.tcl	2	5	proc	greet	ref cannot rename `greet` to `greetZq`: the old name stands here as a name that the program looks up (diagnostics-rename.tcl, line 12).	ok
+folding.tcl	12	9	proc	helper	ok	ok
+globalMultiName.tcl	1	5	proc	p	ok	ok
+issue1009CodexBodyCallBeforeDeletion.tcl	1	5	proc	helper	ok	ok
+issue1009CodexBodyCallBeforeDeletion.tcl	2	5	proc	caller	ok	ok
+issue1009CodexLocalCallBeforeDeletion.tcl	1	5	proc	bar	ok	ok
+issue1009CodexLocalCallBeforeDeletion.tcl	3	9	proc	bar	ok	ok
+issue1009CodexLocalCallBeforeDeletion.tcl	4	9	proc	caller	ok	ok
+issue1009ConstDispatchDeleted.tcl	1	5	proc	target	ref cannot rename `target` to `targetZq`: the old name stands in a text, and the program takes names or calls from values that it computes, so it can use this one (issue1009ConstDispatchDeleted.tcl, line 3).	ok
+issue1019Idx104Param.tcl	1	5	proc	destroy	ok	ok
+issue1019Idx104Param.tcl	2	5	proc	RestoreFocusGrab	ok	ok
+issue1019Idx11Argparse.tcl	1	7	proc	argparse	ok	ok
+issue1019Idx28Lib.tcl	3	15	method	ArgsPreprocess	ok	ok
+issue1019Idx79Hazard.tcl	11	11	method	X	ref cannot rename `X`: `X` is dispatched here on a receiver whose class is not tracked, so the rename can neither prove this call reaches `X` nor prove it does not. Rewriting only the declaration would leave this call naming a member that no longer exists (issue1019Idx79Hazard.tcl, line 6).	ref cannot rename `X`: `X` is dispatched here on a receiver whose class is not tracked, so the rename can neither prove this call reaches `X` nor prove it does not. Rewriting only the declaration would leave this call naming a member that no longer exists (issue1019Idx79Hazard.tcl, line 6).
+issue1019Idx79Hazard.tcl	12	11	method	Get	ref cannot rename `Get` to `GetZq`: nothing proves that this call reaches another method (renameUntrackedReceiver.tcl, line 22).	ok
+issue1138ListBuiltScript.tcl	5	5	proc	placeholder	ok	ok
+issue1281EnsembleMapRename.tcl	9	20	proc	Show	ok	ok
+issue1281EnsembleSubcommandsRename.tcl	8	9	proc	alpha	ok	ok
+issue1302ImportShadowLib.tcl	14	9	proc	set	ref cannot rename `set` to `setZq`: the old name stands here as a name that the program looks up (aliasTracking.tcl, line 3).	ok
+issue1302ImportShadowLib.tcl	17	9	proc	mything	ok	ok
+issue1303Echo.tcl	4	11	method	unknown	ref cannot rename `unknown`: it replaces a method that Tcl gives every object, and Tcl calls `unknown` by that name (issue1303Echo.tcl, line 4).	ref cannot rename `unknown`: it replaces a method that Tcl gives every object, and Tcl calls `unknown` by that name (issue1303Echo.tcl, line 4).
+issue1303Echo.tcl	7	11	method	go	ref cannot rename `go`: `go` is dispatched here on a receiver whose class is not tracked, so the rename can neither prove this call reaches `go` nor prove it does not. Rewriting only the declaration would leave this call naming a member that no longer exists (issue1296Unproved.tcl, line 4).	ref cannot rename `go`: `go` is dispatched here on a receiver whose class is not tracked, so the rename can neither prove this call reaches `go` nor prove it does not. Rewriting only the declaration would leave this call naming a member that no longer exists (issue1296Unproved.tcl, line 4).
+issue1303Meta.tcl	4	11	method	unknown	ref cannot rename `unknown`: it replaces a method that Tcl gives every object, and Tcl calls `unknown` by that name (issue1303Meta.tcl, line 4).	ref cannot rename `unknown`: it replaces a method that Tcl gives every object, and Tcl calls `unknown` by that name (issue1303Meta.tcl, line 4).
+issue1303Widget.tcl	2	11	method	go	ref cannot rename `go`: `go` is dispatched here on a receiver whose class is not tracked, so the rename can neither prove this call reaches `go` nor prove it does not. Rewriting only the declaration would leave this call naming a member that no longer exists (issue1296Unproved.tcl, line 4).	ref cannot rename `go`: `go` is dispatched here on a receiver whose class is not tracked, so the rename can neither prove this call reaches `go` nor prove it does not. Rewriting only the declaration would leave this call naming a member that no longer exists (issue1296Unproved.tcl, line 4).
+issue1304Widget.tcl	2	11	method	go	ref cannot rename `go`: `go` is dispatched here on a receiver whose class is not tracked, so the rename can neither prove this call reaches `go` nor prove it does not. Rewriting only the declaration would leave this call naming a member that no longer exists (issue1296Unproved.tcl, line 4).	ref cannot rename `go`: `go` is dispatched here on a receiver whose class is not tracked, so the rename can neither prove this call reaches `go` nor prove it does not. Rewriting only the declaration would leave this call naming a member that no longer exists (issue1296Unproved.tcl, line 4).
+issue1306Dialect.tcl	5	14	proc	NSNormalize	ok	ok
+issue1306Dialect.tcl	11	14	proc	mkdialect	ok	ok
+issue1306Widget.tcl	2	11	method	go	ref cannot rename `go`: `go` is dispatched here on a receiver whose class is not tracked, so the rename can neither prove this call reaches `go` nor prove it does not. Rewriting only the declaration would leave this call naming a member that no longer exists (issue1296Unproved.tcl, line 4).	ref cannot rename `go`: `go` is dispatched here on a receiver whose class is not tracked, so the rename can neither prove this call reaches `go` nor prove it does not. Rewriting only the declaration would leave this call naming a member that no longer exists (issue1296Unproved.tcl, line 4).
+issue1312NamedObject.tcl	6	11	method	mrun	ok	ok
+issue1329SelfDispatch.tcl	16	11	method	issue1329Tick	ok	ok
+issue1329SelfDispatch.tcl	17	11	method	issue1329Anim	ok	ok
+issue1329SelfDispatch.tcl	25	11	method	issue1329Bark	ok	ok
+issue1329SelfDispatch.tcl	27	5	proc	issue1329Handler	ok	ok
+issue923NamespaceCodeCallback.tcl	6	9	proc	Idx92Tracer	ok	ok
+issue923NamespaceCodeCallback.tcl	9	9	proc	Idx92Setup	ok	ok
+issue923NamespaceCodeCallback.tcl	14	9	proc	Idx92Done	ok	ok
+issue923NestedNamespace.tcl	3	13	proc	specAddButtonPopUp923	ok	ok
+issue923NestedNamespace.tcl	6	13	proc	testAddButtonPopUp923	ok	ok
+issue923NsPkgAudit.tcl	7	5	proc	issue923NsPkgAuditPlaceholder	ok	ok
+issue945ConstDispatch.tcl	1	5	proc	target	ref cannot rename `target` to `targetZq`: the old name stands in a text, and the program takes names or calls from values that it computes, so it can use this one (issue1009ConstDispatchDeleted.tcl, line 3).	ok
+issue945Probe.tcl	1	5	proc	greet	ref cannot rename `greet` to `greetZq`: the old name stands here as a name that the program looks up (diagnostics-rename.tcl, line 12).	ok
+issue945Tcloo.tcl	2	11	method	_secret	ref cannot rename `_secret` to `_secretZq`: nothing proves that this call always reaches the renamed method (issue945Tcloo.tcl, line 5).	ok
+issue945Tcloo.tcl	7	11	method	speak	ref cannot rename `speak` to `speakZq`: nothing proves that this call always reaches the renamed method (issue945Tcloo.tcl, line 14).	ok
+issue945Tcloo.tcl	11	11	method	speak	ref cannot rename `speak` to `speakZq`: nothing proves that this call always reaches the renamed method (issue945Tcloo.tcl, line 14).	ok
+issue945Tcloo.tcl	16	5	proc	a	ref cannot rename `a` to `aZq`: the old name stands in a text, and the program takes names or calls from values that it computes, so it can use this one (diagnosticTags.tcl, line 15).	ok
+issue945Tcloo.tcl	21	5	proc	b	ref cannot rename `b` to `bZq`: the old name stands in a text, and the program takes names or calls from values that it computes, so it can use this one (arityLoopPrecision.tcl, line 4).	ok
+issue954Followup.tcl	5	5	proc	placeholder	ok	ok
+issue969CatchHiddenCall.tcl	7	5	proc	is_even	ok	ok
+issue969CatchHiddenCall.tcl	14	5	proc	main	ok	ok
+issue969RecursiveNamespace.tcl	9	9	proc	dfs	ok	ok
+issue969UniformLiteralControl.tcl	6	5	proc	i969uniformHelper	ok	ok
+issue969UniformLiteralControl.tcl	13	5	proc	caller1	ok	ok
+issue969UniformLiteralControl.tcl	16	5	proc	caller2	ok	ok
+issue976DynamicDispatch.tcl	6	5	proc	i976dispatchHelper	ok	ok
+issue976DynamicDispatchAgrees.tcl	5	5	proc	i976agreeHelper	ok	ok
+issue976UnenumerableDispatch.tcl	4	5	proc	i976opaqueHelper	ok	ok
+issue977AgreeingLib.tcl	4	5	proc	agreeing_helper	ok	ok
+issue977Lib.tcl	5	5	proc	issue977_helper	ok	ok
+issue996DeepNesting.tcl	3	5	proc	deepnest	ok	ok
+largeSemanticTokens.tcl	5	5	proc	placeholder	ok	ok
+libraryProcs.tcl	4	5	proc	unknown	ok	ok
+libraryProcs.tcl	5	5	proc	history	ok	ok
+libraryProcs.tcl	6	5	proc	auto_execok	ok	ok
+libraryProcs.tcl	8	5	proc	set	ref cannot rename `set` to `setZq`: this script runs in a namespace that is only known when the program runs, and can use another command of this name (uplevelBody.tcl, line 9).	ok
+libraryProcs.tcl	9	5	proc	clock	ok	ok
+mathfunc.tcl	2	9	proc	Pi958	ok	ok
+meter-2.0.tm	15	11	method	open	ok	ok
+meter-2.0.tm	20	11	method	close	ok	ok
+meter-2.0.tm	25	23	proc	create	ok	ok
+methodCallHierarchy.tcl	2	11	method	greet	ref cannot rename `greet` to `greetZq`: the old name stands in a text that the program runs (commandAliasTracking.tcl, line 12).	ref cannot rename `greet` to `greetZq`: the old name stands in a text that the program runs (commandAliasTracking.tcl, line 12).
+methodCallHierarchy.tcl	3	11	method	twice	ok	ok
+methodParam.tcl	3	11	method	greet	ref cannot rename `greet` to `greetZq`: the old name stands in a text that the program runs (commandAliasTracking.tcl, line 12).	ref cannot rename `greet` to `greetZq`: the old name stands in a text that the program runs (commandAliasTracking.tcl, line 12).
+minifySemantics.tcl	2	5	proc	longprocedure	ok	ok
+myMethodDispatch.tcl	2	11	method	getOptions	ok	ok
+myMethodDispatch.tcl	3	11	method	get	ref cannot rename `get` to `getZq`: nothing proves that this call reaches another method (codeLensMethodRefs.tcl, line 16).	ok
+myMethodDispatchControlFlow.tcl	2	11	method	getOptions	ok	ok
+myMethodDispatchControlFlow.tcl	3	11	method	get	ref cannot rename `get` to `getZq`: nothing proves that this call reaches another method (codeLensMethodRefs.tcl, line 16).	ok
+myMethodDispatchControlFlow.tcl	8	11	method	get2	ok	ok
+myMethodDispatchControlFlow.tcl	13	11	method	get3	ok	ok
+mypkglib/impl.tcl	4	5	proc	mypkg_helper	ok	ok
+nameVsValuePositions.tcl	3	5	proc	link	ok	ok
+nestedSelfRedefinition.tcl	17	19	proc	activate	ok	ok
+nestedSelfRedefinition.tcl	19	13	proc	activate	ok	ok
+o103.tcl	6	5	proc	quad	ok	ok
+o103.tcl	16	5	proc	double	ref cannot rename `double` to `doubleZq`: this can run while the name stands for another command (tcltestPanel.test, line 7).	ok
+o103.tcl	17	5	proc	triple	ok	ok
+objMethodDispatch.tcl	2	11	method	get	ref cannot rename `get` to `getZq`: nothing proves that this call reaches another method (codeLensMethodRefs.tcl, line 16).	ok
+oo-shapes.tcl	3	11	method	speak	ref cannot rename `speak` to `speakZq`: nothing proves that this call always reaches the renamed method (issue945Tcloo.tcl, line 14).	ok
+oo-shapes.tcl	4	11	method	greet	ref cannot rename `greet` to `greetZq`: the old name stands in a text that the program runs (commandAliasTracking.tcl, line 12).	ref cannot rename `greet` to `greetZq`: the old name stands in a text that the program runs (commandAliasTracking.tcl, line 12).
+oo-shapes.tcl	9	11	method	speak	ref cannot rename `speak` to `speakZq`: nothing proves that this call always reaches the renamed method (issue945Tcloo.tcl, line 14).	ok
+oo-shapes.tcl	14	11	method	speak	ref cannot rename `speak` to `speakZq`: nothing proves that this call always reaches the renamed method (issue945Tcloo.tcl, line 14).	ok
+oo-shapes.tcl	17	5	proc	make_dog	ok	ok
+oo-shapes.tcl	22	5	proc	factorial	ok	ok
+ooMethodContext.tcl	4	11	method	foo	ref cannot rename `foo`: nothing proves which class `aliasedDisabled` has, so this call may run the method (w002.tcl, line 19).	ref cannot rename `foo`: nothing proves which class `aliasedDisabled` has, so this call may run the method (w002.tcl, line 19).
+ooMethodContext.tcl	5	11	method	bar	ok	ok
+optimisation-o101.tcl	5	22	proc	triple	ok	ok
+optimisation-o101.tcl	9	5	proc	guarded	ok	ok
+optimisation-o101.tcl	16	5	proc	unguarded	ok	ok
+optimiserTraceSafety.tcl	1	5	proc	onread	ok	ok
+optimiserTraceSafety.tcl	4	5	proc	setup	ok	ok
+optimiserTraceSafetyBranch.tcl	1	5	proc	onread	ok	ok
+optimiserTraceSafetyBranch.tcl	4	5	proc	setup	ok	ok
+paramLists.tcl	1	5	proc	greet	ref cannot rename `greet` to `greetZq`: the old name stands here as a name that the program looks up (diagnostics-rename.tcl, line 12).	ok
+precision-lifecycle.tcl	7	5	proc	p_return	ok	ok
+precision-lifecycle.tcl	8	5	proc	p_expr_sub	ok	ok
+precision-lifecycle.tcl	9	5	proc	p_incr_expr	ok	ok
+precision-lifecycle.tcl	10	5	proc	p_eval_body	ok	ok
+precision-lifecycle.tcl	11	5	proc	p_traced	ok	ok
+precisionReview.tcl	4	5	proc	user_args	ok	ok
+precisionReview.tcl	8	5	proc	read_missing	ok	ok
+precisionReview.tcl	10	5	proc	greet	ref cannot rename `greet` to `greetZq`: the old name stands here as a name that the program looks up (diagnostics-rename.tcl, line 12).	ok
+precisionReview.tcl	13	11	method	speak	ref cannot rename `speak` to `speakZq`: nothing proves that this call always reaches the renamed method (issue945Tcloo.tcl, line 14).	ok
+previewTickets.tcl	8	5	proc	foo	ref cannot rename `foo` to `fooZq`: the old name stands here as a name that the program looks up (arityLoopPrecision.tcl, line 6).	ok
+previewTickets.tcl	23	5	proc	myCmd	ok	ok
+procs.tcl	2	5	proc	fib	ok	ok
+procs.tcl	9	5	proc	factorial	ok	ok
+rbclib/graph.tcl	3	5	proc	Rbc_ActiveLegend	ok	ok
+rbclib/graph.tcl	4	5	proc	Rbc_ZoomStack	ok	ok
+refVariables.tcl	1	5	proc	process	ok	ok
+renameNamespaceCollision.tcl	2	9	proc	helper	ok	ok
+renameNamespaceCollision.tcl	3	9	proc	run	ok	ok
+renameNamespaceCollision.tcl	6	9	proc	helper	ok	ok
+renameUntrackedReceiver.tcl	15	11	method	X	ref cannot rename `X`: `X` is dispatched here on a receiver whose class is not tracked, so the rename can neither prove this call reaches `X` nor prove it does not. Rewriting only the declaration would leave this call naming a member that no longer exists (issue1019Idx79Hazard.tcl, line 6).	ref cannot rename `X`: `X` is dispatched here on a receiver whose class is not tracked, so the rename can neither prove this call reaches `X` nor prove it does not. Rewriting only the declaration would leave this call naming a member that no longer exists (issue1019Idx79Hazard.tcl, line 6).
+renameUntrackedReceiver.tcl	16	11	method	Y	ref cannot rename `Y`: `Y` is dispatched here on a receiver whose class is not tracked, so the rename can neither prove this call reaches `Y` nor prove it does not. Rewriting only the declaration would leave this call naming a member that no longer exists (renameUntrackedReceiver.tcl, line 9).	ref cannot rename `Y`: `Y` is dispatched here on a receiver whose class is not tracked, so the rename can neither prove this call reaches `Y` nor prove it does not. Rewriting only the declaration would leave this call naming a member that no longer exists (renameUntrackedReceiver.tcl, line 9).
+renameUntrackedReceiver.tcl	17	11	method	Get	ref cannot rename `Get` to `GetZq`: nothing proves that this call always reaches the renamed method (renameUntrackedReceiver.tcl, line 22).	ok
+shimmerIndirection.tcl	5	5	proc	aliased	ok	ok
+shimmerIndirection.tcl	15	5	proc	arrayelems	ok	ok
+shimmerIndirection.tcl	24	5	proc	numeric	ok	ok
+shimmerOscillation.tcl	1	5	proc	accumulate	ok	ok
+shimmerOscillation.tcl	9	5	proc	traced	ok	ok
+shimmerPrecision.tcl	6	5	proc	shimmer_true_case	ok	ok
+shimmerPrecision.tcl	12	5	proc	shimmer_false_case	ok	ok
+shimmerPrecision.tcl	19	5	proc	shimmer_through_alias	ok	ok
+shimmerPrecision.tcl	26	11	method	touch	ok	ok
+shimmerPrecision.tcl	40	5	proc	shimmer_traced_var	ok	ok
+shimmerPrecision.tcl	47	5	proc	shimmer_suppress_directive_matches	ok	ok
+shimmerPrecision.tcl	54	5	proc	shimmer_suppress_directive_mismatches	ok	ok
+shimmerPrecision.tcl	61	5	proc	cb	ok	ok
+snitType.tcl	4	11	method	bark	ref cannot rename `bark` to `barkZq`: nothing proves that this call always reaches the renamed method (diagnostics-e001.tcl, line 26).	ok
+tclooVariable.tcl	3	11	method	m	ref cannot rename `m` to `mZq`: nothing proves that this call reaches another method (issue945Tcloo.tcl, line 18).	ok
+tclooVariableRename.tcl	3	11	method	get	ref cannot rename `get` to `getZq`: nothing proves that this call reaches another method (codeLensMethodRefs.tcl, line 16).	ok
+tclooVariableRename.tcl	4	11	method	bump	ok	ok
+tcltestPanel.test	4	5	proc	double	ref cannot rename `double` to `doubleZq`: the old name stands here as a name that the program looks up (o103.tcl, line 18).	ok
+unusedParamPrecision.tcl	4	5	proc	f	ok	ok
+unusedParamPrecision.tcl	7	5	proc	g	ok	ok
+uplevel-frame.tcl	1	5	proc	forgetXyce	ok	ok
+uplevel-frame.tcl	7	5	proc	bad	ok	ok
+uplevelBody.tcl	1	5	proc	forgetXyce	ok	ok
+uplevelBody.tcl	8	5	proc	noLevelBody	ok	ok
+uplevelBody.tcl	12	5	proc	globalBody	ok	ok
+uplevelIndirectSet.tcl	10	5	proc	setInCaller	ok	ok
+uplevelIndirectSet.tcl	13	5	proc	useIt	ok	ok
+uplevelIndirectSet.tcl	19	5	proc	setUp2	ok	ok
+uplevelIndirectSet.tcl	22	5	proc	middle	ok	ok
+uplevelIndirectSet.tcl	25	5	proc	outer	ref cannot rename `outer` to `outerZq`: the old name stands in a text, and the program takes names or calls from values that it computes, so it can use this one (commandIdentityTokens.tcl, line 18).	ok
+uplevelIndirectSet.tcl	31	5	proc	NewArrays	ok	ok
+uplevelIndirectSet.tcl	36	5	proc	Qfrac2	ok	ok
+uplevelIndirectSet.tcl	45	5	proc	analysisRanMarker	ok	ok
+uplevelIndirectSetControl.tcl	7	5	proc	setLocally	ok	ok
+uplevelIndirectSetControl.tcl	10	5	proc	useIt	ok	ok
+variableCompletion.tcl	15	9	proc	helper	ok	ok
+variableContexts.tcl	12	9	proc	test_variable	ok	ok
+variableContexts.tcl	19	9	proc	test_namespace_upvar	ok	ok
+variableContexts.tcl	24	9	proc	test_lassign	ok	ok
+variableContexts.tcl	29	9	proc	test_regexp	ok	ok
+variableContexts.tcl	34	9	proc	test_regsub	ok	ok
+variableContexts.tcl	39	9	proc	test_scan	ok	ok
+variableContexts.tcl	44	9	proc	test_catch	ok	ok
+variableContexts.tcl	49	9	proc	test_try	ok	ok
+variableContexts.tcl	57	9	proc	test_dict_update	ok	ok
+variableContexts.tcl	64	9	proc	test_uplevel_one	ok	ok
+variableContexts.tcl	75	9	proc	test_partials	ok	ok
+w002.tcl	11	9	proc	dict	ok	ok
+w002.tcl	18	5	proc	use_alias	ok	ok
+w002.tcl	25	5	proc	use_lmap	ok	ok
+w002.tcl	28	5	proc	lmap	ok	ok
+workspaceSiblingHelper.tcl	5	5	proc	workspace_helper	ok	ok
