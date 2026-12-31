@@ -21,9 +21,8 @@
 
 use std::collections::HashSet;
 
-use tcl_compiler::alias::command_table_transitions;
+use tcl_compiler::alias::moved_command;
 use tcl_compiler::naming::is_dynamic_word;
-use tcl_registry::CommandBindingTransition;
 use tcl_syntax::naming::key_tail;
 
 use super::Finding;
@@ -56,16 +55,7 @@ pub(super) fn find(program: &Program<'_>) -> Option<Finding> {
                 .first()
                 .and_then(|method| registry.uniform_manufacturer_names_instance_at(method));
             made.extend(named.and_then(|at| args.get(at)).map(|name| key_tail(name)));
-            let transitions = command_table_transitions(registry, command.name(), args);
-            let bindings = transitions.command_bindings();
-            if bindings.into_iter().any(|binding| {
-                matches!(
-                    binding,
-                    CommandBindingTransition::Move { .. }
-                        | CommandBindingTransition::Unknown { .. }
-                )
-            }) && let [from, to, ..] = args
-            {
+            if let Some((from, to)) = moved_command(registry, command.name(), args) {
                 moves.push((index, command.span, from, key_tail(to)));
             }
         }

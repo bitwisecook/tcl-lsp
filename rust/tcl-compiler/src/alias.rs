@@ -102,6 +102,28 @@ pub(crate) fn invocation_transitions(
     }
 }
 
+/// The written old and new name when `head args…` can give a command another
+/// name. Either of them can be computed.
+#[must_use]
+pub fn moved_command<'a>(
+    registry: &CommandRegistry,
+    head: &str,
+    args: &'a [String],
+) -> Option<(&'a str, &'a str)> {
+    let [from, to, ..] = args else {
+        return None;
+    };
+    command_table_transitions(registry, head, args)
+        .command_bindings()
+        .any(|binding| {
+            matches!(
+                binding,
+                CommandBindingTransition::Move { .. } | CommandBindingTransition::Unknown { .. }
+            )
+        })
+        .then_some((from, to))
+}
+
 /// How many of the words of `head args…`, counted from the end, an alias it
 /// creates passes to its target on every call.
 #[must_use]
