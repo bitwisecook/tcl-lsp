@@ -233,6 +233,14 @@ own file, every file defining or extending a class in its override family,
 and every file that merely *calls* the member. A dispatch it cannot account
 for in any of them refuses the whole rename.
 
+A leftover old name also refuses the rename when it stands in another file of
+the same **program**: a file that `source` or `package require` links with this
+one, in either direction. A separate script in the same folder that defines a
+procedure or class of the same name for itself does not. Files that belong
+together only through a computed `source`, an `eval` of a file's text, a child
+interpreter or a shared `pkgIndex.tcl` are not seen as one program, and rename
+gives no warning there.
+
 In each case, running **Find References** first shows you what rename can and
 cannot see.
 
