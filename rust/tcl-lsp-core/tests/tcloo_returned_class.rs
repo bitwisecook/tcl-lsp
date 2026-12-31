@@ -30,12 +30,11 @@ oo::class create B {method ping {} {return b}; method only {} {return b}}
 proc setg {} {set ::g [B new]}
 proc fill v {upvar 1 $v x; set x [B new]}
 proc bail {} {return -code return [B new]}
-proc swaps s {uplevel 1 $s}
 proc kill x {$x destroy}
 ";
 
-const USE: &str = "set o [FACTORY 0]
-puts [$o ping][$o only]
+const USE: &str = "set got [FACTORY 0]
+puts [$got ping][$got only]
 puts [[FACTORY 0] ping][[FACTORY 0] only]
 ";
 
@@ -113,7 +112,7 @@ fn no_wrong_class(program: &str) {
 fn either_class(bodies: &[&str]) {
     for body in bodies {
         for program in factories(body) {
-            no_wrong_class(&program);
+            no_wrong_class(&format!("proc swaps s {{uplevel 1 $s}}\n{program}"));
         }
     }
 }
