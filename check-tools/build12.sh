@@ -2,7 +2,7 @@
 # build.sh TAG=SHA... : clean workspace build of each head, one after another
 cd /home/user/build || exit 1
 export CARGO_TARGET_DIR=/home/user/target CARGO_INCREMENTAL=0 CARGO_PROFILE_CI_DEBUG=0 RUSTC_WRAPPER=
-for a in "$@"; do PK="-p tcl-cli -p tcl-lsp-server -p tcl-vm-cli -p f5-cli"; BN="tcl tcl-lsp-server tclvm f5-query"; case $a in p10f=*|p10j=*|p10m=*) ;; rt12=*) PK="-p tcl-vm-cli"; BN=tclvm;; p4j*|p5o*|w210*|p10*|p8s*|p8u*|p8v*|p8w*|p9d*|p9*|old8be*|c17*|jt*|p3*) PK="-p tcl-cli -p tcl-lsp-server"; BN="tcl tcl-lsp-server";; esac; t=${a%%=*}; s=${a#*=}
+for a in "$@"; do PK="-p tcl-cli -p tcl-lsp-server -p tcl-vm-cli -p f5-cli"; BN="tcl tcl-lsp-server tclvm f5-query"; case $a in p10f=*|p10j=*|p10m=*|p10z=*|f11*=*) ;; rt12=*) PK="-p tcl-vm-cli"; BN=tclvm;; p4j*|p5o*|w210*|p10*|p8s*|p8u*|p8v*|p8w*|p9d*|p9*|old8be*|c17*|jt*|p3*) PK="-p tcl-cli -p tcl-lsp-server"; BN="tcl tcl-lsp-server";; esac; t=${a%%=*}; s=${a#*=}
   git checkout -q --detach "$s" || { echo "FAIL checkout $t"; continue; }
   ln -sfn /home/user/tcl-lsp/tmp tmp
   scripts/dev/sync-bigip-control-rs.sh || echo "sync failed $t"
