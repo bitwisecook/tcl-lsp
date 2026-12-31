@@ -1073,6 +1073,7 @@ pub fn written_command_barrier(
         declared: &declared,
         global_frame,
         links: None,
+        spelled_scripts: false,
     };
     scan_command(command.name(), &words, commands, &mut barrier, (0, config));
     barrier.writes |= binds_a_computed_name(command.name(), &words, registry)
