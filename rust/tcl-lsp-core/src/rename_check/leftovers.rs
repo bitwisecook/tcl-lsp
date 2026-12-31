@@ -22,7 +22,7 @@
 use tcl_compiler::naming::is_dynamic_word;
 use tcl_lexer::{Span, TokenType};
 
-use tcl_registry::definer::{DefinerFamily, MemberEffect, MemberRefKind};
+use tcl_registry::definer::{DefinerFamily, MemberEffect, MemberRefKind, TclOoDefinitionSide};
 use tcl_registry::hooks::InlineCodegenHookId;
 use tcl_registry::types::TclType;
 use tcl_registry::{ArgRole, Traits};
@@ -622,7 +622,10 @@ impl<'p> Scan<'p, '_> {
             })
         };
         if let Some(definition) = &statement.definition {
-            let names = self.definition_names(definition, words);
+            let mut names = self.definition_names(definition, words);
+            if matches!(self.program.target.kind, Kind::Class(_)) && self.names_defined(statement) {
+                names.push(1);
+            }
             return names.into_iter().filter(computed).collect();
         }
         let mut uses: Vec<usize> = (1..words)
@@ -644,6 +647,9 @@ impl<'p> Scan<'p, '_> {
         match &self.program.target.kind {
             Kind::Class(_) => {
                 uses.extend(with_roles(&[ArgRole::CommandName]));
+                if self.names_defined(statement) && computed(&1) {
+                    uses.push(1);
+                }
                 if on_object(0) && receiver().is_none_or(|(_, side)| side == MethodBucket::Class) {
                     uses.push(0);
                 }
@@ -688,6 +694,15 @@ impl<'p> Scan<'p, '_> {
             && is_computed
             && is_object_word(command.argv[0].kind)
             && !self.computed_uses(statement).contains(&1)
+    }
+
+    /// Whether the first argument is the class or object to define, as in
+    /// `oo::define C method m {} {}`.
+    fn names_defined(&self, statement: &Statement) -> bool {
+        let spec = self.file.document.registry.get(statement.command.name());
+        spec.and_then(|spec| spec.analyser_hook)
+            .and_then(TclOoDefinitionSide::for_hook)
+            .is_some()
     }
 
     /// The words of a definition statement that name something of the renamed
@@ -905,7 +920,7 @@ impl<'p> Scan<'p, '_> {
     /// the enclosing class or of a class below it.
     fn own_call_may_reach(&self, family: &Family, place: &Place<'_>) -> bool {
         let offset = place.span.start();
-        let Some((class_q, _)) = self
+        let Some((class_q, bucket)) = self
             .receiver(place.statement)
             .or_else(|| self.owner_class(offset))
             .or_else(|| {
@@ -920,7 +935,11 @@ impl<'p> Scan<'p, '_> {
             .classes
             .keys()
             .filter(|class| self.program.hierarchy.mro_or_self(class).contains(&class_q))
-            .any(|class| self.call_may_reach(family, class, family.bucket))
+            .any(|class| {
+                self.call_may_reach(family, class, family.bucket)
+                    || bucket == MethodBucket::Class
+                        && self.call_may_reach(family, class, MethodBucket::Class)
+            })
     }
 
     /// The class of the object whose own method holds `offset`.
@@ -932,6 +951,12 @@ impl<'p> Scan<'p, '_> {
     }
 
     fn call_may_reach(&self, family: &Family, class_q: &str, bucket: MethodBucket) -> bool {
+        if bucket == MethodBucket::Class
+            && family.bucket == MethodBucket::Instance
+            && self.class_object_has_one_of(class_q, &family.classes)
+        {
+            return true;
+        }
         let name = &self.program.target.name;
         let line = self.program.hierarchy.mro_or_self(class_q);
         let provider = line.iter().find(|class| {
@@ -944,6 +969,37 @@ impl<'p> Scan<'p, '_> {
             Some(provider) => family.bucket == bucket && family.classes.contains(provider),
             None => self.program.is_related(class_q, &family.classes),
         }
+    }
+
+    /// Whether the class itself, as an object, has one of `classes` as a mixin
+    /// (`self mixin M`, `oo::objdefine C mixin M`).
+    fn class_object_has_one_of(&self, class_q: &str, classes: &[String]) -> bool {
+        self.program.files.iter().any(|file| {
+            let gives = |statement: &Statement| {
+                let Some(definition) = &statement.definition else {
+                    return false;
+                };
+                let offset = statement.command.span.start();
+                let mut words = statement.command.texts.iter().skip(definition.at + 1);
+                (definition.side == MethodBucket::Class || definition.class_q.is_none())
+                    && definition
+                        .member
+                        .is_some_and(|member| member.all_args_ref == Some(MemberRefKind::Class))
+                    && definition
+                        .class_q
+                        .as_ref()
+                        .is_none_or(|class| class == class_q)
+                    && words.any(|word| {
+                        is_dynamic_word(word)
+                            || file
+                                .command_named(word, offset, |name| {
+                                    self.program.class(name).is_some()
+                                })
+                                .is_some_and(|mixin| self.program.is_related(&mixin, classes))
+                    })
+            };
+            file.statements.iter().any(gives)
+        })
     }
 
     /// Whether the call's head is a name that no definition explains and that
@@ -1268,7 +1324,10 @@ impl<'p> Scan<'p, '_> {
             return Verdict::Harmless;
         }
         if !concerns {
-            return if self.is_argument_of_object(&variable.classes, offset) {
+            return if self.is_argument_of_object(&variable.classes, offset)
+                || self.links_the_objects_own(variable, place, class_q.as_deref())
+                || self.names_one_in_an_unknown_namespace(place)
+            {
                 Verdict::Used(VARIABLE)
             } else {
                 Verdict::Harmless
@@ -1323,6 +1382,51 @@ impl<'p> Scan<'p, '_> {
             return Verdict::Harmless;
         }
         self.text_verdict(place)
+    }
+
+    /// Whether a method of the object's class links or declares the variable
+    /// that `oo::objdefine` gives the object: `my variable v`.
+    fn links_the_objects_own(
+        &self,
+        variable: &Variable,
+        place: &Place<'_>,
+        class_q: Option<&str>,
+    ) -> bool {
+        let Some(definition) = variable.of_object.first() else {
+            return false;
+        };
+        let object = self.program.files.iter().find_map(|file| {
+            let mut statements = file.statements.iter();
+            let statement = statements
+                .find(|statement| statement.command.span.start() == definition.start())?;
+            let object = statement.command.texts.get(1)?;
+            file.receiver_named(object, definition.start())
+        });
+        let may_be_its_class = object.is_none_or(|(class, _)| {
+            class_q.is_none_or(|class_q| self.program.related(class_q, &class))
+        });
+        may_be_its_class
+            && crate::instance_variables::words_naming(
+                self.file.document,
+                &self.program.target.name,
+            )
+            .iter()
+            .any(|word| word.span == place.span && word.holder == variable.holder)
+    }
+
+    /// Whether the place names a variable in a namespace that can be the one of
+    /// an object: `namespace eval [info object namespace $o] {variable v}`.
+    fn names_one_in_an_unknown_namespace(&self, place: &Place<'_>) -> bool {
+        let offset = place.span.start();
+        self.links_from_a_computed_namespace(place)
+            || (self.is_variable_reference(place)
+                || place.whole
+                    && self.has_role(
+                        place.statement,
+                        place.index,
+                        &[ArgRole::VarWrite, ArgRole::VarRead, ArgRole::VarCell],
+                    ))
+                && self.is_in_an_unknown_namespace(offset)
     }
 
     /// Whether the word at `span` declares or links a variable of the same

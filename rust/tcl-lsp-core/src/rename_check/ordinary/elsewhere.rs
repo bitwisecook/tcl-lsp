@@ -46,7 +46,7 @@ const OWN: &str = "the namespace around this place has a variable of this name";
 
 impl Scan<'_, '_> {
     /// Whether the analysis can't tell the namespace of the script at `offset`.
-    pub(super) fn is_in_an_unknown_namespace(&self, offset: u32) -> bool {
+    pub(in crate::rename_check) fn is_in_an_unknown_namespace(&self, offset: u32) -> bool {
         runs_in_unknown_namespace(&self.file.document.analysis.global_scope, offset)
             || is_unknown_namespace(&self.namespace_at(offset))
             || self.is_in_a_child(offset)

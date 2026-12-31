@@ -154,7 +154,13 @@ pub(in crate::rename_check) fn edits_another_definition(program: &Program<'_>) -
                 && file.text(procedure.name_span).ends_with(key_tail(command))
                 && !analysis.retired_commands.contains_key(command);
             let is_edited = file.is_edited(procedure.name_span);
-            (is_ours && is_same && !is_edited || !is_ours && is_edited)
+            // A method defines it in the namespace of its object, where the other
+            // methods find it.
+            let written = file.text(procedure.name_span);
+            let is_an_objects = key_tail(written) == key_tail(command)
+                && !written.starts_with("::")
+                && file.document.in_member_body(procedure.name_span.start());
+            (is_an_objects || is_ours && is_same && !is_edited || !is_ours && is_edited)
                 .then_some(procedure.name_span)
         });
         another.or_else(|| {

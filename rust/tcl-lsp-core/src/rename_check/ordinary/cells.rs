@@ -102,7 +102,7 @@ pub(in crate::rename_check) enum UsedFrame {
 
 impl Scan<'_, '_> {
     pub(in crate::rename_check) fn cell_verdict(&self, cell: &Cell, place: &Place<'_>) -> Verdict {
-        if place.statement.definition.is_some() {
+        if self.is_in_a_definition_without_reading(place) {
             return Verdict::Harmless;
         }
         if self.is_case_pattern(place) {
@@ -193,6 +193,22 @@ impl Scan<'_, '_> {
             return Verdict::Text;
         }
         self.text_verdict(place)
+    }
+
+    /// Whether the place stands in a definition statement of a class that
+    /// doesn't use a variable there. `if {$::f} {…}` and `superclass $::c` do.
+    fn is_in_a_definition_without_reading(&self, place: &Place<'_>) -> bool {
+        let Some(definition) = &place.statement.definition else {
+            return false;
+        };
+        let is_reference = self.is_variable_reference(place);
+        if definition.member.is_some() {
+            return !is_reference
+                || place.statement.command.argv[place.index].kind == TokenType::Str;
+        }
+        !is_reference
+            && !self.has_role(place.statement, place.index, &[ArgRole::Expr])
+            && !self.has_role(place.statement, place.index, &VARIABLE_ROLES)
     }
 
     /// Whether the place stands in a text of another frame, and the program
@@ -307,8 +323,15 @@ impl Scan<'_, '_> {
 
     /// Whether the place names a variable of a computed namespace in a link.
     fn links_an_unknown_cell(&self, cell: &Cell, place: &Place<'_>) -> bool {
-        matches!(cell, Cell::Shared(_))
-            && self.has_role(place.statement, place.index, &[ArgRole::VarCell])
+        matches!(cell, Cell::Shared(_)) && self.links_from_a_computed_namespace(place)
+    }
+
+    /// Whether the place is `v` in `namespace upvar $namespace v x`.
+    pub(in crate::rename_check) fn links_from_a_computed_namespace(
+        &self,
+        place: &Place<'_>,
+    ) -> bool {
+        self.has_role(place.statement, place.index, &[ArgRole::VarCell])
             && (1..place.index).any(|index| {
                 self.has_role(place.statement, index, &[ArgRole::NamespaceName])
                     && is_dynamic_word(Self::word(place.statement, index))

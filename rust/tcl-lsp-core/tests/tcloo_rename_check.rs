@@ -874,3 +874,151 @@ fn a_name_that_a_sister_class_uses_is_always_seen() {
         refused(program, "tab", "already has the name");
     }
 }
+
+#[test]
+fn a_class_that_a_helper_defines_further() {
+    let class = "oo::class create |C {method q {} {}}\n";
+    for (helper, call) in [
+        (
+            "proc add {cls n} {oo::define $cls method $n {} {return a}}",
+            "add C foo",
+        ),
+        (
+            "proc add {cls} {oo::define $cls {method foo {} {return a}}}",
+            "add C",
+        ),
+        (
+            "proc add {cls body} {oo::define $cls $body}",
+            "add C {method foo {} {return a}}",
+        ),
+        (
+            "proc add {cls} {oo::objdefine $cls method foo {} {return a}}",
+            "add C",
+        ),
+    ] {
+        refused(&format!("{helper}\n{class}{call}\n"), "D", "main.tcl");
+    }
+    changes(
+        "oo::class create D {}\nproc add {cls} {oo::define $cls method foo {} {return a}}\noo::class create |C {method q {} {}}\nadd D\nputs ~C\n[C new] q\n",
+        "C",
+        "Fresh",
+    );
+}
+
+#[test]
+fn a_global_variable_that_a_class_body_reads() {
+    for body in [
+        "if {$::flag} {method a {} {}}",
+        "if {$flag} {method a {} {}}",
+        "set ::flag 2",
+        "superclass $::flag",
+        "eval $::flag",
+    ] {
+        for class in ["oo::class create C", "oo::class create C\noo::define C"] {
+            refused(
+                &format!("set |flag 1\n{class} {{{body}}}\n"),
+                "fresh",
+                "(main.tcl, line ",
+            );
+        }
+    }
+    changes(
+        "set |flag 1\noo::class create C {method flag {} {return $::flag}; export flag}\nputs $flag\n"
+            .replace("method flag", "method ~flag")
+            .replace("export flag", "export ~flag")
+            .as_str(),
+        "flag",
+        "fresh",
+    );
+}
+
+#[test]
+fn a_method_that_a_class_object_gets_from_a_mixin() {
+    let mixin = "oo::class create S {method |inst {} {return x}}\n";
+    for class in [
+        "oo::class create C {self mixin S}\nputs [C inst]",
+        "oo::class create C {self {mixin S}}\nputs [C inst]",
+        "oo::class create C\noo::define C self mixin S\nputs [C inst]",
+        "oo::class create C\noo::objdefine C mixin S\nputs [C inst]",
+        "oo::class create C\nproc add {c m} {oo::objdefine $c mixin $m}\nadd C S\nputs [C inst]",
+        "oo::class create C {self mixin S; self method go {} {my inst}}\nputs [C go]",
+    ] {
+        refused(&format!("{mixin}{class}\n"), "fresh", "main.tcl");
+    }
+    changes(
+        "oo::class create S {method |inst {} {return x}}\noo::class create C {self method ~inst {} {return y}}\nputs [C ~inst][[S new] inst]\n",
+        "inst",
+        "fresh",
+    );
+}
+
+#[test]
+fn an_instance_variable_in_the_namespace_of_an_object() {
+    let class =
+        "oo::class create C {variable |count; constructor {} {set count 1}}\nset o [C new]\n";
+    for write in [
+        "namespace eval [info object namespace $o] {variable count 3}",
+        "namespace eval [info object namespace $o] {set count 3}",
+        "set n [info object namespace $o]\nnamespace eval $n {variable count 3}",
+        "namespace upvar [info object namespace $o] count y\nset y 3",
+    ] {
+        refused(&format!("{class}{write}\n"), "fresh", "main.tcl");
+    }
+    changes(
+        "oo::class create C {variable |count; constructor {} {set count 1}}\nC new\nnamespace eval ::other {variable ~count 3}\n",
+        "count",
+        "fresh",
+    );
+}
+
+#[test]
+fn a_variable_of_one_object_that_a_method_of_its_class_links() {
+    for method in [
+        "method get {} {my variable count; return $count}",
+        "method get {} {set [my varname count]}",
+        "variable count; method get {} {return $count}",
+    ] {
+        refused(
+            &format!(
+                "oo::class create C {{{method}}}\nset o [C new]\noo::objdefine $o {{variable |count; method put v {{set count $v}}}}\n"
+            ),
+            "fresh",
+            "line 1",
+        );
+    }
+    changes(
+        "oo::class create C {method get {} {set ~count 1; return $~count}}\nset o [C new]\noo::objdefine $o {variable |count; method put v {set count $v}}\n",
+        "count",
+        "fresh",
+    );
+}
+
+#[test]
+fn a_method_name_that_an_unknown_method_compares() {
+    let target = "oo::class create T {method |hi {} {return hi}}\n".replacen("hi}", "~hi}", 1);
+    for test in ["$m in {hi}", "$m eq \"hi\"", "[lsearch {hi ho} $m] >= 0"] {
+        refused(
+            &format!(
+                "{target}oo::class create P {{variable t; constructor o {{set t $o}}; method unknown {{m args}} {{if {{{test}}} {{return [$t $m]}}; next $m}}}}\nputs [[P new [T new]] hi]\n"
+            ),
+            "fresh",
+            "main.tcl",
+        );
+    }
+}
+
+#[test]
+fn a_procedure_in_the_namespace_of_an_object() {
+    for define in [
+        "proc |size x {return 1}",
+        "namespace eval [self namespace] {proc |size x {return 1}}",
+    ] {
+        refused(
+            &format!(
+                "oo::class create C {{constructor {{}} {{{define}}}; method g {{}} {{return [size {{a b}}]}}}}\nputs [[C new] g]\n"
+            ),
+            "fresh",
+            "line 1",
+        );
+    }
+}

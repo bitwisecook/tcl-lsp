@@ -355,10 +355,32 @@ impl<'p, 'a> Flow<'p, 'a> {
             flow.add_file(file);
         }
         flow.add_unknown_names();
+        flow.add_undefined_methods();
         flow.add_unseen_changes();
         flow.add_doubtful_calls();
         flow.find_uses();
         flow
+    }
+
+    /// The first argument of `method unknown {name args}` is the name of a
+    /// method that the object doesn't have.
+    fn add_undefined_methods(&mut self) {
+        let handlers: HashSet<&str> = self
+            .program
+            .files
+            .iter()
+            .flat_map(|file| {
+                let classes = file.document.analysis.all_classes.keys();
+                classes.filter_map(|class| file.document.grammar(class))
+            })
+            .filter_map(|grammar| grammar.unknown_dispatch_method)
+            .collect();
+        let methods = self.methods.iter();
+        let names = methods.filter(|method| handlers.contains(method.name));
+        let names: Vec<Node> = names
+            .filter_map(|method| self.parameters(method).next())
+            .collect();
+        self.told.extend(names);
     }
 
     /// `$o $m`, where not every value of `o` has the class that is known.
@@ -947,7 +969,7 @@ impl<'p, 'a> Flow<'p, 'a> {
             let statement = &scan.file.statements[index];
             let meets = |other: usize| told.contains(&Node::Word(file, index, other));
             if scan.has_role(statement, word, &[ArgRole::Expr]) {
-                return meets(word);
+                return meets(word) || told.contains(&Node::Compared(file, index));
             }
             let words = 1..statement.command.argv.len();
             scan.tells_no_name(statement) && words.filter(|other| *other != word).any(meets)
