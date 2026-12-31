@@ -674,7 +674,7 @@ mod tests {
             let main = format!("source {path}\n");
             let index = index(&[
                 ("file:///a/main.tcl", main.as_str()),
-                ("file:///a/helper.tcl", ""),
+                ("file:///a/helper.tcl", "proc help {} {}\n"),
             ]);
             let program = program_of(&index, &["file:///a/main.tcl"]);
             assert_eq!(
