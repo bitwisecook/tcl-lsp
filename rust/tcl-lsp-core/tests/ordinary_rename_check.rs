@@ -729,3 +729,82 @@ fn a_pattern_that_is_compared_with_listed_names_refuses() {
         "proc x a {return $a}\nforeach p [info procs] {puts $p}\nputs [string match w* $argv0]\n",
     );
 }
+
+#[test]
+fn a_relative_path_that_can_mean_two_namespaces_refuses() {
+    let own = "namespace eval app {variable cnt 5; variable |only 6}\n\
+               namespace eval other {namespace eval app {variable cnt 8}}\n";
+    for program in [
+        "namespace eval other {proc go {} {set x $app::only}}\n",
+        "namespace eval other {proc go {} {set app::only}}\n",
+        "proc other::go {} {set app::only}\n",
+    ] {
+        let program = format!("{own}{program}");
+        renamed_in("tcl8.6", &program, "w").expect_err(&program);
+    }
+    let program = "namespace eval app {variable |only 6}\nputs $app::only\n";
+    let expected = program.replace('|', "").replace("only", "w");
+    assert_eq!(renamed_in("tcl8.6", program, "w"), Ok(expected));
+}
+
+#[test]
+fn a_text_that_runs_beside_a_local_variable_refuses() {
+    for run in ["eval $s", "catch $s", "if 1 $s", "uplevel 0 $s"] {
+        let program = format!("proc tmp {{s}} {{set |data 9; {run}}}\nputs [tmp {{incr data}}]\n");
+        renamed(&program, "w").expect_err(&program);
+    }
+    for (run, text) in [
+        ("expr $s", "{$data+1}"),
+        ("subst $s", "{<$data>}"),
+        ("set $s", "data"),
+        ("info exists $s", "data"),
+    ] {
+        let program = format!("proc tmp {{s}} {{set |data 9; {run}}}\nputs [tmp {text}]\n");
+        renamed(&program, "w").expect_err(&program);
+    }
+    let program = "proc tmp {s} {set |data 9; eval $s}\nputs [tmp {incr other}]\n";
+    let expected = program.replace("|data", "w");
+    assert_eq!(renamed(program, "w"), Ok(expected));
+}
+
+#[test]
+fn a_name_that_a_loop_or_a_replaced_procedure_links_refuses() {
+    for program in [
+        "set cnt 1; set |data x\n\
+         proc tmp {} {foreach v {cnt data} {global $v}; return $cnt$data}\nputs [tmp]\n",
+        "set |cnt 1\nproc tmp {} {global cnt; incr cnt}\ntmp\n\
+         proc tmp {{v cnt}} {global $v; set $v}\nputs [tmp]\n",
+        "set |cnt 1\nproc tmp {{v cnt}} {global $v; set $v}\nputs [tmp]\n\
+         proc tmp {} {global cnt; incr cnt}\ntmp\n",
+    ] {
+        renamed(program, "w").expect_err(program);
+    }
+}
+
+#[test]
+fn a_procedure_that_knows_the_name_of_its_callers_variable_refuses() {
+    let caller = "proc tmp {} {set |data 9; q; set data}\nputs [tmp]\n";
+    for own in [
+        "proc q {} {set n data; upvar 1 $n w; incr w}\n",
+        "proc q {{n data}} {uplevel 1 [list incr $n]}\n",
+        "proc q {} {set d {n data}; dict with d {}; upvar 1 $n w; incr w}\n",
+        "proc give {} {return {incr data}}\nproc q {} {uplevel 1 [give]}\n",
+    ] {
+        let program = format!("{own}{caller}");
+        renamed_in("tcl8.6", &program, "w").expect_err(&program);
+    }
+}
+
+#[test]
+fn a_name_for_another_frame_does_not_refuse() {
+    for program in [
+        // `other` gives `q` the name of its own variable.
+        "proc q {v} {upvar 1 $v w; set w 1}\nproc other {} {q data}\n\
+         proc tmp {} {set |data 9; return $data}\n",
+        // `q` never runs in the frame of `tmp`.
+        "proc q {} {set n data; upvar 1 $n w; incr w}\nproc other {} {set data 1; q}\n\
+         proc tmp {} {set |data 9; return $data}\n",
+    ] {
+        renamed_in("tcl8.6", program, "w").unwrap();
+    }
+}

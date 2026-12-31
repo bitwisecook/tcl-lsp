@@ -19,6 +19,7 @@
 //! Names in a script or a call that runs somewhere else: in a namespace that
 //! only the running program knows, or behind the words of another command.
 
+use super::commands::defines;
 use super::{
     Cell, FRAME, VARIABLE_ROLES, cell_of, find_in_scopes, holder, level, overlap, scope_at,
     traits_of,
@@ -40,6 +41,7 @@ const OTHER_NAMESPACE: &str = "this script runs in a namespace that is only know
                                program runs, and can use another command of this name";
 const OTHER_INTERPRETER: &str =
     "this script runs in another interpreter, which has names of its own";
+const UNCERTAIN: &str = "this path can also mean a name of another namespace";
 const OWN: &str = "the namespace around this place has a variable of this name";
 
 impl Scan<'_, '_> {
@@ -591,23 +593,84 @@ pub(in crate::rename_check) fn edits_a_name_of_its_own(program: &Program<'_>) ->
     })
 }
 
+/// An edited relative path as `a::name` in a namespace `b`, which can mean
+/// `::b::a::name` or `::a::name`, where the program has the other one.
+pub(in crate::rename_check) fn edits_an_uncertain_path(program: &Program<'_>) -> Option<Finding> {
+    let is_ours = |name: &str| match &program.target.kind {
+        Kind::Namespace(namespace) => name
+            .strip_prefix(namespace.as_str())
+            .is_some_and(|rest| rest.starts_with("::")),
+        Kind::Cell(Cell::Shared(cell)) => name == cell,
+        _ => false,
+    };
+    if !matches!(
+        program.target.kind,
+        Kind::Namespace(_) | Kind::Cell(Cell::Shared(_))
+    ) {
+        return None;
+    }
+    in_files(program, |file| {
+        let scan = Scan { program, file };
+        let looks_outside = file.document.analysis.ns_var_global_fallback();
+        file.edits.iter().copied().find(|edit| {
+            let path = path_around(file.document.source, *edit);
+            let here = scan.namespace_at(edit.start());
+            if path.starts_with("::") || !path.contains("::") || here == "::" {
+                return false;
+            }
+            let (own, outer) = (qualify(&here, path), qualify("::", path));
+            let command = file.command_named(path, edit.start(), |name| defines(program, name));
+            let holds_it = |cell: &str| program.files.iter().any(|file| holds_unedited(file, cell));
+            command.is_some_and(|name| !is_ours(&name))
+                || !is_ours(&own) && holds_it(&own)
+                || looks_outside && !is_ours(&outer) && holds_it(&outer)
+        })
+    })
+    .map(|(file, span)| Finding {
+        file,
+        span: Some(span),
+        reason: UNCERTAIN.to_owned(),
+    })
+}
+
+/// The whole path that an edit is a part of.
+fn path_around(source: &str, edit: Span) -> &str {
+    let is_part = |c: char| c.is_alphanumeric() || matches!(c, '_' | ':');
+    let start = source[..edit.start() as usize]
+        .trim_end_matches(is_part)
+        .len();
+    let rest = &source[edit.end() as usize..];
+    let end = source.len() - rest.trim_start_matches(is_part).len();
+    source[start..end].trim_start_matches(['$', '{'])
+}
+
+/// Whether the file has a place that names or makes the variable `cell` and
+/// that the rename leaves as it is.
+fn holds_unedited(file: &File<'_>, cell: &str) -> bool {
+    let mut words = file.document.analysis.qualified_var_refs.iter();
+    words.any(|word| word.qualified_name == cell && !file.is_edited(word.span)) || makes(file, cell)
+}
+
 /// Whether the file has a place that names or makes the variable `cell`.
 fn holds(file: &File<'_>, cell: &str) -> bool {
     let analysis = file.document.analysis;
     let mut words = analysis.qualified_var_refs.iter();
-    words.any(|word| word.qualified_name == cell)
-        || find_in_scopes(&analysis.global_scope, 0, &mut |scope| {
-            let variable = scope.variables.get(key_tail(cell));
-            let links = scope
-                .variables
-                .values()
-                .any(|variable| variable.link_target.as_deref() == Some(cell));
-            let declares = variable.is_some_and(|variable| {
-                scope.kind == ScopeKind::Namespace
-                    && !file.is_edited(variable.definition_span)
-                    && cell_of(file, scope, key_tail(cell)) == cell
-            });
-            (links || declares).then_some(())
-        })
-        .is_some()
+    words.any(|word| word.qualified_name == cell) || makes(file, cell)
+}
+
+fn makes(file: &File<'_>, cell: &str) -> bool {
+    find_in_scopes(&file.document.analysis.global_scope, 0, &mut |scope| {
+        let variable = scope.variables.get(key_tail(cell));
+        let links = scope
+            .variables
+            .values()
+            .any(|variable| variable.link_target.as_deref() == Some(cell));
+        let declares = variable.is_some_and(|variable| {
+            scope.kind == ScopeKind::Namespace
+                && !file.is_edited(variable.definition_span)
+                && cell_of(file, scope, key_tail(cell)) == cell
+        });
+        (links || declares).then_some(())
+    })
+    .is_some()
 }

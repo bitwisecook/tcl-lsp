@@ -85,7 +85,7 @@ pub(in crate::rename_check) fn command_in_the_way(
 }
 
 /// Whether the program has a command `name` that isn't the language's.
-fn defines(program: &Program<'_>, name: &str) -> bool {
+pub(super) fn defines(program: &Program<'_>, name: &str) -> bool {
     program.files.iter().any(|file| {
         let analysis = file.document.analysis;
         let class = analysis.all_classes.get(name);
@@ -138,18 +138,25 @@ pub(in crate::rename_check) fn edits_a_call_of_another(program: &Program<'_>) ->
 }
 
 /// An edited definition of another procedure with the same last word, as
-/// `proc a::name` is for `name`, or an ensemble that has the procedure's name.
+/// `proc a::name` is for `name`, a definition of the procedure that is not
+/// edited, or an ensemble that has the procedure's name.
 pub(in crate::rename_check) fn edits_another_definition(program: &Program<'_>) -> Option<Finding> {
     let Kind::Procedure(command) = &program.target.kind else {
         return None;
     };
     in_files(program, |file| {
         let analysis = file.document.analysis;
-        let another = analysis
-            .all_procs
-            .iter()
-            .find(|(name, procedure)| *name != command && file.is_edited(procedure.name_span))
-            .map(|(_, procedure)| procedure.name_span);
+        let another = file.procedures().find_map(|procedure| {
+            let is_ours = procedure.qualified_name == *command;
+            // After `rename name other`, a second definition is another command,
+            // and a file without any edit belongs to another program.
+            let is_same = !file.edits.is_empty()
+                && file.text(procedure.name_span).ends_with(key_tail(command))
+                && !analysis.retired_commands.contains_key(command);
+            let is_edited = file.is_edited(procedure.name_span);
+            (is_ours && is_same && !is_edited || !is_ours && is_edited)
+                .then_some(procedure.name_span)
+        });
         another.or_else(|| {
             let mut ensembles = analysis.ensembles.iter();
             ensembles
@@ -465,8 +472,19 @@ impl Scan<'_, '_> {
         }
         let list = place.statement.command.argv[place.index].span.start() as usize;
         let before = &self.file.document.source[list..place.span.start() as usize];
-        let inner = before.rfind('{').filter(|at| *at > 0);
-        inner.is_none_or(|at| before[at + 1..].trim().is_empty() || before[at..].contains('}'))
+        let mut open = Vec::new();
+        for (at, c) in before.char_indices() {
+            match c {
+                '{' => open.push(at),
+                '}' => drop(open.pop()),
+                _ => {}
+            }
+        }
+        match open[..] {
+            [] | [_] => true,
+            [_, element] => before[element + 1..].trim().is_empty(),
+            _ => false,
+        }
     }
 
     /// Whether the command before `start` in a text of code only shows its

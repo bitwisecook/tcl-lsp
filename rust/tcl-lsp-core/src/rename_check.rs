@@ -177,6 +177,7 @@ pub fn refusal(documents: &[RenamedDocument<'_>], new_name: &str) -> Option<Rena
         .or_else(|| ordinary::edits_in_another_interpreter(&program))
         .or_else(|| ordinary::edits_in_an_unknown_namespace(&program))
         .or_else(|| ordinary::edits_a_name_of_its_own(&program))
+        .or_else(|| ordinary::edits_an_uncertain_path(&program))
         .or_else(|| ordinary::runs_at_another_time(&program))
         .or_else(|| ordinary::edits_a_call_of_an_ensemble(&program))
         .or_else(|| ordinary::is_listed_beside_a_map(&program))

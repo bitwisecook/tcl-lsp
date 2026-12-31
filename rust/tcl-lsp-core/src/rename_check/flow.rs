@@ -23,6 +23,7 @@
 //! some code links it to another frame. Where the code doesn't say it, the
 //! answer errs towards "it can reach it".
 
+use std::cell::OnceCell;
 use std::collections::{HashMap, HashSet};
 
 use tcl_compiler::signature_scan::params::parse_param_list;
@@ -37,6 +38,7 @@ use tcl_registry::value_transfer::completion::ReturnDecoding;
 use tcl_registry::{ArgRole, CommandRegistry, Traits};
 
 use super::leftovers::{Scan, is_object_word};
+use super::ordinary::UsedFrame;
 use super::program::{Kind, Program, Statement};
 use crate::member_sites::contains;
 
@@ -221,6 +223,39 @@ impl Reach {
     }
 }
 
+/// The words that name or run something in the frame of a renamed variable.
+#[derive(Default)]
+struct FrameUses {
+    own: HashSet<Node>,
+    /// The ones that a procedure uses in the frame of its caller.
+    near: HashSet<Node>,
+}
+
+/// Which procedures each body can call, by the names in its texts.
+#[derive(Default)]
+struct Calls<'p> {
+    names: HashMap<Scope, &'p str>,
+    said: HashMap<Scope, HashSet<&'p str>>,
+    /// The bodies that run a value.
+    runs: HashSet<Scope>,
+    /// The names in texts that such a value can hold.
+    as_text: HashSet<&'p str>,
+    /// The names in scripts for the frame of a caller.
+    anywhere: HashSet<&'p str>,
+    runs_anywhere: bool,
+}
+
+/// A place on the way of a text to such a word.
+#[derive(Clone, PartialEq, Eq, Hash)]
+struct Step {
+    node: Node,
+    /// The variable or the alias before it.
+    from: Option<Node>,
+    /// Another procedure gave it to a parameter, so it is a name in the frame
+    /// of that one.
+    is_foreign: bool,
+}
+
 pub(super) struct Flow<'p, 'a> {
     pub(super) program: &'p Program<'a>,
     pub(super) procedures: HashMap<&'p str, Vec<Callable<'p>>>,
@@ -243,6 +278,9 @@ pub(super) struct Flow<'p, 'a> {
     /// The words of definitions and traces, whose way isn't followed.
     always_named: HashSet<&'p str>,
     sites: Vec<Site>,
+    /// The ones that make variables from the keys of a value, as `dict with`
+    /// does.
+    by_key: HashSet<Node>,
     /// The words that can be a command that something runs later, or that gets
     /// another name.
     pub(super) words: HashSet<&'p str>,
@@ -263,6 +301,10 @@ pub(super) struct Flow<'p, 'a> {
     compared: HashSet<Node>,
     /// Whether some word is used as a name or run at all.
     uses: bool,
+    /// The words that the frame of the renamed local variable runs or takes as
+    /// names, or passes to something that does so in its caller.
+    frame_uses: OnceCell<FrameUses>,
+    calls: OnceCell<Calls<'p>>,
 }
 
 impl<'p, 'a> Flow<'p, 'a> {
@@ -280,6 +322,7 @@ impl<'p, 'a> Flow<'p, 'a> {
             linked: HashSet::new(),
             always_named: HashSet::new(),
             sites: Vec::new(),
+            by_key: HashSet::new(),
             words: HashSet::new(),
             variables: HashSet::new(),
             edges: HashMap::new(),
@@ -291,6 +334,8 @@ impl<'p, 'a> Flow<'p, 'a> {
             listed: HashSet::new(),
             compared: HashSet::new(),
             uses: false,
+            frame_uses: OnceCell::new(),
+            calls: OnceCell::new(),
         };
         for file in 0..program.files.len() {
             flow.add_callables(file);
@@ -414,7 +459,16 @@ impl<'p, 'a> Flow<'p, 'a> {
                     let first = text.split_whitespace().next().unwrap_or_default();
                     self.words.insert(tcl_syntax::naming::key_tail(first));
                 }
-                let names = text.split_whitespace().map(plain_name);
+                // `$name` links another variable, which has a site of its own.
+                let is_computed = |name: &&str| {
+                    let last = name.rsplit("::").next().unwrap_or_default();
+                    let last = last
+                        .strip_prefix('$')
+                        .map(|last| last.trim_matches(['{', '}']));
+                    last.is_some_and(|last| last.chars().all(is_name_part))
+                };
+                let names = text.split_whitespace().filter(|name| !is_computed(name));
+                let names = names.map(plain_name);
                 if links {
                     let linked = names.clone().map(|name| (index, scope, name));
                     self.links.extend(linked);
@@ -573,6 +627,234 @@ impl<'p, 'a> Flow<'p, 'a> {
         };
         self.is_outside_call(file, statement) && self.may_be_a_call(statement, word)
             || self.used.contains(&Node::Word(file, index, word))
+    }
+
+    /// Whether the text at `offset` can reach the frame of the renamed local
+    /// variable and be a name or a script there.
+    pub(super) fn reaches_the_frame(&self, file: usize, offset: u32) -> bool {
+        let known = &self.program.files[file];
+        let Some((statement, word)) = known.statement_at(offset) else {
+            return true;
+        };
+        let mut all = known.statements.iter();
+        let Some(index) = all.position(|known| std::ptr::eq(known, statement)) else {
+            return true;
+        };
+        let uses = self.frame_uses.get_or_init(|| self.find_frame_uses());
+        let start = Step {
+            node: Node::Word(file, index, word),
+            from: None,
+            is_foreign: false,
+        };
+        let mut open = vec![start.clone()];
+        let mut seen = HashSet::from([start]);
+        while let Some(step) = open.pop() {
+            if uses.own.contains(&step.node) || !step.is_foreign && uses.near.contains(&step.node) {
+                return true;
+            }
+            for next in self.edges.get(&step.node).into_iter().flatten() {
+                if let Some(next) = self.step(&step, next)
+                    && seen.insert(next.clone())
+                {
+                    open.push(next);
+                }
+            }
+        }
+        false
+    }
+
+    fn step(&self, step: &Step, next: &Node) -> Option<Step> {
+        let from = match (&step.node, next) {
+            (Node::Written(..), Node::Variable(..)) => {
+                let from = step.from.as_ref();
+                if from.is_some_and(|from| !self.passes_through(from, &step.node, next)) {
+                    return None;
+                }
+                Some(step.node.clone())
+            }
+            // An alias keeps nothing: what it gives came from there.
+            (Node::Variable(..), Node::Written(..)) if step.from.as_ref() == Some(next) => {
+                return None;
+            }
+            (Node::Variable(..), Node::Written(..)) => Some(step.node.clone()),
+            _ => None,
+        };
+        let is_foreign = match (&step.node, next) {
+            (Node::Word(file, index, word), Node::Variable(Some(scope), _)) => {
+                let known = &self.program.files[*file];
+                let statement = &known.statements[*index];
+                let offset = statement.command.span.start();
+                if self.scope_at(*file, offset) == *scope {
+                    step.is_foreign
+                } else {
+                    let scan = Scan {
+                        program: self.program,
+                        file: known,
+                    };
+                    !scan.has_role(statement, *word, &[ArgRole::ParamList])
+                        && scan.used_frame(statement) == UsedFrame::Other
+                        && !scan.in_unknown_frame(offset)
+                }
+            }
+            (Node::Variable(own, _), Node::Variable(scope, _)) => step.is_foreign && own == scope,
+            (_, Node::Word(..) | Node::Body(..)) => step.is_foreign,
+            _ => false,
+        };
+        Some(Step {
+            node: next.clone(),
+            from,
+            is_foreign,
+        })
+    }
+
+    /// Whether a statement that computes a variable's name can give the value
+    /// of `from` to `to`.
+    fn passes_through(&self, from: &Node, site: &Node, to: &Node) -> bool {
+        let (Node::Variable(..), Node::Written(file, index), Node::Variable(..)) = (from, site, to)
+        else {
+            return true;
+        };
+        let file = *file;
+        let scan = Scan {
+            program: self.program,
+            file: &self.program.files[file],
+        };
+        let statement = &scan.file.statements[*index];
+        let words = 1..statement.command.argv.len();
+        let links =
+            super::ordinary::traits_of(scan.file, statement).contains(Traits::ALIASES_CALLER_FRAME);
+        if links {
+            // From a variable of the caller to its local names, not to another
+            // variable of a caller.
+            let own = self.scope_at(file, statement.command.span.start());
+            let level = super::ordinary::level(statement);
+            let texts = &statement.command.texts;
+            let locals: Vec<&String> = Scan::local_names(statement)
+                .map(|word| &texts[word])
+                .collect();
+            let is_dynamic = |name: &&String| tcl_compiler::naming::is_dynamic_word(name);
+            let any_local = locals.iter().any(is_dynamic);
+            let is_local = |node: &Node| {
+                matches!(node, Node::Variable(scope, name)
+                    if scope.is_none_or(|scope| scope == own)
+                        && (any_local || locals.iter().any(|local| plain_name(local) == *name)))
+            };
+            let is_next = matches!(level, None | Some("1"));
+            let is_of_a_caller = |node: &Node| {
+                matches!(node, Node::Variable(scope, _)
+                    if scope.is_none_or(|scope| !is_next || self.may_call(scope, own)))
+            };
+            return is_local(from) && (is_local(to) || is_of_a_caller(to))
+                || is_of_a_caller(from) && is_local(to);
+        }
+        let is_written = |word: &usize| scan.has_role(statement, *word, &WRITTEN);
+        words.filter(is_written).count() != 1 || self.by_key.contains(site)
+    }
+
+    fn find_frame_uses(&self) -> FrameUses {
+        let mut uses = FrameUses::default();
+        let (mut near, mut own) = (Vec::new(), HashSet::new());
+        for (index, file) in self.program.files.iter().enumerate() {
+            let scan = Scan {
+                program: self.program,
+                file,
+            };
+            for (at, statement) in file.statements.iter().enumerate() {
+                let words = scan.computed_uses(statement).into_iter();
+                let node = |word| Node::Word(index, at, word);
+                let frame = scan.used_frame(statement);
+                if frame == UsedFrame::Other {
+                    continue;
+                }
+                let scope = self.scope_at(index, statement.command.span.start());
+                let is_own = scan.can_see_the_cell(statement);
+                if is_own {
+                    own.insert(scope);
+                }
+                let is_next = matches!(super::ordinary::level(statement), None | Some("1"));
+                if frame == UsedFrame::Own || !is_next {
+                    uses.own.extend(words.map(node));
+                    continue;
+                }
+                near.extend(words.clone().map(|word| (scope, node(word))));
+                if is_own && !scan.shifts_the_frame(statement) {
+                    let names: Vec<usize> = Scan::local_names(statement).collect();
+                    let local = words.filter(|word| names.contains(word));
+                    uses.own.extend(local.map(node));
+                }
+            }
+        }
+        let near = near.into_iter().filter(|(called, _)| {
+            let mut callers = own.iter();
+            callers.any(|caller| self.may_call(*caller, *called))
+        });
+        uses.near = near.map(|(_, word)| word).collect();
+        uses
+    }
+
+    /// Whether the procedure with the body `procedure` can run in the frame of the
+    /// one with the body `caller`.
+    fn may_call(&self, caller: Scope, procedure: Scope) -> bool {
+        let calls = self.calls.get_or_init(|| self.find_calls());
+        let Some(name) = calls.names.get(&procedure) else {
+            return true;
+        };
+        let runs_a_value = calls.runs_anywhere || calls.runs.contains(&caller);
+        calls.anywhere.contains(name)
+            || calls
+                .said
+                .get(&caller)
+                .is_some_and(|said| said.contains(name))
+            || runs_a_value && calls.as_text.contains(name)
+    }
+
+    fn find_calls(&self) -> Calls<'p> {
+        let mut calls = Calls::default();
+        for (name, all) in &self.procedures {
+            calls
+                .names
+                .extend(all.iter().map(|known| (known.scope, *name)));
+        }
+        let program: &'p Program<'_> = self.program;
+        for (index, file) in program.files.iter().enumerate() {
+            let scan = Scan { program, file };
+            for statement in &file.statements {
+                let command = &statement.command;
+                let has = |word: usize, role: ArgRole| scan.has_role(statement, word, &[role]);
+                if (1..command.argv.len()).any(|word| has(word, ArgRole::ParamList)) {
+                    continue;
+                }
+                let parts = |word: usize| {
+                    let parts = command.texts[word].split(|c: char| !is_name_part(c));
+                    parts.map(tcl_syntax::naming::key_tail)
+                };
+                let runs = scan.has_a_computed_head(statement)
+                    || (1..command.argv.len()).any(|word| {
+                        command.argv[word].kind != TokenType::Str
+                            && scan.runs(statement, word)
+                            && tcl_compiler::naming::is_dynamic_word(&command.texts[word])
+                    });
+                // The statements of a body are looked at on their own.
+                let is_body = |word: usize| {
+                    command.argv[word].kind == TokenType::Str && has(word, ArgRole::Body)
+                };
+                let words = (1..command.argv.len()).filter(|word| !is_body(*word));
+                let texts: Vec<&str> = words.flat_map(parts).collect();
+                let offset = command.span.start();
+                if scan.in_unknown_frame(offset) || scan.shifts_the_frame(statement) {
+                    calls.anywhere.extend(parts(0).chain(texts.iter().copied()));
+                    calls.runs_anywhere |= runs;
+                }
+                let scope = self.scope_at(index, offset);
+                let said = calls.said.entry(scope).or_default();
+                said.extend(parts(0).chain(texts.iter().copied()));
+                calls.as_text.extend(texts);
+                if runs {
+                    calls.runs.insert(scope);
+                }
+            }
+        }
+        calls
     }
 
     /// Whether the program compares the word at `offset` with the names that a
@@ -939,11 +1221,13 @@ impl<'p, 'a> Flow<'p, 'a> {
         if makes_variables {
             let site = Node::Written(file, index);
             for name in written.clone() {
-                if scan.can_fill_the_cell(statement) {
+                if scan.can_see_the_cell(statement) {
                     self.uses = true;
                     self.add(name.clone(), Node::Used);
                 }
-                self.add_site(site.clone(), name, "$", reach());
+                self.add(name.clone(), site.clone());
+                self.by_key.insert(site.clone());
+                self.add_site(site.clone(), name, "$key", reach());
             }
             written.push(site);
         }
