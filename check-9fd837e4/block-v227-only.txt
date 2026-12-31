@@ -1,0 +1,17 @@
+== v227 only
+    10 s 1.1 GB cpu 100% busy 1 [(98, 'tokio-rt-worker')] | waiting now [('hover', 9), ('completion', 9)]
+  ['hover', 'completion'] waits 10 s at 11 s, stacks in /home/user/out/check-9fd837e4/stacks-v227-only.txt
+    21 s 1.1 GB cpu 99% busy 1 [(97, 'tokio-rt-worker')] | waiting now [('hover', 19), ('completion', 19)]
+    31 s 1.1 GB cpu 102% busy 1 [(100, 'tokio-rt-worker')] | waiting now [('hover', 29), ('completion', 29)]
+  ['hover', 'completion'] waits 30 s at 32 s, stacks in /home/user/out/check-9fd837e4/stacks-v227-only.txt
+    41 s 1.2 GB cpu 90% busy 1 [(77, 'tokio-rt-worker')] | waiting now []
+    51 s 1.2 GB cpu 45% busy 0 [] | waiting now []
+    61 s 1.2 GB cpu 45% busy 0 [] | waiting now []
+    71 s 1.2 GB cpu 44% busy 0 [] | waiting now []
+    81 s 1.2 GB cpu 44% busy 0 [] | waiting now []
+    91 s 1.2 GB cpu 40% busy 0 [] | waiting now []
+  rename: no answer after 91 s
+  hover: 54 asked, 54 answered, median 0.01 s, longest 37.6 s, over 3 s 1
+  completion: 54 asked, 54 answered, median 0.01 s, longest 37.6 s, over 3 s 1
+  diagnostics: 90 asked, 52 answered, median 0.21 s, longest 0.3 s, over 3 s 0, superseded or late 38
+  still waiting: []
