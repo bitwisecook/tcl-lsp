@@ -38,6 +38,7 @@ use std::collections::{BTreeSet, HashMap, HashSet};
 use crate::analyser::class_hierarchy::{ClassHierarchy, MethodBucket};
 use crate::analyser::state::{Analyser, DispatchReceiver, ReceiverKind, VarCommandSite};
 use crate::analyser::types::{ClassDef, Diagnostic};
+use tcl_registry::Traits;
 use tcl_registry::definer::{DefinerFamily, MethodReach};
 
 impl Analyser {
@@ -175,7 +176,8 @@ impl Analyser {
                 Some(hierarchy),
                 tcl_registry::definer::MethodReach::SelfDispatch,
             )
-            || self.class_command_constructs_with(class_q, method)
+            || !self.refuses_to_name_an_instance(cd, method)
+                && self.class_command_constructs_with(class_q, method)
             || self.metaclass_method_set_open(cd, unknown, hierarchy)
     }
 
@@ -234,10 +236,11 @@ impl Analyser {
         hierarchy
             .dispatch_provider(class_q, method, true, MethodBucket::Class)
             .is_some()
-            || self
-                .class_definer_grammar(class_q)
-                .and_then(|g| g.builtin_object_method(method, MethodReach::ObjectCommand))
-                .is_some()
+            || !self.refuses_to_name_an_instance(cd, method)
+                && self
+                    .class_definer_grammar(class_q)
+                    .and_then(|g| g.builtin_object_method(method, MethodReach::ObjectCommand))
+                    .is_some()
             || self.metaclass_def(class_q).is_some_and(|meta| {
                 self.metaclass_instance_method(&meta.qualified_name, method, hierarchy)
             })
@@ -268,10 +271,22 @@ impl Analyser {
                     .builtin_object_methods
                     .iter()
                     .filter(|b| {
-                        grammar
-                            .builtin_object_method(b.name, MethodReach::ObjectCommand)
-                            .is_some()
+                        !self.refuses_to_name_an_instance(cd, b.name)
+                            && grammar
+                                .builtin_object_method(b.name, MethodReach::ObjectCommand)
+                                .is_some()
                     })
+    /// Whether `method` is a constructor with a name, which the metaclass of
+    /// `cd` hides: `create` on an `oo::singleton`.
+    fn refuses_to_name_an_instance(&self, cd: &ClassDef, method: &str) -> bool {
+        self.registry
+            .as_deref()
+            .and_then(|registry| registry.get(&cd.metaclass))
+            .filter(|spec| spec.traits.contains(Traits::SINGLETON_CLASS_FACTORY))
+            .and_then(|spec| spec.definition_body?.manufacturer(method))
+            .is_some_and(|manufacturer| manufacturer.names_instance_at.is_some())
+    }
+
                     .map(|b| b.name.to_owned()),
             );
         }
