@@ -117,6 +117,10 @@ faster and closer to C Tcl.
   of the tests are analysed now. In every file they can be false for a socket
   handle that is kept in a global, namespace or array variable, for example
   `if {$s != ""} {close $s}`. (#3688)
+- W210 now covers the bodies of tcltest tests too, by the same rule as for a
+  procedure: a variable that is set only under an `if` is reported. It can be
+  false in two tests with the same constraint, where the second reads what the
+  first sets. (#3743)
 - `tcl diag` and `tcl opt` stop with an internal error on an unclosed `[` with a
   no-break space after an open brace, as in 2.2.7. (#3757)
 
