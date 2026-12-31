@@ -1,0 +1,17 @@
+8.6 /tmp/wlist_38408pc 120 programs, reads {'true': 236, 'some': 42, 'false': 67, 'none': 22}
+p9e warned {'true': 15, 'none': 1, 'false': 1}
+p9d warned {'true': 43, 'false': 3, 'some': 3, 'none': 1}
+p7h warned {'true': 20, 'false': 1, 'none': 1}
+v227 warned {'true': 61, 'false': 5, 'none': 2, 'some': 10}
+vs p9d true LOST 28 l.0007:17 l.0007:19 l.0018:17 l.0028:18 l.0028:20 l.0039:17 l.0039:20 l.0040:20 l.0040:25 l.0044:17 l.0044:19 l.0047:18 l.0053:17 l.0059:17
+vs p9d true NEW 0
+vs p9d false NEW 0
+vs p9d false GONE 2 l.0044:21 l.0047:24
+vs p7h true LOST 5 l.0022:17 l.0043:19 l.0082:19 l.0114:19 l.0114:21
+vs p7h true NEW 0
+vs p7h false NEW 0
+vs p7h false GONE 0
+vs v227 true LOST 46 l.0000:17 l.0000:19 l.0003:19 l.0007:17 l.0007:19 l.0018:17 l.0022:17 l.0028:18 l.0028:20 l.0029:17 l.0037:17 l.0037:19 l.0039:17 l.0039:20
+vs v227 true NEW 0
+vs v227 false NEW 0
+vs v227 false GONE 4 l.0003:21 l.0044:21 l.0047:24 l.0053:20

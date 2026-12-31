@@ -1,0 +1,20 @@
+8.6 294 programs {'true': 244, 'never': 38, 'some': 12}
+p9e true warned 100 some warned 0 false 2
+p9d true warned 100 some warned 0 false 2
+p7h true warned 131 some warned 8 false 20
+v227 true warned 166 some warned 12 false 24
+vs p9d true LOST 0 {} {} {} []
+vs p9d true NEW 0 {} {} {} []
+vs p9d some LOST 0 {} {} {} []
+vs p9d never FALSE NEW 0 {} {} {} []
+vs p9d never FALSE GONE 0 {} {} {} []
+vs p7h true LOST 31 {'ng': 8, 'sr0': 8, 'sgn': 5, 'srs': 5, 'cur': 5} {'for': 3, 'while': 4, 'catch': 4, 'ifc': 3, 'foreach': 4, 'time': 4, 'if': 3, 'else': 3, 'inloop': 3} {'loop': 17, 'top': 14} ['cur.else.top', 'cur.for.top', 'cur.if.loop']
+vs p7h true NEW 0 {} {} {} []
+vs p7h some LOST 8 {'su2': 2, 'su': 2, 'sr': 2, 'sg': 2} {'ifc': 4, 'else': 4} {'loop': 4, 'top': 4} ['sg.else.loop', 'sg.ifc.loop', 'sr.else.top']
+vs p7h never FALSE NEW 0 {} {} {} []
+vs p7h never FALSE GONE 18 {'su2': 6, 'su': 3, 'sr': 3, 'sg': 6} {'time': 2, 'inloop': 4, 'foreach': 2, 'for': 4, 'while': 2, 'if': 2, 'catch': 2} {'top': 12, 'loop': 6} ['sg.catch.top', 'sg.for.loop', 'sg.foreach.top']
+vs v227 true LOST 66 {'sr0': 11, 'ng': 10, 'pq2': 2, 'ml': 2, 'srs': 7, 'nestp': 2, 'sgn': 7, 'mt': 2, 'pl': 2, 'pc': 2, 'pq': 2, 'nf': 2, 'cur': 7, 'pn': 2, 'uu': 2, 'evalp': 2, 'mc': 2} {'while': 4, 'catch': 4, 'switch': 10, 'incatch': 12, 'foreach': 4, 'time': 4, 'ns': 12, 'if': 3, 'inloop': 3, 'up': 1, 'else': 3, 'ifc': 3, 'for': 3} {'top': 31, 'loop': 35} ['cur.else.top', 'cur.for.top', 'cur.if.loop']
+vs v227 true NEW 0 {} {} {} []
+vs v227 some LOST 12 {'su': 3, 'sg': 3, 'sr': 3, 'su2': 3} {'ifc': 4, 'switch': 4, 'else': 4} {'top': 6, 'loop': 6} ['sg.else.loop', 'sg.ifc.loop', 'sg.switch.loop']
+vs v227 never FALSE NEW 0 {} {} {} []
+vs v227 never FALSE GONE 22 {'su2': 7, 'sg': 7, 'su': 4, 'sr': 4} {'inloop': 4, 'foreach': 2, 'for': 4, 'ns': 2, 'catch': 2, 'time': 2, 'incatch': 2, 'if': 2, 'while': 2} {'loop': 8, 'top': 14} ['sg.catch.top', 'sg.for.loop', 'sg.foreach.top']

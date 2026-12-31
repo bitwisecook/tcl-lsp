@@ -1,0 +1,4 @@
+8.6 /tmp/wswopt9108sh_6 250 programs; end normally for some value 237
+p9e changed text of 59 failed 0 other output 0 error text only 0
+p9c changed text of 59 failed 0 other output 0 error text only 0
+WORSE p9e than p9c 0 | better 0

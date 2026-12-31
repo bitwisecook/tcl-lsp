@@ -1,0 +1,17 @@
+8.6 /tmp/wlistgmyzxwpf 130 programs, reads {'true': 302, 'false': 44, 'some': 23, 'none': 21}
+p9d warned {'true': 60, 'false': 1, 'none': 3, 'some': 1}
+p9c warned {'true': 37, 'false': 1, 'none': 2, 'some': 1}
+p7h warned {'true': 74, 'false': 3, 'none': 5, 'some': 2}
+v227 warned {'true': 107, 'some': 6, 'false': 6, 'none': 6}
+vs p9c true LOST 0
+vs p9c true NEW 23 l.0015:12 l.0023:14 l.0023:18 l.0031:14 l.0044:14 l.0045:12 l.0047:14 l.0068:18 l.0071:14 l.0071:21 l.0074:23 l.0075:16 l.0080:12 l.0081:14
+vs p9c false NEW 0
+vs p9c false GONE 0
+vs p7h true LOST 16 l.0001:16 l.0004:12 l.0008:14 l.0008:16 l.0012:19 l.0032:22 l.0037:13 l.0060:12 l.0060:14 l.0073:17 l.0095:14 l.0095:16 l.0110:17 l.0114:19
+vs p7h true NEW 2 l.0037:15 l.0112:18
+vs p7h false NEW 0
+vs p7h false GONE 2 l.0104:16 l.0105:16
+vs v227 true LOST 49 l.0000:14 l.0000:22 l.0001:16 l.0004:12 l.0004:23 l.0008:14 l.0008:16 l.0009:16 l.0012:19 l.0019:12 l.0019:21 l.0020:12 l.0021:15 l.0021:19
+vs v227 true NEW 2 l.0037:15 l.0068:18
+vs v227 false NEW 0
+vs v227 false GONE 5 l.0036:15 l.0041:20 l.0042:14 l.0104:16 l.0105:16

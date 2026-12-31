@@ -1,0 +1,20 @@
+8.6 294 programs {'true': 244, 'never': 38, 'some': 12}
+p9d true warned 100 some warned 0 false 2
+p9c true warned 43 some warned 0 false 2
+p7h true warned 131 some warned 8 false 20
+v227 true warned 166 some warned 12 false 24
+vs p9c true LOST 0 {} {} {} []
+vs p9c true NEW 57 {'evalp': 8, 'nf': 5, 'uu': 5, 'nestp': 5, 'pq': 5, 'pl': 5, 'pn': 8, 'pq2': 5, 'mc': 1, 'ml': 2, 'mt': 3, 'pc': 5} {'inloop': 5, 'else': 7, 'time': 6, 'while': 8, 'foreach': 6, 'ifc': 5, 'for': 7, 'if': 7, 'catch': 6} {'loop': 30, 'top': 27} ['evalp.catch.top', 'evalp.else.loop', 'evalp.for.loop']
+vs p9c some LOST 0 {} {} {} []
+vs p9c never FALSE NEW 0 {} {} {} []
+vs p9c never FALSE GONE 0 {} {} {} []
+vs p7h true LOST 31 {'sr0': 8, 'ng': 8, 'sgn': 5, 'cur': 5, 'srs': 5} {'inloop': 3, 'for': 3, 'if': 3, 'foreach': 4, 'while': 4, 'ifc': 3, 'time': 4, 'else': 3, 'catch': 4} {'loop': 17, 'top': 14} ['cur.else.top', 'cur.for.top', 'cur.if.loop']
+vs p7h true NEW 0 {} {} {} []
+vs p7h some LOST 8 {'sr': 2, 'su': 2, 'su2': 2, 'sg': 2} {'else': 4, 'ifc': 4} {'top': 4, 'loop': 4} ['sg.else.loop', 'sg.ifc.loop', 'sr.else.top']
+vs p7h never FALSE NEW 0 {} {} {} []
+vs p7h never FALSE GONE 18 {'sg': 6, 'sr': 3, 'su2': 6, 'su': 3} {'while': 2, 'inloop': 4, 'time': 2, 'foreach': 2, 'if': 2, 'for': 4, 'catch': 2} {'top': 12, 'loop': 6} ['sg.catch.top', 'sg.for.loop', 'sg.foreach.top']
+vs v227 true LOST 66 {'ng': 10, 'sr0': 11, 'cur': 7, 'srs': 7, 'pq2': 2, 'pl': 2, 'mt': 2, 'sgn': 7, 'nestp': 2, 'nf': 2, 'evalp': 2, 'pc': 2, 'pn': 2, 'uu': 2, 'mc': 2, 'pq': 2, 'ml': 2} {'for': 3, 'switch': 10, 'inloop': 3, 'foreach': 4, 'incatch': 12, 'while': 4, 'ns': 12, 'catch': 4, 'time': 4, 'if': 3, 'ifc': 3, 'else': 3, 'up': 1} {'loop': 35, 'top': 31} ['cur.else.top', 'cur.for.top', 'cur.if.loop']
+vs v227 true NEW 0 {} {} {} []
+vs v227 some LOST 12 {'su': 3, 'sg': 3, 'sr': 3, 'su2': 3} {'switch': 4, 'ifc': 4, 'else': 4} {'top': 6, 'loop': 6} ['sg.else.loop', 'sg.ifc.loop', 'sg.switch.loop']
+vs v227 never FALSE NEW 0 {} {} {} []
+vs v227 never FALSE GONE 22 {'su2': 7, 'sg': 7, 'su': 4, 'sr': 4} {'inloop': 4, 'ns': 2, 'incatch': 2, 'if': 2, 'catch': 2, 'for': 4, 'foreach': 2, 'while': 2, 'time': 2} {'loop': 8, 'top': 14} ['sg.catch.top', 'sg.for.loop', 'sg.foreach.top']

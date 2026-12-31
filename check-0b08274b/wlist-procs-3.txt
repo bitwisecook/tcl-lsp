@@ -1,0 +1,20 @@
+8.6 293 programs {'true': 269, 'never': 24}
+p9d true warned 198 some warned 0 false 2
+p9c true warned 156 some warned 0 false 2
+p7h true warned 207 some warned 0 false 18
+v227 true warned 234 some warned 0 false 18
+vs p9c true LOST 0 {} {} {} []
+vs p9c true NEW 42 {'mt': 1, 'pc': 4, 'pn': 3, 'pq': 4, 'pl': 5, 'uu': 4, 'pq2': 5, 'nf': 5, 'ml': 2, 'nestp': 4, 'mc': 2, 'evalp': 3} {'whilec': 3, 'ifc': 4, 'else': 5, 'try': 2, 'inloop': 4, 'while': 4, 'if': 2, 'for': 5, 'time': 3, 'ifcatch': 4, 'catch': 3, 'foreach': 3} {'proc': 42} ['evalp.if.proc', 'evalp.try.proc', 'evalp.whilec.proc']
+vs p9c some LOST 0 {} {} {} []
+vs p9c never FALSE NEW 0 {} {} {} []
+vs p9c never FALSE GONE 0 {} {} {} []
+vs p7h true LOST 23 {'cur': 5, 'code': 4, 'sr0': 3, 'sgn': 4, 'ng': 3, 'srs': 4} {'ifcatch': 1, 'for': 3, 'whilec': 2, 'inloop': 3, 'ifc': 3, 'if': 2, 'while': 1, 'else': 3, 'try': 2, 'time': 1, 'catch': 1, 'foreach': 1} {'proc': 23} ['code.else.proc', 'code.for.proc', 'code.ifc.proc']
+vs p7h true NEW 14 {'pl': 1, 'pn': 1, 'ml': 1, 'nf': 1, 'mt': 1, 'sr0': 1, 'evalp': 1, 'ng': 1, 'sg': 1, 'su': 1, 'pq2': 1, 'sr': 1, 'su2': 1, 'cur': 1} {'setc': 7, 'switch': 7} {'unset': 14} ['cur.setc.unset', 'evalp.switch.unset', 'ml.setc.unset']
+vs p7h some LOST 0 {} {} {} []
+vs p7h never FALSE NEW 0 {} {} {} []
+vs p7h never FALSE GONE 16 {'su2': 3, 'sr': 5, 'sg': 3, 'su': 5} {'if': 2, 'ifcatch': 2, 'whilec': 2, 'catch': 2, 'while': 2, 'time': 2, 'try': 2, 'foreach': 2} {'proc': 16} ['sg.if.proc', 'sg.try.proc', 'sg.whilec.proc']
+vs v227 true LOST 43 {'cur': 6, 'code': 5, 'pl': 1, 'pq2': 1, 'sr0': 4, 'mc': 1, 'ml': 1, 'sgn': 5, 'su': 1, 'pc': 1, 'nestp': 1, 'srs': 5, 'nf': 1, 'ng': 4, 'mt': 1, 'uu': 1, 'pq': 1, 'sr': 1, 'evalp': 1, 'pn': 1} {'incatch': 12, 'ifcatch': 1, 'switch': 8, 'for': 3, 'whilec': 2, 'inloop': 3, 'ifc': 3, 'if': 2, 'while': 1, 'else': 3, 'try': 2, 'time': 1, 'catch': 1, 'foreach': 1} {'unset': 7, 'proc': 36} ['code.else.proc', 'code.for.proc', 'code.ifc.proc']
+vs v227 true NEW 7 {'pl': 1, 'ml': 1, 'nf': 1, 'su': 1, 'pq2': 1, 'sr': 1, 'cur': 1} {'setc': 7} {'unset': 7} ['cur.setc.unset', 'ml.setc.unset', 'nf.setc.unset']
+vs v227 some LOST 0 {} {} {} []
+vs v227 never FALSE NEW 0 {} {} {} []
+vs v227 never FALSE GONE 16 {'su2': 3, 'sr': 5, 'sg': 3, 'su': 5} {'if': 2, 'ifcatch': 2, 'whilec': 2, 'catch': 2, 'while': 2, 'time': 2, 'try': 2, 'foreach': 2} {'proc': 16} ['sg.if.proc', 'sg.try.proc', 'sg.whilec.proc']

@@ -1,0 +1,17 @@
+8.6 /tmp/wlist0bly2skx 120 programs, reads {'true': 222, 'false': 66, 'some': 51, 'none': 37}
+p9e warned {'true': 16, 'none': 3}
+p9d warned {'true': 32, 'false': 6, 'some': 4, 'none': 3}
+p7h warned {'true': 20, 'some': 1, 'none': 3}
+v227 warned {'true': 57, 'false': 13, 'some': 12, 'none': 3}
+vs p9d true LOST 16 l.0008:19 l.0028:17 l.0037:17 l.0057:17 l.0057:19 l.0057:21 l.0095:17 l.0100:18 l.0101:20 l.0104:17 l.0104:19 l.0104:24 l.0111:17 l.0111:21
+vs p9d true NEW 0
+vs p9d false NEW 0
+vs p9d false GONE 6 l.0008:17 l.0073:17 l.0100:20 l.0101:22 l.0111:23 l.0116:19
+vs p7h true LOST 4 l.0010:19 l.0017:17 l.0083:19 l.0092:17
+vs p7h true NEW 0
+vs p7h false NEW 0
+vs p7h false GONE 0
+vs v227 true LOST 41 l.0002:17 l.0008:19 l.0010:19 l.0014:17 l.0017:17 l.0028:17 l.0029:18 l.0029:20 l.0035:17 l.0035:19 l.0037:17 l.0044:17 l.0044:19 l.0052:22
+vs v227 true NEW 0
+vs v227 false NEW 0
+vs v227 false GONE 13 l.0008:17 l.0015:17 l.0015:19 l.0073:17 l.0086:17 l.0086:24 l.0089:17 l.0092:21 l.0100:20 l.0101:22 l.0111:23 l.0112:19 l.0116:19

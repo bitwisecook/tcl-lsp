@@ -1,0 +1,19 @@
+BREAK ren-again-sub-before-1 sum free=zfresh main.tcl:2:9 (('8.6', 'unknown method "sum": must be destroy, two or zfresh'), ['main.tcl:2:9'])
+BREAK ren-swap-create-1 sum free=zfresh main.tcl:2:9 (('8.6', 'unknown method "sum": must be destroy, two or zfresh'), ['main.tcl:2:9'])
+BREAK ren-swap-create-1 sum free=zfresh main.tcl:9:9 (('8.6', 'unknown method "zfresh": must be destroy, sum or two'), ['main.tcl:9:9', 'main.tcl:15:5'])
+BREAK ren-if-create-1 sum free=zfresh main.tcl:2:9 (('8.6', 'unknown method "zfresh": must be destroy or sum'), ['main.tcl:2:9', 'main.tcl:13:5'])
+BREAK ren-if-create-1 sum free=zfresh main.tcl:9:9 (('8.6', 'unknown method "sum": must be destroy or zfresh'), ['main.tcl:9:9'])
+BREAK ren-del-create-0 sum free=zfresh main.tcl:2:9 (('8.6', 'unknown method "zfresh": must be destroy or sum'), ['main.tcl:2:9', 'main.tcl:14:5'])
+BREAK ren-del-create-0 sum free=zfresh main.tcl:9:9 (('8.6', 'unknown method "sum": must be destroy or zfresh'), ['main.tcl:9:9'])
+BREAK obj-eval-isa-new sum free=zfresh main.tcl:2:9 (('8.6', 'unknown method "zfresh": must be destroy or sum'), ['main.tcl:2:9', 'main.tcl:12:4'])
+BREAK obj-eval-isa-new sum free=zfresh main.tcl:6:9 (('8.6', 'unknown method "sum": must be destroy or zfresh'), ['main.tcl:6:9'])
+BREAK obj-eval-methods-new sum free=zfresh main.tcl:2:9 (('8.6', 'unknown method "zfresh": must be destroy or sum'), ['main.tcl:2:9', 'main.tcl:12:4'])
+BREAK obj-eval-methods-new sum free=zfresh main.tcl:6:9 (('8.6', 'unknown method "sum": must be destroy or zfresh'), ['main.tcl:6:9'])
+TOTAL 38 programs {'ok': 7, 'refused': 61, 'none': 22, 'BREAK': 11}
+REFUSED to a free name; True: a plain replacement of the word everywhere keeps the output
+{True: 61, False: 0}
+22 True LSP error -N: cannot rename Q: Q alone gets a second Q from this class. | obj-lit-call-mk-two sum lib.tcl:2:9 LSP error -32600: cannot rename `sum`: `${o}` alone gets a second `sum` from this class.
+15 True LSP error -N: cannot rename Q: nothing proves which class Q has, so this call may run the method. | ren-own-class1-0 sum main.tcl:2:9 LSP error -32600: cannot rename `sum`: nothing proves which class `[[info object class $o] new]` has, so this call may run the method.
+10 True LSP error -N: cannot rename Q: Q is dispatched here on a receiver whose class is not tracked, so the rename can neither prove this call reaches Q nor  | ren-proc-procvar-0-two sum lib.tcl:2:9 LSP error -32600: cannot rename `sum`: `sum` is dispatched here on a receiver whose class is not tracked, so the rename can neither prove this call reaches `sum
+9 True LSP error -N: cannot rename Q to Q: nothing proves that this call always reaches the renamed method (main.tcl, line N). | ren-ns-procvar-2 sum main.tcl:11:9 LSP error -32600: cannot rename `sum` to `zfresh`: nothing proves that this call always reaches the renamed method (main.tcl, line 15).
+5 True LSP error -N: cannot rename Q to Q: nothing proves that this call reaches another method (main.tcl, line N). | ren-ns-procvar-2 sum main.tcl:2:9 LSP error -32600: cannot rename `sum` to `zfresh`: nothing proves that this call reaches another method (main.tcl, line 15).

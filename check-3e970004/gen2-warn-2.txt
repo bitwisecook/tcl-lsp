@@ -1,0 +1,7 @@
+9.0 70 programs {} calls 511 that never work 271
+p8v W308 {'true': 9, 'false': 1}
+p8u W308 {'true': 9, 'false': 1}
+v227 W308 {}
+   FALSE v.0027 main.tcl 35 19 Unknown method 'onlyb' on class '::A'; did you mean 'onlya'?
+LOST against p8u 0 | NEW true 0
+LOST against v227 0 | NEW true 9

@@ -1,0 +1,17 @@
+8.6 /tmp/wlistrikwlwb6 130 programs, reads {'true': 304, 'false': 45, 'none': 24, 'some': 20}
+p9d warned {'true': 67, 'false': 2, 'some': 2, 'none': 3}
+p9c warned {'true': 42, 'some': 1, 'false': 1, 'none': 2}
+p7h warned {'true': 73, 'none': 4, 'some': 3, 'false': 6}
+v227 warned {'true': 112, 'false': 7, 'none': 4, 'some': 6}
+vs p9c true LOST 0
+vs p9c true NEW 25 l.0002:16 l.0004:16 l.0016:21 l.0022:14 l.0022:16 l.0024:14 l.0028:17 l.0031:12 l.0034:12 l.0036:22 l.0045:20 l.0048:14 l.0050:22 l.0051:12
+vs p9c false NEW 1 l.0095:14
+vs p9c false GONE 0
+vs p7h true LOST 6 l.0002:14 l.0025:14 l.0034:15 l.0103:14 l.0128:14 l.0128:18
+vs p7h true NEW 0
+vs p7h false NEW 0
+vs p7h false GONE 4 l.0002:18 l.0035:16 l.0047:14 l.0117:12
+vs v227 true LOST 46 l.0002:14 l.0005:14 l.0006:14 l.0006:16 l.0009:14 l.0010:16 l.0010:18 l.0015:14 l.0015:20 l.0015:22 l.0017:15 l.0017:17 l.0017:19 l.0018:14
+vs v227 true NEW 1 l.0089:12
+vs v227 false NEW 1 l.0018:22
+vs v227 false GONE 6 l.0002:18 l.0005:21 l.0035:16 l.0047:14 l.0091:14 l.0117:12

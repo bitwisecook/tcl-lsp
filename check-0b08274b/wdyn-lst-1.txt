@@ -1,0 +1,27 @@
+8.6 300 ['p9d', 'p9c'] (kind, new warns, old warns) {('some', '-', '-'): 57, ('always', 'new', 'old'): 120, ('always', '-', '-'): 28, ('some', 'new', 'old'): 34, ('false', '-', '-'): 44, ('false', 'new', 'old'): 5, ('false', 'new', '-'): 2, 'other error': 3, ('always', 'new', '-'): 4, ('some', 'new', '-'): 3}
+always fails, LOST 0 NEW 4 | fails for some c, d, LOST 0 NEW 3 | false NEW 2 false GONE 0
+## false NEW 91
+proc p {s c d} {
+set w 0
+if {$c} {set z 4} else {
+  catch {unset x}; {*}[list puts $c]; if {$c} [list incr z]
+}
+catch {set x 4}
+puts $x
+}
+p $S $C $D
+
+## false NEW 121
+proc p {s c d} {
+set w 0
+incr z
+time [list incr z]
+if {$c} {set z 4} else {
+  if {$c} {
+    puts $x; catch [list $s]; for {set i 0} {$i<2} {incr i} [list puts $c]
+  }; {*}[list puts $c]; catch {unset x}; while {[catch [list error $c]]} {incr z; break}
+}
+}
+p $S $C $D
+
+[('expected integer but got "a b"', 3)]

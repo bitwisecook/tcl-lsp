@@ -1,0 +1,20 @@
+8.6 293 programs {'true': 243, 'some': 6, 'never': 44}
+p9d true warned 103 some warned 0 false 4
+p9c true warned 40 some warned 0 false 4
+p7h true warned 135 some warned 4 false 20
+v227 true warned 170 some warned 6 false 24
+vs p9c true LOST 0 {} {} {} []
+vs p9c true NEW 63 {'pc': 8, 'pq': 8, 'nestp': 8, 'pq2': 5, 'nf': 5, 'ml': 1, 'pl': 5, 'pn': 5, 'uu': 8, 'evalp': 5, 'mc': 3, 'mt': 2} {'else': 8, 'foreach': 7, 'ifc': 6, 'while': 9, 'inloop': 6, 'if': 5, 'time': 7, 'catch': 7, 'for': 8} {'loop': 33, 'top': 30} ['evalp.else.top', 'evalp.for.top', 'evalp.if.loop']
+vs p9c some LOST 0 {} {} {} []
+vs p9c never FALSE NEW 0 {} {} {} []
+vs p9c never FALSE GONE 0 {} {} {} []
+vs p7h true LOST 32 {'sr0': 5, 'cur': 5, 'sgn': 8, 'srs': 8, 'ng': 5, 'code': 1} {'if': 3, 'foreach': 3, 'catch': 3, 'inloop': 5, 'else': 4, 'while': 3, 'ifc': 4, 'time': 3, 'for': 4} {'loop': 15, 'top': 17} ['code.inloop.loop', 'cur.catch.loop', 'cur.foreach.loop']
+vs p7h true NEW 0 {} {} {} []
+vs p7h some LOST 4 {'su2': 2, 'sg': 2} {'else': 2, 'ifc': 2} {'top': 4} ['sg.else.top', 'sg.ifc.top', 'su2.else.top']
+vs p7h never FALSE NEW 0 {} {} {} []
+vs p7h never FALSE GONE 16 {'su': 5, 'su2': 3, 'sg': 3, 'sr': 5} {'while': 2, 'inloop': 2, 'if': 4, 'for': 2, 'time': 2, 'foreach': 2, 'catch': 2} {'loop': 10, 'top': 6} ['sg.for.top', 'sg.if.loop', 'sg.inloop.top']
+vs v227 true LOST 67 {'cur': 7, 'pc': 2, 'pq': 2, 'sr0': 7, 'ng': 7, 'sgn': 10, 'pl': 2, 'pq2': 2, 'srs': 10, 'mc': 2, 'nestp': 2, 'ml': 2, 'uu': 3, 'nf': 2, 'mt': 2, 'evalp': 2, 'pn': 2, 'code': 1} {'foreach': 3, 'switch': 12, 'inloop': 5, 'ifc': 4, 'incatch': 10, 'time': 3, 'ns': 12, 'catch': 3, 'for': 4, 'else': 4, 'if': 3, 'while': 3, 'up': 1} {'loop': 33, 'top': 34} ['code.inloop.loop', 'cur.catch.loop', 'cur.foreach.loop']
+vs v227 true NEW 0 {} {} {} []
+vs v227 some LOST 6 {'su2': 3, 'sg': 3} {'switch': 2, 'ifc': 2, 'else': 2} {'top': 6} ['sg.else.top', 'sg.ifc.top', 'sg.switch.top']
+vs v227 never FALSE NEW 0 {} {} {} []
+vs v227 never FALSE GONE 20 {'su': 7, 'sg': 3, 'sr': 7, 'su2': 3} {'if': 4, 'catch': 2, 'ns': 2, 'while': 2, 'incatch': 2, 'time': 2, 'inloop': 2, 'for': 2, 'foreach': 2} {'top': 8, 'loop': 12} ['sg.for.top', 'sg.if.loop', 'sg.inloop.top']

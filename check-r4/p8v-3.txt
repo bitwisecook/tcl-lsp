@@ -1,0 +1,11 @@
+BREAK ren-again-sub-direct-1-two sum free=zfresh lib.tcl:2:9 (('8.6', 'unknown method "sum": must be destroy, two or zfresh'), ['lib.tcl:2:9'])
+BASE ren-var-meth-1   can't read "n": no such variable None
+BASE ren-del-before-0   invalid command name "OBJ" None
+TOTAL 39 programs {'ok': 6, 'refused': 75, 'none': 23, 'BREAK': 1, 'BASE': 2}
+REFUSED to a free name; True: a plain replacement of the word everywhere keeps the output
+{True: 75, False: 0}
+23 True LSP error -N: cannot rename Q: Q alone gets a second Q from this class. | obj-lit-methods-new sum main.tcl:2:9 LSP error -32600: cannot rename `sum`: `${o}` alone gets a second `sum` from this class.
+21 True LSP error -N: cannot rename Q: nothing proves which class Q has, so this call may run the method. | ren-var-direct-1-two sum lib.tcl:2:9 LSP error -32600: cannot rename `sum`: nothing proves which class `[$n new]` has, so this call may run the method.
+16 True LSP error -N: cannot rename Q: Q is dispatched here on a receiver whose class is not tracked, so the rename can neither prove this call reaches Q nor  | ren-again-procvar-0-two sum lib.tcl:2:9 LSP error -32600: cannot rename `sum`: `sum` is dispatched here on a receiver whose class is not tracked, so the rename can neither prove this call reaches `sum
+9 True LSP error -N: cannot rename Q to Q: nothing proves that this call always reaches the renamed method (main.tcl, line N). | obj-var-both-mk sum main.tcl:2:9 LSP error -32600: cannot rename `sum` to `zfresh`: nothing proves that this call always reaches the renamed method (main.tcl, line 12).
+6 True LSP error -N: cannot rename Q to Q: nothing proves that this call reaches another method (main.tcl, line N). | ren-again-sub-meth-1 sum main.tcl:2:9 LSP error -32600: cannot rename `sum` to `zfresh`: nothing proves that this call reaches another method (main.tcl, line 13).

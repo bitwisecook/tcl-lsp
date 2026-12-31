@@ -1,0 +1,7 @@
+8.6 69 programs {'base fails': 1} calls 414 that never work 150
+p8v W308 {}
+p8u W308 {}
+v227 W308 {'true': 1, 'false': 1}
+LOST against p8u 0 | NEW true 0
+LOST against v227 1 | NEW true 0
+   LOST w.0038 main.tcl 116 18 Unknown method 'onlyd' on class '::B'; did you mean 'onlyb'?
