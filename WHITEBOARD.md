@@ -1107,6 +1107,7 @@ The list and release watch notes of 21 December that stood here are finished; th
   - **C: 06, on top of B.** #3761, then #3758.
   - Until A is merged, stay on branches from `171cd3f041`, test only the crates you change, open no pull request and start no CI. Merge `rust` once after A.
 - 2026-12-31T22:51Z The coordinator agreed to the plan A, B, C. #3023: the comparison finds no code missing from #3090, but some documentation, which 18 brings in. When #3023 closes, its branch (`6c06990603`) and `codex/bigip-language-bindings` stay, because documents in `bigip-control-rs` link to commits on both. #2723: reported as approved by the maintainer, the 2.2.8 tag publishes `tcl-lsp-cli` and `tcl-lsp-dev` to `ghcr.io/bitwisecook`, in a job that waits for the maintainer's approval like the marketplaces. The pull request itself only builds the images.
+- 2026-12-31T23:06Z **The maintainer (23:06Z): "3090 / 3023 are being worked on elsewhere".** Nobody here merges, closes or pushes to either, and 18 stops its work on them. Pull request A leaves our plan. **B goes first, on `rust` `171cd3f041`, collected by 02; then C, by 06.** The dependency updates still leave out #3577, #3580 and the `action-gh-release` part of #3581. If #3090 reaches `rust` from the other side, the steward posts it here and everyone merges `rust` once.
 
 ## Decisions (steward and maintainer only)
 
@@ -1499,7 +1500,7 @@ Checked 2026-12-31T22:49Z on `rust` `171cd3f041`. **`rust` is frozen since 16:17
 
 | Chunk | State | Current work | Pull request and exact-head CI | Next |
 | --- | --- | --- | --- | --- |
-| 00 | active | 2.2.8 is held for 11 issues; `171cd3f041` stays the tested base. Plan A, B, C is in Broadcasts | #3503: draft, on hold | Checks each of the three before its merge, then a new candidate |
+| 00 | active | 2.2.8 is held for 11 issues; `171cd3f041` stays the tested base. B, then C (see Broadcasts) | #3503: draft, on hold | Checks B and C before the merge, then a new candidate |
 | 01 | active | — | — | — |
 | 02 | active | #3471, #3743, #3774 | — | Branch only, until the release question is answered |
 | 03 | active | #3675, #3751, #3718 | — | Branch only, until the release question is answered |
@@ -1515,7 +1516,7 @@ Checked 2026-12-31T22:49Z on `rust` `171cd3f041`. **`rust` is frozen since 16:17
 | 14 | active | #3757. #2551, #3010, #3745, #3752, #3754 and #3760 later | — | Branch only, until the release question is answered |
 | 15 | active | — | — | — |
 | 17 | active | #2969 stays open; #2546 and #2950 after the release | — | — |
-| 18 | active | #3090 with all companion repositories and pins; #3231 to `f5q-rs` or `f5-cli` | #3090: conflicts | Pull request A |
+| 18 | active | #3231 to `f5q-rs` or `f5-cli` | #3090: worked on elsewhere, hands off | — |
 | tcltest | active | — | — | — |
 | TclOO | active | #3617 closed. #3731 after the release | — | — |
 
