@@ -1,0 +1,81 @@
+    Finished `ci` profile [optimized] target(s) in 1m 59s
+built fad9e09c7c as m31
+vmpool/vmdata/subvol-800-disk-0  400G  387G   14G  97% /
+P12BUILT
+## m31 programs 37 edits 1291 changed result 24 in ['3702c', '3703b', '3704a', '3704b', '3707b', '3714b', '3715']
+   3702c 8.6 Wrap code block in braces | '5\nz z\n5\nERR can\'t read "i5": no such variable' -> '5\nz z\n5\n15\n25\n'
+   3702c 9.0 Wrap code block in braces | '5\nz z\n5\nERR can\'t read "i5": no such variable' -> '5\nz z\n5\n15\n25\n'
+   3703b 8.6 Rewrite to `eval [list …]` (passes each substituted word as one argument; no re-parsing) | 'a b\n2:2 {3 4}\n3:1 2 {3 4}\n3:lit a b\n' -> 'a b\n2:2 {3 4}\n3:1 2 {3 4}\n2:lit {a b}\n'
+   3703b 8.6 Wrap code block in braces | 'a b\n2:2 {3 4}\n3:1 2 {3 4}\n3:lit a b\n' -> 'a b\n2:2 {3 4}\n3:1 2 {3 4}\n2:lit {a b}\n'
+   3703b 9.0 Rewrite to `eval [list …]` (passes each substituted word as one argument; no re-parsing) | 'a b\n2:2 {3 4}\n3:1 2 {3 4}\n3:lit a b\n' -> 'a b\n2:2 {3 4}\n3:1 2 {3 4}\n2:lit {a b}\n'
+   3703b 9.0 Wrap code block in braces | 'a b\n2:2 {3 4}\n3:1 2 {3 4}\n3:lit a b\n' -> 'a b\n2:2 {3 4}\n3:1 2 {3 4}\n2:lit {a b}\n'
+   3704a 8.6 Replace with ASCII equivalent | '“it-is-5”\na “b” c\n' -> 'it-is-5\na “b” c\n'
+   3704a 8.6 Replace with ASCII equivalent | '“it-is-5”\na “b” c\n' -> '“it-is-5”\na "b” c\n'
+   3704a 8.6 Replace with ASCII equivalent | '“it-is-5”\na “b” c\n' -> '“it-is-5”\na “b" c\n'
+   3704a 9.0 Replace with ASCII equivalent | '“it-is-5”\na “b” c\n' -> 'it-is-5\na “b” c\n'
+   3704a 9.0 Replace with ASCII equivalent | '“it-is-5”\na “b” c\n' -> '“it-is-5”\na "b” c\n'
+   3704a 9.0 Replace with ASCII equivalent | '“it-is-5”\na “b” c\n' -> '“it-is-5”\na “b" c\n'
+   3704b 8.6 Replace with ASCII equivalent | '‘one’\n3\n' -> "'one’\n3\n"
+   3704b 8.6 Replace with ASCII equivalent | '‘one’\n3\n' -> "‘one'\n3\n"
+   3704b 8.6 Replace with ASCII equivalent | '‘one’\n3\n' -> '‘one’\n1\n'
+   3704b 9.0 Replace with ASCII equivalent | '‘one’\n3\n' -> "'one’\n3\n"
+   3704b 9.0 Replace with ASCII equivalent | '‘one’\n3\n' -> "‘one'\n3\n"
+   3704b 9.0 Replace with ASCII equivalent | '‘one’\n3\n' -> '‘one’\n1\n'
+   3707b 8.6 Extract selection into proc | '1\n6\n2\n3\n6\n4\n6\n5\n' -> 'ERR can\'t read "q": no such variable'
+   3707b 9.0 Extract selection into proc | '1\n6\n2\n3\n6\n4\n6\n5\n' -> 'ERR can\'t read "q": no such variable'
+   3714b 8.6 Brace expr for safety and performance | 'TIMEOUT' -> '6\n8\n1\nt\n0\n1\n7\n'
+   3714b 9.0 Brace expr for safety and performance | 'TIMEOUT' -> '6\n8\n1\nt\n0\n1\n7\n'
+   3715 8.6 Insert '--' option terminator | '1\n1\nERR bad option "-x": must be -all, -about, -indices, -in' -> '1\n1\n1\nm\n'
+   3715 9.0 Insert '--' option terminator | '1\n1\nERR bad option "-x": must be -all, -about, -indices, -in' -> '1\n1\n1\nm\n'
+## m31 programs 12 edits 318 changed result 2 in ['k expr function']
+   k expr function 8.6 Inline proc 'f' | '6\n' -> 'ERR invalid command name "tcl::mathfunc::dbl"'
+   k expr function 9.0 Inline proc 'f' | '6\n' -> 'ERR invalid command name "tcl::mathfunc::dbl"'
+## m31 programs 19 edits 460 changed result 0 in []
+## m31 programs 8 edits 244 changed result 0 in []
+P12EDITS
+1984 programs, truly unset 507
+m31 false 95 missed 95
+   false {'scan.expr': 2, 'bscan.expr': 2, 'regexp.expr': 2, 'regexpi.expr': 2, 'if.br': 2, 'if.ret': 5, 'if.quoted': 2, 'if.str': 2, 'if.word': 2, 'if.stmt': 4, 'if.lines': 2, 'if.cond': 10, 'if.set': 12, 'if.catch': 10, 'if.after': 2, 'catch.stmt': 8, 'catch.expr': 2, 'catch2.expr': 2, 'eval.expr': 2, 'eval.set': 12, 'eval.after': 2, 'nested.expr': 2, 'two.expr': 2, 'cond.expr': 2}
+   missed {'if.before': 2, 'none.ret': 3, 'none.br': 4, 'none.quoted': 4, 'none.str': 4, 'none.lines': 4, 'none.cond': 4, 'none.stmt': 2, 'none.catch': 2, 'other.ret': 2, 'other.br': 2, 'other.quoted': 2, 'other.str': 2, 'other.stmt': 2, 'other.lines': 2, 'other.catch': 2, 'unset.after': 2, 'unset.stmt': 2, 'unset.set': 2, 'err.after': 2, 'err.stmt': 2, 'err.set': 2, 'loop.list': 2, 'loop.before': 2, 'loop.expr': 2, 'loop.br': 8, 'loop.quoted': 8, 'loop.str': 8, 'loop.lines': 8, 'loop.stmt': 2}
+m30 false 877 missed 95
+r227 false 182 missed 301
+missed by m31 not by m30 []
+missed by m31 not by r227 ['if.set.before.proc', 'if.set.before.top', 'other.dollar.ret.proc', 'other.incr.ret.proc', 'loop.set.list.proc', 'loop.set.list.top', 'loop.set.before.proc', 'loop.set.before.top', 'loop.set.expr.proc', 'loop.set.expr.top', 'loop.dollar.br.proc', 'loop.dollar.br.top', 'loop.dollar.quoted.proc', 'loop.dollar.quoted.top', 'loop.dollar.str.proc', 'loop.dollar.str.top', 'loop.dollar.lines.proc', 'loop.dollar.lines.top', 'loop.incr.br.proc', 'loop.incr.br.top', 'loop.incr.quoted.proc', 'loop.incr.quoted.top', 'loop.incr.str.proc', 'loop.incr.str.top', 'loop.incr.lines.proc', 'loop.incr.lines.top']
+false in m31 not in m30 []
+false in m31 not in r227 []
+P12BR
+3692 15 right m31 4 m30 4 refused m31 11 m30 11 []
+3715 7 right m31 7 m30 7 refused m31 0 m30 0 []
+3718 15 right m31 9 m30 9 refused m31 0 m30 0 [('set opt --dialect tcl8.6', False), ('set opt --profile full', False), ('set minify --aggressive', False), ('br opt --dialect tcl8.6', False), ('br opt --profile full', False), ('br minify --aggressive', False)]
+3734 9 right m31 9 m30 9 refused m31 0 m30 0 []
+3736 7 right m31 7 m30 7 refused m31 0 m30 0 []
+3741 6 right m31 6 m30 6 refused m31 0 m30 0 []
+308 6 right m31 6 m30 6 refused m31 0 m30 0 []
+3617 17 right m31 3 m30 3 refused m31 13 m30 13 [('def.meth', False)]
+3619 15 right m31 9 m30 9 refused m31 0 m30 0 [('fwdbad', 'diag [] tclsh \'ERR wrong # args: should be "t a b"\\n\''), ('cmbad', 'diag [] tclsh \'ERR wrong # args: should be "C k a"\\n\''), ('copybad', "diag [] tclsh 'ERR notobj does not refer to an object\\n'"), ('infoc', "diag [] tclsh 'ERR notobj
+3729 22 right m31 22 m30 22 refused m31 0 m30 0 []
+8.6 run 122 skipped [('fw.objns', 'wrong # args: should be "::oo::Obj12 f a b"'), ('in.abbr', 'unknown or ambiguous subcommand "me": must be call, construc')]
+   m31 reports 3 [('sl.abbr', ['W315']), ('sl.slot', ['W308']), ('od.ns', ['W308'])]
+   m30 reports 3 [('sl.abbr', ['W315']), ('sl.slot', ['W308']), ('od.ns', ['W308'])]
+   r227 reports 25 [('cm.fwd', ['W308']), ('cm.fwd2', ['W308']), ('sl.slot', ['W308']), ('od.mixnew', ['W308']), ('od.flt', ['W308']), ('od.nextm', ['W308']), ('od.defproc', ['W308']), ('od.defself', ['W308']), ('od.ns', ['W308']), ('sm.y', ['W308']), ('sm.xy', ['W308']), ('sm.sub', ['W308']), ('sm.xthen', ['W308']), ('sm.late', ['W308']), ('sm.latesup', ['W308']), ('sm.latemix', ['W308']), ('sm.unk', ['W308']), ('sm.xobj', ['W308']), ('sm.computed', ['W308']), ('sm.append', ['W308']), ('sm.my', ['W308']), ('sm.ns', ['W308']), ('sm.nsv', ['W308']), ('sm.base', ['W308']), ('sm.redefX', ['W308'])]
+9.0 run 159 skipped [('fw.objns', 'wrong # args: should be "::oo::Obj22 f a b"'), ('in.abbr', 'unknown or ambiguous subcommand "me": must be call, construc'), ('cm.inh2', 'wrong # args: should be "C f"')]
+   m31 reports 3 [('sl.abbr', ['W315']), ('sl.slot', ['W308']), ('od.ns', ['W308'])]
+   m30 reports 3 [('sl.abbr', ['W315']), ('sl.slot', ['W308']), ('od.ns', ['W308'])]
+   r227 reports 25 [('cm.fwd', ['W308']), ('cm.fwd2', ['W308']), ('sl.slot', ['W308']), ('od.mixnew', ['W308']), ('od.flt', ['W308']), ('od.nextm', ['W308']), ('od.defproc', ['W308']), ('od.defself', ['W308']), ('od.ns', ['W308']), ('sm.y', ['W308']), ('sm.xy', ['W308']), ('sm.sub', ['W308']), ('sm.xthen', ['W308']), ('sm.late', ['W308']), ('sm.latesup', ['W308']), ('sm.latemix', ['W308']), ('sm.unk', ['W308']), ('sm.xobj', ['W308']), ('sm.computed', ['W308']), ('sm.append', ['W308']), ('sm.my', ['W308']), ('sm.ns', ['W308']), ('sm.nsv', ['W308']), ('sm.base', ['W308']), ('sm.redefX', ['W308'])]
+9.1 run 159 skipped [('fw.objns', 'wrong # args: should be "::oo::Obj22 f a b"'), ('in.abbr', 'unknown or ambiguous subcommand "me": must be call, construc'), ('cm.inh2', 'wrong # args: should be "C f"')]
+   m31 reports 3 [('sl.abbr', ['W315']), ('sl.slot', ['W308']), ('od.ns', ['W308'])]
+   m30 reports 3 [('sl.abbr', ['W315']), ('sl.slot', ['W308']), ('od.ns', ['W308'])]
+   r227 reports 25 [('cm.fwd', ['W308']), ('cm.fwd2', ['W308']), ('sl.slot', ['W308']), ('od.mixnew', ['W308']), ('od.flt', ['W308']), ('od.nextm', ['W308']), ('od.defproc', ['W308']), ('od.defself', ['W308']), ('od.ns', ['W308']), ('sm.y', ['W308']), ('sm.xy', ['W308']), ('sm.sub', ['W308']), ('sm.xthen', ['W308']), ('sm.late', ['W308']), ('sm.latesup', ['W308']), ('sm.latemix', ['W308']), ('sm.unk', ['W308']), ('sm.xobj', ['W308']), ('sm.computed', ['W308']), ('sm.append', ['W308']), ('sm.my', ['W308']), ('sm.ns', ['W308']), ('sm.nsv', ['W308']), ('sm.base', ['W308']), ('sm.redefX', ['W308'])]
+c.w159 fails {'m31': True, 'r227': False}
+s.w159 fails {'m31': True, 'r227': False}
+w160.m fails {'m31': True, 'r227': False}
+w160.o fails {'m31': True, 'r227': False}
+l1 fails {'m31': True, 'r227': True}
+l1f fails {'m31': True, 'r227': True}
+l2 fails {'m31': True, 'r227': True}
+l2f fails {'m31': True, 'r227': True}
+l3 fails {'m31': True, 'r227': True}
+l1v fails {'m31': True, 'r227': True}
+w161.b fails {'m31': False, 'r227': False}
+m31 runs 20 hang 0 old answers 0 late after close 19 slowest 0.3
+P12END
