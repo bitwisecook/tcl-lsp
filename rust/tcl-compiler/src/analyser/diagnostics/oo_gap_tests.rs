@@ -253,3 +253,32 @@ fn a_method_that_a_helper_names() {
         silent(source, NINE);
     }
 }
+
+#[test]
+fn a_method_that_self_forward_gives_the_class() {
+    for definition in [
+        "oo::class create C {self forward f list a}",
+        "oo::class create C {self {forward f list a}}",
+        "oo::class create C {}\noo::define C self forward f list a",
+        "oo::class create C {self forward f list a\nself method g {} {my f; [self] f}}\nC g",
+        "oo::class create C {self forward F list a\nself {export F; forward f list}}\nC F",
+        "oo::class create B {self method f {x} {}}\noo::class create C {superclass B; self forward f list a}",
+    ] {
+        silent(&format!("{definition}\nC f 1 2 3\n"), BOTH);
+    }
+    for source in [
+        "oo::class create C {forward f list a}\nC f 1\n",
+        "oo::class create B {self forward f list a}\noo::class create C {superclass B}\nC f 1\n",
+        "oo::class create C {self forward f list a}\n[C new] f\n",
+        "oo::class create C {self forward f list a}\nset o [C new]\n$o f\n",
+        "oo::class create C {self forward f list a\nmethod m {} {my f}}\n[C new] m\n",
+    ] {
+        reports(source, BOTH, "W308", "f");
+    }
+    reports(
+        "oo::class create C {self forward F list a}\nC F 1\n",
+        BOTH,
+        "W308",
+        "F",
+    );
+}

@@ -163,6 +163,7 @@ impl Analyser {
                     .dispatch_provider(heir_q, method, false, MethodBucket::Class)
                     .is_some()
                 || self.class_object_has_method(heir, method, hierarchy)
+                || heir.class_forwards.iter().any(|name| name == method)
                 || self.class_definer_grammar(heir_q).is_none_or(|grammar| {
                     grammar.dynamic_method_dispatch
                         || grammar

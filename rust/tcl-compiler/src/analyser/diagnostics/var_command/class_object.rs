@@ -153,7 +153,9 @@ impl Analyser {
         method: &str,
         hierarchy: &ClassHierarchy,
     ) -> Option<Diagnostic> {
-        if site.has_expand {
+        let forwarded = (self.result.all_classes.get(class_q))
+            .is_some_and(|cd| cd.class_forwards.iter().any(|name| name == method));
+        if site.has_expand || forwarded {
             return None;
         }
         let (provider, _) =
@@ -265,6 +267,7 @@ impl Analyser {
         hierarchy
             .dispatch_provider(class_q, method, true, MethodBucket::Class)
             .is_some()
+            || self.forwards_publicly(cd, method)
             || !self.refuses_to_name_an_instance(cd, method)
                 && self
                     .class_definer_grammar(class_q)
@@ -273,6 +276,17 @@ impl Analyser {
             || self.metaclass_def(class_q).is_some_and(|meta| {
                 self.metaclass_instance_method(&meta.qualified_name, method, hierarchy)
             })
+    }
+
+    /// Whether `self forward` gave `cd` itself an exported `method`.
+    fn forwards_publicly(&self, cd: &ClassDef, method: &str) -> bool {
+        let is_public = || {
+            self.class_definer_grammar(&cd.qualified_name)
+                .is_some_and(|grammar| grammar.member_default_exported(method))
+        };
+        cd.class_forwards.iter().any(|name| name == method)
+            && !cd.class_unexports.contains(method)
+            && (cd.class_exports.contains(method) || is_public())
     }
 
     /// Whether `method` is a constructor with a name, which the metaclass of
