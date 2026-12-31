@@ -96,6 +96,9 @@ are faster and closer to C Tcl.
   inside `if` or `catch`, by a helper or in a loop, or is renamed first.
   W210 is no longer given for a read after `catch {uplevel #0 $script}`.
   (#3743)
+- Tcltest files can show more taint warnings (T100 to T104), because the bodies
+  of the tests are analysed now. Some are false, such as for a test's own server
+  socket. (#3688)
 - With `--dialect tcl8.4`, `tcl opt` can replace a variable that a command of a
   Tcllib package changes, as in 2.2.7. (#3675)
 
