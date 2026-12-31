@@ -61,7 +61,7 @@ The refactoring uses the semantic model to count references. It only fires when 
 - The value would join the name before it: `$x$y` with `1` for `$y` would read `$x1` (returns `None`).
 - Inlining a brace-quoted value into an interpolated word would activate a `$`, `[` or `\` that was literal inside the braces (returns `None`).
 - Something else uses the variable by its name (`incr n`, `helper n`, `info exists n`), or `global`, `variable` or `upvar` links it to another frame (returns `None`).
-- A command in the same procedure can set the variable without naming it (`dict with d {}`, `set $n 1`, `eval $script`), or an `uplevel` script in the document mentions the name (returns `None`).
+- A command in the same procedure can set the variable without naming it (`dict with d {}`, `set $n 1`, `eval $script`, `catch $script`), or an `uplevel` script in the document mentions the name (returns `None`).
 - The script runs in the frame of other code (`after 1 {…}`, `uplevel 1 {…}`), which can use the variable too (returns `None`).
 - Value expression has side effects that should only execute once.
 
