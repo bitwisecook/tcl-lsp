@@ -1,0 +1,17 @@
+BREAK plain-tog-procg-two sum free=zfresh lib.tcl:1:28 (('8.6', '0:g\n1:unknown method "zfresh": must be destroy or sum\n'), ['lib.tcl:1:28', 'lib.tcl:3:21'])
+BREAK plain-tog-procg-two sum free=zfresh lib.tcl:2:50 (('8.6', '0:g\n1:unknown method "sum": must be destroy or zfresh\n'), ['lib.tcl:2:50'])
+BREAK plain-tog-meth-two sum free=zfresh lib.tcl:1:28 (('8.6', '0:g\n1:unknown method "zfresh": must be destroy or sum\n'), ['lib.tcl:1:28', 'lib.tcl:3:65'])
+BREAK plain-tog-meth-two sum free=zfresh lib.tcl:2:50 (('8.6', '0:g\n1:unknown method "sum": must be destroy or zfresh\n'), ['lib.tcl:2:50'])
+BREAK plain-del-procin-two sum free=zfresh lib.tcl:1:28 (('8.6', '0:o\n1:unknown method "sum": must be destroy or zfresh\n'), ['lib.tcl:1:28'])
+BREAK plain-del-procin-two sum free=zfresh lib.tcl:2:50 (('8.6', '0:o\n1:unknown method "zfresh": must be destroy or sum\n'), ['lib.tcl:2:50', 'lib.tcl:3:43'])
+BREAK plain-proc-procs-two sum free=zfresh lib.tcl:2:50 (('8.6', '1:invalid command name "S"\n1:unknown method "sum": must be destroy or zfresh\n'), ['lib.tcl:2:50'])
+BREAK plain-if-procs-two sum free=zfresh lib.tcl:2:50 (('8.6', '1:invalid command name "S"\n1:unknown method "sum": must be destroy or zfresh\n'), ['lib.tcl:2:50'])
+BREAK plain-third-procin-two sum free=zfresh lib.tcl:1:28 (('8.6', '0:o\n1:unknown method "sum": must be destroy or zfresh\n'), ['lib.tcl:1:28'])
+BREAK plain-third-procin-two sum free=zfresh lib.tcl:2:50 (('8.6', '0:o\n1:unknown method "zfresh": must be destroy or sum\n'), ['lib.tcl:2:50', 'lib.tcl:3:43'])
+TOTAL 242 programs {'ok': 132, 'none': 153, 'refused': 487, 'BREAK': 10}
+REFUSED to a free name; True: a plain replacement of the word everywhere keeps the output
+{True: 487, False: 0}
+384 True LSP error -N: cannot rename Q to Q: this gives a class a name that another class has at another time, so a call can reach either of them (main.tcl, li | plain-away-rel sum main.tcl:1:28 LSP error -32600: cannot rename `sum` to `zfresh`: this gives a class a name that another class has at another time, so a call can reach either of them (main.tc
+59 True LSP error -N: cannot rename Q to Q: nothing proves that this call reaches another method (main.tcl, line N). | plain-away-var sum main.tcl:1:28 LSP error -32600: cannot rename `sum` to `zfresh`: nothing proves that this call reaches another method (main.tcl, line 4).
+42 True LSP error -N: cannot rename Q: nothing proves which class Q has, so this call may run the method (main.tcl, line N). | plain-away-retv sum main.tcl:1:28 LSP error -32600: cannot rename `sum`: nothing proves which class `[set o [other::mk]]` has, so this call may run the method (main.tcl, line 4).
+2 True LSP error -N: cannot rename Q: nothing proves which class Q has, so this call may run the method (lib.tcl, line N). | plain-awayin-procs-two sum lib.tcl:1:28 LSP error -32600: cannot rename `sum`: nothing proves which class `[S new]` has, so this call may run the method (lib.tcl, line 3).
