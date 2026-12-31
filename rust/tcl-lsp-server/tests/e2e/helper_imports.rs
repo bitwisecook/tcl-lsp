@@ -199,6 +199,18 @@ fn references_follow_every_change_of_the_helper() {
     lsp.await_response(early, "textDocument/references", Duration::from_secs(20));
     assert!(!found(&mut lsp));
 
+    // An open test gets its own new records only in its next diagnostics run.
+    let test_uri = uri_of("work.test");
+    lsp.open_ready(&test_uri, test);
+    for round in 0..3 {
+        lsp.replace_document(&helper, 2 * round + 11, HELPER);
+        assert!(found(&mut lsp), "open, round {round}");
+        lsp.replace_document(&helper, 2 * round + 12, NO_IMPORT);
+        assert!(!found(&mut lsp), "open, round {round}");
+    }
+    lsp.close_document(&test_uri);
+    comes_to(&mut lsp, false, "the test closed");
+
     lsp.close_document(&helper);
     comes_to(&mut lsp, true, "closed without saving");
 
