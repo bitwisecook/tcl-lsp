@@ -1,0 +1,25 @@
+names 165 programs; originals that raise at the top level: {'8.4': 0}
+tcl-e7bc default 115/165 the same
+   an error before and after, other wording: 0 ; a result or an error differs: 50
+   8.4 50
+      ('htmlparse/0/top', ('\n', ''), ('4\n', ''))
+      ('htmlparse/0/proc', ('\n0\n\n', ''), ('4\n0\n\n', ''))
+      ('htmlparse/0/catch', ('0\n\n', ''), ('0\n4\n', ''))
+tcl-e7bc --profile full 115/165 the same
+   an error before and after, other wording: 0 ; a result or an error differs: 50
+   8.4 50
+      ('htmlparse/0/top', ('\n', ''), ('4\n', ''))
+      ('htmlparse/0/proc', ('\n0\n\n', ''), ('4\n0\n\n', ''))
+      ('htmlparse/0/catch', ('0\n\n', ''), ('0\n4\n', ''))
+tcl-m9 default 115/165 the same
+   an error before and after, other wording: 0 ; a result or an error differs: 50
+   8.4 50
+      ('htmlparse/0/top', ('\n', ''), ('4\n', ''))
+      ('htmlparse/0/proc', ('\n0\n\n', ''), ('4\n0\n\n', ''))
+      ('htmlparse/0/catch', ('0\n\n', ''), ('0\n4\n', ''))
+tcl-m9 --profile full 115/165 the same
+   an error before and after, other wording: 0 ; a result or an error differs: 50
+   8.4 50
+      ('htmlparse/0/top', ('\n', ''), ('4\n', ''))
+      ('htmlparse/0/proc', ('\n0\n\n', ''), ('4\n0\n\n', ''))
+      ('htmlparse/0/catch', ('0\n\n', ''), ('0\n4\n', ''))

@@ -1,0 +1,25 @@
+doubles 594 programs; originals that raise at the top level: {'8.4': 0, '8.5': 0, '8.6': 0, '9.0': 0, '9.1': 0}
+tcl-e7bc default 2848/2970 the same
+   an error before and after, other wording: 65 ; a result or an error differs: 57
+   8.4 57
+      ('Inf $b if', ('1\nfloating-point value too large to represent\n', ''), ('0\nyes\n', ''))
+      ('Inf ($b) if', ('1\nfloating-point value too large to represent\n', ''), ('0\nyes\n', ''))
+      ('Inf +($b) expr', ('0\ninf\n', ''), ('1\nfloating-point value too large to represent\n', ''))
+tcl-e7bc --profile full 2848/2970 the same
+   an error before and after, other wording: 65 ; a result or an error differs: 57
+   8.4 57
+      ('Inf $b if', ('1\nfloating-point value too large to represent\n', ''), ('0\nyes\n', ''))
+      ('Inf ($b) if', ('1\nfloating-point value too large to represent\n', ''), ('0\nyes\n', ''))
+      ('Inf +($b) expr', ('0\ninf\n', ''), ('1\nfloating-point value too large to represent\n', ''))
+tcl-m9 default 2892/2970 the same
+   an error before and after, other wording: 52 ; a result or an error differs: 26
+   8.4 26
+      ('Inf !!$b if', ('0\nyes\n', ''), ('1\nfloating-point value too large to represent\n', ''))
+      ('Inf +($b) if', ('0\nyes\n', ''), ('1\nfloating-point value too large to represent\n', ''))
+      ('Inf +($b) expr', ('0\ninf\n', ''), ('1\nfloating-point value too large to represent\n', ''))
+tcl-m9 --profile full 2892/2970 the same
+   an error before and after, other wording: 52 ; a result or an error differs: 26
+   8.4 26
+      ('Inf !!$b if', ('0\nyes\n', ''), ('1\nfloating-point value too large to represent\n', ''))
+      ('Inf +($b) if', ('0\nyes\n', ''), ('1\nfloating-point value too large to represent\n', ''))
+      ('Inf +($b) expr', ('0\ninf\n', ''), ('1\nfloating-point value too large to represent\n', ''))
