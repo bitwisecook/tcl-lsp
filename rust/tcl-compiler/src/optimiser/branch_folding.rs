@@ -107,7 +107,7 @@ fn propagate_into_branches(ctx: &mut PassContext<'_>, fu: &FunctionUnit) {
     let constants = sccp_constants_for(fu);
     // Numeric-type context so identity rewrites (`$x + 0` → `$x`, etc.) on a
     // branch condition fire only when the dropped operand is provably numeric.
-    let numeric = operand_types(fu);
+    let numeric = operand_types(fu, ctx.dialect);
     // A `Selected` fact is no branch: its block holds a statement, and the
     // terminator it ends in is some other condition's to fold.
     let folded: HashSet<String> = fu
