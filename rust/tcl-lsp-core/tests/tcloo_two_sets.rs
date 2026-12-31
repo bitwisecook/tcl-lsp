@@ -115,3 +115,25 @@ fn the_only_set_keeps_the_known_class() {
         1,
     );
 }
+
+/// `[mk 0]` is empty, so the call runs something else.
+#[test]
+fn an_empty_result_can_run_another_command() {
+    let empty = "proc mk f {if {$f} {return [A new]}}";
+    let whole = "proc mk f {if {$f} {return [A new]} else {A new}}";
+    for (other, expands) in [
+        ("proc wrong args {}", "{*}"),
+        ("proc unknown args {}", ""),
+        ("proc un args {}\nnamespace unknown un", ""),
+        ("proc {} m {}", ""),
+    ] {
+        for call in [
+            format!("{expands}[mk 0] wrong"),
+            format!("set o [mk 0]\n{expands}$o wrong"),
+        ] {
+            unknown(&format!("{other}\n{empty}\n{call}"), 0);
+            unknown(&format!("{other}\n{whole}\n{call}"), 1);
+        }
+    }
+    unknown(&format!("{empty}\n[mk 0] wrong\nset o [mk 0]\n$o wrong"), 2);
+}

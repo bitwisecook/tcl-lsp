@@ -30,10 +30,11 @@ use tcl_registry::completion::CompletionCode;
 use tcl_registry::hooks::LoweringHookId;
 use tcl_registry::value_transfer::completion::ReturnDecoding;
 use tcl_registry::{
-    ArgRole, CommandBindingTransition, CommandRegistry, InvocationArguments, InvocationWord, Traits,
+    ArgRole, CommandBindingTransition, CommandRegistry, InvocationArguments, InvocationWord,
+    NamespaceTransition, Traits,
 };
 
-use crate::alias::invocation_transitions;
+use crate::alias::{invocation_transitions, is_unresolved_handler};
 use crate::compilation_unit::{CompilationUnit, FunctionUnit};
 use crate::ir::{CommandTokens, Module, Script, Statement, for_each_statement};
 use crate::ir_helpers::{
@@ -224,6 +225,60 @@ impl<'a> Exits<'a> {
                     _ => false,
                 })
         })
+    }
+
+    /// The simple names of the procedures and methods with a way out that gives
+    /// an empty value.
+    pub(super) fn returns_nothing(&self) -> HashSet<String> {
+        let procedures = self.module.procedures.iter().map(|(k, p)| (k, &p.body));
+        let methods = self.module.methods.iter().map(|(k, m)| (k, &m.body));
+        procedures
+            .chain(methods)
+            .filter(|(_, body)| {
+                let mut leaves_empty = ends_empty(body);
+                for_each_statement(body, &mut |statement| {
+                    leaves_empty |= matches!(
+                        statement,
+                        Statement::Return {
+                            value: None,
+                            expr: None,
+                            ..
+                        }
+                    );
+                });
+                leaves_empty
+            })
+            .map(|(name, _)| simple_name(name).to_owned())
+            .collect()
+    }
+
+    /// Whether the module gives a command to run for an unknown name or for an
+    /// empty one.
+    pub(super) fn runs_unresolved(&self) -> bool {
+        let is_handler = |name: &str| is_unresolved_handler(self.registry, name);
+        let mut found = self.module.procedures.keys().any(|name| is_handler(name));
+        self.for_each_command(|_, words| {
+            let Some((head, args)) = words.split_first() else {
+                return;
+            };
+            let args: Vec<InvocationWord<'_>> =
+                args.iter().map(CommandWord::invocation_word).collect();
+            let Some(head) = head.literal().filter(|_| !found) else {
+                return;
+            };
+            let changes = invocation_transitions(self.registry, head, &args);
+            found |= changes
+                .namespace_transitions()
+                .any(|change| matches!(change, NamespaceTransition::SetUnknown { .. }))
+                || changes.command_bindings().any(|binding| match binding {
+                    CommandBindingTransition::Move { to: name, .. }
+                    | CommandBindingTransition::Alias { alias: name, .. } => {
+                        name.literal().is_some_and(is_handler)
+                    }
+                    _ => false,
+                });
+        });
+        found
     }
 
     /// The objects that a command makes under the name that a variable holds:
@@ -554,6 +609,44 @@ fn returned_names(body: &Script) -> HashSet<String> {
         note(&format!("${name}"));
     }
     names
+}
+
+/// Whether the last command of `script` can give an empty value because no
+/// branch of it runs.
+fn ends_empty(script: &Script) -> bool {
+    let mut branches = match script.statements.last() {
+        None
+        | Some(
+            Statement::Foreach { is_lmap: false, .. }
+            | Statement::While { .. }
+            | Statement::For { .. }
+            | Statement::If {
+                else_body: None, ..
+            }
+            | Statement::Switch {
+                default_body: None, ..
+            },
+        ) => return true,
+        Some(Statement::If {
+            clauses, else_body, ..
+        }) => clauses
+            .iter()
+            .map(|clause| &clause.body)
+            .chain(else_body)
+            .collect::<Vec<_>>(),
+        Some(Statement::Switch {
+            arms, default_body, ..
+        }) => {
+            let bodies = arms.iter().filter_map(|arm| arm.body.as_ref());
+            bodies.chain(default_body).collect()
+        }
+        Some(Statement::Try { body, handlers, .. }) => {
+            let bodies = handlers.iter().map(|handler| &handler.body);
+            std::iter::once(body).chain(bodies).collect()
+        }
+        Some(_) => Vec::new(),
+    };
+    branches.drain(..).any(ends_empty)
 }
 
 /// Whether `text` is a read of the variable `name` and nothing else.

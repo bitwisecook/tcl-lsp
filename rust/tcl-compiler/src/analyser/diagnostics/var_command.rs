@@ -1190,6 +1190,27 @@ impl Analyser {
         }
     }
 
+    /// Whether a call can run something else when the word in front of `method`
+    /// is empty: the handler for unknown commands, a command with an empty
+    /// name, or after `{*}` the command that `method` names.
+    fn empty_head_runs(&self, is_expanded: bool, method: Option<&str>) -> bool {
+        let Some(registry) = self.registry.as_deref() else {
+            return false;
+        };
+        let is_command = |name: &str| {
+            let mut procedures = self.result.all_procs.keys();
+            registry.get(name).is_some()
+                || self.extra_commands.contains(name)
+                || procedures.any(|known| tcl_syntax::naming::key_tail(known) == name)
+        };
+        self.result.object_handle_facts.runs_unresolved
+            || self
+                .extra_commands
+                .iter()
+                .any(|name| crate::alias::is_unresolved_handler(registry, name))
+            || is_expanded && method.is_some_and(is_command)
+    }
+
     /// The `all_classes` key for a lattice class name. The registry spells
     /// its classes without the leading `::` that an `oo::define` record has.
     fn recorded_class_name(&self, class: &str) -> String {
@@ -1825,6 +1846,22 @@ impl Analyser {
                     .map(|class| self.recorded_class_name(class)),
             );
         }
+        let head = site.cmd_span.start() as usize;
+        let is_expanded = [head, head + 3].iter().any(|&end| {
+            self.source
+                .get(..end)
+                .is_some_and(|text| text.ends_with("{*}"))
+        });
+        if site.receiver == crate::analyser::state::DispatchReceiver::Variable
+            && last_set.map_or_else(
+                || self.result.object_handle_facts.can_be_empty("$"),
+                |(set, _)| set.can_be_empty,
+            )
+            && !live_classes.is_empty()
+            && self.empty_head_runs(is_expanded, site.method_name.as_deref())
+        {
+            return None;
+        }
         self.add_classes_made_again(&mut live_classes);
         if !live_classes.is_empty() {
             return self
@@ -2019,7 +2056,13 @@ impl Analyser {
                         (site.method_name.as_ref(), ret_type.class_name().as_ref())
                 {
                     let cls_qn = self.canonicalise_class_name(class_name);
-                    if self.class_record_postdates(&cls_qn, site.cmd_span.start()) {
+                    if self.class_record_postdates(&cls_qn, site.cmd_span.start())
+                        || self
+                            .result
+                            .object_handle_facts
+                            .can_be_empty(&format!("[{inner}]"))
+                            && self.empty_head_runs(site.head_expanded, Some(method))
+                    {
                         continue;
                     }
                     let cd = self.result.all_classes.get(&cls_qn).cloned();

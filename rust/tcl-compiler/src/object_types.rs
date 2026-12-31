@@ -152,6 +152,12 @@ pub struct ObjectHandleFacts {
     /// The objects that get the name of another one: where, the variable that
     /// holds the name, and the class.
     pub made_again: Vec<(u32, String, String)>,
+    /// The simple names of the procedures and methods that can return an empty
+    /// value on some way out.
+    pub returns_nothing: HashSet<String>,
+    /// Whether the document defines what runs for an unknown command, or a
+    /// command with an empty name.
+    pub runs_unresolved: bool,
     /// The classes whose own object may answer a constructor word, so that
     /// `[my new]` in a class method of one gives an unknown object.
     pub unproved_constructors: HashSet<String>,
@@ -168,6 +174,8 @@ pub struct ObjectSet {
     pub span: Span,
     /// The classes the value can have, empty when it isn't known.
     pub classes: HashSet<String>,
+    /// Whether the value can be empty instead ([`ObjectHandleFacts::can_be_empty`]).
+    pub can_be_empty: bool,
 }
 
 impl ObjectHandleFacts {
@@ -206,6 +214,23 @@ impl ObjectHandleFacts {
                     .as_ref()
                     .and_then(|c| self.by_scope.get(&(c.clone(), var.to_owned())))
             })
+    }
+
+    /// Whether `value` reads a variable or calls something that can return an
+    /// empty value, when the document has such a procedure or method.
+    #[must_use]
+    pub fn can_be_empty(&self, value: &str) -> bool {
+        if self.returns_nothing.is_empty() {
+            return false;
+        }
+        let Some(call) = value.trim().strip_prefix('[') else {
+            return true;
+        };
+        let call = call.strip_suffix(']').unwrap_or(call);
+        call.split_whitespace().take(2).any(|word| {
+            self.returns_nothing
+                .contains(tcl_syntax::naming::key_tail(word))
+        })
     }
 
     /// The last `set` that stands before `offset` and gives `var` a computed
@@ -596,6 +621,8 @@ fn build_facts_gated(
             .map(|(key, _)| key.clone())
             .collect();
         facts.made_again = exits.made_again();
+        facts.returns_nothing = exits.returns_nothing();
+        facts.runs_unresolved = exits.runs_unresolved();
         if let Some(calls) = &calls {
             facts.sets = calls.computed_sets(cu, &facts, &owners);
         }

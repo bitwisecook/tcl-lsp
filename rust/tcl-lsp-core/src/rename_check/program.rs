@@ -23,8 +23,8 @@ use std::collections::{HashMap, HashSet};
 
 use tcl_compiler::analyser::class_hierarchy::{ClassHierarchy, build_class_hierarchy};
 use tcl_compiler::analyser::program_objects::is_in_this_document;
-use tcl_compiler::analyser::{ClassDef, MethodDef, ProcDef};
 use tcl_compiler::analyser::types::EnsembleTable;
+use tcl_compiler::analyser::{ClassDef, MethodDef, ProcDef};
 use tcl_compiler::naming::is_dynamic_word;
 use tcl_compiler::segmenter::SegmentedCommand;
 use tcl_lexer::{LineIndex, Span, TokenType};
@@ -328,6 +328,7 @@ impl<'a> Program<'a> {
                 .filter(|record| record.def.name == *name)
                 .any(|record| !file.is_edited(record.def.name_span))
         }) || self.has_ensemble_command(name)
+            || self.has_empty_results() && self.runs_unresolved()
             || self.hierarchy.classes.iter().any(|(class_q, class)| {
                 let has = |name: &str| {
                     class.methods.contains_key(name) || class.class_methods.contains_key(name)
@@ -335,6 +336,20 @@ impl<'a> Program<'a> {
                 let answers = has(name) || has("unknown");
                 answers && !family.classes.contains(class_q) || class.is_computed()
             })
+    }
+
+    /// Whether a procedure or method can return an empty value.
+    pub(super) fn has_empty_results(&self) -> bool {
+        let mut files = self.files.iter();
+        files.any(|file| {
+            let facts = &file.document.analysis.object_handle_facts;
+            !facts.returns_nothing.is_empty()
+        })
+    }
+
+    fn runs_unresolved(&self) -> bool {
+        let mut files = self.files.iter();
+        files.any(|file| file.document.analysis.object_handle_facts.runs_unresolved)
     }
 
     /// Whether `word` names a command that is no object or class.

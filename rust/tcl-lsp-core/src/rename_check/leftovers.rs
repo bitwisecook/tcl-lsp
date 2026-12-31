@@ -133,16 +133,26 @@ pub(super) fn uncertain_edit(program: &Program<'_>) -> Option<Finding> {
         _ => return None,
     };
     let has_other_answers = program.has_other_answers();
+    let is_run_alone = program.has_empty_results() && program.is_command(&program.target.name);
     let mut flow = None;
     program.files.iter().enumerate().find_map(|(index, file)| {
         let scan = Scan { program, file };
         let edit = file.edits.iter().find(|edit| {
             file.statement_at(edit.start())
-                .and_then(|(statement, word)| scan.object_in_front(statement, word))
-                .filter(|(object, _)| has_other_answers || scan.can_hold_a_command(object))
-                .is_some_and(|(object, offset)| {
+                .and_then(|(statement, word)| {
+                    let (object, offset) = scan.object_in_front(statement, word)?;
+                    let expands = statement.command.expand_word.as_ref();
+                    let is_expanded = expands.is_some_and(|words| words.first() == Some(&true));
+                    let can_be_other = has_other_answers || is_run_alone && is_expanded;
+                    (can_be_other || scan.can_hold_a_command(object)).then_some((
+                        object,
+                        offset,
+                        can_be_other,
+                    ))
+                })
+                .is_some_and(|(object, offset, can_be_other)| {
                     let flow = flow.get_or_insert_with(|| Flow::of(program));
-                    if !has_other_answers {
+                    if !can_be_other {
                         return !flow.holds_objects(index, object, offset);
                     }
                     let known = file.document.receiver(object, offset);

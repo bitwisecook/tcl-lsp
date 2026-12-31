@@ -257,9 +257,11 @@ impl<'a> CallResults<'a> {
                     return;
                 };
                 let key = (owners.owner_for(unit, name).to_owned(), name.clone());
+                let made = constructor_class(value, self.registry);
                 sets.entry(key).or_default().push(ObjectSet {
                     span: *span,
-                    classes: constructor_class(value, self.registry).map_or_else(
+                    can_be_empty: made.is_none() && facts.can_be_empty(value),
+                    classes: made.map_or_else(
                         || self.value_classes(value, unit, facts, owners),
                         |class| HashSet::from([class.to_owned()]),
                     ),

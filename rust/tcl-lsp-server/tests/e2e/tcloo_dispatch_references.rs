@@ -699,6 +699,32 @@ fn method_rename_beside_an_ensemble_with_its_name_is_refused() {
     assert!(message.contains("line 11"), "{message}");
 }
 
+/// `[mk 0]` is empty, so the last call runs the handler of the other file,
+/// which doesn't write the method's name.
+#[test]
+fn method_rename_beside_a_handler_in_another_file_is_refused() {
+    for handler in [
+        "proc unknown args { return $args }\n",
+        "proc other args { return $args }\nnamespace unknown other\n",
+        "proc {} name { return $name }\n",
+    ] {
+        let mut lsp = Lsp::tcl();
+        let uri = unique_uri("tcl");
+        let other = unique_uri("tcl");
+        let tail = other.rsplit('/').next().expect("a file name");
+        let source = format!(
+            "source [file join [file dirname [info script]] {tail}]\n\
+             oo::class create A {{ method sum {{}} {{ return a }} }}\n\
+             proc mk f {{ if {{$f}} {{ return [A new] }} }}\nset o [mk 0]\nputs [$o sum]\n"
+        );
+        lsp.open_ready(&other, handler);
+        lsp.open_ready(&uri, &source);
+        let error = lsp.rename_error(&uri, 1, 29, "hello");
+        let message = error["message"].as_str().unwrap_or_default();
+        assert!(message.contains("line 5"), "{handler}{message}");
+    }
+}
+
 const XF_OBJDEFINE_NEW_CLASS_SRC: &str = "oo::class create Actual { method greet {} { return a } }\noo::class create Kid {\n    method greet {} { return k }\n}\noo::objdefine Kid method new {} { return [Actual new] }\n";
 
 /// `oo::objdefine Kid method new` seen from a pure consumer: with the class
