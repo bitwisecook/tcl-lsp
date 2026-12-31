@@ -1732,8 +1732,9 @@ impl DocumentsHolder {
 struct UnreadCloses {
     /// How many documents were ever closed.
     count: u64,
-    /// The last text of each.
-    texts: Vec<(Uri, Arc<str>)>,
+    /// The text of each that the index holds, or `None` for a file that was
+    /// closed before the index had read its last edit.
+    texts: Vec<(Uri, Option<Arc<str>>)>,
 }
 
 impl Default for DocumentStore {
@@ -1754,11 +1755,14 @@ impl DocumentStore {
             .unwrap_or_else(std::sync::PoisonError::into_inner)
     }
 
-    /// Record that `uri` was closed. Call with the map held.
-    fn begin_close(&self, uri: &Uri, text: Arc<str>) {
+    /// Record that `uri` was closed as `doc`. Call with the map held.
+    fn begin_close(&self, uri: &Uri, doc: DocumentState) {
+        let indexed = doc.publication.indexed() && doc.indexed_revision == doc.revision;
         let mut closes = self.unread_closes();
         closes.count += 1;
-        closes.texts.push((uri.clone(), text));
+        closes
+            .texts
+            .push((uri.clone(), indexed.then_some(doc.text)));
     }
 
     /// The index has read `uri` from the disk, or it is open again.
@@ -25233,6 +25237,16 @@ impl Backend {
             for (uri, doc) in &behind {
                 self.overlay_live_facts(&mut settled, uri, doc).await;
             }
+            // `didOpen` empties the slot of a file, so one that was closed soon
+            // after may have no records, nor the `source` that gives it a
+            // helper's commands.
+            for (uri, _) in settled.unread_closes.texts.clone() {
+                if let RehomingDocumentSnapshot::Ready(doc, _) =
+                    self.rehoming_document_snapshot(&uri).await
+                {
+                    self.overlay_live_facts(&mut settled, &uri, &doc).await;
+                }
+            }
             self.rehome_settled(&mut settled).await;
             let handles = self.evidence_handles().await;
             let moved = self.settle_loaded_imports(&mut settled, &handles).await;
@@ -25298,7 +25312,8 @@ impl Backend {
 
     /// Whether edits made from `settled` still fit the files they are for. No
     /// is worth another attempt. The error is a file that was closed without
-    /// saving, whose spans don't fit the text on the disk.
+    /// saving, whose spans don't fit the text on the disk, or before the index
+    /// had read its last edit.
     async fn edits_still_hold(&self, settled: &SettledWorkspace) -> jsonrpc::Result<bool> {
         for (uri, closed) in &settled.unread_closes.texts {
             let on_disk = match uri.to_file_path() {
@@ -25308,7 +25323,8 @@ impl Backend {
                 }
                 None => continue,
             };
-            if !matches!(on_disk, Ok(Ok((text, _))) if *text == **closed) {
+            let on_disk = on_disk.ok().and_then(Result::ok);
+            if closed.is_none() || on_disk.as_ref().map(|(text, _)| &**text) != closed.as_deref() {
                 return Err(jsonrpc::Error {
                     code: jsonrpc::ErrorCode::InvalidRequest,
                     message: format!(
@@ -27994,7 +28010,7 @@ impl LanguageServer for Backend {
             turn.at("did_close: documents.lock");
             let mut docs = self.documents.lock("did_close").await;
             if let Some(doc) = docs.remove(uri) {
-                self.documents.begin_close(uri, doc.text);
+                self.documents.begin_close(uri, doc);
             }
         }
         self.invalidate_live_publication(std::iter::once(uri));
@@ -31229,13 +31245,6 @@ fn refuse_a_taken_name(
         .map_or(Ok(()), Err)
 }
 
-/// Turn a rename safety refusal into the LSP error response the editor shows.
-///
-/// A refusal is deliberately **not** a `null` result: `null` means "nothing to
-/// rename here" and lets the editor quietly do nothing, which is exactly the
-/// wrong signal when the symbol *is* renameable but the rename would break the
-/// program.  `InvalidRequest` with the gate's own reason puts that reason in
-/// front of the user.
 fn workspace_changed_error() -> jsonrpc::Error {
     jsonrpc::Error {
         code: jsonrpc::ErrorCode::ContentModified,
@@ -31244,6 +31253,13 @@ fn workspace_changed_error() -> jsonrpc::Error {
     }
 }
 
+/// Turn a rename safety refusal into the LSP error response the editor shows.
+///
+/// A refusal is deliberately **not** a `null` result: `null` means "nothing to
+/// rename here" and lets the editor quietly do nothing, which is exactly the
+/// wrong signal when the symbol *is* renameable but the rename would break the
+/// program.  `InvalidRequest` with the gate's own reason puts that reason in
+/// front of the user.
 fn rename_refusal_error(refusal: core_rename_safety::RenameRefusal, uri: &Uri) -> jsonrpc::Error {
     jsonrpc::Error {
         code: jsonrpc::ErrorCode::InvalidRequest,
@@ -59928,14 +59944,24 @@ proc p {} {
         let line_in_main =
             |edit: Option<WorkspaceEdit>| edit.unwrap().changes.unwrap()[&main][0].range.start.line;
 
-        for (text, fits) in [
-            ("# note\n\nsource library.tcl\nwork\n", false),
-            (saved, true),
+        let edited = "# note\n\nsource library.tcl\nwork\n";
+        // The text the index holds, the last one, the saved one.
+        for (indexed, last, on_disk, fits) in [
+            (edited, edited, saved, false),
+            (saved, saved, saved, true),
+            (saved, edited, edited, false),
         ] {
-            register(&backend, &main, text).await;
+            register(&backend, &main, indexed).await;
             let before_the_close = backend.settled_workspace().await;
             assert_eq!(backend.edits_still_hold(&before_the_close).await, Ok(true));
 
+            if last != indexed {
+                let mut docs = backend.documents.lock("test").await;
+                let doc = docs.get_mut(&main).unwrap();
+                doc.text = Arc::from(last);
+                doc.revision += 1;
+            }
+            ws.write("main.tcl", on_disk);
             let disk_read = backend.workspace_scan_gate.lock().await;
             let close = backend.did_close(DidCloseTextDocumentParams {
                 text_document: TextDocumentIdentifier { uri: main.clone() },
@@ -59951,9 +59977,45 @@ proc p {} {
             };
             tokio::join!(close, requests);
             assert!(backend.documents.unread_closes().texts.is_empty());
-            assert_eq!(line_in_main(rename().await.unwrap()), 1);
+            let line = if on_disk == saved { 1 } else { 3 };
+            assert_eq!(line_in_main(rename().await.unwrap()), line);
             assert!(move_library().await.unwrap().is_some());
         }
+    }
+
+    /// A file that was closed before the index had read it has no records, not
+    /// even the `source` that gives it the commands of its helper.
+    #[tokio::test]
+    async fn a_file_closed_before_it_was_indexed_gets_the_imports_of_its_helper() {
+        let ws = TmpWs::new("closed-early");
+        let helper = "package require tcltest\n";
+        ws.write("tools.tcl", helper);
+        ws.write("library.tcl", "proc work {} {return 1}\n");
+        ws.write(
+            "work.test",
+            "source tools.tcl\nsource library.tcl\ntest w-1 {} -body {\n    work\n}\n",
+        );
+        let backend = test_backend();
+        *backend.workspace_folders.lock().await = vec![Uri::from_file_path(&ws.0).unwrap()];
+        backend.scan_workspace_folders().await;
+        let suite = Uri::from_file_path(ws.0.join("work.test")).unwrap();
+        let tools = Uri::from_file_path(ws.0.join("tools.tcl")).unwrap();
+        backend.settled_workspace().await;
+
+        let mut doc = DocumentState::new(String::new(), "tcl8.6".to_owned());
+        doc.indexed_revision = DocumentState::NOT_INDEXED;
+        backend.documents.begin_close(&suite, doc);
+        let import = format!("{helper}namespace import ::tcltest::*\n");
+        let analysis = Analyser::new().analyse(&import, "tcl8.6").clone();
+        {
+            let mut index = backend.workspace_index.write().await;
+            index.remove_document(suite.as_str());
+            index.replace_document(tools.as_str(), &analysis);
+        }
+        assert!(
+            (backend.settled_workspace().await.index.invocations())
+                .any(|call| call.uri == suite.as_str() && call.name == "work")
+        );
     }
 
     #[test]
