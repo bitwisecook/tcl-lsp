@@ -444,7 +444,7 @@ impl Backend {
 
 /// The files that run in one program with `edited`: the ones that load them,
 /// all that those load, and the packages that `edited` require. A file that is
-/// only beside them is a script of its own.
+/// only beside them, or only loads the same helper, is a script of its own.
 fn program_of(index: &WorkspaceIndex, edited: &[&str]) -> HashSet<String> {
     let sources: Vec<(String, String)> = index
         .resolved_sources()
@@ -474,13 +474,16 @@ fn program_of(index: &WorkspaceIndex, edited: &[&str]) -> HashSet<String> {
         loads.add(parent, child);
         loaded_by.add(child, parent);
     }
-    let mut of_sources = loaded_by.reached_from(edited.clone());
-    of_sources = loads.reached_from(of_sources);
+    let mut users = loaded_by.reached_from(edited);
+    let of_sources = loads.reached_from(users.clone());
     for (parent, child) in &required {
         loads.add(parent, child);
         loaded_by.add(child, parent);
+        if of_sources.contains(child) {
+            users.insert(parent.clone());
+        }
     }
-    let mut found = loaded_by.reached_from(of_sources.clone());
+    let mut found = loaded_by.reached_from(users);
     found.extend(loads.reached_from(of_sources));
     found
 }
@@ -512,7 +515,7 @@ mod tests {
     use super::*;
 
     fn index(files: &[(&str, &str)]) -> WorkspaceIndex {
-        let mut index = WorkspaceIndex::default();
+        let mut index = crate::new_workspace_index();
         for (uri, source) in files {
             let analysis = tcl_compiler::analyser::Analyser::new()
                 .analyse(source, "tcl9.0")
@@ -551,5 +554,29 @@ mod tests {
                 "file:///d/log.tcl",
             ]
         );
+    }
+
+    #[test]
+    fn a_shared_helper_does_not_join_the_scripts_that_load_it() {
+        let index = index(&[
+            ("file:///a/one.tcl", "source help.tcl"),
+            ("file:///a/two.tcl", "source help.tcl"),
+            ("file:///a/help.tcl", "source deep.tcl"),
+            ("file:///a/deep.tcl", "proc deep {} {}"),
+            ("file:///a/all.tcl", "source three.tcl\nsource four.tcl"),
+            ("file:///a/three.tcl", "source help.tcl"),
+            ("file:///a/four.tcl", "source help.tcl"),
+        ]);
+        let program = |edited: &str| {
+            let mut found: Vec<String> = program_of(&index, &[&format!("file:///a/{edited}.tcl")])
+                .iter()
+                .map(|uri| uri["file:///a/".len()..].replace(".tcl", ""))
+                .collect();
+            found.sort();
+            found.join(" ")
+        };
+        assert_eq!(program("one"), "deep help one");
+        assert_eq!(program("three"), "all deep four help three");
+        assert_eq!(program("deep"), "all deep four help one three two");
     }
 }
