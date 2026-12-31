@@ -483,24 +483,46 @@ impl Target {
                 }
             }
             Kind::Variable(variable) if variable.holder != Holder::Object => {}
-            Kind::Property(classes) | Kind::Variable(Variable { classes, .. }) => {
-                let related: Vec<String> = hierarchy
-                    .classes
-                    .keys()
-                    .map(|class| hierarchy.mro_or_self(class))
-                    .filter(|line| line.iter().any(|class| classes.contains(class)))
-                    .flatten()
-                    .filter(|class| hierarchy.classes.contains_key(class))
-                    .collect();
-                for class in related {
-                    if !classes.contains(&class) {
-                        classes.push(class);
-                    }
+            Kind::Property(classes) => {
+                for file in files {
+                    let edited = file.document.analysis.all_classes.values().filter(|class| {
+                        (class.properties.get(name)).is_some_and(|property| {
+                            is_in_this_document(property.name_span)
+                                && file.is_edited(property.name_span)
+                        })
+                    });
+                    classes.extend(edited.map(|class| class.qualified_name.clone()));
                 }
+                add_related(classes, hierarchy);
+            }
+            Kind::Variable(Variable { classes, .. }) => {
+                for file in files {
+                    let words = crate::instance_variables::words_naming(file.document, name);
+                    let edited = words
+                        .iter()
+                        .filter(|word| word.holder == Holder::Object && file.is_edited(word.span));
+                    classes.extend(edited.map(|word| word.class_q.to_owned()));
+                }
+                add_related(classes, hierarchy);
             }
         }
         self
     }
+}
+
+/// Add the classes that one object can have together with one of `classes`.
+fn add_related(classes: &mut Vec<String>, hierarchy: &ClassHierarchy) {
+    let related: Vec<String> = hierarchy
+        .classes
+        .keys()
+        .map(|class| hierarchy.mro_or_self(class))
+        .filter(|line| line.iter().any(|class| classes.contains(class)))
+        .flatten()
+        .filter(|class| hierarchy.classes.contains_key(class))
+        .collect();
+    classes.extend(related);
+    classes.sort_unstable();
+    classes.dedup();
 }
 
 fn declared_at(
