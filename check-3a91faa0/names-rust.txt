@@ -3,3 +3,9 @@
     type still open after 136 s, 3.3 GB, stacks
     type still open after 180 s, 3.5 GB, stacks
   common snit/main2.tcl type                           words  2697  212.6 s 4.2 GB 112 edits in 80 files file:///tmp/steward/tcllib-src/examples/logger/snit-logger.tcl:17:4 file:///tmp/steward/tcllib-src/examples/
+  common uev/uevent.tcl list                           words  8068   73.8 s 4.5 GB 5 edits in 2 files uev/uevent.tcl:144:5 uev/uevent.tcl:330:42 uev/uevent.test:30:30 uev/uevent.test:32:29 uev/uevent.test:33:25
+  common pt/pt_pegrammar.tcl equal                     words   783    4.5 s 4.5 GB 2 edits in 1 files pt/pt_pegrammar.tcl:18:53 pt/pt_pegrammar.tcl:254:5
+  common doctools2idx/import_json.tcl dict             words  4592   10.4 s 4.5 GB 1 edits in 1 files doctools2idx/import_json.tcl:43:6
+  common math/exact.tcl e                              words  1632   10.8 s 4.5 GB 1 edits in 1 files math/exact.tcl:3921:5
+  common struct/matrix.tcl matrix                      words   813   16.2 s 4.5 GB 55 edits in 10 files bench/bench_wtext.tcl:85:11 csv/csv.test:340:4 csv/csv.test:347:4 csv/csv.test:375:4 csv/csv.test:386:4 csv/c
+  common zip/encode.tcl tag                            words  1077    2.2 s 4.5 GB 5 edits in 1 files zip/encode.tcl:178:1 zip/encode.tcl:205:5 zip/encode.tcl:230:1 zip/encode.tcl:262:1 zip/encode.tcl:276:9

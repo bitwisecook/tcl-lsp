@@ -1,0 +1,13 @@
+p10ns 0.79 s 5 uevent.tcl:144:6 uevent.tcl:330:43 uevent.test:30:31 uevent.test:32:30 uevent.test:33:26
+p10ru 0.75 s 5 uevent.tcl:144:6 uevent.tcl:330:43 uevent.test:30:31 uevent.test:32:30 uevent.test:33:26
+v227 0.57 s 5 uevent.tcl:144:6 uevent.tcl:330:43 uevent.test:30:31 uevent.test:32:30 uevent.test:33:26
+SAME
+p10ns 0.67 s 5 encode.tcl:178:2 encode.tcl:205:6 encode.tcl:230:2 encode.tcl:262:2 encode.tcl:276:10
+p10ru 0.64 s 5 encode.tcl:178:2 encode.tcl:205:6 encode.tcl:230:2 encode.tcl:262:2 encode.tcl:276:10
+SAME
+p10ns 17.74 s 1 exact.tcl:3921:6
+p10ru 14.33 s 1 exact.tcl:3921:6
+SAME
+p10ns 4.84 s 1 LSP error -32600: cannot rename `tree` to `zfresh`: the old name stands in a text, and the program takes names or calls from values that it computes, so it can use this one (tree1.tcl, line 765).
+p10ru 4.90 s 5 tree.tcl:179:22 tree1.tcl:1484:29 tree1.tcl:1485:22 tree1.tcl:36:22 tree1.tcl:50:6
+DIFFERENT
