@@ -209,7 +209,7 @@ classvar_multi	8.6	1	W002	warning	expected	not in this release
 classvar_multi	8.6	1	W120	warning	expected	a package has it in this release
 sing_ctor_args	8.6	1	W002	warning	expected	not in this release
 abstract_sub	8.6	1	W002	warning	expected	not in this release
-ivar_vwait	8.6-9.1	1	W304	info	expected	vwait without --
+ivar_vwait	9.0-9.1	1	W304	info	expected	vwait without --
 define_llength	8.6-9.1	1	W113	warning	expected	defines a procedure with this name
 forward_break	8.6-9.1	1	S100	info	expected	a string from the loop meets the integer 9
 unused_local	8.6-9.1	1	W211	hint	expected	never read

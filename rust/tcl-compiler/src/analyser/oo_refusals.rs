@@ -40,6 +40,13 @@ pub(super) fn note_refused_words(
     class_def: &mut ClassDef,
     dialect: Option<SurfaceQuery<'_>>,
 ) {
+    // W002 already reports a member that this release does not have.
+    if member
+        .surface
+        .is_some_and(|surface| !surface_admits(surface, dialect.as_ref()))
+    {
+        return;
+    }
     let refused = match landing {
         MemberLanding::State(_) if member.all_args_var => refused_variable(member, words, tokens),
         MemberLanding::Accessors => refused_property_word(words, tokens),
