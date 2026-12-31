@@ -1492,15 +1492,15 @@ Checked 2026-12-31T09:05Z on `rust` `00349056b5`. The titles with "(2.2.8)" deci
 
 | Chunk | State | Current work | Pull request and exact-head CI | Next |
 | --- | --- | --- | --- | --- |
-| 00 | active | Checks 10 (`d45f85a8c0`): good so far, last sets until 08:15Z | #3503: draft, on hold | Merges 10, then 11, then the freeze |
+| 00 | active | Checked the joined parts of 10 and 11; waits for the speed repair | #3503: draft, on hold | Checks the new head, merges #3753, then the freeze |
 | 01 | active | #3593 (stored bodies) merged in 7 | — | — |
 | 02 | active | #3729 for 11 (`0c70e0f852`, `fbae821958`). #3743, #3746 and #3749 after the release | — | Full run for 11 |
 | 03 | active | `0210fd7573` is in 10. #3675 stays open for 8.4, after the release | — | 10 |
 | 04 | active | #3736 done for 10 (`7f0b126280`). #3747 after the release | — | 10 |
 | 05 | active | #3727 merged and replayed | — | 9 |
-| 06 | active | Last gaps of #3618 for 11 | — | 11 |
+| 06 | active | Repairs slow renames, references and edits in big folders (part of #3753) | — | Final SHA about 10:45Z |
 | 07 | active | tcltest F | — | 10 |
-| 08 | active | Final run on `d45f85a8c0`, then opens 10 | — | 10 |
+| 08 | active | Joins 11 into #3753, one push after the check | #3753 | 10 + 11 |
 | 09 | active | Issues of 4 and 5 replayed | — | 7 and 9 |
 | 10, 12, 16 | active | #3738 (`clock` with the 8.5 library) and the version check of the macOS release build, both chunk 12; #2978 (loading), chunk 16 | — | 10 |
 | 11 | active | #3719 and #3730 merged in 9 | — | Replay of 9 |
