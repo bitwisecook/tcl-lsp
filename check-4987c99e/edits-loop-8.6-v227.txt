@@ -1,0 +1,3284 @@
+CHANGED    167  Extract selection into proc
+ok          90  Add catch result + options variable(s)
+ok          90  Add catch result variable(s)
+ok        2230  Extract selection into proc
+ok          29  Inline variable Q
+ok          95  Suppress SQ with a noqa comment
+8.6 loop 200 programs {'ok': 2534, 'meant': 0, 'CHANGED': 167, 'EDIT': 0, 'EXC': 0}
+## CHANGED loop.0004 Extract selection into proc (7, 8)
+    @@ -1,0 +2,5 @@
+    +proc extracted_proc {z} {
+    +    puts [set z]
+    +    append z q
+    +}
+    +
+    @@ -7,2 +12 @@
+    -    puts [set z]
+    -    append z q
+    +    extracted_proc $z
+   OUTPUT
+    @@ -2 +2 @@
+    -3q
+    +3
+## CHANGED loop.0004 Extract selection into proc (7, 9)
+    @@ -1,0 +2,7 @@
+    +proc extracted_proc {i z wName} {
+    +    upvar 1 $wName w
+    +    puts [set z]
+    +    append z q
+    +    set w $i
+    +}
+    +
+    @@ -7,3 +14 @@
+    -    puts [set z]
+    -    append z q
+    -    set w $i
+    +    extracted_proc $i $z w
+   OUTPUT
+    @@ -2 +2 @@
+    -3q
+    +3
+## CHANGED loop.0007 Extract selection into proc (11, 12)
+    @@ -1,0 +2,4 @@
+    +proc extracted_proc {w} {
+    +    if {[info exists w]} {puts $w}
+    +}
+    +
+    @@ -12 +16 @@
+    -    if {[info exists w]} {puts $w}
+    +    extracted_proc $w
+   OUTPUT
+    @@ -1,3 +1 @@
+    -5
+    -5 2 5 2 4
+    -0:
+    +1:can't read "w": no such variable
+## CHANGED loop.0008 Extract selection into proc (7, 9)
+    @@ -1,0 +2,5 @@
+    +proc extracted_proc {i} {
+    +    set y [expr {$i * 2}]
+    +    append z q
+    +}
+    +
+    @@ -8,2 +13 @@
+    -  set y [expr {$i * 2}]
+    -  append z q
+    +  extracted_proc $i
+   OUTPUT
+    @@ -5 +5 @@
+    -0:3q
+    +0:q
+## CHANGED loop.0008 Extract selection into proc (9, 9)
+    @@ -1,0 +2,4 @@
+    +proc extracted_proc {} {
+    +    append z q
+    +}
+    +
+    @@ -9 +13 @@
+    -  append z q
+    +  extracted_proc
+   OUTPUT
+    @@ -5 +5 @@
+    -0:3q
+    +0:q
+## CHANGED loop.0009 Extract selection into proc (5, 8)
+    @@ -1,0 +2,8 @@
+    +proc extracted_proc {w z iName} {
+    +    upvar 1 $iName i
+    +    for {set i 0} {$i < 4} {incr i} {
+    +      puts $z
+    +      if {[info exists w]} {puts $w}
+    +    }
+    +}
+    +
+    @@ -5,4 +13 @@
+    -  for {set i 0} {$i < 4} {incr i} {
+    -    puts $z
+    -    if {[info exists w]} {puts $w}
+    -  }
+    +  extracted_proc $w $z i
+   OUTPUT
+    @@ -1,6 +1 @@
+    -3
+    -3
+    -3
+    -3
+    - 4
+    -0:
+    +1:can't read "w": no such variable
+## CHANGED loop.0009 Extract selection into proc (6, 7)
+    @@ -1,0 +2,5 @@
+    +proc extracted_proc {w z} {
+    +    puts $z
+    +    if {[info exists w]} {puts $w}
+    +}
+    +
+    @@ -6,2 +11 @@
+    -    puts $z
+    -    if {[info exists w]} {puts $w}
+    +    extracted_proc $w $z
+   OUTPUT
+    @@ -1,6 +1 @@
+    -3
+    -3
+    -3
+    -3
+    - 4
+    -0:
+    +1:can't read "w": no such variable
+## CHANGED loop.0009 Extract selection into proc (7, 7)
+    @@ -1,0 +2,4 @@
+    +proc extracted_proc {w} {
+    +    if {[info exists w]} {puts $w}
+    +}
+    +
+    @@ -7 +11 @@
+    -    if {[info exists w]} {puts $w}
+    +    extracted_proc $w
+   OUTPUT
+    @@ -2,5 +2 @@
+    -3
+    -3
+    -3
+    - 4
+    -0:
+    +1:can't read "w": no such variable
+## CHANGED loop.0010 Extract selection into proc (3, 4)
+    @@ -1,0 +2,10 @@
+    +proc extracted_proc {w iName oName xName yName zName} {
+    +    upvar 1 $iName i
+    +    upvar 1 $oName o
+    +    upvar 1 $xName x
+    +    upvar 1 $yName y
+    +    upvar 1 $zName z
+    +    set x 1; set y 2; set z 3; set k 0; set i 0; set o {}
+    +    if {[info exists w]} {puts $w}
+    +}
+    +
+    @@ -3,2 +13 @@
+    -  set x 1; set y 2; set z 3; set k 0; set i 0; set o {}
+    -  if {[info exists w]} {puts $w}
+    +  extracted_proc $w i o x y z
+   OUTPUT
+    @@ -1,4 +1 @@
+    -3
+    -1
+    -1 4 2  2
+    -0:
+    +1:can't read "w": no such variable
+## CHANGED loop.0010 Extract selection into proc (4, 4)
+    @@ -1,0 +2,4 @@
+    +proc extracted_proc {w} {
+    +    if {[info exists w]} {puts $w}
+    +}
+    +
+    @@ -4 +8 @@
+    -  if {[info exists w]} {puts $w}
+    +  extracted_proc $w
+   OUTPUT
+    @@ -1,4 +1 @@
+    -3
+    -1
+    -1 4 2  2
+    -0:
+    +1:can't read "w": no such variable
+## CHANGED loop.0019 Extract selection into proc (5, 6)
+    @@ -1,0 +2,5 @@
+    +proc extracted_proc {x z} {
+    +    puts $z
+    +    set z $x
+    +}
+    +
+    @@ -5,2 +10 @@
+    -    puts $z
+    -    set z $x
+    +    extracted_proc $x $z
+   OUTPUT
+    @@ -2,2 +2,2 @@
+    -1
+    -1
+    +3
+    +3
+## CHANGED loop.0019 Extract selection into proc (5, 7)
+    @@ -1,0 +2,6 @@
+    +proc extracted_proc {x z} {
+    +    puts $z
+    +    set z $x
+    +    catch {incr y}
+    +}
+    +
+    @@ -5,3 +11 @@
+    -    puts $z
+    -    set z $x
+    -    catch {incr y}
+    +    extracted_proc $x $z
+   OUTPUT
+    @@ -2,2 +2,2 @@
+    -1
+    -1
+    +3
+    +3
+## CHANGED loop.0019 Extract selection into proc (8, 9)
+    @@ -1,0 +2,4 @@
+    +proc extracted_proc {w} {
+    +    if {[info exists w]} {puts $w}
+    +}
+    +
+    @@ -9 +13 @@
+    -  if {[info exists w]} {puts $w}
+    +  extracted_proc $w
+   OUTPUT
+    @@ -4,2 +4 @@
+    - 3
+    -0:
+    +1:can't read "w": no such variable
+## CHANGED loop.0019 Extract selection into proc (8, 10)
+    @@ -1,0 +2,5 @@
+    +proc extracted_proc {i o w} {
+    +    if {[info exists w]} {puts $w}
+    +    puts "$o $i"
+    +}
+    +
+    @@ -9,2 +14 @@
+    -  if {[info exists w]} {puts $w}
+    -  puts "$o $i"
+    +  extracted_proc $i $o $w
+   OUTPUT
+    @@ -4,2 +4 @@
+    - 3
+    -0:
+    +1:can't read "w": no such variable
+## CHANGED loop.0022 Extract selection into proc (3, 4)
+    @@ -1,0 +2,10 @@
+    +proc extracted_proc {w iName oName xName yName zName} {
+    +    upvar 1 $iName i
+    +    upvar 1 $oName o
+    +    upvar 1 $xName x
+    +    upvar 1 $yName y
+    +    upvar 1 $zName z
+    +    set x 1; set y 2; set z 3; set k 0; set i 0; set o {}
+    +    if {[info exists w]} {puts $w}
+    +}
+    +
+    @@ -3,2 +13 @@
+    -  set x 1; set y 2; set z 3; set k 0; set i 0; set o {}
+    -  if {[info exists w]} {puts $w}
+    +  extracted_proc $w i o x y z
+   OUTPUT
+    @@ -1,6 +1 @@
+    -5
+    -3
+    -5
+    -7
+    -7 
+    -0:
+    +1:can't read "w": no such variable
+## CHANGED loop.0022 Extract selection into proc (4, 4)
+    @@ -1,0 +2,4 @@
+    +proc extracted_proc {w} {
+    +    if {[info exists w]} {puts $w}
+    +}
+    +
+    @@ -4 +8 @@
+    -  if {[info exists w]} {puts $w}
+    +  extracted_proc $w
+   OUTPUT
+    @@ -1,6 +1 @@
+    -5
+    -3
+    -5
+    -7
+    -7 
+    -0:
+    +1:can't read "w": no such variable
+## CHANGED loop.0022 Extract selection into proc (16, 17)
+    @@ -1,0 +2,4 @@
+    +proc extracted_proc {w} {
+    +    if {[info exists w]} {puts $w}
+    +}
+    +
+    @@ -17 +21 @@
+    -    if {[info exists w]} {puts $w}
+    +    extracted_proc $w
+   OUTPUT
+    @@ -1,6 +1 @@
+    -5
+    -3
+    -5
+    -7
+    -7 
+    -0:
+    +1:can't read "w": no such variable
+## CHANGED loop.0022 Extract selection into proc (16, 18)
+    @@ -1,0 +2,5 @@
+    +proc extracted_proc {w z} {
+    +    if {[info exists w]} {puts $w}
+    +    puts $z
+    +}
+    +
+    @@ -17,2 +22 @@
+    -    if {[info exists w]} {puts $w}
+    -    puts $z
+    +    extracted_proc $w $z
+   OUTPUT
+    @@ -1,6 +1 @@
+    -5
+    -3
+    -5
+    -7
+    -7 
+    -0:
+    +1:can't read "w": no such variable
+## CHANGED loop.0041 Extract selection into proc (7, 10)
+    @@ -1,0 +2,7 @@
+    +proc extracted_proc {w z} {
+    +    while {[incr k] % 3} {
+    +      puts $z
+    +      if {[info exists w]} {puts $w}
+    +    }
+    +}
+    +
+    @@ -7,4 +14 @@
+    -    while {[incr k] % 3} {
+    -      puts $z
+    -      if {[info exists w]} {puts $w}
+    -    }
+    +    extracted_proc $w $z
+   OUTPUT
+    @@ -3,17 +3 @@
+    -3
+    -3
+    -2
+    -2
+    -3
+    -3
+    -2
+    -2
+    -3
+    -3
+    -2
+    -2
+    -3
+    -3
+    -1
+    -3 4
+    -0:
+    +1:can't read "w": no such variable
+## CHANGED loop.0041 Extract selection into proc (8, 9)
+    @@ -1,0 +2,5 @@
+    +proc extracted_proc {w z} {
+    +    puts $z
+    +    if {[info exists w]} {puts $w}
+    +}
+    +
+    @@ -8,2 +13 @@
+    -      puts $z
+    -      if {[info exists w]} {puts $w}
+    +      extracted_proc $w $z
+   OUTPUT
+    @@ -3,17 +3 @@
+    -3
+    -3
+    -2
+    -2
+    -3
+    -3
+    -2
+    -2
+    -3
+    -3
+    -2
+    -2
+    -3
+    -3
+    -1
+    -3 4
+    -0:
+    +1:can't read "w": no such variable
+## CHANGED loop.0041 Extract selection into proc (9, 9)
+    @@ -1,0 +2,4 @@
+    +proc extracted_proc {w} {
+    +    if {[info exists w]} {puts $w}
+    +}
+    +
+    @@ -9 +13 @@
+    -      if {[info exists w]} {puts $w}
+    +      extracted_proc $w
+   OUTPUT
+    @@ -4,16 +4 @@
+    -3
+    -2
+    -2
+    -3
+    -3
+    -2
+    -2
+    -3
+    -3
+    -2
+    -2
+    -3
+    -3
+    -1
+    -3 4
+    -0:
+    +1:can't read "w": no such variable
+## CHANGED loop.0042 Extract selection into proc (11, 12)
+    @@ -1,0 +2,4 @@
+    +proc extracted_proc {w} {
+    +    if {[info exists w]} {puts $w}
+    +}
+    +
+    @@ -12 +16 @@
+    -    if {[info exists w]} {puts $w}
+    +    extracted_proc $w
+   OUTPUT
+    @@ -3,6 +3 @@
+    -1
+    -1
+    -2
+    -2
+    -1 2 3  3
+    -0:
+    +1:can't read "w": no such variable
+## CHANGED loop.0042 Extract selection into proc (11, 13)
+    @@ -1,0 +2,5 @@
+    +proc extracted_proc {w} {
+    +    if {[info exists w]} {puts $w}
+    +    unset -nocomplain w
+    +}
+    +
+    @@ -12,2 +17 @@
+    -    if {[info exists w]} {puts $w}
+    -    unset -nocomplain w
+    +    extracted_proc $w
+   OUTPUT
+    @@ -3,6 +3 @@
+    -1
+    -1
+    -2
+    -2
+    -1 2 3  3
+    -0:
+    +1:can't read "w": no such variable
+## CHANGED loop.0044 Extract selection into proc (11, 14)
+    @@ -1,0 +2,7 @@
+    +proc extracted_proc {w x} {
+    +    for {set j 0} {$j < 2} {incr j} {
+    +      puts $x
+    +      if {[info exists w]} {puts $w}
+    +    }
+    +}
+    +
+    @@ -11,4 +18 @@
+    -    for {set j 0} {$j < 2} {incr j} {
+    -      puts $x
+    -      if {[info exists w]} {puts $w}
+    -    }
+    +    extracted_proc $w $x
+   OUTPUT
+    @@ -2,12 +2 @@
+    -3
+    -3
+    -2
+    -2
+    -5
+    -5
+    -2
+    -2
+    -7
+    -7
+    -7 2 3q 3 5 7 4
+    -0:
+    +1:can't read "w": no such variable
+## CHANGED loop.0044 Extract selection into proc (12, 13)
+    @@ -1,0 +2,5 @@
+    +proc extracted_proc {w x} {
+    +    puts $x
+    +    if {[info exists w]} {puts $w}
+    +}
+    +
+    @@ -12,2 +17 @@
+    -      puts $x
+    -      if {[info exists w]} {puts $w}
+    +      extracted_proc $w $x
+   OUTPUT
+    @@ -2,12 +2 @@
+    -3
+    -3
+    -2
+    -2
+    -5
+    -5
+    -2
+    -2
+    -7
+    -7
+    -7 2 3q 3 5 7 4
+    -0:
+    +1:can't read "w": no such variable
+## CHANGED loop.0044 Extract selection into proc (13, 13)
+    @@ -1,0 +2,4 @@
+    +proc extracted_proc {w} {
+    +    if {[info exists w]} {puts $w}
+    +}
+    +
+    @@ -13 +17 @@
+    -      if {[info exists w]} {puts $w}
+    +      extracted_proc $w
+   OUTPUT
+    @@ -3,11 +3 @@
+    -3
+    -2
+    -2
+    -5
+    -5
+    -2
+    -2
+    -7
+    -7
+    -7 2 3q 3 5 7 4
+    -0:
+    +1:can't read "w": no such variable
+## CHANGED loop.0044 Extract selection into proc (17, 18)
+    @@ -1,0 +2,5 @@
+    +proc extracted_proc {i o x y} {
+    +    append z q
+    +    puts "$x $y $z $o $i"
+    +}
+    +
+    @@ -17,2 +22 @@
+    -  append z q
+    -  puts "$x $y $z $o $i"
+    +  extracted_proc $i $o $x $y
+   OUTPUT
+    @@ -12 +12 @@
+    -7 2 3q 3 5 7 4
+    +7 2 q 3 5 7 4
+## CHANGED loop.0050 Extract selection into proc (5, 7)
+    @@ -1,0 +2,7 @@
+    +proc extracted_proc {y oName} {
+    +    upvar 1 $oName o
+    +    lappend o $y
+    +    set y 5
+    +    puts $y
+    +}
+    +
+    @@ -5,3 +12 @@
+    -    lappend o $y
+    -    set y 5
+    -    puts $y
+    +    extracted_proc $y o
+   OUTPUT
+    @@ -4 +4 @@
+    -3 2 5 5
+    +3 2 2 2
+## CHANGED loop.0050 Extract selection into proc (5, 8)
+    @@ -2,3 +2,3 @@
+    -proc f {} {
+    -  set x 1; set y 2; set z 3; set k 0; set i 0; set o {}
+    -  foreach i {1 2 3} {
+    +proc extracted_proc {i y oName xName} {
+    +    upvar 1 $oName o
+    +    upvar 1 $xName x
+    @@ -8,0 +9,6 @@
+    +}
+    +
+    +proc f {} {
+    +  set x 1; set y 2; set z 3; set k 0; set i 0; set o {}
+    +  foreach i {1 2 3} {
+    +    extracted_proc $i $y o x
+   OUTPUT
+    @@ -4 +4 @@
+    -3 2 5 5
+    +3 2 2 2
+## CHANGED loop.0053 Extract selection into proc (13, 15)
+    @@ -1,0 +2,5 @@
+    +proc extracted_proc {} {
+    +    append z q
+    +    puts $z
+    +}
+    +
+    @@ -14,2 +19 @@
+    -  append z q
+    -  puts $z
+    +  extracted_proc
+   OUTPUT
+    @@ -5 +5 @@
+    -3q
+    +q
+## CHANGED loop.0057 Extract selection into proc (5, 8)
+    @@ -2,3 +2,2 @@
+    -proc f {} {
+    -  set x 1; set y 2; set z 3; set k 0; set i 0; set o {}
+    -  foreach i {1 2 3} {
+    +proc extracted_proc {i x z yName} {
+    +    upvar 1 $yName y
+    @@ -8,0 +8,6 @@
+    +}
+    +
+    +proc f {} {
+    +  set x 1; set y 2; set z 3; set k 0; set i 0; set o {}
+    +  foreach i {1 2 3} {
+    +    extracted_proc $i $x $z y
+   OUTPUT
+    @@ -2,2 +2,2 @@
+    -1
+    -1
+    +3
+    +3
+## CHANGED loop.0057 Extract selection into proc (6, 8)
+    @@ -1,0 +2,7 @@
+    +proc extracted_proc {i x z yName} {
+    +    upvar 1 $yName y
+    +    set y [expr {$i * 2}]
+    +    puts $z; set z $i
+    +    set z $x
+    +}
+    +
+    @@ -6,3 +13 @@
+    -    set y [expr {$i * 2}]
+    -    puts $z; set z $i
+    -    set z $x
+    +    extracted_proc $i $x $z y
+   OUTPUT
+    @@ -2,2 +2,2 @@
+    -1
+    -1
+    +3
+    +3
+## CHANGED loop.0057 Extract selection into proc (7, 8)
+    @@ -1,0 +2,5 @@
+    +proc extracted_proc {i x z} {
+    +    puts $z; set z $i
+    +    set z $x
+    +}
+    +
+    @@ -7,2 +12 @@
+    -    puts $z; set z $i
+    -    set z $x
+    +    extracted_proc $i $x $z
+   OUTPUT
+    @@ -2,2 +2,2 @@
+    -1
+    -1
+    +3
+    +3
+## CHANGED loop.0061 Extract selection into proc (6, 9)
+    @@ -1,0 +2,8 @@
+    +proc extracted_proc {i z xName} {
+    +    upvar 1 $xName x
+    +    set x $i
+    +    puts $z
+    +    puts [set z]
+    +    puts $z; set z $i
+    +}
+    +
+    @@ -6,4 +14 @@
+    -      set x $i
+    -      puts $z
+    -      puts [set z]
+    -      puts $z; set z $i
+    +      extracted_proc $i $z x
+   OUTPUT
+    @@ -0,0 +1,10 @@
+    +3
+    +3
+    +3
+    +3
+    +3
+    +3
+    +2
+    +3
+    +3
+    +3
+    @@ -5,13 +15,3 @@
+    -1
+    -1
+    -2
+    -1
+    -1
+    -1
+    -2
+    -2
+    -2
+    -1
+    -2
+    -2
+    -2
+    +3
+    +3
+    +3
+## CHANGED loop.0061 Extract selection into proc (7, 9)
+    @@ -1,0 +2,6 @@
+    +proc extracted_proc {i z} {
+    +    puts $z
+    +    puts [set z]
+    +    puts $z; set z $i
+    +}
+    +
+    @@ -7,3 +13 @@
+    -      puts $z
+    -      puts [set z]
+    -      puts $z; set z $i
+    +      extracted_proc $i $z
+   OUTPUT
+    @@ -0,0 +1,10 @@
+    +3
+    +3
+    +3
+    +3
+    +3
+    +3
+    +2
+    +3
+    +3
+    +3
+    @@ -5,13 +15,3 @@
+    -1
+    -1
+    -2
+    -1
+    -1
+    -1
+    -2
+    -2
+    -2
+    -1
+    -2
+    -2
+    -2
+    +3
+    +3
+    +3
+## CHANGED loop.0061 Extract selection into proc (10, 11)
+    @@ -1,0 +2,4 @@
+    +proc extracted_proc {i y} {
+    +    puts $y; set y $i
+    +}
+    +
+    @@ -11 +15 @@
+    -    puts $y; set y $i
+    +    extracted_proc $i $y
+   OUTPUT
+    @@ -14 +14 @@
+    -1
+    +2
+## CHANGED loop.0061 Extract selection into proc (10, 12)
+    @@ -1,0 +2,6 @@
+    +proc extracted_proc {i y xName} {
+    +    upvar 1 $xName x
+    +    puts $y; set y $i
+    +    incr x
+    +}
+    +
+    @@ -11,2 +17 @@
+    -    puts $y; set y $i
+    -    incr x
+    +    extracted_proc $i $y x
+   OUTPUT
+    @@ -14 +14 @@
+    -1
+    +2
+## CHANGED loop.0061 Extract selection into proc (14, 15)
+    @@ -1,0 +2,4 @@
+    +proc extracted_proc {w} {
+    +    if {[info exists w]} {puts $w}
+    +}
+    +
+    @@ -15 +19 @@
+    -  if {[info exists w]} {puts $w}
+    +  extracted_proc $w
+   OUTPUT
+    @@ -22,2 +22 @@
+    -end
+    -0:
+    +1:can't read "w": no such variable
+## CHANGED loop.0061 Extract selection into proc (14, 16)
+    @@ -1,0 +2,5 @@
+    +proc extracted_proc {w} {
+    +    if {[info exists w]} {puts $w}
+    +    puts end
+    +}
+    +
+    @@ -15,2 +20 @@
+    -  if {[info exists w]} {puts $w}
+    -  puts end
+    +  extracted_proc $w
+   OUTPUT
+    @@ -22,2 +22 @@
+    -end
+    -0:
+    +1:can't read "w": no such variable
+## CHANGED loop.0065 Extract selection into proc (17, 18)
+    @@ -1,0 +2,5 @@
+    +proc extracted_proc {i o y z} {
+    +    incr x
+    +    puts "$x $y $z $o $i"
+    +}
+    +
+    @@ -17,2 +22 @@
+    -  incr x
+    -  puts "$x $y $z $o $i"
+    +  extracted_proc $i $o $y $z
+   OUTPUT
+    @@ -11 +11 @@
+    -2 8 3 3 4 5 6 7 8 4
+    +1 8 3 3 4 5 6 7 8 4
+## CHANGED loop.0067 Extract selection into proc (7, 8)
+    @@ -1,0 +2,4 @@
+    +proc extracted_proc {w} {
+    +    if {[info exists w]} {puts $w}
+    +}
+    +
+    @@ -8 +12 @@
+    -  if {[info exists w]} {puts $w}
+    +  extracted_proc $w
+   OUTPUT
+    @@ -6,2 +6 @@
+    - 3
+    -0:
+    +1:can't read "w": no such variable
+## CHANGED loop.0067 Extract selection into proc (7, 9)
+    @@ -1,0 +2,5 @@
+    +proc extracted_proc {i w} {
+    +    if {[info exists w]} {puts $w}
+    +    if {$i == 1} {set y 3}
+    +}
+    +
+    @@ -8,2 +13 @@
+    -  if {[info exists w]} {puts $w}
+    -  if {$i == 1} {set y 3}
+    +  extracted_proc $i $w
+   OUTPUT
+    @@ -6,2 +6 @@
+    - 3
+    -0:
+    +1:can't read "w": no such variable
+## CHANGED loop.0067 Extract selection into proc (7, 10)
+    @@ -1,0 +2,6 @@
+    +proc extracted_proc {i o w} {
+    +    if {[info exists w]} {puts $w}
+    +    if {$i == 1} {set y 3}
+    +    puts "$o $i"
+    +}
+    +
+    @@ -8,3 +14 @@
+    -  if {[info exists w]} {puts $w}
+    -  if {$i == 1} {set y 3}
+    -  puts "$o $i"
+    +  extracted_proc $i $o $w
+   OUTPUT
+    @@ -6,2 +6 @@
+    - 3
+    -0:
+    +1:can't read "w": no such variable
+## CHANGED loop.0068 Extract selection into proc (3, 4)
+    @@ -1,0 +2,8 @@
+    +proc extracted_proc {w iName oName xName} {
+    +    upvar 1 $iName i
+    +    upvar 1 $oName o
+    +    upvar 1 $xName x
+    +    set x 1; set y 2; set z 3; set k 0; set i 0; set o {}
+    +    if {[info exists w]} {puts $w}
+    +}
+    +
+    @@ -3,2 +11 @@
+    -  set x 1; set y 2; set z 3; set k 0; set i 0; set o {}
+    -  if {[info exists w]} {puts $w}
+    +  extracted_proc $w i o x
+   OUTPUT
+    @@ -1,10 +1 @@
+    -1
+    -5
+    -5
+    -5
+    -5
+    -5
+    -5
+    -5
+    -end
+    -0:
+    +1:can't read "w": no such variable
+## CHANGED loop.0068 Extract selection into proc (4, 4)
+    @@ -1,0 +2,4 @@
+    +proc extracted_proc {w} {
+    +    if {[info exists w]} {puts $w}
+    +}
+    +
+    @@ -4 +8 @@
+    -  if {[info exists w]} {puts $w}
+    +  extracted_proc $w
+   OUTPUT
+    @@ -1,10 +1 @@
+    -1
+    -5
+    -5
+    -5
+    -5
+    -5
+    -5
+    -5
+    -end
+    -0:
+    +1:can't read "w": no such variable
+## CHANGED loop.0068 Extract selection into proc (7, 9)
+    @@ -1,0 +2,6 @@
+    +proc extracted_proc {x} {
+    +    puts $x
+    +    set x 5
+    +    lappend o $x
+    +}
+    +
+    @@ -7,3 +13 @@
+    -      puts $x
+    -      set x 5
+    -      lappend o $x
+    +      extracted_proc $x
+   OUTPUT
+    @@ -2,7 +2,7 @@
+    -5
+    -5
+    -5
+    -5
+    -5
+    -5
+    -5
+    +1
+    +1
+    +1
+    +1
+    +1
+    +1
+    +1
+## CHANGED loop.0072 Extract selection into proc (5, 8)
+    @@ -2,3 +2,2 @@
+    -proc f {} {
+    -  set x 1; set y 2; set z 3; set k 0; set i 0; set o {}
+    -  foreach i {1 2} {
+    +proc extracted_proc {i z yName} {
+    +    upvar 1 $yName y
+    @@ -8,0 +8,6 @@
+    +}
+    +
+    +proc f {} {
+    +  set x 1; set y 2; set z 3; set k 0; set i 0; set o {}
+    +  foreach i {1 2} {
+    +    extracted_proc $i $z y
+   OUTPUT
+    @@ -4 +3,0 @@
+    -5
+    @@ -5,0 +5 @@
+    +3
+## CHANGED loop.0072 Extract selection into proc (6, 8)
+    @@ -1,0 +2,7 @@
+    +proc extracted_proc {z yName} {
+    +    upvar 1 $yName y
+    +    set y $z
+    +    catch {incr z}
+    +    puts [set z]
+    +}
+    +
+    @@ -6,3 +13 @@
+    -    set y $z
+    -    catch {incr z}
+    -    puts [set z]
+    +    extracted_proc $z y
+   OUTPUT
+    @@ -4 +3,0 @@
+    -5
+    @@ -5,0 +5 @@
+    +3
+## CHANGED loop.0075 Extract selection into proc (8, 11)
+    @@ -1,0 +2,7 @@
+    +proc extracted_proc {w z} {
+    +    catch {
+    +      if {[info exists w]} {puts $w}
+    +      set x $z
+    +    }
+    +}
+    +
+    @@ -8,4 +15 @@
+    -    catch {
+    -      if {[info exists w]} {puts $w}
+    -      set x $z
+    -    }
+    +    extracted_proc $w $z
+   OUTPUT
+    @@ -1,2 +1 @@
+    -end
+    -0:
+    +1:can't read "w": no such variable
+## CHANGED loop.0076 Extract selection into proc (9, 11)
+    @@ -1,0 +2,5 @@
+    +proc extracted_proc {i} {
+    +    if {$i == 1} {set y 3}
+    +    incr z
+    +}
+    +
+    @@ -10,2 +15 @@
+    -  if {$i == 1} {set y 3}
+    -  incr z
+    +  extracted_proc $i
+   OUTPUT
+    @@ -6 +6 @@
+    -0:4
+    +0:1
+## CHANGED loop.0076 Extract selection into proc (11, 11)
+    @@ -1,0 +2,4 @@
+    +proc extracted_proc {} {
+    +    incr z
+    +}
+    +
+    @@ -11 +15 @@
+    -  incr z
+    +  extracted_proc
+   OUTPUT
+    @@ -6 +6 @@
+    -0:4
+    +0:1
+## CHANGED loop.0078 Extract selection into proc (9, 12)
+    @@ -1,0 +2,6 @@
+    +proc extracted_proc {i o y} {
+    +    catch {incr x}
+    +    set z [expr {$i * 2}]
+    +    puts "$x $y $z $o $i"
+    +}
+    +
+    @@ -10,3 +16 @@
+    -  catch {incr x}
+    -  set z [expr {$i * 2}]
+    -  puts "$x $y $z $o $i"
+    +  extracted_proc $i $o $y
+   OUTPUT
+    @@ -4 +4 @@
+    -3 2 4  2
+    +1 2 4  2
+## CHANGED loop.0080 Extract selection into proc (10, 13)
+    @@ -1,0 +2,9 @@
+    +proc extracted_proc {i w jName xName} {
+    +    upvar 1 $jName j
+    +    upvar 1 $xName x
+    +    for {set j 0} {$j < 2} {incr j} {
+    +      if {[info exists w]} {puts $w}
+    +      set x [expr {$i * 2}]
+    +    }
+    +}
+    +
+    @@ -10,4 +19 @@
+    -    for {set j 0} {$j < 2} {incr j} {
+    -      if {[info exists w]} {puts $w}
+    -      set x [expr {$i * 2}]
+    -    }
+    +    extracted_proc $i $w j x
+   OUTPUT
+    @@ -5,15 +5 @@
+    -0
+    -0
+    -1
+    -1
+    -2
+    -2
+    -2
+    -2
+    -4
+    -4
+    -3
+    -3
+    -3
+    -end
+    -0:
+    +1:can't read "w": no such variable
+## CHANGED loop.0080 Extract selection into proc (11, 11)
+    @@ -1,0 +2,4 @@
+    +proc extracted_proc {w} {
+    +    if {[info exists w]} {puts $w}
+    +}
+    +
+    @@ -11 +15 @@
+    -      if {[info exists w]} {puts $w}
+    +      extracted_proc $w
+   OUTPUT
+    @@ -5,15 +5 @@
+    -0
+    -0
+    -1
+    -1
+    -2
+    -2
+    -2
+    -2
+    -4
+    -4
+    -3
+    -3
+    -3
+    -end
+    -0:
+    +1:can't read "w": no such variable
+## CHANGED loop.0080 Extract selection into proc (11, 12)
+    @@ -1,0 +2,6 @@
+    +proc extracted_proc {i w xName} {
+    +    upvar 1 $xName x
+    +    if {[info exists w]} {puts $w}
+    +    set x [expr {$i * 2}]
+    +}
+    +
+    @@ -11,2 +17 @@
+    -      if {[info exists w]} {puts $w}
+    -      set x [expr {$i * 2}]
+    +      extracted_proc $i $w x
+   OUTPUT
+    @@ -5,15 +5 @@
+    -0
+    -0
+    -1
+    -1
+    -2
+    -2
+    -2
+    -2
+    -4
+    -4
+    -3
+    -3
+    -3
+    -end
+    -0:
+    +1:can't read "w": no such variable
+## CHANGED loop.0081 Extract selection into proc (9, 11)
+    @@ -1,0 +2,6 @@
+    +proc extracted_proc {y z} {
+    +    if {$z eq {5}} {puts five}
+    +    lappend o $y
+    +    incr z
+    +}
+    +
+    @@ -9,3 +15 @@
+    -      if {$z eq {5}} {puts five}
+    -      lappend o $y
+    -      incr z
+    +      extracted_proc $y $z
+   OUTPUT
+    @@ -1 +0,0 @@
+    -five
+## CHANGED loop.0086 Extract selection into proc (3, 4)
+    @@ -1,0 +2,9 @@
+    +proc extracted_proc {w iName oName yName zName} {
+    +    upvar 1 $iName i
+    +    upvar 1 $oName o
+    +    upvar 1 $yName y
+    +    upvar 1 $zName z
+    +    set x 1; set y 2; set z 3; set k 0; set i 0; set o {}
+    +    if {[info exists w]} {puts $w}
+    +}
+    +
+    @@ -3,2 +12 @@
+    -  set x 1; set y 2; set z 3; set k 0; set i 0; set o {}
+    -  if {[info exists w]} {puts $w}
+    +  extracted_proc $w i o y z
+   OUTPUT
+    @@ -1,2 +1 @@
+    - 4
+    -0:
+    +1:can't read "w": no such variable
+## CHANGED loop.0086 Extract selection into proc (4, 4)
+    @@ -1,0 +2,4 @@
+    +proc extracted_proc {w} {
+    +    if {[info exists w]} {puts $w}
+    +}
+    +
+    @@ -4 +8 @@
+    -  if {[info exists w]} {puts $w}
+    +  extracted_proc $w
+   OUTPUT
+    @@ -1,2 +1 @@
+    - 4
+    -0:
+    +1:can't read "w": no such variable
+## CHANGED loop.0087 Extract selection into proc (3, 4)
+    @@ -1,0 +2,9 @@
+    +proc extracted_proc {w iName kName yName zName} {
+    +    upvar 1 $iName i
+    +    upvar 1 $kName k
+    +    upvar 1 $yName y
+    +    upvar 1 $zName z
+    +    set x 1; set y 2; set z 3; set k 0; set i 0; set o {}
+    +    if {[info exists w]} {puts $w}
+    +}
+    +
+    @@ -3,2 +12 @@
+    -  set x 1; set y 2; set z 3; set k 0; set i 0; set o {}
+    -  if {[info exists w]} {puts $w}
+    +  extracted_proc $w i k y z
+   OUTPUT
+    @@ -1,9 +1 @@
+    -3
+    -3
+    -3
+    -3
+    -3
+    -3
+    -5
+    -5
+    -0:
+    +1:can't read "w": no such variable
+## CHANGED loop.0087 Extract selection into proc (4, 4)
+    @@ -1,0 +2,4 @@
+    +proc extracted_proc {w} {
+    +    if {[info exists w]} {puts $w}
+    +}
+    +
+    @@ -4 +8 @@
+    -  if {[info exists w]} {puts $w}
+    +  extracted_proc $w
+   OUTPUT
+    @@ -1,9 +1 @@
+    -3
+    -3
+    -3
+    -3
+    -3
+    -3
+    -5
+    -5
+    -0:
+    +1:can't read "w": no such variable
+## CHANGED loop.0090 Extract selection into proc (17, 17)
+    @@ -1,0 +2,4 @@
+    +proc extracted_proc {w} {
+    +    if {[info exists w]} {puts $w}
+    +}
+    +
+    @@ -17 +21 @@
+    -      if {[info exists w]} {puts $w}
+    +      extracted_proc $w
+   OUTPUT
+    @@ -4 +3,0 @@
+    -5
+    @@ -5,0 +5 @@
+    +1
+    @@ -10,2 +10,2 @@
+    -5
+    -3
+    +1
+    +2
+## CHANGED loop.0090 Extract selection into proc (17, 18)
+    @@ -1,0 +2,6 @@
+    +proc extracted_proc {w xName} {
+    +    upvar 1 $xName x
+    +    if {[info exists w]} {puts $w}
+    +    incr x
+    +}
+    +
+    @@ -17,2 +23 @@
+    -      if {[info exists w]} {puts $w}
+    -      incr x
+    +      extracted_proc $w x
+   OUTPUT
+    @@ -4 +3,0 @@
+    -5
+    @@ -5,0 +5 @@
+    +1
+    @@ -10,2 +10,2 @@
+    -5
+    -3
+    +1
+    +2
+## CHANGED loop.0090 Extract selection into proc (17, 19)
+    @@ -1,0 +2,8 @@
+    +proc extracted_proc {w xName yName} {
+    +    upvar 1 $xName x
+    +    upvar 1 $yName y
+    +    if {[info exists w]} {puts $w}
+    +    incr x
+    +    set y 5
+    +}
+    +
+    @@ -17,3 +25 @@
+    -      if {[info exists w]} {puts $w}
+    -      incr x
+    -      set y 5
+    +      extracted_proc $w x y
+   OUTPUT
+    @@ -4 +3,0 @@
+    -5
+    @@ -5,0 +5 @@
+    +1
+    @@ -10,2 +10,2 @@
+    -5
+    -3
+    +1
+    +2
+## CHANGED loop.0091 Extract selection into proc (7, 7)
+    @@ -1,0 +2,4 @@
+    +proc extracted_proc {w} {
+    +    if {[info exists w]} {puts $w}
+    +}
+    +
+    @@ -7 +11 @@
+    -      if {[info exists w]} {puts $w}
+    +      extracted_proc $w
+   OUTPUT
+    @@ -1,8 +1 @@
+    -3
+    -4
+    -4
+    -5
+    -5
+    -5
+    -1
+    -0:
+    +1:can't read "w": no such variable
+## CHANGED loop.0091 Extract selection into proc (7, 8)
+    @@ -1,0 +2,5 @@
+    +proc extracted_proc {w} {
+    +    if {[info exists w]} {puts $w}
+    +    if {[info exists w]} {puts $w}
+    +}
+    +
+    @@ -7,2 +12 @@
+    -      if {[info exists w]} {puts $w}
+    -      if {[info exists w]} {puts $w}
+    +      extracted_proc $w
+   OUTPUT
+    @@ -1,8 +1 @@
+    -3
+    -4
+    -4
+    -5
+    -5
+    -5
+    -1
+    -0:
+    +1:can't read "w": no such variable
+## CHANGED loop.0091 Extract selection into proc (7, 9)
+    @@ -1,0 +2,7 @@
+    +proc extracted_proc {w yName} {
+    +    upvar 1 $yName y
+    +    if {[info exists w]} {puts $w}
+    +    if {[info exists w]} {puts $w}
+    +    incr y
+    +}
+    +
+    @@ -7,3 +14 @@
+    -      if {[info exists w]} {puts $w}
+    -      if {[info exists w]} {puts $w}
+    -      incr y
+    +      extracted_proc $w y
+   OUTPUT
+    @@ -1,8 +1 @@
+    -3
+    -4
+    -4
+    -5
+    -5
+    -5
+    -1
+    -0:
+    +1:can't read "w": no such variable
+## CHANGED loop.0091 Extract selection into proc (8, 8)
+    @@ -1,0 +2,4 @@
+    +proc extracted_proc {w} {
+    +    if {[info exists w]} {puts $w}
+    +}
+    +
+    @@ -8 +12 @@
+    -      if {[info exists w]} {puts $w}
+    +      extracted_proc $w
+   OUTPUT
+    @@ -1,8 +1 @@
+    -3
+    -4
+    -4
+    -5
+    -5
+    -5
+    -1
+    -0:
+    +1:can't read "w": no such variable
+## CHANGED loop.0091 Extract selection into proc (8, 9)
+    @@ -1,0 +2,6 @@
+    +proc extracted_proc {w yName} {
+    +    upvar 1 $yName y
+    +    if {[info exists w]} {puts $w}
+    +    incr y
+    +}
+    +
+    @@ -8,2 +14 @@
+    -      if {[info exists w]} {puts $w}
+    -      incr y
+    +      extracted_proc $w y
+   OUTPUT
+    @@ -1,8 +1 @@
+    -3
+    -4
+    -4
+    -5
+    -5
+    -5
+    -1
+    -0:
+    +1:can't read "w": no such variable
+## CHANGED loop.0093 Extract selection into proc (5, 6)
+    @@ -1,0 +2,5 @@
+    +proc extracted_proc {i x} {
+    +    puts $x; set x $i
+    +    puts $x
+    +}
+    +
+    @@ -5,2 +10 @@
+    -    puts $x; set x $i
+    -    puts $x
+    +    extracted_proc $i $x
+   OUTPUT
+    @@ -5 +5 @@
+    -2
+    +1
+## CHANGED loop.0094 Extract selection into proc (12, 13)
+    @@ -1,0 +2,4 @@
+    +proc extracted_proc {} {
+    +    incr x
+    +}
+    +
+    @@ -13 +17 @@
+    -  incr x
+    +  extracted_proc
+   OUTPUT
+    @@ -3 +3 @@
+    -0:2
+    +0:1
+## CHANGED loop.0095 Extract selection into proc (4, 7)
+    @@ -1,0 +2,8 @@
+    +proc extracted_proc {iName} {
+    +    upvar 1 $iName i
+    +    while {[incr i] < 4} {
+    +      incr z
+    +      if {$z eq {5}} {puts five}
+    +    }
+    +}
+    +
+    @@ -4,4 +12 @@
+    -  while {[incr i] < 4} {
+    -    incr z
+    -    if {$z eq {5}} {puts five}
+    -  }
+    +  extracted_proc i
+   OUTPUT
+    @@ -1 +0,0 @@
+    -five
+## CHANGED loop.0095 Extract selection into proc (5, 6)
+    @@ -1,0 +2,5 @@
+    +proc extracted_proc {} {
+    +    incr z
+    +    if {$z eq {5}} {puts five}
+    +}
+    +
+    @@ -5,2 +10 @@
+    -    incr z
+    -    if {$z eq {5}} {puts five}
+    +    extracted_proc
+   OUTPUT
+    @@ -1 +0,0 @@
+    -five
+## CHANGED loop.0096 Extract selection into proc (8, 11)
+    @@ -1,0 +2,6 @@
+    +proc extracted_proc {o y} {
+    +    catch {incr z}
+    +    puts $y
+    +    puts "$z $o"
+    +}
+    +
+    @@ -9,3 +15 @@
+    -  catch {incr z}
+    -  puts $y
+    -  puts "$z $o"
+    +  extracted_proc $o $y
+   OUTPUT
+    @@ -3 +3 @@
+    -7 
+    +1 
+## CHANGED loop.0104 Extract selection into proc (9, 10)
+    @@ -1,0 +2,4 @@
+    +proc extracted_proc {} {
+    +    incr z
+    +}
+    +
+    @@ -10 +14 @@
+    -  incr z
+    +  extracted_proc
+   OUTPUT
+    @@ -4 +4 @@
+    -0:4
+    +0:1
+## CHANGED loop.0111 Extract selection into proc (5, 7)
+    @@ -1,0 +2,6 @@
+    +proc extracted_proc {w x} {
+    +    puts [set x]
+    +    puts $x
+    +    if {[info exists w]} {puts $w}
+    +}
+    +
+    @@ -5,3 +11 @@
+    -    puts [set x]
+    -    puts $x
+    -    if {[info exists w]} {puts $w}
+    +    extracted_proc $w $x
+   OUTPUT
+    @@ -1,10 +1 @@
+    -1
+    -1
+    -1
+    -1
+    -1
+    -1
+    -1
+    -1
+    -3 
+    -0:
+    +1:can't read "w": no such variable
+## CHANGED loop.0111 Extract selection into proc (6, 7)
+    @@ -1,0 +2,5 @@
+    +proc extracted_proc {w x} {
+    +    puts $x
+    +    if {[info exists w]} {puts $w}
+    +}
+    +
+    @@ -6,2 +11 @@
+    -    puts $x
+    -    if {[info exists w]} {puts $w}
+    +    extracted_proc $w $x
+   OUTPUT
+    @@ -2,9 +2 @@
+    -1
+    -1
+    -1
+    -1
+    -1
+    -1
+    -1
+    -3 
+    -0:
+    +1:can't read "w": no such variable
+## CHANGED loop.0111 Extract selection into proc (7, 7)
+    @@ -1,0 +2,4 @@
+    +proc extracted_proc {w} {
+    +    if {[info exists w]} {puts $w}
+    +}
+    +
+    @@ -7 +11 @@
+    -    if {[info exists w]} {puts $w}
+    +    extracted_proc $w
+   OUTPUT
+    @@ -3,8 +3 @@
+    -1
+    -1
+    -1
+    -1
+    -1
+    -1
+    -3 
+    -0:
+    +1:can't read "w": no such variable
+## CHANGED loop.0113 Extract selection into proc (6, 9)
+    @@ -1,0 +2,7 @@
+    +proc extracted_proc {i w} {
+    +    if {$i > 0} {
+    +      set x [expr {$i * 2}]
+    +      if {[info exists w]} {puts $w}
+    +    }
+    +}
+    +
+    @@ -6,4 +13 @@
+    -    if {$i > 0} {
+    -      set x [expr {$i * 2}]
+    -      if {[info exists w]} {puts $w}
+    -    }
+    +    extracted_proc $i $w
+   OUTPUT
+    @@ -1,2 +1 @@
+    - 4
+    -0:
+    +1:can't read "w": no such variable
+## CHANGED loop.0113 Extract selection into proc (7, 8)
+    @@ -1,0 +2,5 @@
+    +proc extracted_proc {i w} {
+    +    set x [expr {$i * 2}]
+    +    if {[info exists w]} {puts $w}
+    +}
+    +
+    @@ -7,2 +12 @@
+    -      set x [expr {$i * 2}]
+    -      if {[info exists w]} {puts $w}
+    +      extracted_proc $i $w
+   OUTPUT
+    @@ -1,2 +1 @@
+    - 4
+    -0:
+    +1:can't read "w": no such variable
+## CHANGED loop.0113 Extract selection into proc (8, 8)
+    @@ -1,0 +2,4 @@
+    +proc extracted_proc {w} {
+    +    if {[info exists w]} {puts $w}
+    +}
+    +
+    @@ -8 +12 @@
+    -      if {[info exists w]} {puts $w}
+    +      extracted_proc $w
+   OUTPUT
+    @@ -1,2 +1 @@
+    - 4
+    -0:
+    +1:can't read "w": no such variable
+## CHANGED loop.0115 Extract selection into proc (9, 10)
+    @@ -1,0 +2,4 @@
+    +proc extracted_proc {w} {
+    +    if {[info exists w]} {puts $w}
+    +}
+    +
+    @@ -10 +14 @@
+    -  if {[info exists w]} {puts $w}
+    +  extracted_proc $w
+   OUTPUT
+    @@ -1,2 +1 @@
+    -end
+    -0:
+    +1:can't read "w": no such variable
+## CHANGED loop.0115 Extract selection into proc (9, 11)
+    @@ -1,0 +2,5 @@
+    +proc extracted_proc {w} {
+    +    if {[info exists w]} {puts $w}
+    +    puts end
+    +}
+    +
+    @@ -10,2 +15 @@
+    -  if {[info exists w]} {puts $w}
+    -  puts end
+    +  extracted_proc $w
+   OUTPUT
+    @@ -1,2 +1 @@
+    -end
+    -0:
+    +1:can't read "w": no such variable
+## CHANGED loop.0118 Extract selection into proc (6, 6)
+    @@ -1,0 +2,4 @@
+    +proc extracted_proc {w} {
+    +    if {[info exists w]} {puts $w}
+    +}
+    +
+    @@ -6 +10 @@
+    -    if {[info exists w]} {puts $w}
+    +    extracted_proc $w
+   OUTPUT
+    @@ -2,6 +2 @@
+    -1
+    -1
+    -1
+    -1
+    -end
+    -0:
+    +1:can't read "w": no such variable
+## CHANGED loop.0118 Extract selection into proc (6, 7)
+    @@ -1,0 +2,6 @@
+    +proc extracted_proc {i w zName} {
+    +    upvar 1 $zName z
+    +    if {[info exists w]} {puts $w}
+    +    if {$i == 1} {set z 3}
+    +}
+    +
+    @@ -6,2 +12 @@
+    -    if {[info exists w]} {puts $w}
+    -    if {$i == 1} {set z 3}
+    +    extracted_proc $i $w z
+   OUTPUT
+    @@ -2,6 +2 @@
+    -1
+    -1
+    -1
+    -1
+    -end
+    -0:
+    +1:can't read "w": no such variable
+## CHANGED loop.0118 Extract selection into proc (6, 8)
+    @@ -1,0 +2,6 @@
+    +proc extracted_proc {i w} {
+    +    if {[info exists w]} {puts $w}
+    +    if {$i == 1} {set z 3}
+    +    incr z
+    +}
+    +
+    @@ -6,3 +12 @@
+    -    if {[info exists w]} {puts $w}
+    -    if {$i == 1} {set z 3}
+    -    incr z
+    +    extracted_proc $i $w
+   OUTPUT
+    @@ -2,6 +2 @@
+    -1
+    -1
+    -1
+    -1
+    -end
+    -0:
+    +1:can't read "w": no such variable
+## CHANGED loop.0118 Extract selection into proc (6, 9)
+    @@ -1,0 +2,7 @@
+    +proc extracted_proc {i w x} {
+    +    if {[info exists w]} {puts $w}
+    +    if {$i == 1} {set z 3}
+    +    incr z
+    +    puts $x
+    +}
+    +
+    @@ -6,4 +13 @@
+    -    if {[info exists w]} {puts $w}
+    -    if {$i == 1} {set z 3}
+    -    incr z
+    -    puts $x
+    +    extracted_proc $i $w $x
+   OUTPUT
+    @@ -2,6 +2 @@
+    -1
+    -1
+    -1
+    -1
+    -end
+    -0:
+    +1:can't read "w": no such variable
+## CHANGED loop.0119 Extract selection into proc (10, 10)
+    @@ -1,0 +2,4 @@
+    +proc extracted_proc {i x} {
+    +    puts $x; set x $i
+    +}
+    +
+    @@ -10 +14 @@
+    -      puts $x; set x $i
+    +      extracted_proc $i $x
+   OUTPUT
+    @@ -4 +4 @@
+    -2
+    +1
+## CHANGED loop.0122 Extract selection into proc (6, 9)
+    @@ -1,0 +2,7 @@
+    +proc extracted_proc {i w z} {
+    +    while {[incr k] % 3} {
+    +      if {[info exists w]} {puts $w}
+    +      if {$i > 1} {puts $z}
+    +    }
+    +}
+    +
+    @@ -6,4 +13 @@
+    -    while {[incr k] % 3} {
+    -      if {[info exists w]} {puts $w}
+    -      if {$i > 1} {puts $z}
+    -    }
+    +    extracted_proc $i $w $z
+   OUTPUT
+    @@ -2,7 +2 @@
+    -0
+    -0
+    -0
+    -0
+    -1
+    - 2
+    -0:
+    +1:can't read "w": no such variable
+## CHANGED loop.0122 Extract selection into proc (7, 7)
+    @@ -1,0 +2,4 @@
+    +proc extracted_proc {w} {
+    +    if {[info exists w]} {puts $w}
+    +}
+    +
+    @@ -7 +11 @@
+    -      if {[info exists w]} {puts $w}
+    +      extracted_proc $w
+   OUTPUT
+    @@ -2,7 +2 @@
+    -0
+    -0
+    -0
+    -0
+    -1
+    - 2
+    -0:
+    +1:can't read "w": no such variable
+## CHANGED loop.0122 Extract selection into proc (7, 8)
+    @@ -1,0 +2,5 @@
+    +proc extracted_proc {i w z} {
+    +    if {[info exists w]} {puts $w}
+    +    if {$i > 1} {puts $z}
+    +}
+    +
+    @@ -7,2 +12 @@
+    -      if {[info exists w]} {puts $w}
+    -      if {$i > 1} {puts $z}
+    +      extracted_proc $i $w $z
+   OUTPUT
+    @@ -2,7 +2 @@
+    -0
+    -0
+    -0
+    -0
+    -1
+    - 2
+    -0:
+    +1:can't read "w": no such variable
+## CHANGED loop.0128 Extract selection into proc (11, 14)
+    @@ -1,0 +2,7 @@
+    +proc extracted_proc {i w y} {
+    +    if {$i > 0} {
+    +      if {[info exists w]} {puts $w}
+    +      puts $y
+    +    }
+    +}
+    +
+    @@ -11,4 +18 @@
+    -    if {$i > 0} {
+    -      if {[info exists w]} {puts $w}
+    -      puts $y
+    -    }
+    +    extracted_proc $i $w $y
+   OUTPUT
+    @@ -2,5 +2 @@
+    -2
+    -3
+    -2
+    -4 2 3  2
+    -0:
+    +1:can't read "w": no such variable
+## CHANGED loop.0128 Extract selection into proc (12, 12)
+    @@ -1,0 +2,4 @@
+    +proc extracted_proc {w} {
+    +    if {[info exists w]} {puts $w}
+    +}
+    +
+    @@ -12 +16 @@
+    -      if {[info exists w]} {puts $w}
+    +      extracted_proc $w
+   OUTPUT
+    @@ -2,5 +2 @@
+    -2
+    -3
+    -2
+    -4 2 3  2
+    -0:
+    +1:can't read "w": no such variable
+## CHANGED loop.0128 Extract selection into proc (12, 13)
+    @@ -1,0 +2,5 @@
+    +proc extracted_proc {w y} {
+    +    if {[info exists w]} {puts $w}
+    +    puts $y
+    +}
+    +
+    @@ -12,2 +17 @@
+    -      if {[info exists w]} {puts $w}
+    -      puts $y
+    +      extracted_proc $w $y
+   OUTPUT
+    @@ -2,5 +2 @@
+    -2
+    -3
+    -2
+    -4 2 3  2
+    -0:
+    +1:can't read "w": no such variable
+## CHANGED loop.0128 Extract selection into proc (17, 18)
+    @@ -1,0 +2,4 @@
+    +proc extracted_proc {w} {
+    +    if {[info exists w]} {puts $w}
+    +}
+    +
+    @@ -18 +22 @@
+    -  if {[info exists w]} {puts $w}
+    +  extracted_proc $w
+   OUTPUT
+    @@ -5,2 +5 @@
+    -4 2 3  2
+    -0:
+    +1:can't read "w": no such variable
+## CHANGED loop.0128 Extract selection into proc (17, 19)
+    @@ -1,0 +2,6 @@
+    +proc extracted_proc {i w xName} {
+    +    upvar 1 $xName x
+    +    if {[info exists w]} {puts $w}
+    +    set x [expr {$i * 2}]
+    +}
+    +
+    @@ -18,2 +24 @@
+    -  if {[info exists w]} {puts $w}
+    -  set x [expr {$i * 2}]
+    +  extracted_proc $i $w x
+   OUTPUT
+    @@ -5,2 +5 @@
+    -4 2 3  2
+    -0:
+    +1:can't read "w": no such variable
+## CHANGED loop.0128 Extract selection into proc (17, 20)
+    @@ -1,0 +2,6 @@
+    +proc extracted_proc {i o w y z} {
+    +    if {[info exists w]} {puts $w}
+    +    set x [expr {$i * 2}]
+    +    puts "$x $y $z $o $i"
+    +}
+    +
+    @@ -18,3 +24 @@
+    -  if {[info exists w]} {puts $w}
+    -  set x [expr {$i * 2}]
+    -  puts "$x $y $z $o $i"
+    +  extracted_proc $i $o $w $y $z
+   OUTPUT
+    @@ -5,2 +5 @@
+    -4 2 3  2
+    -0:
+    +1:can't read "w": no such variable
+## CHANGED loop.0131 Extract selection into proc (12, 15)
+    @@ -1,0 +2,6 @@
+    +proc extracted_proc {i o x z} {
+    +    incr y
+    +    if {$i == 1} {set y 3}
+    +    puts "$x $y $z $o $i"
+    +}
+    +
+    @@ -13,3 +19 @@
+    -  incr y
+    -  if {$i == 1} {set y 3}
+    -  puts "$x $y $z $o $i"
+    +  extracted_proc $i $o $x $z
+   OUTPUT
+    @@ -4 +4 @@
+    -1 6 3 1 1 1 1 1 1 3
+    +1 1 3 1 1 1 1 1 1 3
+## CHANGED loop.0131 Extract selection into proc (14, 15)
+    @@ -1,0 +2,5 @@
+    +proc extracted_proc {i o x z} {
+    +    if {$i == 1} {set y 3}
+    +    puts "$x $y $z $o $i"
+    +}
+    +
+    @@ -14,2 +19 @@
+    -  if {$i == 1} {set y 3}
+    -  puts "$x $y $z $o $i"
+    +  extracted_proc $i $o $x $z
+   OUTPUT
+    @@ -4,2 +4 @@
+    -1 6 3 1 1 1 1 1 1 3
+    -0:
+    +1:can't read "y": no such variable
+## CHANGED loop.0132 Extract selection into proc (5, 7)
+    @@ -1,0 +2,7 @@
+    +proc extracted_proc {i w yName} {
+    +    upvar 1 $yName y
+    +    set y [expr {$i * 2}]
+    +    set y $i
+    +    if {[info exists w]} {puts $w}
+    +}
+    +
+    @@ -5,3 +12 @@
+    -    set y [expr {$i * 2}]
+    -    set y $i
+    -    if {[info exists w]} {puts $w}
+    +    extracted_proc $i $w y
+   OUTPUT
+    @@ -1,3 +1 @@
+    -2
+    -1 
+    -0:
+    +1:can't read "w": no such variable
+## CHANGED loop.0132 Extract selection into proc (6, 7)
+    @@ -1,0 +2,6 @@
+    +proc extracted_proc {i w yName} {
+    +    upvar 1 $yName y
+    +    set y $i
+    +    if {[info exists w]} {puts $w}
+    +}
+    +
+    @@ -6,2 +12 @@
+    -    set y $i
+    -    if {[info exists w]} {puts $w}
+    +    extracted_proc $i $w y
+   OUTPUT
+    @@ -1,3 +1 @@
+    -2
+    -1 
+    -0:
+    +1:can't read "w": no such variable
+## CHANGED loop.0132 Extract selection into proc (7, 7)
+    @@ -1,0 +2,4 @@
+    +proc extracted_proc {w} {
+    +    if {[info exists w]} {puts $w}
+    +}
+    +
+    @@ -7 +11 @@
+    -    if {[info exists w]} {puts $w}
+    +    extracted_proc $w
+   OUTPUT
+    @@ -1,3 +1 @@
+    -2
+    -1 
+    -0:
+    +1:can't read "w": no such variable
+## CHANGED loop.0132 Extract selection into proc (8, 9)
+    @@ -1,0 +2,4 @@
+    +proc extracted_proc {w} {
+    +    if {[info exists w]} {puts $w}
+    +}
+    +
+    @@ -9 +13 @@
+    -  if {[info exists w]} {puts $w}
+    +  extracted_proc $w
+   OUTPUT
+    @@ -1,3 +1 @@
+    -2
+    -1 
+    -0:
+    +1:can't read "w": no such variable
+## CHANGED loop.0132 Extract selection into proc (8, 10)
+    @@ -1,0 +2,5 @@
+    +proc extracted_proc {w y} {
+    +    if {[info exists w]} {puts $w}
+    +    puts $y
+    +}
+    +
+    @@ -9,2 +14 @@
+    -  if {[info exists w]} {puts $w}
+    -  puts $y
+    +  extracted_proc $w $y
+   OUTPUT
+    @@ -1,3 +1 @@
+    -2
+    -1 
+    -0:
+    +1:can't read "w": no such variable
+## CHANGED loop.0132 Extract selection into proc (8, 11)
+    @@ -1,0 +2,6 @@
+    +proc extracted_proc {o w x y} {
+    +    if {[info exists w]} {puts $w}
+    +    puts $y
+    +    puts "$x $o"
+    +}
+    +
+    @@ -9,3 +15 @@
+    -  if {[info exists w]} {puts $w}
+    -  puts $y
+    -  puts "$x $o"
+    +  extracted_proc $o $w $x $y
+   OUTPUT
+    @@ -1,3 +1 @@
+    -2
+    -1 
+    -0:
+    +1:can't read "w": no such variable
+## CHANGED loop.0135 Extract selection into proc (9, 9)
+    @@ -1,0 +2,4 @@
+    +proc extracted_proc {w} {
+    +    if {[info exists w]} {puts $w}
+    +}
+    +
+    @@ -9 +13 @@
+    -      if {[info exists w]} {puts $w}
+    +      extracted_proc $w
+   OUTPUT
+    @@ -1,7 +1 @@
+    -1
+    -1
+    -2
+    -2
+    -3
+    -3
+    -0:8
+    +1:can't read "w": no such variable
+## CHANGED loop.0135 Extract selection into proc (9, 10)
+    @@ -1,0 +2,5 @@
+    +proc extracted_proc {w x} {
+    +    if {[info exists w]} {puts $w}
+    +    if {$x eq {5}} {puts five}
+    +}
+    +
+    @@ -9,2 +14 @@
+    -      if {[info exists w]} {puts $w}
+    -      if {$x eq {5}} {puts five}
+    +      extracted_proc $w $x
+   OUTPUT
+    @@ -1,7 +1 @@
+    -1
+    -1
+    -2
+    -2
+    -3
+    -3
+    -0:8
+    +1:can't read "w": no such variable
+## CHANGED loop.0135 Extract selection into proc (9, 11)
+    @@ -1,0 +2,6 @@
+    +proc extracted_proc {w x} {
+    +    if {[info exists w]} {puts $w}
+    +    if {$x eq {5}} {puts five}
+    +    puts [set x]
+    +}
+    +
+    @@ -9,3 +15 @@
+    -      if {[info exists w]} {puts $w}
+    -      if {$x eq {5}} {puts five}
+    -      puts [set x]
+    +      extracted_proc $w $x
+   OUTPUT
+    @@ -1,7 +1 @@
+    -1
+    -1
+    -2
+    -2
+    -3
+    -3
+    -0:8
+    +1:can't read "w": no such variable
+## CHANGED loop.0139 Extract selection into proc (5, 6)
+    @@ -1,0 +2,6 @@
+    +proc extracted_proc {i x y oName} {
+    +    upvar 1 $oName o
+    +    lappend o $y
+    +    puts $x; set x $i
+    +}
+    +
+    @@ -5,2 +11 @@
+    -    lappend o $y
+    -    puts $x; set x $i
+    +    extracted_proc $i $x $y o
+   OUTPUT
+    @@ -2 +1,0 @@
+    -0
+    @@ -4 +3,2 @@
+    -2
+    +1
+    +1
+## CHANGED loop.0139 Extract selection into proc (6, 6)
+    @@ -1,0 +2,4 @@
+    +proc extracted_proc {i x} {
+    +    puts $x; set x $i
+    +}
+    +
+    @@ -6 +10 @@
+    -    puts $x; set x $i
+    +    extracted_proc $i $x
+   OUTPUT
+    @@ -2 +1,0 @@
+    -0
+    @@ -4 +3,2 @@
+    -2
+    +1
+    +1
+## CHANGED loop.0141 Extract selection into proc (5, 6)
+    @@ -1,0 +2,6 @@
+    +proc extracted_proc {i w yName} {
+    +    upvar 1 $yName y
+    +    set y $i
+    +    if {[info exists w]} {puts $w}
+    +}
+    +
+    @@ -5,2 +11 @@
+    -    set y $i
+    -    if {[info exists w]} {puts $w}
+    +    extracted_proc $i $w y
+   OUTPUT
+    @@ -1,9 +1 @@
+    -3
+    -1
+    -1
+    -2
+    -2
+    -3
+    -3
+    -3 3 3  3
+    -0:
+    +1:can't read "w": no such variable
+## CHANGED loop.0141 Extract selection into proc (6, 6)
+    @@ -1,0 +2,4 @@
+    +proc extracted_proc {w} {
+    +    if {[info exists w]} {puts $w}
+    +}
+    +
+    @@ -6 +10 @@
+    -    if {[info exists w]} {puts $w}
+    +    extracted_proc $w
+   OUTPUT
+    @@ -1,9 +1 @@
+    -3
+    -1
+    -1
+    -2
+    -2
+    -3
+    -3
+    -3 3 3  3
+    -0:
+    +1:can't read "w": no such variable
+## CHANGED loop.0141 Extract selection into proc (8, 9)
+    @@ -1,0 +2,6 @@
+    +proc extracted_proc {i w zName} {
+    +    upvar 1 $zName z
+    +    puts $z; set z $i
+    +    if {[info exists w]} {puts $w}
+    +}
+    +
+    @@ -8,2 +14 @@
+    -      puts $z; set z $i
+    -      if {[info exists w]} {puts $w}
+    +      extracted_proc $i $w z
+   OUTPUT
+    @@ -1,9 +1 @@
+    -3
+    -1
+    -1
+    -2
+    -2
+    -3
+    -3
+    -3 3 3  3
+    -0:
+    +1:can't read "w": no such variable
+## CHANGED loop.0141 Extract selection into proc (8, 10)
+    @@ -1,0 +2,8 @@
+    +proc extracted_proc {i w yName zName} {
+    +    upvar 1 $yName y
+    +    upvar 1 $zName z
+    +    puts $z; set z $i
+    +    if {[info exists w]} {puts $w}
+    +    puts $y; set y $i
+    +}
+    +
+    @@ -8,3 +16 @@
+    -      puts $z; set z $i
+    -      if {[info exists w]} {puts $w}
+    -      puts $y; set y $i
+    +      extracted_proc $i $w y z
+   OUTPUT
+    @@ -1,9 +1 @@
+    -3
+    -1
+    -1
+    -2
+    -2
+    -3
+    -3
+    -3 3 3  3
+    -0:
+    +1:can't read "w": no such variable
+## CHANGED loop.0141 Extract selection into proc (9, 9)
+    @@ -1,0 +2,4 @@
+    +proc extracted_proc {w} {
+    +    if {[info exists w]} {puts $w}
+    +}
+    +
+    @@ -9 +13 @@
+    -      if {[info exists w]} {puts $w}
+    +      extracted_proc $w
+   OUTPUT
+    @@ -2,8 +2 @@
+    -1
+    -1
+    -2
+    -2
+    -3
+    -3
+    -3 3 3  3
+    -0:
+    +1:can't read "w": no such variable
+## CHANGED loop.0141 Extract selection into proc (9, 10)
+    @@ -1,0 +2,6 @@
+    +proc extracted_proc {i w yName} {
+    +    upvar 1 $yName y
+    +    if {[info exists w]} {puts $w}
+    +    puts $y; set y $i
+    +}
+    +
+    @@ -9,2 +15 @@
+    -      if {[info exists w]} {puts $w}
+    -      puts $y; set y $i
+    +      extracted_proc $i $w y
+   OUTPUT
+    @@ -2,8 +2 @@
+    -1
+    -1
+    -2
+    -2
+    -3
+    -3
+    -3 3 3  3
+    -0:
+    +1:can't read "w": no such variable
+## CHANGED loop.0145 Extract selection into proc (8, 9)
+    @@ -1,0 +2,4 @@
+    +proc extracted_proc {w} {
+    +    if {[info exists w]} {puts $w}
+    +}
+    +
+    @@ -9 +13 @@
+    -  if {[info exists w]} {puts $w}
+    +  extracted_proc $w
+   OUTPUT
+    @@ -7,2 +7 @@
+    -1 2 3  4
+    -0:
+    +1:can't read "w": no such variable
+## CHANGED loop.0145 Extract selection into proc (8, 10)
+    @@ -1,0 +2,6 @@
+    +proc extracted_proc {i w zName} {
+    +    upvar 1 $zName z
+    +    if {[info exists w]} {puts $w}
+    +    if {$i == 1} {set z 3}
+    +}
+    +
+    @@ -9,2 +15 @@
+    -  if {[info exists w]} {puts $w}
+    -  if {$i == 1} {set z 3}
+    +  extracted_proc $i $w z
+   OUTPUT
+    @@ -7,2 +7 @@
+    -1 2 3  4
+    -0:
+    +1:can't read "w": no such variable
+## CHANGED loop.0145 Extract selection into proc (8, 11)
+    @@ -1,0 +2,6 @@
+    +proc extracted_proc {i o w x y} {
+    +    if {[info exists w]} {puts $w}
+    +    if {$i == 1} {set z 3}
+    +    puts "$x $y $z $o $i"
+    +}
+    +
+    @@ -9,3 +15 @@
+    -  if {[info exists w]} {puts $w}
+    -  if {$i == 1} {set z 3}
+    -  puts "$x $y $z $o $i"
+    +  extracted_proc $i $o $w $x $y
+   OUTPUT
+    @@ -7,2 +7 @@
+    -1 2 3  4
+    -0:
+    +1:can't read "w": no such variable
+## CHANGED loop.0145 Extract selection into proc (10, 11)
+    @@ -1,0 +2,5 @@
+    +proc extracted_proc {i o x y} {
+    +    if {$i == 1} {set z 3}
+    +    puts "$x $y $z $o $i"
+    +}
+    +
+    @@ -10,2 +15 @@
+    -  if {$i == 1} {set z 3}
+    -  puts "$x $y $z $o $i"
+    +  extracted_proc $i $o $x $y
+   OUTPUT
+    @@ -7,2 +7 @@
+    -1 2 3  4
+    -0:
+    +1:can't read "z": no such variable
+## CHANGED loop.0147 Extract selection into proc (5, 5)
+    @@ -1,0 +2,4 @@
+    +proc extracted_proc {i y} {
+    +    puts $y; set y $i
+    +}
+    +
+    @@ -5 +9 @@
+    -    puts $y; set y $i
+    +    extracted_proc $i $y
+   OUTPUT
+    @@ -3 +3 @@
+    -0
+    +2
+    @@ -5 +5 @@
+    -1
+    +2
+## CHANGED loop.0147 Extract selection into proc (5, 6)
+    @@ -1,0 +2,5 @@
+    +proc extracted_proc {i y z} {
+    +    puts $y; set y $i
+    +    puts [set z]
+    +}
+    +
+    @@ -5,2 +10 @@
+    -    puts $y; set y $i
+    -    puts [set z]
+    +    extracted_proc $i $y $z
+   OUTPUT
+    @@ -3 +3 @@
+    -0
+    +2
+    @@ -5 +5 @@
+    -1
+    +2
+## CHANGED loop.0149 Extract selection into proc (6, 6)
+    @@ -1,0 +2,4 @@
+    +proc extracted_proc {w} {
+    +    if {[info exists w]} {puts $w}
+    +}
+    +
+    @@ -6 +10 @@
+    -      if {[info exists w]} {puts $w}
+    +      extracted_proc $w
+   OUTPUT
+    @@ -1,10 +1 @@
+    -1
+    -2
+    -1
+    -2
+    -2
+    -2
+    -3
+    -2
+    - 4
+    -0:
+    +1:can't read "w": no such variable
+## CHANGED loop.0149 Extract selection into proc (6, 7)
+    @@ -1,0 +2,5 @@
+    +proc extracted_proc {i w} {
+    +    if {[info exists w]} {puts $w}
+    +    set w $i
+    +}
+    +
+    @@ -6,2 +11 @@
+    -      if {[info exists w]} {puts $w}
+    -      set w $i
+    +      extracted_proc $i $w
+   OUTPUT
+    @@ -1,10 +1 @@
+    -1
+    -2
+    -1
+    -2
+    -2
+    -2
+    -3
+    -2
+    - 4
+    -0:
+    +1:can't read "w": no such variable
+## CHANGED loop.0150 Extract selection into proc (5, 7)
+    @@ -1,0 +2,7 @@
+    +proc extracted_proc {w zName} {
+    +    upvar 1 $zName z
+    +    if {$z eq {5}} {puts five}
+    +    append z q
+    +    if {[info exists w]} {puts $w}
+    +}
+    +
+    @@ -5,3 +12 @@
+    -    if {$z eq {5}} {puts five}
+    -    append z q
+    -    if {[info exists w]} {puts $w}
+    +    extracted_proc $w z
+   OUTPUT
+    @@ -1,7 +1 @@
+    -2
+    -2
+    -1
+    -4
+    -2
+    -6
+    -0:
+    +1:can't read "w": no such variable
+## CHANGED loop.0150 Extract selection into proc (6, 7)
+    @@ -1,0 +2,6 @@
+    +proc extracted_proc {w zName} {
+    +    upvar 1 $zName z
+    +    append z q
+    +    if {[info exists w]} {puts $w}
+    +}
+    +
+    @@ -6,2 +12 @@
+    -    append z q
+    -    if {[info exists w]} {puts $w}
+    +    extracted_proc $w z
+   OUTPUT
+    @@ -1,7 +1 @@
+    -2
+    -2
+    -1
+    -4
+    -2
+    -6
+    -0:
+    +1:can't read "w": no such variable
+## CHANGED loop.0150 Extract selection into proc (7, 7)
+    @@ -1,0 +2,4 @@
+    +proc extracted_proc {w} {
+    +    if {[info exists w]} {puts $w}
+    +}
+    +
+    @@ -7 +11 @@
+    -    if {[info exists w]} {puts $w}
+    +    extracted_proc $w
+   OUTPUT
+    @@ -1,7 +1 @@
+    -2
+    -2
+    -1
+    -4
+    -2
+    -6
+    -0:
+    +1:can't read "w": no such variable
+## CHANGED loop.0150 Extract selection into proc (9, 10)
+    @@ -1,0 +2,6 @@
+    +proc extracted_proc {i y zName} {
+    +    upvar 1 $zName z
+    +    set z [expr {$i * 2}]
+    +    puts $y; set y $i
+    +}
+    +
+    @@ -9,2 +15 @@
+    -      set z [expr {$i * 2}]
+    -      puts $y; set y $i
+    +      extracted_proc $i $y z
+   OUTPUT
+    @@ -3 +3 @@
+    -1
+    +2
+## CHANGED loop.0150 Extract selection into proc (9, 11)
+    @@ -1,0 +2,7 @@
+    +proc extracted_proc {i y zName} {
+    +    upvar 1 $zName z
+    +    set z [expr {$i * 2}]
+    +    puts $y; set y $i
+    +    puts $z
+    +}
+    +
+    @@ -9,3 +16 @@
+    -      set z [expr {$i * 2}]
+    -      puts $y; set y $i
+    -      puts $z
+    +      extracted_proc $i $y z
+   OUTPUT
+    @@ -3 +3 @@
+    -1
+    +2
+## CHANGED loop.0150 Extract selection into proc (10, 10)
+    @@ -1,0 +2,4 @@
+    +proc extracted_proc {i y} {
+    +    puts $y; set y $i
+    +}
+    +
+    @@ -10 +14 @@
+    -      puts $y; set y $i
+    +      extracted_proc $i $y
+   OUTPUT
+    @@ -3 +3 @@
+    -1
+    +2
+## CHANGED loop.0150 Extract selection into proc (10, 11)
+    @@ -1,0 +2,5 @@
+    +proc extracted_proc {i y z} {
+    +    puts $y; set y $i
+    +    puts $z
+    +}
+    +
+    @@ -10,2 +15 @@
+    -      puts $y; set y $i
+    -      puts $z
+    +      extracted_proc $i $y $z
+   OUTPUT
+    @@ -3 +3 @@
+    -1
+    +2
+## CHANGED loop.0157 Extract selection into proc (5, 6)
+    @@ -1,0 +2,5 @@
+    +proc extracted_proc {i x z} {
+    +    puts $x
+    +    puts $z; set z $i
+    +}
+    +
+    @@ -5,2 +10 @@
+    -    puts $x
+    -    puts $z; set z $i
+    +    extracted_proc $i $x $z
+   OUTPUT
+    @@ -5 +5 @@
+    -1
+    +3
+    @@ -8 +8 @@
+    -2
+    +3
+## CHANGED loop.0157 Extract selection into proc (5, 7)
+    @@ -1,0 +2,7 @@
+    +proc extracted_proc {i x z wName} {
+    +    upvar 1 $wName w
+    +    puts $x
+    +    puts $z; set z $i
+    +    set w $i
+    +}
+    +
+    @@ -5,3 +12 @@
+    -    puts $x
+    -    puts $z; set z $i
+    -    set w $i
+    +    extracted_proc $i $x $z w
+   OUTPUT
+    @@ -5 +5 @@
+    -1
+    +3
+    @@ -8 +8 @@
+    -2
+    +3
+## CHANGED loop.0157 Extract selection into proc (5, 8)
+    @@ -2,3 +2,2 @@
+    -proc f {} {
+    -  set x 1; set y 2; set z 3; set k 0; set i 0; set o {}
+    -  foreach i {1 2 3} {
+    +proc extracted_proc {i x y z wName} {
+    +    upvar 1 $wName w
+    @@ -8,0 +8,6 @@
+    +}
+    +
+    +proc f {} {
+    +  set x 1; set y 2; set z 3; set k 0; set i 0; set o {}
+    +  foreach i {1 2 3} {
+    +    extracted_proc $i $x $y $z w
+   OUTPUT
+    @@ -5 +5 @@
+    -1
+    +3
+    @@ -8 +8 @@
+    -2
+    +3
+## CHANGED loop.0157 Extract selection into proc (6, 6)
+    @@ -1,0 +2,4 @@
+    +proc extracted_proc {i z} {
+    +    puts $z; set z $i
+    +}
+    +
+    @@ -6 +10 @@
+    -    puts $z; set z $i
+    +    extracted_proc $i $z
+   OUTPUT
+    @@ -5 +5 @@
+    -1
+    +3
+    @@ -8 +8 @@
+    -2
+    +3
+## CHANGED loop.0157 Extract selection into proc (6, 7)
+    @@ -1,0 +2,6 @@
+    +proc extracted_proc {i z wName} {
+    +    upvar 1 $wName w
+    +    puts $z; set z $i
+    +    set w $i
+    +}
+    +
+    @@ -6,2 +12 @@
+    -    puts $z; set z $i
+    -    set w $i
+    +    extracted_proc $i $z w
+   OUTPUT
+    @@ -5 +5 @@
+    -1
+    +3
+    @@ -8 +8 @@
+    -2
+    +3
+## CHANGED loop.0157 Extract selection into proc (6, 8)
+    @@ -1,0 +2,7 @@
+    +proc extracted_proc {i y z wName} {
+    +    upvar 1 $wName w
+    +    puts $z; set z $i
+    +    set w $i
+    +    puts $y
+    +}
+    +
+    @@ -6,3 +13 @@
+    -    puts $z; set z $i
+    -    set w $i
+    -    puts $y
+    +    extracted_proc $i $y $z w
+   OUTPUT
+    @@ -5 +5 @@
+    -1
+    +3
+    @@ -8 +8 @@
+    -2
+    +3
+## CHANGED loop.0158 Extract selection into proc (6, 7)
+    @@ -1,0 +2,5 @@
+    +proc extracted_proc {i z} {
+    +    if {$i > 1} {puts $z}
+    +    incr z
+    +}
+    +
+    @@ -6,2 +11 @@
+    -    if {$i > 1} {puts $z}
+    -    incr z
+    +    extracted_proc $i $z
+   OUTPUT
+    @@ -1,2 +1,2 @@
+    -4
+    -5
+    +3
+    +3
+## CHANGED loop.0163 Extract selection into proc (5, 5)
+    @@ -1,0 +2,4 @@
+    +proc extracted_proc {i y} {
+    +    puts $y; set y $i
+    +}
+    +
+    @@ -5 +9 @@
+    -    puts $y; set y $i
+    +    extracted_proc $i $y
+   OUTPUT
+    @@ -3 +3 @@
+    -1
+    +2
+## CHANGED loop.0163 Extract selection into proc (5, 6)
+    @@ -1,0 +2,6 @@
+    +proc extracted_proc {i y xName} {
+    +    upvar 1 $xName x
+    +    puts $y; set y $i
+    +    catch {incr x}
+    +}
+    +
+    @@ -5,2 +11 @@
+    -    puts $y; set y $i
+    -    catch {incr x}
+    +    extracted_proc $i $y x
+   OUTPUT
+    @@ -3 +3 @@
+    -1
+    +2
+## CHANGED loop.0163 Extract selection into proc (5, 7)
+    @@ -1,0 +2,7 @@
+    +proc extracted_proc {i y z xName} {
+    +    upvar 1 $xName x
+    +    puts $y; set y $i
+    +    catch {incr x}
+    +    puts $z
+    +}
+    +
+    @@ -5,3 +12 @@
+    -    puts $y; set y $i
+    -    catch {incr x}
+    -    puts $z
+    +    extracted_proc $i $y $z x
+   OUTPUT
+    @@ -3 +3 @@
+    -1
+    +2
+## CHANGED loop.0165 Extract selection into proc (6, 8)
+    @@ -1,0 +2,7 @@
+    +proc extracted_proc {z oName} {
+    +    upvar 1 $oName o
+    +    lappend o $z
+    +    incr z
+    +    set z 5
+    +}
+    +
+    @@ -6,3 +13 @@
+    -    lappend o $z
+    -    incr z
+    -    set z 5
+    +    extracted_proc $z o
+   OUTPUT
+    @@ -1 +1 @@
+    -1 3 5 5 5 4
+    +1 3 3 3 3 4
+## CHANGED loop.0180 Extract selection into proc (9, 10)
+    @@ -1,0 +2,4 @@
+    +proc extracted_proc {w} {
+    +    if {[info exists w]} {puts $w}
+    +}
+    +
+    @@ -10 +14 @@
+    -    if {[info exists w]} {puts $w}
+    +    extracted_proc $w
+   OUTPUT
+    @@ -5,10 +5 @@
+    -1
+    -3
+    -1
+    -3
+    -1
+    -3
+    -1
+    -3
+    -end
+    -0:
+    +1:can't read "w": no such variable
+## CHANGED loop.0180 Extract selection into proc (11, 14)
+    @@ -1,0 +2,8 @@
+    +proc extracted_proc {w z yName} {
+    +    upvar 1 $yName y
+    +    catch {
+    +      set y $z
+    +      if {[info exists w]} {puts $w}
+    +    }
+    +}
+    +
+    @@ -11,4 +19 @@
+    -    catch {
+    -      set y $z
+    -      if {[info exists w]} {puts $w}
+    -    }
+    +    extracted_proc $w $z y
+   OUTPUT
+    @@ -5,10 +5 @@
+    -1
+    -3
+    -1
+    -3
+    -1
+    -3
+    -1
+    -3
+    -end
+    -0:
+    +1:can't read "w": no such variable
+## CHANGED loop.0181 Extract selection into proc (5, 7)
+    @@ -1,0 +2,6 @@
+    +proc extracted_proc {} {
+    +    catch {incr x}
+    +    catch {incr y}
+    +    if {$y eq {5}} {puts five}
+    +}
+    +
+    @@ -5,3 +11 @@
+    -    catch {incr x}
+    -    catch {incr y}
+    -    if {$y eq {5}} {puts five}
+    +    extracted_proc
+   OUTPUT
+    @@ -1 +0,0 @@
+    -five
+## CHANGED loop.0181 Extract selection into proc (6, 7)
+    @@ -1,0 +2,5 @@
+    +proc extracted_proc {} {
+    +    catch {incr y}
+    +    if {$y eq {5}} {puts five}
+    +}
+    +
+    @@ -6,2 +11 @@
+    -    catch {incr y}
+    -    if {$y eq {5}} {puts five}
+    +    extracted_proc
+   OUTPUT
+    @@ -1 +0,0 @@
+    -five
+## CHANGED loop.0184 Extract selection into proc (3, 4)
+    @@ -1,0 +2,10 @@
+    +proc extracted_proc {w iName oName xName yName zName} {
+    +    upvar 1 $iName i
+    +    upvar 1 $oName o
+    +    upvar 1 $xName x
+    +    upvar 1 $yName y
+    +    upvar 1 $zName z
+    +    set x 1; set y 2; set z 3; set k 0; set i 0; set o {}
+    +    if {[info exists w]} {puts $w}
+    +}
+    +
+    @@ -3,2 +13 @@
+    -  set x 1; set y 2; set z 3; set k 0; set i 0; set o {}
+    -  if {[info exists w]} {puts $w}
+    +  extracted_proc $w i o x y z
+   OUTPUT
+    @@ -1,12 +1 @@
+    -2
+    -2
+    -2
+    -2
+    -1
+    -4
+    -4
+    -4
+    -4
+    -1
+    -1 5 5  2
+    -0:
+    +1:can't read "w": no such variable
+## CHANGED loop.0184 Extract selection into proc (4, 4)
+    @@ -1,0 +2,4 @@
+    +proc extracted_proc {w} {
+    +    if {[info exists w]} {puts $w}
+    +}
+    +
+    @@ -4 +8 @@
+    -  if {[info exists w]} {puts $w}
+    +  extracted_proc $w
+   OUTPUT
+    @@ -1,12 +1 @@
+    -2
+    -2
+    -2
+    -2
+    -1
+    -4
+    -4
+    -4
+    -4
+    -1
+    -1 5 5  2
+    -0:
+    +1:can't read "w": no such variable
+## CHANGED loop.0187 Extract selection into proc (8, 11)
+    @@ -1,0 +2,6 @@
+    +proc extracted_proc {i o x} {
+    +    catch {incr y}
+    +    set z 5
+    +    puts "$x $y $z $o $i"
+    +}
+    +
+    @@ -9,3 +15 @@
+    -  catch {incr y}
+    -  set z 5
+    -  puts "$x $y $z $o $i"
+    +  extracted_proc $i $o $x
+   OUTPUT
+    @@ -5 +5 @@
+    -1 5 5  4
+    +1 1 5  4
+## CHANGED loop.0188 Extract selection into proc (3, 4)
+    @@ -1,0 +2,11 @@
+    +proc extracted_proc {w iName kName oName xName yName zName} {
+    +    upvar 1 $iName i
+    +    upvar 1 $kName k
+    +    upvar 1 $oName o
+    +    upvar 1 $xName x
+    +    upvar 1 $yName y
+    +    upvar 1 $zName z
+    +    set x 1; set y 2; set z 3; set k 0; set i 0; set o {}
+    +    if {[info exists w]} {puts $w}
+    +}
+    +
+    @@ -3,2 +14 @@
+    -  set x 1; set y 2; set z 3; set k 0; set i 0; set o {}
+    -  if {[info exists w]} {puts $w}
+    +  extracted_proc $w i k o x y z
+   OUTPUT
+    @@ -1,4 +1 @@
+    -3
+    -3
+    -1 5 5
+    -0:
+    +1:can't read "w": no such variable
+## CHANGED loop.0188 Extract selection into proc (4, 4)
+    @@ -1,0 +2,4 @@
+    +proc extracted_proc {w} {
+    +    if {[info exists w]} {puts $w}
+    +}
+    +
+    @@ -4 +8 @@
+    -  if {[info exists w]} {puts $w}
+    +  extracted_proc $w
+   OUTPUT
+    @@ -1,4 +1 @@
+    -3
+    -3
+    -1 5 5
+    -0:
+    +1:can't read "w": no such variable
+## CHANGED loop.0188 Extract selection into proc (9, 11)
+    @@ -1,0 +2,7 @@
+    +proc extracted_proc {i w z yName} {
+    +    upvar 1 $yName y
+    +    if {$i > 1} {puts $z}
+    +    set y [expr {$i * 2}]
+    +    if {[info exists w]} {puts $w}
+    +}
+    +
+    @@ -9,3 +16 @@
+    -      if {$i > 1} {puts $z}
+    -      set y [expr {$i * 2}]
+    -      if {[info exists w]} {puts $w}
+    +      extracted_proc $i $w $z y
+   OUTPUT
+    @@ -1,4 +1 @@
+    -3
+    -3
+    -1 5 5
+    -0:
+    +1:can't read "w": no such variable
+## CHANGED loop.0188 Extract selection into proc (10, 11)
+    @@ -1,0 +2,6 @@
+    +proc extracted_proc {i w yName} {
+    +    upvar 1 $yName y
+    +    set y [expr {$i * 2}]
+    +    if {[info exists w]} {puts $w}
+    +}
+    +
+    @@ -10,2 +16 @@
+    -      set y [expr {$i * 2}]
+    -      if {[info exists w]} {puts $w}
+    +      extracted_proc $i $w y
+   OUTPUT
+    @@ -1,4 +1 @@
+    -3
+    -3
+    -1 5 5
+    -0:
+    +1:can't read "w": no such variable
+## CHANGED loop.0188 Extract selection into proc (11, 11)
+    @@ -1,0 +2,4 @@
+    +proc extracted_proc {w} {
+    +    if {[info exists w]} {puts $w}
+    +}
+    +
+    @@ -11 +15 @@
+    -      if {[info exists w]} {puts $w}
+    +      extracted_proc $w
+   OUTPUT
+    @@ -1,4 +1 @@
+    -3
+    -3
+    -1 5 5
+    -0:
+    +1:can't read "w": no such variable
+## CHANGED loop.0188 Extract selection into proc (14, 16)
+    @@ -1,0 +2,5 @@
+    +proc extracted_proc {i o} {
+    +    if {$i == 1} {set x 3}
+    +    puts "$x $o"
+    +}
+    +
+    @@ -15,2 +20 @@
+    -  if {$i == 1} {set x 3}
+    -  puts "$x $o"
+    +  extracted_proc $i $o
+   OUTPUT
+    @@ -3,2 +3 @@
+    -1 5 5
+    -0:
+    +1:can't read "x": no such variable
+## CHANGED loop.0189 Extract selection into proc (13, 13)
+    @@ -1,0 +2,4 @@
+    +proc extracted_proc {w} {
+    +    if {[info exists w]} {puts $w}
+    +}
+    +
+    @@ -13 +17 @@
+    -    if {[info exists w]} {puts $w}
+    +    extracted_proc $w
+   OUTPUT
+    @@ -1,3 +1 @@
+    -five
+    -1 2 3 4 5 5 5 6 3
+    -0:
+    +1:can't read "w": no such variable
+## CHANGED loop.0192 Extract selection into proc (6, 8)
+    @@ -1,0 +2,7 @@
+    +proc extracted_proc {w x yName} {
+    +    upvar 1 $yName y
+    +    append y q
+    +    puts $x
+    +    if {[info exists w]} {puts $w}
+    +}
+    +
+    @@ -6,3 +13 @@
+    -      append y q
+    -      puts $x
+    -      if {[info exists w]} {puts $w}
+    +      extracted_proc $w $x y
+   OUTPUT
+    @@ -1,2 +0,0 @@
+    -1
+    -1
+    @@ -5,4 +2,0 @@
+    -2
+    -2
+    -4
+    -4
+## CHANGED loop.0192 Extract selection into proc (6, 9)
+    @@ -1,0 +2,8 @@
+    +proc extracted_proc {w x yName} {
+    +    upvar 1 $yName y
+    +    append y q
+    +    puts $x
+    +    if {[info exists w]} {puts $w}
+    +    puts $x
+    +}
+    +
+    @@ -6,4 +14 @@
+    -      append y q
+    -      puts $x
+    -      if {[info exists w]} {puts $w}
+    -      puts $x
+    +      extracted_proc $w $x y
+   OUTPUT
+    @@ -1,2 +0,0 @@
+    -1
+    -1
+    @@ -5,4 +2,0 @@
+    -2
+    -2
+    -4
+    -4
+## CHANGED loop.0192 Extract selection into proc (7, 8)
+    @@ -1,0 +2,5 @@
+    +proc extracted_proc {w x} {
+    +    puts $x
+    +    if {[info exists w]} {puts $w}
+    +}
+    +
+    @@ -7,2 +12 @@
+    -      puts $x
+    -      if {[info exists w]} {puts $w}
+    +      extracted_proc $w $x
+   OUTPUT
+    @@ -1,2 +0,0 @@
+    -1
+    -1
+    @@ -5,4 +2,0 @@
+    -2
+    -2
+    -4
+    -4
+## CHANGED loop.0192 Extract selection into proc (7, 9)
+    @@ -1,0 +2,6 @@
+    +proc extracted_proc {w x} {
+    +    puts $x
+    +    if {[info exists w]} {puts $w}
+    +    puts $x
+    +}
+    +
+    @@ -7,3 +13 @@
+    -      puts $x
+    -      if {[info exists w]} {puts $w}
+    -      puts $x
+    +      extracted_proc $w $x
+   OUTPUT
+    @@ -1,2 +0,0 @@
+    -1
+    -1
+    @@ -5,4 +2,0 @@
+    -2
+    -2
+    -4
+    -4
+## CHANGED loop.0192 Extract selection into proc (8, 8)
+    @@ -1,0 +2,4 @@
+    +proc extracted_proc {w} {
+    +    if {[info exists w]} {puts $w}
+    +}
+    +
+    @@ -8 +12 @@
+    -      if {[info exists w]} {puts $w}
+    +      extracted_proc $w
+   OUTPUT
+    @@ -1 +0,0 @@
+    -1
+    @@ -6,2 +4,0 @@
+    -2
+    -4
+## CHANGED loop.0192 Extract selection into proc (8, 9)
+    @@ -1,0 +2,5 @@
+    +proc extracted_proc {w x} {
+    +    if {[info exists w]} {puts $w}
+    +    puts $x
+    +}
+    +
+    @@ -8,2 +13 @@
+    -      if {[info exists w]} {puts $w}
+    -      puts $x
+    +      extracted_proc $w $x
+   OUTPUT
+    @@ -1 +0,0 @@
+    -1
+    @@ -6,2 +4,0 @@
+    -2
+    -4
+## CHANGED loop.0192 Extract selection into proc (14, 15)
+    @@ -1,0 +2,6 @@
+    +proc extracted_proc {w zName} {
+    +    upvar 1 $zName z
+    +    catch {incr z}
+    +    if {[info exists w]} {puts $w}
+    +}
+    +
+    @@ -14,2 +20 @@
+    -      catch {incr z}
+    -      if {[info exists w]} {puts $w}
+    +      extracted_proc $w z
+   OUTPUT
+    @@ -3,8 +3 @@
+    -4
+    -2
+    -2
+    -2
+    -4
+    -4
+    - 3
+    -0:
+    +1:can't read "w": no such variable
+## CHANGED loop.0192 Extract selection into proc (15, 15)
+    @@ -1,0 +2,4 @@
+    +proc extracted_proc {w} {
+    +    if {[info exists w]} {puts $w}
+    +}
+    +
+    @@ -15 +19 @@
+    -      if {[info exists w]} {puts $w}
+    +      extracted_proc $w
+   OUTPUT
+    @@ -3,8 +3 @@
+    -4
+    -2
+    -2
+    -2
+    -4
+    -4
+    - 3
+    -0:
+    +1:can't read "w": no such variable
+## CHANGED loop.0195 Extract selection into proc (7, 8)
+    @@ -1,0 +2,5 @@
+    +proc extracted_proc {w} {
+    +    incr z
+    +    if {[info exists w]} {puts $w}
+    +}
+    +
+    @@ -7,2 +12 @@
+    -    incr z
+    -    if {[info exists w]} {puts $w}
+    +    extracted_proc $w
+   OUTPUT
+    @@ -1,2 +1 @@
+    -4 
+    -0:
+    +1:can't read "w": no such variable
+## CHANGED loop.0195 Extract selection into proc (8, 8)
+    @@ -1,0 +2,4 @@
+    +proc extracted_proc {w} {
+    +    if {[info exists w]} {puts $w}
+    +}
+    +
+    @@ -8 +12 @@
+    -    if {[info exists w]} {puts $w}
+    +    extracted_proc $w
+   OUTPUT
+    @@ -1,2 +1 @@
+    -4 
+    -0:
+    +1:can't read "w": no such variable
+## CHANGED loop.0195 Extract selection into proc (9, 12)
+    @@ -1,0 +2,6 @@
+    +proc extracted_proc {o} {
+    +    catch {incr y}
+    +    catch {incr y}
+    +    puts "$y $o"
+    +}
+    +
+    @@ -10,3 +16 @@
+    -  catch {incr y}
+    -  catch {incr y}
+    -  puts "$y $o"
+    +  extracted_proc $o
+   OUTPUT
+    @@ -1 +1 @@
+    -4 
+    +2 
+## CHANGED loop.0195 Extract selection into proc (11, 12)
+    @@ -1,0 +2,5 @@
+    +proc extracted_proc {o} {
+    +    catch {incr y}
+    +    puts "$y $o"
+    +}
+    +
+    @@ -11,2 +16 @@
+    -  catch {incr y}
+    -  puts "$y $o"
+    +  extracted_proc $o
+   OUTPUT
+    @@ -1 +1 @@
+    -4 
+    +1 

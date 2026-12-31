@@ -1,0 +1,56 @@
+== wbrk 8.6 1 0
+8.6 seed 1 4000 {'some': 1725, 'never': 1661, 'true': 563, 'error': 51}
+p10pr    {'never': 32, 'true': 457, 'some': 140, 'error': 0}
+p10ns    {'never': 55, 'true': 457, 'some': 1297, 'error': 0}
+v227     {'never': 108, 'true': 218, 'some': 148, 'error': 0}
+== p10pr against p10ns, never: GONE 23 NEW 0
+== p10pr against p10ns, true: GONE 0 NEW 0
+== p10pr against p10ns, some: GONE 1157 NEW 0
+== p10pr against v227, never: GONE 86 NEW 10
+== p10pr against v227, true: GONE 25 NEW 264
+== p10pr against v227, some: GONE 77 NEW 69
+== wbrk 9.0 2 0
+9.0 seed 2 4000 {'some': 1794, 'never': 1642, 'true': 524, 'error': 40}
+p10pr    {'never': 35, 'true': 430, 'some': 136, 'error': 0}
+p10ns    {'never': 55, 'true': 430, 'some': 1346, 'error': 1}
+v227     {'never': 101, 'true': 185, 'some': 145, 'error': 0}
+== p10pr against p10ns, never: GONE 20 NEW 0
+== p10pr against p10ns, true: GONE 0 NEW 0
+== p10pr against p10ns, some: GONE 1210 NEW 0
+== p10pr against v227, never: GONE 75 NEW 9
+== p10pr against v227, true: GONE 16 NEW 261
+== p10pr against v227, some: GONE 69 NEW 60
+== wbrk 8.6 3 0.85
+8.6 seed 3 4000 {'never': 1449, 'some': 1848, 'true': 666, 'error': 37}
+p10pr    {'never': 13, 'true': 509, 'some': 356, 'error': 0}
+p10ns    {'never': 15, 'true': 509, 'some': 625, 'error': 0}
+v227     {'never': 88, 'true': 465, 'some': 344, 'error': 0}
+== p10pr against p10ns, never: GONE 2 NEW 0
+== p10pr against p10ns, true: GONE 0 NEW 0
+== p10pr against p10ns, some: GONE 269 NEW 0
+== p10pr against v227, never: GONE 79 NEW 4
+== p10pr against v227, true: GONE 16 NEW 60
+== p10pr against v227, some: GONE 20 NEW 32
+== wbrk 9.0 4 0.85
+9.0 seed 4 4000 {'never': 1395, 'some': 1867, 'true': 704, 'error': 34}
+p10pr    {'never': 15, 'true': 559, 'some': 365, 'error': 0}
+p10ns    {'never': 17, 'true': 559, 'some': 633, 'error': 0}
+v227     {'never': 102, 'true': 507, 'some': 349, 'error': 0}
+== p10pr against p10ns, never: GONE 2 NEW 0
+== p10pr against p10ns, true: GONE 0 NEW 0
+== p10pr against p10ns, some: GONE 268 NEW 0
+== p10pr against v227, never: GONE 93 NEW 6
+== p10pr against v227, true: GONE 20 NEW 72
+== p10pr against v227, some: GONE 15 NEW 31
+== p10pr against p10ns 0 lines differ
+== p10pr against p10ns 0 lines differ
+vs p10ns true LOST 0 {} {} {} []
+vs p10ns true NEW 0 {} {} {} []
+vs p10ns some LOST 0 {} {} {} []
+vs p10ns never FALSE NEW 0 {} {} {} []
+vs v227 true LOST 3 {'evalw': 1, 'nested': 1, 'incr': 1} {'up': 3} {'loop': 3} ['evalw.up.
+vs v227 true NEW 35 {'nestl': 9, 'lset': 9, 'list': 9, 'nested': 1, 'two': 4, 'incr': 1, '
+vs v227 some LOST 0 {} {} {} []
+vs v227 never FALSE NEW 2 {'err': 2} {'eval': 1, 'up': 1} {'unset': 2} ['err.eval.unset', 
+always fails, LOST 0 NEW 0 | fails for some c, d, LOST 0 NEW 0 | false NEW 0 false GONE 0
+LANEB

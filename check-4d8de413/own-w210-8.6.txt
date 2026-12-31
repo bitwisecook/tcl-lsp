@@ -1,0 +1,10 @@
+8.6 6162 {'runs': 1560, 'raises': 4602}
+p12a false 135 silent 1375
+p10ns false 135 silent 1375
+v227 false 635 silent 2070
+vs p10ns raises LOST 0 {} [] NEW 0 {} []
+vs p10ns runs LOST 0 {} [] NEW 0 {} []
+vs p10ns other LOST 0 {} [] NEW 0 {} []
+vs v227 raises LOST 10 {'2.top.pz-su': 4, '1.top.pz': 3, '2.top.e-u0': 3} ['1.top.pz.nq.c', '1.top.pz.nq.p', '1.top.pz.nq.x', '2.top.e-u0.ca-ua.1195', '2.top.e-u0.ca-ua.1855', '2.top.e-u0.ca-ua.535', '2.top.pz-su.nq-ia.1600', '2.top.pz-su.nq-ia.2260', '2.top.pz-su.nq-ia.280', '2.top.pz-su.nq-ia.940'] NEW 705 {'1.tst.pq': 66, '1.tst.cq': 57, '1.tst.fq': 57, '1.tst.q': 57, '1.tst.qi': 57, '1.tst.ap': 54, '1.tst.pz': 54, '1.tst.ag': 39, '1.tst.cu': 39, '1.tst.e': 39, '1.tst.g': 39, '1.tst.iu': 39, '1.tst.su': 39, '1.tst.u0': 39, '1.proc.pz': 9, '2.top.qi-pz': 7, '2.top.su-pz': 7, '2.top.cq-pz': 4, '2.top.u0s-cu': 3} ['1.proc.pz.ga.c', '1.proc.pz.ga.p', '1.proc.pz.ga.x', '1.proc.pz.nu.c', '1.proc.pz.nu.p', '1.proc.pz.nu.x', '1.proc.pz.va.c', '1.proc.pz.va.p', '1.proc.pz.va.x', '1.tst.ag.ea.c', '1.tst.ag.ea.p', '1.tst.ag.ea.x']
+vs v227 runs LOST 563 {'1.top.ag': 27, '1.top.g': 27, '1.top.su': 27, '1.top.u0': 27, '1.top.cu': 24, '1.top.iu': 18, '1.top.ap': 9, '1.top.cq': 9, '1.top.q': 9, '1.top.qi': 9, '2.top.ag-ap': 8, '2.top.ag-pz': 8, '2.top.ap-g': 8, '2.top.cq-su': 8, '2.top.cu-g': 8, '2.top.su-q': 8, '2.top.u0-cu': 8, '2.top.u0-iu': 8, '2.top.ag-g': 7, '2.top.ag-u0': 7, '2.top.cq-ag': 7, '2.top.cq-cu': 7, '2.top.e-g': 7, '2.top.g-ap': 7, '2.top.g-su': 7} ['1.top.ag.ca.c', '1.top.ag.ca.p', '1.top.ag.ca.x', '1.top.ag.ga.c', '1.top.ag.ga.p', '1.top.ag.ga.x', '1.top.ag.hp.c', '1.top.ag.hp.p', '1.top.ag.hp.x', '1.top.ag.la.c', '1.top.ag.la.p', '1.top.ag.la.x'] NEW 63 {'1.tst.ag': 21, '1.tst.pz': 12, '1.tst.ap': 6, '1.tst.cq': 6, '1.tst.fq': 6, '1.tst.q': 6, '1.tst.qi': 6} ['1.tst.ag.ca.c', '1.tst.ag.ca.p', '1.tst.ag.ca.x', '1.tst.ag.hp.c', '1.tst.ag.hp.p', '1.tst.ag.hp.x', '1.tst.ag.la.c', '1.tst.ag.la.p', '1.tst.ag.la.x', '1.tst.ag.ng.c', '1.tst.ag.ng.p', '1.tst.ag.ng.x']
+vs v227 other LOST 0 {} [] NEW 0 {} []

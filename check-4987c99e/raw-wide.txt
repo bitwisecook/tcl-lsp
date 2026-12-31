@@ -1,0 +1,3 @@
+== p10pr 780 files 697 with warnings 32047 warnings
+== p10ns 780 files 697 with warnings 32047 warnings
+== p10pr against p10ns 0 lines differ

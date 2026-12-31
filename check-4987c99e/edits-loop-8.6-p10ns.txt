@@ -1,0 +1,539 @@
+CHANGED     30  Extract selection into proc
+ok          90  Add catch result + options variable(s)
+ok          90  Add catch result variable(s)
+ok        2567  Extract selection into proc
+ok          29  Inline variable Q
+ok          90  Suppress SQ with a noqa comment
+8.6 loop 200 programs {'ok': 2866, 'meant': 0, 'CHANGED': 30, 'EDIT': 0, 'EXC': 0}
+## CHANGED loop.0019 Extract selection into proc (5, 6)
+    @@ -1,0 +2,5 @@
+    +proc extracted_proc {x z} {
+    +    puts $z
+    +    set z $x
+    +}
+    +
+    @@ -5,2 +10 @@
+    -    puts $z
+    -    set z $x
+    +    extracted_proc $x $z
+   OUTPUT
+    @@ -2,2 +2,2 @@
+    -1
+    -1
+    +3
+    +3
+## CHANGED loop.0019 Extract selection into proc (5, 7)
+    @@ -1,0 +2,7 @@
+    +proc extracted_proc {x z yName} {
+    +    upvar 1 $yName y
+    +    puts $z
+    +    set z $x
+    +    catch {incr y}
+    +}
+    +
+    @@ -5,3 +12 @@
+    -    puts $z
+    -    set z $x
+    -    catch {incr y}
+    +    extracted_proc $x $z y
+   OUTPUT
+    @@ -2,2 +2,2 @@
+    -1
+    -1
+    +3
+    +3
+## CHANGED loop.0050 Extract selection into proc (5, 7)
+    @@ -1,0 +2,7 @@
+    +proc extracted_proc {y oName} {
+    +    upvar 1 $oName o
+    +    lappend o $y
+    +    set y 5
+    +    puts $y
+    +}
+    +
+    @@ -5,3 +12 @@
+    -    lappend o $y
+    -    set y 5
+    -    puts $y
+    +    extracted_proc $y o
+   OUTPUT
+    @@ -4 +4 @@
+    -3 2 5 5
+    +3 2 2 2
+## CHANGED loop.0050 Extract selection into proc (5, 8)
+    @@ -2,3 +2,3 @@
+    -proc f {} {
+    -  set x 1; set y 2; set z 3; set k 0; set i 0; set o {}
+    -  foreach i {1 2 3} {
+    +proc extracted_proc {i y oName xName} {
+    +    upvar 1 $oName o
+    +    upvar 1 $xName x
+    @@ -8,0 +9,6 @@
+    +}
+    +
+    +proc f {} {
+    +  set x 1; set y 2; set z 3; set k 0; set i 0; set o {}
+    +  foreach i {1 2 3} {
+    +    extracted_proc $i $y o x
+   OUTPUT
+    @@ -4 +4 @@
+    -3 2 5 5
+    +3 2 2 2
+## CHANGED loop.0057 Extract selection into proc (5, 8)
+    @@ -2,3 +2,2 @@
+    -proc f {} {
+    -  set x 1; set y 2; set z 3; set k 0; set i 0; set o {}
+    -  foreach i {1 2 3} {
+    +proc extracted_proc {i x z yName} {
+    +    upvar 1 $yName y
+    @@ -8,0 +8,6 @@
+    +}
+    +
+    +proc f {} {
+    +  set x 1; set y 2; set z 3; set k 0; set i 0; set o {}
+    +  foreach i {1 2 3} {
+    +    extracted_proc $i $x $z y
+   OUTPUT
+    @@ -2,2 +2,2 @@
+    -1
+    -1
+    +3
+    +3
+## CHANGED loop.0057 Extract selection into proc (6, 8)
+    @@ -1,0 +2,7 @@
+    +proc extracted_proc {i x z yName} {
+    +    upvar 1 $yName y
+    +    set y [expr {$i * 2}]
+    +    puts $z; set z $i
+    +    set z $x
+    +}
+    +
+    @@ -6,3 +13 @@
+    -    set y [expr {$i * 2}]
+    -    puts $z; set z $i
+    -    set z $x
+    +    extracted_proc $i $x $z y
+   OUTPUT
+    @@ -2,2 +2,2 @@
+    -1
+    -1
+    +3
+    +3
+## CHANGED loop.0057 Extract selection into proc (7, 8)
+    @@ -1,0 +2,5 @@
+    +proc extracted_proc {i x z} {
+    +    puts $z; set z $i
+    +    set z $x
+    +}
+    +
+    @@ -7,2 +12 @@
+    -    puts $z; set z $i
+    -    set z $x
+    +    extracted_proc $i $x $z
+   OUTPUT
+    @@ -2,2 +2,2 @@
+    -1
+    -1
+    +3
+    +3
+## CHANGED loop.0061 Extract selection into proc (10, 11)
+    @@ -1,0 +2,4 @@
+    +proc extracted_proc {i y} {
+    +    puts $y; set y $i
+    +}
+    +
+    @@ -11 +15 @@
+    -    puts $y; set y $i
+    +    extracted_proc $i $y
+   OUTPUT
+    @@ -14 +14 @@
+    -1
+    +2
+## CHANGED loop.0061 Extract selection into proc (10, 12)
+    @@ -1,0 +2,6 @@
+    +proc extracted_proc {i y xName} {
+    +    upvar 1 $xName x
+    +    puts $y; set y $i
+    +    incr x
+    +}
+    +
+    @@ -11,2 +17 @@
+    -    puts $y; set y $i
+    -    incr x
+    +    extracted_proc $i $y x
+   OUTPUT
+    @@ -14 +14 @@
+    -1
+    +2
+## CHANGED loop.0068 Extract selection into proc (7, 9)
+    @@ -1,0 +2,7 @@
+    +proc extracted_proc {x oName} {
+    +    upvar 1 $oName o
+    +    puts $x
+    +    set x 5
+    +    lappend o $x
+    +}
+    +
+    @@ -7,3 +14 @@
+    -      puts $x
+    -      set x 5
+    -      lappend o $x
+    +      extracted_proc $x o
+   OUTPUT
+    @@ -2,7 +2,7 @@
+    -5
+    -5
+    -5
+    -5
+    -5
+    -5
+    -5
+    +1
+    +1
+    +1
+    +1
+    +1
+    +1
+    +1
+## CHANGED loop.0093 Extract selection into proc (5, 6)
+    @@ -1,0 +2,5 @@
+    +proc extracted_proc {i x} {
+    +    puts $x; set x $i
+    +    puts $x
+    +}
+    +
+    @@ -5,2 +10 @@
+    -    puts $x; set x $i
+    -    puts $x
+    +    extracted_proc $i $x
+   OUTPUT
+    @@ -5 +5 @@
+    -2
+    +1
+## CHANGED loop.0119 Extract selection into proc (10, 10)
+    @@ -1,0 +2,4 @@
+    +proc extracted_proc {i x} {
+    +    puts $x; set x $i
+    +}
+    +
+    @@ -10 +14 @@
+    -      puts $x; set x $i
+    +      extracted_proc $i $x
+   OUTPUT
+    @@ -4 +4 @@
+    -2
+    +1
+## CHANGED loop.0139 Extract selection into proc (5, 6)
+    @@ -1,0 +2,6 @@
+    +proc extracted_proc {i x y oName} {
+    +    upvar 1 $oName o
+    +    lappend o $y
+    +    puts $x; set x $i
+    +}
+    +
+    @@ -5,2 +11 @@
+    -    lappend o $y
+    -    puts $x; set x $i
+    +    extracted_proc $i $x $y o
+   OUTPUT
+    @@ -2 +1,0 @@
+    -0
+    @@ -4 +3,2 @@
+    -2
+    +1
+    +1
+## CHANGED loop.0139 Extract selection into proc (6, 6)
+    @@ -1,0 +2,4 @@
+    +proc extracted_proc {i x} {
+    +    puts $x; set x $i
+    +}
+    +
+    @@ -6 +10 @@
+    -    puts $x; set x $i
+    +    extracted_proc $i $x
+   OUTPUT
+    @@ -2 +1,0 @@
+    -0
+    @@ -4 +3,2 @@
+    -2
+    +1
+    +1
+## CHANGED loop.0147 Extract selection into proc (5, 5)
+    @@ -1,0 +2,4 @@
+    +proc extracted_proc {i y} {
+    +    puts $y; set y $i
+    +}
+    +
+    @@ -5 +9 @@
+    -    puts $y; set y $i
+    +    extracted_proc $i $y
+   OUTPUT
+    @@ -3 +3 @@
+    -0
+    +2
+    @@ -5 +5 @@
+    -1
+    +2
+## CHANGED loop.0147 Extract selection into proc (5, 6)
+    @@ -1,0 +2,6 @@
+    +proc extracted_proc {i y zName} {
+    +    upvar 1 $zName z
+    +    puts $y; set y $i
+    +    puts [set z]
+    +}
+    +
+    @@ -5,2 +11 @@
+    -    puts $y; set y $i
+    -    puts [set z]
+    +    extracted_proc $i $y z
+   OUTPUT
+    @@ -3 +3 @@
+    -0
+    +2
+    @@ -5 +5 @@
+    -1
+    +2
+## CHANGED loop.0149 Extract selection into proc (6, 7)
+    @@ -1,0 +2,5 @@
+    +proc extracted_proc {i} {
+    +    if {[info exists w]} {puts $w}
+    +    set w $i
+    +}
+    +
+    @@ -6,2 +11 @@
+    -      if {[info exists w]} {puts $w}
+    -      set w $i
+    +      extracted_proc $i
+   OUTPUT
+    @@ -1,3 +0,0 @@
+    -1
+    -2
+    -1
+    @@ -6,2 +2,0 @@
+    -2
+    -3
+## CHANGED loop.0150 Extract selection into proc (9, 10)
+    @@ -1,0 +2,6 @@
+    +proc extracted_proc {i y zName} {
+    +    upvar 1 $zName z
+    +    set z [expr {$i * 2}]
+    +    puts $y; set y $i
+    +}
+    +
+    @@ -9,2 +15 @@
+    -      set z [expr {$i * 2}]
+    -      puts $y; set y $i
+    +      extracted_proc $i $y z
+   OUTPUT
+    @@ -3 +3 @@
+    -1
+    +2
+## CHANGED loop.0150 Extract selection into proc (9, 11)
+    @@ -1,0 +2,7 @@
+    +proc extracted_proc {i y zName} {
+    +    upvar 1 $zName z
+    +    set z [expr {$i * 2}]
+    +    puts $y; set y $i
+    +    puts $z
+    +}
+    +
+    @@ -9,3 +16 @@
+    -      set z [expr {$i * 2}]
+    -      puts $y; set y $i
+    -      puts $z
+    +      extracted_proc $i $y z
+   OUTPUT
+    @@ -3 +3 @@
+    -1
+    +2
+## CHANGED loop.0150 Extract selection into proc (10, 10)
+    @@ -1,0 +2,4 @@
+    +proc extracted_proc {i y} {
+    +    puts $y; set y $i
+    +}
+    +
+    @@ -10 +14 @@
+    -      puts $y; set y $i
+    +      extracted_proc $i $y
+   OUTPUT
+    @@ -3 +3 @@
+    -1
+    +2
+## CHANGED loop.0150 Extract selection into proc (10, 11)
+    @@ -1,0 +2,5 @@
+    +proc extracted_proc {i y z} {
+    +    puts $y; set y $i
+    +    puts $z
+    +}
+    +
+    @@ -10,2 +15 @@
+    -      puts $y; set y $i
+    -      puts $z
+    +      extracted_proc $i $y $z
+   OUTPUT
+    @@ -3 +3 @@
+    -1
+    +2
+## CHANGED loop.0157 Extract selection into proc (5, 6)
+    @@ -1,0 +2,5 @@
+    +proc extracted_proc {i x z} {
+    +    puts $x
+    +    puts $z; set z $i
+    +}
+    +
+    @@ -5,2 +10 @@
+    -    puts $x
+    -    puts $z; set z $i
+    +    extracted_proc $i $x $z
+   OUTPUT
+    @@ -5 +5 @@
+    -1
+    +3
+    @@ -8 +8 @@
+    -2
+    +3
+## CHANGED loop.0157 Extract selection into proc (5, 7)
+    @@ -1,0 +2,7 @@
+    +proc extracted_proc {i x z wName} {
+    +    upvar 1 $wName w
+    +    puts $x
+    +    puts $z; set z $i
+    +    set w $i
+    +}
+    +
+    @@ -5,3 +12 @@
+    -    puts $x
+    -    puts $z; set z $i
+    -    set w $i
+    +    extracted_proc $i $x $z w
+   OUTPUT
+    @@ -5 +5 @@
+    -1
+    +3
+    @@ -8 +8 @@
+    -2
+    +3
+## CHANGED loop.0157 Extract selection into proc (5, 8)
+    @@ -2,3 +2,2 @@
+    -proc f {} {
+    -  set x 1; set y 2; set z 3; set k 0; set i 0; set o {}
+    -  foreach i {1 2 3} {
+    +proc extracted_proc {i x y z wName} {
+    +    upvar 1 $wName w
+    @@ -8,0 +8,6 @@
+    +}
+    +
+    +proc f {} {
+    +  set x 1; set y 2; set z 3; set k 0; set i 0; set o {}
+    +  foreach i {1 2 3} {
+    +    extracted_proc $i $x $y $z w
+   OUTPUT
+    @@ -5 +5 @@
+    -1
+    +3
+    @@ -8 +8 @@
+    -2
+    +3
+## CHANGED loop.0157 Extract selection into proc (6, 6)
+    @@ -1,0 +2,4 @@
+    +proc extracted_proc {i z} {
+    +    puts $z; set z $i
+    +}
+    +
+    @@ -6 +10 @@
+    -    puts $z; set z $i
+    +    extracted_proc $i $z
+   OUTPUT
+    @@ -5 +5 @@
+    -1
+    +3
+    @@ -8 +8 @@
+    -2
+    +3
+## CHANGED loop.0157 Extract selection into proc (6, 7)
+    @@ -1,0 +2,6 @@
+    +proc extracted_proc {i z wName} {
+    +    upvar 1 $wName w
+    +    puts $z; set z $i
+    +    set w $i
+    +}
+    +
+    @@ -6,2 +12 @@
+    -    puts $z; set z $i
+    -    set w $i
+    +    extracted_proc $i $z w
+   OUTPUT
+    @@ -5 +5 @@
+    -1
+    +3
+    @@ -8 +8 @@
+    -2
+    +3
+## CHANGED loop.0157 Extract selection into proc (6, 8)
+    @@ -1,0 +2,7 @@
+    +proc extracted_proc {i y z wName} {
+    +    upvar 1 $wName w
+    +    puts $z; set z $i
+    +    set w $i
+    +    puts $y
+    +}
+    +
+    @@ -6,3 +13 @@
+    -    puts $z; set z $i
+    -    set w $i
+    -    puts $y
+    +    extracted_proc $i $y $z w
+   OUTPUT
+    @@ -5 +5 @@
+    -1
+    +3
+    @@ -8 +8 @@
+    -2
+    +3
+## CHANGED loop.0163 Extract selection into proc (5, 5)
+    @@ -1,0 +2,4 @@
+    +proc extracted_proc {i y} {
+    +    puts $y; set y $i
+    +}
+    +
+    @@ -5 +9 @@
+    -    puts $y; set y $i
+    +    extracted_proc $i $y
+   OUTPUT
+    @@ -3 +3 @@
+    -1
+    +2
+## CHANGED loop.0163 Extract selection into proc (5, 6)
+    @@ -1,0 +2,6 @@
+    +proc extracted_proc {i y xName} {
+    +    upvar 1 $xName x
+    +    puts $y; set y $i
+    +    catch {incr x}
+    +}
+    +
+    @@ -5,2 +11 @@
+    -    puts $y; set y $i
+    -    catch {incr x}
+    +    extracted_proc $i $y x
+   OUTPUT
+    @@ -3 +3 @@
+    -1
+    +2
+## CHANGED loop.0163 Extract selection into proc (5, 7)
+    @@ -1,0 +2,7 @@
+    +proc extracted_proc {i y z xName} {
+    +    upvar 1 $xName x
+    +    puts $y; set y $i
+    +    catch {incr x}
+    +    puts $z
+    +}
+    +
+    @@ -5,3 +12 @@
+    -    puts $y; set y $i
+    -    catch {incr x}
+    -    puts $z
+    +    extracted_proc $i $y $z x
+   OUTPUT
+    @@ -3 +3 @@
+    -1
+    +2

@@ -1,0 +1,3 @@
+== p12a 882 files 780 with warnings 48571 warnings
+== p10ns 882 files 780 with warnings 48571 warnings
+== p12a against p10ns 0 lines differ

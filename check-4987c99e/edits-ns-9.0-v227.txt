@@ -1,0 +1,478 @@
+CHANGED     55  Inline proc Q
+ok          33  Inline proc Q
+9.0 ns 120 programs {'ok': 33, 'meant': 0, 'CHANGED': 55, 'EDIT': 0, 'EXC': 0}
+## CHANGED ns.0006 Inline proc 'f' (13, 13)
+    @@ -13 +13 @@
+    -  if 1 {a::f}
+    +  if 1 {puts [namespace code g]}
+   OUTPUT
+    @@ -1 +1 @@
+    -::namespace inscope ::a g
+    +::namespace inscope :: g
+## CHANGED ns.0009 Inline proc 'f' (13, 13)
+    @@ -13 +13 @@
+    -  if 1 {::a::f g}
+    +  if 1 {puts [g]}
+   OUTPUT
+    @@ -1,3 +1 @@
+    -ag
+    -end
+    -0:
+    +1:invalid command name "g"
+## CHANGED ns.0010 Inline proc 'f' (13, 13)
+    @@ -13 +13 @@
+    -  ::a::f
+    +  h "[g]"
+   OUTPUT
+    @@ -1,3 +1 @@
+    -hag
+    -end
+    -0:
+    +1:invalid command name "g"
+## CHANGED ns.0011 Inline proc 'f' (14, 14)
+    @@ -14 +14 @@
+    -  ::a::f
+    +  puts [g][g]
+   OUTPUT
+    @@ -1,2 +1 @@
+    -agag
+    -0:
+    +1:invalid command name "g"
+## CHANGED ns.0016 Inline proc 'f' (13, 13)
+    @@ -13 +13 @@
+    -  puts 1; ::a::f
+    +  puts 1; namespace eval sub {puts [namespace current]}
+   OUTPUT
+    @@ -2 +2 @@
+    -::a::sub
+    +::b::sub
+## CHANGED ns.0021 Inline proc 'f' (13, 13)
+    @@ -13 +13 @@
+    -  a::f
+    +  puts [namespace which g]
+   OUTPUT
+    @@ -1 +1 @@
+    -::a::g
+    +::g
+## CHANGED ns.0022 Inline proc 'f' (13, 13)
+    @@ -13 +13 @@
+    -  a::f
+    +  puts [lindex [list [g] 2] 0]
+   OUTPUT
+    @@ -1 +1 @@
+    -ag
+    +globalg
+## CHANGED ns.0023 Inline proc 'f' (12, 12)
+    @@ -12 +12 @@
+    -  if 1 {a::f g}
+    +  if 1 {puts [g]}
+   OUTPUT
+    @@ -1,3 +1 @@
+    -ag
+    -end
+    -0:
+    +1:invalid command name "g"
+## CHANGED ns.0024 Inline proc 'f' (11, 11)
+    @@ -11 +11 @@
+    -puts 1; a::f
+    +puts 1; namespace eval sub {puts [namespace current]}
+   OUTPUT
+    @@ -2 +2 @@
+    -::a::sub
+    +::sub
+## CHANGED ns.0027 Inline proc 'f' (12, 12)
+    @@ -12 +12 @@
+    -  if 1 {::a::f g}
+    +  if 1 {puts [g]}
+   OUTPUT
+    @@ -1 +0,0 @@
+    -ag
+    @@ -2,0 +2 @@
+    +!invalid command name "g"
+## CHANGED ns.0028 Inline proc 'f' (12, 12)
+    @@ -12 +12 @@
+    -  puts 1; a::f g
+    +  puts 1; puts [lindex [list [g] 2] 0]
+   OUTPUT
+    @@ -2,2 +2 @@
+    -ag
+    -0:
+    +1:invalid command name "g"
+## CHANGED ns.0030 Inline proc 'f' (12, 12)
+    @@ -12 +12 @@
+    -if 1 {::a::f g}
+    +if 1 {puts [g]}
+   OUTPUT
+    @@ -1 +0,0 @@
+    -ag
+    @@ -2,0 +2 @@
+    +!invalid command name "g"
+## CHANGED ns.0034 Inline proc 'f' (12, 12)
+    @@ -12 +12 @@
+    -  a::f g
+    +  puts [info level 0]
+   OUTPUT
+    @@ -1 +1 @@
+    -a::f g
+    +u
+## CHANGED ns.0036 Inline proc 'f' (12, 12)
+    @@ -12 +12 @@
+    -  a::f g
+    +  puts [llength [info commands h*]]
+   OUTPUT
+    @@ -1 +1 @@
+    -1
+    +0
+## CHANGED ns.0041 Inline proc 'f' (12, 12)
+    @@ -12 +12 @@
+    -  a::f g
+    +  puts [namespace origin g]
+   OUTPUT
+    @@ -1,2 +1 @@
+    -::a::g
+    -0:
+    +1:invalid command name "g"
+## CHANGED ns.0045 Inline proc 'f' (12, 12)
+    @@ -12 +12 @@
+    -  puts 1; ::a::f g
+    +  puts 1; puts "[g]x"
+   OUTPUT
+    @@ -2 +1,0 @@
+    -agx
+    @@ -3,0 +3 @@
+    +!invalid command name "g"
+## CHANGED ns.0047 Inline proc 'f' (12, 12)
+    @@ -12 +12 @@
+    -  ::a::f
+    +  puts [info level 0]
+   OUTPUT
+    @@ -1 +1 @@
+    -::a::f
+    +b::u
+## CHANGED ns.0048 Inline proc 'f' (14, 14)
+    @@ -14 +14 @@
+    -  ::a::f
+    +  puts [string map {a b} [g]]
+   OUTPUT
+    @@ -1,2 +1 @@
+    -bg
+    -0:
+    +1:invalid command name "g"
+## CHANGED ns.0049 Inline proc 'f' (13, 13)
+    @@ -13 +13 @@
+    -  puts 1; ::a::f g
+    +  puts 1; puts [g]
+   OUTPUT
+    @@ -2 +1,0 @@
+    -ag
+    @@ -3,0 +3 @@
+    +!invalid command name "g"
+## CHANGED ns.0051 Inline proc 'f' (12, 12)
+    @@ -12 +12 @@
+    -  if 1 {::a::f g}
+    +  if 1 {puts [namespace which g]}
+   OUTPUT
+    @@ -1 +1 @@
+    -::a::g
+    +
+## CHANGED ns.0052 Inline proc 'f' (13, 13)
+    @@ -13 +13 @@
+    -  if 1 {::a::f g}
+    +  if 1 {puts [namespace current]}
+   OUTPUT
+    @@ -1 +1 @@
+    -::a
+    +::b
+## CHANGED ns.0053 Inline proc 'f' (13, 13)
+    @@ -13 +13 @@
+    -  if 1 {::a::f g}
+    +  if 1 {puts [namespace origin g]}
+   OUTPUT
+    @@ -1 +1 @@
+    -::a::g
+    +::g
+## CHANGED ns.0056 Inline proc 'f' (14, 14)
+    @@ -14 +14 @@
+    -  ::a::f g
+    +  puts [namespace origin g]
+   OUTPUT
+    @@ -1 +0,0 @@
+    -::a::g
+    @@ -2,0 +2 @@
+    +!invalid command name "g"
+## CHANGED ns.0060 Inline proc 'f' (13, 13)
+    @@ -13 +13 @@
+    -  ::a::f
+    +  puts [g]
+   OUTPUT
+    @@ -1 +1 @@
+    -ag
+    +globalg
+## CHANGED ns.0061 Inline proc 'f' (13, 13)
+    @@ -13 +13 @@
+    -  ::a::f g
+    +  puts [string length [g]]
+   OUTPUT
+    @@ -1 +1 @@
+    -2
+    +7
+## CHANGED ns.0062 Inline proc 'f' (13, 13)
+    @@ -13 +13 @@
+    -  puts 1; ::a::f g
+    +  puts 1; puts [g]
+   OUTPUT
+    @@ -2 +2 @@
+    -ag
+    +bg
+## CHANGED ns.0067 Inline proc 'f' (13, 13)
+    @@ -13 +13 @@
+    -  ::a::f g
+    +  puts [lindex [list [g] 2] 0]
+   OUTPUT
+    @@ -1,3 +1 @@
+    -ag
+    -end
+    -0:
+    +1:invalid command name "g"
+## CHANGED ns.0068 Inline proc 'f' (13, 13)
+    @@ -13 +13 @@
+    -  ::a::f g
+    +  puts [g][g]
+   OUTPUT
+    @@ -1 +1 @@
+    -agag
+    +bgbg
+## CHANGED ns.0070 Inline proc 'f' (12, 12)
+    @@ -12 +12 @@
+    -  ::a::f g
+    +  puts [info level 0]
+   OUTPUT
+    @@ -1 +1,3 @@
+    -::a::f g
+    +namespace eval b {
+    +  puts [info level 0]
+    +}
+## CHANGED ns.0071 Inline proc 'f' (12, 12)
+    @@ -12 +12 @@
+    -  ::a::f g
+    +  puts [namespace current]
+   OUTPUT
+    @@ -1 +1 @@
+    -::a
+    +::
+## CHANGED ns.0072 Inline proc 'f' (13, 13)
+    @@ -13 +13 @@
+    -  a::f
+    +  puts [g]x
+   OUTPUT
+    @@ -1,3 +1 @@
+    -agx
+    -end
+    -0:
+    +1:invalid command name "g"
+## CHANGED ns.0073 Inline proc 'f' (12, 12)
+    @@ -12 +12 @@
+    -  f
+    +  puts [info level 0]
+   OUTPUT
+    @@ -1 +1,3 @@
+    -f
+    +namespace eval a {
+    +  puts [info level 0]
+    +}
+## CHANGED ns.0074 Inline proc 'f' (12, 12)
+    @@ -12 +12 @@
+    -  ::a::f
+    +  puts [expr {[g] eq {ag}}]
+   OUTPUT
+    @@ -1 +0,0 @@
+    -1
+    @@ -2,0 +2 @@
+    +!invalid command name "g"
+## CHANGED ns.0077 Inline proc 'f' (12, 12)
+    @@ -12 +12 @@
+    -a::f g
+    +puts [namespace origin g]
+   OUTPUT
+    @@ -1 +0,0 @@
+    -::a::g
+    @@ -2,0 +2 @@
+    +!invalid command name "g"
+## CHANGED ns.0079 Inline proc 'f' (13, 13)
+    @@ -13 +13 @@
+    -  if 1 {a::f}
+    +  if 1 {puts [g]x}
+   OUTPUT
+    @@ -1 +1 @@
+    -agx
+    +globalgx
+## CHANGED ns.0082 Inline proc 'f' (12, 12)
+    @@ -12 +12 @@
+    -  if 1 {::a::f}
+    +  if 1 {puts "[g]x"}
+   OUTPUT
+    @@ -1,3 +1 @@
+    -agx
+    -end
+    -0:
+    +1:invalid command name "g"
+## CHANGED ns.0083 Inline proc 'f' (13, 13)
+    @@ -13 +13 @@
+    -  if 1 {::a::f g}
+    +  if 1 {puts [string map {a b} [g]]}
+   OUTPUT
+    @@ -1 +1 @@
+    -bg
+    +globblg
+## CHANGED ns.0086 Inline proc 'f' (13, 13)
+    @@ -13 +13 @@
+    -  ::a::f g
+    +  puts g[g]g
+   OUTPUT
+    @@ -1,3 +1 @@
+    -gagg
+    -end
+    -0:
+    +1:invalid command name "g"
+## CHANGED ns.0087 Inline proc 'f' (14, 14)
+    @@ -14 +14 @@
+    -  ::a::f
+    +  h {x y}
+   OUTPUT
+    @@ -1 +1 @@
+    -hx y
+    +globalhx y
+## CHANGED ns.0088 Inline proc 'f' (13, 13)
+    @@ -13 +13 @@
+    -  ::a::f g
+    +  puts [llength [info commands h*]]
+   OUTPUT
+    @@ -1 +1 @@
+    -1
+    +0
+## CHANGED ns.0090 Inline proc 'f' (13, 13)
+    @@ -13 +13 @@
+    -  ::a::f
+    +  puts [info level 0]
+   OUTPUT
+    @@ -1 +1 @@
+    -::a::f
+    +u
+## CHANGED ns.0096 Inline proc 'f' (13, 13)
+    @@ -13 +13 @@
+    -  puts 1; ::a::f
+    +  puts 1; puts [namespace code g]
+   OUTPUT
+    @@ -2 +2 @@
+    -::namespace inscope ::a g
+    +::namespace inscope :: g
+## CHANGED ns.0097 Inline proc 'f' (14, 14)
+    @@ -14 +14 @@
+    -  ::a::f
+    +  puts [expr {[g] eq {ag}}]
+   OUTPUT
+    @@ -1 +1 @@
+    -1
+    +0
+## CHANGED ns.0098 Inline proc 'f' (13, 13)
+    @@ -13 +13 @@
+    -  if 1 {::a::f}
+    +  if 1 {puts [namespace current]}
+   OUTPUT
+    @@ -1 +1 @@
+    -::a
+    +::b
+## CHANGED ns.0099 Inline proc 'f' (13, 13)
+    @@ -13 +13 @@
+    -  puts 1; ::a::f g
+    +  puts 1; switch [g] ag {puts A} default {puts D}
+   OUTPUT
+    @@ -2 +2 @@
+    -A
+    +D
+## CHANGED ns.0100 Inline proc 'f' (13, 13)
+    @@ -13 +13 @@
+    -  ::a::f g
+    +  h {x y}
+   OUTPUT
+    @@ -1,3 +1 @@
+    -hx y
+    -end
+    -0:
+    +1:invalid command name "h"
+## CHANGED ns.0103 Inline proc 'f' (11, 11)
+    @@ -11 +11 @@
+    -a::f
+    +puts [g]x
+   OUTPUT
+    @@ -1 +0,0 @@
+    -agx
+    @@ -2,0 +2 @@
+    +!invalid command name "g"
+## CHANGED ns.0105 Inline proc 'f' (12, 12)
+    @@ -12 +12 @@
+    -  if 1 {::a::f}
+    +  if 1 {puts [namespace which g]}
+   OUTPUT
+    @@ -1 +1 @@
+    -::a::g
+    +
+## CHANGED ns.0108 Inline proc 'f' (13, 13)
+    @@ -13 +13 @@
+    -  if 1 {::a::f g}
+    +  if 1 {puts [namespace code g]}
+   OUTPUT
+    @@ -1 +1 @@
+    -::namespace inscope ::a g
+    +::namespace inscope ::b g
+## CHANGED ns.0110 Inline proc 'f' (12, 12)
+    @@ -12 +12 @@
+    -  puts 1; ::a::f g
+    +  puts 1; puts [llength [info commands h*]]
+   OUTPUT
+    @@ -2 +2 @@
+    -1
+    +0
+## CHANGED ns.0112 Inline proc 'f' (13, 13)
+    @@ -13 +13 @@
+    -  a::f
+    +  puts [llength [info commands h*]]
+   OUTPUT
+    @@ -1 +1 @@
+    -1
+    +0
+## CHANGED ns.0115 Inline proc 'f' (12, 12)
+    @@ -12 +12 @@
+    -  puts 1; ::a::f g
+    +  puts 1; namespace eval sub {puts [namespace current]}
+   OUTPUT
+    @@ -2 +2 @@
+    -::a::sub
+    +::b::sub
+## CHANGED ns.0117 Inline proc 'f' (13, 13)
+    @@ -13 +13 @@
+    -  ::a::f g
+    +  puts [g]
+   OUTPUT
+    @@ -1 +0,0 @@
+    -ag
+    @@ -2,0 +2 @@
+    +!invalid command name "g"
+## CHANGED ns.0118 Inline proc 'f' (13, 13)
+    @@ -13 +13 @@
+    -  a::f g
+    +  switch [g] ag {puts A} default {puts D}
+   OUTPUT
+    @@ -1 +1 @@
+    -A
+    +D
+## CHANGED ns.0119 Inline proc 'f' (13, 13)
+    @@ -13 +13 @@
+    -  a::f
+    +  puts [lindex [list [g] 2] 0]
+   OUTPUT
+    @@ -1,3 +1 @@
+    -ag
+    -end
+    -0:
+    +1:invalid command name "g"

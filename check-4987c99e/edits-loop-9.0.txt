@@ -1,0 +1,6 @@
+ok          35  Add catch result + options variable(s)
+ok          35  Add catch result variable(s)
+ok        1216  Extract selection into proc
+ok          10  Inline variable Q
+ok          43  Suppress SQ with a noqa comment
+9.0 loop 100 programs {'ok': 1339, 'meant': 0, 'CHANGED': 0, 'EDIT': 0, 'EXC': 0}

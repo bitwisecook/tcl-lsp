@@ -1,0 +1,43 @@
+CHANGED      5  Inline proc Q
+ok          46  Inline proc Q
+8.6 ns 250 programs {'ok': 46, 'meant': 0, 'CHANGED': 5, 'EDIT': 0, 'EXC': 0}
+## CHANGED ns.0040 Inline proc 'f' (12, 12)
+    @@ -12 +12 @@
+    -  ::a::f g
+    +  puts [namespace code g]
+   OUTPUT
+    @@ -1 +1 @@
+    -::namespace inscope ::a g
+    +::namespace inscope ::b g
+## CHANGED ns.0100 Inline proc 'f' (13, 13)
+    @@ -13 +13 @@
+    -  ::a::f
+    +  puts [namespace code g]
+   OUTPUT
+    @@ -1 +1 @@
+    -::namespace inscope ::a g
+    +::namespace inscope ::b g
+## CHANGED ns.0173 Inline proc 'f' (14, 14)
+    @@ -14 +14 @@
+    -  ::a::f
+    +  puts [namespace code g]
+   OUTPUT
+    @@ -1 +1 @@
+    -::namespace inscope ::a g
+    +::namespace inscope :: g
+## CHANGED ns.0195 Inline proc 'f' (13, 13)
+    @@ -13 +13 @@
+    -  puts 1; ::a::f g
+    +  puts 1; puts [namespace code g]
+   OUTPUT
+    @@ -2 +2 @@
+    -::namespace inscope ::a g
+    +::namespace inscope ::b g
+## CHANGED ns.0213 Inline proc 'f' (11, 11)
+    @@ -11 +11 @@
+    -if 1 {a::f}
+    +if 1 {puts [namespace code g]}
+   OUTPUT
+    @@ -1 +1 @@
+    -::namespace inscope ::a g
+    +::namespace inscope :: g

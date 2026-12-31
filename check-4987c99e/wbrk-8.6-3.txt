@@ -1,0 +1,411 @@
+8.6 seed 3 4000 {'never': 1449, 'some': 1848, 'true': 666, 'error': 37}
+p10pr    {'never': 13, 'true': 509, 'some': 356, 'error': 0}
+p10ns    {'never': 15, 'true': 509, 'some': 625, 'error': 0}
+v227     {'never': 88, 'true': 465, 'some': 344, 'error': 0}
+== p10pr against p10ns, never: GONE 2 NEW 0
+== p10pr against p10ns, true: GONE 0 NEW 0
+== p10pr against p10ns, some: GONE 269 NEW 0
+   GONE p1003: puts [binary scan $c I r][set r]
+   GONE p1018: foreach i {1 2} {puts [regexp -- b $c r; string length $r]}
+   GONE p1019: unset -nocomplain r | format "%s%s" [regexp {b(.)} $c r] $r
+   GONE p1036: set y([scan $c %d r]) $r
+   GONE p1044: puts [regexp -- b $c r][set r]
+   GONE p1046: puts [scan $c %d r][set r]
+   GONE p1058: scan $c %c r | regexp -- b $c r | puts "a[list [set r]]"
+   GONE p1071: foreach i {1 2} {puts [scan $c %c r; if {$n < 5} {set r}]}
+   GONE p11: scan $c %c r | regexp {(b)} $c - r | puts "a[string length $c; set r]"
+   GONE p1105: puts "[binary scan $c a r] $r"
+   GONE p1109: puts [expr {[string length [regexp -- b $c r; set r]] + 1}]
+   GONE p1145: set y [binary scan $c I r; set z "<$r>"] | puts $y
+   GONE p1164: puts [list 1 [scan $c %c%c q r; foreach r $c {}; list [set r]]]
+   GONE p1186: if {[string length [regexp {b(.)} $c r; expr {$r eq {x}}]]} {puts x}
+   GONE p1191: set y([regexp {b(.)} $c r]) $r
+   GONE p12: puts [list [binary scan $c a r] [list $c $r]]
+   GONE p120: unset -nocomplain r | puts [expr {[string length [scan $c %d r; if {$n < 5} {set r}]] + 1}]
+   GONE p1212: regexp {(b)} $c - r | puts [string length $c; set z "<$r>"]
+   GONE p1254: regexp -- b $c r | puts [regexp {(b)} $c - r; if {$r eq {1}} {list a} else {list b}]
+   GONE p126: puts "[regexp {(b)} $c - r; regexp {(b)} $c - r] [set r]"
+   GONE p1272: puts [regexp -- b $c r; if {$n < 5} {set r}]
+   GONE p1280: set y [binary scan $c I r; binary scan $c I r; expr {$r eq {x}}] | puts $y
+   GONE p1287: set q 1 | unset -nocomplain r | regexp {b(.)} $c r | set y [set q 1; string length $r]
+   GONE p1309: scan $c %c r | regexp -- b $c r | return [set q 1; if {$n < 5} {set r}]
+   GONE p1317: switch -- $c b {set r 1} default {}; regexp {b(.)} $c r | puts [scan $c %d r; expr {$r eq {x}}]
+   GONE p1339: puts [expr {[string length [binary scan $c a r; format %s $r]] + 1}]
+   GONE p1351: set y [regexp -- b $c r; list [set r]] | puts $y
+   GONE p1370: unset -nocomplain r | foreach i {1 2} {puts [binary scan $c I r; binary scan $c I r; list $r $c]}
+   GONE p1389: unset -nocomplain r | regexp -- b $c r | puts "a[set q 1; format %s $r]"
+   GONE p1396: regexp {b(.)} $c r | puts [string length $c; set z "<$r>"]
+   GONE p1409: puts [expr {[string length [regexp -- b $c r; list $r $c]] + 1}]
+   GONE p1429: return [eval {scan $c %c r}; list [set r]]
+   GONE p1438: puts [expr {[string length [regexp {(b)} $c - r; string length $r]] + 1}]
+   GONE p1443: puts [binary scan $c a r; string cat $r x]
+   GONE p1447: regexp -- b $c r | regexp {(b)} $c - r | puts [list 1 [set r]]
+   GONE p1481: scan $c %c r | scan $c %c%c q r | regexp -- b $c r | puts [list 1 [string length $c; set z "<$r>"]]
+   GONE p1482: format "%s%s" [regexp {b(.)} $c r] $r
+   GONE p1506: unset -nocomplain r | puts [scan $c %d r; expr {$r + 1}]
+   GONE p1523: regexp {b(.)} $c r | puts "a[set r]"
+   GONE p1529: return [scan $c %c%c q r; list $r $c]
+   GONE p1557: set y([binary scan $c a r]) $r
+   GONE p156: unset -nocomplain r | scan $c %c q | regexp -- b $c r | puts [list 1 [set q 1; list [set r]]]
+   GONE p1603: regexp {(b)} $c - r | puts [scan $c %d r; if {$n < 5} {set r}]
+   GONE p1625: foreach r $c {} | regexp -- b $c r | puts [string length $c; list [set r]]
+   GONE p1643: puts [list [scan $c %c r] [list $c $r]]
+   GONE p1646: puts [string length [binary scan $c I r]]$r
+   GONE p1660: puts "[scan $c %d r] [set r]"
+   GONE p1662: regexp -- b $c r | puts [list [set r]]
+   GONE p1689: puts [info exists r; scan $c %c%c q r; list [set r]]
+   GONE p1692: foreach i {1 2} {puts [scan $c %d r; scan $c %d r; set z "<$r>"]}
+   GONE p1693: puts [list 1 [scan $c %d r; set z "<$r>"]]
+   GONE p1698: return [binary scan $c I r; if {$c eq {b}} {scan $c %c r}; if {$r eq {1}} {list a} else {list b}]
+   GONE p1732: unset -nocomplain r | regexp {b(.)} $c r | set q 2 | puts "a[list [set r]]"
+   GONE p1745: puts [list 1 [binary scan $c a r; list [set r]; string length $r]]
+   GONE p1750: scan $c %c r | regexp -- b $c r | set y [set q 1; string cat $r x]
+   GONE p1762: puts [list [regexp {(b)} $c - r] $r]
+   GONE p1775: regexp {b(.)} $c r | regexp {b(.)} $c r | puts [string length $c; set r]
+   GONE p1777: list a [scan $c %d r] b $r
+   GONE p1790: lappend y [scan $c %d r; string cat $r x; format %s $r]
+   GONE p1798: list a [scan $c %c r] b $r
+   GONE p1814: puts [regexp {(b)} $c - r][set r]
+   GONE p1821: set y [regexp -- b $c r; list $r $c] | puts $y
+   GONE p1823: puts [expr {[string length [scan $c %c r; info exists r; expr {$r + 1}]] + 1}]
+   GONE p1825: regexp {b(.)} $c r | puts [scan $c %c r; format %s $r]
+   GONE p1826: puts "[regexp {b(.)} $c r] [set r]"
+   GONE p1839: return [regexp -- b $c r; binary scan $c I r; list $r $c]
+   GONE p1851: binary scan $c I r | regexp {b(.)} $c r | puts [list 1 [string length $c; set z "<$r>"]]
+   GONE p1885: set y [scan $c %c r; expr {$r + 1}] | puts $y
+   GONE p1886: puts [scan $c %c%c q r][set r]
+   GONE p1889: puts "a[scan $c %c r; list $r $c]b"
+   GONE p1897: puts "a[scan $c %d r; if {$r eq {1}} {list a} else {list b}]b"
+   GONE p1949: set y [regexp {(b)} $c - r; regexp {(b)} $c - r; list [set r]] | puts $y
+   GONE p1951: regexp -- b $c r | puts [set r]
+   GONE p199: regexp {b(.)} $c r | if {[string length [set q 1; if {$r eq {1}} {list a} else {list b}]]} {puts x}
+   GONE p1992: scan $c %c r | regexp -- b $c r | puts "a[set q 1; string cat $r x]"
+   GONE p2013: regexp {(b)} $c - r | puts [set q 1; list [set r]]
+   GONE p2060: puts "[regexp -- b $c r; scan $c %d r] [set r]"
+   GONE p2069: foreach r $c {} | unset r | regexp {b(.)} $c r | if {[string length [set q 1; set z "<$r>"]]} {puts x}
+   GONE p207: unset -nocomplain r | string length $c | puts [regexp -- b $c r; format %s $r]
+   GONE p2078: if {$c ne {b}} {scan $c %d r} | regexp {(b)} $c - r | puts [set r]
+   GONE p2079: puts "a[binary scan $c a r; list $r $c; list [set r]]b"
+   GONE p2086: regexp -- b $c r | if {[string length [string length $c; set z "<$r>"]]} {puts x}
+   GONE p209: if {[string length [binary scan $c I r; set r]]} {puts x}
+   GONE p210: puts [list 1 [scan $c %d r; string cat $r x]]
+   GONE p2109: regexp {(b)} $c - r | puts [list 1 [set q 1; set z "<$r>"]]
+   GONE p2118: regexp {(b)} $c - r; list $r $c | puts [binary scan $c a r; string cat $r x]
+   GONE p2131: return [scan $c %c r; expr {$r + 1}]
+   GONE p2151: scan $c %c%c q r | regexp {b(.)} $c r | puts [list 1 [set q 1; string cat $r x]]
+   GONE p2162: foreach i {1 2} {puts [regexp {b(.)} $c r; if {$n < 5} {set r}]}
+   GONE p2179: puts [scan $c %d r; regexp {(b)} $c - r][set r]
+   GONE p2184: scan $c %c r | maybe $c r | puts [regexp {b(.)} $c r; string length $r]
+   GONE p2194: puts [string length [scan $c %d r]]$r
+   GONE p2227: return [binary scan $c I r; scan $c %d r; if {$r eq {1}} {list a} else {list b}]
+   GONE p2235: puts "[binary scan $c a r] [set r]"
+   GONE p2253: unset -nocomplain r | puts [regexp {b(.)} $c r; format %s $r]
+   GONE p2260: set y [regexp {(b)} $c - r; string cat $r x] | puts $y
+   GONE p2278: regexp {(b)} $c - r | puts [binary scan $c I r; string length $r]
+   GONE p2296: scan $c %c%c q r | regexp -- b $c r | set y [set q 1; set r]
+   GONE p2326: puts [expr {[string length [regexp {(b)} $c - r; if {$r eq {1}} {list a} else {list b}]] + 1}]
+   GONE p2327: foreach i {1 2} {puts [eval {scan $c %c r}; scan $c %c q; if {$n < 5} {set r}]}
+   GONE p2335: puts [expr {[string length [regexp {(b)} $c - r; expr {$r + 1}]] + 1}]
+   GONE p2391: unset -nocomplain r | regexp {(b)} $c - r | if {[string length [set q 1; string length $r]]} {puts x}
+   GONE p2396: regexp {b(.)} $c r | puts [regexp -- b $c r; expr {$r eq {x}}]
+   GONE p2407: list a [regexp -- b $c r] b $r
+   GONE p2429: lappend y [scan $c %d r; scan $c %c%c q r; expr {$r + 1}]
+   GONE p2434: scan $c %c r | regexp -- b $c r | puts [list 1 [set q 1; string cat $r x]]
+   GONE p2459: unset -nocomplain r | puts "[foreach r $c {}; scan $c %c%c q r] $r"
+   GONE p2466: puts [eval {scan $c %c r}; string cat $r x]
+   GONE p2478: foreach i {1 2} {puts [regexp -- b $c r; if {$r eq {1}} {list a} else {list b}]}
+   GONE p248: lappend y [if {$c eq {b}} {set r 1}; regexp -- b $c r; format %s $r]
+   GONE p2482: foreach r {} {} | regexp {b(.)} $c r | if {[string length [set q 1; if {$r eq {1}} {list a} else {list b}]]} {puts x}
+   GONE p2489: regexp {(b)} $c - r | return [set q 1; list [set r]]
+   GONE p2494: foreach r {} {} | regexp {b(.)} $c r | puts [list 1 [set q 1; list $r $c]]
+   GONE p2500: regexp -- b $c r | puts "a[list [set r]]"
+   GONE p2519: unset -nocomplain r | list a [scan $c %c r] b $r
+   GONE p2532: regexp -- b $c r | regexp {b(.)} $c r | puts [list 1 [set r]]
+   GONE p2552: puts [string length [binary scan $c a r]]$r
+   GONE p2559: puts [string length [regexp {b(.)} $c r]]$r
+   GONE p2560: catch {unset r} | puts [scan $c %c%c q r; string cat $r x]
+   GONE p2567: puts "a[scan $c %c%c q r; format %s $r]b"
+   GONE p257: set y([scan $c %c%c q r]) $r
+   GONE p2572: puts [list 1 [regexp {b(.)} $c r; set z "<$r>"]]
+   GONE p2584: scan $c %c r | puts [catch {unset r}; scan $c %c r][set r]
+   GONE p259: regexp -- b $c r | puts [list 1 [set q 1; if {$n < 5} {set r}]]
+   GONE p2609: switch -- $c b {set r 1} default {} | puts [regexp {(b)} $c - r; set r]
+   GONE p2612: foreach i {1 2} {puts [regexp -- b $c r; expr {$r eq {x}}]}
+   GONE p2634: while {$n < 1} {incr n; set r 1}; unset -nocomplain r | puts [scan $c %c%c q r; format %s $r]
+   GONE p2638: return [eval {scan $c %c r}; string cat $r x]
+   GONE p2644: foreach i {1 2} {puts [scan $c %c r; binary scan $c I r; set z "<$r>"]}
+   GONE p2650: eval {scan $c %c r} | regexp -- b $c r | puts [list 1 [string length $c; set z "<$r>"]]
+   GONE p2664: puts [expr {[string length [binary scan $c a r; scan $c %c r; if {$n < 5} {set r}]] + 1}]
+   GONE p2672: unset -nocomplain r | if {$c ne {b}} {regexp {(b)} $c - r} | regexp {(b)} $c - r | puts [set r]
+   GONE p2687: set y [eval {scan $c %c r}; set r; if {$n < 5} {set r}] | puts $y
+   GONE p2693: unset -nocomplain r | regexp -- b $c r | regexp {(b)} $c - r | puts "a[string length $c; list [set r]]"
+   GONE p2694: format "%s%s" [binary scan $c I r] $r
+   GONE p271: array set r2 {a 1} | puts [binary scan $c I r; list [set r]]
+   GONE p2713: if {[string length [scan $c %c q; regexp -- b $c r; if {$r eq {1}} {list a} else {list b}]]} {puts x}
+   GONE p2719: puts [scan $c %c%c q r; format %s $r]
+   GONE p2735: foreach i {1 2} {puts [eval {scan $c %c r}; list [set r]]}
+   GONE p2744: lappend y [regexp {b(.)} $c r; list $r $c]
+   GONE p2756: lappend y [scan $c %c r; if {$n < 5} {set r}]
+   GONE p2797: return [regexp {(b)} $c - r; scan $c %c%c q r; if {$n < 5} {set r}]
+   GONE p2841: regexp {(b)} $c - r | if {[string length [set q 1; set r]]} {puts x}
+   GONE p2843: scan $c %c r | eval {scan $c %c r} | regexp {(b)} $c - r | puts [list 1 [set q 1; string cat $r x]]
+   GONE p2869: unset -nocomplain r | puts [list [regexp -- b $c r] [list $c $r]]
+   GONE p2872: foreach i {1 2} {puts [regexp {(b)} $c - r; format %s $r]}
+   GONE p2875: puts [regexp {b(.)} $c r; list $r $c]
+   GONE p2886: unset -nocomplain r | puts "a[regexp {(b)} $c - r; list $r $c]b"
+   GONE p2890: scan $c %c r | maybe $c r | regexp -- b $c r | if {[string length [set q 1; string cat $r x]]} {puts x}
+   GONE p2895: binary scan $c I r | if {$c eq {b}} {unset -nocomplain r} | regexp -- b $c r | if {[string length [set q 1; format %s $r]]} {puts x}
+   GONE p2977: lappend y [scan $c %c r; scan $c %d r; list $r $c]
+   GONE p2979: if {$c ne {b}} {regexp -- b $c r} | unset -nocomplain r | regexp {(b)} $c - r | if {[string length [set q 1; list $r $c]]} {puts x}
+   GONE p2986: puts [list 1 [scan $c %d r; expr {$r eq {x}}]]
+   GONE p3007: unset -nocomplain r | return [scan $c %d r; regexp {(b)} $c - r; format %s $r; if {[info exists r]} {set r}]
+   GONE p3013: list a [binary scan $c a r] b $r
+   GONE p3055: puts "a[binary scan $c a r; set r]b"
+   GONE p31: puts [list 1 [regexp -- b $c r; list $r $c]]
+   GONE p3115: return [binary scan $c a r; expr {$r eq {x}}]
+   GONE p3119: regexp {(b)} $c - r | puts "a[set q 1; format %s $r]"
+   GONE p3136: puts [scan $c %c%c q r; expr {$r + 1}]
+   GONE p3144: format "%s%s" [regexp {b(.)} $c r; scan $c %c%c q r] $r
+   GONE p3166: puts [regexp {(b)} $c - r; scan $c %c%c q r][set r]
+   GONE p3217: foreach i {1 2} {puts [binary scan $c a r; set z "<$r>"]}
+   GONE p3218: puts [expr {[string length [scan $c %d r; if {$n < 5} {set r}]] + 1}]
+   GONE p3223: set y [binary scan $c a r; if {$n < 5} {set r}] | puts $y
+   GONE p3232: puts [expr {[string length [scan $c %d r; if {$r eq {1}} {list a} else {list b}]] + 1}]
+   GONE p3249: unset -nocomplain r | format "%s%s" [regexp -- b $c r] $r
+   GONE p3254: puts [expr {[string length [scan $c %c%c q r; if {$n < 5} {set r}]] + 1}]
+   GONE p3260: regexp {b(.)} $c r | puts "a[set q 1; format %s $r]"
+   GONE p3281: set y [regexp {(b)} $c - r; list $r $c] | puts $y
+   GONE p3286: regexp {(b)} $c - r | if {[string length [set q 1; list $r $c]]} {puts x}
+   GONE p3287: set y [scan $c %c r; binary scan $c a r; if {$n < 5} {set r}] | puts $y
+   GONE p3294: puts "[binary scan $c a r; scan $c %c r] [set r]"
+   GONE p3301: regexp {(b)} $c - r | puts [list 1 [list [set r]]]
+   GONE p3315: puts [scan $c %c%c q r; regexp {(b)} $c - r; expr {$r eq {x}}]
+   GONE p332: puts [string length [regexp {(b)} $c - r]]$r
+   GONE p3344: regexp {(b)} $c - r | puts [set q 1; set z "<$r>"]
+   GONE p3347: regexp {b(.)} $c r | set y [set q 1; set r]
+   GONE p3350: if {$c ne {b}} {scan $c %c r} | regexp -- b $c r | return [set q 1; if {$n < 5} {set r}]
+   GONE p3359: puts [expr {[string length [regexp {b(.)} $c r; if {$n < 5} {set r}]] + 1}]
+   GONE p336: regexp {b(.)} $c r | set y [set z "<$r>"]
+   GONE p340: if {[string length [binary scan $c a r; if {$r eq {1}} {list a} else {list b}]]} {puts x}
+   GONE p3408: lappend y [set q 1; scan $c %d r; set z "<$r>"]
+   GONE p341: string length $c; regexp -- b $c r | puts [regexp {(b)} $c - r; list [set r]]
+   GONE p3414: puts [list [binary scan $c a r; scan $c %c r] [list $c $r]]
+   GONE p343: unset -nocomplain r | regexp {(b)} $c - r | puts [set q 1; list $r $c]
+   GONE p35: regexp -- b $c r | puts [list 1 [string length $c; set z "<$r>"]]
+   GONE p3506: puts "a[scan $c %d r; scan $c %d r; format %s $r]b"
+   GONE p3509: format "%s%s" [foreach r {} {}; scan $c %c%c q r] $r
+   GONE p3516: binary scan $c a r | regexp {b(.)} $c r | puts "a[set r]"
+   GONE p3519: puts [expr {[string length [regexp -- b $c r; binary scan $c a r; set r]] + 1}]
+   GONE p3550: regexp {(b)} $c - r | puts [set r]
+   GONE p3556: regexp {(b)} $c - r | set y [set q 1; string cat $r x]
+   GONE p358: foreach i {1 2} {puts [regexp -- b $c r; format %s $r; format %s $r]}
+   GONE p3582: regexp {(b)} $c - r | if {[string length [set z "<$r>"]]} {puts x}
+   GONE p3605: if {[string length [scan $c %d r; expr {$r eq {x}}]]} {puts x}
+   GONE p363: puts [list [binary scan $c I r] [list $c $r]]
+   GONE p3638: lappend y [eval {scan $c %c r}; string length $r]
+   GONE p3662: regexp {b(.)} $c r | puts [set q 1; format %s $r]
+   GONE p3666: puts [list 1 [if {$c eq {b}} {scan $c %c r}; scan $c %d r; if {$r eq {1}} {list a} else {list b}]]
+   GONE p37: unset -nocomplain r | if {$c eq {b}} {set r 1} | regexp {(b)} $c - r | set y [set z "<$r>"]
+   GONE p3703: if {[string length [regexp {b(.)} $c r; set z "<$r>"]]} {puts x}
+   GONE p3728: regexp -- b $c r | puts [list 1 [set r]]
+   GONE p3758: puts [list 1 [regexp {(b)} $c - r; set z "<$r>"]]
+   GONE p3791: puts [list 1 [regexp {b(.)} $c r; string cat $r x; expr {$r + 1}]]
+   GONE p3804: unset -nocomplain r | set y [binary scan $c a r; expr {$r eq {x}}] | puts $y
+   GONE p381: puts [regexp -- b $c r; expr {$r eq {x}}]
+   GONE p3812: return [regexp {b(.)} $c r; list $r $c]
+   GONE p3844: regexp {b(.)} $c r | set y [set q 1; list $r $c]
+   GONE p3867: puts [list [regexp {b(.)} $c r] [list $c $r]]
+   GONE p3898: scan $c %c r | set q 2 | regexp -- b $c r | puts [set q 1; string length $r]
+   GONE p3921: regexp {b(.)} $c r | regexp {(b)} $c - r | puts [string length $c; list [set r]]
+   GONE p3945: regexp {(b)} $c - r | puts "a[set q 1; list [set r]]"
+   GONE p3972: lappend y [binary scan $c I r; set z "<$r>"]
+   GONE p410: if {[string length [scan $c %d r; binary scan $c a r; set r]]} {puts x}
+   GONE p411: scan $c %c r | regexp {b(.)} $c r | if {[string length [set q 1; expr {$r + 1}]]} {puts x}
+   GONE p417: format "%s%s" [regexp {(b)} $c - r] $r
+   GONE p424: puts [list [regexp -- b $c r] $r]
+   GONE p427: set y [scan $c %d r; binary scan $c I r; list [set r]] | puts $y
+   GONE p432: binary scan $c a r | regexp -- b $c r | puts [set q 1; set z "<$r>"]
+   GONE p445: regexp {(b)} $c - r | puts "a[list [set r]]"
+   GONE p447: puts [string length [scan $c %c%c q r]]$r
+   GONE p451: puts [regexp {b(.)} $c r][set r]
+   GONE p457: if {[string length [regexp {(b)} $c - r; string length $r]]} {puts x}
+   GONE p502: puts [expr {[string length [scan $c %d r; regexp -- b $c r; if {$n < 5} {set r}]] + 1}]
+   GONE p526: if {$c ne {b}} {scan $c %c%c q r} | regexp -- b $c r | puts "a[set q 1; string cat $r x]"
+   GONE p539: return [regexp -- b $c r; expr {$r eq {x}}]
+   GONE p542: puts [list [binary scan $c I r] $r]
+   GONE p543: puts "[regexp -- b $c r] $r"
+   GONE p554: puts [expr {[string length [scan $c %c%c q r; info exists r; regexp -- b $c r; format %s $r]] + 1}]
+   GONE p558: unset -nocomplain r | set y([regexp {(b)} $c - r]) $r
+   GONE p571: if {[string length [regexp {(b)} $c - r; format %s $r; string cat $r x]]} {puts x}
+   GONE p593: regexp {b(.)} $c r | puts "a[set q 1; if {$n < 5} {set r}]"
+   GONE p598: regexp {b(.)} $c r | regexp {b(.)} $c r | puts "a[set q 1; list $r $c]"
+   GONE p624: regexp {b(.)} $c r | puts [list 1 [set q 1; if {$n < 5} {set r}]]
+   GONE p630: regexp -- b $c r | set y [set z "<$r>"]
+   GONE p645: regexp {b(.)} $c r | puts [list 1 [set r]]
+   GONE p646: if {$c eq {b}} {set r 1} | regexp -- b $c r | return [set q 1; list [set r]]
+   GONE p648: regexp {(b)} $c - r | set y [set z "<$r>"]
+   GONE p667: list a [scan $c %c%c q r] b $r
+   GONE p693: puts [list [binary scan $c a r] $r]
+   GONE p695: puts [string length [regexp -- b $c r]]$r
+   GONE p708: unset -nocomplain r | puts "a[scan $c %c r; binary scan $c a r; string length $r; expr {$r eq {x}}]b"
+   GONE p714: unset -nocomplain r | puts [expr {[string length [regexp {(b)} $c - r; string length $r]] + 1}]
+   GONE p718: set y([regexp -- b $c r]) $r
+   GONE p725: puts "a[binary scan $c I r; if {$n < 5} {set r}]b"
+   GONE p731: puts [list 1 [regexp {(b)} $c - r; set r]]
+   GONE p739: puts [expr {[string length [scan $c %d r; format %s $r]] + 1}]
+   GONE p748: puts "[regexp {(b)} $c - r] [set r]"
+   GONE p763: puts [expr {[string length [scan $c %c r; string length $r]] + 1}]
+   GONE p770: puts [eval {scan $c %c r}; if {$n < 5} {set r}]
+   GONE p776: puts [binary scan $c a r][set r]
+   GONE p802: scan $c %c r | regexp {(b)} $c - r | set y [set z "<$r>"]
+   GONE p824: puts [binary scan $c a r; list [set r]]
+   GONE p838: lappend y [regexp {(b)} $c - r; expr {$r + 1}]
+   GONE p854: lappend y [scan $c %d r; if {$n < 5} {set r}]
+   GONE p880: foreach i {1 2} {puts [scan $c %c r; string cat $r x]}
+   GONE p897: puts [list [scan $c %c%c q r] $r]
+   GONE p905: puts "a[binary scan $c a r; scan $c %c r; if {$r eq {1}} {list a} else {list b}]b"
+   GONE p910: return [regexp {b(.)} $c r; if {$n < 5} {set r}]
+   GONE p913: set y [regexp {b(.)} $c r; list [set r]] | puts $y
+   GONE p927: puts [list [regexp {b(.)} $c r] $r]
+   GONE p937: list a [binary scan $c I r] b $r
+   GONE p95: set y [regexp -- b $c r; binary scan $c I r; expr {$r + 1}] | puts $y
+   GONE p956: puts [scan $c %d r; if {$n < 5} {set r}]
+   GONE p958: regexp {(b)} $c - r | if {[string length [set q 1; if {$n < 5} {set r}]]} {puts x}
+   GONE p961: set y([binary scan $c I r]) $r
+   GONE p985: scan $c %c r | regexp {(b)} $c - r | puts [string length $c; set r]
+   GONE p993: regexp -- b $c r | if {[string length [set q 1; expr {$r + 1}]]} {puts x}
+== p10pr against v227, never: GONE 79 NEW 4
+   NEW  p214: if {[string length [regsub b $c x r; unset -nocomplain r]] && $r ne {}} {puts x}
+   NEW  p2221: if {[string length [regexp {b(.)} $c r; switch -- $c b {set r 1} default {}]] && $r ne {}} {puts x}
+   NEW  p3739: while {$n < 1} {incr n; set r 1} | if {[string length [set z "<$r>"]]} {puts x}
+   NEW  p3923: while {$n < 1} {incr n; set r 1} | while {$n < 1} {incr n; puts [set r]}
+== p10pr against v227, true: GONE 16 NEW 60
+   NEW  p1038: puts [list $r [regexp {(b)} $c - r]]
+   NEW  p1055: puts "$r [scan $c %c%c q r]"
+   NEW  p1073: set q 1 | return [set q 1; if {$r eq {1}} {list a} else {list b}]
+   NEW  p1148: return [set q 1; expr {$r eq {x}}] | regexp -- b $c r | eval {scan $c %c r}
+   NEW  p1234: if {[string length [set q 1; if {$n < 5} {set r}]]} {puts x} | string length $c | regexp {b(.)} $c r
+   NEW  p1286: puts [set r][regexp -- b $c r]
+   NEW  p1315: puts [list $r [scan $c %c r]]
+   NEW  p1392: puts "$r [regexp {b(.)} $c r]"
+   NEW  p1399: puts "a[string length $r; regexp {(b)} $c - r; expr {$r + 1}]b"
+   NEW  p1463: if {$c ne {b}} {regexp -- b $c r} | catch {unset r} | foreach i {1 2} {puts [set q 1; if {$n < 5} {set r}]}
+   NEW  p1509: catch {unset r} | if {[string length [set q 1; if {$r eq {1}} {list a} else {list b}]]} {puts x}
+   NEW  p1556: array set r2 {a 1} | unset -nocomplain r | puts "a[set q 1; if {$n < 5} {set r}]"
+   NEW  p161: if {[string length [set q 1; expr {$r eq {x}}]]} {puts x} | scan $c %c%c q r
+   NEW  p1694: puts "a[list [set r]; regexp {(b)} $c - r; if {$n < 5} {set r}]b"
+   NEW  p1708: puts [list $r [scan $c %d r]]
+   NEW  p173: puts [list $r [scan $c %d r; regsub b $c x r]]
+   NEW  p1753: set q 1 | return [set q 1; expr {$r eq {x}}]
+   NEW  p1836: puts [set r][regexp {b(.)} $c r]
+   NEW  p1869: puts [set r][scan $c %c%c q r]
+   NEW  p193: puts [list $r [regexp -- b $c r]]
+   NEW  p1969: puts [list $r [regexp {b(.)} $c r]]
+   NEW  p2011: unset -nocomplain r | if {[string length [set q 1; expr {$r eq {x}}]]} {puts x}
+   NEW  p2039: puts "$r [regsub b $c x r]"
+   NEW  p2089: foreach r {} {} | puts [set q 1; if {$n < 5} {set r}]
+   NEW  p2204: puts "$r [regexp {(b)} $c - r]"
+   NEW  p2322: if {[string length [catch {unset r}; if {$n < 5} {set r}]]} {puts x}
+   NEW  p2390: set q 1 | unset r | return [set q 1; list [set r]]
+   NEW  p240: if {$c ne {b}} {string length $c} | while {$n < 1} {incr n; puts [set q 1; expr {$r eq {x}}]}
+   NEW  p2511: puts [format %s $r; set r $c; expr {$r + 1}]
+   NEW  p2566: puts [set r][regexp {(b)} $c - r]
+   NEW  p2570: if {[string length [catch {unset r}; set r; binary scan $c I r]] && $r ne {}} {puts x}
+   NEW  p2640: return [array set r2 {a 1}; list [set r]]
+   NEW  p2673: if {$c ne {b}} {regexp -- b $c r} | unset r | if {[string length [set q 1; expr {$r eq {x}}]]} {puts x}
+   NEW  p2752: puts [list 1 [scan $c %c r; catch {unset r}; if {$n < 5} {set r}; set z "<$r>"]]
+   NEW  p2863: if {[string length [set r; regexp {b(.)} $c r; set z "<$r>"]]} {puts x}
+   NEW  p295: puts "$r [regexp {(b)} $c - r; scan $c %c r]"
+   NEW  p2967: puts [set r][scan $c %c r]
+   NEW  p3019: puts "$r [scan $c %c r]"
+   NEW  p3054: puts [set r][catch {error x} r]
+   NEW  p3073: return [set q 1; set r] | scan $c %c%c q r
+   NEW  p3120: return [array set r2 {a 1}; expr {$r eq {x}}; list [set r]]
+   NEW  p3237: puts [list $r [regsub b $c x r]]
+   NEW  p3393: puts [list $r [binary scan $c a r]]
+   NEW  p3580: set y [regexp {b(.)} $c r; unset -nocomplain r; list [set r]] | puts $y
+   NEW  p3669: puts "$r [binary scan $c a r]"
+   NEW  p3763: format "%s%s" [string length $r; set r $c] $r
+   NEW  p3775: catch {unset r} | unset r | if {[string length [set q 1; if {$r eq {1}} {list a} else {list b}]]} {puts x}
+   NEW  p3784: puts "$r [catch {set r 1}]"
+   NEW  p3795: if {$c ne {b}} {binary scan $c a r} | unset r | if {[string length [set q 1; expr {$r + 1}]]} {puts x}
+   NEW  p3802: return [if {$r eq {1}} {list a} else {list b}; binary scan $c a r; if {[info exists r]} {set r}]
+   NEW  p3858: if {[string length [string cat $r x; binary scan $c I r; expr {$r eq {x}}]]} {puts x}
+   NEW  p4: if {[string length [list $r $c; scan $c %d r; regexp -- b $c r; set r]]} {puts x}
+   NEW  p436: puts [expr {[string length [set z "<$r>"; regsub b $c x r; list [set r]]] + 1}]
+   NEW  p441: scan $c %c q | return [set q 1; expr {$r eq {x}}]
+   NEW  p527: puts [set r][scan $c %d r]
+   NEW  p677: unset -nocomplain r | if {[string length [set r; binary scan $c I r; if {$n < 5} {set r}]]} {puts x}
+   NEW  p710: puts [list $r [scan $c %c%c q r]]
+   NEW  p809: puts [expr {$r eq {x}}; regsub b $c x r; if {$c eq {b}} {scan $c %c r}; info exists r]
+   NEW  p839: unset -nocomplain r | foreach i {1 2} {puts [set q 1; if {$n < 5} {set r}]}
+   NEW  p920: set y [string length $r; set r [string length $c]; set z "<$r>"] | puts $y
+   GONE p116: return [set q 1; format %s $r] | scan $c %c%c q r
+   GONE p1284: return [set z "<$r>"] | regexp {b(.)} $c r | incr n; set r 2
+   GONE p1405: scan $c %c q | unset r | set y [set q 1; info exists r]
+   GONE p1554: binary scan $c a r | unset r | return [set q 1; set z "<$r>"]
+   GONE p2004: regexp -- b $c r | unset -nocomplain r | return [set q 1; set z "<$r>"]
+   GONE p2024: scan $c %c r | unset -nocomplain r | return [set q 1; format %s $r]
+   GONE p2107: scan $c %c r | scan $c %c%c q r | unset r | string length $c | return [string length $c; set z "<$r>"]
+   GONE p2615: return [set q 1; format %s $r] | scan $c %c r
+   GONE p2835: return [set q 1; set z "<$r>"] | unset r | set r [string length $c]
+   GONE p3099: regexp {b(.)} $c r | unset r | return [set q 1; string length $r]
+   GONE p3126: return [string length $c; set z "<$r>"] | regsub b $c x r
+   GONE p3162: unset -nocomplain r | return [set z "<$r>"] | regexp {(b)} $c - r
+   GONE p3443: return [set z "<$r>"] | scan $c %c r
+   GONE p3497: scan $c %c q | return [set z "<$r>"]
+   GONE p40: puts [list 1 [string length $c; if {[info exists r]} {set r}]] | unset r | while {$n < 1} {incr n; set r 1}
+   GONE p942: if {[string length [set q 1; info exists r]]} {puts x} | unset r | binary scan $c I r
+== p10pr against v227, some: GONE 20 NEW 32
+   NEW  p1161: unset -nocomplain r | if {[string length [regexp {(b)} $c - r]] && $r ne {}} {puts x}
+   NEW  p1171: scan $c %c%c q r | if {$c eq {b}} {unset -nocomplain r} | while {$n < 1} {incr n; puts [set q 1; if {$n < 5} {set r}]}
+   NEW  p1324: puts [expr {[string length [regexp {(b)} $c - r]] + [string length $r]}]
+   NEW  p1573: binary scan $c a r | if {$c eq {b}} {unset -nocomplain r} | return [set q 1; list [set r]]
+   NEW  p1578: regexp {b(.)} $c r | if {$c eq {b}} {unset -nocomplain r} | if {[string length [set q 1; if {$r eq {1}} {list a} else {list b}]]} {puts x}
+   NEW  p1610: if {[string length [scan $c %c r]] && $r ne {}} {puts x}
+   NEW  p1717: switch -- $c b {set r 1} default {} | return [set q 1; set r]
+   NEW  p1746: unset -nocomplain r | puts [expr {[string length [regexp {b(.)} $c r]] + [string length $r]}]
+   NEW  p222: if {$c eq {b}} {scan $c %c r} | if {[string length [set q 1; expr {$r eq {x}}]]} {puts x}
+   NEW  p2349: if {[string length [regexp -- b $c r]] && $r ne {}} {puts x}
+   NEW  p2361: if {$c eq {b}} {scan $c %c r} | set y [set q 1; if {$n < 5} {set r}]
+   NEW  p2404: puts [expr {[string length [binary scan $c a r]] + [string length $r]}]
+   NEW  p2602: regexp {(b)} $c - r | maybe $c r | puts [list 1 [set q 1; string cat $r x]]
+   NEW  p2624: if {$c ne {b}} {regexp {(b)} $c - r} | return [set q 1; if {$n < 5} {set r}]
+   NEW  p2968: if {[string length [scan $c %c%c q r]] && $r ne {}} {puts x}
+   NEW  p2976: unset -nocomplain r | puts [expr {[string length [scan $c %c%c q r]] + [string length $r]}]
+   NEW  p3059: if {$c ne {b}} {binary scan $c a r} | if {[string length [set q 1; if {$n < 5} {set r}]]} {puts x}
+   NEW  p3233: set y [if {$c eq {b}} {set r 1}; if {$n < 5} {set r}] | puts $y
+   NEW  p3571: unset -nocomplain r | if {$c ne {}} {puts [set q 1; if {$n < 5} {set r}]} | binary scan $c a r
+   NEW  p3710: return [foreach r $c {}; expr {$r + 1}]
+   NEW  p3783: if {$c ne {b}} {regexp {(b)} $c - r} | foreach i {1 2} {puts [set q 1; if {$n < 5} {set r}]}
+   NEW  p3848: scan $c %c r | scan $c %c q | if {$c eq {b}} {unset -nocomplain r} | while {$n < 1} {incr n; puts [set q 1; if {$n < 5} {set r}]}
+   NEW  p3908: puts [expr {[string length [regexp -- b $c r]] + [string length $r]}]
+   NEW  p3955: regexp {(b)} $c - r | maybe $c r | foreach i {1 2} {puts [set q 1; list $r $c]}
+   NEW  p408: if {$c ne {b}} {regexp -- b $c r} | return [set q 1; list [set r]]
+   NEW  p439: unset -nocomplain r | puts [expr {[string length [binary scan $c I r]] + [string length $r]}]
+   NEW  p538: if {$c ne {b}} {regexp -- b $c r} | if {[string length [set q 1; expr {$r eq {x}}]]} {puts x}
+   NEW  p627: scan $c %c r | regexp -- b $c r | if {$c eq {b}} {unset -nocomplain r} | return [set q 1; list [set r]]
+   NEW  p635: if {[string length [binary scan $c a r]] && $r ne {}} {puts x}
+   NEW  p684: if {[string length [regexp {b(.)} $c r]] && $r ne {}} {puts x}
+   NEW  p945: unset -nocomplain r | regexp {(b)} $c - r | if {$c eq {b}} {unset -nocomplain r} | if {[string length [set q 1; if {$n < 5} {set r}]]} {puts x}
+   NEW  p988: if {$c ne {b}} {binary scan $c I r} | set y [set q 1; if {$n < 5} {set r}]
+   GONE p1090: puts [list [if {$c eq {b}} {scan $c %c r}] [list $c $r]]
+   GONE p202: scan $c %c r | binary scan $c a r | if {$c eq {b}} {unset -nocomplain r} | return [set q 1; string cat $r x]
+   GONE p2257: binary scan $c I r | unset r | while {$n < 1} {incr n; puts [string length $c; if {[info exists r]} {set r}]}
+   GONE p238: if {$c ne {b}} {regexp {b(.)} $c r} | return [set q 1; list $r $c]
+   GONE p2380: binary scan $c a r | unset r | puts [list 1 [string length $c; if {[info exists r]} {set r}]]
+   GONE p2466: puts [eval {scan $c %c r}; string cat $r x]
+   GONE p2551: if {$c ne {b}} {regexp {b(.)} $c r} | unset r | foreach i {1 2} {puts [set q 1; if {[info exists r]} {set r}]}
+   GONE p2563: if {$c ne {b}} {binary scan $c a r} | if {$c eq {b}} {unset -nocomplain r} | return [set z "<$r>"]
+   GONE p2594: maybe $c r | return [set q 1; set z "<$r>"]
+   GONE p2638: return [eval {scan $c %c r}; string cat $r x]
+   GONE p2687: set y [eval {scan $c %c r}; set r; if {$n < 5} {set r}] | puts $y
+   GONE p2735: foreach i {1 2} {puts [eval {scan $c %c r}; list [set r]]}
+   GONE p3113: binary scan $c a r | unset r | unset -nocomplain r | while {$n < 1} {incr n; puts [set q 1; if {[info exists r]} {set r}]}
+   GONE p3124: binary scan $c a r | unset r | puts [string length $c; if {[info exists r]} {set r}]
+   GONE p3638: lappend y [eval {scan $c %c r}; string length $r]
+   GONE p3790: puts [expr {[string length [switch -- $c b {set r 1} default {}]] + [string length $r]}]
+   GONE p404: unset -nocomplain r | puts [list 1 [foreach r $c {}; format %s $r]]
+   GONE p492: puts [list [switch -- $c b {set r 1} default {}] $r]
+   GONE p570: if {$c ne {b}} {return [set q 1; set z "<$r>"]} | unset -nocomplain r | regsub b $c x r
+   GONE p84: if {$c ne {b}} {binary scan $c I r} | unset r | if {[string length [info exists r]]} {puts x}

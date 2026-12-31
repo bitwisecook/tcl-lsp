@@ -1,0 +1,6 @@
+8.6 loop 200 programs {'ok': 2896, 'meant': 0, 'CHANGED': 0, 'EDIT': 0, 'EXC': 0}
+8.6 ns 250 programs {'ok': 46, 'meant': 0, 'CHANGED': 5, 'EDIT': 0, 'EXC': 0}
+9.0 loop 100 programs {'ok': 1339, 'meant': 0, 'CHANGED': 0, 'EDIT': 0, 'EXC': 0}
+9.0 ns 120 programs {'ok': 23, 'meant': 0, 'CHANGED': 3, 'EDIT': 0, 'EXC': 0}
+EDITSDONE
+7730 places 600 s
