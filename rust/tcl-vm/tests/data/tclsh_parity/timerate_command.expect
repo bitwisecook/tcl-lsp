@@ -47,11 +47,11 @@ timerate -calibrate -- {} -5: 8
 1 #/sec
 timerate -calibrate {} 0: 0 0
 timerate {error no} 100 0: 0 0 µs/# 0 # 0 #/sec 0 net-ms
-timerate {incr n} 100000 7: 0 7
+timerate {incr n} 1000000000000 7: 0 7
 set n: 0 7
-timerate {if {[incr n] > 9} break} 100000: 0 3
+timerate {if {[incr n] > 9} break} 1000000000000: 0 3
 set n: 0 10
-timerate {incr n; continue; incr n} 100000 4: 0 4
+timerate {incr n; continue; incr n} 1000000000000 4: 0 4
 set n: 0 14
 timerate {after 1} 0: 0 1
 timerate {after 1} -10: 0 1
@@ -143,11 +143,11 @@ timerate -calibrate -- {} -5: 8
 1 #/sec
 timerate -calibrate {} 0: 0 0
 timerate {error no} 100 0: 0 0 µs/# 0 # 0 #/sec 0 net-ms
-timerate {incr n} 100000 7: 0 7
+timerate {incr n} 1000000000000 7: 0 7
 set n: 0 7
-timerate {if {[incr n] > 9} break} 100000: 0 3
+timerate {if {[incr n] > 9} break} 1000000000000: 0 3
 set n: 0 10
-timerate {incr n; continue; incr n} 100000 4: 0 4
+timerate {incr n; continue; incr n} 1000000000000 4: 0 4
 set n: 0 14
 timerate {after 1} 0: 0 1
 timerate {after 1} -10: 0 1
@@ -236,11 +236,11 @@ timerate -calibrate -- {} -5: 8
 1 #/sec
 timerate -calibrate {} 0: 0 0
 timerate {error no} 100 0: 0 0 µs/# 0 # 0 #/sec 0 net-ms
-timerate {incr n} 100000 7: 0 7
+timerate {incr n} 1000000000000 7: 0 7
 set n: 0 7
-timerate {if {[incr n] > 9} break} 100000: 0 3
+timerate {if {[incr n] > 9} break} 1000000000000: 0 3
 set n: 0 10
-timerate {incr n; continue; incr n} 100000 4: 0 4
+timerate {incr n; continue; incr n} 1000000000000 4: 0 4
 set n: 0 14
 timerate {after 1} 0: 0 1
 timerate {after 1} -10: 0 1
@@ -329,11 +329,11 @@ timerate -calibrate -- {} -5: 8
 1 #/sec
 timerate -calibrate {} 0: 0 0
 timerate {error no} 100 0: 0 0 µs/# 0 # 0 #/sec 0 net-ms
-timerate {incr n} 100000 7: 0 7
+timerate {incr n} 1000000000000 7: 0 7
 set n: 0 7
-timerate {if {[incr n] > 9} break} 100000: 0 3
+timerate {if {[incr n] > 9} break} 1000000000000: 0 3
 set n: 0 10
-timerate {incr n; continue; incr n} 100000 4: 0 4
+timerate {incr n; continue; incr n} 1000000000000 4: 0 4
 set n: 0 14
 timerate {after 1} 0: 0 1
 timerate {after 1} -10: 0 1
@@ -422,11 +422,11 @@ timerate -calibrate -- {} -5: 8
 1 #/sec
 timerate -calibrate {} 0: 0 0
 timerate {error no} 100 0: 0 0 µs/# 0 # 0 #/sec 0 net-ms
-timerate {incr n} 100000 7: 0 7
+timerate {incr n} 1000000000000 7: 0 7
 set n: 0 7
-timerate {if {[incr n] > 9} break} 100000: 0 3
+timerate {if {[incr n] > 9} break} 1000000000000: 0 3
 set n: 0 10
-timerate {incr n; continue; incr n} 100000 4: 0 4
+timerate {incr n; continue; incr n} 1000000000000 4: 0 4
 set n: 0 14
 timerate {after 1} 0: 0 1
 timerate {after 1} -10: 0 1
@@ -515,11 +515,11 @@ timerate -calibrate -- {} -5: 8
 1 #/sec
 timerate -calibrate {} 0: 0 0
 timerate {error no} 100 0: 0 0 µs/# 0 # 0 #/sec 0 net-ms
-timerate {incr n} 100000 7: 0 7
+timerate {incr n} 1000000000000 7: 0 7
 set n: 0 7
-timerate {if {[incr n] > 9} break} 100000: 0 3
+timerate {if {[incr n] > 9} break} 1000000000000: 0 3
 set n: 0 10
-timerate {incr n; continue; incr n} 100000 4: 0 4
+timerate {incr n; continue; incr n} 1000000000000 4: 0 4
 set n: 0 14
 timerate {after 1} 0: 0 1
 timerate {after 1} -10: 0 1
