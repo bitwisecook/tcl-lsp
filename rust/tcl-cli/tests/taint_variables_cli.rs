@@ -846,3 +846,41 @@ fn issue_3736_a_script_for_another_interpreter_reads_its_own_variable() {
         assert_eq!(lines(command), ["3"], "{command}");
     }
 }
+
+#[test]
+fn issue_3736_input_given_to_another_interpreter_is_followed() {
+    let lines = |script: &str| {
+        let source = format!("set x [gets stdin]\n{script}\n");
+        let found = findings("T105", &source, "tcl8.6");
+        let lines = found.iter().filter_map(|at| at.split(':').next());
+        lines.map(str::to_owned).collect::<Vec<_>>()
+    };
+    let run = "interp eval $i {eval $x}";
+    for script in [
+        format!("interp eval $i [list set x $x]\n{run}"),
+        format!("$i eval [list set x $x]\n{run}"),
+        format!("interp eval $i [list set ::x $x]\n{run}"),
+        format!("interp eval $i {{set x [gets stdin]}}\n{run}"),
+        format!("interp eval $i {{gets stdin x}}\n{run}"),
+        format!("interp eval $i [list set y $x]\ninterp eval $i {{set x $y}}\n{run}"),
+        format!("set r [interp eval $i [list set x $x]]\n{run}"),
+    ] {
+        let last = script.lines().count() + 1;
+        assert!(lines(&script).contains(&last.to_string()), "{script}");
+    }
+    for script in [
+        "interp eval $i {set x [gets stdin]; eval $x}",
+        "set z [interp eval {} {eval $x}]",
+        "set z [interp eval \"\" {eval $x}]",
+    ] {
+        assert_eq!(lines(script), ["2"], "{script}");
+    }
+    for script in [
+        format!("interp eval $i [list set y $x]\n{run}"),
+        format!("interp eval $i {{set x 1}}\n{run}"),
+        format!("interp eval $i {{set y [gets stdin]}}\n{run}"),
+        format!("puts [list set x $x]\n{run}"),
+    ] {
+        assert_eq!(lines(&script), [""; 0], "{script}");
+    }
+}
