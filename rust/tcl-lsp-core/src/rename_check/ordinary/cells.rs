@@ -214,11 +214,16 @@ impl Scan<'_, '_> {
     /// Whether the place stands in a text of another frame, and the program
     /// runs texts or takes names from values: `eval $script`, `global $name`.
     fn is_a_text_for_the_frame(&self, place: &Place<'_>) -> bool {
-        let start = self.path_of(place).0 as usize;
-        let is_code = place.statement.command.argv[place.index].kind == TokenType::Str;
-        let before = &self.file.document.source[..start];
-        (is_code || !before.ends_with('$') && !before.ends_with("${"))
+        !self.is_replaced_by_its_value(place)
             && (self.is_a_default_value(place) || matches!(self.text_verdict(place), Verdict::Text))
+    }
+
+    /// Whether the place is a `$name` that Tcl replaces before the command runs.
+    pub(super) fn is_replaced_by_its_value(&self, place: &Place<'_>) -> bool {
+        let start = self.path_of(place).0 as usize;
+        let before = &self.file.document.source[..start];
+        place.statement.command.argv[place.index].kind != TokenType::Str
+            && (before.ends_with('$') || before.ends_with("${"))
     }
 
     /// In which frame the statement runs a value or takes a name from it.

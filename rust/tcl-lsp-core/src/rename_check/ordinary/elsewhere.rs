@@ -152,6 +152,7 @@ impl Scan<'_, '_> {
             })
         };
         !self.path_of(place).1.starts_with("::")
+            && !self.is_replaced_by_its_value(place)
             && matches!(self.text_verdict(place), Verdict::Text)
             && *self
                 .program

@@ -1022,3 +1022,17 @@ fn a_procedure_in_the_namespace_of_an_object() {
         );
     }
 }
+
+#[test]
+fn a_value_in_another_frame_is_no_text_with_the_name() {
+    changes(
+        "namespace eval a {variable |field 1}\nproc run {ns body} {namespace eval $ns $body}\nproc go {~field} {run b $~field}\ngo {set w 1}\n",
+        "field",
+        "fresh",
+    );
+    refused(
+        "namespace eval a {variable |field 1}\nproc run {ns body} {namespace eval $ns $body}\nrun a {puts $field}\n",
+        "fresh",
+        "line 3",
+    );
+}
