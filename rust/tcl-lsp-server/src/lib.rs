@@ -2827,6 +2827,8 @@ struct DiagJob {
     currency: DiagCurrency,
     version: Option<i32>,
     file: Option<tcl_lsp_db::SourceFile>,
+    /// What the files that `uri` loads import, for a run without `file`.
+    imports: Vec<(String, String)>,
     config: tcl_lsp_db::AnalyserConfig,
 }
 
@@ -3611,6 +3613,7 @@ impl DiagInputs {
             currency: DiagCurrency::Open(revision),
             version,
             file,
+            imports: Vec::new(),
             config,
         })
     }
@@ -4183,6 +4186,8 @@ struct SalsaAnalysisCtx<'a> {
     db: &'a Arc<TrackedMutex<tcl_lsp_db::TclDatabase>>,
     uri: &'a Uri,
     file: Option<tcl_lsp_db::SourceFile>,
+    /// See [`DiagJob::imports`].
+    imports: &'a [(String, String)],
     config: tcl_lsp_db::AnalyserConfig,
     text: &'a str,
     dialect: &'static tcl_dialect::DialectProfile,
@@ -4286,14 +4291,15 @@ async fn sync_overlay_epoch(db: &TrackedMutex<tcl_lsp_db::TclDatabase>) {
 }
 
 /// The overlay `file` is read with ([`tcl_lsp_db::command_overlay`]), or the
-/// workspace's packs alone for a document the database doesn't hold.
+/// workspace's packs and `imports` for a document read without the database.
 fn command_overlay(
     db: &tcl_lsp_db::TclDatabase,
     file: Option<tcl_lsp_db::SourceFile>,
+    imports: &[(String, String)],
     config: tcl_lsp_db::AnalyserConfig,
 ) -> u64 {
     file.map_or_else(
-        || config.spec_pack_key(db),
+        || tcl_registry::overlay_with_imports(config.spec_pack_key(db), imports),
         |file| tcl_lsp_db::command_overlay(db, file, config),
     )
 }
@@ -4322,6 +4328,7 @@ async fn compute_base_analysis(
         db,
         uri,
         file,
+        imports,
         config,
         text,
         dialect,
@@ -4347,7 +4354,7 @@ async fn compute_base_analysis(
         let (a_packs, a_resource) = {
             let db = db.lock().await;
             (
-                command_overlay(&db, file, config),
+                command_overlay(&db, file, imports, config),
                 ResourceAnalyserInputs::from_db_config(config, &*db),
             )
         };
@@ -4412,7 +4419,7 @@ async fn compute_base_analysis(
         let (a_packs, a_resource) = {
             let db = db.lock().await;
             (
-                command_overlay(&db, file, config),
+                command_overlay(&db, file, imports, config),
                 ResourceAnalyserInputs::from_db_config(config, &*db),
             )
         };
@@ -4727,6 +4734,7 @@ async fn compute_compiler_diags(
         config,
         text,
         dialect,
+        ..
     } = ctx;
     if let Some(file) = file {
         let snapshot = db.snapshot("compute_compiler_diags").await;
@@ -6241,14 +6249,16 @@ fn files_with_covered_load_targets(
         .collect()
 }
 
-/// The registry of `inputs` with the commands that the files `file` loads import.
+/// The registry of `inputs` with the commands that the files `file` loads
+/// import, or with `imports` for a run without `file`.
 async fn registry_with_loaded_imports(
     inputs: &DiagInputs,
     file: Option<tcl_lsp_db::SourceFile>,
+    imports: &[(String, String)],
     dialect: &str,
 ) -> Arc<CommandRegistry> {
     let Some(file) = file else {
-        return Arc::clone(&inputs.registry);
+        return tcl_lsp_core::registry_with_imports(&inputs.registry, dialect, imports);
     };
     let db = inputs.db.lock().await;
     let imports = file.loaded_imports(&*db);
@@ -6283,9 +6293,10 @@ async fn run_diagnostics_core(mut inputs: DiagInputs, uri: &Uri, job: DiagJob) -
         currency,
         version,
         file,
+        imports,
         config,
     } = job;
-    inputs.registry = registry_with_loaded_imports(&inputs, file, &dialect).await;
+    inputs.registry = registry_with_loaded_imports(&inputs, file, &imports, &dialect).await;
     // `text` is the client's exact buffer; `analysis_text` is what the parser
     // must see — a lone `\r` is a command terminator to `tclsh` (its script
     // channel's `-translation auto` rewrites it before the parser runs), not
@@ -6343,6 +6354,7 @@ async fn run_diagnostics_core(mut inputs: DiagInputs, uri: &Uri, job: DiagJob) -
         db: &inputs.db,
         uri,
         file,
+        imports: &imports,
         config,
         text: &analysis_text,
         dialect: tcl_lsp_core::profile_for_dialect(&dialect),
@@ -7917,6 +7929,9 @@ async fn publish_diagnostics_result(
                 cache = None;
             }
         }
+        // The disk publication owns the records of a closed file, which it may
+        // hold under other source-site views or a helper's commands.
+        let closed = matches!(delivery.currency, DiagCurrency::ClosedFromDisk(_));
         let (change, mut consumers) = {
             docs.retag("publish_diagnostics_result: index update");
             let previous = IndexedDiagnosticFacts::capture(&index, delivery.uri.as_str());
@@ -7926,7 +7941,7 @@ async fn publish_diagnostics_result(
             });
             if orphaned {
                 index.remove_document(delivery.uri.as_str());
-            } else {
+            } else if !closed {
                 analysis.replace_in(&mut index, delivery.uri.as_str());
             }
             let (change, mut consumers) = indexed_diagnostic_consumers(
@@ -7967,11 +7982,13 @@ async fn publish_diagnostics_result(
         // The document is now indexed standalone: invalidate its applied
         // source-site seed record so the next cross-document query
         // re-applies the seeded views.
-        docs.retag("publish_diagnostics_result: rehomed_source_seeds");
-        rehomed_source_seeds
-            .lock()
-            .await
-            .remove(delivery.uri.as_str());
+        if !closed {
+            docs.retag("publish_diagnostics_result: rehomed_source_seeds");
+            rehomed_source_seeds
+                .lock()
+                .await
+                .remove(delivery.uri.as_str());
+        }
         drop(rehoming_guard);
         // A pull arriving after this index update but before the peer worker
         // republishes must compute against the new facts, never return the old
@@ -8177,7 +8194,6 @@ struct ReopenPublicationLocks<'a> {
 /// optimistically so the final closed-state check and cleanup are atomic with
 /// respect to a racing `didOpen`.
 struct ClosePublicationLocks<'a> {
-    index: TrackedWriteGuard<'a, core_workspace_index::WorkspaceIndex>,
     diag_slots: tokio::sync::MutexGuard<'a, HashMap<Uri, DiagSlot>>,
     last_semantic_tokens: tokio::sync::MutexGuard<'a, HashMap<Uri, (String, Vec<u32>)>>,
     semantic_tokens_refresh_asked: tokio::sync::MutexGuard<'a, HashMap<Uri, u64>>,
@@ -10934,10 +10950,6 @@ impl Backend {
     fn try_close_publication_locks(
         &self,
     ) -> Result<ClosePublicationLocks<'_>, LivePublicationWait> {
-        let index = self
-            .workspace_index
-            .try_write()
-            .map_err(|_| LivePublicationWait::WorkspaceIndex)?;
         let diag_slots = self
             .diag_slots
             .try_lock()
@@ -10955,7 +10967,6 @@ impl Backend {
             .try_lock()
             .map_err(|_| LivePublicationWait::WorkspaceClassAnalyses)?;
         Ok(ClosePublicationLocks {
-            index,
             diag_slots,
             last_semantic_tokens,
             semantic_tokens_refresh_asked,
@@ -12160,13 +12171,11 @@ impl Backend {
                 return false;
             }
             let ClosePublicationLocks {
-                mut index,
                 mut diag_slots,
                 mut last_semantic_tokens,
                 mut semantic_tokens_refresh_asked,
                 mut workspace_class_analyses,
             } = locks;
-            index.remove_document(uri.as_str());
             if let Some(slot) = diag_slots.get_mut(uri) {
                 if slot.running {
                     slot.latest_inputs = None;
@@ -12204,7 +12213,7 @@ impl Backend {
         let config = self.resolved_db_config(uri).await;
         let db = self.db.lock().await;
         let file = self.db_files.lock().await.get(uri).copied();
-        command_overlay(&db, file, config)
+        command_overlay(&db, file, &[], config)
     }
 
     /// The widest class-factory oracle currently published anywhere in the
@@ -12912,7 +12921,7 @@ impl Backend {
                     config.disabled_diagnostics(&*db).iter().cloned().collect(),
                     config.non_ascii_mode(&*db),
                     config.extra_commands(&*db).iter().cloned().collect(),
-                    command_overlay(&db, file, config),
+                    command_overlay(&db, file, &[], config),
                     ResourceAnalyserInputs::from_db_config(config, &*db),
                 )
             };
@@ -14357,9 +14366,9 @@ impl Backend {
         };
         // Read the handle's text under the `db` lock alone (the `db_files` lock
         // is released), preserving the global `db` → `db_files` order.
-        let text = {
+        let (text, imports) = {
             let db = self.db.lock().await;
-            file.text(&*db).clone()
+            (file.text(&*db).clone(), file.loaded_imports(&*db).clone())
         };
         // Resolve the dialect from the on-disk source the same way `did_open`
         // does (basename / BIG-IP, in-source `# tcl-dialect:` directive, folder
@@ -14404,6 +14413,7 @@ impl Backend {
             // input stays in the `Project` so its *lightweight* decls/signature
             // queries keep serving open documents' cross-file resolution.
             file: None,
+            imports,
             config,
         };
         run_diagnostics_core(inputs, uri, job).await;
@@ -59776,6 +59786,57 @@ proc p {} {
             assert_eq!(calls_work(&*backend.workspace_index.read().await), want);
             assert!(lock_stale(&backend.stale_importers).is_empty());
         }
+    }
+
+    /// The diagnostics of a closed file run last, also after a request had its
+    /// records read again with the commands of its helper.
+    #[tokio::test]
+    async fn the_diagnostics_of_a_closed_file_keep_the_calls_in_its_tests() {
+        let ws = TmpWs::new("closed-importer");
+        ws.write(
+            "tools.tcl",
+            "package require tcltest\nnamespace import ::tcltest::*\n",
+        );
+        ws.write("library.tcl", "proc work {} {return 1}\n");
+        let text = "source tools.tcl\nsource library.tcl\ntest w-1 {} -body {\n    work\n}\n";
+        ws.write("work.test", text);
+        let backend = test_backend();
+        *backend.workspace_folders.lock().await = vec![Uri::from_file_path(&ws.0).unwrap()];
+        backend.scan_workspace_folders().await;
+        let test = Uri::from_file_path(ws.0.join("work.test")).unwrap();
+        let calls_work = |index: &core_workspace_index::WorkspaceIndex| {
+            (index.invocations()).any(|call| call.uri == test.as_str() && call.name == "work")
+        };
+        assert!(calls_work(&backend.settled_workspace().await.index));
+
+        backend.publish_closed_file_diagnostics(&test).await;
+        assert!(calls_work(&*backend.workspace_index.read().await));
+        assert!(lock_stale(&backend.stale_importers).is_empty());
+    }
+
+    /// A request between a close and the disk read still sees the file.
+    #[tokio::test]
+    async fn a_file_being_closed_keeps_its_records_until_the_disk_is_read() {
+        let ws = TmpWs::new("closing-file");
+        ws.write("library.tcl", "proc work {} {return 1}\n");
+        let text = "source library.tcl\nwork\n";
+        ws.write("main.tcl", text);
+        let backend = test_backend();
+        *backend.workspace_folders.lock().await = vec![Uri::from_file_path(&ws.0).unwrap()];
+        backend.scan_workspace_folders().await;
+        let main = Uri::from_file_path(ws.0.join("main.tcl")).unwrap();
+        register(&backend, &main, text).await;
+
+        backend.documents.lock("test").await.remove(&main);
+        assert!(backend.commit_closed_live_state(&main).await);
+        assert!(
+            (backend.settled_workspace().await.index.invocations())
+                .any(|call| call.uri == main.as_str() && call.name == "work")
+        );
+
+        std::fs::remove_file(ws.0.join("main.tcl")).unwrap();
+        backend.reindex_index_from_disk(&main).await;
+        assert!(!(backend.workspace_index.read().await).contains_document(main.as_str()));
     }
 
     #[test]
