@@ -202,9 +202,9 @@ impl Analyser {
     fn harvest_constructor_object_types(
         &self,
         cu: &crate::compilation_unit::CompilationUnit,
-        out: &mut HashMap<String, HashSet<String>>,
-    ) {
+    ) -> Vec<(String, tcl_lexer::Span, String)> {
         use crate::ir::Statement;
+        let mut found = Vec::new();
         let units = std::iter::once(&cu.top_level).chain(cu.procedures.values());
         for fu in units {
             for block in fu.cfg.blocks.values() {
@@ -269,11 +269,12 @@ impl Analyser {
                         );
                     }
                     if let Some(class_qn) = class_qn {
-                        out.entry(name.clone()).or_default().insert(class_qn);
+                        found.push((name.clone(), *span, class_qn));
                     }
                 }
             }
         }
+        found
     }
 
     /// The `$class`-headed indirection counterpart of the literal-bareword
@@ -366,6 +367,7 @@ impl Analyser {
     fn aggregate_object_types(
         &self,
         cu: &crate::compilation_unit::CompilationUnit,
+        constructed: &[(String, tcl_lexer::Span, String)],
     ) -> std::collections::HashMap<String, HashSet<String>> {
         use crate::types::TypeKind;
         let mut all_object_types: std::collections::HashMap<String, HashSet<String>> =
@@ -410,7 +412,10 @@ impl Analyser {
                 });
             }
         }
-        self.harvest_constructor_object_types(cu, &mut all_object_types);
+        for (name, _, class) in constructed {
+            let classes = all_object_types.entry(name.clone()).or_default();
+            classes.insert(class.clone());
+        }
         all_object_types
     }
 
@@ -1610,7 +1615,14 @@ impl Analyser {
         let displaced = self.admit_foreign_classes();
         // Aggregate type-lattice knowledge (var name → class qualified names)
         // so W308 can validate methods against the class hierarchy.
-        let all_object_types = self.aggregate_object_types(cu);
+        let constructed = self.harvest_constructor_object_types(cu);
+        let all_object_types = self.aggregate_object_types(cu, &constructed);
+        let sets = self.result.object_handle_facts.sets.values_mut();
+        for set in sets.flatten().filter(|set| set.classes.is_empty()) {
+            let mut same = constructed.iter().filter(|(_, span, _)| *span == set.span);
+            set.classes
+                .extend(same.next().map(|(.., class)| class.clone()));
+        }
 
         // Build the class hierarchy once for W308 method
         // resolution (uses the ``ClassHierarchy``).
@@ -1778,7 +1790,26 @@ impl Analyser {
             return self.w308_for_self_dispatch(site, hierarchy);
         }
 
-        let live_classes = self.live_classes_at_dispatch(all_object_types, site);
+        let last_set = (site.receiver == crate::analyser::state::DispatchReceiver::Variable)
+            .then(|| {
+                let facts = &self.result.object_handle_facts;
+                facts.set_before(site.cmd_span.start(), &site.var_name)
+            })
+            .flatten();
+        let mut live_classes = self.live_classes_at_dispatch(all_object_types, site);
+        if let Some(set) = last_set
+            && !live_classes.is_empty()
+        {
+            // The classes of the other sets say nothing about this value.
+            if set.classes.is_empty() {
+                return None;
+            }
+            live_classes.extend(
+                set.classes
+                    .iter()
+                    .map(|class| self.recorded_class_name(class)),
+            );
+        }
         if !live_classes.is_empty() {
             return self
                 .w308_for_object_var(site, &live_classes, hierarchy, objdefined_vars)
