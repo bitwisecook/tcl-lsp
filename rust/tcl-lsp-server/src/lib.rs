@@ -3501,6 +3501,8 @@ struct DiagInputs {
     /// and the workspace-wide query snapshot that consumes it. See
     /// [`Backend::rehoming_gate`].
     rehoming_gate: Arc<tokio::sync::Mutex<()>>,
+    /// See [`Backend::stale_importers`].
+    stale_importers: Arc<std::sync::Mutex<HashSet<Uri>>>,
     /// Serialises the coverage/project snapshot with live source membership
     /// publication. See [`Backend::live_publication_gate`].
     live_publication_gate: Arc<Mutex<()>>,
@@ -5060,7 +5062,7 @@ async fn refresh_cross_file_evidence(
     // Foreign class records (#2613) ride the same single-round refresh, and
     // so do the commands a document's loaded files import.
     let importers = sync_loaded_imports(handles).await;
-    reindex_unopened_importers(handles, importers.clone()).await;
+    reindex_unopened_importers(handles).await;
     for moved in (sync_workspace_class_defs(handles).await.into_iter()).chain(importers) {
         if !views_moved.contains(&moved) {
             views_moved.push(moved);
@@ -5202,14 +5204,20 @@ async fn reindex_unopened_factory_consumers(
     })
     .await
     .unwrap_or_default();
-    publish_unopened_seeds(handles, &analysed).await;
+    let indexed = publish_unopened_seeds(handles, &analysed).await;
+    let db = handles.db.lock().await;
+    let files = handles.db_files.lock().await;
+    let has_imports =
+        |uri: &&Uri| (files.get(*uri)).is_some_and(|file| !file.loaded_imports(&*db).is_empty());
+    lock_stale(&handles.stale_importers).extend(indexed.into_iter().filter(has_imports).cloned());
 }
 
 /// Put `analysed` in the workspace index, without the documents opened since.
-async fn publish_unopened_seeds(
+/// Returns those it put there.
+async fn publish_unopened_seeds<'a>(
     handles: &EvidenceHandles,
-    analysed: &[(Uri, core_workspace_index::DiskIndexSeed)],
-) {
+    analysed: &'a [(Uri, core_workspace_index::DiskIndexSeed)],
+) -> HashSet<&'a Uri> {
     loop {
         let docs = handles.documents.lock("publish_unopened_seeds").await;
         let Ok(mut index) = handles.workspace_index.try_write() else {
@@ -5217,12 +5225,14 @@ async fn publish_unopened_seeds(
             drop(handles.workspace_index.write().await);
             continue;
         };
+        let mut indexed = HashSet::new();
         for (uri, seed) in analysed {
             if !docs.contains_key(uri) {
                 index.replace_disk_seed(uri.as_str(), seed);
+                indexed.insert(uri);
             }
         }
-        break;
+        return indexed;
     }
 }
 
@@ -5307,6 +5317,8 @@ struct EvidenceHandles {
     /// Serialises that re-index with source-site reconciliation, exactly as
     /// [`Backend::merge_workspace_scan_results`] does.
     rehoming_gate: Arc<tokio::sync::Mutex<()>>,
+    /// See [`Backend::stale_importers`].
+    stale_importers: Arc<std::sync::Mutex<HashSet<Uri>>>,
     /// Keeps admitted membership and its Salsa `Project` input in the same
     /// generation while cross-file evidence captures both.
     live_publication_gate: Arc<Mutex<()>>,
@@ -5349,6 +5361,7 @@ impl EvidenceHandles {
             workspace_index: Arc::clone(&inputs.workspace_index),
             documents: Arc::clone(&inputs.documents),
             rehoming_gate: Arc::clone(&inputs.rehoming_gate),
+            stale_importers: Arc::clone(&inputs.stale_importers),
             live_publication_gate: Arc::clone(&inputs.live_publication_gate),
             class_factory_generation: Arc::clone(&inputs.class_factory_generation),
             store: Arc::clone(&inputs.store),
@@ -5995,7 +6008,9 @@ async fn sync_workspace_class_defs(handles: &EvidenceHandles) -> Vec<Uri> {
 /// import (`WorkspaceIndex::loaded_imports`), compare-then-set like
 /// [`sync_workspace_class_defs`]. Returns the documents whose commands moved.
 async fn sync_loaded_imports(handles: &EvidenceHandles) -> Vec<Uri> {
-    let index = handles.workspace_index.read().await;
+    // A copy, because holding the index while waiting for the database is
+    // against the lock order.
+    let index = handles.workspace_index.read().await.clone();
     sync_loaded_imports_of(handles, &index).await
 }
 
@@ -6032,31 +6047,45 @@ async fn sync_loaded_imports_of(
             changed.push(uri.clone());
         }
     }
+    // Before the database is free: who sees the new commands sees this too.
+    lock_stale(&handles.stale_importers).extend(changed.iter().cloned());
     changed
 }
 
-/// Index the **unopened** documents among `importers` again, with the commands
-/// [`sync_loaded_imports`] just gave them: what their test bodies call was
-/// not read as script before. An open document's own run does this.
-async fn reindex_unopened_importers(handles: &EvidenceHandles, importers: Vec<Uri>) {
-    if importers.is_empty() {
+fn lock_stale(files: &std::sync::Mutex<HashSet<Uri>>) -> std::sync::MutexGuard<'_, HashSet<Uri>> {
+    files
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
+}
+
+/// Index the **unopened** documents of [`Backend::stale_importers`] again, with
+/// the commands [`sync_loaded_imports`] gave them: what their test bodies call
+/// was not read as script before. An open document's own run does this.
+async fn reindex_unopened_importers(handles: &EvidenceHandles) {
+    if lock_stale(&handles.stale_importers).is_empty() {
         return;
     }
     let _rehoming_guard = handles.rehoming_gate.lock().await;
     let unopened: Vec<Uri> = {
         let open = handles.documents.lock("reindex_unopened_importers").await;
-        (importers.into_iter())
+        (lock_stale(&handles.stale_importers).iter())
             .filter(|uri| !open.contains_key(uri))
+            .cloned()
             .collect()
     };
+    if unopened.is_empty() {
+        return;
+    }
+    let mut read = HashMap::new();
     let (oracle, work) = {
         let db = handles.db.lock().await;
         let files = handles.db_files.lock().await;
         let work: Vec<_> = (unopened.into_iter())
             .filter_map(|uri| {
                 let file = files.get(&uri)?;
-                let overlay =
-                    tcl_registry::overlay_with_imports(handles.pack_key, file.loaded_imports(&*db));
+                let imports = file.loaded_imports(&*db);
+                let overlay = tcl_registry::overlay_with_imports(handles.pack_key, imports);
+                read.insert(uri.clone(), imports.clone());
                 Some((
                     uri,
                     file.text(&*db).clone(),
@@ -6084,7 +6113,14 @@ async fn reindex_unopened_importers(handles: &EvidenceHandles, importers: Vec<Ur
     })
     .await
     .unwrap_or_default();
-    publish_unopened_seeds(handles, &analysed).await;
+    let indexed = publish_unopened_seeds(handles, &analysed).await;
+    let db = handles.db.lock().await;
+    let files = handles.db_files.lock().await;
+    lock_stale(&handles.stale_importers).retain(|uri| {
+        files.get(uri).is_some_and(|file| {
+            !indexed.contains(&uri) || read.get(uri) != Some(file.loaded_imports(&*db))
+        })
+    });
 }
 
 /// The evidence `uri` should be carrying, or `None` when the host cannot claim
@@ -8451,6 +8487,12 @@ pub struct Backend {
     /// every waiter but the one that did the real work. Same "wait out the
     /// in-flight pass" idiom as [`Self::workspace_scan_gate`].
     rehoming_gate: Arc<tokio::sync::Mutex<()>>,
+    /// The files whose stored commands (`SourceFile::loaded_imports`) changed
+    /// since the workspace index read them. The two change at different times,
+    /// so a request must not trust the index about these. A file leaves the set
+    /// under `rehoming_gate`, once its new records are in the index; an open
+    /// one, whose own run writes them, stays.
+    stale_importers: Arc<std::sync::Mutex<HashSet<Uri>>>,
     /// Tcl installations discovered by scanning common install locations on
     /// disk (never by executing `tclsh`). Cached once per session. The package
     /// database scans these (plus configured `libraryPaths`) so it can see
@@ -10381,6 +10423,7 @@ impl Backend {
             autoloaded_library_uris: Arc::new(Mutex::new(HashMap::new())),
             rehomed_source_seeds: Arc::new(Mutex::new(HashMap::new())),
             rehoming_gate: Arc::new(tokio::sync::Mutex::new(())),
+            stale_importers: Arc::default(),
             discovered_tcl: Arc::new(std::sync::OnceLock::new()),
             editor_library_paths: Mutex::new(Vec::new()),
             workspace_scan_max_files: Mutex::new(WORKSPACE_SCAN_FILE_CAP),
@@ -11278,7 +11321,13 @@ impl Backend {
                 return (Vec::new(), rehoming_guard);
             }
 
-            Self::apply_disk_publication(locks, &removals, &index_only_removals, &replacements);
+            Self::apply_disk_publication(
+                locks,
+                &self.stale_importers,
+                &removals,
+                &index_only_removals,
+                &replacements,
+            );
             if let Some(mut rebuild) = rebuild {
                 *rebuild.resolver = rebuild
                     .staged
@@ -11353,6 +11402,7 @@ impl Backend {
     /// Apply a fully-acquired disk publication bundle without awaiting.
     fn apply_disk_publication<T: DiskIndexRecords>(
         locks: PublicationLocks<'_>,
+        stale_importers: &std::sync::Mutex<HashSet<Uri>>,
         removals: &[&Uri],
         index_only_removals: &[&Uri],
         replacements: &[&DiskFile<T>],
@@ -11391,6 +11441,12 @@ impl Backend {
                 .chain(index_only_removals.iter().copied()),
             replacements.iter().map(|entry| &entry.0),
             removed_members || added_members,
+        );
+        // What is read from the disk is read without the commands of others.
+        lock_stale(stale_importers).extend(
+            (replacements.iter().map(|entry| &entry.0))
+                .filter(|uri| !files[*uri].loaded_imports(&*db).is_empty())
+                .cloned(),
         );
         Self::sync_disk_index(
             &mut index,
@@ -14502,6 +14558,7 @@ impl Backend {
             workspace_scan_gate: _,
             workspace_scan_ready: _,
             rehoming_gate: _,
+            stale_importers: _,
             discovered_tcl: _,
             editor_library_paths: _,
             workspace_scan_max_files: _,
@@ -23157,6 +23214,7 @@ impl Backend {
             workspace_index: Arc::clone(&self.workspace_index),
             rehomed_source_seeds: Arc::clone(&self.rehomed_source_seeds),
             rehoming_gate: Arc::clone(&self.rehoming_gate),
+            stale_importers: Arc::clone(&self.stale_importers),
             live_publication_gate: Arc::clone(&self.live_publication_gate),
             package_resolver: Arc::clone(&self.package_resolver),
             recovery_names: Arc::clone(&self.recovery_names),
@@ -25151,11 +25209,9 @@ impl Backend {
             self.rehome_settled(&mut settled).await;
             let handles = self.evidence_handles().await;
             let moved = self.settle_loaded_imports(&mut settled, &handles).await;
-            if !moved.is_empty() {
-                drop(rehoming_guard);
-                reindex_unopened_importers(&handles, moved.clone()).await;
-                reschedule_documents(&self.diag_slots, moved).await;
-            }
+            drop(rehoming_guard);
+            reindex_unopened_importers(&handles).await;
+            reschedule_documents(&self.diag_slots, moved).await;
             return settled;
         }
     }
@@ -25253,8 +25309,8 @@ impl Backend {
                 .filter(|uri| {
                     (files.get(uri)).is_some_and(|file| !file.loaded_imports(&*db).is_empty())
                 })
-                .chain(&moved)
                 .cloned()
+                .chain(lock_stale(&self.stale_importers).iter().cloned())
                 .collect()
         };
         for _round in 0..4 {
@@ -25285,6 +25341,7 @@ impl Backend {
             workspace_index: Arc::clone(&self.workspace_index),
             documents: Arc::clone(&self.documents),
             rehoming_gate: Arc::clone(&self.rehoming_gate),
+            stale_importers: Arc::clone(&self.stale_importers),
             live_publication_gate: Arc::clone(&self.live_publication_gate),
             class_factory_generation: Arc::clone(&self.class_factory_generation),
             store: Arc::clone(&self.store),
@@ -26239,8 +26296,8 @@ impl Backend {
         // to wake: nothing has published diagnostics yet.
         sync_workspace_subclass_methods(&scan_handles).await;
         sync_workspace_class_defs(&scan_handles).await;
-        let importers = sync_loaded_imports(&scan_handles).await;
-        reindex_unopened_importers(&scan_handles, importers).await;
+        sync_loaded_imports(&scan_handles).await;
+        reindex_unopened_importers(&scan_handles).await;
     }
 
     /// Builds the package database and walks the workspace trees for
@@ -40369,6 +40426,7 @@ mod tests {
             autoloaded_library_uris: Arc::new(Mutex::new(HashMap::new())),
             rehomed_source_seeds: Arc::new(Mutex::new(HashMap::new())),
             rehoming_gate: Arc::new(tokio::sync::Mutex::new(())),
+            stale_importers: Arc::default(),
             discovered_tcl: Arc::new(std::sync::OnceLock::new()),
             editor_library_paths: Mutex::new(Vec::new()),
             workspace_scan_max_files: Mutex::new(WORKSPACE_SCAN_FILE_CAP),
@@ -42135,6 +42193,7 @@ mod tests {
             workspace_index: Arc::clone(&backend.workspace_index),
             documents: Arc::clone(&backend.documents),
             rehoming_gate: Arc::clone(&backend.rehoming_gate),
+            stale_importers: Arc::clone(&backend.stale_importers),
             live_publication_gate: Arc::clone(&backend.live_publication_gate),
             class_factory_generation: Arc::clone(&backend.class_factory_generation),
             store: Arc::clone(&backend.store),
@@ -42217,6 +42276,7 @@ mod tests {
             workspace_index: Arc::clone(&backend.workspace_index),
             documents: Arc::clone(&backend.documents),
             rehoming_gate: Arc::clone(&backend.rehoming_gate),
+            stale_importers: Arc::clone(&backend.stale_importers),
             live_publication_gate: Arc::clone(&backend.live_publication_gate),
             class_factory_generation: Arc::clone(&backend.class_factory_generation),
             store: Arc::clone(&backend.store),
@@ -42262,6 +42322,7 @@ mod tests {
             workspace_index: Arc::clone(&backend.workspace_index),
             documents: Arc::clone(&backend.documents),
             rehoming_gate: Arc::clone(&backend.rehoming_gate),
+            stale_importers: Arc::clone(&backend.stale_importers),
             live_publication_gate: Arc::clone(&backend.live_publication_gate),
             class_factory_generation: Arc::clone(&backend.class_factory_generation),
             store: Arc::clone(&backend.store),
@@ -42315,6 +42376,7 @@ mod tests {
             workspace_index: Arc::clone(&backend.workspace_index),
             documents: Arc::clone(&backend.documents),
             rehoming_gate: Arc::clone(&backend.rehoming_gate),
+            stale_importers: Arc::clone(&backend.stale_importers),
             live_publication_gate: Arc::clone(&backend.live_publication_gate),
             class_factory_generation: Arc::clone(&backend.class_factory_generation),
             store: Arc::clone(&backend.store),
@@ -42366,6 +42428,7 @@ mod tests {
                 workspace_index: Arc::clone(&backend.workspace_index),
                 documents: Arc::clone(&backend.documents),
                 rehoming_gate: Arc::clone(&backend.rehoming_gate),
+                stale_importers: Arc::clone(&backend.stale_importers),
                 live_publication_gate: Arc::clone(&backend.live_publication_gate),
                 class_factory_generation: Arc::clone(&backend.class_factory_generation),
                 store: Arc::clone(&backend.store),
@@ -42416,6 +42479,7 @@ mod tests {
             workspace_index: Arc::clone(&backend.workspace_index),
             documents: Arc::clone(&backend.documents),
             rehoming_gate: Arc::clone(&backend.rehoming_gate),
+            stale_importers: Arc::clone(&backend.stale_importers),
             live_publication_gate: Arc::clone(&backend.live_publication_gate),
             class_factory_generation: Arc::clone(&backend.class_factory_generation),
             store: Arc::clone(&backend.store),
@@ -42461,6 +42525,7 @@ mod tests {
             workspace_index: Arc::clone(&backend.workspace_index),
             documents: Arc::clone(&backend.documents),
             rehoming_gate: Arc::clone(&backend.rehoming_gate),
+            stale_importers: Arc::clone(&backend.stale_importers),
             live_publication_gate: Arc::clone(&backend.live_publication_gate),
             class_factory_generation: Arc::clone(&backend.class_factory_generation),
             store: Arc::clone(&backend.store),
@@ -42528,6 +42593,7 @@ mod tests {
             workspace_index: Arc::clone(&backend.workspace_index),
             documents: Arc::clone(&backend.documents),
             rehoming_gate: Arc::clone(&backend.rehoming_gate),
+            stale_importers: Arc::clone(&backend.stale_importers),
             live_publication_gate: Arc::clone(&backend.live_publication_gate),
             class_factory_generation: Arc::clone(&backend.class_factory_generation),
             store: Arc::clone(&backend.store),
@@ -42611,6 +42677,7 @@ mod tests {
             workspace_index: Arc::clone(&backend.workspace_index),
             documents: Arc::clone(&backend.documents),
             rehoming_gate: Arc::clone(&backend.rehoming_gate),
+            stale_importers: Arc::clone(&backend.stale_importers),
             live_publication_gate: Arc::clone(&backend.live_publication_gate),
             class_factory_generation: Arc::clone(&backend.class_factory_generation),
             store: Arc::clone(&backend.store),
@@ -42699,6 +42766,7 @@ mod tests {
             workspace_index: Arc::clone(&backend.workspace_index),
             documents: Arc::clone(&backend.documents),
             rehoming_gate: Arc::clone(&backend.rehoming_gate),
+            stale_importers: Arc::clone(&backend.stale_importers),
             live_publication_gate: Arc::clone(&backend.live_publication_gate),
             class_factory_generation: Arc::clone(&backend.class_factory_generation),
             store: Arc::clone(&backend.store),
@@ -45632,6 +45700,7 @@ proc p {} {
             workspace_index: Arc::clone(&backend.workspace_index),
             documents: Arc::clone(&backend.documents),
             rehoming_gate: Arc::clone(&backend.rehoming_gate),
+            stale_importers: Arc::clone(&backend.stale_importers),
             live_publication_gate: Arc::clone(&backend.live_publication_gate),
             class_factory_generation: Arc::clone(&backend.class_factory_generation),
             store: Arc::clone(&backend.store),
@@ -59600,6 +59669,44 @@ proc p {} {
         assert_eq!(cross[0].to.name, "::helper");
         assert_eq!(cross[0].to.uri, lib);
         assert_eq!(cross[0].from_ranges.len(), 1, "{cross:?}");
+    }
+
+    /// The commands of an unopened test are stored before the index reads the
+    /// test with them. A request in between must see the new state.
+    #[tokio::test]
+    async fn a_request_sees_new_imports_that_the_index_has_not_read() {
+        let ws = TmpWs::new("stale-importer");
+        let import = "package require tcltest\nnamespace import ::tcltest::*\n";
+        ws.write("tools.tcl", import);
+        ws.write("library.tcl", "proc work {} {return 1}\n");
+        ws.write(
+            "work.test",
+            "source tools.tcl\nsource library.tcl\ntest w-1 {} -body {\n    work\n}\n",
+        );
+        let backend = test_backend();
+        *backend.workspace_folders.lock().await = vec![Uri::from_file_path(&ws.0).unwrap()];
+        backend.scan_workspace_folders().await;
+        let handles = backend.evidence_handles().await;
+        let tools = Uri::from_file_path(ws.0.join("tools.tcl")).unwrap();
+        let test = Uri::from_file_path(ws.0.join("work.test")).unwrap();
+        let calls_work = |index: &core_workspace_index::WorkspaceIndex| {
+            (index.invocations()).any(|call| call.uri == test.as_str() && call.name == "work")
+        };
+        assert!(calls_work(&backend.settled_workspace().await.index));
+
+        for (text, want) in [("package require tcltest\n", false), (import, true)] {
+            let analysis = Analyser::new().analyse(text, "tcl8.6").clone();
+            (backend.workspace_index.write().await).replace_document(tools.as_str(), &analysis);
+            assert_eq!(
+                sync_loaded_imports(&handles).await,
+                std::slice::from_ref(&test)
+            );
+            assert_eq!(calls_work(&*backend.workspace_index.read().await), !want);
+
+            assert_eq!(calls_work(&backend.settled_workspace().await.index), want);
+            assert_eq!(calls_work(&*backend.workspace_index.read().await), want);
+            assert!(lock_stale(&backend.stale_importers).is_empty());
+        }
     }
 
     #[test]
