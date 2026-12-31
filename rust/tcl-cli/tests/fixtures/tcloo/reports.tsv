@@ -82,7 +82,8 @@ instance_method_on_class	8.6-9.1	2	W308	warning	expected	the error
 abstract_new	8.6	1	W002	warning	expected	not in this release
 abstract_new	8.6-9.1	2	W250	warning	expected	the error
 singleton_create	8.6	1	W002	warning	expected	not in this release
-singleton_create	9.0-9.1	*	*	*	missing	unknown method "create": must be destroy or new
+singleton_create	8.6	2	W308	warning	expected	the error
+singleton_create	9.0-9.1	2	W308	warning	expected	the error
 singleton_destroy	8.6	1	W002	warning	expected	not in this release
 singleton_destroy	9.0-9.1	*	*	*	missing	may not destroy a singleton object
 private_call	8.6	1	W002	warning	expected	not in this release

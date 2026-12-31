@@ -55,7 +55,8 @@ pub fn spec() -> CommandSpec {
         traits: Traits::IS_OO_METACLASS
             | Traits::LANGUAGE_KEYWORD
             | Traits::DEFINES_PROCEDURE
-            | Traits::NOT_PROC_FACTORY,
+            | Traits::NOT_PROC_FACTORY
+            | Traits::SINGLETON_CLASS_FACTORY,
         // Verified absent (soft-404 "URL Not Found" page, HTTP 200) from
         // the tcl-lang.org manpage tree for 8.4, 8.5, and 8.6 (both the
         // `.html` and, for the 8.6 tree, the `.htm` extension) — `TclOO`

@@ -252,3 +252,21 @@ fn a_method_that_self_forward_gives_the_class() {
         "F",
     );
 }
+
+#[test]
+fn a_singleton_makes_no_named_instance() {
+    reports(
+        "oo::singleton create S {method m {} {}}\nS create x\n",
+        NINE,
+        "W308",
+        "create",
+    );
+    for source in [
+        "oo::singleton create S {method m {} {}}\n[S new] m\n",
+        "oo::singleton create S {classmethod create n {return $n}}\nS create x\n",
+        "oo::singleton create S {}\noo::define S {self export create}\nS create x\n",
+        "oo::singleton create S {}\noo::class create T {superclass S}\nT create x\n",
+    ] {
+        silent(source, NINE);
+    }
+}
