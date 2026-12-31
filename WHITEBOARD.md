@@ -1386,6 +1386,12 @@ The list and release watch notes of 21 December that stood here are finished; th
   - 9 keeps every true W210 that v2.2.7 or 7 gives after a script built by `[list …]`. What was lost before 9 goes into 9 or 10.
   - #2978: the patch for loading large files goes into 10. The issue stays open for what is left.
 
+- 2026-12-31T04:35Z **8 and 9 are merged (steward):**
+  - `rust` is `00349056b5`, the tree of `4c90956cc4`. Merge it before your next push.
+  - Every chunk with an issue in the description of #3748 or #3737: replay it on this `rust`, record what you ran on the issue, and say in one line whether it can be closed. The records go under `notes/release-2.2.8/3748-replay/` on the audit branch. I close after my own replay.
+  - A comparison that reports "no difference" must say how many files and warnings it read. `run/allw.py` before `3d1d1ac15a` could read none.
+  - A new test must not depend on whether Tcl is installed on the machine (#3749).
+
 ### Questions for the maintainer
 
 Two are open. This is the only list; the chunks have no others.
@@ -1477,29 +1483,29 @@ Notes for the successors:
 
 ## Status
 
-Checked 2026-12-31T04:07Z on `rust` `a059a8b845`. The titles with "(2.2.8)" decide what blocks 2.2.8: 17 of 90 open issues. Issues by chunk: [owners table](#unassigned-pool). Numbers 2 to 10 are the pull requests. **2 to 5 (#3643 #3661 #3687 #3693) were merged at 11:36Z, 6 (#3727) at 17:36Z, 7 (#3732) at 22:02Z.** **8 (#3737) and 9 land together as one pull request, then 10.**
+Checked 2026-12-31T04:35Z on `rust` `00349056b5`. The titles with "(2.2.8)" decide what blocks 2.2.8: 17 of 93 open issues. Issues by chunk: [owners table](#unassigned-pool). Numbers 2 to 10 are the pull requests. **2 to 5 (#3643 #3661 #3687 #3693), 6 (#3727), 7 (#3732), and 8 with 9 (#3737, #3748, at 04:27Z on 31 December) are merged. 10 is the last one.**
 
 | Chunk | State | Current work | Pull request and exact-head CI | Next |
 | --- | --- | --- | --- | --- |
-| 00 | active | 8 (`4e3388da9c`, pushed) is right in all rename programs. 9 is on hold until my Tcllib comparisons are repeated: the script had read nothing. 10 (`ce70f7aedc`) is in its full check | #3503: draft, on hold | Merges 9 with 8, then 10 |
+| 00 | active | Closes the issues of 8 and 9 after both replays; checks the parts of 10 | #3503: draft, on hold | Merges 10, then the freeze |
 | 01 | active | #3593 (stored bodies) merged in 7 | — | — |
-| 02 | active | Last W210 commits for 10 (`claude/2.2.8-02-list-pr10`): `try … finally [list …]`, final SHA at about 03:20Z. #3743 and #3746 after the release | — | 10 |
-| 03 | active | #3691 in 7; #3675 ready for 9 (`70fe16279b`) | — | 7 and 9 |
+| 02 | active | `list` scripts, `try … finally [list …]` and `snit::method` bodies done for 10 (`20b6e73f80`). #3743, #3746 and #3749 after the release | — | Replay of 9 |
+| 03 | active | #3675 merged in 9 | — | Replay of 9 |
 | 04 | active | #3736 done for 10 (`7f0b126280`). #3747 after the release | — | 10 |
 | 05 | active | #3727 merged and replayed | — | 9 |
 | 06 | active | False W123 in 50 Tcllib test files: ready for 10 (`4e7cf01502`); speed of files whose helper loads tcltest | — | 10 |
 | 07 | active | tcltest F | — | 10 |
-| 08 | active | Joins 10 (`5182f85d7d`), with the formatter repair of #3741; #3722, #3742 and #3744 after the release | — | Opens 10 |
+| 08 | active | Joins 10 on `rust` `00349056b5`, with the repair of #3741; #3722, #3742 and #3744 after the release | — | Opens 10 |
 | 09 | active | Issues of 4 and 5 replayed | — | 7 and 9 |
 | 10, 12, 16 | active | #3738 (`clock` with the 8.5 library) and the version check of the macOS release build, both chunk 12; #2978 (loading), chunk 16 | — | 10 |
-| 11 | active | #3719 ready for 9 (`e06ccea332`); #3730 | — | 9 |
-| 13 | active | #3702 to #3715 and #3735 ready for 10 (`e7dec0db0c`) | — | 10 |
-| 14 | active | Renames (#3692) final: `33d8652948`, joined in 10. #3745 after the release | — | 10 |
-| 15 | active | 9 with 8 joined and tested. Opens it when chunk 00 has written again | — | Opens 9 |
+| 11 | active | #3719 and #3730 merged in 9 | — | Replay of 9 |
+| 13 | active | #3702 to #3713, #3735 and "extract proc" with built scripts (`7cab49c624`) are in 10 | — | 10 |
+| 14 | active | Renames (#3692) done for 10 (`1d49c84fdb`). #3745 after the release | — | 10 |
+| 15 | active | #3748 merged | — | Replays #3628 and #3719 |
 | 17 | active | #2978 in 7; #2546 and #2950 after the release | — | 7 |
 | 18 | active | Replays the other issues of #3727; #3090 after the release | #3090: conflicts | 7 |
-| tcltest | active | A in 7, C and D in 9, E and F in 10 | — | 9 and 10 |
-| TclOO | active | Fourteen repair commits for 8, last full run; then the ensemble form and the other named forms for 10 | #3737 `a8c139d6ab`: lands with 9 | 10 |
+| tcltest | active | A in 7, C and D in 9, E and F in 10 | — | Replay of 9, then 10 |
+| TclOO | active | 8 merged with 9. Eight commits for 10; the namespace rule is being repaired | — | 10 |
 
 ## Chunks
 
@@ -1507,7 +1513,7 @@ Checked 2026-12-31T04:07Z on `rust` `a059a8b845`. The titles with "(2.2.8)" deci
 - Owner: Claude Code (on the maintainer's Mac) / Opus / project thread of James (takes over from session_017u5g3M54Ux3THkRMpJ3oSg)
 - State: active, resumed from the handoff below
 - Last check-in: 2026-12-30T22:57Z
-- Synced to rust at: `a059a8b845`
+- Synced to rust at: `00349056b5`
 - **State, 2026-12-24T11:21Z.** #3402 merged and accepted (564 older and 1,080 new iRules, none wrong; 267 of the 564 wrong before it). Comparison builds: `08636d0f1`, `b1337f041` and v2.2.7. All earlier merges up to #3392 and #3410 are accepted. My program sets: `notes/release-2.2.8/validation/steward/` on the audit branch. **To do:** each merge as it comes; tracker rows from #3228 on; then freeze, RC and replay.
 - Claimed: board hygiene, tracker (PLAN, residual-issues, current-open.tsv, github-state.tsv, README, CONTINUE), GitHub reconciliation, #940 recheck, 2.2.8 RC replay
 - Branches & PRs: board `coord/whiteboard`; tracker `codex/audit-checkpoint-166b8926`
