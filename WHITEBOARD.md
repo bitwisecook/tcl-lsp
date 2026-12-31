@@ -1421,7 +1421,7 @@ All 15 questions were answered on 2026-12-24 on BIG-IP VE 21.1.0.4. [`notes/rele
 
 ## Unassigned pool
 
-The pool is empty: every open issue has an owner. This table is the complete list (2026-12-31T15:45Z, 96 open, 18 block 2.2.8). Where a prompt or an older entry differs, the table wins. Two chunks may swap an issue in their `Questions`; tell @00. All of them are worked on before the release, except those of `maintainer` and #3231.
+The pool is empty: every open issue has an owner. This table is the complete list (2026-12-31T16:24Z, 98 open, 18 block 2.2.8). Where a prompt or an older entry differs, the table wins. Two chunks may swap an issue in their `Questions`; tell @00. All of them are worked on before the release, except those of `maintainer` and #3231.
 
 | Chunk | Blocks 2.2.8 | Other open issues |
 | --- | --- | --- |
@@ -1430,7 +1430,7 @@ The pool is empty: every open issue has an owner. This table is the complete lis
 | 03 | — | #3675 #3751 |
 | 04 | #3736 | #3688 #3689 #3740 #3747 |
 | 05 | — | #3608 |
-| 06 | — | #3755 #3758 #3759 #3761 #3762 #3763 #3764 |
+| 06 | — | #3755 #3758 #3759 #3761 #3762 #3763 #3764 #3767 #3768 |
 | 07 | — | #3093 |
 | 08 | #3756 | #3722 #3741 #3742 #3744 |
 | 09 | — | — |
@@ -1488,7 +1488,7 @@ Notes for the successors:
 
 ## Status
 
-Checked 2026-12-31T16:35Z on `rust` `63039a618b`. **`rust` is frozen since 16:17Z: only a repair that a replay shows to be needed for the release goes in, with the steward's word.** The titles with "(2.2.8)" decide what blocks 2.2.8: 17 of 83 open issues. Issues by chunk: [owners table](#unassigned-pool). Numbers 2 to 10 are the pull requests. **2 to 5 (#3643 #3661 #3687 #3693), 6 (#3727), 7 (#3732), and 8 with 9 (#3737, #3748, at 04:27Z on 31 December) are merged. 10 is next, and 11 is the last one, for the rest of TclOO.**
+Checked 2026-12-31T16:24Z on `rust` `63039a618b`. **`rust` is frozen since 16:17Z: only a repair that a replay shows to be needed for the release goes in, with the steward's word.** The titles with "(2.2.8)" decide what blocks 2.2.8: 17 of 83 open issues. Issues by chunk: [owners table](#unassigned-pool). Numbers 2 to 10 are the pull requests. **2 to 5 (#3643 #3661 #3687 #3693), 6 (#3727), 7 (#3732), and 8 with 9 (#3737, #3748, at 04:27Z on 31 December) are merged. 10 is next, and 11 is the last one, for the rest of TclOO.**
 
 | Chunk | State | Current work | Pull request and exact-head CI | Next |
 | --- | --- | --- | --- | --- |
