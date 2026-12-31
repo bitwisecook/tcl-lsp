@@ -55,16 +55,19 @@ pub(super) fn is_plain_word(word: &str) -> bool {
         && !word.contains(|c: char| c.is_whitespace() || matches!(c, '$' | '[' | '"' | '{' | '\\'))
 }
 
+/// The variable frame a script of a command runs in.
+enum RegionFrame {
+    /// That of the command. A loop runs the script again and again.
+    Same { repeats: bool },
+    /// Another one: a new one, a namespace, or one of other code.
+    Other { in_namespace: bool, borrowed: bool },
+}
+
 /// A script of a command that contains an offset.
 pub(super) struct ContainingRegion {
     pub(super) region: (u32, u32),
-    /// Whether the script has a variable frame of its own.
-    opens_frame: bool,
+    frame: RegionFrame,
     command_start: u32,
-    /// Whether that frame is a namespace.
-    in_namespace: bool,
-    /// Whether that frame is one of other code.
-    borrowed: bool,
 }
 
 /// The innermost region of `search` containing `offset`.
@@ -89,24 +92,25 @@ pub(super) fn containing_region(
                 .union(Traits::BODY_RUNS_IN_OWN_FRAME);
             return Some(ContainingRegion {
                 region,
-                opens_frame: true,
+                frame: RegionFrame::Other {
+                    in_namespace: traits.contains(Traits::DECLARES_NAMESPACE),
+                    borrowed: !traits.intersects(own_frame)
+                        && walk
+                            .nesting
+                            .arg_indices_for_role(command.name(), &args, ArgRole::LambdaLiteral)
+                            .is_empty(),
+                },
                 command_start: command.span.start(),
-                in_namespace: traits.contains(Traits::DECLARES_NAMESPACE),
-                borrowed: !traits.intersects(own_frame)
-                    && walk
-                        .nesting
-                        .arg_indices_for_role(command.name(), &args, ArgRole::LambdaLiteral)
-                        .is_empty(),
             });
         }
         if let Some(region) = region_containing(&walk.same_frame_regions(source, &command), offset)
         {
             return Some(ContainingRegion {
                 region,
-                opens_frame: false,
+                frame: RegionFrame::Same {
+                    repeats: frame_traits(&command, walk.nesting).contains(Traits::HAS_LOOP_BODY),
+                },
                 command_start: command.span.start(),
-                in_namespace: false,
-                borrowed: false,
             });
         }
     }
@@ -136,6 +140,8 @@ pub(super) struct Frame {
     /// Whether the script runs in the frame of other code: `after 1 {…}` in
     /// the global one, `uplevel 1 {…}` in the caller's.
     pub(super) borrowed: bool,
+    /// Whether a loop between the frame and the selection can run it again.
+    pub(super) repeats: bool,
 }
 
 impl Frame {
@@ -147,6 +153,7 @@ impl Frame {
             opened_at: None,
             in_namespace: false,
             borrowed: false,
+            repeats: false,
         };
         let mut search = frame.script;
         let mut depth = 0;
@@ -159,14 +166,22 @@ impl Frame {
             if found.region.0 <= search.0 && found.region.1 >= search.1 {
                 break;
             }
-            if found.opens_frame {
-                frame.script = found.region;
-                frame.enclosing.clear();
-                frame.opened_at = Some(found.command_start);
-                frame.in_namespace = found.in_namespace;
-                frame.borrowed = found.borrowed;
-            } else {
-                frame.enclosing.push(found.region);
+            match found.frame {
+                RegionFrame::Other {
+                    in_namespace,
+                    borrowed,
+                } => {
+                    frame.script = found.region;
+                    frame.enclosing.clear();
+                    frame.opened_at = Some(found.command_start);
+                    frame.in_namespace = in_namespace;
+                    frame.borrowed = borrowed;
+                    frame.repeats = false;
+                }
+                RegionFrame::Same { repeats } => {
+                    frame.enclosing.push(found.region);
+                    frame.repeats |= repeats;
+                }
             }
             search = found.region;
             depth += 1;

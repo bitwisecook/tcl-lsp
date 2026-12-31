@@ -55,8 +55,9 @@
 //!   correct here, because nothing writes it back.
 //! * **the variable itself counts** → passed *by name* and re-bound in the
 //!   proc with `upvar 1`.  That is a variable written here and used again
-//!   after the selection, linked elsewhere (`global`, `upvar`, `::name`) or
-//!   named as a plain word there; one whose old value a command keeps
+//!   after the selection or by the next round of a loop, linked elsewhere
+//!   (`global`, `upvar`, `::name`) or named as a plain word there; one whose
+//!   old value a command keeps
 //!   (`incr`, `dict set`, `unset`); an array; a word an unknown command may
 //!   take as a name; and `args`.
 //! * **written, and used by nobody else** → a genuine local.  It becomes a proc
@@ -228,7 +229,12 @@ struct Parameters {
 }
 
 impl Parameters {
-    fn choose(uses: &SelectionUse, around: &Surroundings, used_after: &BTreeSet<String>) -> Self {
+    fn choose(
+        uses: &SelectionUse,
+        around: &Surroundings,
+        used_after: &BTreeSet<String>,
+        repeats: bool,
+    ) -> Self {
         let inputs = uses.inputs();
         let mut by_name = BTreeSet::new();
         for name in &uses.written {
@@ -243,7 +249,7 @@ impl Parameters {
             }
         }
         for name in uses.outer_cells() {
-            if around.known.contains(name) || !uses.written.contains(name) {
+            if repeats || around.known.contains(name) || !uses.written.contains(name) {
                 by_name.insert(name.to_owned());
             }
         }
@@ -267,8 +273,10 @@ impl Parameters {
             // An unknown command can change a global that the selection reads
             // later, `args` as a last parameter collects a list, and after
             // `upvar 0 $n b` a write to `b` can change any variable. Two linked
-            // names can be one variable.
+            // names can be one variable. The next round of a loop reads what
+            // this one set.
             if is_variadic_formal_name(name)
+                || (repeats && uses.written.contains(*name))
                 || uses.deferred.contains(*name)
                 || (uses.calls_unknown && around.linked.contains(*name))
                 || (around.unnamed && !uses.written.is_empty())
@@ -365,7 +373,7 @@ fn plan_extraction(
     }
     let around = Surroundings::of(source, &walk, registry, &frame, block);
     let used_after = names_used_in(source, &walk, registry, &frame.observers(block));
-    let params = Parameters::choose(&reader.uses, &around, &used_after);
+    let params = Parameters::choose(&reader.uses, &around, &used_after, frame.repeats);
 
     let namespace = enclosing_procedure_namespace(analysis, block.0);
     let name = unique_proc_name(analysis, registry, namespace);
@@ -1623,6 +1631,42 @@ mod tests {
             "the later nested read makes `total` a live-out: {result}"
         );
         assert!(result.contains("extracted_proc total\n"), "{result}");
+    }
+
+    /// Oracle, tclsh 8.6 to 9.1: every program prints the value of the round
+    /// before; as a value parameter or a local it is the first one or missing.
+    #[test]
+    fn tp_a_value_for_the_next_round_of_a_loop_is_carried_by_upvar() {
+        for (open, close) in [
+            ("foreach i {a b c} {", "}"),
+            ("dict for {i j} {a 1 b 2} {", "}"),
+            ("lmap i {a b c} {", "}"),
+            ("for {set i 0} {$i < 3} {incr i} {", "}"),
+            ("foreach j {1 2} {foreach i {a b} {", "}}"),
+            ("foreach i {a b c} {if {$i ne {}} {", "}}"),
+        ] {
+            for (selection, prev) in [
+                ("puts $prev$i\nset prev $i", "set prev none\n"),
+                ("if {[info exists prev]} {puts $prev}\nset prev $i", ""),
+            ] {
+                let script = format!("{prev}{open}\n{selection}\n{close}\n");
+                for source in [script.clone(), format!("proc f {{}} {{\n{script}}}\nf\n")] {
+                    let result = outcome(&source, selection).unwrap();
+                    assert!(result.contains("upvar 1 $prevName prev"), "{result}");
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn tn_a_value_of_one_round_stays_local() {
+        let source = "foreach i {a b} {\nset t $i\nputs $t\n}\n";
+        let result = outcome(source, "set t $i\nputs $t").unwrap();
+        assert!(result.contains("proc extracted_proc {i} {"), "{result}");
+        // A new call of `f` has a new frame.
+        let source = "foreach i {a b} {\nproc f {x} {\nputs $x\nset x 1\n}\nf $i\n}\n";
+        let result = outcome(source, "puts $x\nset x 1").unwrap();
+        assert!(result.contains("proc extracted_proc {x} {"), "{result}");
     }
 
     #[test]
