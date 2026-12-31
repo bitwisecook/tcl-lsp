@@ -789,6 +789,60 @@ fn a_class_name_that_goes_to_another_class() {
     changes(one, "go", "run");
 }
 
+/// Two classes with one last name part are told apart by their namespaces.
+#[test]
+fn a_moved_class_beside_one_of_another_namespace() {
+    let start = "oo::class create K {method ~go {} {puts g}}\nnamespace eval other {\n\
+                 oo::class create K {method |go {} {puts o}}\n";
+    let program = format!("{start}[K new] go\n}}\nrename ::other::K ::other::S\n");
+    changes(&program, "go", "run");
+    changes(
+        &format!("{program}namespace eval other {{[S new] go}}\n"),
+        "go",
+        "run",
+    );
+    let either = format!("{start}rename K S\n}}\n");
+    refused(&either, "run", "line 4");
+    let called = format!(
+        "{start}proc run {{}} {{[K new] go}}\n}}\nother::run\n\
+         rename ::other::K ::other::S\nother::run\n"
+    );
+    refused(&called, "run", "line 7");
+}
+
+#[test]
+fn a_plain_name_after_its_class_went_away_is_the_global_class() {
+    let classes = |global: &str, other: &str| {
+        format!(
+            "oo::class create K {{method {global} {{}} {{puts g}}}}\nnamespace eval other {{\n\
+             oo::class create K {{method {other} {{}} {{puts o}}}}\n}}\n"
+        )
+    };
+    let (of_global, of_other) = (classes("|go", "~go"), classes("~go", "|go"));
+    for change in [
+        "rename ::other::K ::other::S",
+        "rename ::other::K {}",
+        "::other::K destroy",
+    ] {
+        for call in ["[K new] go", "K create o\no go"] {
+            let program = format!("{of_global}{change}\nnamespace eval other {{{call}}}\n");
+            refused(&program, "run", "line 5");
+        }
+        let after = format!("{of_other}{change}\nnamespace eval other {{[K new] ~go}}\n");
+        changes(&after, "go", "run");
+        let before = format!("{of_other}namespace eval other {{[K new] go}}\n{change}\n");
+        changes(&before, "go", "run");
+        let again = "foreach i {1 2} {\nnamespace eval other {[K new] go}";
+        for start in [&of_global, &of_other] {
+            refused(&format!("{start}{again}\n{change}\n}}\n"), "run", "line 7");
+        }
+    }
+    let path = "namespace eval p {oo::class create Q {method |go {} {puts q}}}\n\
+                rename ::other::K {}\nrename ::p::Q ::p::K\n\
+                namespace eval other {namespace path ::p; set o [K new]; $o go}\n";
+    refused(&format!("{}{path}", classes("~go", "~go")), "run", "line 6");
+}
+
 #[test]
 fn a_call_on_the_class_of_an_object() {
     let program = "oo::class create A {}\noo::objdefine A method |go {} {puts a}\n\

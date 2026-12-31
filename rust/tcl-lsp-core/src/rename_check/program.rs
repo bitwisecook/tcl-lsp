@@ -190,6 +190,16 @@ pub(super) struct Target {
     pub(super) kind: Kind,
 }
 
+impl Target {
+    /// The classes whose method or property gets another name.
+    pub(super) fn classes(&self) -> &[String] {
+        match &self.kind {
+            Kind::Method(Family { classes, .. }) | Kind::Property(classes) => classes,
+            _ => &[],
+        }
+    }
+}
+
 pub(super) enum Kind {
     Class(String),
     Procedure(String),
