@@ -1488,29 +1488,29 @@ Notes for the successors:
 
 ## Status
 
-Checked 2026-12-31T15:45Z on `rust` `00349056b5`. The titles with "(2.2.8)" decide what blocks 2.2.8: 17 of 83 open issues. Issues by chunk: [owners table](#unassigned-pool). Numbers 2 to 10 are the pull requests. **2 to 5 (#3643 #3661 #3687 #3693), 6 (#3727), 7 (#3732), and 8 with 9 (#3737, #3748, at 04:27Z on 31 December) are merged. 10 is next, and 11 is the last one, for the rest of TclOO.**
+Checked 2026-12-31T16:35Z on `rust` `63039a618b`. **`rust` is frozen since 16:17Z: only a repair that a replay shows to be needed for the release goes in, with the steward's word.** The titles with "(2.2.8)" decide what blocks 2.2.8: 17 of 83 open issues. Issues by chunk: [owners table](#unassigned-pool). Numbers 2 to 10 are the pull requests. **2 to 5 (#3643 #3661 #3687 #3693), 6 (#3727), 7 (#3732), and 8 with 9 (#3737, #3748, at 04:27Z on 31 December) are merged. 10 is next, and 11 is the last one, for the rest of TclOO.**
 
 | Chunk | State | Current work | Pull request and exact-head CI | Next |
 | --- | --- | --- | --- | --- |
-| 00 | active | Checked the joined parts of 10 and 11; waits for the speed repair | #3503: draft, on hold | Checks the new head, merges #3753, then the freeze |
+| 00 | active | #3753 (10 and 11) merged as `63039a618b`; replays it with every program set | #3503: draft, on hold | Closes what both replays confirm, native proof run, release candidate |
 | 01 | active | #3593 (stored bodies) merged in 7 | — | — |
-| 02 | active | #3729 for 11 (`0c70e0f852`, `fbae821958`). #3743, #3746 and #3749 after the release | — | Full run for 11 |
+| 02 | active | Replays #3729 on `63039a618b`. #3743, #3746 and #3749 after the release | — | Replay |
 | 03 | active | `0210fd7573` is in 10. #3675 stays open for 8.4, after the release | — | 10 |
-| 04 | active | #3736 done for 10 (`7f0b126280`). #3747 after the release | — | 10 |
+| 04 | active | Replays #3736. #3747 after the release | — | Replay |
 | 05 | active | #3727 merged and replayed | — | 9 |
-| 06 | active | Repairs slow renames, references and edits in big folders (part of #3753) | — | Final SHA about 10:45Z |
-| 07 | active | tcltest F | — | 10 |
-| 08 | active | Joins 11 into #3753, one push after the check | #3753 | 10 + 11 |
+| 06 | active | Replays #3618. #3755, #3758, #3759, #3761 to #3764 after the release | — | Replay |
+| 07 | active | tcltest E and F are in 10 | — | — |
+| 08 | active | #3753 merged; replayed #3741 | — | Replay of #3756 with the review thread |
 | 09 | active | Issues of 4 and 5 replayed | — | 7 and 9 |
-| 10, 12, 16 | active | #3738 (`clock` with the 8.5 library) and the version check of the macOS release build, both chunk 12; #2978 (loading), chunk 16 | — | 10 |
+| 10, 12, 16 | active | 12 replays #3738; #2978 (loading) stays open, chunk 16 | — | Replay |
 | 11 | active | #3719 and #3730 merged in 9 | — | Replay of 9 |
-| 13 | active | #3702 to #3713, #3735 and "extract proc" with built scripts (`7cab49c624`) are in 10 | — | 10 |
-| 14 | active | Missing errors of #3619 for 11. #2551, #3010, #3745 after the release | — | 11 |
+| 13 | active | Replays #3702 to #3715 and #3735 | — | Replay |
+| 14 | active | Replays #3619 and #3692. #2551, #3010, #3745, #3752, #3754, #3757 and #3760 after the release | — | Replay |
 | 15 | active | `1949cee3de` is in 10; #3669 and #3719 closed | — | 10 |
-| 17 | active | #2978 in 7; #2546 and #2950 after the release | — | 7 |
-| 18 | active | Replays the other issues of #3727; #3090 after the release | #3090: conflicts | 7 |
-| tcltest | active | A in 7, C and D in 9, E and F in 10 | — | Replay of 9, then 10 |
-| TclOO | active | W308 with a computed `proc` name and seven rename forms (#3617) for 11; collects 11. #3731 after the release | — | 11 |
+| 17 | active | Looks at #2969 again; #2546 and #2950 after the release | — | Replay |
+| 18 | active | Replays #3734; #3090 after the release | #3090: conflicts | Replay |
+| tcltest | active | All parts are in 10 | — | — |
+| TclOO | active | Replays #3617. #3731 after the release | — | Replay |
 
 ## Chunks
 
