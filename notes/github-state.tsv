@@ -962,9 +962,9 @@ issue	github_state	state_reason	labels	audit_status
 3614	closed	completed	bug	verified complete
 3615	closed	completed		verified complete
 3616	closed	completed		verified complete
-3617	open			reported
-3618	open			reported
-3619	open			reported
+3617	closed	completed		verified complete
+3618	closed	completed		verified complete
+3619	closed	completed		verified complete
 3620	closed	completed	bug	verified complete
 3621	closed	completed	bug	verified complete
 3622	closed	completed	bug	verified complete
@@ -1022,7 +1022,7 @@ issue	github_state	state_reason	labels	audit_status
 3688	open			reported
 3689	open			reported
 3691	closed	completed		verified complete
-3692	open			reported
+3692	closed	completed		verified complete
 3694	closed	completed		verified complete
 3699	closed	completed		verified complete
 3701	open			reported
@@ -1033,11 +1033,11 @@ issue	github_state	state_reason	labels	audit_status
 3706	closed	completed	bug	verified complete
 3707	closed	completed	bug	verified complete
 3708	closed	completed	bug	verified complete
-3709	open		bug	reported
+3709	closed	completed	bug	verified complete
 3710	closed	completed	bug	verified complete
 3711	closed	completed	bug	verified complete
 3712	closed	completed	bug	verified complete
-3713	open		bug	reported
+3713	closed	completed	bug	verified complete
 3714	closed	completed	bug	verified complete
 3715	closed	completed	bug	verified complete
 3716	closed	completed	bug	verified complete
@@ -1049,10 +1049,10 @@ issue	github_state	state_reason	labels	audit_status
 3724	closed	completed		verified complete
 3726	closed	completed		verified complete
 3728	closed	completed		verified complete
-3729	open		bug	reported
+3729	closed	completed	bug	verified complete
 3730	closed	completed		verified complete
 3731	open			reported
-3734	open		bug	reported
+3734	closed	completed	bug	verified complete
 3735	closed	completed		verified complete
 3736	closed	completed		verified complete
 3738	closed	completed		verified complete
@@ -1083,6 +1083,8 @@ issue	github_state	state_reason	labels	audit_status
 3767	open			reported
 3768	open		bug,lsp	reported
 3769	open			reported
-3770	open			reported
+3770	closed	completed		verified complete
 3771	open			reported
 3772	open			reported
+3773	open			reported
+3774	open			reported

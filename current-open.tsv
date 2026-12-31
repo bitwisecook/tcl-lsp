@@ -36,9 +36,6 @@
 3471	W210 false negatives: a read stays silent after a helper that unsets the variable, a constraint behind a constant variable, or a loop over `[list]`
 3592	Miscompile: a procedure defined again in a branch that does not run hides what the first definition rebinds (`minify`, O101)
 3608	W140 is missing for an eval of a deleted child in `switch`, `finally` or a substituted `catch`
-3617	Renaming a method, instance variable, property or class misses many TclOO uses and breaks the program (2.2.8)
-3618	Methods and constructors have no signature help, thin hover, and completion and definition gaps (2.2.8)
-3619	TclOO errors that Tcl always raises are not reported (2.2.8)
 3625	tclvm needs 1.6 seconds to source tcltest.tcl, almost all of it in the compiler's whole-file analyses
 3659	`info frame` lines are too low after a backslash-newline in a body (both runtimes)
 3673	W210 misses a read after `if {[catch {…}]} {puts bad}` when the caught script fails before its write
@@ -46,15 +43,10 @@
 3677	W210: three reads missed (late `upvar`, `unset` of the linked global, `dict with` a missing variable), and one false after `time {time {…}}`
 3688	T100 and T101 false positives that remain after the 2.2.8 taint work: socket handles, checked integers, an `argv` parameter
 3689	T100 false negatives: `append` and `lappend` results, scripts in variables, `uplevel #0`, run-time names and `socket -server` callbacks
-3692	Rename of a procedure, namespace or variable misses uses and breaks the program (13 causes)
 3701	On Windows, `tclvm` reads paths as Unix does and reports `tcl_platform(platform)` as `unix`
-3709	"Extract selection into proc" changes the result: arrays, `args`, a global link, a variable handed over by name, multi-line values (2.2.8)
-3713	"Inline proc" moves a call to a command of another namespace (2.2.8)
 3718	Miscompile: `tcl opt` drops the braces of a variable name that holds a `$` (`set {a$b} [expr {1+2}]`)
 3722	`tcl format`: `enforceBracedExpr` braces an expression whose variable holds an operator or a whole expression (`expr $a $op 2`)
-3729	False W210 after a caught global script that always sets the variable
 3731	Rename refuses names that it could rename (in Tcllib 122 of 292 TclOO and snit places are refused, and 40 of 352 ordinary ones without need)
-3734	W210 false positives: `[set [pick a]]`, a caught error read in a `switch -glob` arm, and `snit::macro` parameters
 3739	Spec packs: let a command declare a file-wide constant that procedures read without `global` (false W210)
 3740	T100 is reported twice for an array element that a procedure taints
 3741	`tcl format` moves a trailing `;#` comment below its command, onto the next one
@@ -81,6 +73,7 @@
 3767	Go to definition: deletemethod, renamemethod in another file, and a class method beside an oo::define
 3768	Rename: the same rename is sometimes made and sometimes refused, from one server start to the next
 3769	`tclvm`: with the library of Tcl 8.6, calling `::tcl::clock::format` directly fails and breaks `clock`
-3770	(2.2.8) W210 false positive: a variable that `scan`, `binary scan` or `regexp` sets and a later command of the same bracket reads (`[scan $c %c r; set r]`)
 3771	False T100 for an imported `makeFile` whose result a procedure reads, and for a value stored later in a `namespace eval`
-3772	"Inline proc" and "Extract selection into proc": four rare forms still change the program
+3772	"Inline proc" and "Extract selection into proc": rare forms that still change the program
+3773	`tcl diag` and `tcl opt` double their time with each level of nested `[catch {…}]`
+3774	W210 is lost in `return [set q 1; string length $r]`: a read after a command that sets another variable

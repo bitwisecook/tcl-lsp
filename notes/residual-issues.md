@@ -215,7 +215,7 @@ Use the saved evidence to establish a current baseline for older observations an
 
 ## Issues from #3228 on
 
-395 issues, 108 of them open. The closing comment of an issue names its replay. An open issue shows the chunk that has it on the whiteboard.
+436 issues, 45 of them open. The closing comment of an issue names its replay. An open issue shows the chunk that has it on the whiteboard.
 
 | Issue | State | Chunk | Title |
 | --- | --- | --- | --- |
@@ -233,8 +233,8 @@ Use the saved evidence to establish a current baseline for older observations an
 | [#3247](https://github.com/bitwisecook/tcl-lsp/issues/3247) | Closed, completed 2026-12-30 | — | Runtimes: stdin mode runs a command early when a bracketed {*}{…} list spans lines |
 | [#3248](https://github.com/bitwisecook/tcl-lsp/issues/3248) | Closed, completed 2026-12-25 | — | Rename of a procedure, class or method edits the wrong text in a just-edited file and misses files not scanned yet |
 | [#3249](https://github.com/bitwisecook/tcl-lsp/issues/3249) | Closed, completed 2026-12-23 | — | W210 false positive: `set ::x` before or in a tcltest body does not count for a later `$x` |
-| [#3250](https://github.com/bitwisecook/tcl-lsp/issues/3250) | Open | 07 | W210 false negative: a constraint that names a variable but does not depend on it hides the read |
-| [#3251](https://github.com/bitwisecook/tcl-lsp/issues/3251) | Open | 07 | W210 false negative: some later `testConstraint` calls are not seen to replace an earlier one |
+| [#3250](https://github.com/bitwisecook/tcl-lsp/issues/3250) | Closed, completed 2026-12-30 | — | W210 false negative: a constraint that names a variable but does not depend on it hides the read |
+| [#3251](https://github.com/bitwisecook/tcl-lsp/issues/3251) | Closed, completed 2026-12-30 | — | W210 false negative: some later `testConstraint` calls are not seen to replace an earlier one |
 | [#3252](https://github.com/bitwisecook/tcl-lsp/issues/3252) | Closed, completed 2026-12-30 | — | W210 false negative: a quoted `"unset"` or `"::tcltest::testConstraint"` silences later tests |
 | [#3253](https://github.com/bitwisecook/tcl-lsp/issues/3253) | Closed, completed 2026-12-30 | — | W210 false negative: `namespace eval` and an earlier `[info exists x]` together silence a later test |
 | [#3254](https://github.com/bitwisecook/tcl-lsp/issues/3254) | Closed, completed 2026-12-24 | — | W210 false positive: `set` with a backslash-escaped variable name does not count as setting it |
@@ -242,15 +242,15 @@ Use the saved evidence to establish a current baseline for older observations an
 | [#3256](https://github.com/bitwisecook/tcl-lsp/issues/3256) | Closed, completed 2026-12-24 | — | O109 deletes a store whose reads stay when O100 and O102 are disabled |
 | [#3257](https://github.com/bitwisecook/tcl-lsp/issues/3257) | Closed, completed 2026-12-30 | — | TclVM: `yield` through an interp alias fails with "cannot yield: C stack busy" |
 | [#3258](https://github.com/bitwisecook/tcl-lsp/issues/3258) | Closed, completed 2026-12-30 | — | `array names` rejects the `-exact`, `-glob` and `-regexp` modes in both runtimes |
-| [#3259](https://github.com/bitwisecook/tcl-lsp/issues/3259) | Open | 10 | Runtimes: argument-count errors ignore renamed, qualified and aliased command names |
-| [#3260](https://github.com/bitwisecook/tcl-lsp/issues/3260) | Open | 10 | Runtimes: `array`, `string`, `info` and `namespace` are not reported as ensembles |
+| [#3259](https://github.com/bitwisecook/tcl-lsp/issues/3259) | Closed, completed 2026-12-30 | — | Runtimes: argument-count errors ignore renamed, qualified and aliased command names |
+| [#3260](https://github.com/bitwisecook/tcl-lsp/issues/3260) | Closed, completed 2026-12-30 | — | Runtimes: `array`, `string`, `info` and `namespace` are not reported as ensembles |
 | [#3261](https://github.com/bitwisecook/tcl-lsp/issues/3261) | Closed, completed 2026-12-30 | — | Standalone runtime: a member command from a later release blocks the global `set` and `unset` |
 | [#3262](https://github.com/bitwisecook/tcl-lsp/issues/3262) | Closed, completed 2026-12-25 | — | O129 folds a builtin that `coroutine NAME` or `interp create NAME` has replaced |
 | [#3263](https://github.com/bitwisecook/tcl-lsp/issues/3263) | Closed, completed 2026-12-25 | — | Rename and Find References miss code inside a SpecTcl pack command's Body argument |
 | [#3264](https://github.com/bitwisecook/tcl-lsp/issues/3264) | Closed, completed 2026-12-25 | — | Rename from a caller breaks a file sourced into two namespaces |
 | [#3265](https://github.com/bitwisecook/tcl-lsp/issues/3265) | Closed, completed 2026-12-30 | — | W210 false positive: a tcltest body reads a variable written through `upvar 0` or `upvar #0` |
 | [#3266](https://github.com/bitwisecook/tcl-lsp/issues/3266) | Closed, completed 2026-12-30 | — | W210 false positive: a tcltest body in a loop reads what the same body set on an earlier pass |
-| [#3267](https://github.com/bitwisecook/tcl-lsp/issues/3267) | Open | 11 | TclVM substitutes `${name}` in text whose `$` and braces were escaped |
+| [#3267](https://github.com/bitwisecook/tcl-lsp/issues/3267) | Closed, completed 2026-12-30 | — | TclVM substitutes `${name}` in text whose `$` and braces were escaped |
 | [#3268](https://github.com/bitwisecook/tcl-lsp/issues/3268) | Closed, completed 2026-12-30 | — | Both runtimes report `missing close-bracket` where Tcl reports `extra characters after close-brace` |
 | [#3270](https://github.com/bitwisecook/tcl-lsp/issues/3270) | Closed, completed 2026-12-30 | — | W210 false negative: an `upvar` helper that writes a literal silences reads of names it was not given |
 | [#3271](https://github.com/bitwisecook/tcl-lsp/issues/3271) | Closed, completed 2026-12-29 | — | Miscompile: a write in the body or template of a nested builtin (`[if 1 {set n 5}]`, `[subst {[incr n]}]`) is not seen |
@@ -265,7 +265,7 @@ Use the saved evidence to establish a current baseline for older observations an
 | [#3281](https://github.com/bitwisecook/tcl-lsp/issues/3281) | Closed, completed 2026-12-23 | — | Miscompile: O109 deletes the store a command reads when it writes the same variable (`regsub b $n X n`, `lassign $n n`) |
 | [#3282](https://github.com/bitwisecook/tcl-lsp/issues/3282) | Closed, completed 2026-12-25 | — | Miscompile: the last alias declared for a name decides every call through it (O100 folds a stale constant) |
 | [#3283](https://github.com/bitwisecook/tcl-lsp/issues/3283) | Closed, completed 2026-12-30 | — | Miscompile: a renamed or aliased `upvar`, `variable`, `break` or `continue` is not treated as the builtin |
-| [#3284](https://github.com/bitwisecook/tcl-lsp/issues/3284) | Open | 01 | Lost W210 when a rebound `regexp` does not match, a rebound `unset` removes the variable, or the rename is conditional |
+| [#3284](https://github.com/bitwisecook/tcl-lsp/issues/3284) | Closed, completed 2026-12-30 | — | Lost W210 when a rebound `regexp` does not match, a rebound `unset` removes the variable, or the rename is conditional |
 | [#3287](https://github.com/bitwisecook/tcl-lsp/issues/3287) | Closed, completed 2026-12-23 | — | Miscompile: a global a procedure writes through `apply`, `lsort -command`, `coroutine` or a callback is folded |
 | [#3288](https://github.com/bitwisecook/tcl-lsp/issues/3288) | Closed, completed 2026-12-30 | — | W210 false negative: a tcltest body reads a variable an earlier test unset, when top-level code set it first |
 | [#3289](https://github.com/bitwisecook/tcl-lsp/issues/3289) | Closed, completed 2026-12-24 | — | Miscompile: O102 writes a forwarded literal at the wrong offset for a read inside a carried script |
@@ -368,7 +368,7 @@ Use the saved evidence to establish a current baseline for older observations an
 | [#3400](https://github.com/bitwisecook/tcl-lsp/issues/3400) | Closed, completed 2026-12-30 | — | Miscompile: a variable name written with an escaped space or punctuation (`set a\ b 5`) is not seen as that variable |
 | [#3401](https://github.com/bitwisecook/tcl-lsp/issues/3401) | Closed, completed 2026-12-30 | — | Miscompile: a write through `upvar 0` in a `catch` body is lost when the body also holds a nested script |
 | [#3403](https://github.com/bitwisecook/tcl-lsp/issues/3403) | Closed, completed 2026-12-29 | — | Miscompile: O109 deletes a scalar store before `array set` on the same name, which fails on a scalar |
-| [#3404](https://github.com/bitwisecook/tcl-lsp/issues/3404) | Open | 01 | W210 false negative: reads near a nested script that is run-time data or may not run (known limit of the nested-write fix) |
+| [#3404](https://github.com/bitwisecook/tcl-lsp/issues/3404) | Closed, completed 2026-12-30 | — | W210 false negative: reads near a nested script that is run-time data or may not run (known limit of the nested-write fix) |
 | [#3405](https://github.com/bitwisecook/tcl-lsp/issues/3405) | Closed, completed 2026-12-24 | — | Miscompile: a command in an array index (`$d([incr k])`) is not seen as changing the variable (2.2.8) |
 | [#3406](https://github.com/bitwisecook/tcl-lsp/issues/3406) | Closed, completed 2026-12-30 | — | Miscompile: a global that a procedure reads through the text of its argument (`if $c`, `eval $c`) is deleted at the top level |
 | [#3407](https://github.com/bitwisecook/tcl-lsp/issues/3407) | Closed, completed 2026-12-30 | — | Miscompile: code in a script argument that is not lowered (`time`, `dict with`, `namespace eval`, `uplevel #0`, `switch -matchvar`) is not seen as reading a variable |
@@ -416,8 +416,8 @@ Use the saved evidence to establish a current baseline for older observations an
 | [#3470](https://github.com/bitwisecook/tcl-lsp/issues/3470) | Closed, completed 2026-12-30 | — | W210 false negative: an `upvar` helper inside `catch` that always fails before it writes silences the read (since #3269) |
 | [#3471](https://github.com/bitwisecook/tcl-lsp/issues/3471) | Open | 02 | W210 false negatives: a read stays silent after a helper that unsets the variable, a constraint behind a constant variable, or a loop over `[list]` |
 | [#3472](https://github.com/bitwisecook/tcl-lsp/issues/3472) | Closed, completed 2026-12-24 | — | Miscompile and false W220: O109 deletes a store before a `try` with a `-` handler that names the variable |
-| [#3473](https://github.com/bitwisecook/tcl-lsp/issues/3473) | Open | 04 | T100 false negative: a variable written by a nested command in a condition or a `set` value (`while {[gets stdin a] >= 0} {eval $a}`) |
-| [#3474](https://github.com/bitwisecook/tcl-lsp/issues/3474) | Open | 04 | T100 false negative: taint is lost through the variables of `regexp`, `regsub`, `scan` and `binary scan` |
+| [#3473](https://github.com/bitwisecook/tcl-lsp/issues/3473) | Closed, completed 2026-12-30 | — | T100 false negative: a variable written by a nested command in a condition or a `set` value (`while {[gets stdin a] >= 0} {eval $a}`) |
+| [#3474](https://github.com/bitwisecook/tcl-lsp/issues/3474) | Closed, completed 2026-12-30 | — | T100 false negative: taint is lost through the variables of `regexp`, `regsub`, `scan` and `binary scan` |
 | [#3475](https://github.com/bitwisecook/tcl-lsp/issues/3475) | Closed, completed 2026-12-29 | — | T100 false positive: a value replaced later in the same nested loop body (PR #3419 only) |
 | [#3476](https://github.com/bitwisecook/tcl-lsp/issues/3476) | Closed, completed 2026-12-24 | — | W211 is lost or on the wrong line for `eval [list …]` in a script passed to an `uplevel` helper |
 | [#3478](https://github.com/bitwisecook/tcl-lsp/issues/3478) | Closed, completed 2026-12-24 | — | Miscompile: O126 and O109 delete a variable that a helper reads through `[uplevel 1 …]` (2.2.8) |
@@ -457,29 +457,29 @@ Use the saved evidence to establish a current baseline for older observations an
 | [#3516](https://github.com/bitwisecook/tcl-lsp/issues/3516) | Closed, completed 2026-12-29 | — | Miscompile: O126 deletes a variable whose name reaches an `upvar` helper through another variable (`foreach nm {d e} {p $nm}`) (2.2.8) |
 | [#3517](https://github.com/bitwisecook/tcl-lsp/issues/3517) | Closed, completed 2026-12-29 | — | Miscompile: O126 deletes a variable set in the branches of an `if`, when a method or a computed `uplevel` reads it (2.2.8) |
 | [#3518](https://github.com/bitwisecook/tcl-lsp/issues/3518) | Closed, completed 2026-12-30 | — | tclvm: `file delete` removes a directory that is not empty without `-force` |
-| [#3519](https://github.com/bitwisecook/tcl-lsp/issues/3519) | Open | 11 | Standalone runtime: `dict map`, `dict with`, `dict update`, `dict filter` and alias calls differ from C Tcl |
+| [#3519](https://github.com/bitwisecook/tcl-lsp/issues/3519) | Closed, completed 2026-12-30 | — | Standalone runtime: `dict map`, `dict with`, `dict update`, `dict filter` and alias calls differ from C Tcl |
 | [#3520](https://github.com/bitwisecook/tcl-lsp/issues/3520) | Closed, completed 2026-12-30 | — | Miscompile: O109 deletes a `::set` store when the namespace has its own `set` procedure and calls it for the same name |
 | [#3521](https://github.com/bitwisecook/tcl-lsp/issues/3521) | Closed, completed 2026-12-30 | — | Miscompile: O109 deletes a scalar store before `catch {…} k(1)`, which fails on a scalar |
 | [#3523](https://github.com/bitwisecook/tcl-lsp/issues/3523) | Closed, completed 2026-12-30 | — | Miscompile: a store that a `try` body reads is deleted when `finally` sets the variable in a nested command (`finally {puts [set z 9]}`) |
 | [#3524](https://github.com/bitwisecook/tcl-lsp/issues/3524) | Closed, completed 2026-12-30 | — | Miscompile: an array element with a computed key as a `try` handler variable or an `upvar 0` target (`on error a($i)`, `upvar 0 a($i) z`) |
 | [#3528](https://github.com/bitwisecook/tcl-lsp/issues/3528) | Closed, completed 2026-12-29 | — | CI: `test-session-start.sh` fails at random: it reads the hook log before the background `tee` has written it |
 | [#3529](https://github.com/bitwisecook/tcl-lsp/issues/3529) | Closed, completed 2026-12-30 | — | Miscompile: a `catch` in a condition jumps to the end of a later `catch` command, so code runs out of order and twice (2.2.8) |
-| [#3530](https://github.com/bitwisecook/tcl-lsp/issues/3530) | Open | 11 | Standalone runtime: coroutine error traces, `tailcall` in methods and recursive methods differ from C Tcl |
+| [#3530](https://github.com/bitwisecook/tcl-lsp/issues/3530) | Closed, completed 2026-12-30 | — | Standalone runtime: coroutine error traces, `tailcall` in methods and recursive methods differ from C Tcl |
 | [#3531](https://github.com/bitwisecook/tcl-lsp/issues/3531) | Closed, completed 2026-12-30 | — | `tcl opt`: a line break in a pattern ends the comment of the rewrite summary, and the rest runs as code |
 | [#3532](https://github.com/bitwisecook/tcl-lsp/issues/3532) | Closed, completed 2026-12-30 | — | Miscompile: a store in a word of a command that raises is ignored (`catch {error [set z 9]}; puts $z`) |
-| [#3533](https://github.com/bitwisecook/tcl-lsp/issues/3533) | Open | 04 | T100/T101 false positive: `[incr n]` beside a tainted word of the same command taints `n` |
+| [#3533](https://github.com/bitwisecook/tcl-lsp/issues/3533) | Closed, completed 2026-12-30 | — | T100/T101 false positive: `[incr n]` beside a tainted word of the same command taints `n` |
 | [#3535](https://github.com/bitwisecook/tcl-lsp/issues/3535) | Closed, completed 2026-12-30 | — | W210 false positive: a variable set in a `try` body and read after `try … finally` |
 | [#3536](https://github.com/bitwisecook/tcl-lsp/issues/3536) | Closed, completed 2026-12-30 | — | tclvm has no timerate command, and the standalone runtime defines it before 9.0 |
 | [#3537](https://github.com/bitwisecook/tcl-lsp/issues/3537) | Closed, completed 2026-12-30 | — | Standalone runtime ignores tcl_precision |
 | [#3538](https://github.com/bitwisecook/tcl-lsp/issues/3538) | Closed, completed 2026-12-30 | — | W210 false positive: a global set in a `namespace eval` or `uplevel #0` body, or in a file sourced there, and read at the top level |
-| [#3539](https://github.com/bitwisecook/tcl-lsp/issues/3539) | Open | 08 | Rename breaks the program: exported and imported names, a braced procedure name, a method called through `my` or an object, and a variable read in `namespace eval` |
+| [#3539](https://github.com/bitwisecook/tcl-lsp/issues/3539) | Closed, completed 2026-12-31 | — | Rename breaks the program: exported and imported names, a braced procedure name, a method called through `my` or an object, and a variable read in `namespace eval` |
 | [#3540](https://github.com/bitwisecook/tcl-lsp/issues/3540) | Closed, completed 2026-12-30 | — | Completion offers no subcommands after `;`, in one-line bodies, and in the bodies of `try`, `time`, `after`, `oo::define` and a bracketed `catch` |
 | [#3541](https://github.com/bitwisecook/tcl-lsp/issues/3541) | Closed, completed 2026-12-30 | — | False W210 since v2.2.7: a variable set and read in a `switch` arm of a script given to an object method (`$t walk root n {…}`) (2.2.8) |
 | [#3542](https://github.com/bitwisecook/tcl-lsp/issues/3542) | Closed, completed 2026-12-30 | — | tclvm: `file copy`, `rename`, `attributes`, `stat` and ten more subcommands are missing |
 | [#3546](https://github.com/bitwisecook/tcl-lsp/issues/3546) | Closed, completed 2026-12-29 | — | vivado dialect doesn't appropriately handle set_property with -dict arg. |
-| [#3548](https://github.com/bitwisecook/tcl-lsp/issues/3548) | Open | 07 | Optimise and taint-check scripts inside tcltest tests |
+| [#3548](https://github.com/bitwisecook/tcl-lsp/issues/3548) | Closed, completed 2026-12-30 | — | Optimise and taint-check scripts inside tcltest tests |
 | [#3550](https://github.com/bitwisecook/tcl-lsp/issues/3550) | Closed, completed 2026-12-30 | — | `tcl diag` never finishes on a loop that swaps Tk widget commands with `rename` |
-| [#3551](https://github.com/bitwisecook/tcl-lsp/issues/3551) | Open | 05 | W140 is missing for an eval inside `if`, a loop or `catch` after a called procedure deletes the child |
+| [#3551](https://github.com/bitwisecook/tcl-lsp/issues/3551) | Closed, completed 2026-12-30 | — | W140 is missing for an eval inside `if`, a loop or `catch` after a called procedure deletes the child |
 | [#3552](https://github.com/bitwisecook/tcl-lsp/issues/3552) | Closed, completed 2026-12-30 | — | Find References on a method takes seconds in a large class (regression from #3544) (2.2.8) |
 | [#3555](https://github.com/bitwisecook/tcl-lsp/issues/3555) | Closed, completed 2026-12-30 | — | False W123 in the server for a command that a spec pack's definer creates in the same file |
 | [#3556](https://github.com/bitwisecook/tcl-lsp/issues/3556) | Closed, completed 2026-12-30 | — | LSP server: an opened document misses diagnostics (I230) until its first edit |
@@ -488,131 +488,172 @@ Use the saved evidence to establish a current baseline for older observations an
 | [#3560](https://github.com/bitwisecook/tcl-lsp/issues/3560) | Closed, completed 2026-12-30 | — | TclVM: an array trace fires again from its own callback when the element does not exist yet |
 | [#3561](https://github.com/bitwisecook/tcl-lsp/issues/3561) | Closed, completed 2026-12-30 | — | Both runtimes: `glob` order, plain paths and `-types` differ from C Tcl |
 | [#3562](https://github.com/bitwisecook/tcl-lsp/issues/3562) | Closed, completed 2026-12-30 | — | TclVM: `pid`, `info hostname` and `info nameofexecutable` are missing or empty, so `tcltest` files cannot run |
-| [#3563](https://github.com/bitwisecook/tcl-lsp/issues/3563) | Open | 04 | T100 false negative: tainted data stored in a global array element by one procedure and read by another |
-| [#3564](https://github.com/bitwisecook/tcl-lsp/issues/3564) | Open | 07 | W210 false negative: three `tcltest` constraints that do not prove a variable set still hide the read |
+| [#3563](https://github.com/bitwisecook/tcl-lsp/issues/3563) | Closed, completed 2026-12-30 | — | T100 false negative: tainted data stored in a global array element by one procedure and read by another |
+| [#3564](https://github.com/bitwisecook/tcl-lsp/issues/3564) | Closed, completed 2026-12-30 | — | W210 false negative: three `tcltest` constraints that do not prove a variable set still hide the read |
 | [#3565](https://github.com/bitwisecook/tcl-lsp/issues/3565) | Closed, completed 2026-12-30 | — | Miscompile: a `catch` or `try` handler variable literally named `$i` or `${i}` is taken as `i` |
 | [#3566](https://github.com/bitwisecook/tcl-lsp/issues/3566) | Closed, completed 2026-12-30 | — | Miscompile: a store is deleted though a procedure reads it through `upvar` in a helper's `uplevel` script or in `apply` |
 | [#3567](https://github.com/bitwisecook/tcl-lsp/issues/3567) | Closed, completed 2026-12-30 | — | Find References misses a call in a pack command's body right after both files are opened |
 | [#3568](https://github.com/bitwisecook/tcl-lsp/issues/3568) | Closed, completed 2026-12-30 | — | Lost W210, W211 and W220 in every file that has a computed procedure name (`proc $name …`) (2.2.8) |
-| [#3569](https://github.com/bitwisecook/tcl-lsp/issues/3569) | Open | 06 | References and rename across files mix two procedures that had one name in turn |
+| [#3569](https://github.com/bitwisecook/tcl-lsp/issues/3569) | Closed, completed 2026-12-30 | — | References and rename across files mix two procedures that had one name in turn |
 | [#3570](https://github.com/bitwisecook/tcl-lsp/issues/3570) | Closed, completed 2026-12-30 | — | Miscompile: O101 rewrites `if ![info exists a] …` to `if 0] …`, a syntax error (2.2.8) |
 | [#3571](https://github.com/bitwisecook/tcl-lsp/issues/3571) | Closed, completed 2026-12-30 | — | Performance: deeply nested `namespace eval` bodies are lowered again at every level |
-| [#3573](https://github.com/bitwisecook/tcl-lsp/issues/3573) | Open | 11 | TclVM: `array set` on a scalar names the element when its `catch` is inside another command's word (8.6+) |
-| [#3574](https://github.com/bitwisecook/tcl-lsp/issues/3574) | Open | 01 | Lost W210: an `unset` directly before the read, in a loop that also runs a computed `switch` or `if` body inside `[…]` |
-| [#3575](https://github.com/bitwisecook/tcl-lsp/issues/3575) | Open | 01 | W210 missed: an unused `upvar` link, `append a`, `lset a 0 1`, and a nested `catch {dict with …}` |
+| [#3573](https://github.com/bitwisecook/tcl-lsp/issues/3573) | Closed, completed 2026-12-30 | — | TclVM: `array set` on a scalar names the element when its `catch` is inside another command's word (8.6+) |
+| [#3574](https://github.com/bitwisecook/tcl-lsp/issues/3574) | Closed, completed 2026-12-31 | — | Lost W210: an `unset` directly before the read, in a loop that also runs a computed `switch` or `if` body inside `[…]` |
+| [#3575](https://github.com/bitwisecook/tcl-lsp/issues/3575) | Closed, completed 2026-12-30 | — | W210 missed: an unused `upvar` link, `append a`, `lset a 0 1`, and a nested `catch {dict with …}` |
 | [#3582](https://github.com/bitwisecook/tcl-lsp/issues/3582) | Closed, completed 2026-12-30 | — | objdefine body highlighting (2.2.8) |
 | [#3586](https://github.com/bitwisecook/tcl-lsp/issues/3586) | Closed, completed 2026-12-30 | — | Performance: `tcl diag` doubles its time with each level of a script nested in `[…]` |
-| [#3590](https://github.com/bitwisecook/tcl-lsp/issues/3590) | Open | 01 | Lost W210: a script that `catch {after 0 {…}}`, `catch {uplevel #0 {…}}` or `catch {namespace eval q {…}}` runs |
+| [#3590](https://github.com/bitwisecook/tcl-lsp/issues/3590) | Closed, completed 2026-12-30 | — | Lost W210: a script that `catch {after 0 {…}}`, `catch {uplevel #0 {…}}` or `catch {namespace eval q {…}}` runs |
 | [#3591](https://github.com/bitwisecook/tcl-lsp/issues/3591) | Closed, completed 2026-12-30 | — | BIG-IP: a lone `"` in an iRule hides every object after it from `f5-query` and `validate` (2.2.8) |
 | [#3592](https://github.com/bitwisecook/tcl-lsp/issues/3592) | Open | 01 | Miscompile: a procedure defined again in a branch that does not run hides what the first definition rebinds (`minify`, O101) |
-| [#3593](https://github.com/bitwisecook/tcl-lsp/issues/3593) | Open | 02 | W210 false positive: a parameter of a procedure that another procedure defines |
+| [#3593](https://github.com/bitwisecook/tcl-lsp/issues/3593) | Closed, completed 2026-12-30 | — | W210 false positive: a parameter of a procedure that another procedure defines |
 | [#3594](https://github.com/bitwisecook/tcl-lsp/issues/3594) | Closed, completed 2026-12-30 | — | `tcl format` and `tcl minify` drop the quotation marks of a quoted word after `{*}` (2.2.8) |
 | [#3595](https://github.com/bitwisecook/tcl-lsp/issues/3595) | Closed, completed 2026-12-30 | — | `tcl format` changes strings and commands inside a long condition when it wraps it (2.2.8) |
 | [#3596](https://github.com/bitwisecook/tcl-lsp/issues/3596) | Closed, completed 2026-12-30 | — | `tcl format` changes values: a trimmed blank after a backslash, a line split inside a string (2.2.8) |
 | [#3597](https://github.com/bitwisecook/tcl-lsp/issues/3597) | Closed, completed 2026-12-30 | — | `tcl minify` turns the rest of an expression into a comment (Tcl 9.0) (2.2.8) |
-| [#3598](https://github.com/bitwisecook/tcl-lsp/issues/3598) | Open, blocks 2.2.8 | tcltest | False E003: `cleanupTests 1` and `runAllTests SHELL` are reported as too many arguments (2.2.8) |
-| [#3599](https://github.com/bitwisecook/tcl-lsp/issues/3599) | Open, blocks 2.2.8 | tcltest | False errors in tcltest bodies that are meant to fail: `-errorCode`, and `catch` in a test (2.2.8) |
-| [#3600](https://github.com/bitwisecook/tcl-lsp/issues/3600) | Open, blocks 2.2.8 | tcltest | Editor features and W210 treat an imported command differently from its qualified name (`customMatch`, `test`) (2.2.8) |
-| [#3601](https://github.com/bitwisecook/tcl-lsp/issues/3601) | Open, blocks 2.2.8 | tcltest | Tests with all options in one word are not analysed, and a rename misses calls in them (2.2.8) |
-| [#3602](https://github.com/bitwisecook/tcl-lsp/issues/3602) | Open, blocks 2.2.8 | tcltest | False E003 when a command name is deleted, used again and deleted again (2.2.8) |
+| [#3598](https://github.com/bitwisecook/tcl-lsp/issues/3598) | Closed, completed 2026-12-30 | — | False E003: `cleanupTests 1` and `runAllTests SHELL` are reported as too many arguments (2.2.8) |
+| [#3599](https://github.com/bitwisecook/tcl-lsp/issues/3599) | Closed, completed 2026-12-30 | — | False errors in tcltest bodies that are meant to fail: `-errorCode`, and `catch` in a test (2.2.8) |
+| [#3600](https://github.com/bitwisecook/tcl-lsp/issues/3600) | Closed, completed 2026-12-30 | — | Editor features and W210 treat an imported command differently from its qualified name (`customMatch`, `test`) (2.2.8) |
+| [#3601](https://github.com/bitwisecook/tcl-lsp/issues/3601) | Closed, completed 2026-12-30 | — | Tests with all options in one word are not analysed, and a rename misses calls in them (2.2.8) |
+| [#3602](https://github.com/bitwisecook/tcl-lsp/issues/3602) | Closed, completed 2026-12-30 | — | False E003 when a command name is deleted, used again and deleted again (2.2.8) |
 | [#3603](https://github.com/bitwisecook/tcl-lsp/issues/3603) | Closed, completed 2026-12-30 | — | `tcl format` options: `enforceBracedVariables` and `enforceBracedExpr` change what some words mean |
 | [#3604](https://github.com/bitwisecook/tcl-lsp/issues/3604) | Closed, completed 2026-12-30 | — | Format Selection breaks a program when the selection starts or ends inside a command (2.2.8) |
 | [#3605](https://github.com/bitwisecook/tcl-lsp/issues/3605) | Closed, completed 2026-12-30 | — | Miscompile: O107 deletes the code after a loop or condition on an instance variable that `my` or `next` changes (also false W241 and I230) (2.2.8) |
-| [#3606](https://github.com/bitwisecook/tcl-lsp/issues/3606) | Open, blocks 2.2.8 | 06 | Rename and references miss a variable used as the command word (`$o method`), so the rename breaks the program (2.2.8) |
-| [#3607](https://github.com/bitwisecook/tcl-lsp/issues/3607) | Open | 05 | False W140: a loop creates the child interpreter again before the next pass evaluates in it |
+| [#3606](https://github.com/bitwisecook/tcl-lsp/issues/3606) | Closed, completed 2026-12-30 | — | Rename and references miss a variable used as the command word (`$o method`), so the rename breaks the program (2.2.8) |
+| [#3607](https://github.com/bitwisecook/tcl-lsp/issues/3607) | Closed, completed 2026-12-30 | — | False W140: a loop creates the child interpreter again before the next pass evaluates in it |
 | [#3608](https://github.com/bitwisecook/tcl-lsp/issues/3608) | Open | 05 | W140 is missing for an eval of a deleted child in `switch`, `finally` or a substituted `catch` |
-| [#3609](https://github.com/bitwisecook/tcl-lsp/issues/3609) | Open | 09 | False E003: `package vsatisfies` with several requirements is valid from Tcl 8.5 |
-| [#3610](https://github.com/bitwisecook/tcl-lsp/issues/3610) | Open | 09 | False E002: a last operand spelled like an option (`namespace which -command`, `string equal -nocase $x`) |
-| [#3611](https://github.com/bitwisecook/tcl-lsp/issues/3611) | Open | 09 | False E004: `if` with `{*}` counts the expanded list as one word |
-| [#3612](https://github.com/bitwisecook/tcl-lsp/issues/3612) | Open | 09 | False W127: unique prefixes that Tcl accepts (`fileevent $f r`, `chan event`, `try`, `zlib`) |
-| [#3613](https://github.com/bitwisecook/tcl-lsp/issues/3613) | Open | 09 | False W127: Tk option values that Tk accepts as a prefix (`-anchor c`, `-relief sun`) |
-| [#3614](https://github.com/bitwisecook/tcl-lsp/issues/3614) | Open | 09 | False W100, W123, W125, W126 and W127: argument checks read a `{*}` word as one word |
-| [#3615](https://github.com/bitwisecook/tcl-lsp/issues/3615) | Open, blocks 2.2.8 | TclOO | Shortened and qualified TclOO definition words are not highlighted, folded or fully checked (2.2.8) |
-| [#3616](https://github.com/bitwisecook/tcl-lsp/issues/3616) | Open, blocks 2.2.8 | TclOO | False W308 for methods of a class built by a loop, a string, a helper procedure or [self] (2.2.8) |
-| [#3617](https://github.com/bitwisecook/tcl-lsp/issues/3617) | Open, blocks 2.2.8 | TclOO | Renaming a method, instance variable, property or class misses many TclOO uses and breaks the program (2.2.8) |
-| [#3618](https://github.com/bitwisecook/tcl-lsp/issues/3618) | Open, blocks 2.2.8 | TclOO | Methods and constructors have no signature help, thin hover, and completion and definition gaps (2.2.8) |
-| [#3619](https://github.com/bitwisecook/tcl-lsp/issues/3619) | Open, blocks 2.2.8 | TclOO | TclOO errors that Tcl always raises are not reported (2.2.8) |
-| [#3620](https://github.com/bitwisecook/tcl-lsp/issues/3620) | Open | 16 | Runtimes: `namespace forget` keeps an imported command in the standalone runtime, and `tclvm` misses the first link of an import chain |
-| [#3621](https://github.com/bitwisecook/tcl-lsp/issues/3621) | Open | 16 | `tclvm` cannot load packages of the library named by `TCL_LIBRARY` (`package require tcltest`) until `init.tcl` is sourced |
-| [#3622](https://github.com/bitwisecook/tcl-lsp/issues/3622) | Open | 16 | Runtimes: TclOO of Tcl 9.0 is incomplete (`classmethod`, `initialise`, `oo::singleton`, `oo::abstract`, private methods) |
-| [#3623](https://github.com/bitwisecook/tcl-lsp/issues/3623) | Open | 09 | False E002, E004 and E005: `{*}` in a script built with `[list …]` counts as one word |
+| [#3609](https://github.com/bitwisecook/tcl-lsp/issues/3609) | Closed, completed 2026-12-30 | — | False E003: `package vsatisfies` with several requirements is valid from Tcl 8.5 |
+| [#3610](https://github.com/bitwisecook/tcl-lsp/issues/3610) | Closed, completed 2026-12-30 | — | False E002: a last operand spelled like an option (`namespace which -command`, `string equal -nocase $x`) |
+| [#3611](https://github.com/bitwisecook/tcl-lsp/issues/3611) | Closed, completed 2026-12-30 | — | False E004: `if` with `{*}` counts the expanded list as one word |
+| [#3612](https://github.com/bitwisecook/tcl-lsp/issues/3612) | Closed, completed 2026-12-30 | — | False W127: unique prefixes that Tcl accepts (`fileevent $f r`, `chan event`, `try`, `zlib`) |
+| [#3613](https://github.com/bitwisecook/tcl-lsp/issues/3613) | Closed, completed 2026-12-30 | — | False W127: Tk option values that Tk accepts as a prefix (`-anchor c`, `-relief sun`) |
+| [#3614](https://github.com/bitwisecook/tcl-lsp/issues/3614) | Closed, completed 2026-12-30 | — | False W100, W123, W125, W126 and W127: argument checks read a `{*}` word as one word |
+| [#3615](https://github.com/bitwisecook/tcl-lsp/issues/3615) | Closed, completed 2026-12-30 | — | Shortened and qualified TclOO definition words are not highlighted, folded or fully checked (2.2.8) |
+| [#3616](https://github.com/bitwisecook/tcl-lsp/issues/3616) | Closed, completed 2026-12-30 | — | False W308 for methods of a class built by a loop, a string, a helper procedure or [self] (2.2.8) |
+| [#3617](https://github.com/bitwisecook/tcl-lsp/issues/3617) | Closed, completed 2026-12-31 | — | Renaming a method, instance variable, property or class misses many TclOO uses and breaks the program (2.2.8) |
+| [#3618](https://github.com/bitwisecook/tcl-lsp/issues/3618) | Closed, completed 2026-12-31 | — | Methods and constructors have no signature help, thin hover, and completion and definition gaps (2.2.8) |
+| [#3619](https://github.com/bitwisecook/tcl-lsp/issues/3619) | Closed, completed 2026-12-31 | — | TclOO errors that Tcl always raises are not reported (2.2.8) |
+| [#3620](https://github.com/bitwisecook/tcl-lsp/issues/3620) | Closed, completed 2026-12-30 | — | Runtimes: `namespace forget` keeps an imported command in the standalone runtime, and `tclvm` misses the first link of an import chain |
+| [#3621](https://github.com/bitwisecook/tcl-lsp/issues/3621) | Closed, completed 2026-12-30 | — | `tclvm` cannot load packages of the library named by `TCL_LIBRARY` (`package require tcltest`) until `init.tcl` is sourced |
+| [#3622](https://github.com/bitwisecook/tcl-lsp/issues/3622) | Closed, completed 2026-12-30 | — | Runtimes: TclOO of Tcl 9.0 is incomplete (`classmethod`, `initialise`, `oo::singleton`, `oo::abstract`, private methods) |
+| [#3623](https://github.com/bitwisecook/tcl-lsp/issues/3623) | Closed, completed 2026-12-30 | — | False E002, E004 and E005: `{*}` in a script built with `[list …]` counts as one word |
 | [#3625](https://github.com/bitwisecook/tcl-lsp/issues/3625) | Open | 16 | tclvm needs 1.6 seconds to source tcltest.tcl, almost all of it in the compiler's whole-file analyses |
 | [#3626](https://github.com/bitwisecook/tcl-lsp/issues/3626) | Closed, completed 2026-12-30 | — | Runtimes: a procedure that returns `expr {(1.50)}` gives `1.5`; Tcl 8.5 and later give `1.50` |
-| [#3628](https://github.com/bitwisecook/tcl-lsp/issues/3628) | Open | 15 | Unrelated files in a workspace change each other's reports: false E002/E003 and a hidden W210 (editor and `tcl diag`) |
-| [#3629](https://github.com/bitwisecook/tcl-lsp/issues/3629) | Open, blocks 2.2.8 | 04 | T100 false negative: taint is lost when a variable is passed by name to a procedure (`upvar`) (2.2.8) |
-| [#3630](https://github.com/bitwisecook/tcl-lsp/issues/3630) | Open | 06 | Rename and references miss the variable in `unset v`, so the rename breaks the program |
+| [#3628](https://github.com/bitwisecook/tcl-lsp/issues/3628) | Closed, completed 2026-12-30 | — | Unrelated files in a workspace change each other's reports: false E002/E003 and a hidden W210 (editor and `tcl diag`) |
+| [#3629](https://github.com/bitwisecook/tcl-lsp/issues/3629) | Closed, completed 2026-12-30 | — | T100 false negative: taint is lost when a variable is passed by name to a procedure (`upvar`) (2.2.8) |
+| [#3630](https://github.com/bitwisecook/tcl-lsp/issues/3630) | Closed, completed 2026-12-30 | — | Rename and references miss the variable in `unset v`, so the rename breaks the program |
 | [#3631](https://github.com/bitwisecook/tcl-lsp/issues/3631) | Closed, completed 2026-12-30 | — | False W123: a procedure called in `[namespace eval n {f 1}]` is looked up outside `n` (2.2.8) |
-| [#3634](https://github.com/bitwisecook/tcl-lsp/issues/3634) | Open | 11 | Both runtimes: step traces miss the member command that a built-in ensemble runs (`string length` as `::tcl::string::length`) |
-| [#3635](https://github.com/bitwisecook/tcl-lsp/issues/3635) | Open | 11 | Both runtimes: a replaced or removed ensemble member (`::tcl::string::length`) is ignored by `string length` |
+| [#3634](https://github.com/bitwisecook/tcl-lsp/issues/3634) | Closed, completed 2026-12-30 | — | Both runtimes: step traces miss the member command that a built-in ensemble runs (`string length` as `::tcl::string::length`) |
+| [#3635](https://github.com/bitwisecook/tcl-lsp/issues/3635) | Closed, completed 2026-12-30 | — | Both runtimes: a replaced or removed ensemble member (`::tcl::string::length`) is ignored by `string length` |
 | [#3636](https://github.com/bitwisecook/tcl-lsp/issues/3636) | Closed, completed 2026-12-30 | — | `tcl opt` forwards a global past `update` when an event handler was scheduled by code kept in a variable |
 | [#3637](https://github.com/bitwisecook/tcl-lsp/issues/3637) | Closed, completed 2026-12-30 | — | `tcl opt` folds a builtin or a procedure that a stored script replaces |
 | [#3638](https://github.com/bitwisecook/tcl-lsp/issues/3638) | Closed, completed 2026-12-30 | — | `tcl opt` folds `[info exists a($k)]` when `$k` is not set, which hides the error |
-| [#3639](https://github.com/bitwisecook/tcl-lsp/issues/3639) | Open | 13 | Optimiser: unwrapping a top-level `if 1 {…}` changes how `expr {(1.50)}` prints |
-| [#3640](https://github.com/bitwisecook/tcl-lsp/issues/3640) | Open | 16 | TclVM: `lappend` copies the whole list on each call |
-| [#3641](https://github.com/bitwisecook/tcl-lsp/issues/3641) | Open | 16 | Both runtimes search a dictionary from the start; TclVM copies it on each `dict set` |
+| [#3639](https://github.com/bitwisecook/tcl-lsp/issues/3639) | Closed, completed 2026-12-30 | — | Optimiser: unwrapping a top-level `if 1 {…}` changes how `expr {(1.50)}` prints |
+| [#3640](https://github.com/bitwisecook/tcl-lsp/issues/3640) | Closed, completed 2026-12-30 | — | TclVM: `lappend` copies the whole list on each call |
+| [#3641](https://github.com/bitwisecook/tcl-lsp/issues/3641) | Closed, completed 2026-12-30 | — | Both runtimes search a dictionary from the start; TclVM copies it on each `dict set` |
 | [#3642](https://github.com/bitwisecook/tcl-lsp/issues/3642) | Closed, completed 2026-12-30 | — | W210 misses four reads after a link or a script in another frame |
 | [#3644](https://github.com/bitwisecook/tcl-lsp/issues/3644) | Closed, completed 2026-12-30 | — | W210 false positive: `[info exists x]` does not guard a read in a file with a computed `proc` name |
-| [#3645](https://github.com/bitwisecook/tcl-lsp/issues/3645) | Open, blocks 2.2.8 | 12 | The first "wrong # args" error in the standalone runtime takes about 40 ms (2.2.8) |
-| [#3647](https://github.com/bitwisecook/tcl-lsp/issues/3647) | Open, blocks 2.2.8 | 12 | The standalone runtime does not find timerate on Tcl 8.6 (2.2.8) |
-| [#3649](https://github.com/bitwisecook/tcl-lsp/issues/3649) | Open | 06 | References of a procedure list the imports and imported calls of an earlier procedure of the same name |
-| [#3650](https://github.com/bitwisecook/tcl-lsp/issues/3650) | Open, blocks 2.2.8 | 12 | `file copy` of a directory or a read-only file fails on Windows (2.2.8) |
-| [#3651](https://github.com/bitwisecook/tcl-lsp/issues/3651) | Open | 02 | W210 false positive: a command inside `[…]` or `catch` that a namespace redefines or renames is read as the builtin |
-| [#3653](https://github.com/bitwisecook/tcl-lsp/issues/3653) | Open, blocks 2.2.8 | 12 | Standalone runtime: the faults of #3461, #3483, #3485, #3486, #3487 and #3626 remain after TclVM is fixed (2.2.8) |
+| [#3645](https://github.com/bitwisecook/tcl-lsp/issues/3645) | Closed, completed 2026-12-30 | — | The first "wrong # args" error in the standalone runtime takes about 40 ms (2.2.8) |
+| [#3647](https://github.com/bitwisecook/tcl-lsp/issues/3647) | Closed, completed 2026-12-30 | — | The standalone runtime does not find timerate on Tcl 8.6 (2.2.8) |
+| [#3649](https://github.com/bitwisecook/tcl-lsp/issues/3649) | Closed, completed 2026-12-30 | — | References of a procedure list the imports and imported calls of an earlier procedure of the same name |
+| [#3650](https://github.com/bitwisecook/tcl-lsp/issues/3650) | Closed, completed 2026-12-30 | — | `file copy` of a directory or a read-only file fails on Windows (2.2.8) |
+| [#3651](https://github.com/bitwisecook/tcl-lsp/issues/3651) | Closed, completed 2026-12-30 | — | W210 false positive: a command inside `[…]` or `catch` that a namespace redefines or renames is read as the builtin |
+| [#3653](https://github.com/bitwisecook/tcl-lsp/issues/3653) | Closed, completed 2026-12-30 | — | Standalone runtime: the faults of #3461, #3483, #3485, #3486, #3487 and #3626 remain after TclVM is fixed (2.2.8) |
 | [#3654](https://github.com/bitwisecook/tcl-lsp/issues/3654) | Closed, completed 2026-12-30 | — | `tcl opt` changes `$a in $a >= 3`: the parser binds `in` and `ni` tighter than Tcl does |
 | [#3655](https://github.com/bitwisecook/tcl-lsp/issues/3655) | Closed, completed 2026-12-30 | — | `tcl opt` removes `~~` from a floating-point number, which hides the error |
-| [#3656](https://github.com/bitwisecook/tcl-lsp/issues/3656) | Open | 01 | W210 false positive: `set r [list $r]` after a `dict with` on a dictionary with unknown keys |
-| [#3657](https://github.com/bitwisecook/tcl-lsp/issues/3657) | Open | 17 | Nested command substitutions and files of many small procedures are slow to analyse |
+| [#3656](https://github.com/bitwisecook/tcl-lsp/issues/3656) | Closed, completed 2026-12-30 | — | W210 false positive: `set r [list $r]` after a `dict with` on a dictionary with unknown keys |
+| [#3657](https://github.com/bitwisecook/tcl-lsp/issues/3657) | Closed, completed 2026-12-30 | — | Nested command substitutions and files of many small procedures are slow to analyse |
 | [#3659](https://github.com/bitwisecook/tcl-lsp/issues/3659) | Open | 11 | `info frame` lines are too low after a backslash-newline in a body (both runtimes) |
 | [#3660](https://github.com/bitwisecook/tcl-lsp/issues/3660) | Closed, completed 2026-12-30 | — | `tcl minify --compact` renames a variable that a Tcllib command receives by name (`cmdline::getopt argv …`) (2.2.8) |
 | [#3662](https://github.com/bitwisecook/tcl-lsp/issues/3662) | Closed, completed 2026-12-30 | — | W123 lost for a procedure that a factory's `proc` never creates (`proc $name {} [return x]`) |
-| [#3663](https://github.com/bitwisecook/tcl-lsp/issues/3663) | Open | 02 | W210 false positive: `$errorInfo` or `$errorCode` read at the top level after `catch` caught an error |
-| [#3664](https://github.com/bitwisecook/tcl-lsp/issues/3664) | Open, blocks 2.2.8 | 16 | Standalone runtime: a script that changes the dictionary or list being walked uses freed memory and aborts (2.2.8) |
-| [#3665](https://github.com/bitwisecook/tcl-lsp/issues/3665) | Open, blocks 2.2.8 | 16 | tclvm: a command name in braces is substituted, `{foo$a} 1` reads the variable `a` (2.2.8) |
+| [#3663](https://github.com/bitwisecook/tcl-lsp/issues/3663) | Closed, completed 2026-12-30 | — | W210 false positive: `$errorInfo` or `$errorCode` read at the top level after `catch` caught an error |
+| [#3664](https://github.com/bitwisecook/tcl-lsp/issues/3664) | Closed, completed 2026-12-30 | — | Standalone runtime: a script that changes the dictionary or list being walked uses freed memory and aborts (2.2.8) |
+| [#3665](https://github.com/bitwisecook/tcl-lsp/issues/3665) | Closed, completed 2026-12-30 | — | tclvm: a command name in braces is substituted, `{foo$a} 1` reads the variable `a` (2.2.8) |
 | [#3666](https://github.com/bitwisecook/tcl-lsp/issues/3666) | Closed, completed 2026-12-30 | — | tcl opt prints a grouped constant in a choice without its parentheses, so `5.` becomes `5.0` |
 | [#3667](https://github.com/bitwisecook/tcl-lsp/issues/3667) | Closed, completed 2026-12-30 | — | Miscompile: a global that a procedure writes through the text of its argument (`expr $c`, `subst $c`) keeps its old value (2.2.8) |
 | [#3668](https://github.com/bitwisecook/tcl-lsp/issues/3668) | Closed, completed 2026-12-30 | — | Miscompile: a store that a followed script reads (`eval $s`, `lsort -command`) is deleted |
-| [#3669](https://github.com/bitwisecook/tcl-lsp/issues/3669) | Open | 09 | No E002/E003 for a script written as one word or with `list` inside brackets (`puts [eval g]`) |
+| [#3669](https://github.com/bitwisecook/tcl-lsp/issues/3669) | Closed, completed 2026-12-31 | — | No E002/E003 for a script written as one word or with `list` inside brackets (`puts [eval g]`) |
 | [#3670](https://github.com/bitwisecook/tcl-lsp/issues/3670) | Closed, completed 2026-12-30 | — | Miscompile: `tcl opt` misses what a trace callback written as an `apply` lambda writes in the frame that fires it |
-| [#3671](https://github.com/bitwisecook/tcl-lsp/issues/3671) | Open | 09 | False "Too few arguments" and "Too many arguments" for Tcllib commands: 169 registry entries differ from the procedures |
+| [#3671](https://github.com/bitwisecook/tcl-lsp/issues/3671) | Closed, completed 2026-12-30 | — | False "Too few arguments" and "Too many arguments" for Tcllib commands: 169 registry entries differ from the procedures |
 | [#3672](https://github.com/bitwisecook/tcl-lsp/issues/3672) | Closed, completed 2026-12-30 | — | Miscompile: `tcl opt` misses a variable that a trace callback names through the words `trace` appends |
 | [#3673](https://github.com/bitwisecook/tcl-lsp/issues/3673) | Open | 02 | W210 misses a read after `if {[catch {…}]} {puts bad}` when the caught script fails before its write |
 | [#3675](https://github.com/bitwisecook/tcl-lsp/issues/3675) | Open | 03 | Miscompile: a store is deleted when its name reaches a package command in a variable (`htmlparse::parse -incvar $which`) |
 | [#3677](https://github.com/bitwisecook/tcl-lsp/issues/3677) | Open | 02 | W210: three reads missed (late `upvar`, `unset` of the linked global, `dict with` a missing variable), and one false after `time {time {…}}` |
 | [#3678](https://github.com/bitwisecook/tcl-lsp/issues/3678) | Closed, completed 2026-12-30 | — | O100 in the condition of an inner `?:` changes the spelling of a grouped number (2.2.8) |
 | [#3680](https://github.com/bitwisecook/tcl-lsp/issues/3680) | Closed, duplicate 2026-12-30 | — | `tcl diag` and `tcl opt` panic on a braced body with more text behind it at the end of the file |
-| [#3681](https://github.com/bitwisecook/tcl-lsp/issues/3681) | Open | 14 | Miscompile: `tcl opt` misses a write in text that a procedure evaluates when a trace calls it |
-| [#3682](https://github.com/bitwisecook/tcl-lsp/issues/3682) | Open, blocks 2.2.8 | 05 | O110 drops `+ 0` from a variable that holds `true`, and the error with it (2.2.8) |
-| [#3683](https://github.com/bitwisecook/tcl-lsp/issues/3683) | Open, blocks 2.2.8 | 14 | `tcl diag` and `tcl opt` panic in `token_text_in` on an unmatched brace (2.2.8) |
-| [#3684](https://github.com/bitwisecook/tcl-lsp/issues/3684) | Open, blocks 2.2.8 | 13 | Miscompile: a store is deleted that the text evaluated by an applied lambda reads (`apply {{c} {expr $c}} {[uplevel 1 …]}`) (2.2.8) |
-| [#3685](https://github.com/bitwisecook/tcl-lsp/issues/3685) | Open | 11 | tclvm: `global` with a qualified name fails or makes no local variable |
+| [#3681](https://github.com/bitwisecook/tcl-lsp/issues/3681) | Closed, completed 2026-12-30 | — | Miscompile: `tcl opt` misses a write in text that a procedure evaluates when a trace calls it |
+| [#3682](https://github.com/bitwisecook/tcl-lsp/issues/3682) | Closed, completed 2026-12-30 | — | O110 drops `+ 0` from a variable that holds `true`, and the error with it (2.2.8) |
+| [#3683](https://github.com/bitwisecook/tcl-lsp/issues/3683) | Closed, completed 2026-12-30 | — | `tcl diag` and `tcl opt` panic in `token_text_in` on an unmatched brace (2.2.8) |
+| [#3684](https://github.com/bitwisecook/tcl-lsp/issues/3684) | Closed, completed 2026-12-30 | — | Miscompile: a store is deleted that the text evaluated by an applied lambda reads (`apply {{c} {expr $c}} {[uplevel 1 …]}`) (2.2.8) |
+| [#3685](https://github.com/bitwisecook/tcl-lsp/issues/3685) | Closed, completed 2026-12-30 | — | tclvm: `global` with a qualified name fails or makes no local variable |
 | [#3686](https://github.com/bitwisecook/tcl-lsp/issues/3686) | Closed, completed 2026-12-30 | — | Miscompile: the variable that a `catch` writes inside `catch {eval {…}}` keeps its old value (2.2.8) |
 | [#3688](https://github.com/bitwisecook/tcl-lsp/issues/3688) | Open | 04 | T100 and T101 false positives that remain after the 2.2.8 taint work: socket handles, checked integers, an `argv` parameter |
 | [#3689](https://github.com/bitwisecook/tcl-lsp/issues/3689) | Open | 04 | T100 false negatives: `append` and `lappend` results, scripts in variables, `uplevel #0`, run-time names and `socket -server` callbacks |
-| [#3691](https://github.com/bitwisecook/tcl-lsp/issues/3691) | Open, blocks 2.2.8 | 03 | `tcl opt` changes the spelling of a number in parentheses in a nested `?:` (2.2.8) |
-| [#3692](https://github.com/bitwisecook/tcl-lsp/issues/3692) | Open | 14 | Rename of a procedure, namespace or variable misses uses and breaks the program (13 causes) |
-| [#3694](https://github.com/bitwisecook/tcl-lsp/issues/3694) | Open | 16 | Runtimes: nine tests of Tcl 9.0.5 `namespace.test` fail (a delete trace removes all global commands, `info commands` ignores the namespace path) |
-| [#3699](https://github.com/bitwisecook/tcl-lsp/issues/3699) | Open, blocks 2.2.8 | 04 | `tcl diag` never finishes on a small recursive procedure (taint analysis does not settle) (2.2.8) |
+| [#3691](https://github.com/bitwisecook/tcl-lsp/issues/3691) | Closed, completed 2026-12-30 | — | `tcl opt` changes the spelling of a number in parentheses in a nested `?:` (2.2.8) |
+| [#3692](https://github.com/bitwisecook/tcl-lsp/issues/3692) | Closed, completed 2026-12-31 | — | Rename of a procedure, namespace or variable misses uses and breaks the program (13 causes) |
+| [#3694](https://github.com/bitwisecook/tcl-lsp/issues/3694) | Closed, completed 2026-12-30 | — | Runtimes: nine tests of Tcl 9.0.5 `namespace.test` fail (a delete trace removes all global commands, `info commands` ignores the namespace path) |
+| [#3699](https://github.com/bitwisecook/tcl-lsp/issues/3699) | Closed, completed 2026-12-30 | — | `tcl diag` never finishes on a small recursive procedure (taint analysis does not settle) (2.2.8) |
 | [#3701](https://github.com/bitwisecook/tcl-lsp/issues/3701) | Open | 12 | On Windows, `tclvm` reads paths as Unix does and reports `tcl_platform(platform)` as `unix` |
-| [#3702](https://github.com/bitwisecook/tcl-lsp/issues/3702) | Open, blocks 2.2.8 | 13 | Quick fix "Wrap code block in braces" leaves a stray quote or changes what a quoted script does (W105) (2.2.8) |
-| [#3703](https://github.com/bitwisecook/tcl-lsp/issues/3703) | Open, blocks 2.2.8 | 13 | Quick fix "Rewrite to `eval [list …]`" breaks a script of several commands or with nested quotes (W101) (2.2.8) |
-| [#3704](https://github.com/bitwisecook/tcl-lsp/issues/3704) | Open, blocks 2.2.8 | 13 | Quick fix for a typographic quote leaves a line that does not parse (W108) (2.2.8) |
-| [#3705](https://github.com/bitwisecook/tcl-lsp/issues/3705) | Open, blocks 2.2.8 | 13 | "Suppress … with a noqa comment" inserts the comment inside a continued command or a string (2.2.8) |
-| [#3706](https://github.com/bitwisecook/tcl-lsp/issues/3706) | Open, blocks 2.2.8 | 13 | "Extract to data-group" is offered in plain Tcl files and writes `class match` there (2.2.8) |
-| [#3707](https://github.com/bitwisecook/tcl-lsp/issues/3707) | Open, blocks 2.2.8 | 13 | "Convert to switch" writes a broken list for a value with spaces in braces (`$x eq {a b}`) (2.2.8) |
-| [#3708](https://github.com/bitwisecook/tcl-lsp/issues/3708) | Open, blocks 2.2.8 | 13 | "Inline variable" deletes a variable that is still used by its name or from another frame (2.2.8) |
-| [#3709](https://github.com/bitwisecook/tcl-lsp/issues/3709) | Open, blocks 2.2.8 | 13 | "Extract selection into proc" changes the result: arrays, `args`, a global link, a variable handed over by name, multi-line values (2.2.8) |
-| [#3710](https://github.com/bitwisecook/tcl-lsp/issues/3710) | Open, blocks 2.2.8 | 13 | "Apply De Morgan's law" ignores precedence: `!($a && $b \|\| $c)` becomes `!$a \|\| !$b \|\| $c` (2.2.8) |
-| [#3711](https://github.com/bitwisecook/tcl-lsp/issues/3711) | Open, blocks 2.2.8 | 13 | Quick fix "Add catch result variable(s)" overwrites a variable called `result` or `options` (W302) (2.2.8) |
-| [#3712](https://github.com/bitwisecook/tcl-lsp/issues/3712) | Open, blocks 2.2.8 | 13 | "Extract into variable" inserts `set result …` between the clauses of a `switch` (2.2.8) |
-| [#3713](https://github.com/bitwisecook/tcl-lsp/issues/3713) | Open, blocks 2.2.8 | 13 | "Inline proc" moves a call to a command of another namespace (2.2.8) |
-| [#3714](https://github.com/bitwisecook/tcl-lsp/issues/3714) | Open | 13 | Quick fix for an unbraced expression changes it: `expr "abs(-2)" + 1`, `expr "1 + 1" * $x`, `expr \$x*2` (W100, "Brace expr") |
-| [#3715](https://github.com/bitwisecook/tcl-lsp/issues/3715) | Open | 13 | W304 asks for `--` where the release has no such option: `vwait -- $v` fails before Tcl 9.0 |
-| [#3716](https://github.com/bitwisecook/tcl-lsp/issues/3716) | Open | 02 | W210 false positive: a variable set by an `upvar` helper, in a file with a deferred script that calls an unknown command (`after 2000 {foo 1}`) |
+| [#3702](https://github.com/bitwisecook/tcl-lsp/issues/3702) | Closed, completed 2026-12-31 | — | Quick fix "Wrap code block in braces" leaves a stray quote or changes what a quoted script does (W105) (2.2.8) |
+| [#3703](https://github.com/bitwisecook/tcl-lsp/issues/3703) | Closed, completed 2026-12-31 | — | Quick fix "Rewrite to `eval [list …]`" breaks a script of several commands or with nested quotes (W101) (2.2.8) |
+| [#3704](https://github.com/bitwisecook/tcl-lsp/issues/3704) | Closed, completed 2026-12-31 | — | Quick fix for a typographic quote leaves a line that does not parse (W108) (2.2.8) |
+| [#3705](https://github.com/bitwisecook/tcl-lsp/issues/3705) | Closed, completed 2026-12-31 | — | "Suppress … with a noqa comment" inserts the comment inside a continued command or a string (2.2.8) |
+| [#3706](https://github.com/bitwisecook/tcl-lsp/issues/3706) | Closed, completed 2026-12-31 | — | "Extract to data-group" is offered in plain Tcl files and writes `class match` there (2.2.8) |
+| [#3707](https://github.com/bitwisecook/tcl-lsp/issues/3707) | Closed, completed 2026-12-31 | — | "Convert to switch" writes a broken list for a value with spaces in braces (`$x eq {a b}`) (2.2.8) |
+| [#3708](https://github.com/bitwisecook/tcl-lsp/issues/3708) | Closed, completed 2026-12-31 | — | "Inline variable" deletes a variable that is still used by its name or from another frame (2.2.8) |
+| [#3709](https://github.com/bitwisecook/tcl-lsp/issues/3709) | Closed, completed 2026-12-31 | — | "Extract selection into proc" changes the result: arrays, `args`, a global link, a variable handed over by name, multi-line values (2.2.8) |
+| [#3710](https://github.com/bitwisecook/tcl-lsp/issues/3710) | Closed, completed 2026-12-31 | — | "Apply De Morgan's law" ignores precedence: `!($a && $b \|\| $c)` becomes `!$a \|\| !$b \|\| $c` (2.2.8) |
+| [#3711](https://github.com/bitwisecook/tcl-lsp/issues/3711) | Closed, completed 2026-12-31 | — | Quick fix "Add catch result variable(s)" overwrites a variable called `result` or `options` (W302) (2.2.8) |
+| [#3712](https://github.com/bitwisecook/tcl-lsp/issues/3712) | Closed, completed 2026-12-31 | — | "Extract into variable" inserts `set result …` between the clauses of a `switch` (2.2.8) |
+| [#3713](https://github.com/bitwisecook/tcl-lsp/issues/3713) | Closed, completed 2026-12-31 | — | "Inline proc" moves a call to a command of another namespace (2.2.8) |
+| [#3714](https://github.com/bitwisecook/tcl-lsp/issues/3714) | Closed, completed 2026-12-31 | — | Quick fix for an unbraced expression changes it: `expr "abs(-2)" + 1`, `expr "1 + 1" * $x`, `expr \$x*2` (W100, "Brace expr") |
+| [#3715](https://github.com/bitwisecook/tcl-lsp/issues/3715) | Closed, completed 2026-12-31 | — | W304 asks for `--` where the release has no such option: `vwait -- $v` fails before Tcl 9.0 |
+| [#3716](https://github.com/bitwisecook/tcl-lsp/issues/3716) | Closed, completed 2026-12-31 | — | W210 false positive: a variable set by an `upvar` helper, in a file with a deferred script that calls an unknown command (`after 2000 {foo 1}`) |
 | [#3718](https://github.com/bitwisecook/tcl-lsp/issues/3718) | Open | 02 | Miscompile: `tcl opt` drops the braces of a variable name that holds a `$` (`set {a$b} [expr {1+2}]`) |
-| [#3719](https://github.com/bitwisecook/tcl-lsp/issues/3719) | Open | 11 | Standalone runtime: a link to an element ignores the array default, and `array default` accepts an element name |
-| [#3720](https://github.com/bitwisecook/tcl-lsp/issues/3720) | Open | 08 | Miscompile: `tcl opt` deletes a store that a lambda kept in a variable reads through `upvar` (`apply $::lam $nm`) |
-| [#3721](https://github.com/bitwisecook/tcl-lsp/issues/3721) | Open | 08 | `tcl minify --compact` renames a variable that an evaluated script in a variable reads through `upvar` (`set s {upvar 1 $nm v; …}; eval $s`) |
+| [#3719](https://github.com/bitwisecook/tcl-lsp/issues/3719) | Closed, completed 2026-12-31 | — | Standalone runtime: a link to an element ignores the array default, and `array default` accepts an element name |
+| [#3720](https://github.com/bitwisecook/tcl-lsp/issues/3720) | Closed, completed 2026-12-31 | — | Miscompile: `tcl opt` deletes a store that a lambda kept in a variable reads through `upvar` (`apply $::lam $nm`) |
+| [#3721](https://github.com/bitwisecook/tcl-lsp/issues/3721) | Closed, completed 2026-12-31 | — | `tcl minify --compact` renames a variable that an evaluated script in a variable reads through `upvar` (`set s {upvar 1 $nm v; …}; eval $s`) |
 | [#3722](https://github.com/bitwisecook/tcl-lsp/issues/3722) | Open | 08 | `tcl format`: `enforceBracedExpr` braces an expression whose variable holds an operator or a whole expression (`expr $a $op 2`) |
-| [#3724](https://github.com/bitwisecook/tcl-lsp/issues/3724) | Open | 02 | W210 false positive: a variable that a script given to `catch $script` or `subst $text` sets |
+| [#3724](https://github.com/bitwisecook/tcl-lsp/issues/3724) | Closed, completed 2026-12-31 | — | W210 false positive: a variable that a script given to `catch $script` or `subst $text` sets |
+| [#3726](https://github.com/bitwisecook/tcl-lsp/issues/3726) | Closed, completed 2026-12-31 | — | `tcl opt` takes seconds on a procedure that calls itself several times with growing arguments |
+| [#3728](https://github.com/bitwisecook/tcl-lsp/issues/3728) | Closed, completed 2026-12-31 | — | TclVM: `eval [list if 1 $x]` runs a script whose last quote or bracket is not closed |
+| [#3729](https://github.com/bitwisecook/tcl-lsp/issues/3729) | Closed, completed 2026-12-31 | — | False W210 after a caught global script that always sets the variable |
+| [#3730](https://github.com/bitwisecook/tcl-lsp/issues/3730) | Closed, completed 2026-12-31 | — | Runtimes: a link to an element of a scalar is accepted or misreported |
+| [#3731](https://github.com/bitwisecook/tcl-lsp/issues/3731) | Open | TclOO | Rename refuses names that it could rename (in Tcllib 122 of 292 TclOO and snit places are refused, and 40 of 352 ordinary ones without need) |
+| [#3734](https://github.com/bitwisecook/tcl-lsp/issues/3734) | Closed, completed 2026-12-31 | — | W210 false positives: `[set [pick a]]`, a caught error read in a `switch -glob` arm, and `snit::macro` parameters |
+| [#3735](https://github.com/bitwisecook/tcl-lsp/issues/3735) | Closed, completed 2026-12-31 | — | "Inline variable" and "Extract selection into proc" miss variables that are set without being named (`dict with d {}`, `uplevel 0 {set t 2}`) |
+| [#3736](https://github.com/bitwisecook/tcl-lsp/issues/3736) | Closed, completed 2026-12-31 | — | Taint false positives in tcltest files: text in braces with `[read …]`, and `-cleanup` after another test's variable (2.2.8) |
+| [#3738](https://github.com/bitwisecook/tcl-lsp/issues/3738) | Closed, completed 2026-12-31 | — | `tclvm`: `clock format`, `scan` and `add` fail with the library of Tcl 8.5 (2.2.8) |
+| [#3739](https://github.com/bitwisecook/tcl-lsp/issues/3739) | Open | 02 | Spec packs: let a command declare a file-wide constant that procedures read without `global` (false W210) |
+| [#3740](https://github.com/bitwisecook/tcl-lsp/issues/3740) | Open | 04 | T100 is reported twice for an array element that a procedure taints |
+| [#3741](https://github.com/bitwisecook/tcl-lsp/issues/3741) | Open | 08 | `tcl format` moves a trailing `;#` comment below its command, onto the next one |
+| [#3742](https://github.com/bitwisecook/tcl-lsp/issues/3742) | Open | 08 | Formatter: a setting to keep columns aligned by hand |
+| [#3743](https://github.com/bitwisecook/tcl-lsp/issues/3743) | Open | 02 | W210 is lost after `catch [list cmd …]` when cmd runs its argument in the caller, or is computed |
+| [#3744](https://github.com/bitwisecook/tcl-lsp/issues/3744) | Open | 08 | tcl opt moves an assignment into a switch body that is a pattern list when the string holds an option |
+| [#3745](https://github.com/bitwisecook/tcl-lsp/issues/3745) | Open | 14 | Rename changes a program without a refusal in rare forms: a variable named only by values, `app::$f`, an object whose class changes through a computed word, a class behind an alias |
+| [#3746](https://github.com/bitwisecook/tcl-lsp/issues/3746) | Open | 02 | False W210: unknown command in a `while {[command]}` body, and `info exists` beside `interp delete` |
+| [#3747](https://github.com/bitwisecook/tcl-lsp/issues/3747) | Open | 04 | No taint warning for input that a script reads into a variable of another interpreter |
+| [#3749](https://github.com/bitwisecook/tcl-lsp/issues/3749) | Open | 02 | W123 depends on which Tcl library is installed on the machine |
+| [#3750](https://github.com/bitwisecook/tcl-lsp/issues/3750) | Open | 16 | Runtimes: a body with a parse fault: `subst` skips the commands before it, 8.4 runs them, `errorInfo` lacks a frame |
+| [#3751](https://github.com/bitwisecook/tcl-lsp/issues/3751) | Open | 03 | `tcl opt` on Tcl 8.4: an integer past 64 bits, an `Inf` default or `08` gains or loses an error |
+| [#3752](https://github.com/bitwisecook/tcl-lsp/issues/3752) | Open | 14 | No report for some class mistakes: classvariable, destroyed objects, properties, argument counts, callback |
+| [#3754](https://github.com/bitwisecook/tcl-lsp/issues/3754) | Open | 14 | W308 reports a method that a sourced file, an alias or a computed class name adds |
+| [#3755](https://github.com/bitwisecook/tcl-lsp/issues/3755) | Open | 06 | Rename does not know which files belong together: a separate script is edited too, and computed `source`, `eval`, child interpreters and `pkgIndex.tcl` are not seen |
+| [#3756](https://github.com/bitwisecook/tcl-lsp/issues/3756) | Closed, completed 2026-12-31 | — | Completion never ends and kills the server after `\;` or a `;` in a brace attached to a word (2.2.8) |
+| [#3757](https://github.com/bitwisecook/tcl-lsp/issues/3757) | Open | 14 | `tcl diag` and `tcl opt` panic in the lexer: an unclosed `[` and a no-break space after `{` |
+| [#3758](https://github.com/bitwisecook/tcl-lsp/issues/3758) | Open | 06 | Renaming a method takes minutes in a very large workspace |
+| [#3759](https://github.com/bitwisecook/tcl-lsp/issues/3759) | Open | 06 | Closing a diff view puts its old text into requests for a moment |
+| [#3760](https://github.com/bitwisecook/tcl-lsp/issues/3760) | Open | 14 | W315 misses a circular class graph when two superclasses share a parent |
+| [#3761](https://github.com/bitwisecook/tcl-lsp/issues/3761) | Open | 06 | Language server: in a large folder an edit, and every hover after it, waits until the whole project has been read |
+| [#3762](https://github.com/bitwisecook/tcl-lsp/issues/3762) | Open | 06 | A cancelled rename can leave the warnings of another open file out of date |
+| [#3763](https://github.com/bitwisecook/tcl-lsp/issues/3763) | Open | 06 | A rename can miss a call in a closed file that another program just changed |
+| [#3764](https://github.com/bitwisecook/tcl-lsp/issues/3764) | Open | 06 | Find references can mark a wrong place when the file changes during the request |
+| [#3767](https://github.com/bitwisecook/tcl-lsp/issues/3767) | Open | 06 | Go to definition: deletemethod, renamemethod in another file, and a class method beside an oo::define |
+| [#3768](https://github.com/bitwisecook/tcl-lsp/issues/3768) | Open | 06 | Rename: the same rename is sometimes made and sometimes refused, from one server start to the next |
+| [#3769](https://github.com/bitwisecook/tcl-lsp/issues/3769) | Open | 12 | `tclvm`: with the library of Tcl 8.6, calling `::tcl::clock::format` directly fails and breaks `clock` |
+| [#3770](https://github.com/bitwisecook/tcl-lsp/issues/3770) | Closed, completed 2026-12-31 | — | (2.2.8) W210 false positive: a variable that `scan`, `binary scan` or `regexp` sets and a later command of the same bracket reads (`[scan $c %c r; set r]`) |
+| [#3771](https://github.com/bitwisecook/tcl-lsp/issues/3771) | Open | 04 | False T100 for an imported `makeFile` whose result a procedure reads, and for a value stored later in a `namespace eval` |
+| [#3772](https://github.com/bitwisecook/tcl-lsp/issues/3772) | Open | 13 | "Inline proc" and "Extract selection into proc": rare forms that still change the program |
+| [#3773](https://github.com/bitwisecook/tcl-lsp/issues/3773) | Open | 04 | `tcl diag` and `tcl opt` double their time with each level of nested `[catch {…}]` |
+| [#3774](https://github.com/bitwisecook/tcl-lsp/issues/3774) | Open | 02 | W210 is lost in `return [set q 1; string length $r]`: a read after a command that sets another variable |
 
 <!-- end generated -->

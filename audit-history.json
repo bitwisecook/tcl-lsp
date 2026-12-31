@@ -6796,21 +6796,21 @@
   },
   {
     "number": 3617,
-    "state": "open",
+    "state": "closed",
     "title": "Renaming a method, instance variable, property or class misses many TclOO uses and breaks the program (2.2.8)",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3617",
     "added_after_initial_inventory": true
   },
   {
     "number": 3618,
-    "state": "open",
+    "state": "closed",
     "title": "Methods and constructors have no signature help, thin hover, and completion and definition gaps (2.2.8)",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3618",
     "added_after_initial_inventory": true
   },
   {
     "number": 3619,
-    "state": "open",
+    "state": "closed",
     "title": "TclOO errors that Tcl always raises are not reported (2.2.8)",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3619",
     "added_after_initial_inventory": true
@@ -7216,7 +7216,7 @@
   },
   {
     "number": 3692,
-    "state": "open",
+    "state": "closed",
     "title": "Rename of a procedure, namespace or variable misses uses and breaks the program (13 causes)",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3692",
     "added_after_initial_inventory": true
@@ -7293,7 +7293,7 @@
   },
   {
     "number": 3709,
-    "state": "open",
+    "state": "closed",
     "title": "\"Extract selection into proc\" changes the result: arrays, `args`, a global link, a variable handed over by name, multi-line values (2.2.8)",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3709",
     "added_after_initial_inventory": true
@@ -7321,7 +7321,7 @@
   },
   {
     "number": 3713,
-    "state": "open",
+    "state": "closed",
     "title": "\"Inline proc\" moves a call to a command of another namespace (2.2.8)",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3713",
     "added_after_initial_inventory": true
@@ -7405,7 +7405,7 @@
   },
   {
     "number": 3729,
-    "state": "open",
+    "state": "closed",
     "title": "False W210 after a caught global script that always sets the variable",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3729",
     "added_after_initial_inventory": true
@@ -7426,7 +7426,7 @@
   },
   {
     "number": 3734,
-    "state": "open",
+    "state": "closed",
     "title": "W210 false positives: `[set [pick a]]`, a caught error read in a `switch -glob` arm, and `snit::macro` parameters",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3734",
     "added_after_initial_inventory": true
@@ -7643,7 +7643,7 @@
   },
   {
     "number": 3770,
-    "state": "open",
+    "state": "closed",
     "title": "(2.2.8) W210 false positive: a variable that `scan`, `binary scan` or `regexp` sets and a later command of the same bracket reads (`[scan $c %c r; set r]`)",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3770",
     "added_after_initial_inventory": true
@@ -7658,8 +7658,22 @@
   {
     "number": 3772,
     "state": "open",
-    "title": "\"Inline proc\" and \"Extract selection into proc\": four rare forms still change the program",
+    "title": "\"Inline proc\" and \"Extract selection into proc\": rare forms that still change the program",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3772",
+    "added_after_initial_inventory": true
+  },
+  {
+    "number": 3773,
+    "state": "open",
+    "title": "`tcl diag` and `tcl opt` double their time with each level of nested `[catch {…}]`",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3773",
+    "added_after_initial_inventory": true
+  },
+  {
+    "number": 3774,
+    "state": "open",
+    "title": "W210 is lost in `return [set q 1; string length $r]`: a read after a command that sets another variable",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3774",
     "added_after_initial_inventory": true
   }
 ]
