@@ -34,7 +34,7 @@
 
 use super::MethodCall;
 use crate::analyser::class_hierarchy::{ClassHierarchy, MethodBucket};
-use crate::analyser::state::Analyser;
+use crate::analyser::state::{Analyser, CmdCommandSite};
 use crate::analyser::types::Diagnostic;
 use tcl_registry::definer::MethodReach;
 
@@ -88,6 +88,37 @@ impl Analyser {
         if self.method_overridden_below(class_q, method, provider, external, hierarchy) {
             return None;
         }
+        self.method_arity_diagnostic(call, method, provider, class_q, hierarchy)
+    }
+
+    /// E002 / E003 for `[A new] m …`, with the abstentions of the self
+    /// dispatch for methods the document cannot enumerate.
+    pub(super) fn new_object_arity_diagnostic(
+        &self,
+        site: &CmdCommandSite,
+        method: &str,
+        class_q: &str,
+        hierarchy: Option<&ClassHierarchy>,
+    ) -> Option<Diagnostic> {
+        let hierarchy = hierarchy?;
+        let reach = MethodReach::ObjectCommand;
+        if site.has_expand
+            || !Self::method_word_is_literal(method)
+            || self.site_in_child_interp(site.cmd_span.start())
+            || !self.objdefined_vars.is_empty()
+            || self.objdefine_unresolved_receiver
+            || self.method_set_unknowable(class_q, Some(hierarchy), reach)
+        {
+            return None;
+        }
+        let (provider, _) =
+            hierarchy.dispatch_provider(class_q, method, true, MethodBucket::Instance)?;
+        let receiver = format!("[{}]", super::substitution_inner(&site.cmd_text));
+        let call = MethodCall {
+            receiver: &receiver,
+            argc: site.argc,
+            cmd_span: site.cmd_span,
+        };
         self.method_arity_diagnostic(call, method, provider, class_q, hierarchy)
     }
 
