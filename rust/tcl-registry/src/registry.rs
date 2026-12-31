@@ -2847,6 +2847,26 @@ impl CommandRegistry {
             .is_some_and(|operation| operation.lists_member_names)
     }
 
+    /// The fixed set of words that the third argument of `cmd args…` comes
+    /// from: the categories of `info object isa`. Empty for any other call.
+    #[must_use]
+    pub fn operation_values(&self, cmd: &str, args: &[&str]) -> &'static [crate::hover::ArgValue] {
+        let [sub_word, op_word, ..] = args else {
+            return &[];
+        };
+        self.spec_for_this_registry(cmd)
+            .filter(|spec| spec.name == "info")
+            .and_then(|spec| {
+                let ensemble = spec.resolve_subcommand(sub_word)?;
+                let operation = second_level_operation(spec, sub_word, op_word)?;
+                Some(crate::commands::tcl::info_operation_values(
+                    ensemble.name,
+                    operation.name,
+                ))
+            })
+            .unwrap_or_default()
+    }
+
     /// Whether the command only shows its text to a reader, as `puts` and
     /// `log::debug` do.
     #[must_use]

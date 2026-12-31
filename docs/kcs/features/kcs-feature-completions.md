@@ -29,6 +29,11 @@ offers `length`, `lsort -ncoase` offers `-nocase`, and `$bnaana` offers
 never mixed with fuzzy ones — a fragment that matches something today keeps
 exactly today's list.
 
+### After `info object isa`
+
+`info object isa ` offers its categories: `class`, `metaclass`, `mixin`,
+`object` and `typeof`.
+
 ### After a `TclOO` receiver
 
 A `$obj ` completion offers the receiver class's *instance* members and a

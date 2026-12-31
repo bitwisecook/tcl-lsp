@@ -413,6 +413,7 @@
 5	tcl-lsp-core::tcloo_class_member_refs	test	tcl-lsp-core	tcloo_class_member_refs
 5	tcl-lsp-core::tcloo_dispatch_refs	test	tcl-lsp-core	tcloo_dispatch_refs
 5	tcl-lsp-core::tcloo_editor_help	test	tcl-lsp-core	tcloo_editor_help
+5	tcl-lsp-core::tcloo_named_words	test	tcl-lsp-core	tcloo_named_words
 5	tcl-lsp-core::tcloo_rename	test	tcl-lsp-core	tcloo_rename
 5	tcl-lsp-core::tcloo_rename_check	test	tcl-lsp-core	tcloo_rename_check
 5	tcl-lsp-core::tcloo_returned_class	test	tcl-lsp-core	tcloo_returned_class

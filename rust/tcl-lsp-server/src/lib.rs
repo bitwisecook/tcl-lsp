@@ -15153,6 +15153,12 @@ impl Backend {
         if !next.is_empty() {
             return Ok(next);
         }
+        let named = self
+            .named_member_definition(uri, &doc, &analysis, pos)
+            .await;
+        if !named.is_empty() {
+            return Ok(named);
+        }
         // Cross-file namespace variable: `$::NS::var` whose declaring
         // `namespace eval NS { variable var }` is in another document.
         // Not gated on `on_command_head` — a `$var`

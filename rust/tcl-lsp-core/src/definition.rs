@@ -344,8 +344,14 @@ pub fn definition_with(
     // declaration.  Checked before the proc lookup so a method
     // call resolves to the method even when a same-named proc
     // exists.
-    if let Some(result) = instance_method_definition(analysis, source, &line_index, line, character)
-    {
+    let method = instance_method_definition(analysis, source, &line_index, line, character);
+    if let Some(result) = method.as_ref().filter(|result| !result.is_empty()) {
+        return result.clone();
+    }
+    if let Some(span) = crate::oo_words::named_word_definition(source, line, character, analysis) {
+        return vec![span_to_range(source, &line_index, span)];
+    }
+    if let Some(result) = method {
         return result;
     }
     // `<ensemble> <subcommand>` — a static `namespace ensemble create

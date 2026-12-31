@@ -79,6 +79,7 @@ use tcl_lexer::LexerConfig;
 use tcl_registry::CommandRegistry;
 
 use crate::definition::utf16_col_to_char_col;
+use crate::definition_words::DefinitionPosition;
 use tcl_dialect::model::SpecSurface;
 
 /// LSP completion-item kind for our surface.  Keep narrow —
@@ -809,8 +810,38 @@ fn dispatch_completions(
     self_dispatch_completions(at, analysis, registry, partial, profile).or_else(|| {
         let index = tcl_lexer::LineIndex::new(source);
         let offset = crate::definition::byte_offset_at(&index, source, line, character);
-        nested_subcommand_completions(source, offset, analysis, registry, partial, profile)
+        nested_subcommand_completions(source, offset, analysis, registry, partial, profile).or_else(
+            || operation_value_completions(source, offset, analysis, registry, partial, profile),
+        )
     })
+}
+
+/// The words of a fixed set that an operation of an ensemble takes first
+/// (`info object isa class`), wherever the command is written.
+fn operation_value_completions(
+    source: &str,
+    offset: u32,
+    analysis: &AnalysisResult,
+    registry: &CommandRegistry,
+    partial: &str,
+    profile: &'static tcl_dialect::DialectProfile,
+) -> Option<Vec<CompletionItem>> {
+    // A cheap reading of the text first: most positions stop here.
+    let (before, _) = crate::expr_context::command_words_at(source, offset as usize)?;
+    if before.len() != 3 {
+        return None;
+    }
+    let words = crate::cursor_command::words_at(source, offset as usize, registry, profile)?;
+    let [head, args @ .., _] = words.as_slice() else {
+        return None;
+    };
+    let qualified = tcl_compiler::naming::qualify("::", head);
+    if args.len() != 2 || analysis.all_procs.contains_key(&qualified) {
+        return None;
+    }
+    let args: Vec<&str> = args.iter().map(String::as_str).collect();
+    let values = registry.operation_values(head, &args);
+    (!values.is_empty()).then(|| arg_value_completions_from(values.iter().collect(), partial))
 }
 
 /// Compute completions for a position in `source`.
@@ -1880,30 +1911,17 @@ fn property_option_completions(
     registry: &CommandRegistry,
     profile: &'static tcl_dialect::DialectProfile,
 ) -> Option<Vec<CompletionItem>> {
-    let (head, args, argument) = crate::signature_help::command_context_with_args(
-        source, line, character, profile, registry,
-    )?;
-    // `configure -a 1 -b 2`: an option stands at every odd argument.
-    if argument % 2 == 0 {
-        return None;
-    }
-    let offset = crate::definition::byte_offset_at(
-        &tcl_lexer::LineIndex::new(source),
+    let index = tcl_lexer::LineIndex::new(source);
+    let class = crate::oo_words::accessor_option_class(DefinitionPosition {
         source,
         line,
         character,
-    );
-    let class = if crate::definition::is_self_dispatch_keyword(&head) {
-        crate::definition::enclosing_class_at(analysis, offset)?
-    } else {
-        let (receiver, is_dollar) = dispatch_receiver_of(&head, profile)?;
-        crate::definition::receiver_instance_class_at(analysis, &receiver, is_dollar, offset)?
-    };
+        offset: crate::definition::byte_offset_at(&index, source, line, character),
+        analysis,
+        registry,
+        profile,
+    })?;
     let hierarchy = analysis.class_hierarchy();
-    hierarchy
-        .property_accessor_methods(Some(registry), class)
-        .contains(&args.first()?.as_str())
-        .then_some(())?;
     let line_text = source.split('\n').nth(line as usize)?;
     let end = utf16_col_to_char_col(line_text, character);
     let typed: String = line_text.chars().take(end).collect();
