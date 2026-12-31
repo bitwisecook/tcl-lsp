@@ -58,8 +58,7 @@ undeclared_ivar	8.6-9.1	1	W210	warning	expected	the error
 ivar_never_set	8.6-9.1	1	W210	warning	expected	the error
 method_local_unset	8.6-9.1	1	W210	warning	expected	the error
 param_shadow_ivar	8.6-9.1	*	*	*	missing	can't read "n": no such variable
-info_bad_sub	8.6	*	*	*	missing	unknown or ambiguous subcommand "methds": must be call, constructor, definition, destructor, filters, forward, instances, methods, methodtype, mixins, subclasses, superclasses, or variables
-info_bad_sub	9.0-9.1	*	*	*	missing	unknown or ambiguous subcommand "methds": must be call, constructor, definition, definitionnamespace, destructor, filters, forward, instances, methods, methodtype, mixins, properties, subclasses, superclasses, or variables
+info_bad_sub	8.6-9.1	2	W001	warning	expected	the error
 info_not_class	8.6-9.1	*	*	*	missing	"o" is not a class
 info_arity	8.6-9.1	2	E002	error	expected	the error
 info_bad_opt	8.6	*	*	*	missing	bad option "-bogus": must be -all, -localprivate, or -private
