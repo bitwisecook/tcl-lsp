@@ -316,7 +316,12 @@ impl Analyser {
                         || frame.supp.binding_arms.contains(&key))
                     && (entry == OrderedEntry::SelectedScript
                         || defining.is_none_or(|(at, _)| {
-                            !truthy_output_writer(&body.statements[at].statement, registry)
+                            let statement = &body.statements[at].statement;
+                            // A statement before this one, not a bracket in its words.
+                            let earlier = statement.synthetic_marker().is_none()
+                                || crate::ssa::word_effects_host(&body.statements, at)
+                                    .is_some_and(|host| host < index);
+                            earlier || !truthy_output_writer(statement, registry)
                         })) =>
             {
                 Existence::Bound(BindingKind::Either)
