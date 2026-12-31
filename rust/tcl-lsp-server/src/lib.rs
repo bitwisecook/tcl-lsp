@@ -11141,8 +11141,26 @@ impl Backend {
         drop(live_publication);
         drop(rehoming);
         self.wait_for_disk_publication_dependency(site, wait).await;
+        // A request that holds a gate may be waiting for a snapshot, and gets
+        // none while the drain lasts. So never wait for a gate with it.
+        if let (Ok(rehoming), Ok(live_publication)) = (
+            self.rehoming_gate.try_lock(),
+            self.live_publication_gate.try_lock(),
+        ) {
+            return (rehoming, live_publication, snapshot_drain);
+        }
+        drop(snapshot_drain);
         let rehoming = self.rehoming_gate.lock().await;
         let live_publication = self.live_publication_gate.lock().await;
+        let snapshot_drain = self.db.begin_snapshot_drain();
+        // New snapshots were taken meanwhile. Let them end here for a moment,
+        // or steady readers would keep this publication from its turn.
+        for _ in 0..250 {
+            if self.db.snapshot_report().outstanding == 0 {
+                break;
+            }
+            crate::rt::sleep(std::time::Duration::from_millis(1)).await;
+        }
         (rehoming, live_publication, snapshot_drain)
     }
 
@@ -52794,6 +52812,81 @@ proc p {} {
                 .workspace_command_exists("::disk_fair_queue"),
             "the queued transaction must publish its complete index update",
         );
+    }
+
+    /// A request takes the re-homing gate while a disk publication waits for
+    /// something else, and then needs a snapshot. Neither may wait for the other.
+    #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+    async fn a_waiting_disk_publication_leaves_snapshots_to_the_gate_holder() {
+        let backend = Arc::new(test_backend());
+        let uri = Uri::from_str("file:///gate-holder.tcl").unwrap();
+        let text = "proc written {} {}\n";
+        let analysis = Analyser::new().analyse(text, "tcl8.6").clone();
+        let limit = std::time::Duration::from_secs(5);
+
+        let seeds = backend.rehomed_source_seeds.lock().await;
+        let publishing = crate::rt::spawn({
+            let backend = Arc::clone(&backend);
+            let file = (uri.clone(), text.to_owned(), "tcl8.6".to_owned(), analysis);
+            async move {
+                let policy = DiskRemovalPolicy::ClosedOnly;
+                (backend.publish_disk_results(&[file], &[], policy, "test_gate_holder")).await
+            }
+        });
+        let intent = &backend.db.snapshots.publication_intent;
+        while intent.load(std::sync::atomic::Ordering::Acquire) == 0 {
+            crate::rt::yield_now().await;
+        }
+        let gate = crate::rt::timeout(limit, backend.rehoming_gate.lock())
+            .await
+            .expect("the publisher leaves the gate while it waits");
+        drop(seeds);
+        let snapshot = crate::rt::timeout(limit, backend.db.snapshot("test_gate_holder"))
+            .await
+            .expect("the holder of the gate gets its snapshot");
+        drop(snapshot);
+        drop(gate);
+
+        let published = crate::rt::timeout(limit, publishing).await;
+        assert_eq!(published.unwrap().unwrap(), vec![uri]);
+    }
+
+    /// Readers that always ask for the next snapshot, some of them with the
+    /// re-homing gate, must not keep a disk publication from its turn.
+    #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+    async fn steady_readers_do_not_starve_a_disk_publication() {
+        let backend = Arc::new(test_backend());
+        let uri = Uri::from_str("file:///starved.tcl").unwrap();
+        let text = "proc written {} {}\n";
+        let readers: Vec<_> = (0..6)
+            .map(|reader| {
+                let backend = Arc::clone(&backend);
+                crate::rt::spawn(async move {
+                    loop {
+                        let gate = match reader {
+                            0 | 1 => Some(backend.rehoming_gate.lock().await),
+                            _ => None,
+                        };
+                        let snapshot = backend.db.snapshot("test_steady_reader").await;
+                        crate::rt::sleep(std::time::Duration::from_millis(5)).await;
+                        drop(snapshot);
+                        drop(gate);
+                    }
+                })
+            })
+            .collect();
+        for _ in 0..5 {
+            let analysis = Analyser::new().analyse(text, "tcl8.6").clone();
+            let file = (uri.clone(), text.to_owned(), "tcl8.6".to_owned(), analysis);
+            let policy = DiskRemovalPolicy::ClosedOnly;
+            let files = [file];
+            let publishing = backend.publish_disk_results(&files, &[], policy, "test_starved");
+            let published = crate::rt::timeout(std::time::Duration::from_secs(5), publishing).await;
+            assert_eq!(published.unwrap(), std::slice::from_ref(&uri));
+        }
+        for reader in readers {
+            reader.abort();
+        }
     }
 
     /// Releasing the outer gates must not let a newer disk snapshot overtake a
