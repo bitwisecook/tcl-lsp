@@ -30,13 +30,15 @@ use tcl_registry::completion::CompletionCode;
 use tcl_registry::hooks::LoweringHookId;
 use tcl_registry::value_transfer::completion::ReturnDecoding;
 use tcl_registry::{
-    ArgRole, CommandBindingTransition, CommandRegistry, InvocationArguments, InvocationWord,
-    InvocationWords, StateTransition, Traits,
+    ArgRole, CommandBindingTransition, CommandRegistry, InvocationArguments, InvocationWord, Traits,
 };
 
+use crate::alias::invocation_transitions;
 use crate::compilation_unit::{CompilationUnit, FunctionUnit};
 use crate::ir::{CommandTokens, Module, Script, Statement, for_each_statement};
-use crate::ir_helpers::{CommandWord, evaluated_command_substitutions, statement_command_words};
+use crate::ir_helpers::{
+    CommandWord, commands_of_script, evaluated_command_substitutions, statement_command_words,
+};
 
 /// The commands of a module that end more than their own body.
 pub(super) struct Exits<'a> {
@@ -195,21 +197,20 @@ impl<'a> Exits<'a> {
 
     /// Whether the call renames or deletes a command.
     fn moves_a_command(&self, words: &[CommandWord]) -> bool {
-        let words: Vec<InvocationWord<'_>> =
-            words.iter().map(CommandWord::invocation_word).collect();
         let Some((head, args)) = words.split_first() else {
             return false;
         };
-        let transitions = self
-            .registry
-            .command_binding_transitions(InvocationWords::structured(*head, args));
-        transitions.facts().iter().any(|fact| {
-            matches!(
-                fact.transition,
-                StateTransition::CommandBinding(
-                    CommandBindingTransition::Move { .. } | CommandBindingTransition::Delete { .. }
-                )
-            )
+        let args: Vec<InvocationWord<'_>> = args.iter().map(CommandWord::invocation_word).collect();
+        head.literal().is_some_and(|head| {
+            invocation_transitions(self.registry, head, &args)
+                .command_bindings()
+                .any(|binding| {
+                    matches!(
+                        binding,
+                        CommandBindingTransition::Move { .. }
+                            | CommandBindingTransition::Delete { .. }
+                    )
+                })
         })
     }
 
@@ -406,25 +407,23 @@ impl<'a> Exits<'a> {
             .collect()
     }
 
-    /// Whether `text` holds a command that returns, where a command stands.
+    /// Whether the script `text`, or a script written in one of its words,
+    /// holds a command that returns.
     fn mentions_return(&self, text: &str) -> bool {
-        let is_word = |c: char| c.is_alphanumeric() || c == '_' || c == ':';
-        text.split_inclusive(|c: char| !is_word(c))
-            .scan(0, |at, piece| {
-                let start = *at;
-                *at += piece.len();
-                Some((start, piece.trim_end_matches(|c: char| !is_word(c))))
-            })
-            .any(|(start, word)| {
-                !word.is_empty()
-                    && text[..start]
-                        .trim_end_matches([' ', '\t'])
-                        .chars()
-                        .next_back()
-                        .is_none_or(|before| matches!(before, '\n' | ';' | '{' | '[' | '"'))
-                    && self.registry.get(word).is_some_and(|spec| {
+        commands_of_script(text, self.registry, None)
+            .all_commands()
+            .any(|words| {
+                let returns = words.first().is_some_and(|head| {
+                    self.registry.get(&head.text).is_some_and(|spec| {
                         spec.lowering_hook == Some(LoweringHookId::Return)
                             || spec.traits.contains(Traits::REPLACES_FRAME)
+                    })
+                });
+                returns
+                    || words.iter().any(|word| {
+                        (word.braced_literal || word.raw.starts_with('"'))
+                            && word.text.len() < text.len()
+                            && self.mentions_return(&word.text)
                     })
             })
     }
