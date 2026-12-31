@@ -86,3 +86,5 @@
 3741	`tcl format` moves a trailing `;#` comment below its command, onto the next one
 3742	Formatter: a setting to keep columns aligned by hand
 3743	W210 is lost after `catch [list cmd …]` when cmd runs its argument in the caller, or is computed
+3744	tcl opt moves an assignment into a switch body that is a pattern list when the string holds an option
+3745	Rename changes a program without a refusal in rare forms: a variable named only by values, an object whose class changes through a computed word, a class behind an alias

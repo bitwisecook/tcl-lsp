@@ -7486,5 +7486,19 @@
     "title": "W210 is lost after `catch [list cmd …]` when cmd runs its argument in the caller, or is computed",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3743",
     "added_after_initial_inventory": true
+  },
+  {
+    "number": 3744,
+    "state": "open",
+    "title": "tcl opt moves an assignment into a switch body that is a pattern list when the string holds an option",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3744",
+    "added_after_initial_inventory": true
+  },
+  {
+    "number": 3745,
+    "state": "open",
+    "title": "Rename changes a program without a refusal in rare forms: a variable named only by values, an object whose class changes through a computed word, a class behind an alias",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3745",
+    "added_after_initial_inventory": true
   }
 ]
