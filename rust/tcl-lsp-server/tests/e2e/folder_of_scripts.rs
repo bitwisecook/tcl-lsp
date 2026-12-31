@@ -29,6 +29,7 @@ const METHOD: &str = "oo::class create K {method @sum {} {puts s}}\n[K new] sum\
 
 /// Opens the scripts, renames at the `@` of the first one and gives the files
 /// with edits, or the message.
+/// `FIRST` to `FOURTH` stand for the names of the files.
 fn rename(scripts: &[&str]) -> Result<Vec<String>, String> {
     let mut lsp = Lsp::tcl();
     let marked = scripts[0];
@@ -36,9 +37,19 @@ fn rename(scripts: &[&str]) -> Result<Vec<String>, String> {
     let line = marked[..at].matches('\n').count();
     let column = at - marked[..at].rfind('\n').map_or(0, |end| end + 1);
     let uris: Vec<String> = scripts.iter().map(|_| unique_uri("tcl")).collect();
-    let first = uris[0].rsplit('/').next().expect("a file name").to_owned();
+    let names = uris
+        .iter()
+        .map(|uri| uri.rsplit('/').next().expect("a file name"));
+    let marks: Vec<(&str, &str)> = ["FIRST", "SECOND", "THIRD", "FOURTH"]
+        .into_iter()
+        .zip(names)
+        .collect();
     for (uri, script) in uris.iter().zip(scripts) {
-        let text = script.replace('@', "").replace("FIRST", &first);
+        let text = marks
+            .iter()
+            .fold(script.replace('@', ""), |text, (mark, name)| {
+                text.replace(mark, name)
+            });
         lsp.open_ready_lang(uri, &text, "tcl9.0");
     }
     for uri in &uris {
@@ -141,4 +152,51 @@ fn two_scripts_that_a_third_one_runs_are_one_program() {
     let error = lsp.rename_error(&uris[0], 0, 6, "fresh");
     let message = error["message"].as_str().unwrap_or_default();
     assert!(message.contains(&name(&uris[1])), "{message}");
+}
+
+/// `THIRD` is a helper file that the first two scripts load.
+const HELPED: &str = "source THIRD\nproc @work {} {puts a}\nwork\n";
+const HELPER: &str = "proc help {} {}\n";
+
+#[test]
+fn two_scripts_with_the_same_helper_are_two_programs() {
+    for other in [
+        "source THIRD\nproc work {} {puts b}\nforeach c {work} {$c}\n",
+        "source THIRD\nproc more {} {}\nforeach c {work more} {$c}\n",
+    ] {
+        let renamed = rename(&[HELPED, other, HELPER]);
+        assert!(renamed.is_ok(), "{other}{renamed:?}");
+    }
+}
+
+#[test]
+fn a_shared_helper_links_the_scripts_that_need_its_name() {
+    let computed = "source THIRD\nforeach c {work} {$c}\n";
+    let own = "source THIRD\nproc work {} {puts b}\nrun\n";
+    let called = "source THIRD\n@work\n";
+    let cases: [&[&str]; 6] = [
+        // The helper defines the name, or loads what defines it.
+        &[called, computed, "proc work {} {}\n"],
+        &[called, computed, "source FOURTH\n", "proc work {} {}\n"],
+        &[
+            "proc @work {} {}\nwork\n",
+            computed,
+            "source FOURTH\nwork\n",
+            "source FIRST\n",
+        ],
+        // The helper calls what each script defines.
+        &[HELPED, own, "proc run {} {foreach c {work} {$c}}\n"],
+        // Another file runs both scripts.
+        &[HELPED, computed, HELPER, "source FIRST\nsource SECOND\n"],
+        &[
+            "proc @work {} {}\nwork\n",
+            "foreach c {work} {$c}\n",
+            "source FIRST\n",
+            "source THIRD\nsource SECOND\n",
+        ],
+    ];
+    for scripts in cases {
+        let message = rename(scripts).expect_err(scripts[1]);
+        assert!(message.contains("cannot rename"), "{message}");
+    }
 }
