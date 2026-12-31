@@ -270,3 +270,29 @@ fn a_singleton_makes_no_named_instance() {
         silent(source, NINE);
     }
 }
+
+#[test]
+fn a_name_that_is_no_class_or_object() {
+    for (source, text) in [
+        ("proc p {} {}\ninfo class methods p\n", "p"),
+        ("proc p {} {}\ninfo object class p\n", "p"),
+        ("proc p {} {}\noo::copy p r\n", "p"),
+        (
+            "oo::class create A {}\nA create a\ninfo class methods a\n",
+            "a",
+        ),
+    ] {
+        reports(source, BOTH, "W161", text);
+    }
+    for source in [
+        "proc p {} {}\ninfo object isa object p\n",
+        "proc p {} {}\ncatch {oo::copy p r}\n",
+        "oo::class create A {}\nA create a\ninfo object class a\noo::copy a b\n",
+        "oo::class create A {}\noo::class create M {superclass oo::class}\nM create a\ninfo class methods a\n",
+        "proc p {} {}\nrename p {}\noo::class create p {}\ninfo class methods p\n",
+        "proc p {} {}\nif {[info object isa object p]} {info object class p}\n",
+        "proc p {} {}\nif {[info object isa object p]} {oo::copy p r}\n",
+    ] {
+        silent(source, BOTH);
+    }
+}
