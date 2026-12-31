@@ -52222,6 +52222,25 @@ proc p {} {
         assert!(wrong.is_empty(), "{}", wrong.join("\n"));
     }
 
+    /// Only a try that an edit stopped waits for a pause in the typing.
+    #[tokio::test]
+    async fn a_rename_right_after_an_edit_waits_for_nothing() {
+        let backend = quiet_backend().await;
+        let uri = Uri::from_str("file:///typed.tcl").unwrap();
+        register(&backend, &uri, "proc helper {} {}\n").await;
+        let typed = "proc helper {} {}\nhelper\n";
+        let (mut edits, mut longest) = (0, std::time::Duration::ZERO);
+        for blank_lines in 0..5 {
+            let text = typed.to_owned() + &"\n".repeat(blank_lines);
+            edit_whole(&backend, &uri, &text).await;
+            let begun = crate::rt::Instant::now();
+            edits += rename_at(&backend, &uri, &text, "helper").await[&uri].len();
+            longest = longest.max(begun.elapsed());
+        }
+        assert_eq!(edits, 10);
+        assert!(longest < std::time::Duration::from_secs(1), "{longest:?}");
+    }
+
     /// The safety gate types receivers with the classes the edits are built
     /// from, so a subclass an edit introduced does not read as untracked.
     #[tokio::test]

@@ -50,6 +50,9 @@ use crate::{
 /// How often a long rename looks for an edit.
 const EDIT_POLL: std::time::Duration = std::time::Duration::from_millis(100);
 
+/// How long a rename waits for the end of the edits before it gives up.
+const LONGEST_PAUSE: std::time::Duration = std::time::Duration::from_secs(30);
+
 /// How long a rename may take once the workspace is read.
 const LONGEST_RENAME: std::time::Duration = std::time::Duration::from_secs(120);
 
@@ -265,14 +268,14 @@ impl Backend {
         let uri = &params.text_document_position.text_document.uri;
         let mut last_end = None;
         // The edits are spans into live text, so none may move under them.
-        for _attempt in 0..8 {
+        for attempt in 1..=8 {
             let settled = tokio::select! {
                 biased;
                 _ = stop.asked() => return Err(jsonrpc::Error::request_cancelled()),
                 settled = self.settled_workspace() => settled,
             };
-            let started = Instant::now();
-            let end = *last_end.get_or_insert(started + LONGEST_RENAME);
+            let checking = Instant::now();
+            let end = *last_end.get_or_insert(checking + LONGEST_RENAME);
             let watch = self.watch_for_a_stop(stop, settled.revisions.clone(), end);
             let edit = tokio::select! {
                 biased;
@@ -285,13 +288,15 @@ impl Backend {
             }
             match stop.why() {
                 Some(Why::Edit) => {
-                    let took = started.elapsed();
                     stop.forget_edit();
-                    self.edits_pause().await;
-                    if Instant::now() + took > end {
-                        break;
+                    let took = checking.elapsed();
+                    if self.edits_pause(EDIT_POLL * 4 * attempt).await
+                        && Instant::now() + took < end
+                        && self.live_text(uri).await == asked
+                    {
+                        continue;
                     }
-                    continue;
+                    break;
                 }
                 Some(Why::Late) => {
                     return Err(jsonrpc::Error {
@@ -335,17 +340,22 @@ impl Backend {
         }))
     }
 
-    /// Waits while someone types, but not for ever.
-    async fn edits_pause(&self) {
-        let mut before = self.indexed_revisions().await;
-        for _ in 0..50 {
-            crate::rt::sleep(EDIT_POLL * 2).await;
-            let now = self.indexed_revisions().await;
-            if now == before {
-                return;
+    /// Whether someone who types stops for `quiet`. To settle the workspace
+    /// holds up edits, so another attempt isn't worth it before.
+    async fn edits_pause(&self, quiet: std::time::Duration) -> bool {
+        let begun = Instant::now();
+        let (mut since, mut before) = (begun, self.indexed_revisions().await);
+        while since.elapsed() < quiet {
+            if begun.elapsed() > LONGEST_PAUSE {
+                return false;
             }
-            before = now;
+            crate::rt::sleep(EDIT_POLL).await;
+            let now = self.indexed_revisions().await;
+            if now != before {
+                (since, before) = (Instant::now(), now);
+            }
         }
+        true
     }
 
     /// The rename against one settled copy of the workspace index, or why it
