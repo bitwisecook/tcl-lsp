@@ -68,6 +68,9 @@ pub(super) fn find(program: &Program<'_>) -> Option<Finding> {
         }
     }
     let names = |name: &str| {
+        if is_dynamic_word(name) {
+            return 0;
+        }
         let made = made.iter().filter(|known| **known == name).count();
         made + moves.iter().filter(|(.., to)| *to == name).count()
     };
