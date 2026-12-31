@@ -1,0 +1,4 @@
+set x [gets stdin]
+set i [interp create]
+interp eval $i [list set y $x; list]
+set q [interp eval $i {eval $y}]

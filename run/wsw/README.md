@@ -1,0 +1,2 @@
+`python3 sw.py NEW OLD TCLVERSION [WORD]`: `switch` and 12 other commands with written, built and computed bodies; original against optimised, and NEW's output against OLD's. WORD is the string of the `switch`; pass `-glob`, `-exact`, `-regexp` or `--` for the forms where it is read as an option (0b08274bca gives 48 wrong with `-glob`). `time.*` can differ by chance.
+`python3 tlopt.py NEW OLD DIR...`: the optimiser's output of every file with both builds.

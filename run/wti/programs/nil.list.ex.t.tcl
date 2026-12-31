@@ -1,0 +1,4 @@
+set x [gets stdin]
+set i {}
+interp eval $i [list set y $x]
+interp eval $i {exec {*}$y}

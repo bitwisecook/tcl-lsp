@@ -1,0 +1,4 @@
+set x [gets stdin]
+interp create kid; set i kid
+$i eval [list set y $x]
+$i eval {eval $y}

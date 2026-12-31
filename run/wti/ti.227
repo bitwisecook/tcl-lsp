@@ -1,0 +1,684 @@
+cr.cat.cat.p.tcl 
+cr.cat.cat.t.tcl 
+cr.cat.data.p.tcl :5:16: warning T105;
+cr.cat.data.t.tcl :4:16: warning T105;
+cr.cat.ev.p.tcl 
+cr.cat.ev.t.tcl 
+cr.cat.evs.p.tcl 
+cr.cat.evs.t.tcl 
+cr.cat.ex.p.tcl 
+cr.cat.ex.t.tcl 
+cr.cat.if.p.tcl 
+cr.cat.if.t.tcl 
+cr.cat.out.p.tcl 
+cr.cat.out.t.tcl 
+cr.cat.ret.p.tcl 
+cr.cat.ret.t.tcl 
+cr.cat.uq.p.tcl 
+cr.cat.uq.t.tcl 
+cr.clean.cat.p.tcl 
+cr.clean.cat.t.tcl 
+cr.clean.data.p.tcl :5:16: warning T105;
+cr.clean.data.t.tcl :4:16: warning T105;
+cr.clean.ev.p.tcl 
+cr.clean.ev.t.tcl 
+cr.clean.evs.p.tcl 
+cr.clean.evs.t.tcl 
+cr.clean.ex.p.tcl 
+cr.clean.ex.t.tcl 
+cr.clean.if.p.tcl 
+cr.clean.if.t.tcl 
+cr.clean.out.p.tcl 
+cr.clean.out.t.tcl 
+cr.clean.ret.p.tcl 
+cr.clean.ret.t.tcl 
+cr.clean.uq.p.tcl 
+cr.clean.uq.t.tcl 
+cr.cond.cat.p.tcl 
+cr.cond.cat.t.tcl 
+cr.cond.data.p.tcl :5:16: warning T105;
+cr.cond.data.t.tcl :4:16: warning T105;
+cr.cond.ev.p.tcl 
+cr.cond.ev.t.tcl 
+cr.cond.evs.p.tcl 
+cr.cond.evs.t.tcl 
+cr.cond.ex.p.tcl 
+cr.cond.ex.t.tcl 
+cr.cond.if.p.tcl 
+cr.cond.if.t.tcl 
+cr.cond.out.p.tcl 
+cr.cond.out.t.tcl 
+cr.cond.ret.p.tcl 
+cr.cond.ret.t.tcl 
+cr.cond.uq.p.tcl 
+cr.cond.uq.t.tcl 
+cr.list.cat.p.tcl 
+cr.list.cat.t.tcl 
+cr.list.data.p.tcl :5:16: warning T105;
+cr.list.data.t.tcl :4:16: warning T105;
+cr.list.ev.p.tcl 
+cr.list.ev.t.tcl 
+cr.list.evs.p.tcl 
+cr.list.evs.t.tcl 
+cr.list.ex.p.tcl 
+cr.list.ex.t.tcl 
+cr.list.if.p.tcl 
+cr.list.if.t.tcl 
+cr.list.out.p.tcl 
+cr.list.out.t.tcl 
+cr.list.ret.p.tcl 
+cr.list.ret.t.tcl 
+cr.list.uq.p.tcl 
+cr.list.uq.t.tcl 
+cr.lists.cat.p.tcl 
+cr.lists.cat.t.tcl 
+cr.lists.data.p.tcl :5:16: warning T105;
+cr.lists.data.t.tcl :4:16: warning T105;
+cr.lists.ev.p.tcl 
+cr.lists.ev.t.tcl 
+cr.lists.evs.p.tcl 
+cr.lists.evs.t.tcl 
+cr.lists.ex.p.tcl 
+cr.lists.ex.t.tcl 
+cr.lists.if.p.tcl 
+cr.lists.if.t.tcl 
+cr.lists.out.p.tcl 
+cr.lists.out.t.tcl 
+cr.lists.ret.p.tcl 
+cr.lists.ret.t.tcl 
+cr.lists.uq.p.tcl 
+cr.lists.uq.t.tcl 
+cr.over.cat.p.tcl 
+cr.over.cat.t.tcl 
+cr.over.data.p.tcl :6:16: warning T105;
+cr.over.data.t.tcl :5:16: warning T105;
+cr.over.ev.p.tcl 
+cr.over.ev.t.tcl 
+cr.over.evs.p.tcl 
+cr.over.evs.t.tcl 
+cr.over.ex.p.tcl 
+cr.over.ex.t.tcl 
+cr.over.if.p.tcl 
+cr.over.if.t.tcl 
+cr.over.out.p.tcl 
+cr.over.out.t.tcl 
+cr.over.ret.p.tcl 
+cr.over.ret.t.tcl 
+cr.over.uq.p.tcl 
+cr.over.uq.t.tcl 
+cr.q.cat.p.tcl :4:16: warning T105;
+cr.q.cat.t.tcl :3:16: warning T105;
+cr.q.data.p.tcl :4:16: warning T105;:5:16: warning T105;
+cr.q.data.t.tcl :3:16: warning T105;:4:16: warning T105;
+cr.q.ev.p.tcl :4:16: warning T105;
+cr.q.ev.t.tcl :3:16: warning T105;
+cr.q.evs.p.tcl :4:16: warning T105;
+cr.q.evs.t.tcl :3:16: warning T105;
+cr.q.ex.p.tcl :4:16: warning T105;
+cr.q.ex.t.tcl :3:16: warning T105;
+cr.q.if.p.tcl :4:16: warning T105;
+cr.q.if.t.tcl :3:16: warning T105;
+cr.q.out.p.tcl :4:16: warning T105;
+cr.q.out.t.tcl :3:16: warning T105;
+cr.q.ret.p.tcl :4:16: warning T105;
+cr.q.ret.t.tcl :3:16: warning T105;
+cr.q.uq.p.tcl :4:16: warning T105;
+cr.q.uq.t.tcl :3:16: warning T105;
+cr.sub.cat.p.tcl 
+cr.sub.cat.t.tcl 
+cr.sub.data.p.tcl :5:16: warning T105;
+cr.sub.data.t.tcl :4:16: warning T105;
+cr.sub.ev.p.tcl 
+cr.sub.ev.t.tcl 
+cr.sub.evs.p.tcl 
+cr.sub.evs.t.tcl 
+cr.sub.ex.p.tcl 
+cr.sub.ex.t.tcl 
+cr.sub.if.p.tcl 
+cr.sub.if.t.tcl 
+cr.sub.out.p.tcl 
+cr.sub.out.t.tcl 
+cr.sub.ret.p.tcl 
+cr.sub.ret.t.tcl 
+cr.sub.uq.p.tcl 
+cr.sub.uq.t.tcl 
+cr.two.cat.p.tcl 
+cr.two.cat.t.tcl 
+cr.two.data.p.tcl :6:16: warning T105;
+cr.two.data.t.tcl :5:16: warning T105;
+cr.two.ev.p.tcl 
+cr.two.ev.t.tcl 
+cr.two.evs.p.tcl 
+cr.two.evs.t.tcl 
+cr.two.ex.p.tcl 
+cr.two.ex.t.tcl 
+cr.two.if.p.tcl 
+cr.two.if.t.tcl 
+cr.two.out.p.tcl 
+cr.two.out.t.tcl 
+cr.two.ret.p.tcl 
+cr.two.ret.t.tcl 
+cr.two.uq.p.tcl 
+cr.two.uq.t.tcl 
+cr.words.cat.p.tcl :4:22: warning T105;
+cr.words.cat.t.tcl :3:22: warning T105;
+cr.words.data.p.tcl :4:22: warning T105;:5:16: warning T105;
+cr.words.data.t.tcl :3:22: warning T105;:4:16: warning T105;
+cr.words.ev.p.tcl :4:22: warning T105;
+cr.words.ev.t.tcl :3:22: warning T105;
+cr.words.evs.p.tcl :4:22: warning T105;
+cr.words.evs.t.tcl :3:22: warning T105;
+cr.words.ex.p.tcl :4:22: warning T105;
+cr.words.ex.t.tcl :3:22: warning T105;
+cr.words.if.p.tcl :4:22: warning T105;
+cr.words.if.t.tcl :3:22: warning T105;
+cr.words.out.p.tcl :4:22: warning T105;
+cr.words.out.t.tcl :3:22: warning T105;
+cr.words.ret.p.tcl :4:22: warning T105;
+cr.words.ret.t.tcl :3:22: warning T105;
+cr.words.uq.p.tcl :4:22: warning T105;
+cr.words.uq.t.tcl :3:22: warning T105;
+crn.cat.cat.p.tcl 
+crn.cat.cat.t.tcl 
+crn.cat.data.p.tcl :5:16: warning T105;
+crn.cat.data.t.tcl :4:16: warning T105;
+crn.cat.ev.p.tcl 
+crn.cat.ev.t.tcl 
+crn.cat.evs.p.tcl 
+crn.cat.evs.t.tcl 
+crn.cat.ex.p.tcl 
+crn.cat.ex.t.tcl 
+crn.cat.if.p.tcl 
+crn.cat.if.t.tcl 
+crn.cat.out.p.tcl 
+crn.cat.out.t.tcl 
+crn.cat.ret.p.tcl 
+crn.cat.ret.t.tcl 
+crn.cat.uq.p.tcl 
+crn.cat.uq.t.tcl 
+crn.clean.cat.p.tcl 
+crn.clean.cat.t.tcl 
+crn.clean.data.p.tcl :5:16: warning T105;
+crn.clean.data.t.tcl :4:16: warning T105;
+crn.clean.ev.p.tcl 
+crn.clean.ev.t.tcl 
+crn.clean.evs.p.tcl 
+crn.clean.evs.t.tcl 
+crn.clean.ex.p.tcl 
+crn.clean.ex.t.tcl 
+crn.clean.if.p.tcl 
+crn.clean.if.t.tcl 
+crn.clean.out.p.tcl 
+crn.clean.out.t.tcl 
+crn.clean.ret.p.tcl 
+crn.clean.ret.t.tcl 
+crn.clean.uq.p.tcl 
+crn.clean.uq.t.tcl 
+crn.cond.cat.p.tcl 
+crn.cond.cat.t.tcl 
+crn.cond.data.p.tcl :5:16: warning T105;
+crn.cond.data.t.tcl :4:16: warning T105;
+crn.cond.ev.p.tcl 
+crn.cond.ev.t.tcl 
+crn.cond.evs.p.tcl 
+crn.cond.evs.t.tcl 
+crn.cond.ex.p.tcl 
+crn.cond.ex.t.tcl 
+crn.cond.if.p.tcl 
+crn.cond.if.t.tcl 
+crn.cond.out.p.tcl 
+crn.cond.out.t.tcl 
+crn.cond.ret.p.tcl 
+crn.cond.ret.t.tcl 
+crn.cond.uq.p.tcl 
+crn.cond.uq.t.tcl 
+crn.list.cat.p.tcl 
+crn.list.cat.t.tcl 
+crn.list.data.p.tcl :5:16: warning T105;
+crn.list.data.t.tcl :4:16: warning T105;
+crn.list.ev.p.tcl 
+crn.list.ev.t.tcl 
+crn.list.evs.p.tcl 
+crn.list.evs.t.tcl 
+crn.list.ex.p.tcl 
+crn.list.ex.t.tcl 
+crn.list.if.p.tcl 
+crn.list.if.t.tcl 
+crn.list.out.p.tcl 
+crn.list.out.t.tcl 
+crn.list.ret.p.tcl 
+crn.list.ret.t.tcl 
+crn.list.uq.p.tcl 
+crn.list.uq.t.tcl 
+crn.lists.cat.p.tcl 
+crn.lists.cat.t.tcl 
+crn.lists.data.p.tcl :5:16: warning T105;
+crn.lists.data.t.tcl :4:16: warning T105;
+crn.lists.ev.p.tcl 
+crn.lists.ev.t.tcl 
+crn.lists.evs.p.tcl 
+crn.lists.evs.t.tcl 
+crn.lists.ex.p.tcl 
+crn.lists.ex.t.tcl 
+crn.lists.if.p.tcl 
+crn.lists.if.t.tcl 
+crn.lists.out.p.tcl 
+crn.lists.out.t.tcl 
+crn.lists.ret.p.tcl 
+crn.lists.ret.t.tcl 
+crn.lists.uq.p.tcl 
+crn.lists.uq.t.tcl 
+crn.over.cat.p.tcl 
+crn.over.cat.t.tcl 
+crn.over.data.p.tcl :6:16: warning T105;
+crn.over.data.t.tcl :5:16: warning T105;
+crn.over.ev.p.tcl 
+crn.over.ev.t.tcl 
+crn.over.evs.p.tcl 
+crn.over.evs.t.tcl 
+crn.over.ex.p.tcl 
+crn.over.ex.t.tcl 
+crn.over.if.p.tcl 
+crn.over.if.t.tcl 
+crn.over.out.p.tcl 
+crn.over.out.t.tcl 
+crn.over.ret.p.tcl 
+crn.over.ret.t.tcl 
+crn.over.uq.p.tcl 
+crn.over.uq.t.tcl 
+crn.q.cat.p.tcl :4:16: warning T105;
+crn.q.cat.t.tcl :3:16: warning T105;
+crn.q.data.p.tcl :4:16: warning T105;:5:16: warning T105;
+crn.q.data.t.tcl :3:16: warning T105;:4:16: warning T105;
+crn.q.ev.p.tcl :4:16: warning T105;
+crn.q.ev.t.tcl :3:16: warning T105;
+crn.q.evs.p.tcl :4:16: warning T105;
+crn.q.evs.t.tcl :3:16: warning T105;
+crn.q.ex.p.tcl :4:16: warning T105;
+crn.q.ex.t.tcl :3:16: warning T105;
+crn.q.if.p.tcl :4:16: warning T105;
+crn.q.if.t.tcl :3:16: warning T105;
+crn.q.out.p.tcl :4:16: warning T105;
+crn.q.out.t.tcl :3:16: warning T105;
+crn.q.ret.p.tcl :4:16: warning T105;
+crn.q.ret.t.tcl :3:16: warning T105;
+crn.q.uq.p.tcl :4:16: warning T105;
+crn.q.uq.t.tcl :3:16: warning T105;
+crn.sub.cat.p.tcl 
+crn.sub.cat.t.tcl 
+crn.sub.data.p.tcl :5:16: warning T105;
+crn.sub.data.t.tcl :4:16: warning T105;
+crn.sub.ev.p.tcl 
+crn.sub.ev.t.tcl 
+crn.sub.evs.p.tcl 
+crn.sub.evs.t.tcl 
+crn.sub.ex.p.tcl 
+crn.sub.ex.t.tcl 
+crn.sub.if.p.tcl 
+crn.sub.if.t.tcl 
+crn.sub.out.p.tcl 
+crn.sub.out.t.tcl 
+crn.sub.ret.p.tcl 
+crn.sub.ret.t.tcl 
+crn.sub.uq.p.tcl 
+crn.sub.uq.t.tcl 
+crn.two.cat.p.tcl 
+crn.two.cat.t.tcl 
+crn.two.data.p.tcl :6:16: warning T105;
+crn.two.data.t.tcl :5:16: warning T105;
+crn.two.ev.p.tcl 
+crn.two.ev.t.tcl 
+crn.two.evs.p.tcl 
+crn.two.evs.t.tcl 
+crn.two.ex.p.tcl 
+crn.two.ex.t.tcl 
+crn.two.if.p.tcl 
+crn.two.if.t.tcl 
+crn.two.out.p.tcl 
+crn.two.out.t.tcl 
+crn.two.ret.p.tcl 
+crn.two.ret.t.tcl 
+crn.two.uq.p.tcl 
+crn.two.uq.t.tcl 
+crn.words.cat.p.tcl :4:22: warning T105;
+crn.words.cat.t.tcl :3:22: warning T105;
+crn.words.data.p.tcl :4:22: warning T105;:5:16: warning T105;
+crn.words.data.t.tcl :3:22: warning T105;:4:16: warning T105;
+crn.words.ev.p.tcl :4:22: warning T105;
+crn.words.ev.t.tcl :3:22: warning T105;
+crn.words.evs.p.tcl :4:22: warning T105;
+crn.words.evs.t.tcl :3:22: warning T105;
+crn.words.ex.p.tcl :4:22: warning T105;
+crn.words.ex.t.tcl :3:22: warning T105;
+crn.words.if.p.tcl :4:22: warning T105;
+crn.words.if.t.tcl :3:22: warning T105;
+crn.words.out.p.tcl :4:22: warning T105;
+crn.words.out.t.tcl :3:22: warning T105;
+crn.words.ret.p.tcl :4:22: warning T105;
+crn.words.ret.t.tcl :3:22: warning T105;
+crn.words.uq.p.tcl :4:22: warning T105;
+crn.words.uq.t.tcl :3:22: warning T105;
+nil.cat.cat.p.tcl 
+nil.cat.cat.t.tcl 
+nil.cat.data.p.tcl :5:16: warning T105;
+nil.cat.data.t.tcl :4:16: warning T105;
+nil.cat.ev.p.tcl 
+nil.cat.ev.t.tcl 
+nil.cat.ex.p.tcl 
+nil.cat.ex.t.tcl 
+nil.cat.if.p.tcl 
+nil.cat.if.t.tcl 
+nil.cat.out.p.tcl 
+nil.cat.out.t.tcl 
+nil.cat.ret.p.tcl 
+nil.cat.ret.t.tcl 
+nil.cat.uq.p.tcl 
+nil.cat.uq.t.tcl 
+nil.clean.cat.p.tcl 
+nil.clean.cat.t.tcl 
+nil.clean.data.p.tcl :5:16: warning T105;
+nil.clean.data.t.tcl :4:16: warning T105;
+nil.clean.ev.p.tcl 
+nil.clean.ev.t.tcl 
+nil.clean.ex.p.tcl 
+nil.clean.ex.t.tcl 
+nil.clean.if.p.tcl 
+nil.clean.if.t.tcl 
+nil.clean.out.p.tcl 
+nil.clean.out.t.tcl 
+nil.clean.ret.p.tcl 
+nil.clean.ret.t.tcl 
+nil.clean.uq.p.tcl 
+nil.clean.uq.t.tcl 
+nil.cond.cat.p.tcl 
+nil.cond.cat.t.tcl 
+nil.cond.data.p.tcl :5:16: warning T105;
+nil.cond.data.t.tcl :4:16: warning T105;
+nil.cond.ev.p.tcl 
+nil.cond.ev.t.tcl 
+nil.cond.ex.p.tcl 
+nil.cond.ex.t.tcl 
+nil.cond.if.p.tcl 
+nil.cond.if.t.tcl 
+nil.cond.out.p.tcl 
+nil.cond.out.t.tcl 
+nil.cond.ret.p.tcl 
+nil.cond.ret.t.tcl 
+nil.cond.uq.p.tcl 
+nil.cond.uq.t.tcl 
+nil.list.cat.p.tcl 
+nil.list.cat.t.tcl 
+nil.list.data.p.tcl :5:16: warning T105;
+nil.list.data.t.tcl :4:16: warning T105;
+nil.list.ev.p.tcl 
+nil.list.ev.t.tcl 
+nil.list.ex.p.tcl 
+nil.list.ex.t.tcl 
+nil.list.if.p.tcl 
+nil.list.if.t.tcl 
+nil.list.out.p.tcl 
+nil.list.out.t.tcl 
+nil.list.ret.p.tcl 
+nil.list.ret.t.tcl 
+nil.list.uq.p.tcl 
+nil.list.uq.t.tcl 
+nil.lists.cat.p.tcl 
+nil.lists.cat.t.tcl 
+nil.lists.data.p.tcl :5:16: warning T105;
+nil.lists.data.t.tcl :4:16: warning T105;
+nil.lists.ev.p.tcl 
+nil.lists.ev.t.tcl 
+nil.lists.ex.p.tcl 
+nil.lists.ex.t.tcl 
+nil.lists.if.p.tcl 
+nil.lists.if.t.tcl 
+nil.lists.out.p.tcl 
+nil.lists.out.t.tcl 
+nil.lists.ret.p.tcl 
+nil.lists.ret.t.tcl 
+nil.lists.uq.p.tcl 
+nil.lists.uq.t.tcl 
+nil.over.cat.p.tcl 
+nil.over.cat.t.tcl 
+nil.over.data.p.tcl :6:16: warning T105;
+nil.over.data.t.tcl :5:16: warning T105;
+nil.over.ev.p.tcl 
+nil.over.ev.t.tcl 
+nil.over.ex.p.tcl 
+nil.over.ex.t.tcl 
+nil.over.if.p.tcl 
+nil.over.if.t.tcl 
+nil.over.out.p.tcl 
+nil.over.out.t.tcl 
+nil.over.ret.p.tcl 
+nil.over.ret.t.tcl 
+nil.over.uq.p.tcl 
+nil.over.uq.t.tcl 
+nil.q.cat.p.tcl :4:16: warning T105;
+nil.q.cat.t.tcl :3:16: warning T105;
+nil.q.data.p.tcl :4:16: warning T105;:5:16: warning T105;
+nil.q.data.t.tcl :3:16: warning T105;:4:16: warning T105;
+nil.q.ev.p.tcl :4:16: warning T105;
+nil.q.ev.t.tcl :3:16: warning T105;
+nil.q.ex.p.tcl :4:16: warning T105;
+nil.q.ex.t.tcl :3:16: warning T105;
+nil.q.if.p.tcl :4:16: warning T105;
+nil.q.if.t.tcl :3:16: warning T105;
+nil.q.out.p.tcl :4:16: warning T105;
+nil.q.out.t.tcl :3:16: warning T105;
+nil.q.ret.p.tcl :4:16: warning T105;
+nil.q.ret.t.tcl :3:16: warning T105;
+nil.q.uq.p.tcl :4:16: warning T105;
+nil.q.uq.t.tcl :3:16: warning T105;
+nil.two.cat.p.tcl 
+nil.two.cat.t.tcl 
+nil.two.data.p.tcl :6:16: warning T105;
+nil.two.data.t.tcl :5:16: warning T105;
+nil.two.ev.p.tcl 
+nil.two.ev.t.tcl 
+nil.two.ex.p.tcl 
+nil.two.ex.t.tcl 
+nil.two.if.p.tcl 
+nil.two.if.t.tcl 
+nil.two.out.p.tcl 
+nil.two.out.t.tcl 
+nil.two.ret.p.tcl 
+nil.two.ret.t.tcl 
+nil.two.uq.p.tcl 
+nil.two.uq.t.tcl 
+nil.words.cat.p.tcl :4:22: warning T105;
+nil.words.cat.t.tcl :3:22: warning T105;
+nil.words.data.p.tcl :4:22: warning T105;:5:16: warning T105;
+nil.words.data.t.tcl :3:22: warning T105;:4:16: warning T105;
+nil.words.ev.p.tcl :4:22: warning T105;
+nil.words.ev.t.tcl :3:22: warning T105;
+nil.words.ex.p.tcl :4:22: warning T105;
+nil.words.ex.t.tcl :3:22: warning T105;
+nil.words.if.p.tcl :4:22: warning T105;
+nil.words.if.t.tcl :3:22: warning T105;
+nil.words.out.p.tcl :4:22: warning T105;
+nil.words.out.t.tcl :3:22: warning T105;
+nil.words.ret.p.tcl :4:22: warning T105;
+nil.words.ret.t.tcl :3:22: warning T105;
+nil.words.uq.p.tcl :4:22: warning T105;
+nil.words.uq.t.tcl :3:22: warning T105;
+safe.cat.cat.p.tcl 
+safe.cat.cat.t.tcl 
+safe.cat.data.p.tcl :5:16: warning T105;
+safe.cat.data.t.tcl :4:16: warning T105;
+safe.cat.ev.p.tcl 
+safe.cat.ev.t.tcl 
+safe.cat.evs.p.tcl 
+safe.cat.evs.t.tcl 
+safe.cat.ex.p.tcl 
+safe.cat.ex.t.tcl 
+safe.cat.if.p.tcl 
+safe.cat.if.t.tcl 
+safe.cat.out.p.tcl 
+safe.cat.out.t.tcl 
+safe.cat.ret.p.tcl 
+safe.cat.ret.t.tcl 
+safe.cat.uq.p.tcl 
+safe.cat.uq.t.tcl 
+safe.clean.cat.p.tcl 
+safe.clean.cat.t.tcl 
+safe.clean.data.p.tcl :5:16: warning T105;
+safe.clean.data.t.tcl :4:16: warning T105;
+safe.clean.ev.p.tcl 
+safe.clean.ev.t.tcl 
+safe.clean.evs.p.tcl 
+safe.clean.evs.t.tcl 
+safe.clean.ex.p.tcl 
+safe.clean.ex.t.tcl 
+safe.clean.if.p.tcl 
+safe.clean.if.t.tcl 
+safe.clean.out.p.tcl 
+safe.clean.out.t.tcl 
+safe.clean.ret.p.tcl 
+safe.clean.ret.t.tcl 
+safe.clean.uq.p.tcl 
+safe.clean.uq.t.tcl 
+safe.cond.cat.p.tcl 
+safe.cond.cat.t.tcl 
+safe.cond.data.p.tcl :5:16: warning T105;
+safe.cond.data.t.tcl :4:16: warning T105;
+safe.cond.ev.p.tcl 
+safe.cond.ev.t.tcl 
+safe.cond.evs.p.tcl 
+safe.cond.evs.t.tcl 
+safe.cond.ex.p.tcl 
+safe.cond.ex.t.tcl 
+safe.cond.if.p.tcl 
+safe.cond.if.t.tcl 
+safe.cond.out.p.tcl 
+safe.cond.out.t.tcl 
+safe.cond.ret.p.tcl 
+safe.cond.ret.t.tcl 
+safe.cond.uq.p.tcl 
+safe.cond.uq.t.tcl 
+safe.list.cat.p.tcl 
+safe.list.cat.t.tcl 
+safe.list.data.p.tcl :5:16: warning T105;
+safe.list.data.t.tcl :4:16: warning T105;
+safe.list.ev.p.tcl 
+safe.list.ev.t.tcl 
+safe.list.evs.p.tcl 
+safe.list.evs.t.tcl 
+safe.list.ex.p.tcl 
+safe.list.ex.t.tcl 
+safe.list.if.p.tcl 
+safe.list.if.t.tcl 
+safe.list.out.p.tcl 
+safe.list.out.t.tcl 
+safe.list.ret.p.tcl 
+safe.list.ret.t.tcl 
+safe.list.uq.p.tcl 
+safe.list.uq.t.tcl 
+safe.lists.cat.p.tcl 
+safe.lists.cat.t.tcl 
+safe.lists.data.p.tcl :5:16: warning T105;
+safe.lists.data.t.tcl :4:16: warning T105;
+safe.lists.ev.p.tcl 
+safe.lists.ev.t.tcl 
+safe.lists.evs.p.tcl 
+safe.lists.evs.t.tcl 
+safe.lists.ex.p.tcl 
+safe.lists.ex.t.tcl 
+safe.lists.if.p.tcl 
+safe.lists.if.t.tcl 
+safe.lists.out.p.tcl 
+safe.lists.out.t.tcl 
+safe.lists.ret.p.tcl 
+safe.lists.ret.t.tcl 
+safe.lists.uq.p.tcl 
+safe.lists.uq.t.tcl 
+safe.over.cat.p.tcl 
+safe.over.cat.t.tcl 
+safe.over.data.p.tcl :6:16: warning T105;
+safe.over.data.t.tcl :5:16: warning T105;
+safe.over.ev.p.tcl 
+safe.over.ev.t.tcl 
+safe.over.evs.p.tcl 
+safe.over.evs.t.tcl 
+safe.over.ex.p.tcl 
+safe.over.ex.t.tcl 
+safe.over.if.p.tcl 
+safe.over.if.t.tcl 
+safe.over.out.p.tcl 
+safe.over.out.t.tcl 
+safe.over.ret.p.tcl 
+safe.over.ret.t.tcl 
+safe.over.uq.p.tcl 
+safe.over.uq.t.tcl 
+safe.q.cat.p.tcl :4:16: warning T105;
+safe.q.cat.t.tcl :3:16: warning T105;
+safe.q.data.p.tcl :4:16: warning T105;:5:16: warning T105;
+safe.q.data.t.tcl :3:16: warning T105;:4:16: warning T105;
+safe.q.ev.p.tcl :4:16: warning T105;
+safe.q.ev.t.tcl :3:16: warning T105;
+safe.q.evs.p.tcl :4:16: warning T105;
+safe.q.evs.t.tcl :3:16: warning T105;
+safe.q.ex.p.tcl :4:16: warning T105;
+safe.q.ex.t.tcl :3:16: warning T105;
+safe.q.if.p.tcl :4:16: warning T105;
+safe.q.if.t.tcl :3:16: warning T105;
+safe.q.out.p.tcl :4:16: warning T105;
+safe.q.out.t.tcl :3:16: warning T105;
+safe.q.ret.p.tcl :4:16: warning T105;
+safe.q.ret.t.tcl :3:16: warning T105;
+safe.q.uq.p.tcl :4:16: warning T105;
+safe.q.uq.t.tcl :3:16: warning T105;
+safe.sub.cat.p.tcl 
+safe.sub.cat.t.tcl 
+safe.sub.data.p.tcl :5:16: warning T105;
+safe.sub.data.t.tcl :4:16: warning T105;
+safe.sub.ev.p.tcl 
+safe.sub.ev.t.tcl 
+safe.sub.evs.p.tcl 
+safe.sub.evs.t.tcl 
+safe.sub.ex.p.tcl 
+safe.sub.ex.t.tcl 
+safe.sub.if.p.tcl 
+safe.sub.if.t.tcl 
+safe.sub.out.p.tcl 
+safe.sub.out.t.tcl 
+safe.sub.ret.p.tcl 
+safe.sub.ret.t.tcl 
+safe.sub.uq.p.tcl 
+safe.sub.uq.t.tcl 
+safe.two.cat.p.tcl 
+safe.two.cat.t.tcl 
+safe.two.data.p.tcl :6:16: warning T105;
+safe.two.data.t.tcl :5:16: warning T105;
+safe.two.ev.p.tcl 
+safe.two.ev.t.tcl 
+safe.two.evs.p.tcl 
+safe.two.evs.t.tcl 
+safe.two.ex.p.tcl 
+safe.two.ex.t.tcl 
+safe.two.if.p.tcl 
+safe.two.if.t.tcl 
+safe.two.out.p.tcl 
+safe.two.out.t.tcl 
+safe.two.ret.p.tcl 
+safe.two.ret.t.tcl 
+safe.two.uq.p.tcl 
+safe.two.uq.t.tcl 
+safe.words.cat.p.tcl :4:22: warning T105;
+safe.words.cat.t.tcl :3:22: warning T105;
+safe.words.data.p.tcl :4:22: warning T105;:5:16: warning T105;
+safe.words.data.t.tcl :3:22: warning T105;:4:16: warning T105;
+safe.words.ev.p.tcl :4:22: warning T105;
+safe.words.ev.t.tcl :3:22: warning T105;
+safe.words.evs.p.tcl :4:22: warning T105;
+safe.words.evs.t.tcl :3:22: warning T105;
+safe.words.ex.p.tcl :4:22: warning T105;
+safe.words.ex.t.tcl :3:22: warning T105;
+safe.words.if.p.tcl :4:22: warning T105;
+safe.words.if.t.tcl :3:22: warning T105;
+safe.words.out.p.tcl :4:22: warning T105;
+safe.words.out.t.tcl :3:22: warning T105;
+safe.words.ret.p.tcl :4:22: warning T105;
+safe.words.ret.t.tcl :3:22: warning T105;
+safe.words.uq.p.tcl :4:22: warning T105;
+safe.words.uq.t.tcl :3:22: warning T105;

@@ -1,0 +1,4 @@
+set x [gets stdin]
+set i {}
+if {[string length $x]} {interp eval $i [list set y $x]}
+eval [interp eval $i {set y}]
