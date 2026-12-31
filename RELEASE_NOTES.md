@@ -103,8 +103,8 @@ faster and closer to C Tcl.
 - In a folder with hundreds of files, or while a very large file is edited, the
   first answers after an edit can take longer than in 2.2.7: with all of Tcllib
   open, about a minute after a new procedure. (#3761)
-- `tcl diag` and `tcl opt` get slow when `[catch {…}]` is nested more than about
-  ten deep.
+- `tcl diag` and `tcl opt` get slow on `[catch {…}]` nested more than about eight
+  deep. (#3773)
 - W308 is no longer given for an unknown method when the class is changed
   inside `if` or `catch`, by a helper or in a loop, or is renamed first (#3752),
   and it is false when a second sourced file adds the method, as in 2.2.7.
