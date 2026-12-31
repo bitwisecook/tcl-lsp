@@ -1106,6 +1106,7 @@ The list and release watch notes of 21 December that stood here are finished; th
   - **B: collected by 02, on top of A.** #3471 #3743 #3774 (02), #2577 (04), #3675 #3751 #3718 (03), #3757 (14), #2723, and the dependency updates of #3578 #3579 #3717 #3766 and the `install-action` part of #3581. One commit per issue or update.
   - **C: 06, on top of B.** #3761, then #3758.
   - Until A is merged, stay on branches from `171cd3f041`, test only the crates you change, open no pull request and start no CI. Merge `rust` once after A.
+- 2026-12-31T22:51Z The coordinator agreed to the plan A, B, C. #3023: the comparison finds no code missing from #3090, but some documentation, which 18 brings in. When #3023 closes, its branch (`6c06990603`) and `codex/bigip-language-bindings` stay, because documents in `bigip-control-rs` link to commits on both. #2723: reported as approved by the maintainer, the 2.2.8 tag publishes `tcl-lsp-cli` and `tcl-lsp-dev` to `ghcr.io/bitwisecook`, in a job that waits for the maintainer's approval like the marketplaces. The pull request itself only builds the images.
 
 ## Decisions (steward and maintainer only)
 
