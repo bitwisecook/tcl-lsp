@@ -559,6 +559,37 @@ fn a_double_out_of_range_stays_in_its_variable_on_tcl_84() {
     assert!(optimised.contains("1.5 >"), "{source}\n{optimised}");
 }
 
+/// #3751: Tcl 8.4 reads an integer past 64 bits, or `08`, otherwise from a
+/// variable than from the text, and a parameter may hold its default.
+#[test]
+fn a_number_tcl_84_cannot_read_stays_in_its_variable_3751() {
+    let big = "99999999999999999999";
+    for (program, kept) in [
+        (
+            format!("proc p {{}} {{set b {big}; return [expr {{$b * 1}}]}}\n"),
+            "$b * 1",
+        ),
+        (
+            format!("proc p {{}} {{set b {big}; if {{$b == $b}} {{return yes}}; return no}}\n"),
+            "{$b == $b}",
+        ),
+        (
+            "proc p {{b Inf}} {if {!!$b} {return yes}; return no}\n".to_owned(),
+            "{!!$b}",
+        ),
+        (
+            "proc p {} {set b 08; for {set i 0} {$i < 1 && (!!$b)} {incr i} {return in}}\n"
+                .to_owned(),
+            "$b)",
+        ),
+    ] {
+        let optimised = run_tcl(&["opt", "--source", &program, "--dialect", "tcl8.4"]);
+        assert!(optimised.contains(kept), "{program}\n{optimised}");
+        let optimised = run_tcl(&["opt", "--source", &program, "--dialect", "tcl9.0"]);
+        assert!(!optimised.contains(kept), "{program}\n{optimised}");
+    }
+}
+
 /// #3506: the brackets of a quoted `subst` template may be escaped.
 #[test]
 fn a_command_in_an_escaped_template_writes_3506() {
