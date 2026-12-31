@@ -28,6 +28,7 @@ use tcl_registry::MethodDispatchKind;
 use tcl_registry::spec::ClassObjectReceiver;
 
 use super::flow::{Flow, Scope, TOP, Write, bare_name};
+use super::moved::changes_an_object;
 use crate::definition::{self as def, MethodBucket};
 use crate::member_sites::{Receiver, contains};
 
@@ -100,7 +101,8 @@ impl<'p> Flow<'p, '_> {
         if let Some(ClassObjectReceiver::ClassOfObject { object_arg }) =
             registry.class_object_receiver(head, &texts)
         {
-            return self.is_made_here(file, texts[object_arg], offset, seen);
+            return self.is_made_here(file, texts[object_arg], offset, seen)
+                && !changes_an_object(self.program);
         }
         if registry.method_dispatch_keyword(head) == Some(MethodDispatchKind::Introspection) {
             return true;

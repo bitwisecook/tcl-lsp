@@ -34,6 +34,7 @@
 mod flow;
 mod leftovers;
 mod measured;
+mod moved;
 mod new_name;
 mod program;
 mod sources;
@@ -147,6 +148,7 @@ pub fn refusal(documents: &[RenamedDocument<'_>], new_name: &str) -> Option<Rena
     let finding = new_name::taken(&program, new_name)
         .or_else(|| new_name::changes_export(&program, new_name))
         .or_else(|| leftovers::find(&program))
+        .or_else(|| moved::find(&program))
         .or_else(|| leftovers::uncertain_edit(&program))
         .or_else(|| measured::find(&program))?;
     Some(finding.refusal(&program, new_name))
