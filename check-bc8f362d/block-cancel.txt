@@ -1,0 +1,10 @@
+== p10nh cancel
+  cancelled at 10 s
+    10 s 1.2 GB cpu 199% busy 3 [(31, 'tokio-rt-worker'), (36, 'tokio-rt-worker'), (98, 'tokio-rt-worker')] | waiting now [('hover', 0)]
+    20 s 1.4 GB cpu 102% busy 1 [(100, 'tokio-rt-worker')] | waiting now []
+    30 s 1.5 GB cpu 100% busy 1 [(100, 'tokio-rt-worker')] | waiting now []
+    40 s 1.5 GB cpu 100% busy 1 [(100, 'tokio-rt-worker')] | waiting now []
+  rename: {'a': 'error LSP error -32800: Canceled', 't': 10.219442129135132}
+  hover: 11 asked, 11 answered, median 0.03 s, longest 0.1 s, over 3 s 0
+  completion: 11 asked, 11 answered, median 0.03 s, longest 0.1 s, over 3 s 0
+  still waiting: []

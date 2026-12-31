@@ -1,0 +1,10 @@
+p10nh 19.53 s 1 LSP error -32600: cannot rename `ScmUnpack` to `zfresh`: this statement names the method too, and the rename does not change it (fossil.tcl, line 89).
+p10ff 18.81 s 1 LSP error -32600: cannot rename `ScmUnpack` to `zfresh`: this statement names the method too, and the rename does not change it (fossil.tcl, line 89).
+p10ru 19.30 s 1 LSP error -32600: cannot rename `ScmUnpack` to `zfresh`: this statement names the method too, and the rename does not change it (fossil.tcl, line 89).
+v227 0.11 s 0
+DIFFERENT
+p10nh 1.04 s 1 LSP error -32600: cannot rename `join` to `zfresh`: the old name stands in a text that the program runs (csv.test, line 82).
+p10ff 0.98 s 1 LSP error -32600: cannot rename `join` to `zfresh`: the old name stands in a text that the program runs (csv.test, line 82).
+p10ru 0.95 s 5 csv.tcl:15:22 csv.tcl:32:6 csv.tcl:67:15 csv.tcl:757:14 csv.tcl:780:14
+v227 0.72 s 4 csv.tcl:32:6 csv.tcl:67:15 csv.tcl:757:14 csv.tcl:780:14
+DIFFERENT

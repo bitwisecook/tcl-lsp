@@ -1,0 +1,4 @@
+== p10nh tcllib
+  scan done after 168.2 s
+  idle after 168.2 s
+  modules/practcl/build/class/distro/fossil.tcl ScmUnpack      prepare   0.00  first 120.89  again 120.13  after typing 140.45  r LSP error -32600: cannot rename this name to `zfresh`: it is used in too many places to check the rename. Open

@@ -1,0 +1,4 @@
+== p10ns scanned 204 s, 1.2 GB
+  common struct/tree1.tcl tree                         words  1754  122.0 s 2.7 GB refused LSP error -32600: cannot rename this name to `zfresh`: it is used in too many places to check the rename. Rename it by han
+  common snit/main2.tcl type                           words  2697  124.6 s 3.7 GB refused LSP error -32600: cannot rename this name to `zfresh`: it is used in too many places to check the rename. Rename it by han
+  common uev/uevent.tcl list                           words  8068  121.5 s 4.1 GB refused LSP error -32600: cannot rename this name to `zfresh`: it is used in too many places to check the rename. Rename it by han

@@ -1,0 +1,10 @@
+== p10nh edit
+    10 s 1.2 GB cpu 109% busy 1 [(98, 'tokio-rt-worker')] | waiting now []
+    20 s 1.5 GB cpu 103% busy 1 [(100, 'tokio-rt-worker')] | waiting now []
+    30 s 1.5 GB cpu 103% busy 1 [(100, 'tokio-rt-worker')] | waiting now []
+    40 s 1.5 GB cpu 103% busy 1 [(100, 'tokio-rt-worker')] | waiting now []
+  rename: {'a': 'error LSP error -32801: the workspace changed while the rename was computed', 't': 0.8818690776824951}
+  hover: 1 asked, 1 answered, median 0.05 s, longest 0.0 s, over 3 s 0
+  completion: 1 asked, 1 answered, median 0.06 s, longest 0.1 s, over 3 s 0
+  diagnostics: 1 asked, 0 answered, median -1.00 s, longest -1.0 s, over 3 s 0, superseded or late 1
+  still waiting: []

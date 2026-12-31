@@ -1,0 +1,188 @@
+[New LWP 17205]
+[New LWP 16635]
+[New LWP 16615]
+[New LWP 16608]
+[New LWP 16607]
+[New LWP 16606]
+[New LWP 16605]
+[New LWP 16604]
+[Thread debugging using libthread_db enabled]
+Using host libthread_db library "/lib/x86_64-linux-gnu/libthread_db.so.1".
+syscall () at ../sysdeps/unix/sysv/linux/x86_64/syscall.S:38
+
+Thread 9 (Thread 0x7f96e09ff6c0 (LWP 16604) "tokio-rt-worker"):
+#0  syscall () at ../sysdeps/unix/sysv/linux/x86_64/syscall.S:38
+#1  0x000055aca8e83705 in <std::sys::sync::condvar::futex::Condvar>::wait ()
+#2  0x000055aca6daa3b9 in <tokio::runtime::scheduler::multi_thread::park::Inner>::park_condvar ()
+#3  0x000055aca6da9ec3 in <tokio::runtime::scheduler::multi_thread::park::Parker>::park ()
+#4  0x000055aca6da6921 in <tokio::runtime::scheduler::multi_thread::worker::Context>::park_internal ()
+#5  0x000055aca6da7584 in <tokio::runtime::scheduler::multi_thread::worker::Context>::run ()
+#6  0x000055aca6d9d6a8 in <tokio::runtime::context::scoped::Scoped<tokio::runtime::scheduler::Context>>::set::<tokio::runtime::scheduler::multi_thread::worker::run::{closure#0}::{closure#0}, ()> ()
+#7  0x000055aca6d9a1db in tokio::runtime::context::runtime::enter_runtime::<tokio::runtime::scheduler::multi_thread::worker::run::{closure#0}, ()> ()
+#8  0x000055aca6da804d in tokio::runtime::scheduler::multi_thread::worker::run ()
+#9  0x000055aca6d9fc9b in <tokio::runtime::blocking::task::BlockingTask<<tokio::runtime::scheduler::multi_thread::worker::Launch>::launch::{closure#0}> as core::future::future::Future>::poll ()
+#10 0x000055aca6da1c95 in <tokio::runtime::task::core::Core<tokio::runtime::blocking::task::BlockingTask<<tokio::runtime::scheduler::multi_thread::worker::Launch>::launch::{closure#0}>, tokio::runtime::blocking::schedule::BlockingSchedule>>::poll ()
+#11 0x000055aca6d93ae1 in <tokio::runtime::task::harness::Harness<tokio::runtime::blocking::task::BlockingTask<<tokio::runtime::scheduler::multi_thread::worker::Launch>::launch::{closure#0}>, tokio::runtime::blocking::schedule::BlockingSchedule>>::poll ()
+#12 0x000055aca6d989b1 in <tokio::runtime::blocking::pool::Inner>::run ()
+#13 0x000055aca6d9dec1 in std::sys::backtrace::__rust_begin_short_backtrace::<<tokio::runtime::blocking::pool::Spawner>::spawn_thread::{closure#0}, ()> ()
+#14 0x000055aca6db09f3 in <std::thread::lifecycle::spawn_unchecked<<tokio::runtime::blocking::pool::Spawner>::spawn_thread::{closure#0}, ()>::{closure#1} as core::ops::function::FnOnce<()>>::call_once::{shim:vtable#0} ()
+#15 0x000055aca8ea8ccf in <std::sys::thread::unix::Thread>::new::thread_start ()
+#16 0x00007f96e0a9c874 in start_thread (arg=<optimized out>) at ./nptl/pthread_create.c:447
+#17 0x00007f96e0b29b0c in clone3 () at ../sysdeps/unix/sysv/linux/x86_64/clone3.S:78
+
+Thread 8 (Thread 0x7f96dc9fe6c0 (LWP 16605) "tokio-rt-worker"):
+#0  syscall () at ../sysdeps/unix/sysv/linux/x86_64/syscall.S:38
+#1  0x000055aca8e83705 in <std::sys::sync::condvar::futex::Condvar>::wait ()
+#2  0x000055aca6daa3b9 in <tokio::runtime::scheduler::multi_thread::park::Inner>::park_condvar ()
+#3  0x000055aca6da9ec3 in <tokio::runtime::scheduler::multi_thread::park::Parker>::park ()
+#4  0x000055aca6da6921 in <tokio::runtime::scheduler::multi_thread::worker::Context>::park_internal ()
+#5  0x000055aca6da7584 in <tokio::runtime::scheduler::multi_thread::worker::Context>::run ()
+#6  0x000055aca6d9d6a8 in <tokio::runtime::context::scoped::Scoped<tokio::runtime::scheduler::Context>>::set::<tokio::runtime::scheduler::multi_thread::worker::run::{closure#0}::{closure#0}, ()> ()
+#7  0x000055aca6d9a1db in tokio::runtime::context::runtime::enter_runtime::<tokio::runtime::scheduler::multi_thread::worker::run::{closure#0}, ()> ()
+#8  0x000055aca6da804d in tokio::runtime::scheduler::multi_thread::worker::run ()
+#9  0x000055aca6d9fc9b in <tokio::runtime::blocking::task::BlockingTask<<tokio::runtime::scheduler::multi_thread::worker::Launch>::launch::{closure#0}> as core::future::future::Future>::poll ()
+#10 0x000055aca6da1c95 in <tokio::runtime::task::core::Core<tokio::runtime::blocking::task::BlockingTask<<tokio::runtime::scheduler::multi_thread::worker::Launch>::launch::{closure#0}>, tokio::runtime::blocking::schedule::BlockingSchedule>>::poll ()
+#11 0x000055aca6d93ae1 in <tokio::runtime::task::harness::Harness<tokio::runtime::blocking::task::BlockingTask<<tokio::runtime::scheduler::multi_thread::worker::Launch>::launch::{closure#0}>, tokio::runtime::blocking::schedule::BlockingSchedule>>::poll ()
+#12 0x000055aca6d989b1 in <tokio::runtime::blocking::pool::Inner>::run ()
+#13 0x000055aca6d9dec1 in std::sys::backtrace::__rust_begin_short_backtrace::<<tokio::runtime::blocking::pool::Spawner>::spawn_thread::{closure#0}, ()> ()
+#14 0x000055aca6db09f3 in <std::thread::lifecycle::spawn_unchecked<<tokio::runtime::blocking::pool::Spawner>::spawn_thread::{closure#0}, ()>::{closure#1} as core::ops::function::FnOnce<()>>::call_once::{shim:vtable#0} ()
+#15 0x000055aca8ea8ccf in <std::sys::thread::unix::Thread>::new::thread_start ()
+#16 0x00007f96e0a9c874 in start_thread (arg=<optimized out>) at ./nptl/pthread_create.c:447
+#17 0x00007f96e0b29b0c in clone3 () at ../sysdeps/unix/sysv/linux/x86_64/clone3.S:78
+
+Thread 7 (Thread 0x7f96d89fd6c0 (LWP 16606) "tokio-rt-worker"):
+#0  syscall () at ../sysdeps/unix/sysv/linux/x86_64/syscall.S:38
+#1  0x000055aca8e83705 in <std::sys::sync::condvar::futex::Condvar>::wait ()
+#2  0x000055aca6daa3b9 in <tokio::runtime::scheduler::multi_thread::park::Inner>::park_condvar ()
+#3  0x000055aca6da9ec3 in <tokio::runtime::scheduler::multi_thread::park::Parker>::park ()
+#4  0x000055aca6da6921 in <tokio::runtime::scheduler::multi_thread::worker::Context>::park_internal ()
+#5  0x000055aca6da7584 in <tokio::runtime::scheduler::multi_thread::worker::Context>::run ()
+#6  0x000055aca6d9d6a8 in <tokio::runtime::context::scoped::Scoped<tokio::runtime::scheduler::Context>>::set::<tokio::runtime::scheduler::multi_thread::worker::run::{closure#0}::{closure#0}, ()> ()
+#7  0x000055aca6d9a1db in tokio::runtime::context::runtime::enter_runtime::<tokio::runtime::scheduler::multi_thread::worker::run::{closure#0}, ()> ()
+#8  0x000055aca6da804d in tokio::runtime::scheduler::multi_thread::worker::run ()
+#9  0x000055aca6d9fc9b in <tokio::runtime::blocking::task::BlockingTask<<tokio::runtime::scheduler::multi_thread::worker::Launch>::launch::{closure#0}> as core::future::future::Future>::poll ()
+#10 0x000055aca6da1c95 in <tokio::runtime::task::core::Core<tokio::runtime::blocking::task::BlockingTask<<tokio::runtime::scheduler::multi_thread::worker::Launch>::launch::{closure#0}>, tokio::runtime::blocking::schedule::BlockingSchedule>>::poll ()
+#11 0x000055aca6d93ae1 in <tokio::runtime::task::harness::Harness<tokio::runtime::blocking::task::BlockingTask<<tokio::runtime::scheduler::multi_thread::worker::Launch>::launch::{closure#0}>, tokio::runtime::blocking::schedule::BlockingSchedule>>::poll ()
+#12 0x000055aca6d989b1 in <tokio::runtime::blocking::pool::Inner>::run ()
+#13 0x000055aca6d9dec1 in std::sys::backtrace::__rust_begin_short_backtrace::<<tokio::runtime::blocking::pool::Spawner>::spawn_thread::{closure#0}, ()> ()
+#14 0x000055aca6db09f3 in <std::thread::lifecycle::spawn_unchecked<<tokio::runtime::blocking::pool::Spawner>::spawn_thread::{closure#0}, ()>::{closure#1} as core::ops::function::FnOnce<()>>::call_once::{shim:vtable#0} ()
+#15 0x000055aca8ea8ccf in <std::sys::thread::unix::Thread>::new::thread_start ()
+#16 0x00007f96e0a9c874 in start_thread (arg=<optimized out>) at ./nptl/pthread_create.c:447
+#17 0x00007f96e0b29b0c in clone3 () at ../sysdeps/unix/sysv/linux/x86_64/clone3.S:78
+
+Thread 6 (Thread 0x7f96c3fff6c0 (LWP 16607) "tokio-rt-worker"):
+#0  syscall () at ../sysdeps/unix/sysv/linux/x86_64/syscall.S:38
+#1  0x000055aca8ea652a in std::sys::sync::futex::unix::futex_wait ()
+#2  0x000055aca8e83611 in <std::sys::sync::condvar::futex::Condvar>::wait_timeout ()
+#3  0x000055aca6daa6f3 in <tokio::runtime::park::Inner>::park_timeout ()
+#4  0x000055aca6db4a6a in <tokio::runtime::time::Driver>::park_internal ()
+#5  0x000055aca6da9edd in <tokio::runtime::scheduler::multi_thread::park::Parker>::park ()
+#6  0x000055aca6da6921 in <tokio::runtime::scheduler::multi_thread::worker::Context>::park_internal ()
+#7  0x000055aca6da7584 in <tokio::runtime::scheduler::multi_thread::worker::Context>::run ()
+#8  0x000055aca6d9d6a8 in <tokio::runtime::context::scoped::Scoped<tokio::runtime::scheduler::Context>>::set::<tokio::runtime::scheduler::multi_thread::worker::run::{closure#0}::{closure#0}, ()> ()
+#9  0x000055aca6d9a1db in tokio::runtime::context::runtime::enter_runtime::<tokio::runtime::scheduler::multi_thread::worker::run::{closure#0}, ()> ()
+#10 0x000055aca6da804d in tokio::runtime::scheduler::multi_thread::worker::run ()
+#11 0x000055aca6d9fc9b in <tokio::runtime::blocking::task::BlockingTask<<tokio::runtime::scheduler::multi_thread::worker::Launch>::launch::{closure#0}> as core::future::future::Future>::poll ()
+#12 0x000055aca6da1c95 in <tokio::runtime::task::core::Core<tokio::runtime::blocking::task::BlockingTask<<tokio::runtime::scheduler::multi_thread::worker::Launch>::launch::{closure#0}>, tokio::runtime::blocking::schedule::BlockingSchedule>>::poll ()
+#13 0x000055aca6d93ae1 in <tokio::runtime::task::harness::Harness<tokio::runtime::blocking::task::BlockingTask<<tokio::runtime::scheduler::multi_thread::worker::Launch>::launch::{closure#0}>, tokio::runtime::blocking::schedule::BlockingSchedule>>::poll ()
+#14 0x000055aca6d989b1 in <tokio::runtime::blocking::pool::Inner>::run ()
+#15 0x000055aca6d9dec1 in std::sys::backtrace::__rust_begin_short_backtrace::<<tokio::runtime::blocking::pool::Spawner>::spawn_thread::{closure#0}, ()> ()
+#16 0x000055aca6db09f3 in <std::thread::lifecycle::spawn_unchecked<<tokio::runtime::blocking::pool::Spawner>::spawn_thread::{closure#0}, ()>::{closure#1} as core::ops::function::FnOnce<()>>::call_once::{shim:vtable#0} ()
+#17 0x000055aca8ea8ccf in <std::sys::thread::unix::Thread>::new::thread_start ()
+#18 0x00007f96e0a9c874 in start_thread (arg=<optimized out>) at ./nptl/pthread_create.c:447
+#19 0x00007f96e0b29b0c in clone3 () at ../sysdeps/unix/sysv/linux/x86_64/clone3.S:78
+
+Thread 5 (Thread 0x7f96d49fc6c0 (LWP 16608) "tcl-lsp-exit-wa"):
+#0  syscall () at ../sysdeps/unix/sysv/linux/x86_64/syscall.S:38
+#1  0x000055aca8e83705 in <std::sys::sync::condvar::futex::Condvar>::wait ()
+#2  0x000055aca611a6e9 in std::sys::backtrace::__rust_begin_short_backtrace::<<tcl_lsp_server::exit_watchdog::ExitSignal>::spawn::{closure#0}, ()> ()
+#3  0x000055aca628e7a0 in <std::thread::lifecycle::spawn_unchecked<<tcl_lsp_server::exit_watchdog::ExitSignal>::spawn::{closure#0}, ()>::{closure#1} as core::ops::function::FnOnce<()>>::call_once::{shim:vtable#0} ()
+#4  0x000055aca8ea8ccf in <std::sys::thread::unix::Thread>::new::thread_start ()
+#5  0x00007f96e0a9c874 in start_thread (arg=<optimized out>) at ./nptl/pthread_create.c:447
+#6  0x00007f96e0b29b0c in clone3 () at ../sysdeps/unix/sysv/linux/x86_64/clone3.S:78
+
+Thread 4 (Thread 0x7f969ffff6c0 (LWP 16615) "tokio-rt-worker"):
+#0  0x000055aca7dd8f8a in <alloc::collections::btree::map::BTreeMap<tcl_compiler::command_binding::ResolvedCommandTarget, alloc::collections::btree::set_val::SetValZST>>::insert ()
+#1  0x000055aca810839c in <tcl_compiler::command_binding::ModuleCommandBindings>::resolve_targets ()
+#2  0x000055aca809f687 in tcl_compiler::cfg_builder::rebound::rebound_command ()
+#3  0x000055aca802cf72 in <tcl_compiler::cfg_builder::CfgBuilder>::direct_rebound_effects ()
+#4  0x000055aca80124e5 in <tcl_compiler::cfg_builder::CfgBuilder>::upvar_invalidated ()
+#5  0x000055aca80410a7 in <tcl_compiler::cfg_builder::CfgBuilder>::apply_upvar_invalidation ()
+#6  0x000055aca801ddae in <tcl_compiler::cfg_builder::CfgBuilder>::push_plain_statement ()
+#7  0x000055aca80348f1 in <tcl_compiler::cfg_builder::CfgBuilder>::lower_script_statement ()
+#8  0x000055aca800b51e in <tcl_compiler::cfg_builder::CfgBuilder>::lower_script ()
+#9  0x000055aca80260b2 in <tcl_compiler::cfg_builder::CfgBuilder>::build_function_in_role ()
+#10 0x000055aca8083713 in tcl_compiler::cfg_builder::build_cfg_inner_with_context ()
+#11 0x000055aca80858cf in tcl_compiler::cfg_builder::build_cfg_with_registry_and_context ()
+#12 0x000055aca687a17c in tcl_compiler::unit_scope::scan_source_call_sites::<std::hash::random::RandomState> ()
+#13 0x000055aca6716d2a in <tcl_lsp_db::_::file_call_site_evidence_Configuration_ as salsa::function::Configuration>::execute ()
+#14 0x000055aca678405d in <salsa::function::IngredientImpl<tcl_lsp_db::_::file_call_site_evidence_Configuration_>>::execute ()
+#15 0x000055aca677932b in <salsa::function::IngredientImpl<tcl_lsp_db::_::file_call_site_evidence_Configuration_>>::refresh_memo_cold ()
+#16 0x000055aca66ef87c in tcl_lsp_db::file_call_site_evidence ()
+#17 0x000055aca6717863 in <tcl_lsp_db::_::project_call_site_evidence_Configuration_ as salsa::function::Configuration>::execute ()
+#18 0x000055aca6784466 in <salsa::function::IngredientImpl<tcl_lsp_db::_::project_call_site_evidence_Configuration_>>::execute ()
+#19 0x000055aca67796ab in <salsa::function::IngredientImpl<tcl_lsp_db::_::project_call_site_evidence_Configuration_>>::refresh_memo_cold ()
+#20 0x000055aca66f358f in tcl_lsp_db::project_call_site_evidence ()
+#21 0x000055aca6717b72 in <tcl_lsp_db::_::file_external_call_sites_Configuration_ as salsa::function::Configuration>::execute ()
+#22 0x000055aca678487d in <salsa::function::IngredientImpl<tcl_lsp_db::_::file_external_call_sites_Configuration_>>::execute ()
+#23 0x000055aca6779a2b in <salsa::function::IngredientImpl<tcl_lsp_db::_::file_external_call_sites_Configuration_>>::refresh_memo_cold ()
+#24 0x000055aca66f1d2c in tcl_lsp_db::file_external_call_sites ()
+#25 0x000055aca6367102 in <&mut tcl_lsp_server::sync_cross_file_evidence::{closure#0}::{closure#1}::{closure#0}::{closure#0} as core::ops::function::FnMut<((ls_types::uri::Uri, tcl_lsp_db::SourceFile),)>>::call_mut ()
+#26 0x000055aca60da59e in <alloc::vec::Vec<tcl_lsp_server::CrossFileEvidenceUpdate> as alloc::vec::spec_from_iter_nested::SpecFromIterNested<tcl_lsp_server::CrossFileEvidenceUpdate, core::iter::adapters::filter_map::FilterMap<alloc::vec::into_iter::IntoIter<(ls_types::uri::Uri, tcl_lsp_db::SourceFile)>, tcl_lsp_server::sync_cross_file_evidence::{closure#0}::{closure#1}::{closure#0}::{closure#0}>>>::from_iter ()
+#27 0x000055aca61b675a in <salsa::cancelled::Cancelled>::catch::<core::panic::unwind_safe::AssertUnwindSafe<tcl_lsp_server::sync_cross_file_evidence::{closure#0}::{closure#1}::{closure#0}>, alloc::vec::Vec<tcl_lsp_server::CrossFileEvidenceUpdate>> ()
+#28 0x000055aca61aee21 in <tokio::runtime::blocking::task::BlockingTask<tcl_lsp_server::sync_cross_file_evidence::{closure#0}::{closure#1}> as core::future::future::Future>::poll ()
+#29 0x000055aca616a80e in <tokio::runtime::task::core::Core<tokio::runtime::blocking::task::BlockingTask<tcl_lsp_server::sync_cross_file_evidence::{closure#0}::{closure#1}>, tokio::runtime::blocking::schedule::BlockingSchedule>>::poll ()
+#30 0x000055aca6277e47 in <tokio::runtime::task::harness::Harness<tokio::runtime::blocking::task::BlockingTask<tcl_lsp_server::sync_cross_file_evidence::{closure#0}::{closure#1}>, tokio::runtime::blocking::schedule::BlockingSchedule>>::poll ()
+#31 0x000055aca6d989b1 in <tokio::runtime::blocking::pool::Inner>::run ()
+#32 0x000055aca6d9dec1 in std::sys::backtrace::__rust_begin_short_backtrace::<<tokio::runtime::blocking::pool::Spawner>::spawn_thread::{closure#0}, ()> ()
+#33 0x000055aca6db09f3 in <std::thread::lifecycle::spawn_unchecked<<tokio::runtime::blocking::pool::Spawner>::spawn_thread::{closure#0}, ()>::{closure#1} as core::ops::function::FnOnce<()>>::call_once::{shim:vtable#0} ()
+#34 0x000055aca8ea8ccf in <std::sys::thread::unix::Thread>::new::thread_start ()
+#35 0x00007f96e0a9c874 in start_thread (arg=<optimized out>) at ./nptl/pthread_create.c:447
+#36 0x00007f96e0b29b0c in clone3 () at ../sysdeps/unix/sysv/linux/x86_64/clone3.S:78
+
+Thread 3 (Thread 0x7f9683ffe6c0 (LWP 16635) "tokio-rt-worker"):
+#0  0x00007f96e0b1b9aa in __GI___libc_read (nbytes=8192, buf=0x55acd9ce6770, fd=0) at ../sysdeps/unix/sysv/linux/read.c:26
+#1  __GI___libc_read (fd=0, buf=0x55acd9ce6770, nbytes=8192) at ../sysdeps/unix/sysv/linux/read.c:24
+#2  0x000055aca8eab29b in <alloc::io::buffered::bufreader::BufReader<std::io::stdio::StdinRaw> as alloc::io::read::Read>::read ()
+#3  0x000055aca8eaad6d in <std::io::stdio::Stdin as alloc::io::read::Read>::read ()
+#4  0x000055aca6db1f76 in <tokio::io::blocking::Buf>::read_from::<std::io::stdio::Stdin> ()
+#5  0x000055aca6d9fd7f in <tokio::runtime::blocking::task::BlockingTask<<tokio::io::blocking::Blocking<std::io::stdio::Stdin> as tokio::io::async_read::AsyncRead>::poll_read::{closure#0}> as core::future::future::Future>::poll ()
+#6  0x000055aca6da1e1b in <tokio::runtime::task::core::Core<tokio::runtime::blocking::task::BlockingTask<<tokio::io::blocking::Blocking<std::io::stdio::Stdin> as tokio::io::async_read::AsyncRead>::poll_read::{closure#0}>, tokio::runtime::blocking::schedule::BlockingSchedule>>::poll ()
+#7  0x000055aca6d943dc in <tokio::runtime::task::harness::Harness<tokio::runtime::blocking::task::BlockingTask<<tokio::io::blocking::Blocking<std::io::stdio::Stdin> as tokio::io::async_read::AsyncRead>::poll_read::{closure#0}>, tokio::runtime::blocking::schedule::BlockingSchedule>>::poll ()
+#8  0x000055aca6d989b1 in <tokio::runtime::blocking::pool::Inner>::run ()
+#9  0x000055aca6d9dec1 in std::sys::backtrace::__rust_begin_short_backtrace::<<tokio::runtime::blocking::pool::Spawner>::spawn_thread::{closure#0}, ()> ()
+#10 0x000055aca6db09f3 in <std::thread::lifecycle::spawn_unchecked<<tokio::runtime::blocking::pool::Spawner>::spawn_thread::{closure#0}, ()>::{closure#1} as core::ops::function::FnOnce<()>>::call_once::{shim:vtable#0} ()
+#11 0x000055aca8ea8ccf in <std::sys::thread::unix::Thread>::new::thread_start ()
+#12 0x00007f96e0a9c874 in start_thread (arg=<optimized out>) at ./nptl/pthread_create.c:447
+#13 0x00007f96e0b29b0c in clone3 () at ../sysdeps/unix/sysv/linux/x86_64/clone3.S:78
+
+Thread 2 (Thread 0x7f96abffe6c0 (LWP 17205) "tokio-rt-worker"):
+#0  syscall () at ../sysdeps/unix/sysv/linux/x86_64/syscall.S:38
+#1  0x000055aca8e83705 in <std::sys::sync::condvar::futex::Condvar>::wait ()
+#2  0x000055aca6daa959 in <tokio::runtime::park::Inner>::park ()
+#3  0x000055aca5ef67af in <tokio::runtime::park::CachedParkThread>::block_on::<tcl_lsp_server::rt::native::run_apart<<tcl_lsp_server::Backend as tower_lsp_server::server::LanguageServer>::rename::{closure#0}::{closure#0}>::{closure#0}::{closure#0}::{closure#0}> ()
+#4  0x000055aca5b919ee in tokio::runtime::context::runtime::enter_runtime::<<tokio::runtime::handle::Handle>::block_on_inner<tcl_lsp_server::rt::native::run_apart<<tcl_lsp_server::Backend as tower_lsp_server::server::LanguageServer>::rename::{closure#0}::{closure#0}>::{closure#0}::{closure#0}::{closure#0}>::{closure#0}, core::option::Option<core::result::Result<core::option::Option<ls_types::WorkspaceEdit>, tower_lsp_server::jsonrpc::error::Error>>> ()
+#5  0x000055aca5f8a5a6 in <tokio::runtime::blocking::task::BlockingTask<tcl_lsp_server::rt::native::run_apart<<tcl_lsp_server::Backend as tower_lsp_server::server::LanguageServer>::rename::{closure#0}::{closure#0}>::{closure#0}::{closure#0}> as core::future::future::Future>::poll ()
+#6  0x000055aca5c7d826 in <tokio::runtime::task::core::Core<tokio::runtime::blocking::task::BlockingTask<tcl_lsp_server::rt::native::run_apart<<tcl_lsp_server::Backend as tower_lsp_server::server::LanguageServer>::rename::{closure#0}::{closure#0}>::{closure#0}::{closure#0}>, tokio::runtime::blocking::schedule::BlockingSchedule>>::poll ()
+#7  0x000055aca5b0a5fc in <tokio::runtime::task::harness::Harness<tokio::runtime::blocking::task::BlockingTask<tcl_lsp_server::rt::native::run_apart<<tcl_lsp_server::Backend as tower_lsp_server::server::LanguageServer>::rename::{closure#0}::{closure#0}>::{closure#0}::{closure#0}>, tokio::runtime::blocking::schedule::BlockingSchedule>>::poll ()
+#8  0x000055aca6d989b1 in <tokio::runtime::blocking::pool::Inner>::run ()
+#9  0x000055aca6d9dec1 in std::sys::backtrace::__rust_begin_short_backtrace::<<tokio::runtime::blocking::pool::Spawner>::spawn_thread::{closure#0}, ()> ()
+#10 0x000055aca6db09f3 in <std::thread::lifecycle::spawn_unchecked<<tokio::runtime::blocking::pool::Spawner>::spawn_thread::{closure#0}, ()>::{closure#1} as core::ops::function::FnOnce<()>>::call_once::{shim:vtable#0} ()
+#11 0x000055aca8ea8ccf in <std::sys::thread::unix::Thread>::new::thread_start ()
+#12 0x00007f96e0a9c874 in start_thread (arg=<optimized out>) at ./nptl/pthread_create.c:447
+#13 0x00007f96e0b29b0c in clone3 () at ../sysdeps/unix/sysv/linux/x86_64/clone3.S:78
+
+Thread 1 (Thread 0x7f96e0c450c0 (LWP 16601) "tcl-lsp-server-"):
+#0  syscall () at ../sysdeps/unix/sysv/linux/x86_64/syscall.S:38
+#1  0x000055aca8e83705 in <std::sys::sync::condvar::futex::Condvar>::wait ()
+#2  0x000055aca6daa959 in <tokio::runtime::park::Inner>::park ()
+#3  0x000055aca5ef6a66 in <tokio::runtime::park::CachedParkThread>::block_on::<tcl_lsp_server::serve::{closure#0}> ()
+#4  0x000055aca5b57a75 in <tokio::runtime::runtime::Runtime>::block_on::<tcl_lsp_server::serve::{closure#0}> ()
+#5  0x000055aca5f88762 in tcl_lsp_server::main ()
+#6  0x000055aca5e8557b in std::sys::backtrace::__rust_begin_short_backtrace::<fn(), ()> ()
+#7  0x000055aca5f87ba9 in std::rt::lang_start::<()>::{closure#0} ()
+#8  0x000055aca8e9dae8 in std::rt::lang_start_internal ()
+#9  0x000055aca5faa345 in main ()
+[Inferior 1 (process 16601) detached]
+
+warning: 38	../sysdeps/unix/sysv/linux/x86_64/syscall.S: No such file or directory

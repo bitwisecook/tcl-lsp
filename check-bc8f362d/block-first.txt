@@ -1,0 +1,25 @@
+== p10nh first
+  ['hover', 'completion'] waits 10 s at 10 s, stacks in /home/user/out/check-bc8f362d/stacks-first.txt
+    10 s 1.3 GB cpu 101% busy 1 [(99, 'tokio-rt-worker')] | waiting now [('hover', 10), ('completion', 10)]
+    21 s 1.5 GB cpu 96% busy 1 [(94, 'tokio-rt-worker')] | waiting now [('hover', 21), ('completion', 21)]
+  ['hover', 'completion'] waits 31 s at 31 s, stacks in /home/user/out/check-bc8f362d/stacks-first.txt
+    31 s 1.5 GB cpu 102% busy 1 [(101, 'tokio-rt-worker')] | waiting now [('hover', 31), ('completion', 31)]
+    41 s 1.5 GB cpu 97% busy 1 [(96, 'tokio-rt-worker')] | waiting now [('hover', 41), ('completion', 41)]
+    51 s 1.5 GB cpu 102% busy 1 [(100, 'tokio-rt-worker')] | waiting now [('hover', 51), ('completion', 51)]
+    61 s 1.5 GB cpu 102% busy 1 [(100, 'tokio-rt-worker')] | waiting now [('hover', 61), ('completion', 61)]
+    71 s 1.6 GB cpu 181% busy 3 [(31, 'tokio-rt-worker'), (48, 'tokio-rt-worker'), (65, 'tokio-rt-worker')] | waiting now []
+    81 s 1.9 GB cpu 202% busy 3 [(26, 'tokio-rt-worker'), (47, 'tokio-rt-worker'), (100, 'tokio-rt-worker')] | waiting now []
+    91 s 2.2 GB cpu 202% busy 2 [(78, 'tokio-rt-worker'), (100, 'tokio-rt-worker')] | waiting now []
+   101 s 2.3 GB cpu 201% busy 3 [(41, 'tokio-rt-worker'), (47, 'tokio-rt-worker'), (100, 'tokio-rt-worker')] | waiting now []
+   111 s 2.4 GB cpu 202% busy 3 [(32, 'tokio-rt-worker'), (41, 'tokio-rt-worker'), (100, 'tokio-rt-worker')] | waiting now []
+   121 s 2.5 GB cpu 202% busy 3 [(25, 'tokio-rt-worker'), (26, 'tokio-rt-worker'), (100, 'tokio-rt-worker')] | waiting now []
+   131 s 2.6 GB cpu 181% busy 2 [(25, 'tokio-rt-worker'), (91, 'tokio-rt-worker')] | waiting now []
+   141 s 2.6 GB cpu 124% busy 3 [(25, 'tokio-rt-worker'), (28, 'tokio-rt-worker'), (29, 'tokio-rt-worker')] | waiting now []
+   151 s 2.6 GB cpu 93% busy 1 [(29, 'tokio-rt-worker')] | waiting now []
+   161 s 2.7 GB cpu 99% busy 2 [(24, 'tokio-rt-worker'), (32, 'tokio-rt-worker')] | waiting now []
+   171 s 2.8 GB cpu 103% busy 1 [(100, 'tokio-rt-worker')] | waiting now []
+   181 s 3.0 GB cpu 103% busy 1 [(100, 'tokio-rt-worker')] | waiting now []
+  rename: {'a': 'error LSP error -32600: cannot rename this name to `zfresh`: it is used in too many places to check the rename. Open only the folder it belongs to and try again, or rename it by hand.', 't': 184.81354808807373}
+  hover: 122 asked, 122 answered, median 0.01 s, longest 63.8 s, over 3 s 1
+  completion: 122 asked, 122 answered, median 0.02 s, longest 63.8 s, over 3 s 1
+  still waiting: []

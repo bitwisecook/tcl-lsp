@@ -1,0 +1,26 @@
+{
+ "common struct/tree1.tcl tree": {
+  "words": 1754,
+  "s": 123.08866548538208,
+  "answer": "refused LSP error -32600: cannot rename this name to `zfresh`: it is used in too many places to check the rename. Open only the folder it belongs to and try again, or rename it by hand.",
+  "gb": 2.80413818359375
+ },
+ "common snit/main2.tcl type": {
+  "words": 2697,
+  "s": 122.53055024147034,
+  "answer": "refused LSP error -32600: cannot rename this name to `zfresh`: it is used in too many places to check the rename. Open only the folder it belongs to and try again, or rename it by hand.",
+  "gb": 3.5349578857421875
+ },
+ "common uev/uevent.tcl list": {
+  "words": 8068,
+  "s": 237.75882863998413,
+  "answer": "refused LSP error -32600: cannot rename this name to `zfresh`: it is used in too many places to check the rename. Open only the folder it belongs to and try again, or rename it by hand.",
+  "gb": 4.851856231689453
+ },
+ "common pt/pt_pegrammar.tcl equal": {
+  "words": 783,
+  "s": 28.13950824737549,
+  "answer": "refused LSP error -32600: cannot rename this name to `zfresh`: it is used in too many places to check the rename. Open only the folder it belongs to and try again, or rename it by hand.",
+  "gb": 5.483715057373047
+ }
+}

@@ -1,0 +1,25 @@
+== p10nh only
+  ['completion', 'hover'] waits 10 s at 10 s, stacks in /home/user/out/check-bc8f362d/stacks-proc.txt
+    10 s 1.3 GB cpu 101% busy 1 [(98, 'tokio-rt-worker')] | waiting now [('completion', 10), ('hover', 9)]
+    21 s 1.5 GB cpu 99% busy 1 [(96, 'tokio-rt-worker')] | waiting now [('completion', 20), ('hover', 19)]
+  ['completion', 'hover'] waits 30 s at 31 s, stacks in /home/user/out/check-bc8f362d/stacks-proc.txt
+    31 s 1.5 GB cpu 104% busy 1 [(101, 'tokio-rt-worker')] | waiting now [('completion', 30), ('hover', 29)]
+    41 s 1.5 GB cpu 99% busy 1 [(96, 'tokio-rt-worker')] | waiting now [('completion', 41), ('hover', 40)]
+    51 s 1.5 GB cpu 103% busy 1 [(100, 'tokio-rt-worker')] | waiting now [('completion', 51), ('hover', 50)]
+    61 s 1.5 GB cpu 101% busy 1 [(100, 'tokio-rt-worker')] | waiting now [('completion', 61), ('hover', 60)]
+    71 s 1.5 GB cpu 108% busy 2 [(41, 'tokio-rt-worker'), (60, 'tokio-rt-worker')] | waiting now [('completion', 5), ('hover', 4)]
+    81 s 1.7 GB cpu 101% busy 1 [(100, 'tokio-rt-worker')] | waiting now [('completion', 15), ('hover', 14)]
+    91 s 1.8 GB cpu 103% busy 1 [(100, 'tokio-rt-worker')] | waiting now [('completion', 25), ('hover', 24)]
+   101 s 1.8 GB cpu 102% busy 1 [(100, 'tokio-rt-worker')] | waiting now [('completion', 35), ('hover', 34)]
+   111 s 1.8 GB cpu 102% busy 1 [(100, 'tokio-rt-worker')] | waiting now [('completion', 45), ('hover', 44)]
+   121 s 1.8 GB cpu 102% busy 1 [(100, 'tokio-rt-worker')] | waiting now [('completion', 55), ('hover', 54)]
+   131 s 1.8 GB cpu 102% busy 1 [(100, 'tokio-rt-worker')] | waiting now [('completion', 65), ('hover', 64)]
+   141 s 1.8 GB cpu 121% busy 1 [(84, 'tokio-rt-worker')] | waiting now [('completion', 6), ('hover', 5)]
+   151 s 1.8 GB cpu 102% busy 1 [(100, 'tokio-rt-worker')] | waiting now [('completion', 16), ('hover', 15)]
+   161 s 1.9 GB cpu 102% busy 1 [(100, 'tokio-rt-worker')] | waiting now [('completion', 26), ('hover', 25)]
+   171 s 1.9 GB cpu 102% busy 1 [(100, 'tokio-rt-worker')] | waiting now [('completion', 36), ('hover', 35)]
+  rename: no answer after 180 s
+  hover: 7 asked, 7 answered, median 0.05 s, longest 66.5 s, over 3 s 2
+  completion: 5 asked, 5 answered, median 0.30 s, longest 66.8 s, over 3 s 2
+  diagnostics: 178 asked, 2 answered, median 1.01 s, longest 1.0 s, over 3 s 0, superseded or late 176
+  still waiting: [('completion', 45), ('hover', 44)]

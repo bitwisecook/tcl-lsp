@@ -1,0 +1,7 @@
+== p10ff scanned 169 s, 1.1 GB
+    dict still open after 136 s, 3.2 GB, stacks
+  common doctools2idx/import_json.tcl dict             words  4592  150.0 s 3.4 GB no answer in 150 s
+== p10ff scanned 166 s, 1.2 GB
+    e still open after 135 s, 3.1 GB, stacks
+  common math/exact.tcl e                              words  1632  150.0 s 3.1 GB no answer in 150 s
+== p10ff scanned 158 s, 1.2 GB

@@ -1,0 +1,11 @@
+== p10nh two
+  second rename asked at 10 s
+    10 s 1.5 GB cpu 199% busy 3 [(26, 'tokio-rt-worker'), (48, 'tokio-rt-worker'), (98, 'tokio-rt-worker')] | waiting now [('completion', 0), ('hover', 0)]
+    20 s 1.8 GB cpu 207% busy 4 [(23, 'tokio-rt-worker'), (24, 'tokio-rt-worker'), (34, 'tokio-rt-worker'), (100, 'tokio-rt-worker')] | waiting now []
+    30 s 1.9 GB cpu 200% busy 3 [(34, 'tokio-rt-worker'), (35, 'tokio-rt-worker'), (100, 'tokio-rt-worker')] | waiting now []
+  second rename: edits after 24.4 s
+    40 s 2.0 GB cpu 144% busy 2 [(43, 'tokio-rt-worker'), (100, 'tokio-rt-worker')] | waiting now []
+  rename: {'a': 'error LSP error -32800: Canceled', 't': 10.235520839691162}
+  hover: 11 asked, 11 answered, median 0.03 s, longest 0.1 s, over 3 s 0
+  completion: 11 asked, 11 answered, median 0.04 s, longest 0.1 s, over 3 s 0
+  still waiting: []

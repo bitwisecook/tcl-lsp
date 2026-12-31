@@ -1,0 +1,17 @@
+== p10nh none
+    10 s 1.3 GB cpu 200% busy 3 [(26, 'tokio-rt-worker'), (44, 'tokio-rt-worker'), (98, 'tokio-rt-worker')] | waiting now [('hover', 0), ('completion', 0)]
+    20 s 1.7 GB cpu 204% busy 2 [(76, 'tokio-rt-worker'), (100, 'tokio-rt-worker')] | waiting now [('hover', 0), ('completion', 0)]
+    30 s 1.9 GB cpu 204% busy 3 [(28, 'tokio-rt-worker'), (47, 'tokio-rt-worker'), (100, 'tokio-rt-worker')] | waiting now [('hover', 0), ('completion', 0)]
+    40 s 2.0 GB cpu 202% busy 4 [(22, 'tokio-rt-worker'), (23, 'tokio-rt-worker'), (28, 'tokio-rt-worker'), (100, 'tokio-rt-worker')] | waiting now [('hover', 0), ('completion', 0)]
+    50 s 2.1 GB cpu 203% busy 2 [(39, 'tokio-rt-worker'), (100, 'tokio-rt-worker')] | waiting now [('hover', 0)]
+    60 s 2.2 GB cpu 202% busy 3 [(24, 'tokio-rt-worker'), (35, 'tokio-rt-worker'), (100, 'tokio-rt-worker')] | waiting now [('hover', 0)]
+    70 s 2.3 GB cpu 148% busy 2 [(20, 'tokio-rt-worker'), (48, 'tokio-rt-worker')] | waiting now [('hover', 0)]
+    80 s 2.3 GB cpu 104% busy 2 [(28, 'tokio-rt-worker'), (29, 'tokio-rt-worker')] | waiting now [('hover', 0)]
+    90 s 2.4 GB cpu 103% busy 0 [] | waiting now [('hover', 0)]
+   100 s 2.5 GB cpu 104% busy 3 [(22, 'tokio-rt-worker'), (22, 'tokio-rt-worker'), (30, 'tokio-rt-worker')] | waiting now []
+   111 s 2.7 GB cpu 99% busy 2 [(23, 'tokio-rt-worker'), (57, 'tokio-rt-worker')] | waiting now []
+   121 s 2.8 GB cpu 104% busy 1 [(100, 'tokio-rt-worker')] | waiting now []
+  rename: {'a': 'error LSP error -32600: cannot rename this name to `zfresh`: it is used in too many places to check the rename. Open only the folder it belongs to and try again, or rename it by hand.', 't': 120.80317234992981}
+  hover: 121 asked, 121 answered, median 0.03 s, longest 0.5 s, over 3 s 0
+  completion: 121 asked, 121 answered, median 0.03 s, longest 0.6 s, over 3 s 0
+  still waiting: []
