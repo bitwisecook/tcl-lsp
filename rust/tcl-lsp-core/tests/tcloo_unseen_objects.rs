@@ -141,3 +141,17 @@ fn changes_that_keep_the_object_as_it_is() {
         "",
     );
 }
+
+#[test]
+fn an_ensemble_with_a_subcommand_of_the_name() {
+    for made in [
+        "{proc sum {} {}; namespace export sum; namespace ensemble create}",
+        "{namespace ensemble create -map {sum ::quiet}}",
+    ] {
+        let program = CLASSES.replacen("sum {} {return b}", "other {} {return b}", 1);
+        let program = format!(
+            "{program}namespace eval ens {made}\nproc mk {{}} {{A new}}\nset o [mk]\nset n o\nset $n ens\n$o sum\n"
+        );
+        assert!(!can_rename(&program), "{program}");
+    }
+}
