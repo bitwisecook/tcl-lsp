@@ -63,6 +63,7 @@ use tcl_core_types::DiagCode;
 use tcl_lexer::Span;
 
 use super::helpers::expr_simplify::{NumericCtx, try_unwrap_expr_in_expr};
+use super::helpers::literals::variable_name_word;
 use super::{Optimisation, PassContext};
 
 /// `expr`'s value on the shared expression route under `ctx`'s target and
@@ -129,9 +130,14 @@ fn walk_statement(
             try_rewrite_expr(ctx, *span, expr, procedures);
         }
         Statement::AssignExpr {
-            span, name, expr, ..
+            span,
+            name,
+            name_braced,
+            expr,
+            ..
         } => {
-            try_rewrite_assign_expr(ctx, *span, name, expr, numeric, procedures);
+            let name = variable_name_word(name, *name_braced);
+            try_rewrite_assign_expr(ctx, *span, &name, expr, numeric, procedures);
         }
         // `return [expr {…}]` gets the same partial simplification as
         // `set v [expr {…}]`: `return [expr {$r ** 2}]` can become

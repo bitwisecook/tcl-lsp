@@ -709,6 +709,38 @@ fn a_name_that_needs_quoting_is_kept_as_written_3400() {
     assert!(optimised.contains("puts 6"), "{optimised}");
 }
 
+/// #3718: a rewrite of a `set` keeps the braces of a name that needs them.
+#[test]
+fn a_rewritten_store_keeps_the_braces_of_its_name_3718() {
+    let names = [
+        "a$b", "a$i", "a($i)", "a([f])", "a[f]", "a[", "$i", "::a$b", "",
+    ];
+    let bodies = [
+        "set @ [expr {1+2}]; puts [set @]",
+        "set @ [expr {$p+0}]; puts [set @]",
+        "set @ [expr {$p*8}]; puts [set @]",
+        "set @ 4; set @ [expr {[set @] + 1}]; puts [set @]",
+        "set @ 4; set @ [expr {${#} + 1}]; puts ${#}",
+        "set @ 4; set @ [expr {${#} - 3}]; puts ${#}",
+        "set n 7; set @ 4; set @ [expr {${#} + $n}]; puts ${#}",
+        "while {$p < 3} {incr p; set @ [expr {$p+0}]}; puts ${#}",
+        "set @ [expr {1+2}]; unset @; puts [info exists @]",
+    ];
+    let programs: Vec<String> = names
+        .iter()
+        .flat_map(|name| {
+            bodies.map(|body| {
+                let body = body.replace('@', &format!("{{{name}}}")).replace('#', name);
+                format!("proc f {{}} {{return k}}\nproc q {{p}} {{set i 7; {body}}}\nq 1\n")
+            })
+        })
+        .collect();
+    behave_alike("8.4", &programs);
+    let source = "proc p {} {set {a$b} [expr {1+2}]; puts [set {a$b}]}\np\n";
+    let optimised = run_tcl(&["opt", "--source", source, "--dialect", "tcl8.6"]);
+    assert!(optimised.contains("set {a$b} 3"), "{optimised}");
+}
+
 /// Scripts that set `name` in branches on `$n`, some after a first store.
 fn branch_stores(name: &str) -> [String; 4] {
     [
