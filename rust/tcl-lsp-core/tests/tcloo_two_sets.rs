@@ -42,7 +42,7 @@ fn unknown(script: &str, count: usize) {
     let program = format!("{CLASSES}{script}\n");
     let mut analyser = Analyser::new();
     let analysis = analyser.analyse(&program, "tcl8.6");
-    assert_eq!(unknown_methods(analysis).len(), count, "{program}");
+    assert_eq!(unknown_methods(&analysis).len(), count, "{program}");
 }
 
 #[test]
@@ -100,4 +100,18 @@ fn an_object_or_a_procedure_that_is_replaced_unseen() {
     ] {
         unknown(&format!("{helpers}\nset c x\n{script}"), 1);
     }
+}
+
+/// Only one `set` gives the variable of this scope a value.
+#[test]
+fn the_only_set_keeps_the_known_class() {
+    unknown(
+        "proc make {} {\nset o [A new]\nset o\n}\nset o [make]\n$o wrong",
+        1,
+    );
+    unknown(
+        "oo::class create G {method make {} {time {set x 1}; return [A new]}}\n\
+         set g [G new]\nset o [$g make]\n$o wrong",
+        1,
+    );
 }

@@ -54,6 +54,13 @@ impl<'p> Flow<'p, '_> {
             && self.is_made_here(file, head, offset, &mut Seen::new())
     }
 
+    /// Whether no value of `head` is another command than an object of the
+    /// class that it is known by.
+    pub(super) fn holds_objects(&self, file: usize, head: &str, offset: u32) -> bool {
+        self.receiver(file, head, offset)
+            .is_none_or(|class| self.has_class(file, head, offset, &class, &mut Seen::new()))
+    }
+
     /// Whether each step from the object in `word` back to the constructor
     /// that made it is known, without the result of another call. Too much can
     /// change what a procedure returns unseen: it can get another body, and the
@@ -167,7 +174,7 @@ impl<'p> Flow<'p, '_> {
             };
             if !is_dynamic_word(value) && self.receiver(source.file, value, source.offset).is_none()
             {
-                return true;
+                return !self.program.is_command(value);
             }
             match self.receiver(source.file, value, source.offset) {
                 Some(known) if known == *class => {

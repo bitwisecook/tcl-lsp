@@ -33,6 +33,7 @@ use tcl_registry::definer::{
     DefinitionBodyGrammar, MemberEffect, MemberKind, MemberReceiver, MemberSpec,
     TclOoDefinitionSide,
 };
+use tcl_syntax::naming::key_tail;
 
 use super::RenamedDocument;
 use super::leftovers::CODE;
@@ -333,6 +334,24 @@ impl<'a> Program<'a> {
                 };
                 let answers = has(name) || has("unknown");
                 answers && !family.classes.contains(class_q) || class.is_computed()
+            })
+    }
+
+    /// Whether `word` names a command that is no object or class.
+    pub(super) fn is_command(&self, word: &str) -> bool {
+        let tail = key_tail(word);
+        let is_known = |name: &String| key_tail(name) == tail;
+        !tail.is_empty()
+            && !is_dynamic_word(word)
+            && self.files.iter().any(|file| {
+                let analysis = file.document.analysis;
+                file.document.registry.get(word).is_some()
+                    || analysis.all_procs.keys().any(is_known)
+                    || analysis.command_aliases.keys().any(is_known)
+                    || analysis
+                        .ensembles
+                        .iter()
+                        .any(|record| is_known(&record.ensemble))
             })
     }
 

@@ -37,10 +37,23 @@ proc quiet args {}
 
 /// Whether the method `sum` of class `A` can be renamed.
 fn can_rename(program: &str) -> bool {
+    can_rename_at(program, 1)
+}
+
+/// Whether the method on `line` can be renamed.
+fn can_rename_at(program: &str, line: u32) -> bool {
     let analysis = Analyser::new().analyse(program, "tcl8.6").clone();
     let registry = CommandRegistry::build_default();
     let dialect = tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile();
-    let edits = rename_with_diagnosis(program, dialect, 1, 11, "fresh", &analysis, Some(&registry));
+    let edits = rename_with_diagnosis(
+        program,
+        dialect,
+        line,
+        11,
+        "fresh",
+        &analysis,
+        Some(&registry),
+    );
     edits.is_ok_and(|edits| {
         let document = RenamedDocument {
             uri: "file:///main.tcl",
@@ -144,14 +157,33 @@ fn changes_that_keep_the_object_as_it_is() {
 
 #[test]
 fn an_ensemble_with_a_subcommand_of_the_name() {
-    for made in [
-        "{proc sum {} {}; namespace export sum; namespace ensemble create}",
-        "{namespace ensemble create -map {sum ::quiet}}",
+    for change in [
+        "set $n ens",
+        "set o ens",
+        "if {[llength $argv]} {set o ens}",
     ] {
         let program = CLASSES.replacen("sum {} {return b}", "other {} {return b}", 1);
         let program = format!(
-            "{program}namespace eval ens {made}\nproc mk {{}} {{A new}}\nset o [mk]\nset n o\nset $n ens\n$o sum\n"
+            "{program}namespace eval ens {{namespace ensemble create -map {{sum ::quiet}}}}\n\
+             proc mk {{}} {{A new}}\nset o [mk]\nset n o\n{change}\n$o sum\n"
         );
         assert!(!can_rename(&program), "{program}");
     }
+}
+
+/// The method of the class that the object gets later: the call still has the
+/// first class, so it keeps the old name.
+#[test]
+fn an_object_that_gets_the_renamed_class_under_another_name() {
+    for change in [
+        "set p $o; $p destroy; B create $p",
+        "foreach p [list $o] {$p destroy; B create $p}",
+        "set p $o; rename $p {}; B create $p",
+        "set c B; oo::objdefine $o class $c",
+    ] {
+        let program = format!("{CLASSES}set o [A create ::ob]\n{change}\n$o sum\n");
+        assert!(!can_rename_at(&program, 4), "{program}");
+    }
+    let program = format!("{CLASSES}set o [A new]\nset n b1\nB create $n\n$o sum\n");
+    assert!(can_rename_at(&program, 4), "{program}");
 }

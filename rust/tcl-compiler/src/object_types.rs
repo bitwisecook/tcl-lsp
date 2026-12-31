@@ -209,16 +209,18 @@ impl ObjectHandleFacts {
     }
 
     /// The last `set` that stands before `offset` and gives `var` a computed
-    /// value in the scope around it.
+    /// value in the scope around it, and whether the scope has no other one.
     #[must_use]
-    pub fn set_before(&self, offset: u32, var: &str) -> Option<&ObjectSet> {
+    pub fn set_before(&self, offset: u32, var: &str) -> Option<(&ObjectSet, bool)> {
         let owner = self.owner_at(offset)?;
         let cells = [Some(self.owner_cell(&owner.unit)), owner.class.as_deref()];
         let mut sets = cells
             .into_iter()
             .flatten()
             .filter_map(|cell| self.sets.get(&(cell.to_owned(), var.to_owned())));
-        sets.next()?.iter().rfind(|set| set.span.end() <= offset)
+        let sets = sets.next()?;
+        let last = sets.iter().rfind(|set| set.span.end() <= offset)?;
+        Some((last, sets.len() == 1))
     }
 
     /// The namespace variables that hold an object: the namespace, the simple

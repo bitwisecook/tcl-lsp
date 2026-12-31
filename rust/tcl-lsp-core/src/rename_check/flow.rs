@@ -304,6 +304,8 @@ pub(super) struct Flow<'p, 'a> {
     pub(super) open_scopes: HashSet<Scope>,
     /// Whether an object can get another class that has the name.
     pub(super) is_remade: bool,
+    /// Whether an object can get the renamed member's class later.
+    pub(super) is_own_again: bool,
     /// Whether some word is used as a name or run at all.
     uses: bool,
     /// The words that the frame of the renamed local variable runs or takes as
@@ -340,6 +342,7 @@ impl<'p, 'a> Flow<'p, 'a> {
             compared: HashSet::new(),
             open_scopes: HashSet::new(),
             is_remade: false,
+            is_own_again: false,
             uses: false,
             frame_uses: OnceCell::new(),
             calls: OnceCell::new(),

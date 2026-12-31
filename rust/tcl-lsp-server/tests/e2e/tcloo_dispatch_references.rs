@@ -683,6 +683,19 @@ fn constructor_head_after_its_class_is_renamed_away_2596() {
     );
 }
 
+/// The ensemble has a subcommand of the method's name, so the last call must
+/// keep it: tclsh 8.6.18 prints `e`.
+#[test]
+fn method_rename_beside_an_ensemble_with_its_name_is_refused() {
+    let mut lsp = Lsp::tcl();
+    let uri = unique_uri("tcl");
+    let source = "oo::class create A { method sum {} { return a } }\nnamespace eval ens {\n    proc sum {} { return e }\n    namespace export sum\n    namespace ensemble create\n}\nproc mk {} { A new }\nset o [mk]\nset n o\nset $n ens\nputs [$o sum]\n";
+    lsp.open_ready(&uri, source);
+    let error = lsp.rename_error(&uri, 0, 29, "hello");
+    let message = error["message"].as_str().unwrap_or_default();
+    assert!(message.contains("line 11"), "{message}");
+}
+
 const XF_OBJDEFINE_NEW_CLASS_SRC: &str = "oo::class create Actual { method greet {} { return a } }\noo::class create Kid {\n    method greet {} { return k }\n}\noo::objdefine Kid method new {} { return [Actual new] }\n";
 
 /// `oo::objdefine Kid method new` seen from a pure consumer: with the class

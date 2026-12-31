@@ -124,6 +124,25 @@ pub fn moved_command<'a>(
         .then_some((from, to))
 }
 
+/// Whether `head args…` can take the name that `args` start with from its
+/// command, by a deletion or a move.
+#[must_use]
+pub fn frees_command_name(registry: &CommandRegistry, head: &str, args: &[String]) -> bool {
+    let deletes = |binding: &CommandBindingTransition| {
+        matches!(
+            binding,
+            CommandBindingTransition::Delete {
+                interpreter: None,
+                ..
+            }
+        )
+    };
+    moved_command(registry, head, args).is_some()
+        || command_table_transitions(registry, head, args)
+            .command_bindings()
+            .any(deletes)
+}
+
 /// How many of the words of `head args…`, counted from the end, an alias it
 /// creates passes to its target on every call.
 #[must_use]
