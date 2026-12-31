@@ -30,7 +30,7 @@ use super::{
 #[derive(Clone, Copy)]
 struct Name<'n> {
     fu: &'n FunctionUnit,
-    name: &'n str,
+    tail: &'n str,
     /// Whether the document unsets it anywhere.
     unset: bool,
 }
@@ -67,7 +67,7 @@ impl Guards<'_> {
                     .any(|destroyer| destroyer.command.start() >= command.span.end());
                 let name = Name {
                     fu,
-                    name,
+                    tail: name,
                     unset: !destroyers.is_empty(),
                 };
                 !later && self.surely_sets((command, text, at), name, 0)
@@ -99,7 +99,7 @@ impl Guards<'_> {
             let text = script.get(command.span.as_range()).unwrap_or_default();
             if self.surely_sets((&command, text, at), name, depth) {
                 let rest = script.get(command.span.end() as usize..);
-                return !name.unset || rest.is_some_and(|rest| !mentions(rest, name.name));
+                return !name.unset || rest.is_some_and(|rest| !mentions(rest, name.tail));
             }
             if self.words_may_fail(&command, at, depth)
                 || self.command_may_fail(&command, at).is_break()
@@ -118,7 +118,11 @@ impl Guards<'_> {
         written: Name<'_>,
         depth: u32,
     ) -> bool {
-        let Name { fu, name, unset } = written;
+        let Name {
+            fu,
+            tail: name,
+            unset,
+        } = written;
         if !mentions(text, name) {
             return false;
         }
