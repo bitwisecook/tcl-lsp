@@ -2002,6 +2002,7 @@ fn rebase_load_sites(r: &mut AnalysisResult, d: u32) {
     }
     for x in &mut r.package_ifneededs {
         x.range = shift(x.range, d);
+        x.script = x.script.map(|script| shift(script, d));
     }
     for x in &mut r.package_prefer_latest {
         x.range = shift(x.range, d);

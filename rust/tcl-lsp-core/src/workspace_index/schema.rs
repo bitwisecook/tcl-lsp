@@ -833,6 +833,7 @@ row!(StoredPackageProvide for WorkspacePackageProvide {
 
 row!(StoredPackageIfneeded for WorkspacePackageIfneeded {
     name: String,
+    script: Option<Span>,
 } uri = (),);
 
 row!(StoredCommandLink for WorkspaceCommandLink {

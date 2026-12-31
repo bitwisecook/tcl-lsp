@@ -3695,6 +3695,8 @@ pub struct PackageIfneeded {
     pub version: String,
     /// Span of the originating ``package`` token.
     pub range: Span,
+    /// Span of the script word; `None` where it is put together from parts.
+    pub script: Option<Span>,
 }
 
 /// One **namespace-qualified** variable occurrence — a read or a write whose

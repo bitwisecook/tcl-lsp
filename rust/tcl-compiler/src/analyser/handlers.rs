@@ -7431,26 +7431,38 @@ impl Analyser {
     /// (stamped on `package`'s `ifneeded` subcommand).  See
     /// [`Self::handle_package_require`] for the `cmd_tok` anchoring
     /// convention.
-    pub fn handle_package_ifneeded(&mut self, cmd_name: &str, cmd_tok: Token, args: &[String]) {
+    pub fn handle_package_ifneeded(
+        &mut self,
+        cmd_name: &str,
+        cmd_tok: Token,
+        args: &[String],
+        arg_tokens: &[Token],
+        arg_single: &[bool],
+    ) {
         use tcl_registry::arg_role::ArgRole;
         let Some(Some(roles)) =
             self.read_spelled_invocation(cmd_name, args, |call| call.arg_roles())
         else {
             return;
         };
-        let (Some(name_idx), Some(version_idx), Some(_script)) = (
+        let (Some(name_idx), Some(version_idx), Some(script_idx)) = (
             role_position(&roles, ArgRole::Name),
             role_position(&roles, ArgRole::Value),
             role_position(&roles, ArgRole::Body),
         ) else {
             return;
         };
+        let script = arg_tokens
+            .get(script_idx)
+            .filter(|_| arg_single.get(script_idx) == Some(&true))
+            .map(|token| super::utils::full_word_span(*token, &self.source));
         self.result
             .package_ifneededs
             .push(super::types::PackageIfneeded {
                 name: args[name_idx].clone(),
                 version: args[version_idx].clone(),
                 range: cmd_tok.span,
+                script,
             });
     }
 

@@ -840,6 +840,9 @@ pub struct WorkspacePackageIfneeded {
     pub uri: String,
     /// Package the load script is registered for.
     pub name: String,
+    /// Span of the script word in `uri`'s source; `None` where it is put
+    /// together from parts.
+    pub script: Option<Span>,
 }
 
 /// One command name-link recorded in the index.
@@ -1689,6 +1692,7 @@ impl DocumentRecords {
             self.package_ifneededs.push(WorkspacePackageIfneeded {
                 uri: uri.to_owned(),
                 name: pi.name.clone(),
+                script: pi.script,
             });
         }
         // Only the unconditional raises: a `package prefer latest` inside an

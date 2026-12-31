@@ -33,7 +33,7 @@ use tcl_lsp_core::package_resolver::PackageResolver;
 use tcl_lsp_core::rename_check::{self, Renamed, RenamedDocument, has_a_pattern_for_one, has_word};
 use tcl_lsp_core::rename_safety::RenameRefusal;
 use tcl_lsp_core::source_graph::RunPoint;
-use tcl_lsp_core::workspace_index::WorkspaceIndex;
+use tcl_lsp_core::workspace_index::{WorkspaceIndex, WorkspacePackageIfneeded};
 use tcl_registry::definer::TclOoDefinitionSide;
 use tcl_registry::hooks::AnalyserHookId;
 use tcl_registry::{ArgRole, CommandRegistry, Traits};
@@ -620,15 +620,17 @@ impl Backend {
 
 /// The files that run in one program with `edited`: the ones that load them,
 /// all that those load, and the packages that `edited` require. A file that is
-/// only beside them, or only loads the same helper, is a script of its own.
+/// only beside them, or only loads the same helper, is a script of its own, and
+/// so is another package that the same `pkgIndex.tcl` registers.
 fn program_of(index: &WorkspaceIndex, edited: &[&str]) -> HashSet<String> {
     let mut placed = HashSet::new();
     let mut sources: Vec<(String, String)> = Vec::new();
+    let packages = IndexedPackages::new(index);
     for (source, child) in index.resolved_sources() {
         placed.insert((source.uri.as_str(), source.range));
-        sources.push((source.uri.clone(), child));
+        sources.push((packages.runner(&source.uri, source.range.start()), child));
     }
-    sources.extend(loads_by_name(index, &placed));
+    sources.extend(loads_by_name(index, &placed, &packages));
     let mut providers: HashMap<&str, Vec<&str>> = HashMap::new();
     for provide in index.package_provides() {
         providers
@@ -636,16 +638,21 @@ fn program_of(index: &WorkspaceIndex, edited: &[&str]) -> HashSet<String> {
             .or_default()
             .push(&provide.uri);
     }
-    let required: Vec<(String, String)> = index
-        .package_requires()
-        .flat_map(|require| {
-            providers
-                .get(require.name.as_str())
-                .into_iter()
-                .flatten()
-                .map(|provider| (require.uri.clone(), (*provider).to_owned()))
-        })
-        .collect();
+    let mut required: Vec<(String, String)> = Vec::new();
+    for require in index.package_requires() {
+        let parent = packages.runner(&require.uri, require.at);
+        let of_a_script = parent != require.uri;
+        let providers = providers.get(require.name.as_str()).into_iter().flatten();
+        let loads = providers
+            .map(|provider| (*provider).to_owned())
+            .chain(packages.registered_as(&require.name))
+            .map(|provider| (parent.clone(), provider));
+        if of_a_script {
+            sources.extend(loads);
+        } else {
+            required.extend(loads);
+        }
+    }
     let edited: HashSet<String> = edited.iter().map(|uri| (*uri).to_owned()).collect();
     let mut loads = Edges::default();
     let mut loaded_by = Edges::default();
@@ -667,14 +674,68 @@ fn program_of(index: &WorkspaceIndex, edited: &[&str]) -> HashSet<String> {
     found
 }
 
+/// The packages that the `pkgIndex.tcl` files register. Such a file only says
+/// how a package is loaded, so what a load script reads belongs to the programs
+/// that require the package, not to the ones of every package beside it.
+struct IndexedPackages<'a>(HashMap<&'a str, Vec<&'a WorkspacePackageIfneeded>>);
+
+impl<'a> IndexedPackages<'a> {
+    /// An index that a file loads by a known path is left out, because its
+    /// packages can all be required there under computed names.
+    fn new(index: &'a WorkspaceIndex) -> Self {
+        let loaded: HashSet<String> = (index.resolved_sources()).map(|(_, child)| child).collect();
+        let mut packages: HashMap<&str, Vec<_>> = HashMap::new();
+        for package in index.package_ifneededs() {
+            if package.uri.ends_with("/pkgIndex.tcl")
+                && !loaded.contains(&package.uri)
+                && !package.name.contains(['$', '[', '\\'])
+            {
+                packages.entry(&package.uri).or_default().push(package);
+            }
+        }
+        Self(packages)
+    }
+
+    /// What runs the command at `at` in `uri`: the package whose load script
+    /// holds it, or else the file.
+    fn runner(&self, uri: &str, at: u32) -> String {
+        let packages = self.0.get(uri).into_iter().flatten();
+        packages
+            .copied()
+            .find(|package| {
+                (package.script).is_some_and(|script| (script.start()..script.end()).contains(&at))
+            })
+            .map_or_else(|| uri.to_owned(), Self::node)
+    }
+
+    fn registered_as(&self, name: &str) -> impl Iterator<Item = String> {
+        let packages = self.0.values().flatten();
+        packages
+            .filter(move |package| package.name == name)
+            .map(|package| Self::node(package))
+    }
+
+    /// No file has this name, because an address has no spaces.
+    fn node(package: &WorkspacePackageIfneeded) -> String {
+        format!("{} {}", package.uri, package.name)
+    }
+}
+
 /// The loads whose path is computed but ends in a written file name, with every
 /// file of that name: at worst, a file too many is checked.
-fn loads_by_name(index: &WorkspaceIndex, placed: &HashSet<(&str, Span)>) -> Vec<(String, String)> {
-    let named: Vec<(&str, &str)> = index
+fn loads_by_name(
+    index: &WorkspaceIndex,
+    placed: &HashSet<(&str, Span)>,
+    packages: &IndexedPackages<'_>,
+) -> Vec<(String, String)> {
+    let named: Vec<(String, &str)> = index
         .sources()
         .filter(|source| !source.is_literal)
         .filter(|source| !placed.contains(&(source.uri.as_str(), source.range)))
-        .filter_map(|source| Some((source.uri.as_str(), written_file_name(&source.raw_path)?)))
+        .filter_map(|source| {
+            let name = written_file_name(&source.raw_path)?;
+            Some((packages.runner(&source.uri, source.range.start()), name))
+        })
         .collect();
     if named.is_empty() {
         return Vec::new();
@@ -692,7 +753,9 @@ fn loads_by_name(index: &WorkspaceIndex, placed: &HashSet<(&str, Span)>) -> Vec<
         .into_iter()
         .flat_map(|(parent, name)| {
             let children = files.get(name).into_iter().flatten();
-            children.map(|child| (parent.to_owned(), child.clone()))
+            children
+                .map(|child| (parent.clone(), child.clone()))
+                .collect::<Vec<_>>()
         })
         .collect()
 }
@@ -822,5 +885,46 @@ mod tests {
                 "{path}"
             );
         }
+    }
+
+    #[test]
+    fn a_package_index_does_not_join_its_packages() {
+        let registered = "\
+            package ifneeded one 1 [list source [file join $dir one.tcl]]\n\
+            package ifneeded two 1 [list source [file join $dir two.tcl]]\n\
+            package ifneeded bare 1 [list source [file join $dir bare.tcl]]\n\
+            package ifneeded both 1 {source up.tcl; source [file join $dir down.tcl]}\n\
+            package ifneeded needs 1 {package require two; source [file join $dir needs.tcl]}\n";
+        let files = |loader| {
+            index(&[
+                ("file:///a/lib/pkgIndex.tcl", registered),
+                ("file:///a/lib/one.tcl", "package provide one 1"),
+                ("file:///a/lib/two.tcl", "package provide two 1"),
+                ("file:///a/lib/bare.tcl", "proc bare {} {}"),
+                ("file:///a/lib/up.tcl", "proc up {} {}"),
+                ("file:///a/lib/down.tcl", "proc down {} {}"),
+                ("file:///a/lib/needs.tcl", "proc needs {} {}"),
+                ("file:///a/uses.tcl", "package require bare"),
+                ("file:///a/loader.tcl", loader),
+            ])
+        };
+        let program = |index: &WorkspaceIndex, edited: &str| {
+            let mut found: Vec<String> = program_of(index, &[&format!("file:///a/{edited}.tcl")])
+                .iter()
+                .filter(|uri| !uri.contains(' '))
+                .map(|uri| uri["file:///a/".len()..].replace(".tcl", ""))
+                .collect();
+            found.sort();
+            found.join(" ")
+        };
+        let apart = files("package require one");
+        assert_eq!(program(&apart, "lib/one"), "lib/one loader");
+        assert_eq!(program(&apart, "lib/two"), "lib/needs lib/two");
+        assert_eq!(program(&apart, "lib/down"), "lib/down lib/up");
+        assert_eq!(program(&apart, "lib/bare"), "lib/bare uses");
+        assert_eq!(program(&apart, "uses"), "lib/bare uses");
+
+        let by_hand = files("source lib/pkgIndex.tcl\npackage require $name");
+        assert!(program(&by_hand, "lib/one").contains("lib/two"));
     }
 }

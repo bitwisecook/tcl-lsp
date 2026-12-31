@@ -2679,7 +2679,7 @@ impl Analyser {
                 false
             }
             Hook::PackageIfneeded => {
-                self.handle_package_ifneeded(cmd_name, cmd_tok, args);
+                self.handle_package_ifneeded(cmd_name, cmd_tok, args, arg_tokens, arg_single);
                 false
             }
             Hook::PackagePrefer => {
