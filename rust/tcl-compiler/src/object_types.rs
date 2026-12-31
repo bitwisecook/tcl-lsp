@@ -146,18 +146,6 @@ pub struct ObjectHandleFacts {
     /// The keys of the two maps above whose body runs a script that its caller
     /// gives. A call in another file can make such a body return anything.
     pub runs_given_script: HashSet<String>,
-    /// The computed values that `set` gives a variable, by the key of
-    /// [`Self::by_scope`] and in source order.
-    pub sets: HashMap<(String, String), Vec<ObjectSet>>,
-    /// The objects that get the name of another one: where, the variable that
-    /// holds the name, and the class.
-    pub made_again: Vec<(u32, String, String)>,
-    /// The simple names of the procedures and methods that can return an empty
-    /// value on some way out.
-    pub returns_nothing: HashSet<String>,
-    /// Whether the document defines what runs for an unknown command, or a
-    /// command with an empty name.
-    pub runs_unresolved: bool,
     /// The classes whose own object may answer a constructor word, so that
     /// `[my new]` in a class method of one gives an unknown object.
     pub unproved_constructors: HashSet<String>,
@@ -165,17 +153,6 @@ pub struct ObjectHandleFacts {
     /// live in a *global* cell rather than a local, so another document's
     /// analysis can join against them.
     pub global_object_cells: HashMap<String, HashSet<String>>,
-}
-
-/// One `set` of a variable to a computed value.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct ObjectSet {
-    /// The whole command.
-    pub span: Span,
-    /// The classes the value can have, empty when it isn't known.
-    pub classes: HashSet<String>,
-    /// Whether the value can be empty instead ([`ObjectHandleFacts::can_be_empty`]).
-    pub can_be_empty: bool,
 }
 
 impl ObjectHandleFacts {
@@ -214,38 +191,6 @@ impl ObjectHandleFacts {
                     .as_ref()
                     .and_then(|c| self.by_scope.get(&(c.clone(), var.to_owned())))
             })
-    }
-
-    /// Whether `value` reads a variable or calls something that can return an
-    /// empty value, when the document has such a procedure or method.
-    #[must_use]
-    pub fn can_be_empty(&self, value: &str) -> bool {
-        if self.returns_nothing.is_empty() {
-            return false;
-        }
-        let Some(call) = value.trim().strip_prefix('[') else {
-            return true;
-        };
-        let call = call.strip_suffix(']').unwrap_or(call);
-        call.split_whitespace().take(2).any(|word| {
-            self.returns_nothing
-                .contains(tcl_syntax::naming::key_tail(word))
-        })
-    }
-
-    /// The last `set` that stands before `offset` and gives `var` a computed
-    /// value in the scope around it, and whether the scope has no other one.
-    #[must_use]
-    pub fn set_before(&self, offset: u32, var: &str) -> Option<(&ObjectSet, bool)> {
-        let owner = self.owner_at(offset)?;
-        let cells = [Some(self.owner_cell(&owner.unit)), owner.class.as_deref()];
-        let mut sets = cells
-            .into_iter()
-            .flatten()
-            .filter_map(|cell| self.sets.get(&(cell.to_owned(), var.to_owned())));
-        let sets = sets.next()?;
-        let last = sets.iter().rfind(|set| set.span.end() <= offset)?;
-        Some((last, sets.len() == 1))
     }
 
     /// The namespace variables that hold an object: the namespace, the simple
@@ -585,7 +530,6 @@ fn build_facts_gated(
         for (proc, class) in &elsewhere.returns_object {
             if !cu.ir_module.procedures.contains_key(proc)
                 && !cu.caller_scope.proc_binding_trust.names(proc)
-                && !exits.replaces_unseen()
                 && !unproved.contains(class)
             {
                 facts.returns_object.insert(proc.clone(), class.clone());
@@ -620,12 +564,6 @@ fn build_facts_gated(
             })
             .map(|(key, _)| key.clone())
             .collect();
-        facts.made_again = exits.made_again();
-        facts.returns_nothing = exits.returns_nothing();
-        facts.runs_unresolved = exits.runs_unresolved();
-        if let Some(calls) = &calls {
-            facts.sets = calls.computed_sets(cu, &facts, &owners);
-        }
         facts.owner_spans = owners.spans;
         facts.body_cells = owners.cells;
         facts.collections = object_collection_classes(cu);
@@ -847,7 +785,6 @@ fn returning_procs<'a>(
                 .filter(|_| {
                     let proc = cu.ir_module.procedures.get(key);
                     !cu.caller_scope.proc_binding_trust.names(key)
-                        && !exits.replaces_unseen()
                         && proc.is_none_or(|proc| exits.lattice_reads_all(key, &proc.body))
                 })
                 .map(|c| (fu.name.as_str(), c))

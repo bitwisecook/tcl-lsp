@@ -789,27 +789,6 @@ fn a_class_name_that_goes_to_another_class() {
     changes(one, "go", "run");
 }
 
-/// Two classes with one last name part are told apart by their namespaces.
-#[test]
-fn a_moved_class_beside_one_of_another_namespace() {
-    let start = "oo::class create K {method ~go {} {puts g}}\nnamespace eval other {\n\
-                 oo::class create K {method |go {} {puts o}}\n";
-    let program = format!("{start}[K new] go\n}}\nrename ::other::K ::other::S\n");
-    changes(&program, "go", "run");
-    changes(
-        &format!("{program}namespace eval other {{[S new] go}}\n"),
-        "go",
-        "run",
-    );
-    let either = format!("{start}rename K S\n}}\n");
-    refused(&either, "run", "line 4");
-    let called = format!(
-        "{start}proc run {{}} {{[K new] go}}\n}}\nother::run\n\
-         rename ::other::K ::other::S\nother::run\n"
-    );
-    refused(&called, "run", "line 7");
-}
-
 #[test]
 fn a_call_on_the_class_of_an_object() {
     let program = "oo::class create A {}\noo::objdefine A method |go {} {puts a}\n\

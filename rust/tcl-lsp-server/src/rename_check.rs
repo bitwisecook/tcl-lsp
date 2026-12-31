@@ -23,15 +23,12 @@ use std::collections::{HashMap, HashSet};
 use std::str::FromStr as _;
 use std::sync::Arc;
 
-use tcl_compiler::alias::is_unresolved_handler;
 use tcl_compiler::analyser::AnalysisResult;
 use tcl_lsp_core::definition::LspRange;
 use tcl_lsp_core::rename_check::{self, RenamedDocument, has_a_pattern_for_one, has_word};
 use tcl_lsp_core::rename_safety::RenameRefusal;
 use tcl_lsp_core::source_graph::RunPoint;
 use tcl_lsp_core::workspace_index::WorkspaceIndex;
-use tcl_registry::hooks::AnalyserHookId;
-use tcl_registry::{ArgRole, CommandRegistry};
 use tower_lsp_server::jsonrpc;
 use tower_lsp_server::ls_types::{Range, RenameParams, TextEdit, Uri, WorkspaceEdit};
 
@@ -51,31 +48,6 @@ fn range_of(range: Range) -> LspRange {
         end_line: range.end.line,
         end_character: range.end.character,
     }
-}
-
-/// Whether `text` seems to define what runs for an unknown command or for an
-/// empty command name.
-fn runs_unresolved(text: &str, registry: &CommandRegistry) -> bool {
-    let mut before = "";
-    text.split_whitespace().any(|word| {
-        let command = std::mem::replace(&mut before, word).trim_start_matches('{');
-        let installs = || {
-            registry
-                .get(command)
-                .and_then(|spec| spec.resolve_subcommand(word))
-                .is_some_and(|sub| sub.analyser_hook == Some(AnalyserHookId::NamespaceUnknown))
-        };
-        let defines = || {
-            let named = registry.arg_indices_for_role(command, &[word, "", ""], ArgRole::Name);
-            named.contains(&0)
-        };
-        let name = if matches!(word, "{}" | "\"\"") {
-            ""
-        } else {
-            word
-        };
-        is_unresolved_handler(registry, name) && defines() || installs()
-    })
 }
 
 impl File {
@@ -219,9 +191,6 @@ impl Backend {
         };
         let edited: Vec<&str> = files.iter().map(|file| file.uri.as_str()).collect();
         let program = program_of(index, &edited);
-        let registry = self
-            .registry_for_document(&files[0].uri, &files[0].doc.dialect)
-            .await;
         for uri in index.document_uris() {
             let Ok(uri) = Uri::from_str(&uri) else {
                 continue;
@@ -234,8 +203,7 @@ impl Backend {
                     || [&old.name, &params.new_name]
                         .iter()
                         .any(|name| has_word(&doc.text, name))
-                    || has_a_pattern_for_one(&doc.text, &old.name, &params.new_name)
-                    || old.command.is_none() && runs_unresolved(&doc.text, &registry))
+                    || has_a_pattern_for_one(&doc.text, &old.name, &params.new_name))
                 && (program.contains(uri.as_str())
                     || old.named_by.iter().any(|class| has_word(&doc.text, class)))
             {

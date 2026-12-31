@@ -23,7 +23,6 @@ use std::collections::{HashMap, HashSet};
 
 use tcl_compiler::analyser::class_hierarchy::{ClassHierarchy, build_class_hierarchy};
 use tcl_compiler::analyser::program_objects::is_in_this_document;
-use tcl_compiler::analyser::types::EnsembleTable;
 use tcl_compiler::analyser::{ClassDef, MethodDef, ProcDef};
 use tcl_compiler::naming::is_dynamic_word;
 use tcl_compiler::segmenter::SegmentedCommand;
@@ -33,7 +32,6 @@ use tcl_registry::definer::{
     DefinitionBodyGrammar, MemberEffect, MemberKind, MemberReceiver, MemberSpec,
     TclOoDefinitionSide,
 };
-use tcl_syntax::naming::key_tail;
 
 use super::RenamedDocument;
 use super::leftovers::CODE;
@@ -327,63 +325,13 @@ impl<'a> Program<'a> {
             of_objects
                 .filter(|record| record.def.name == *name)
                 .any(|record| !file.is_edited(record.def.name_span))
-        }) || self.has_ensemble_command(name)
-            || self.has_empty_results() && self.runs_unresolved()
-            || self.hierarchy.classes.iter().any(|(class_q, class)| {
-                let has = |name: &str| {
-                    class.methods.contains_key(name) || class.class_methods.contains_key(name)
-                };
-                let answers = has(name) || has("unknown");
-                answers && !family.classes.contains(class_q) || class.is_computed()
-            })
-    }
-
-    /// Whether a procedure or method can return an empty value.
-    pub(super) fn has_empty_results(&self) -> bool {
-        let mut files = self.files.iter();
-        files.any(|file| {
-            let facts = &file.document.analysis.object_handle_facts;
-            !facts.returns_nothing.is_empty()
+        }) || self.hierarchy.classes.iter().any(|(class_q, class)| {
+            let has = |name: &str| {
+                class.methods.contains_key(name) || class.class_methods.contains_key(name)
+            };
+            let answers = has(name) || has("unknown");
+            answers && !family.classes.contains(class_q) || class.is_computed()
         })
-    }
-
-    fn runs_unresolved(&self) -> bool {
-        let mut files = self.files.iter();
-        files.any(|file| file.document.analysis.object_handle_facts.runs_unresolved)
-    }
-
-    /// Whether `word` names a command that is no object or class.
-    pub(super) fn is_command(&self, word: &str) -> bool {
-        let tail = key_tail(word);
-        let is_known = |name: &String| key_tail(name) == tail;
-        !tail.is_empty()
-            && !is_dynamic_word(word)
-            && self.files.iter().any(|file| {
-                let analysis = file.document.analysis;
-                file.document.registry.get(word).is_some()
-                    || analysis.all_procs.keys().any(is_known)
-                    || analysis.command_aliases.keys().any(is_known)
-                    || analysis
-                        .ensembles
-                        .iter()
-                        .any(|record| is_known(&record.ensemble))
-            })
-    }
-
-    /// Whether an ensemble has the subcommand `name`, or can have it.
-    fn has_ensemble_command(&self, name: &str) -> bool {
-        let analyses = || self.files.iter().map(|file| file.document.analysis);
-        analyses()
-            .flat_map(|analysis| &analysis.ensembles)
-            .any(|record| match &record.table {
-                EnsembleTable::Exports(namespace) => {
-                    let command = format!("{}::{name}", namespace.trim_end_matches(':'));
-                    analyses().any(|analysis| analysis.all_procs.contains_key(&command))
-                }
-                EnsembleTable::Explicit(commands) => {
-                    commands.is_empty() || commands.iter().any(|(known, _)| known == name)
-                }
-            })
     }
 
     /// Whether an object of `class_q` can have one of `classes`. An empty name

@@ -83,8 +83,7 @@ pub(super) fn find(program: &Program<'_>) -> Option<Finding> {
                 Verdict::Harmless => {
                     let (object, offset) = scan.object_before(&place)?;
                     let flow = flow.get_or_insert_with(|| Flow::of(program));
-                    let can_be_own = flow.is_own_again && object.starts_with(['$', '[']);
-                    if !can_be_own && flow.is_certain(index, object, offset) {
+                    if flow.is_certain(index, object, offset) {
                         return None;
                     }
                     CALLS
@@ -132,29 +131,17 @@ pub(super) fn uncertain_edit(program: &Program<'_>) -> Option<Finding> {
         Kind::Property(classes) => (classes, UNCERTAIN_OPTION),
         _ => return None,
     };
-    let has_other_answers = program.has_other_answers();
-    let is_run_alone = program.has_empty_results() && program.is_command(&program.target.name);
+    if !program.has_other_answers() {
+        return None;
+    }
     let mut flow = None;
     program.files.iter().enumerate().find_map(|(index, file)| {
         let scan = Scan { program, file };
         let edit = file.edits.iter().find(|edit| {
             file.statement_at(edit.start())
-                .and_then(|(statement, word)| {
-                    let (object, offset) = scan.object_in_front(statement, word)?;
-                    let expands = statement.command.expand_word.as_ref();
-                    let is_expanded = expands.is_some_and(|words| words.first() == Some(&true));
-                    let can_be_other = has_other_answers || is_run_alone && is_expanded;
-                    (can_be_other || scan.can_hold_a_command(object)).then_some((
-                        object,
-                        offset,
-                        can_be_other,
-                    ))
-                })
-                .is_some_and(|(object, offset, can_be_other)| {
+                .and_then(|(statement, word)| scan.object_in_front(statement, word))
+                .is_some_and(|(object, offset)| {
                     let flow = flow.get_or_insert_with(|| Flow::of(program));
-                    if !can_be_other {
-                        return !flow.holds_objects(index, object, offset);
-                    }
                     let known = file.document.receiver(object, offset);
                     known.is_some_and(|(class, _)| !program.is_related(&class, classes))
                         || !flow.is_certain(index, object, offset)
@@ -187,7 +174,6 @@ pub(super) struct Place<'a> {
     pub(super) whole: bool,
 }
 
-#[derive(Clone, Copy)]
 pub(super) struct Scan<'p, 'a> {
     pub(super) program: &'p Program<'a>,
     pub(super) file: &'p File<'a>,
@@ -311,19 +297,6 @@ impl<'p> Scan<'p, '_> {
             .texts
             .get(index)
             .map_or("", String::as_str)
-    }
-
-    /// Whether a statement has both the variable in `object` and the name of a
-    /// command among its words.
-    fn can_hold_a_command(&self, object: &str) -> bool {
-        let Some(name) = object.strip_prefix('$') else {
-            return false;
-        };
-        self.file.statements.iter().any(|statement| {
-            let words = &statement.command.texts[1..];
-            words.iter().any(|word| word == name)
-                && words.iter().any(|word| self.program.is_command(word))
-        })
     }
 
     pub(super) fn has_role(&self, statement: &Statement, index: usize, roles: &[ArgRole]) -> bool {

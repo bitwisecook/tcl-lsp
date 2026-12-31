@@ -49,16 +49,8 @@ impl<'p> Flow<'p, '_> {
         let Some(class) = self.receiver(file, head, offset) else {
             return true;
         };
-        !(self.is_remade && head.starts_with(['$', '[']))
-            && self.has_class(file, head, offset, &class, &mut Seen::new())
+        self.has_class(file, head, offset, &class, &mut Seen::new())
             && self.is_made_here(file, head, offset, &mut Seen::new())
-    }
-
-    /// Whether no value of `head` is another command than an object of the
-    /// class that it is known by.
-    pub(super) fn holds_objects(&self, file: usize, head: &str, offset: u32) -> bool {
-        self.receiver(file, head, offset)
-            .is_none_or(|class| self.has_class(file, head, offset, &class, &mut Seen::new()))
     }
 
     /// Whether each step from the object in `word` back to the constructor
@@ -78,9 +70,6 @@ impl<'p> Flow<'p, '_> {
         let Some(name) = word.strip_prefix('$').filter(|_| whole) else {
             return false;
         };
-        if self.open_scopes.contains(&self.scope_at(file, offset)) {
-            return false;
-        }
         let first = seen.is_empty();
         let (sources, _) = self.sources(file, name, offset, seen);
         if sources.is_empty() {
@@ -174,7 +163,7 @@ impl<'p> Flow<'p, '_> {
             };
             if !is_dynamic_word(value) && self.receiver(source.file, value, source.offset).is_none()
             {
-                return !self.program.is_command(value);
+                return true;
             }
             match self.receiver(source.file, value, source.offset) {
                 Some(known) if known == *class => {

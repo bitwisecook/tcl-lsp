@@ -202,9 +202,9 @@ impl Analyser {
     fn harvest_constructor_object_types(
         &self,
         cu: &crate::compilation_unit::CompilationUnit,
-    ) -> Vec<(String, tcl_lexer::Span, String)> {
+        out: &mut HashMap<String, HashSet<String>>,
+    ) {
         use crate::ir::Statement;
-        let mut found = Vec::new();
         let units = std::iter::once(&cu.top_level).chain(cu.procedures.values());
         for fu in units {
             for block in fu.cfg.blocks.values() {
@@ -269,12 +269,11 @@ impl Analyser {
                         );
                     }
                     if let Some(class_qn) = class_qn {
-                        found.push((name.clone(), *span, class_qn));
+                        out.entry(name.clone()).or_default().insert(class_qn);
                     }
                 }
             }
         }
-        found
     }
 
     /// The `$class`-headed indirection counterpart of the literal-bareword
@@ -367,7 +366,6 @@ impl Analyser {
     fn aggregate_object_types(
         &self,
         cu: &crate::compilation_unit::CompilationUnit,
-        constructed: &[(String, tcl_lexer::Span, String)],
     ) -> std::collections::HashMap<String, HashSet<String>> {
         use crate::types::TypeKind;
         let mut all_object_types: std::collections::HashMap<String, HashSet<String>> =
@@ -412,10 +410,7 @@ impl Analyser {
                 });
             }
         }
-        for (name, _, class) in constructed {
-            let classes = all_object_types.entry(name.clone()).or_default();
-            classes.insert(class.clone());
-        }
+        self.harvest_constructor_object_types(cu, &mut all_object_types);
         all_object_types
     }
 
@@ -1175,42 +1170,6 @@ impl Analyser {
             .collect()
     }
 
-    /// An object can have been destroyed and another one made under its name
-    /// (`$o destroy; B create $o`).
-    fn add_classes_made_again(&self, classes: &mut HashSet<String>) {
-        let facts = &self.result.object_handle_facts;
-        for (offset, variable, class) in &facts.made_again {
-            let known = facts.classes_in_scope(*offset, variable).into_iter();
-            if known
-                .flatten()
-                .any(|class| classes.contains(&self.recorded_class_name(class)))
-            {
-                classes.insert(self.recorded_class_name(class));
-            }
-        }
-    }
-
-    /// Whether a call can run something else when the word in front of `method`
-    /// is empty: the handler for unknown commands, a command with an empty
-    /// name, or after `{*}` the command that `method` names.
-    fn empty_head_runs(&self, is_expanded: bool, method: Option<&str>) -> bool {
-        let Some(registry) = self.registry.as_deref() else {
-            return false;
-        };
-        let is_command = |name: &str| {
-            let mut procedures = self.result.all_procs.keys();
-            registry.get(name).is_some()
-                || self.extra_commands.contains(name)
-                || procedures.any(|known| tcl_syntax::naming::key_tail(known) == name)
-        };
-        self.result.object_handle_facts.runs_unresolved
-            || self
-                .extra_commands
-                .iter()
-                .any(|name| crate::alias::is_unresolved_handler(registry, name))
-            || is_expanded && method.is_some_and(is_command)
-    }
-
     /// The `all_classes` key for a lattice class name. The registry spells
     /// its classes without the leading `::` that an `oo::define` record has.
     fn recorded_class_name(&self, class: &str) -> String {
@@ -1651,14 +1610,7 @@ impl Analyser {
         let displaced = self.admit_foreign_classes();
         // Aggregate type-lattice knowledge (var name → class qualified names)
         // so W308 can validate methods against the class hierarchy.
-        let constructed = self.harvest_constructor_object_types(cu);
-        let all_object_types = self.aggregate_object_types(cu, &constructed);
-        let sets = self.result.object_handle_facts.sets.values_mut();
-        for set in sets.flatten().filter(|set| set.classes.is_empty()) {
-            let mut same = constructed.iter().filter(|(_, span, _)| *span == set.span);
-            set.classes
-                .extend(same.next().map(|(.., class)| class.clone()));
-        }
+        let all_object_types = self.aggregate_object_types(cu);
 
         // Build the class hierarchy once for W308 method
         // resolution (uses the ``ClassHierarchy``).
@@ -1826,43 +1778,7 @@ impl Analyser {
             return self.w308_for_self_dispatch(site, hierarchy);
         }
 
-        let last_set = (site.receiver == crate::analyser::state::DispatchReceiver::Variable)
-            .then(|| {
-                let facts = &self.result.object_handle_facts;
-                facts.set_before(site.cmd_span.start(), &site.var_name)
-            })
-            .flatten();
-        let mut live_classes = self.live_classes_at_dispatch(all_object_types, site);
-        if let Some((set, is_only)) = last_set
-            && !live_classes.is_empty()
-        {
-            // The classes of the other sets say nothing about this value.
-            if set.classes.is_empty() && !is_only {
-                return None;
-            }
-            live_classes.extend(
-                set.classes
-                    .iter()
-                    .map(|class| self.recorded_class_name(class)),
-            );
-        }
-        let head = site.cmd_span.start() as usize;
-        let is_expanded = [head, head + 3].iter().any(|&end| {
-            self.source
-                .get(..end)
-                .is_some_and(|text| text.ends_with("{*}"))
-        });
-        if site.receiver == crate::analyser::state::DispatchReceiver::Variable
-            && last_set.map_or_else(
-                || self.result.object_handle_facts.can_be_empty("$"),
-                |(set, _)| set.can_be_empty,
-            )
-            && !live_classes.is_empty()
-            && self.empty_head_runs(is_expanded, site.method_name.as_deref())
-        {
-            return None;
-        }
-        self.add_classes_made_again(&mut live_classes);
+        let live_classes = self.live_classes_at_dispatch(all_object_types, site);
         if !live_classes.is_empty() {
             return self
                 .w308_for_object_var(site, &live_classes, hierarchy, objdefined_vars)
@@ -2056,13 +1972,7 @@ impl Analyser {
                         (site.method_name.as_ref(), ret_type.class_name().as_ref())
                 {
                     let cls_qn = self.canonicalise_class_name(class_name);
-                    if self.class_record_postdates(&cls_qn, site.cmd_span.start())
-                        || self
-                            .result
-                            .object_handle_facts
-                            .can_be_empty(&format!("[{inner}]"))
-                            && self.empty_head_runs(site.head_expanded, Some(method))
-                    {
+                    if self.class_record_postdates(&cls_qn, site.cmd_span.start()) {
                         continue;
                     }
                     let cd = self.result.all_classes.get(&cls_qn).cloned();
