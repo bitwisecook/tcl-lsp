@@ -8296,8 +8296,9 @@ fn a_snit_macro_body_defines_members_3628() {
         );
         assert!(codes.is_empty(), "{import}: {codes:?}");
         assert!(!result.all_procs.contains_key("::zed"));
-        assert_eq!(macro_body(import, "method hello {}").0, ["E002"]);
-        assert_eq!(macro_body(import, "destructor {} {}").0, ["E003"]);
+        // `name` is unused in these.
+        assert_eq!(macro_body(import, "method hello {}").0, ["W214", "E002"]);
+        assert_eq!(macro_body(import, "destructor {} {}").0, ["W214", "E003"]);
     }
 }
 
