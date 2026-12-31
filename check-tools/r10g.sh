@@ -1,0 +1,7 @@
+# 10's head 5182f85d7d (p10g) against 9's c9c6c3174b (p9e) and 10's 24c3eaf267 (p10f)
+N=p10g; until grep -q "$N .*built\|FAILED" /tmp/log/build-$N.out; do sleep 2; done; grep -q FAILED /tmp/log/build-$N.out && exit 1
+D=check-5182f85d; O=/home/user/out/$D; mkdir -p $O; W=/mnt/project-files/release-2.2.8; B=/home/user/bin; export BIN=$B
+f(){ until grep -q files /tmp/log/o86.log; do sleep 2; done; cd /tmp/r; F=$W/wact/fmtlib.py; J=2 python3 $F --format $B/tcl-$N tl/orig tl/n10; J=2 python3 $F tl/n10 $O/tcllib-fmt-8.6.json; python3 $F --diff tl/o86.json $O/tcllib-fmt-8.6.json > $O/tcllib-fmt-8.6.txt; head -40 $O/tcllib-fmt-8.6.txt | cut -c1-300; echo LANEF; }
+a(){ cd $W/wact; for V in 8.6 9.0; do J=1 python3 ext.py $B/tcl-lsp-server-$N $V > $O/ext-$V.txt 2>&1; echo "== ext $V $(grep -c CHANGED $O/ext-$V.txt) $(tail -2 $O/ext-$V.txt | cut -c1-200)"; done; for q in "1 8.6" "2 9.0" "3 8.6"; do set -- $q; SEED=$1 N=43 J=1 python3 gen.py $B/tcl-lsp-server-$N $2 > $O/act-$1.txt 2>&1; echo "== act $1 $2 $(grep -c CHANGED $O/act-$1.txt) $(tail -2 $O/act-$1.txt | cut -c1-200)"; done; echo LANEA; }
+t(){ cd $W/wtaint; python3 small/interp.py $N p10f p9e v227 > $O/interp.txt 2>&1; tail -5 $O/interp.txt | cut -c1-200; for q in "21 8.6" "22 9.0" "23 9.1" "24 8.6" "25 9.0" "26 9.1"; do set -- $q; SEED=$1 N=300 J=1 python3 gen.py $2 $N p10f p9e v227 > $O/taint-$1.txt 2>&1; echo "== taint $1 $2"; grep "LOST\|^vs.*false\|^p\|Error" $O/taint-$1.txt | cut -c1-160; done; echo LANET; }
+f & a & t & wait; echo R10GDONE

@@ -1,0 +1,20 @@
+8.6 293 programs {'true': 269, 'never': 24}
+p9e true warned 198 some warned 0 false 2
+p9d true warned 198 some warned 0 false 2
+p7h true warned 207 some warned 0 false 18
+v227 true warned 234 some warned 0 false 18
+vs p9d true LOST 0 {} {} {} []
+vs p9d true NEW 0 {} {} {} []
+vs p9d some LOST 0 {} {} {} []
+vs p9d never FALSE NEW 0 {} {} {} []
+vs p9d never FALSE GONE 0 {} {} {} []
+vs p7h true LOST 23 {'cur': 5, 'sr0': 3, 'srs': 4, 'sgn': 4, 'code': 4, 'ng': 3} {'while': 1, 'try': 2, 'else': 3, 'ifc': 3, 'time': 1, 'for': 3, 'inloop': 3, 'catch': 1, 'ifcatch': 1, 'if': 2, 'whilec': 2, 'foreach': 1} {'proc': 23} ['code.else.proc', 'code.for.proc', 'code.ifc.proc']
+vs p7h true NEW 14 {'sr': 1, 'mt': 1, 'nf': 1, 'ml': 1, 'cur': 1, 'sr0': 1, 'su2': 1, 'pq2': 1, 'sg': 1, 'ng': 1, 'pl': 1, 'su': 1, 'evalp': 1, 'pn': 1} {'setc': 7, 'switch': 7} {'unset': 14} ['cur.setc.unset', 'evalp.switch.unset', 'ml.setc.unset']
+vs p7h some LOST 0 {} {} {} []
+vs p7h never FALSE NEW 0 {} {} {} []
+vs p7h never FALSE GONE 16 {'su2': 3, 'sg': 3, 'su': 5, 'sr': 5} {'try': 2, 'whilec': 2, 'foreach': 2, 'time': 2, 'if': 2, 'catch': 2, 'ifcatch': 2, 'while': 2} {'proc': 16} ['sg.if.proc', 'sg.try.proc', 'sg.whilec.proc']
+vs v227 true LOST 43 {'srs': 5, 'cur': 6, 'mc': 1, 'pq2': 1, 'pn': 1, 'sr0': 4, 'su': 1, 'uu': 1, 'sgn': 5, 'code': 5, 'sr': 1, 'evalp': 1, 'nestp': 1, 'pq': 1, 'mt': 1, 'ml': 1, 'ng': 4, 'pc': 1, 'nf': 1, 'pl': 1} {'switch': 8, 'incatch': 12, 'while': 1, 'try': 2, 'else': 3, 'ifc': 3, 'time': 1, 'for': 3, 'inloop': 3, 'catch': 1, 'ifcatch': 1, 'if': 2, 'whilec': 2, 'foreach': 1} {'proc': 36, 'unset': 7} ['code.else.proc', 'code.for.proc', 'code.ifc.proc']
+vs v227 true NEW 7 {'sr': 1, 'nf': 1, 'ml': 1, 'cur': 1, 'pq2': 1, 'pl': 1, 'su': 1} {'setc': 7} {'unset': 7} ['cur.setc.unset', 'ml.setc.unset', 'nf.setc.unset']
+vs v227 some LOST 0 {} {} {} []
+vs v227 never FALSE NEW 0 {} {} {} []
+vs v227 never FALSE GONE 16 {'su2': 3, 'sg': 3, 'su': 5, 'sr': 5} {'try': 2, 'whilec': 2, 'foreach': 2, 'time': 2, 'if': 2, 'catch': 2, 'ifcatch': 2, 'while': 2} {'proc': 16} ['sg.if.proc', 'sg.try.proc', 'sg.whilec.proc']

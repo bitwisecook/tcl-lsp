@@ -1,0 +1,11 @@
+8.6 69 programs {'base fails': 1} calls 489 that never work 259
+p8w W308 {'false': 1, 'true': 4}
+p8v W308 {'false': 1, 'true': 4}
+v227 W308 {'true': 6, 'false': 1}
+   FALSE v.0002 main.tcl 47 23 Unknown method 'onlya' on class '::B'; did you mean 'onlyb'?
+LOST against p8v 0 | NEW true 0
+LOST against v227 4 | NEW true 2
+   LOST v.0051 main.tcl 37 19 Unknown method 'nosuch' on class '::D'
+   LOST v.0051 main.tcl 38 19 Unknown method 'onlyb' on class '::D'; did you mean 'onlyd'?
+   LOST v.0058 main.tcl 46 73 Unknown method 'onlyb' on class '::A'; did you mean 'onlya'?
+   LOST v.0058 main.tcl 48 19 Unknown method 'nosuch' on class '::A'

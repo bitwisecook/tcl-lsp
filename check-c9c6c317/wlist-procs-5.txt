@@ -1,0 +1,20 @@
+8.6 293 programs {'true': 269, 'never': 18, 'some': 6}
+p9e true warned 199 some warned 0 false 0
+p9d true warned 199 some warned 0 false 0
+p7h true warned 207 some warned 4 false 14
+v227 true warned 233 some warned 6 false 14
+vs p9d true LOST 0 {} {} {} []
+vs p9d true NEW 0 {} {} {} []
+vs p9d some LOST 0 {} {} {} []
+vs p9d never FALSE NEW 0 {} {} {} []
+vs p9d never FALSE GONE 0 {} {} {} []
+vs p7h true LOST 23 {'ng': 5, 'code': 3, 'srs': 3, 'sr0': 5, 'cur': 4, 'sgn': 3} {'catch': 2, 'if': 3, 'whilec': 3, 'time': 2, 'for': 1, 'try': 3, 'ifc': 1, 'ifcatch': 2, 'else': 1, 'while': 2, 'foreach': 2, 'inloop': 1} {'proc': 23} ['code.if.proc', 'code.try.proc', 'code.whilec.proc']
+vs p7h true NEW 15 {'nestp': 1, 'mt': 1, 'srs': 1, 'pq': 1, 'pc': 1, 'uu': 1, 'ng': 1, 'mc': 1, 'sgn': 1, 'sr0': 1, 'pn': 1, 'code': 1, 'su2': 1, 'sg': 1, 'evalp': 1} {'switch': 8, 'setc': 7} {'unset': 15} ['code.switch.unset', 'evalp.setc.unset', 'mc.switch.unset']
+vs p7h some LOST 4 {'su': 2, 'sr': 2} {'ifc': 2, 'else': 2} {'proc': 4} ['sr.else.proc', 'sr.ifc.proc', 'su.else.proc']
+vs p7h never FALSE NEW 0 {} {} {} []
+vs p7h never FALSE GONE 14 {'sr': 2, 'su2': 5, 'sg': 5, 'su': 2} {'inloop': 2, 'time': 2, 'catch': 2, 'ifcatch': 2, 'foreach': 2, 'for': 2, 'while': 2} {'proc': 14} ['sg.catch.proc', 'sg.foreach.proc', 'sg.ifcatch.proc']
+vs v227 true LOST 41 {'ng': 6, 'pq': 1, 'pl': 1, 'code': 4, 'srs': 4, 'nestp': 1, 'sr0': 6, 'sgn': 4, 'cur': 5, 'nf': 1, 'ml': 1, 'pn': 1, 'mc': 1, 'pc': 1, 'pq2': 1, 'uu': 1, 'evalp': 1, 'mt': 1} {'catch': 2, 'incatch': 13, 'switch': 5, 'if': 3, 'whilec': 3, 'time': 2, 'for': 1, 'try': 3, 'ifc': 1, 'ifcatch': 2, 'else': 1, 'while': 2, 'foreach': 2, 'inloop': 1} {'proc': 36, 'unset': 5} ['code.if.proc', 'code.incatch.proc', 'code.try.proc']
+vs v227 true NEW 7 {'mt': 1, 'ng': 1, 'sr0': 1, 'pn': 1, 'su2': 1, 'sg': 1, 'evalp': 1} {'setc': 7} {'unset': 7} ['evalp.setc.unset', 'mt.setc.unset', 'ng.setc.unset']
+vs v227 some LOST 6 {'su': 3, 'sr': 3} {'switch': 2, 'ifc': 2, 'else': 2} {'proc': 6} ['sr.else.proc', 'sr.ifc.proc', 'sr.switch.proc']
+vs v227 never FALSE NEW 0 {} {} {} []
+vs v227 never FALSE GONE 14 {'sr': 2, 'su2': 5, 'sg': 5, 'su': 2} {'inloop': 2, 'time': 2, 'catch': 2, 'ifcatch': 2, 'foreach': 2, 'for': 2, 'while': 2} {'proc': 14} ['sg.catch.proc', 'sg.foreach.proc', 'sg.ifcatch.proc']

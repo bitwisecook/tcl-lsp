@@ -1,0 +1,5 @@
+304 test files; other result 4
+  docstrip/docstrip.test [7, 7, 0, 0] => [7, 6, 0, 1, 'docstrip-2.1']
+  fileutil/fileutil.test [36, 27, 0, 9, 'touch-1.10', 'touch-1.11', 'touch-1.12', 'touch-1.13', 'touch-1.14', 'touch-1.15', 'touch-1.7', 'touch-1.8', 'touch-1.9'] => [36, 36, 0, 0]
+  pki/pki.test ['none', -9, '* pki 0.22'] => [62, 61, 1, 0]
+  struct/tree.test [374, 370, 4, 0] => [374, 368, 4, 2, 'tree-tcl-4.4.17', 'tree-tcl-4.6.17']

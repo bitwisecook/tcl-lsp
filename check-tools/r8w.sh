@@ -1,0 +1,7 @@
+# 8's twelve commits (p8w) after the build
+until grep -q "p8w .*built\|p8w.*FAILED" /tmp/log/build-p8w.out; do sleep 1; done; grep -q FAILED /tmp/log/build-p8w.out && exit 1
+D=check-4b13472b; O=/home/user/out/$D; mkdir -p $O; W=/mnt/project-files/release-2.2.8/wways; S=/home/user/bin/tcl-lsp-server-p8w; cd $W/small
+r(){ s=$1; n=$2; shift 2; for i in $*; do PART=$i/$n J=1 python3 $s.py $S 8.6 > $O/$s-$i.txt 2>&1; echo "== $s $i $(grep TOTAL $O/$s-$i.txt)"; done; }
+r r4 8 0 4 & r r4 8 1 5 & r r4 8 2 6 & r r4 8 3 7 & wait; echo R4DONE
+(J=1 python3 r2.py $S 8.6 > $O/r2.txt; echo "== r2 $(grep TOTAL $O/r2.txt)"; r direct 2 0 1; echo A) & (r r3 4 0 1) & (r r3 4 2 3) & (cd $W; for s in 1 4; do m=gen2; [ $s = 4 ] && continue; SEED=$s N=70 J=1 python3 gen2.py warn 8.6 p8w p8v v227 > $O/gen2-warn-$s.txt 2>&1; echo "== warn gen2 $s $(tail -n6 $O/gen2-warn-$s.txt | cut -c1-120 | tr '\n' '|')"; done; SEED=1 N=70 J=1 python3 gen.py warn 8.6 p8w p8v v227 > $O/gen-warn-1.txt 2>&1; echo "== warn gen 1 $(tail -n6 $O/gen-warn-1.txt | cut -c1-120 | tr '\n' '|')") & wait
+cd $W; for q in "gen2 9 8.6" "gen2 10 9.0,9.1" "gen2 11 8.6" "gen 51 8.6"; do set -- $q; (SEED=$2 N=60 J=1 python3 $1.py $S $3 > $O/$1-ren-$2.txt 2>&1; echo "== $q $(grep TOTAL $O/$1-ren-$2.txt) | not mk: $(grep ^BREAK $O/$1-ren-$2.txt | grep -vc ' mk')") & done; wait; J=4 python3 small/two_sets.py $S 8.6 2>&1 | tail -2 | cut -c1-200; echo R8WDONE

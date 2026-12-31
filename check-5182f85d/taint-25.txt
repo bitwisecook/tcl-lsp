@@ -1,0 +1,17 @@
+9.0 /tmp/wtaint4zq96_tb 300 programs, sinks {'false': 372, 'true': 120, 'not run': 101}
+p10g warned {'not run': 15, 'true': 20, 'false': 17}
+p10f warned {'true': 5, 'not run': 3, 'false': 9}
+p9e warned {'not run': 29, 'false': 25, 'true': 20}
+v227 warned {'true': 2, 'false': 4, 'not run': 2}
+vs p10f true LOST 0
+vs p10f true NEW 15 w.0051:20 w.0059:15 w.0068:18 w.0086:29 w.0090:22 w.0098:26 w.0149:22 w.0206:15 w.0223:27 w.0230:17 w.0236:25 w.0245:26
+vs p10f false NEW 8 w.0027:17 w.0084:35 w.0091:16 w.0107:18 w.0180:22 w.0188:25 w.0194:22 w.0237:15
+vs p10f false GONE 0
+vs p9e true LOST 0
+vs p9e true NEW 0
+vs p9e false NEW 0
+vs p9e false GONE 8 w.0019:19 w.0037:17 w.0139:22 w.0179:14 w.0195:22 w.0244:22 w.0292:21 w.0295:22
+vs v227 true LOST 0
+vs v227 true NEW 18 w.0022:24 w.0023:32 w.0051:20 w.0059:15 w.0068:18 w.0086:29 w.0089:19 w.0090:22 w.0098:26 w.0149:22 w.0206:15 w.0223:27
+vs v227 false NEW 14 w.0027:17 w.0051:15 w.0055:16 w.0064:17 w.0070:23 w.0075:20 w.0084:35 w.0107:18 w.0149:21 w.0180:22 w.0194:22 w.0237:15
+vs v227 false GONE 1 w.0037:17

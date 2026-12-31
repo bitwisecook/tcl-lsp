@@ -9,7 +9,7 @@ S={'eval':'eval %s','catch':'catch %s','ifcatch':'if {[catch %s m]} {puts $m}','
 L={'top':'%s\nputs $b\n','proc':'proc p {c s n q} {\nset z 0\n%s\nputs $b\n}\np $c $s $n $q\n','unset':'%s\ncatch {unset b}\nputs $b\n','loop':'foreach k {1 2} {\n%s\nputs $b\n}\n'}
 P={}
 # PROCS=1: the command word is a procedure or a package's command. p* and m* can't set b, s* set it, u* set another name.
-PRE='set c [lindex $argv 0]; set z 0; set s {incr z}; set n puts; set q [list puts $c]\n'
+PRE='set c $env(C); set z 0; set s {incr z}; set n puts; set q [list puts $c]\n'
 if os.environ.get('PROCS'):
     PRE='''proc ::pq {args} {return $args}
 proc ::pn {args} {incr ::z; pq {*}$args}
@@ -33,7 +33,7 @@ for a,x in A.items():
 def one(k):
     f=f'{D}/{k}.tcl';open(f,'w').write(P[k]);r=[]
     for c in '01':
-        o=subprocess.run(['tclsh'+V,f,c],capture_output=True,text=True,timeout=20);r.append(bool(re.search(r'can\'t read "b"',o.stderr)) if o.returncode else False)
+        o=subprocess.run(['tclsh'+V,f],env=dict(os.environ,C=c),capture_output=True,text=True,timeout=20);r.append(bool(re.search(r'can\'t read "b"',o.stderr)) if o.returncode else False)
     return k,'true' if all(r) else 'some' if any(r) else 'never'
 def diag(b,K):
     t=subprocess.run([os.environ.get('BIN','../../bin')+'/tcl-'+b,'diag','--enable','W210','--dialect','tcl'+V]+[f'{D}/{k}.tcl' for k in K],capture_output=True,text=True).stdout

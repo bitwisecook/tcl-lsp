@@ -1,0 +1,17 @@
+9.0 /tmp/wtaintnme8726o 300 programs, sinks {'false': 393, 'true': 111, 'not run': 110}
+p10g warned {'false': 16, 'not run': 4, 'true': 17}
+p10f warned {'false': 6, 'true': 7}
+p9e warned {'false': 21, 'not run': 15, 'true': 17}
+v227 warned {'true': 6, 'false': 1}
+vs p10f true LOST 0
+vs p10f true NEW 10 w.0026:30 w.0071:28 w.0072:16 w.0076:25 w.0081:15 w.0086:19 w.0105:27 w.0125:17 w.0159:21 w.0289:25
+vs p10f false NEW 10 w.0017:22 w.0021:29 w.0029:25 w.0042:15 w.0071:24 w.0087:21 w.0089:21 w.0215:18 w.0285:22 w.0299:33
+vs p10f false GONE 0
+vs p9e true LOST 0
+vs p9e true NEW 0
+vs p9e false NEW 0
+vs p9e false GONE 5 w.0023:32 w.0096:16 w.0158:18 w.0181:18 w.0271:26
+vs v227 true LOST 0
+vs v227 true NEW 11 w.0026:30 w.0036:16 w.0071:28 w.0076:25 w.0081:15 w.0086:19 w.0105:27 w.0111:24 w.0159:21 w.0240:23 w.0289:25
+vs v227 false NEW 16 w.0004:14 w.0017:22 w.0021:29 w.0029:25 w.0042:15 w.0071:24 w.0087:21 w.0089:21 w.0094:36 w.0106:15 w.0159:16 w.0179:25
+vs v227 false GONE 1 w.0096:16
