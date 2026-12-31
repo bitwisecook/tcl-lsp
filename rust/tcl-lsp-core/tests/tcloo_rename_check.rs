@@ -689,7 +689,11 @@ fn a_procedure_or_method_that_is_defined_twice() {
     refused(&format!("{TWO_CLASSES}{program}"), "run", "line 3");
     let program = "proc mk {} {return [B new]}\nset o [mk]\n$o go\n\
                    proc mk {} {return [A new]}\nset p [mk]\n$p sum\n";
-    refused(&format!("{TWO_CLASSES}{program}"), "run", "line 5");
+    refused(
+        &format!("{TWO_CLASSES}{program}"),
+        "run",
+        "class is not tracked",
+    );
 }
 
 #[test]

@@ -117,13 +117,17 @@ fn either_class(bodies: &[&str]) {
     }
 }
 
-/// A body that returns a `B` on every way out types its call.
+/// A body that returns a `B` on every way out types its call. A rename trusts
+/// that only while no other class has a method of that name.
 #[track_caller]
 fn always_b(bodies: &[&str]) {
     for body in bodies {
         for program in factories(body) {
             let analysis = analysed(&program);
-            assert_eq!(renamed_places(&program, &analysis), Some(3), "{program}");
+            assert_eq!(renamed_places(&program, &analysis), None, "{program}");
+            let one = program.replace("A {method ping", "A {method other");
+            let analysis = analysed(&one);
+            assert_eq!(renamed_places(&one, &analysis), Some(3), "{one}");
             let wrong = program.replace("] only]", "] onlyx]");
             let analysis = analysed(&wrong);
             assert_eq!(unknown_methods(&analysis).len(), 1, "{wrong}");
@@ -302,5 +306,35 @@ fn a_script_without_a_return_keeps_the_class() {
         let [program, _] = factories(body);
         let program = program.replace("] only]", "] onlyx]");
         assert_eq!(unknown_methods(&analysed(&program)).len(), 1, "{program}");
+    }
+}
+
+/// Every way that an object takes from a return value to a call.
+#[test]
+fn a_rename_trusts_no_returned_object_where_two_classes_have_the_method() {
+    for use_it in [
+        "[make] ping",
+        "set o [make]; $o ping",
+        "set o [make]; set p $o; $p ping",
+        "set h(k) [make]; $h(k) ping",
+        "foreach o [list [make]] {$o ping}",
+        "set l [list [make]]; foreach o $l {$o ping}",
+        "proc again {} {return [make]}; [again] ping",
+        "proc use o {$o ping}; use [make]",
+        "oo::class create F {method get {} {return [make]}}; [[F new] get] ping",
+    ] {
+        let program = format!("{CLASSES}proc make {{}} {{return [B new]}}\n{use_it}\n");
+        let analysis = analysed(&program);
+        assert_eq!(renamed_places(&program, &analysis), None, "{program}");
+    }
+    for use_it in [
+        "[B new] ping",
+        "set o [B new]; $o ping",
+        "set o [B new]; set p $o; $p ping",
+        "B create o; o ping",
+    ] {
+        let program = format!("{CLASSES}proc make {{}} {{return [B new]}}\n{use_it}\n");
+        let analysis = analysed(&program);
+        assert_eq!(renamed_places(&program, &analysis), Some(2), "{program}");
     }
 }

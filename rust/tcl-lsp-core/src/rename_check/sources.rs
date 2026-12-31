@@ -24,6 +24,7 @@ use std::collections::HashSet;
 
 use tcl_compiler::naming::is_dynamic_word;
 use tcl_compiler::value_shapes::parse_command_substitution_with_config;
+use tcl_registry::MethodDispatchKind;
 
 use super::flow::{Flow, Scope, TOP, Write, bare_name};
 use crate::definition::{self as def, MethodBucket};
@@ -47,6 +48,50 @@ impl<'p> Flow<'p, '_> {
             return true;
         };
         self.has_class(file, head, offset, &class, &mut Seen::new())
+            && self.is_made_here(file, head, offset, &mut Seen::new())
+    }
+
+    /// Whether each step from the object in `word` back to the constructor
+    /// that made it is known, without the result of another call. Too much can
+    /// change what a procedure returns unseen: it can get another body, and the
+    /// object another class.
+    fn is_made_here(&self, file: usize, word: &str, offset: u32, seen: &mut Seen) -> bool {
+        let document = self.program.files[file].document;
+        let config = tcl_lexer::LexerConfig::for_profile(Some(document.dialect));
+        if let Some((head, args)) = parse_command_substitution_with_config(word, config) {
+            let method = args.first().map(String::as_str);
+            let makes =
+                method.is_some_and(|method| document.registry.is_manufacturer_method(method));
+            return document.registry.method_dispatch_keyword(&head)
+                == Some(MethodDispatchKind::Introspection)
+                || makes
+                    && (def::is_self_dispatch_keyword(&head)
+                        || self
+                            .receiver(file, &head, offset)
+                            .is_some_and(|(_, side)| side == MethodBucket::Class));
+        }
+        if !is_dynamic_word(word) {
+            return true;
+        }
+        let whole = tcl_lexer::whole_var_ref(word, config).is_some();
+        let Some(name) = word.strip_prefix('$').filter(|_| whole) else {
+            return false;
+        };
+        let first = seen.is_empty();
+        let (sources, _) = self.sources(file, name, offset, seen);
+        if sources.is_empty() {
+            // Only a write that is looked at already is no reason to doubt.
+            let name = bare_name(name);
+            return !first
+                && self
+                    .writes
+                    .contains_key(tcl_syntax::naming::key_tail(&name));
+        }
+        sources.iter().all(|source| {
+            source
+                .value
+                .is_some_and(|value| self.is_made_here(source.file, value, source.offset, seen))
+        })
     }
 
     fn receiver(&self, file: usize, word: &str, offset: u32) -> Option<Receiver> {
