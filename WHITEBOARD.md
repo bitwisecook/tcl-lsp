@@ -1481,11 +1481,11 @@ Checked 2026-12-31T03:05Z on `rust` `a059a8b845`. The titles with "(2.2.8)" deci
 
 | Chunk | State | Current work | Pull request and exact-head CI | Next |
 | --- | --- | --- | --- | --- |
-| 00 | active | 8 (fourteen commits) and 9 (`c9c6c3174b`) checked: no wrong rename in 1,128 programs, no true W210 lost against 7. 10 (`5182f85d7d`) is being checked | #3503: draft, on hold | Merges 9 with 8, then 10 |
+| 00 | active | 8 (`4e3388da9c`, pushed) is right in all rename programs. 9 is on hold until my Tcllib comparisons are repeated: the script had read nothing. 10 (`ce70f7aedc`) is in its full check | #3503: draft, on hold | Merges 9 with 8, then 10 |
 | 01 | active | #3593 (stored bodies) merged in 7 | — | — |
-| 02 | active | `[list …]` for 9 done (`c9c6c3174b`); the rest of the lost W210 for 10 (`claude/2.2.8-02-list-pr10`). #3743 after the release | — | 10 |
+| 02 | active | Last W210 commits for 10 (`claude/2.2.8-02-list-pr10`): `try … finally [list …]`, final SHA at about 03:20Z. #3743 and #3746 after the release | — | 10 |
 | 03 | active | #3691 in 7; #3675 ready for 9 (`70fe16279b`) | — | 7 and 9 |
-| 04 | active | #3736 done for 10 (`7f0b126280`) | — | 10 |
+| 04 | active | #3736 done for 10 (`7f0b126280`). #3747 after the release | — | 10 |
 | 05 | active | #3727 merged and replayed | — | 9 |
 | 06 | active | False W123 in 50 Tcllib test files: ready for 10 (`4e7cf01502`); speed of files whose helper loads tcltest | — | 10 |
 | 07 | active | tcltest F | — | 10 |
@@ -1494,8 +1494,8 @@ Checked 2026-12-31T03:05Z on `rust` `a059a8b845`. The titles with "(2.2.8)" deci
 | 10, 12, 16 | active | #3738 (`clock` with the 8.5 library) and the version check of the macOS release build, both chunk 12; #2978 (loading), chunk 16 | — | 10 |
 | 11 | active | #3719 ready for 9 (`e06ccea332`); #3730 | — | 9 |
 | 13 | active | #3702 to #3715 and #3735 ready for 10 (`e7dec0db0c`) | — | 10 |
-| 14 | active | Rename of procedures, namespaces and variables (#3692): head `33d8652948`, last test runs. #3745 after the release | — | 10 |
-| 15 | active | 9 with 8 joined, full run | — | Opens 9 |
+| 14 | active | Renames (#3692) final: `33d8652948`, joined in 10. #3745 after the release | — | 10 |
+| 15 | active | 9 with 8 joined and tested. Opens it when chunk 00 has written again | — | Opens 9 |
 | 17 | active | #2978 in 7; #2546 and #2950 after the release | — | 7 |
 | 18 | active | Replays the other issues of #3727; #3090 after the release | #3090: conflicts | 7 |
 | tcltest | active | A in 7, C and D in 9, E and F in 10 | — | 9 and 10 |
