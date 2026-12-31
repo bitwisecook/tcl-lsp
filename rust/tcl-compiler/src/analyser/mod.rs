@@ -59,12 +59,14 @@ mod object_teardown;
 pub mod oo;
 pub mod param_traits;
 pub mod per_item;
+pub mod program_objects;
 pub mod recovery;
 pub mod scope;
 pub mod snapshot;
 pub mod source_integrity;
 pub mod state;
 pub mod syntax_checks;
+mod test_cases;
 pub mod tk_checks;
 pub mod types;
 pub mod utils;
@@ -96,8 +98,9 @@ pub use types::{
     LoadTarget, ManufacturerSpec, MemberRetractionRecord, MemberSide, MetaclassProvenance,
     MethodDef, NamespacePathHistory, ObjectMemberState, ObjectMethodDef, ProcArgTrait, ProcDef,
     PropertyDef, QualifiedVarRef, RenamedMember, Scope, ScopeKind, Severity, StubFlags,
-    SubclassProvidedMethods, UnknownProcInfo, VarDef, WorkspaceClassDefs, class_constructor_key,
-    class_destructor_key, class_member_key, class_property_key, object_method_key,
+    SubclassProvidedMethods, TestCase, TestWord, UnknownProcInfo, VarDef, WorkspaceClassDefs,
+    class_constructor_key, class_destructor_key, class_member_key, class_property_key,
+    object_method_key,
 };
 // The one `# noqa` / `# tcl-lsp: disable=…` suppression contract, beside the
 // pre-scan that builds the map it reads. Every diagnostic surface — the

@@ -51,6 +51,8 @@ mod edit_tracking_stress;
 mod editor_features;
 #[path = "e2e/environment_notice.rs"]
 mod environment_notice;
+#[path = "e2e/helper_imports.rs"]
+mod helper_imports;
 #[path = "e2e/hover.rs"]
 mod hover;
 #[path = "e2e/invariants.rs"]
@@ -192,6 +194,8 @@ mod sslictcl;
 mod structure;
 #[path = "e2e/tcl91.rs"]
 mod tcl91;
+#[path = "e2e/tcloo_across_files.rs"]
+mod tcloo_across_files;
 #[path = "e2e/tcloo_class_references.rs"]
 mod tcloo_class_references;
 #[path = "e2e/tcloo_dispatch_references.rs"]

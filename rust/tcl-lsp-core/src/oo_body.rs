@@ -213,6 +213,50 @@ pub fn definition_grammar_at(
     config: tcl_lexer::LexerConfig,
     dialect: Option<SurfaceQuery<'_>>,
 ) -> Option<&'static DefinitionBodyGrammar> {
+    definition_body_at(source, offset, registry, config, dialect).map(|body| body.grammar)
+}
+
+/// The definition body that holds a position.
+#[derive(Clone)]
+pub(crate) struct DefinitionBody {
+    pub(crate) grammar: &'static DefinitionBodyGrammar,
+    /// The call whose body it is, head first. Empty for a document grammar.
+    pub(crate) definer: Vec<String>,
+    /// The wrapper blocks (`self { … }`) between that call and the position.
+    pub(crate) wrappers: Vec<String>,
+}
+
+/// The body that the command `words` opens inside `cur`.
+fn nested_body(
+    registry: &CommandRegistry,
+    grammar: &'static DefinitionBodyGrammar,
+    cur: Option<DefinitionBody>,
+    words: &[String],
+) -> DefinitionBody {
+    let args: Vec<&str> = words.iter().skip(1).map(String::as_str).collect();
+    match cur {
+        Some(mut body) if outer_definition_grammar(&words[0], &args, registry).is_none() => {
+            if is_member(grammar, &words[0]) {
+                body.wrappers.push(words[0].clone());
+            }
+            body
+        }
+        _ => DefinitionBody {
+            grammar,
+            definer: words.to_vec(),
+            wrappers: Vec::new(),
+        },
+    }
+}
+
+/// [`definition_grammar_at`] with the call that opened the body.
+pub(crate) fn definition_body_at(
+    source: &str,
+    offset: u32,
+    registry: &CommandRegistry,
+    config: tcl_lexer::LexerConfig,
+    dialect: Option<SurfaceQuery<'_>>,
+) -> Option<DefinitionBody> {
     /// The inner content range of a braced word, in absolute offsets.
     fn content_range(tok: &tcl_lexer::Token, len: usize) -> Option<(u32, u32)> {
         let start = tok
@@ -237,8 +281,8 @@ pub fn definition_grammar_at(
         slice: &str,
         base: u32,
         depth: u32,
-        cur: Option<&'static DefinitionBodyGrammar>,
-    ) -> Option<&'static DefinitionBodyGrammar> {
+        cur: Option<DefinitionBody>,
+    ) -> Option<DefinitionBody> {
         // The same bound the folding and token walks carry: a pathological
         // nest answers with the grammar it had rather than recursing forever.
         if depth > 32 {
@@ -257,7 +301,8 @@ pub fn definition_grammar_at(
             // A member row's block layout comes from the enclosing grammar; an
             // ordinary command's from its own spec. The same split folding
             // makes, so the two agree about where a body is.
-            let indices: Vec<usize> = match cur {
+            let grammar = cur.as_ref().map(|body| body.grammar);
+            let indices: Vec<usize> = match grammar {
                 Some(g) if is_member(g, head.written) => {
                     member_block_indices_in(g, head.written, &args, ctx.dialect)
                 }
@@ -284,12 +329,13 @@ pub fn definition_grammar_at(
                 let Some(inner) = ctx.source.get(inner_start as usize..inner_end as usize) else {
                     continue;
                 };
+                let next = next_definition_grammar(head, &args, grammar, ctx.registry);
                 return walk(
                     ctx,
                     inner,
                     inner_start,
                     depth + 1,
-                    next_definition_grammar(head, &args, cur, ctx.registry),
+                    next.map(|grammar| nested_body(ctx.registry, grammar, cur, &cmd.texts)),
                 );
             }
         }
@@ -303,7 +349,12 @@ pub fn definition_grammar_at(
         config,
         dialect,
     };
-    walk(&ctx, source, 0, 0, registry.document_grammar())
+    let document = registry.document_grammar().map(|grammar| DefinitionBody {
+        grammar,
+        definer: Vec::new(),
+        wrappers: Vec::new(),
+    });
+    walk(&ctx, source, 0, 0, document)
 }
 
 /// Braced-block argument indices for a member call under `grammar` — the

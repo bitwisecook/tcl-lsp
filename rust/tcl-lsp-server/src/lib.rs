@@ -48,8 +48,11 @@ pub use index_persistence::{IndexActivity, build_library_indexes};
 pub mod issue_report;
 mod package_navigation;
 pub mod path_glob;
+mod program_objects;
+mod rename_check;
 pub mod rt;
 pub mod service;
+mod shared_names;
 /// The stdout decoupling pump the native binary serves through. Native only:
 /// it is `tokio::io::Stdout` end to end, and a browser worker has no stdio.
 #[cfg(not(target_family = "wasm"))]
@@ -82,7 +85,9 @@ use std::task::Poll;
 // per-file analysis once and await it from both the deep pass and the fast tier.
 use futures_util::future::FutureExt;
 use sha2::{Digest, Sha256};
+use tcl_compiler::analyser::program_objects::is_in_this_document;
 use tcl_compiler::compiler_checks::DiagCode;
+use tcl_compiler::object_types::ProgramObjects;
 use tcl_compiler::signature_scan::types::EnsembleSubcommandProvenance;
 
 use tcl_compiler::analyser::{
@@ -4277,6 +4282,19 @@ async fn sync_overlay_epoch(db: &TrackedMutex<tcl_lsp_db::TclDatabase>) {
     tcl_lsp_db::set_overlay_epoch(&mut db, epoch);
 }
 
+/// The overlay `file` is read with ([`tcl_lsp_db::command_overlay`]), or the
+/// workspace's packs alone for a document the database doesn't hold.
+fn command_overlay(
+    db: &tcl_lsp_db::TclDatabase,
+    file: Option<tcl_lsp_db::SourceFile>,
+    config: tcl_lsp_db::AnalyserConfig,
+) -> u64 {
+    file.map_or_else(
+        || config.spec_pack_key(db),
+        |file| tcl_lsp_db::command_overlay(db, file, config),
+    )
+}
+
 /// Base analysis: the cancellable salsa `file_analysis_incremental` query, off
 /// the LSP event loop — the whole-file per-item walk that dominates the deep
 /// pass and feeds *both* the workspace-independent fast tier and the deep tier.
@@ -4326,7 +4344,7 @@ async fn compute_base_analysis(
         let (a_packs, a_resource) = {
             let db = db.lock().await;
             (
-                config.spec_pack_key(&*db),
+                command_overlay(&db, file, config),
                 ResourceAnalyserInputs::from_db_config(config, &*db),
             )
         };
@@ -4391,7 +4409,7 @@ async fn compute_base_analysis(
         let (a_packs, a_resource) = {
             let db = db.lock().await;
             (
-                config.spec_pack_key(&*db),
+                command_overlay(&db, file, config),
                 ResourceAnalyserInputs::from_db_config(config, &*db),
             )
         };
@@ -5037,8 +5055,11 @@ async fn refresh_cross_file_evidence(
     // `refresh_can_change_result` gate above is a call-site-evidence
     // criterion and says nothing about W308 abstentions.
     let mut views_moved = sync_workspace_subclass_methods(handles).await;
-    // Foreign class records (#2613) ride the same single-round refresh.
-    for moved in sync_workspace_class_defs(handles).await {
+    // Foreign class records (#2613) ride the same single-round refresh, and
+    // so do the commands a document's loaded files import.
+    let importers = sync_loaded_imports(handles).await;
+    reindex_unopened_importers(handles, importers.clone()).await;
+    for moved in (sync_workspace_class_defs(handles).await.into_iter()).chain(importers) {
         if !views_moved.contains(&moved) {
             views_moved.push(moved);
         }
@@ -5179,14 +5200,22 @@ async fn reindex_unopened_factory_consumers(
     })
     .await
     .unwrap_or_default();
+    publish_unopened_seeds(handles, &analysed).await;
+}
+
+/// Put `analysed` in the workspace index, without the documents opened since.
+async fn publish_unopened_seeds(
+    handles: &EvidenceHandles,
+    analysed: &[(Uri, core_workspace_index::DiskIndexSeed)],
+) {
     loop {
-        let docs = handles.documents.lock("publish_factory_consumers").await;
+        let docs = handles.documents.lock("publish_unopened_seeds").await;
         let Ok(mut index) = handles.workspace_index.try_write() else {
             drop(docs);
             drop(handles.workspace_index.write().await);
             continue;
         };
-        for (uri, seed) in &analysed {
+        for (uri, seed) in analysed {
             if !docs.contains_key(uri) {
                 index.replace_disk_seed(uri.as_str(), seed);
             }
@@ -5279,6 +5308,8 @@ struct EvidenceHandles {
     /// Serialises class-factory oracle changes with standalone index seeds.
     class_factory_generation: Arc<tokio::sync::RwLock<u64>>,
     store: Arc<dyn vfs::SourceStore>,
+    /// The workspace's packs (`PackSet::key`).
+    pack_key: u64,
 }
 
 struct CrossFileEvidenceSnapshot {
@@ -5316,6 +5347,7 @@ impl EvidenceHandles {
             live_publication_gate: Arc::clone(&inputs.live_publication_gate),
             class_factory_generation: Arc::clone(&inputs.class_factory_generation),
             store: Arc::clone(&inputs.store),
+            pack_key: inputs.registry.overlay_generation().unwrap_or(0),
         }
     }
 }
@@ -5954,6 +5986,105 @@ async fn sync_workspace_class_defs(handles: &EvidenceHandles) -> Vec<Uri> {
     changed
 }
 
+/// Publish, per document, the registry commands that the files it loads
+/// import (`WorkspaceIndex::loaded_imports`), compare-then-set like
+/// [`sync_workspace_class_defs`]. Returns the documents whose commands moved.
+async fn sync_loaded_imports(handles: &EvidenceHandles) -> Vec<Uri> {
+    use salsa::Setter as _;
+    let documents: Vec<(Uri, String)> = {
+        let db = handles.db.lock().await;
+        let files = handles.db_files.lock().await;
+        (files.iter())
+            .map(|(uri, file)| (uri.clone(), file.dialect(&*db).clone()))
+            .collect()
+    };
+    let wanted: HashMap<Uri, Vec<(String, String)>> = {
+        let index = handles.workspace_index.read().await;
+        let mut registries: HashMap<String, Option<Arc<CommandRegistry>>> = HashMap::new();
+        let mut wanted = HashMap::new();
+        for (uri, dialect) in documents {
+            let registry = registries.entry(dialect).or_insert_with_key(|dialect| {
+                tcl_lsp_core::environment_for_dialect(dialect)
+                    .context_registry(
+                        &tcl_registry::model::KeyedVersions::default(),
+                        handles.pack_key,
+                    )
+                    .ok()
+                    .map(|generation| Arc::clone(generation.commands()))
+            });
+            let Some(registry) = registry else { continue };
+            let imports = index.loaded_imports(uri.as_str(), registry);
+            if !imports.is_empty() {
+                wanted.insert(uri, imports);
+            }
+        }
+        wanted
+    };
+    let mut db = handles.db.lock().await;
+    let db_files = handles.db_files.lock().await;
+    let mut changed = Vec::new();
+    for (uri, &file) in db_files.iter() {
+        let want = wanted.get(uri).map_or(&[] as &[_], Vec::as_slice);
+        if file.loaded_imports(&*db).as_slice() != want {
+            file.set_loaded_imports(&mut *db).to(want.to_vec());
+            changed.push(uri.clone());
+        }
+    }
+    changed
+}
+
+/// Index the **unopened** documents among `importers` again, with the commands
+/// [`sync_loaded_imports`] just gave them: what their test bodies call was
+/// not read as script before. An open document's own run does this.
+async fn reindex_unopened_importers(handles: &EvidenceHandles, importers: Vec<Uri>) {
+    if importers.is_empty() {
+        return;
+    }
+    let _rehoming_guard = handles.rehoming_gate.lock().await;
+    let unopened: Vec<Uri> = {
+        let open = handles.documents.lock("reindex_unopened_importers").await;
+        (importers.into_iter())
+            .filter(|uri| !open.contains_key(uri))
+            .collect()
+    };
+    let (oracle, work) = {
+        let db = handles.db.lock().await;
+        let files = handles.db_files.lock().await;
+        let work: Vec<_> = (unopened.into_iter())
+            .filter_map(|uri| {
+                let file = files.get(&uri)?;
+                let overlay =
+                    tcl_registry::overlay_with_imports(handles.pack_key, file.loaded_imports(&*db));
+                Some((
+                    uri,
+                    file.text(&*db).clone(),
+                    file.dialect(&*db).clone(),
+                    overlay,
+                ))
+            })
+            .collect();
+        (Backend::published_class_factories(&db, &files), work)
+    };
+    let analysed = crate::rt::spawn_blocking(move || {
+        with_pack_hooks(|| {
+            (work.into_iter())
+                .map(|(uri, text, dialect, overlay)| {
+                    let analysis = Analyser::new()
+                        .with_pack_overlay(overlay)
+                        .with_workspace_class_factories(oracle.clone())
+                        .analyse(&text, &dialect);
+                    let seed =
+                        core_workspace_index::DiskIndexSeed::from_analysis(uri.as_str(), analysis);
+                    (uri, seed)
+                })
+                .collect::<Vec<_>>()
+        })
+    })
+    .await
+    .unwrap_or_default();
+    publish_unopened_seeds(handles, &analysed).await;
+}
+
 /// The evidence `uri` should be carrying, or `None` when the host cannot claim
 /// a closed world over its callers.
 ///
@@ -6073,11 +6204,25 @@ fn files_with_covered_load_targets(
         .collect()
 }
 
+/// The registry of `inputs` with the commands that the files `file` loads import.
+async fn registry_with_loaded_imports(
+    inputs: &DiagInputs,
+    file: Option<tcl_lsp_db::SourceFile>,
+    dialect: &str,
+) -> Arc<CommandRegistry> {
+    let Some(file) = file else {
+        return Arc::clone(&inputs.registry);
+    };
+    let db = inputs.db.lock().await;
+    let imports = file.loaded_imports(&*db);
+    tcl_lsp_core::registry_with_imports(&inputs.registry, dialect, imports)
+}
+
 /// Returns whether this version is **settled** (published, intentionally
 /// skipped as superseded, or a BIG-IP no-op).  `false` means the run was
 /// cancelled mid-flight and the caller should retry the document's latest
 /// state.
-async fn run_diagnostics_core(inputs: DiagInputs, uri: &Uri, job: DiagJob) -> bool {
+async fn run_diagnostics_core(mut inputs: DiagInputs, uri: &Uri, job: DiagJob) -> bool {
     // Read through `inputs` rather than destructuring it: the two context
     // structs below borrow most of its fields, and a by-value destructure of
     // two dozen names buys nothing but length. The salsa handles it also
@@ -6103,6 +6248,7 @@ async fn run_diagnostics_core(inputs: DiagInputs, uri: &Uri, job: DiagJob) -> bo
         file,
         config,
     } = job;
+    inputs.registry = registry_with_loaded_imports(&inputs, file, &dialect).await;
     // `text` is the client's exact buffer; `analysis_text` is what the parser
     // must see — a lone `\r` is a command terminator to `tclsh` (its script
     // channel's `-translation auto` rewrites it before the parser runs), not
@@ -9740,6 +9886,9 @@ struct ConsumerScan {
     /// Qualified names of every class whose instances dispatch the method to
     /// the family — the override-family definers plus the pure inheritors.
     family: Vec<String>,
+    /// The family classes with a definition of their own that calls on the
+    /// asked class do not run.
+    other_definers: std::collections::HashSet<String>,
     /// Documents **declaring** a family class — the definers' and pure
     /// inheritors' own files.
     family_uris: Vec<String>,
@@ -9771,9 +9920,7 @@ impl WorkspaceCommandView {
         Self {
             classes: Arc::new(index.all_class_qnames()),
             commands: index.workspace_command_names(),
-            answered: Arc::new(index.classes_answering_manufacturers(|word| {
-                tcl_registry::default_registry().is_manufacturer_method(word)
-            })),
+            answered: index.answered_manufacturers(),
         }
     }
 
@@ -9809,6 +9956,33 @@ fn drop_calls_defined_elsewhere(
     } else {
         ranges.retain(|r| !elsewhere.contains(r));
     }
+}
+
+/// The words that name one member of a class in a document, without its `next`
+/// calls: the scan of the files that define the method finds those.
+fn member_words_without_next(
+    (source, profile, analysis): (&str, &'static tcl_dialect::DialectProfile, &AnalysisResult),
+    (class_q, method, is_classmethod): (&str, &str, bool),
+) -> Vec<tcl_lexer::Span> {
+    let next = core_references::method_next_dispatch_spans(
+        analysis,
+        source,
+        profile,
+        class_q,
+        method,
+        is_classmethod,
+    );
+    let mut words = core_references::method_reference_spans_in_document(
+        source,
+        profile,
+        analysis,
+        class_q,
+        method,
+        false,
+        is_classmethod,
+    );
+    words.retain(|span| !next.contains(span));
+    words
 }
 
 /// The document-local inputs [`family_spans_in_document`] scans one document
@@ -9848,6 +10022,39 @@ enum DefinerSpans<'a> {
         /// See [`MethodFamily::next_reaches_seed`].
         next_reaches_seed: &'a std::collections::HashSet<String>,
     },
+}
+
+/// `offset`, or the last letter of a word when `offset` is just after it: a
+/// caret there names the word too.
+fn start_of_last_letter(source: &str, offset: usize) -> usize {
+    let is_letter = |c: char| c.is_alphanumeric() || c == '_';
+    let (before, after) = source.split_at(offset);
+    match before.chars().next_back().filter(|&c| is_letter(c)) {
+        Some(last) if !after.starts_with(is_letter) => offset - last.len_utf8(),
+        _ => offset,
+    }
+}
+
+/// Whether a file declares `target`. If none does, the class can still have it
+/// from the metaclass that another file created it with.
+fn is_recorded_member(
+    index: &core_workspace_index::WorkspaceIndex,
+    analysis: &AnalysisResult,
+    (class_q, method, is_classmethod, _): &(
+        String,
+        String,
+        bool,
+        core_workspace_index::MethodAccess,
+    ),
+) -> bool {
+    let declared_here = analysis.all_classes.get(class_q).is_some_and(|class| {
+        if *is_classmethod {
+            class.class_methods.contains_key(method)
+        } else {
+            class.methods.contains_key(method)
+        }
+    });
+    declared_here || !index.method_override_family(class_q, method).is_empty()
 }
 
 /// Whether a `nextto` target, as the definer's document canonicalised it,
@@ -10005,6 +10212,8 @@ struct WorkspaceClassAnalysis {
     /// Recomputing it is a few microseconds against the several milliseconds
     /// of a re-analysis.
     fingerprint: (u64, u64, u64, u64),
+    /// What the other files say about the program's objects.
+    program: Arc<ProgramObjects>,
     analysis: Arc<AnalysisResult>,
 }
 
@@ -12493,7 +12702,7 @@ impl Backend {
                 let read = salsa::Cancelled::catch(|| {
                     let analysis = tcl_lsp_db::file_analysis_incremental(&*snapshot, file, config);
                     // Packs that loaded after the request took its registry.
-                    (config.spec_pack_key(&*snapshot) == overlay).then(|| {
+                    (tcl_lsp_db::command_overlay(&*snapshot, file, config) == overlay).then(|| {
                         let sites = tcl_lsp_db::file_event_substitutions(
                             &*snapshot, file, config, generation,
                         );
@@ -12614,11 +12823,12 @@ impl Backend {
                 self.published_class_factories_for_fresh_analysis().await;
             let (disabled, na_mode, extra, pack_key, resource) = {
                 let db = self.db.lock().await;
+                let file = self.db_files.lock().await.get(uri).copied();
                 (
                     config.disabled_diagnostics(&*db).iter().cloned().collect(),
                     config.non_ascii_mode(&*db),
                     config.extra_commands(&*db).iter().cloned().collect(),
-                    config.spec_pack_key(&*db),
+                    command_overlay(&db, file, config),
                     ResourceAnalyserInputs::from_db_config(config, &*db),
                 )
             };
@@ -13629,7 +13839,7 @@ impl Backend {
         // never manufacture one without the pack contents.
         let _registry_generation = self.registry_for_dialect(&doc.dialect).await;
         let Some(mut enriched) = self.db_semantic_tokens(uri).await else {
-            let registry = self.registry_for_dialect(&doc.dialect).await;
+            let registry = self.registry_for_document(uri, &doc.dialect).await;
             let (text, dialect) = (doc.text.clone(), doc.dialect.clone());
             // No salsa input for this document (unindexed buffer): build the
             // unit and analysis fresh so regex-source highlighting and
@@ -13710,7 +13920,7 @@ impl Backend {
             }
         }
 
-        let registry = self.registry_for_dialect(&doc.dialect).await;
+        let registry = self.registry_for_document(uri, &doc.dialect).await;
         let (text, dialect) = (doc.text.clone(), doc.dialect.clone());
         crate::rt::spawn_blocking(move || {
             core_semantic_tokens::full(
@@ -14546,7 +14756,7 @@ impl Backend {
         path: &Path,
         pos: Position,
     ) -> Option<(core_ilx::MethodCall, core_ilx::IlxTarget)> {
-        let registry = self.registry_for_dialect(&doc.dialect).await;
+        let registry = self.registry_for_document(uri, &doc.dialect).await;
         let open = self.open_document_texts().await;
         let plugins = self.ilx_plugin_roots(uri).await;
         let document = core_ilx::IlxDocument {
@@ -14608,7 +14818,7 @@ impl Backend {
             self.registry_for_dialect(core_ilx::EXTENSION_RULE_DIALECT)
                 .await
         } else {
-            self.registry_for_dialect(&doc.dialect).await
+            self.registry_for_document(uri, &doc.dialect).await
         };
         let ctx = core_ilx::IlxContext {
             registry: &registry,
@@ -14913,6 +15123,11 @@ impl Backend {
             if !method_defs.is_empty() {
                 return Ok(method_defs);
             }
+        }
+        // `next` and `nextto` run a member that another file can hold.
+        let next = self.next_member_definition(uri, &doc, pos).await;
+        if !next.is_empty() {
+            return Ok(next);
         }
         // Cross-file namespace variable: `$::NS::var` whose declaring
         // `namespace eval NS { variable var }` is in another document.
@@ -15969,6 +16184,7 @@ impl Backend {
         let Some(offset) = line_col_to_byte_offset(source, pos.line, pos.character) else {
             return Vec::new();
         };
+        let offset = start_of_last_letter(source, offset);
         let covers =
             |sp: tcl_lexer::Span| (sp.start() as usize) <= offset && offset < (sp.end() as usize);
         let offset_u32 = u32::try_from(offset).unwrap_or(u32::MAX);
@@ -15984,6 +16200,10 @@ impl Backend {
         }
         if let Some(class_def) = analysis.all_classes.values().find(|c| covers(c.name_span)) {
             return Self::seed_mapped_symbols(index, seeds, class_def.qualified_name.clone());
+        }
+        // A class created twice has a record of its last creation only.
+        if let Some(class_q) = core_references::class_replaced_after(source, analysis, offset_u32) {
+            return Self::seed_mapped_symbols(index, seeds, class_q.to_owned());
         }
         // A proc declared twice, verbatim, in the same document (plain
         // Tcl's own "last redefinition wins" semantics) — the cursor may
@@ -16532,13 +16752,9 @@ impl Backend {
         // cursor.
         let exports = self.export_snapshot().await;
         let uri_key = uri.as_str().to_owned();
-        let method = core_rename::method_rename_target(
-            &doc.text,
-            position.line,
-            position.character,
-            analysis,
-        )
-        .map(|(_, method, _)| method);
+        let (line, character) = (position.line, position.character);
+        let method = core_rename::method_rename_target(&doc.text, line, character, analysis)
+            .map(|(_, method, _)| method);
         let workspace = if method.is_some() {
             WorkspaceCommandView::of(&*self.workspace_index.read().await)
         } else {
@@ -16549,8 +16765,8 @@ impl Backend {
             let mut ranges = core_references::references_in_program(
                 &text,
                 profile,
-                position.line,
-                position.character,
+                line,
+                character,
                 &analysis_for_worker,
                 include_declaration,
                 Some(core_definition::ProgramExports {
@@ -16632,6 +16848,10 @@ impl Backend {
                 range: lift_lsp_range(r),
             })
             .collect();
+        let shared = self
+            .shared_name_references(uri, doc, analysis, position, include_declaration)
+            .await;
+        locations.extend(shared);
         let cross = if local_found_nothing {
             self.workspace_resolved_references(
                 uri,
@@ -16754,6 +16974,7 @@ impl Backend {
         source: &str,
         dialect: &'static tcl_dialect::DialectProfile,
         classes: &WorkspaceClassNames,
+        program: Arc<ProgramObjects>,
     ) -> Arc<AnalysisResult> {
         // The class-factory oracle travels with the class-name set:
         // without it this tier would not see a class the document
@@ -16772,7 +16993,7 @@ impl Backend {
             .lock()
             .await
             .get(uri)
-            .filter(|entry| entry.fingerprint == fingerprint)
+            .filter(|entry| entry.fingerprint == fingerprint && entry.program == program)
         {
             return Arc::clone(&hit.analysis);
         }
@@ -16780,14 +17001,14 @@ impl Backend {
         let owned_dialect = dialect.to_owned();
         let workspace_classes = classes.all.clone();
         let workspace_bare_word_classes = classes.bare_word.clone();
+        let objects = Arc::clone(&program);
         let analysis: Arc<AnalysisResult> = crate::rt::spawn_blocking(move || {
             Arc::new(
                 tcl_compiler::analyser::Analyser::new()
                     .with_workspace_classes(workspace_classes)
                     .with_workspace_bare_word_classes(workspace_bare_word_classes)
                     .with_workspace_class_factories(workspace_class_factories)
-                    .analyse(&owned_source, owned_dialect.name)
-                    .clone(),
+                    .analyse_in_program(&owned_source, owned_dialect.name, &objects),
             )
         })
         .await
@@ -16796,6 +17017,7 @@ impl Backend {
             uri.clone(),
             WorkspaceClassAnalysis {
                 fingerprint,
+                program,
                 analysis: Arc::clone(&analysis),
             },
         );
@@ -16832,6 +17054,7 @@ impl Backend {
                 Some((index, uri.as_str())),
             )
         };
+        let mut unrecorded = None;
         if let Some(local) =
             core_rename::method_target_with_access(&doc.text, pos.line, pos.character, analysis)
         {
@@ -16842,14 +17065,22 @@ impl Backend {
             } else {
                 local
             };
-            return Some((target.0, target.1, target.2));
+            let is_recorded = is_recorded_member(index, analysis, &target);
+            let target = (target.0, target.1, target.2);
+            if is_recorded {
+                return Some(target);
+            }
+            unrecorded = Some(target);
         }
         let classes = WorkspaceClassNames::of(index);
+        let program = self.program_objects(uri, Some(index)).await;
         let oracle = self
-            .analyse_with_workspace_classes(uri, &doc.text, dialect, &classes)
+            .analyse_with_workspace_classes(uri, &doc.text, dialect, &classes, program)
             .await;
         in_workspace(&oracle)
             .map(|(class_q, method, is_classmethod, _access)| (class_q, method, is_classmethod))
+            .or_else(|| core_rename::method_named_at(&doc.text, pos.line, pos.character, &oracle))
+            .or(unrecorded)
     }
 
     /// Whether the cursor names a method some indexed class declares — what
@@ -16940,28 +17171,29 @@ impl Backend {
         analysis: &AnalysisResult,
         pos: Position,
     ) -> Option<(String, String, bool, core_workspace_index::MethodAccess)> {
-        if let Some(target) =
+        let mut unrecorded = None;
+        if let Some(local) =
             core_rename::method_target_with_access(source, pos.line, pos.character, analysis)
         {
-            if !target.2 {
-                return Some(target);
-            }
+            let index = self.workspace_index.read().await;
             // A class command is looked up by name, and another file can
             // define a nearer candidate than the class this document knows.
-            let index = self.workspace_index.read().await;
-            return core_rename::method_target_with_access_in_workspace(
-                source,
-                pos.line,
-                pos.character,
-                analysis,
-                Some((&index, uri.as_str())),
-            )
-            .or(Some(target));
+            let nearer = local.2.then(|| {
+                core_rename::method_target_with_access_in_workspace(
+                    source,
+                    pos.line,
+                    pos.character,
+                    analysis,
+                    Some((&index, uri.as_str())),
+                )
+            });
+            let target = nearer.flatten().unwrap_or(local);
+            if is_recorded_member(&index, analysis, &target) {
+                return Some(target);
+            }
+            unrecorded = Some(target);
         }
-        let classes = WorkspaceClassNames::of(&*self.workspace_index.read().await);
-        let oracle = self
-            .analyse_with_workspace_classes(uri, source, dialect, &classes)
-            .await;
+        let oracle = self.analysis_for_member(uri, source, dialect, pos).await;
         // Last tier: the workspace index itself.  The oracle reanalysis above
         // widens *instance* inference (it supplies class names, so `[Cls new]`
         // types `$obj`), but a bare `ClassName member` needs the class's
@@ -16976,6 +17208,13 @@ impl Backend {
             &oracle,
             Some((&index, uri.as_str())),
         )
+        .or_else(|| {
+            let (class_q, method, is_classmethod) =
+                core_rename::method_named_at(source, pos.line, pos.character, &oracle)?;
+            let access = core_workspace_index::MethodAccess::Internal;
+            Some((class_q, method, is_classmethod, access))
+        })
+        .or(unrecorded)
     }
 
     /// Whether `method` is a `classmethod` on any of `definers`, and — if
@@ -17073,16 +17312,22 @@ impl Backend {
         };
         let plan =
             Self::consumer_scan_plan(&*self.workspace_index.read().await, current_dialect, target);
-        self.consumer_method_site_ranges(plan, current_uri, current_source, current_dialect, target)
-            .await
-            .into_iter()
-            .flat_map(|(uri, ranges)| {
-                ranges.into_iter().map(move |range| Location {
-                    uri: uri.clone(),
-                    range,
-                })
+        self.consumer_method_site_ranges(
+            (plan, None),
+            current_uri,
+            current_source,
+            current_dialect,
+            target,
+        )
+        .await
+        .into_iter()
+        .flat_map(|(uri, ranges)| {
+            ranges.into_iter().map(move |range| Location {
+                uri: uri.clone(),
+                range,
             })
-            .collect()
+        })
+        .collect()
     }
 
     /// The pure-consumer `$obj method` / bare classmethod-dispatch sites of
@@ -17096,13 +17341,15 @@ impl Backend {
     /// re-derive the set independently.
     async fn consumer_method_site_ranges(
         &self,
-        plan: Option<ConsumerScan>,
+        (plan, index): (
+            Option<ConsumerScan>,
+            Option<&core_workspace_index::WorkspaceIndex>,
+        ),
         current_uri: &Uri,
         current_source: &str,
         current_dialect: &'static tcl_dialect::DialectProfile,
         target: ConsumerTarget<'_>,
     ) -> Vec<(Uri, Vec<Range>)> {
-        let (method, is_classmethod) = (target.method, target.is_classmethod);
         let Some(plan) = plan else {
             return Vec::new();
         };
@@ -17141,7 +17388,7 @@ impl Backend {
                 }
             };
             let ranges = self
-                .consumer_ranges_in_document(&doc, &plan, method, is_classmethod)
+                .consumer_ranges_in_document(&doc, &plan, target, index)
                 .await;
             if !ranges.is_empty() {
                 out.push((doc.uri, ranges));
@@ -17181,6 +17428,20 @@ impl Backend {
             is_classmethod,
             dialect,
         );
+        let access = core_workspace_index::MethodAccess::Internal;
+        let chain = if is_classmethod {
+            index.class_method_dispatch_chain(seed_class, method, access)
+        } else {
+            index.method_dispatch_chain(seed_class, method, access)
+        };
+        let provider = chain
+            .first()
+            .map_or(seed_class, |class| class.qualified_name.as_str());
+        let other_definers = definers
+            .iter()
+            .map(|class| class.qualified_name.clone())
+            .filter(|class| class != provider)
+            .collect();
         let mut family: Vec<String> = definers
             .iter()
             .map(|wc| wc.qualified_name.clone())
@@ -17223,6 +17484,7 @@ impl Backend {
         };
         Some(ConsumerScan {
             family,
+            other_definers,
             family_uris,
             consumer_uris,
             classmethod_cmd_names,
@@ -17238,21 +17500,35 @@ impl Backend {
         &self,
         doc: &ConsumerDoc,
         plan: &ConsumerScan,
-        method: &str,
-        is_classmethod: bool,
+        target: ConsumerTarget<'_>,
+        index: Option<&core_workspace_index::WorkspaceIndex>,
     ) -> Vec<Range> {
+        let ConsumerTarget {
+            method,
+            is_classmethod,
+            coverage,
+            ..
+        } = target;
+        // A rename rewrites the whole family, references want one member.
+        let is_rename = coverage == ConsumerCoverage::WholeWorkspace;
+        if !is_rename && !doc.text.contains(method) {
+            return Vec::new();
+        }
+        let program = self.program_objects(&doc.uri, index).await;
         let analysis = self
             .analyse_with_workspace_classes(
                 &doc.uri,
                 &doc.text,
                 tcl_lsp_core::profile_for_dialect(&doc.dialect),
                 &plan.class_names,
+                program,
             )
             .await;
         let source = doc.text.clone();
         let dialect = doc.dialect.clone();
         let family = plan.family.clone();
         let method_owned = method.to_owned();
+        let other_definers = plan.other_definers.clone();
         let classmethod_cmd_names = plan.classmethod_cmd_names.clone();
         let workspace = plan.workspace.clone();
         let spans: Vec<tcl_lexer::Span> = crate::rt::spawn_blocking(move || {
@@ -17260,6 +17536,9 @@ impl Backend {
             // family — the profile is a pure function of `dialect`.
             let profile = tcl_lsp_core::profile_for_dialect(&dialect);
             let mut all: Vec<tcl_lexer::Span> = Vec::new();
+            // The words of a class that another file declares, in its
+            // `oo::define` here and in the bodies written here.
+            let mut member_words: Vec<tcl_lexer::Span> = Vec::new();
             for cq in &family {
                 all.extend(core_references::obj_method_call_sites(
                     &source,
@@ -17269,27 +17548,44 @@ impl Backend {
                     &classmethod_cmd_names,
                     &|candidate, word| workspace.kind(candidate, word),
                 ));
+                let mut named = if is_rename {
+                    core_rename::method_spans_in_document(
+                        &source,
+                        profile,
+                        &analysis,
+                        cq,
+                        &method_owned,
+                        is_classmethod,
+                    )
+                } else if other_definers.contains(cq) {
+                    Vec::new()
+                } else {
+                    member_words_without_next(
+                        (&source, profile, &analysis),
+                        (cq, &method_owned, is_classmethod),
+                    )
+                };
+                named.retain(|span| is_in_this_document(*span));
+                member_words.extend(named);
             }
+            if !member_words.is_empty() {
+                let elsewhere = core_references::calls_defined_elsewhere(
+                    &source,
+                    profile,
+                    &analysis,
+                    &method_owned,
+                    &|candidate, word| workspace.kind(candidate, word),
+                );
+                member_words.retain(|span| !elsewhere.contains(span));
+            }
+            all.extend(member_words);
             all
         })
         .await
         .unwrap_or_default();
         let mut ranges: Vec<Range> = spans
             .into_iter()
-            .map(|span| {
-                let start = doc.line_index.position_at_utf16(span.start(), &doc.text);
-                let end = doc.line_index.position_at_utf16(span.end(), &doc.text);
-                Range {
-                    start: Position {
-                        line: start.line,
-                        character: start.character.get(),
-                    },
-                    end: Position {
-                        line: end.line,
-                        character: end.character.get(),
-                    },
-                }
-            })
+            .map(|span| lift_span(&doc.text, &doc.line_index, span))
             .collect();
         // Stable order regardless of which family class matched a site first,
         // so a rename's edit list and the reference peek's location list are
@@ -17447,7 +17743,7 @@ impl Backend {
     }
 
     /// [`LanguageServer::rename`] against one settled copy of the workspace index.
-    async fn rename_in(
+    async fn rename_edits_in(
         &self,
         params: &RenameParams,
         index: &core_workspace_index::WorkspaceIndex,
@@ -17460,7 +17756,7 @@ impl Backend {
         };
         // Per-dialect cached registry for safety gating — proc renames
         // refuse to overwrite built-in command names.
-        let registry = self.registry_for_dialect(&doc.dialect).await;
+        let registry = self.registry_for_document(&uri, &doc.dialect).await;
         let analysis = self
             .analysis_for(&uri, doc.text.clone(), doc.dialect.clone())
             .await;
@@ -17481,6 +17777,9 @@ impl Backend {
         {
             return gated;
         }
+        self.object_method_is_local(&uri, &doc, &analysis, pos, index)
+            .await
+            .map_err(|refusal| rename_refusal_error(refusal, &uri))?;
         // Method rename → cross-file override-family path.
         if let Some(changes) = self
             .method_family_rename_tier(&uri, &doc, &analysis, pos, new_name, index)
@@ -17495,6 +17794,17 @@ impl Backend {
         let edits = self
             .in_document_rename_edits(&uri, &doc, &analysis, pos, new_name, index)
             .await?;
+        if let Some(changes) = self
+            .shared_name_rename((&uri, &doc, &analysis), pos, new_name, index, &edits)
+            .await
+            .map_err(|refusal| rename_refusal_error(refusal, &uri))?
+        {
+            return Ok(Some(WorkspaceEdit {
+                changes: Some(changes),
+                document_changes: None,
+                change_annotations: None,
+            }));
+        }
         let mut changes: std::collections::HashMap<Uri, Vec<TextEdit>> =
             std::collections::HashMap::new();
         // An empty in-document result means the rename was *rejected*
@@ -17533,7 +17843,7 @@ impl Backend {
                 &mut changes,
             )
             .await
-            .map_err(|refusal| rename_refusal_error(&refusal))?
+            .map_err(|refusal| rename_refusal_error(refusal, &uri))?
         {
             return Ok(None);
         }
@@ -17586,7 +17896,7 @@ impl Backend {
         let new_name_worker = new_name.to_owned();
         let exports = index.export_snapshot();
         let uri_key = uri.as_str().to_owned();
-        let registry_worker = self.registry_for_dialect(&doc.dialect).await;
+        let registry_worker = self.registry_for_document(uri, &doc.dialect).await;
         crate::rt::spawn_blocking(move || {
             core_rename::rename_in_program(
                 &text,
@@ -17610,7 +17920,7 @@ impl Backend {
             message: format!("rename worker panicked: {err}").into(),
             data: None,
         })?
-        .map_err(|refusal| rename_refusal_error(&refusal))
+        .map_err(|refusal| rename_refusal_error(refusal, uri))
     }
 
     async fn gated_rename_tiers(
@@ -17635,7 +17945,7 @@ impl Backend {
                     .cross_document_namespace_rename(uri, doc, analysis, pos, new_name, index)
                     .await
                 {
-                    Err(refusal) => Err(rename_refusal_error(&refusal)),
+                    Err(refusal) => Err(rename_refusal_error(refusal, uri)),
                     Ok(changes) if changes.is_empty() => Ok(None),
                     Ok(changes) => Ok(Some(WorkspaceEdit {
                         changes: Some(changes),
@@ -17654,7 +17964,7 @@ impl Backend {
                 .method_rename_refusal(uri, doc, analysis, pos, new_name, index)
                 .await
         {
-            return Some(Err(rename_refusal_error(&refusal)));
+            return Some(Err(rename_refusal_error(refusal, uri)));
         }
         // Namespace-variable tier: the cursor names a `::`-rooted cell, so
         // rename it across every document that declares, aliases, or names it.
@@ -17662,7 +17972,7 @@ impl Backend {
             .cross_document_variable_rename(uri, doc, analysis, pos, new_name, index)
             .await
         {
-            Err(refusal) => Some(Err(rename_refusal_error(&refusal))),
+            Err(refusal) => Some(Err(rename_refusal_error(refusal, uri))),
             Ok(changes) if !changes.is_empty() => Some(Ok(Some(WorkspaceEdit {
                 changes: Some(changes),
                 document_changes: None,
@@ -17763,7 +18073,8 @@ impl Backend {
                 &target_analysis,
                 &cell,
                 new_name,
-            )?;
+            )
+            .map_err(|refusal| refusal.placed_in(&u))?;
             if edits.is_empty() {
                 continue;
             }
@@ -17841,21 +18152,24 @@ impl Backend {
                 coverage: ConsumerCoverage::WholeWorkspace,
             },
         );
+        let is_indexed = plan.is_some();
         let (family, mut uris, class_names) = match plan {
             Some(plan) => {
                 let mut uris = plan.family_uris;
                 uris.extend(plan.consumer_uris);
                 (plan.family, uris, plan.class_names)
             }
+            // No file has a record of the member, so any may call it.
             None => (
                 vec![seed_class.clone()],
-                Vec::new(),
+                index.document_uris(),
                 Arc::new(WorkspaceClassNames::of(index)),
             ),
         };
         uris.push(uri.as_str().to_owned());
         uris.sort();
         uris.dedup();
+        let hints = self.object_hints(index, &uris).await;
         for u in uris {
             let Ok(parsed) = Uri::from_str(&u) else {
                 continue;
@@ -17863,14 +18177,31 @@ impl Backend {
             let Some(target_doc) = self.read_document(&parsed).await else {
                 continue;
             };
+            if !is_indexed && !target_doc.text.contains(&method) {
+                continue;
+            }
+            let program = self.program_objects(&parsed, Some(index)).await;
+            // Only a file that gets a class of the family from another file
+            // has two different records of it.
+            let foreign = family
+                .iter()
+                .any(|class| program.classes.contains_key(class));
             let target_analysis = self
                 .analyse_with_workspace_classes(
                     &parsed,
                     &target_doc.text,
                     tcl_lsp_core::profile_for_dialect(&target_doc.dialect),
                     &class_names,
+                    program,
                 )
                 .await;
+            let alone = if foreign {
+                let (text, dialect) = (target_doc.text.clone(), target_doc.dialect.clone());
+                Some(self.analysis_for(&parsed, text, dialect).await)
+            } else {
+                None
+            };
+            let elsewhere = hints.of_files_linked_to(&u);
             if let Some(refusal) = core_rename_safety::method_rename_hazard(
                 &target_doc.text,
                 tcl_lsp_core::profile_for_dialect(&target_doc.dialect),
@@ -17880,10 +18211,12 @@ impl Backend {
                     method: &method,
                     is_classmethod,
                     new_name,
+                    alone: alone.as_deref(),
+                    elsewhere: &elsewhere,
                 },
                 &target_doc.line_index,
             ) {
-                return Some(refusal);
+                return Some(refusal.placed_in(&u));
             }
         }
         None
@@ -18021,7 +18354,7 @@ impl Backend {
                 &cell,
                 &target_doc.line_index,
             ) {
-                return Err(refusal);
+                return Err(refusal.placed_in(&u));
             }
             let edits = core_rename::namespace_variable_rename_edits(
                 &target_doc.text,
@@ -18154,7 +18487,13 @@ impl Backend {
         // `$obj method` sites may resolve only through the workspace class
         // oracle); the per-range guard keeps the edit set duplicate-free.
         let consumer = self
-            .consumer_method_site_ranges(plan, current_uri, &current_doc.text, profile, target)
+            .consumer_method_site_ranges(
+                (plan, Some(index)),
+                current_uri,
+                &current_doc.text,
+                profile,
+                target,
+            )
             .await;
         for (uri, ranges) in consumer {
             let bucket = changes.entry(uri).or_default();
@@ -18487,8 +18826,7 @@ impl Backend {
                 return Some(core_hover::cross_document_method_hover(
                     &class_q,
                     &provider_q,
-                    &m.name,
-                    m.params.len(),
+                    m,
                     is_classmethod,
                 ));
             }
@@ -19084,7 +19422,7 @@ impl Backend {
             .get(3)
             .and_then(serde_json::Value::as_bool)
             .unwrap_or(false);
-        let registry = self.registry_for_dialect(&doc.dialect).await;
+        let registry = self.registry_for_document(&uri, &doc.dialect).await;
 
         // Pure-CPU work; run off the LSP event loop.
         let text = doc.text.clone();
@@ -19222,7 +19560,7 @@ impl Backend {
                 data: None,
             });
         }
-        let registry = self.registry_for_dialect(&doc.dialect).await;
+        let registry = self.registry_for_document(&uri, &doc.dialect).await;
         let text = doc.text.clone();
         let dialect = doc.dialect.clone();
         let document_uri = uri_str.to_owned();
@@ -19302,7 +19640,7 @@ impl Backend {
                     .into_iter()
                     .find(|profile| profile.name() == name)
             });
-        let registry = self.registry_for_dialect(&doc.dialect).await;
+        let registry = self.registry_for_document(&uri, &doc.dialect).await;
         let layers = self.resolved_policy_layers(&uri).await;
         let text = doc.text.clone();
         let dialect = doc.dialect.clone();
@@ -22534,6 +22872,19 @@ impl Backend {
         )
     }
 
+    /// [`Self::registry_for_dialect`] with the commands that the files `uri`
+    /// loads import.
+    async fn registry_for_document(&self, uri: &Uri, dialect: &str) -> Arc<CommandRegistry> {
+        let registry = self.registry_for_dialect(dialect).await;
+        let db = self.db.lock().await;
+        match self.db_files.lock().await.get(uri) {
+            Some(file) => {
+                tcl_lsp_core::registry_with_imports(&registry, dialect, file.loaded_imports(&*db))
+            }
+            None => registry,
+        }
+    }
+
     /// `tclLsp.specPacks` and what discovery made of it, for
     /// `tcl-lsp.getEffectiveConfig`: the configured paths, and one entry per
     /// loaded pack.
@@ -23021,7 +23372,7 @@ impl Backend {
             with_pack_hooks(|| {
                 salsa::Cancelled::catch(|| {
                     let db = &*snapshot;
-                    (config.spec_pack_key(db) == overlay
+                    (tcl_lsp_db::command_overlay(db, file, config) == overlay
                         && file.dialect(db) == dialect.name
                         && *file.text(db) == *text)
                         .then(|| tcl_lsp_db::compiler_check_diagnostics(db, file, config))
@@ -23321,7 +23672,7 @@ impl Backend {
             CrossFileCalls::default()
         } else {
             let index = self.workspace_index.read().await;
-            let registry = self.registry_for_dialect(inputs.dialect.name).await;
+            let registry = self.registry_for_document(uri, inputs.dialect.name).await;
             settle_cross_file_calls(&index, analysis, &registry, uri.as_str())
         };
         let analyser_diags = refine_workspace_w120(
@@ -25743,6 +26094,7 @@ impl Backend {
             live_publication_gate: Arc::clone(&self.live_publication_gate),
             class_factory_generation: Arc::clone(&self.class_factory_generation),
             store: Arc::clone(&self.store),
+            pack_key: self.spec_packs().await.key,
         };
         let factory_sync = sync_workspace_class_factories(
             &scan_handles,
@@ -25768,6 +26120,8 @@ impl Backend {
         // to wake: nothing has published diagnostics yet.
         sync_workspace_subclass_methods(&scan_handles).await;
         sync_workspace_class_defs(&scan_handles).await;
+        let importers = sync_loaded_imports(&scan_handles).await;
+        reindex_unopened_importers(&scan_handles, importers).await;
     }
 
     /// Builds the package database and walks the workspace trees for
@@ -27703,7 +28057,9 @@ impl LanguageServer for Backend {
         let Some(doc) = self.read_local_document(&params.text_document.uri).await else {
             return Ok(None);
         };
-        let registry = self.registry_for_dialect(&doc.dialect).await;
+        let registry = self
+            .registry_for_document(&params.text_document.uri, &doc.dialect)
+            .await;
         // Honour the user's resolved `tclLsp.formatting` settings, exactly as
         // `formatting()` does — otherwise format-on-save re-indents with
         // defaults and fights an explicit Format Document.
@@ -27796,7 +28152,9 @@ impl LanguageServer for Backend {
             // Cold / cancelled fallback: compute directly so the request
             // never returns empty due to a concurrent edit (behaviour
             // preserved).
-            let registry = self.registry_for_dialect(&doc.dialect).await;
+            let registry = self
+                .registry_for_document(&params.text_document.uri, &doc.dialect)
+                .await;
             crate::rt::spawn_blocking(move || {
                 tcl_lsp_core::folding::folding_ranges(
                     &doc.text,
@@ -27916,7 +28274,7 @@ impl LanguageServer for Backend {
         // Completion here only knows user procs / vars, not the
         // registry's command set.
         let profile = tcl_lsp_core::profile_for_dialect(&doc.dialect);
-        let registry = self.registry_for_dialect(&doc.dialect).await;
+        let registry = self.registry_for_document(&uri, &doc.dialect).await;
         let reads_sites = core_completion::supports_indexed_substitution_completion(profile)
             && doc.version.is_some()
             && !doc.outside_index()
@@ -27938,6 +28296,17 @@ impl LanguageServer for Backend {
                     .await,
                 Arc::default(),
             )
+        };
+        let analysis = if core_sig::may_name_a_member(
+            &doc.text,
+            pos.line,
+            pos.character,
+            &analysis,
+            &registry,
+        ) {
+            self.analysis_with_objects(&uri, &doc, analysis).await
+        } else {
+            analysis
         };
         // Share the cross-document index with the worker so it can
         // enumerate procs from sibling files.  Move a refcounted
@@ -28051,7 +28420,7 @@ impl LanguageServer for Backend {
         let analysis = self
             .analysis_for(&uri, doc.text.clone(), doc.dialect.clone())
             .await;
-        let registry = self.registry_for_dialect(&doc.dialect).await;
+        let registry = self.registry_for_document(&uri, &doc.dialect).await;
         let text = doc.text.clone();
         let dialect = doc.dialect.clone();
         let ranges = crate::rt::spawn_blocking(move || {
@@ -29045,7 +29414,9 @@ impl LanguageServer for Backend {
                 data: lift_semantic_token_data(&tokens.data),
             })));
         }
-        let registry = self.registry_for_dialect(&doc.dialect).await;
+        let registry = self
+            .registry_for_document(&params.text_document.uri, &doc.dialect)
+            .await;
         let uri = &params.text_document.uri;
         // Race the memoised unit + analysis against the fast-path budget; on
         // timeout `pending` carries the still-running reads to the convergence
@@ -29397,7 +29768,7 @@ impl LanguageServer for Backend {
         let analysis = self
             .analysis_for(&uri, doc.text.clone(), doc.dialect.clone())
             .await;
-        let registry = self.registry_for_dialect(&doc.dialect).await;
+        let registry = self.registry_for_document(&uri, &doc.dialect).await;
         // Build analysis on a worker so the inlay-hints provider can surface
         // inferred-type hints (`inlayTypeHints`) and parameter-name hints at
         // user-proc call sites plus built-in command synopsis hints
@@ -29637,7 +30008,7 @@ impl LanguageServer for Backend {
         // diagnostics for fixes whose span overlaps the
         // requested range, plus fuzzy `package require`
         // suggestions for the word at the cursor.  Run on a worker.
-        let registry = self.registry_for_dialect(&doc.dialect).await;
+        let registry = self.registry_for_document(&uri, &doc.dialect).await;
         // Lift the request-context diagnostics (the editor sends the ones it
         // currently shows) so context-driven quick-fixes — e.g. the iRules
         // taint encode-wrap fixes — can act on them even when the analyser
@@ -29799,7 +30170,9 @@ impl LanguageServer for Backend {
         let Some(doc) = self.read_local_document(&params.text_document.uri).await else {
             return Ok(None);
         };
-        let registry = self.registry_for_dialect(&doc.dialect).await;
+        let registry = self
+            .registry_for_document(&params.text_document.uri, &doc.dialect)
+            .await;
         // Build from the resolved `tclLsp.formatting` settings; the client's
         // `FormattingOptions.tabSize` / `insertSpaces` override indentation by
         // LSP contract.
@@ -29851,7 +30224,9 @@ impl LanguageServer for Backend {
             end_line: params.range.end.line,
             end_character: params.range.end.character,
         };
-        let registry = self.registry_for_dialect(&doc.dialect).await;
+        let registry = self
+            .registry_for_document(&params.text_document.uri, &doc.dialect)
+            .await;
         let formatting = self.resolved_formatting(&params.text_document.uri).await;
         let config = formatter_config_from(
             &formatting,
@@ -30179,10 +30554,17 @@ impl LanguageServer for Backend {
         // `S-signature-help-rich` surface signatures for
         // built-in commands (e.g. `puts`, `lsearch`) without
         // requiring a user proc with the same name.
-        let registry = self.registry_for_dialect(&doc.dialect).await;
+        let registry = self.registry_for_document(&uri, &doc.dialect).await;
         let analysis = self
             .analysis_for(&uri, doc.text.clone(), doc.dialect.clone())
             .await;
+        let (line, character) = (pos.line, pos.character);
+        let analysis =
+            if core_sig::may_name_a_member(&doc.text, line, character, &analysis, &registry) {
+                self.analysis_with_objects(&uri, &doc, analysis).await
+            } else {
+                analysis
+            };
         // Same whole-program view as hover: the signature rendered is the
         // reached proc's parameter list, which a `-force` shadow changes.
         let exports = self.export_snapshot().await;
@@ -30215,29 +30597,22 @@ impl LanguageServer for Backend {
     }
 
     async fn hover(&self, params: HoverParams) -> jsonrpc::Result<Option<Hover>> {
-        if !self
-            .feature_enabled(
-                "hover",
-                &params.text_document_position_params.text_document.uri,
-            )
-            .await
-        {
+        let TextDocumentPositionParams {
+            text_document,
+            position: pos,
+        } = params.text_document_position_params;
+        let uri = text_document.uri;
+        if !self.feature_enabled("hover", &uri).await {
             return Ok(None);
         }
-        let uri = params
-            .text_document_position_params
-            .text_document
-            .uri
-            .clone();
         let Some(doc) = self.read_document(&uri).await else {
             return Ok(None);
         };
-        let pos = params.text_document_position_params.position;
         // Run the provider over the memoised `file_analysis` query (no separate
         // hover result cache — walking the cached analysis is cheap, and the
         // query graph already avoids re-analysing).  Worker-offload via
         // `spawn_blocking` keeps the LSP event loop responsive.
-        let registry = self.registry_for_dialect(&doc.dialect).await;
+        let registry = self.registry_for_document(&uri, &doc.dialect).await;
         let analysis = self
             .analysis_for(&uri, doc.text.clone(), doc.dialect.clone())
             .await;
@@ -30282,7 +30657,14 @@ impl LanguageServer for Backend {
             })));
         }
         let text = doc.text.clone();
-        let analysis_worker = Arc::clone(&analysis);
+        let (line, character) = (pos.line, pos.character);
+        let analysis_worker =
+            if core_sig::may_name_a_member(&text, line, character, &analysis, &registry) {
+                self.analysis_with_objects(&uri, &doc, Arc::clone(&analysis))
+                    .await
+            } else {
+                Arc::clone(&analysis)
+            };
         let exports = self.export_snapshot().await;
         let uri_key = uri.as_str().to_owned();
         let result = crate::rt::spawn_blocking(move || {
@@ -30551,10 +30933,10 @@ fn refuse_a_taken_name(
 /// wrong signal when the symbol *is* renameable but the rename would break the
 /// program.  `InvalidRequest` with the gate's own reason puts that reason in
 /// front of the user.
-fn rename_refusal_error(refusal: &core_rename_safety::RenameRefusal) -> jsonrpc::Error {
+fn rename_refusal_error(refusal: core_rename_safety::RenameRefusal, uri: &Uri) -> jsonrpc::Error {
     jsonrpc::Error {
         code: jsonrpc::ErrorCode::InvalidRequest,
-        message: refusal.reason.clone().into(),
+        message: refusal.placed_in(uri.as_str()).reason.into(),
         data: None,
     }
 }
@@ -41567,6 +41949,7 @@ mod tests {
             live_publication_gate: Arc::clone(&backend.live_publication_gate),
             class_factory_generation: Arc::clone(&backend.class_factory_generation),
             store: Arc::clone(&backend.store),
+            pack_key: 0,
         };
 
         let first = sync_cross_file_evidence(&handles, None)
@@ -41648,6 +42031,7 @@ mod tests {
             live_publication_gate: Arc::clone(&backend.live_publication_gate),
             class_factory_generation: Arc::clone(&backend.class_factory_generation),
             store: Arc::clone(&backend.store),
+            pack_key: 0,
         };
         let captured = capture_cross_file_evidence_snapshot(&handles)
             .await
@@ -41692,6 +42076,7 @@ mod tests {
             live_publication_gate: Arc::clone(&backend.live_publication_gate),
             class_factory_generation: Arc::clone(&backend.class_factory_generation),
             store: Arc::clone(&backend.store),
+            pack_key: 0,
         };
         let initial = sync_cross_file_evidence(&handles, None)
             .await
@@ -41744,6 +42129,7 @@ mod tests {
             live_publication_gate: Arc::clone(&backend.live_publication_gate),
             class_factory_generation: Arc::clone(&backend.class_factory_generation),
             store: Arc::clone(&backend.store),
+            pack_key: 0,
         };
         let slots = Arc::new(Mutex::new(HashMap::from([(
             main.clone(),
@@ -41794,6 +42180,7 @@ mod tests {
                 live_publication_gate: Arc::clone(&backend.live_publication_gate),
                 class_factory_generation: Arc::clone(&backend.class_factory_generation),
                 store: Arc::clone(&backend.store),
+                pack_key: 0,
             };
             let slots = Arc::new(Mutex::new(HashMap::from([(
                 main.clone(),
@@ -41843,6 +42230,7 @@ mod tests {
             live_publication_gate: Arc::clone(&backend.live_publication_gate),
             class_factory_generation: Arc::clone(&backend.class_factory_generation),
             store: Arc::clone(&backend.store),
+            pack_key: 0,
         };
         let slots = Arc::new(Mutex::new(HashMap::from([(
             uri.clone(),
@@ -41887,6 +42275,7 @@ mod tests {
             live_publication_gate: Arc::clone(&backend.live_publication_gate),
             class_factory_generation: Arc::clone(&backend.class_factory_generation),
             store: Arc::clone(&backend.store),
+            pack_key: 0,
         };
         assert!(
             sync_cross_file_evidence(&handles, None)
@@ -41953,6 +42342,7 @@ mod tests {
             live_publication_gate: Arc::clone(&backend.live_publication_gate),
             class_factory_generation: Arc::clone(&backend.class_factory_generation),
             store: Arc::clone(&backend.store),
+            pack_key: 0,
         };
         assert!(
             sync_cross_file_evidence(&handles, None)
@@ -42035,6 +42425,7 @@ mod tests {
             live_publication_gate: Arc::clone(&backend.live_publication_gate),
             class_factory_generation: Arc::clone(&backend.class_factory_generation),
             store: Arc::clone(&backend.store),
+            pack_key: 0,
         };
 
         let database = backend.db.lock().await;
@@ -42122,6 +42513,7 @@ mod tests {
             live_publication_gate: Arc::clone(&backend.live_publication_gate),
             class_factory_generation: Arc::clone(&backend.class_factory_generation),
             store: Arc::clone(&backend.store),
+            pack_key: 0,
         };
 
         let publication = backend.live_publication_gate.lock().await;
@@ -45054,6 +45446,7 @@ proc p {} {
             live_publication_gate: Arc::clone(&backend.live_publication_gate),
             class_factory_generation: Arc::clone(&backend.class_factory_generation),
             store: Arc::clone(&backend.store),
+            pack_key: 0,
         };
         let (revision, file, factories) = {
             let db = backend.db.lock().await;
@@ -56758,7 +57151,7 @@ proc p {} {
         let plan =
             Backend::consumer_scan_plan(&*backend.workspace_index.read().await, profile, target);
         let ranges = backend
-            .consumer_method_site_ranges(plan, &parent, parent_src, profile, target)
+            .consumer_method_site_ranges((plan, None), &parent, parent_src, profile, target)
             .await;
         let consumer_ranges: Vec<u32> = ranges
             .iter()
@@ -58553,6 +58946,7 @@ proc p {} {
             old.clone(),
             WorkspaceClassAnalysis {
                 fingerprint: (0, 0, 0, 0),
+                program: Arc::default(),
                 analysis: Arc::default(),
             },
         );
@@ -58660,6 +59054,7 @@ proc p {} {
             uri.clone(),
             WorkspaceClassAnalysis {
                 fingerprint: (0, 0, 0, 0),
+                program: Arc::default(),
                 analysis: Arc::default(),
             },
         );

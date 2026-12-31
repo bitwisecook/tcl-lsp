@@ -15,6 +15,6 @@ notice command ::apave::APaveBase / object_class ::apave::APaveBase / method Win
 notice command ::apave::APaveBase / object_class ::apave::APaveBase / method Window 197 presentation unknown flag `-repeats` on `arg` dropped
 notice command ::apave::APaveBase / object_class ::apave::APaveBase / method Window 197 presentation unknown flag `row {…` on `arg` dropped
 commands 3
-command ::apave::ObjectProperty line 31 overrides false degraded false spec f6a3d22a6ba109e4 hooks 831154110e30ac6a grammar 715ea0deb6f6f5f9
-command ::apave::APaveDialog line 96 overrides false degraded false spec f5069744b2a24d92 hooks 831154110e30ac6a grammar 715ea0deb6f6f5f9
-command ::apave::APaveBase line 155 overrides false degraded false spec 6c26da2e6b75659c hooks 831154110e30ac6a grammar 715ea0deb6f6f5f9
+command ::apave::ObjectProperty line 31 overrides false degraded false spec 953ac8f4b4bb4a70 hooks 831154110e30ac6a grammar 715ea0deb6f6f5f9
+command ::apave::APaveDialog line 96 overrides false degraded false spec 764e245de3983492 hooks 831154110e30ac6a grammar 715ea0deb6f6f5f9
+command ::apave::APaveBase line 155 overrides false degraded false spec 1997cfc7acf96d51 hooks 831154110e30ac6a grammar 715ea0deb6f6f5f9

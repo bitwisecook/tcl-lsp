@@ -32,7 +32,7 @@ use super::types::AnalysisResult;
 
 /// Prefix of the name given to the target of an `oo::define $cls …` that
 /// folds to no class.
-pub(super) const DYNAMIC_CLASS_MARKER: &str = "@dynclass@";
+pub(in crate::analyser) const DYNAMIC_CLASS_MARKER: &str = "@dynclass@";
 
 /// One instance-creation site captured for the post-graft replay.
 #[derive(Debug, Clone, PartialEq)]
@@ -1039,6 +1039,9 @@ pub struct Analyser {
     /// (reset) at the top of `process_command`, so recursion *below* the
     /// built command — a literal body among its words — behaves normally.
     pub presubstituted_args: bool,
+    /// The heads of the calls walked with the options from their one word as
+    /// words of their own ([`crate::packed_options`]).
+    pub(super) unpacked_heads: std::collections::HashSet<u32>,
     /// Whether **E207** (nesting depth exceeds the analysis limit — see
     /// `commands::MAX_BODY_DEPTH`) has already been emitted for this walk.
     /// The depth cap trips once per nested body past the limit — on
@@ -1514,6 +1517,12 @@ pub struct Analyser {
     /// method-arity check (#2613).  `None` — the default, and every
     /// single-file analysis — leaves such an instance unchecked.
     pub workspace_class_defs: Option<std::sync::Arc<super::types::WorkspaceClassDefs>>,
+    /// What the other files say about the program's objects, for the analysis
+    /// that [`Self::analyse_in_program`] makes.
+    pub(super) program_objects: Option<std::sync::Arc<crate::object_types::ProgramObjects>>,
+    /// The classes of [`Self::program_objects`] whose own object may answer a
+    /// constructor word, found on the first question.
+    pub(super) program_answering: std::sync::OnceLock<std::collections::HashSet<String>>,
     /// When `true` (the per-item shell walk), `handle_proc_command` / OO method
     /// walks record their body for separate analysis (`deferred_bodies`) instead
     /// of recursing into it immediately.  Set only for the shell pass; the
@@ -2136,6 +2145,7 @@ impl Analyser {
             irules_debug_gate_depth: 0,
             body_depth: 0,
             presubstituted_args: false,
+            unpacked_heads: std::collections::HashSet::new(),
             e207_emitted: false,
             body_scope_stack: Vec::new(),
             command_aliases: HashMap::new(),
@@ -2203,6 +2213,8 @@ impl Analyser {
             workspace_class_factories: None,
             workspace_subclass_methods: None,
             workspace_class_defs: None,
+            program_objects: None,
+            program_answering: std::sync::OnceLock::new(),
             defer_proc_bodies: false,
             structural_rebind: false,
             deferred_bodies: Vec::new(),
@@ -3477,6 +3489,7 @@ impl Analyser {
             .with_file_path(self.file_path.clone());
         // The host's unit carries its cross-file call evidence.
         fresh.cu_override.clone_from(&self.cu_override);
+        fresh.program_objects.clone_from(&self.program_objects);
         fresh.capture_event_substitutions = self.capture_event_substitutions;
         fresh.analyse(new_text, dialect)
     }
@@ -3967,6 +3980,12 @@ impl Analyser {
         self.result
             .package_provides
             .sort_by_key(|r| (r.range.start(), r.range.end()));
+        self.result
+            .test_cases
+            .sort_by_key(|case| (case.span.start(), case.span.end()));
+        self.result
+            .all_defined_symbols
+            .sort_by_key(|symbol| (symbol.name_span.start(), symbol.name_span.end()));
         self.result
             .source_targets
             .sort_by_key(|r| (r.range.start(), r.range.end()));

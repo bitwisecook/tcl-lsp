@@ -108,6 +108,14 @@ pub(super) fn rebound_command(
     })
 }
 
+impl ReboundCommand {
+    /// Whether it may be a builtin, not only a procedure, whose effects its
+    /// summary states.
+    pub(super) fn may_be_a_builtin(&self) -> bool {
+        self.uncertain || !self.invocations.is_empty()
+    }
+}
+
 impl ReboundEffects {
     /// Add the effects of `command`, which control flow inside the statement
     /// may skip when `may_skip`.

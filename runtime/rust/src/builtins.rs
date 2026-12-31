@@ -272,6 +272,9 @@ fn const_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     }
     let name = obj_bytes(argv[1]);
     let (base, elem) = split_array_ref(&name);
+    if !interp.parent_namespace_exists(&base) {
+        return crate::cmd_var::no_namespace(interp, b"const", &name);
+    }
     // `const X(a)` — a constant may not be an array element.
     if elem.is_some() {
         return make_constant_error(interp, &name, b"name refers to an element in an array");
@@ -306,7 +309,7 @@ fn make_constant_error(interp: &mut Interp, name: &[u8], reason: &[u8]) -> Code 
     msg.extend_from_slice(name);
     msg.extend_from_slice(b"\": ");
     msg.extend_from_slice(reason);
-    interp.set_error(&msg)
+    interp.error_with_code(&msg, b"TCL LOOKUP CONST")
 }
 
 // set

@@ -577,3 +577,69 @@ fn a_script_of_the_global_frame_in_a_test_body_may_leave_a_name_unset() {
         .collect();
     check(&cases);
 }
+
+/// Tk sets the variable of an option (`-textvariable x`) that has none, in the
+/// body of a test as elsewhere.
+#[test]
+fn a_widget_in_a_test_body_sets_the_variable_of_its_option() {
+    for (body, expected) in [
+        ("ttk::entry .e -textvariable x", vec![]),
+        ("unset -nocomplain x; label .l -textvariable x", vec![]),
+        ("checkbutton .c -variable x", vec![]),
+        ("label .l -text $x -textvariable y", vec![(3, 43)]),
+        ("dict with x {}", vec![(3, 38)]),
+    ] {
+        let script = format!(
+            "package require Tk\npackage require tcltest\n::tcltest::test t d -body {{{body}}}"
+        );
+        let reads: Vec<(u64, u64)> = diagnostics_at(&script, "tcl8.6", &["W210"])
+            .into_iter()
+            .filter(|(_, _, code)| code == "W210")
+            .map(|(line, column, _)| (line, column))
+            .collect();
+        assert_eq!(reads, expected, "{body}");
+    }
+}
+
+/// A stored script that calls an unknown command leaves what a helper sets
+/// through `upvar` as it is (#3716). A helper that may not set the variable
+/// still reports, and so does a name it was not given.
+#[test]
+fn a_stored_script_of_unknown_effect_leaves_a_helpers_write_set() {
+    let helpers = [
+        ("upvar 1 $n v; set v 1", "id", false),
+        (
+            "upvar 1 $n v; if {[llength $args]} {error bad}; set v 1",
+            "id",
+            false,
+        ),
+        (
+            "upvar 1 $n v; set v {}; foreach a $args {lappend v $a}",
+            "id",
+            false,
+        ),
+        ("upvar 1 $n v; inner v", "id", false),
+        ("upvar 1 $n v; if {[llength $args]} {set v 1}", "id", true),
+        ("upvar 1 $n v; puts [info exists v]", "id", true),
+        ("upvar 1 $n v; set v 1", "other", true),
+    ];
+    let mut cases = Vec::new();
+    for stored in ["after 2000 {foo 1}", "after 2000 $argv", "puts end"] {
+        for (body, read, reported) in helpers {
+            let source = format!(
+                "proc inner {{n}} {{upvar 1 $n v; set v 1}}\n\
+                 proc fill {{n args}} {{{body}}}\n\
+                 fill id; puts ${read}\n\
+                 {stored}"
+            );
+            cases.push((source, reported));
+        }
+    }
+    let cases: Vec<(&str, &[(u64, u64)])> = (cases.iter())
+        .map(|(source, reported)| {
+            let reads: &[(u64, u64)] = if *reported { &[(3, 15)] } else { &[] };
+            (source.as_str(), reads)
+        })
+        .collect();
+    check(&cases);
+}

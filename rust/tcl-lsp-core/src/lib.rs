@@ -56,6 +56,7 @@ mod cursor_command;
 pub mod declaration;
 pub mod declaration_outline;
 pub mod definition;
+mod definition_words;
 pub mod diagnostic_policy;
 pub mod diagnostic_report;
 pub mod document_floor;
@@ -74,10 +75,12 @@ pub mod implementation;
 pub mod import_rename;
 pub mod inert_text;
 pub mod inlay_hints;
+mod instance_variables;
 pub mod irules_context;
 pub mod irules_object_refs;
 pub mod linked_editing_range;
 pub mod loop_names;
+mod member_sites;
 pub mod minify;
 pub mod namespace_import;
 pub mod namespace_rename;
@@ -89,9 +92,11 @@ pub mod refactor;
 pub mod references;
 mod regex_replacement;
 pub mod rename;
+pub mod rename_check;
 pub mod rename_safety;
 pub mod selection_range;
 pub mod semantic_tokens;
+pub mod shared_names;
 pub mod signature_help;
 pub mod snippets;
 pub mod source_decode;
@@ -124,6 +129,29 @@ pub mod workspace_symbols;
 #[must_use]
 pub fn environment_for_dialect(name: &str) -> tcl_registry::model::DocumentEnvironment {
     tcl_registry::model::resolve_environment(name)
+}
+
+/// `base`, a registry of `dialect`, with the commands that the files a
+/// document loads import
+/// ([`workspace_index::WorkspaceIndex::loaded_imports`]). Its
+/// `overlay_generation` is the overlay to analyse the document with.
+#[must_use]
+pub fn registry_with_imports(
+    base: &std::sync::Arc<tcl_registry::CommandRegistry>,
+    dialect: &str,
+    imports: &[(String, String)],
+) -> std::sync::Arc<tcl_registry::CommandRegistry> {
+    if imports.is_empty() {
+        return std::sync::Arc::clone(base);
+    }
+    let packs = base.overlay_generation().unwrap_or(0);
+    let overlay = tcl_registry::overlay_with_imports(packs, imports);
+    environment_for_dialect(dialect)
+        .context_registry(&tcl_registry::model::KeyedVersions::default(), overlay)
+        .map_or_else(
+            |_| std::sync::Arc::clone(base),
+            |with| std::sync::Arc::clone(with.commands()),
+        )
 }
 
 /// The interned profile a document of `name` threads.

@@ -515,6 +515,12 @@ fn class_side_manufacturer_override_controls_2596() {
     );
 }
 
+fn assert_unproven(refusal: &serde_json::Value, class_src: &str) {
+    let message = refusal["message"].as_str().unwrap_or_default();
+    let expected = "nothing proves which class `[Kid new]` has";
+    assert!(message.contains(expected), "{refusal}\n{class_src}");
+}
+
 const XF_SELF_NEW_CONSUMER_SRC: &str = "puts [[Kid new] greet]\n";
 
 /// The same override seen from a pure consumer: the class file publishes
@@ -568,7 +574,8 @@ const XF_FILTER_NEW_CLASS_SRC: &str = "oo::class create Actual { method greet {}
 
 /// A class-side mixin or filter seen from a pure consumer: with the class
 /// file sourced first, tclsh 8.6.18, 9.0.5 and 9.1.0 print `a` for the
-/// consumer's `[Kid new] greet`, so it is not `Kid::greet`'s.
+/// consumer's `[Kid new] greet`, so it is not `Kid::greet`'s. Such a method
+/// can also call `next` and answer with a `Kid`, so a rename is refused there.
 #[test]
 fn consumer_class_side_mixin_or_filter_constructs_nothing_2596() {
     for (class_src, greet_line) in [(XF_MIXIN_NEW_CLASS_SRC, 4), (XF_FILTER_NEW_CLASS_SRC, 6)] {
@@ -587,12 +594,7 @@ fn consumer_class_side_mixin_or_filter_constructs_nothing_2596() {
             at(&a, &[(i64::from(greet_line), 11)]),
             "{class_src}"
         );
-        let edits = rename_edits(&lsp.rename(&a, greet_line, 11, "hello"));
-        assert_eq!(
-            apply_edits(XF_SELF_NEW_CONSUMER_SRC, &edits, &b),
-            XF_SELF_NEW_CONSUMER_SRC,
-            "{class_src}"
-        );
+        assert_unproven(&lsp.rename_error(&a, greet_line, 11, "hello"), class_src);
     }
 }
 
@@ -659,8 +661,7 @@ const RENAMED_AWAY_HEAD_SRC: &str = "oo::class create Kid { method greet {} { re
 
 /// Once `rename ::other::Kid ::other::Saved` empties the nearer slot, a
 /// `[Kid new]` in `other` reaches the global `::Kid`: tclsh 8.6.18, 9.0.5 and
-/// 9.1.0 print `oth glob`, before and after `::other::Kid::greet` is renamed
-/// with the edits asserted here.
+/// 9.1.0 print `oth glob`.
 #[test]
 fn constructor_head_after_its_class_is_renamed_away_2596() {
     let mut lsp = Lsp::tcl();
@@ -671,16 +672,14 @@ fn constructor_head_after_its_class_is_renamed_away_2596() {
         at(&uri, &[(3, 20)])
     );
     assert_ne!(sites(&lsp.definition(&uri, 6, 40)), at(&uri, &[(2, 34)]));
-    let edits = rename_edits(&lsp.rename(&uri, 2, 34, "hello"));
-    assert_eq!(
-        apply_edits(RENAMED_AWAY_HEAD_SRC, &edits, &uri),
-        RENAMED_AWAY_HEAD_SRC
-            .replacen(
-                "method greet {} { return oth }",
-                "method hello {} { return oth }",
-                1
-            )
-            .replacen("[[Kid new] greet]\n}", "[[Kid new] hello]\n}", 1)
+    // The refusal is needless: it takes the two `Kid`s for one name. The rename
+    // comes back when `rename_check/moved.rs` compares resolved names
+    // (Refs #3731).
+    let error = lsp.rename_error(&uri, 2, 34, "hello");
+    let message = error["message"].as_str().unwrap_or_default();
+    assert!(
+        message.contains("a name that another class has at another time"),
+        "{message}"
     );
 }
 
@@ -697,11 +696,8 @@ fn consumer_objdefine_manufacturer_override_constructs_nothing_2596() {
     lsp.open_ready(&b, XF_SELF_NEW_CONSUMER_SRC);
     assert_eq!(sites(&lsp.references(&a, 2, 11, false)), Sites::new());
     assert_ne!(sites(&lsp.definition(&b, 0, 17)), at(&a, &[(2, 11)]));
-    let edits = rename_edits(&lsp.rename(&a, 2, 11, "hello"));
-    assert_eq!(
-        apply_edits(XF_SELF_NEW_CONSUMER_SRC, &edits, &b),
-        XF_SELF_NEW_CONSUMER_SRC
-    );
+    let refusal = lsp.rename_error(&a, 2, 11, "hello");
+    assert_unproven(&refusal, XF_OBJDEFINE_NEW_CLASS_SRC);
 }
 
 const PREPEND_ALIAS_HEAD_SRC: &str = "oo::class create Actual {\n    method greet {} { return a }\n    self method make args { return [Actual new] }\n}\noo::class create Kid { method greet {} { return k } }\ninterp alias {} Kid {} Actual make\nputs [[Kid new] greet]\n";

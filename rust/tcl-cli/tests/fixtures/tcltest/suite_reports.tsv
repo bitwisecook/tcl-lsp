@@ -21,7 +21,6 @@ tcl9.0	for.test	1164	E003	1	unproven
 tcl9.0	for.test	1179	E003	1	unproven
 tcl9.0	http11.test	142	E003	2	false
 tcl9.0	http11.test	223	E003	2	false
-tcl9.0	info.test	328	E003	1	false
 tcl9.0	interp.test	2465	E002	1	false
 tcl9.0	nre.test	169	E002	1	false
 tcl9.0	oo.test	719	E003	1	false

@@ -145,8 +145,8 @@ use tcl_registry::side_effects::{
     ConnectionSide, SideEffect, SideEffectTarget, SideSwitchTarget, StorageType,
 };
 use tcl_registry::spec::{
-    BytePayloadSpec, CaseListSpec, CommandSpec, DefaultFormFirstWord, OptionPlacement, SubCommand,
-    SubSubCommand,
+    BytePayloadSpec, CaseListSpec, CommandSpec, DefaultFormFirstWord, MethodSubject,
+    OptionPlacement, SubCommand, SubSubCommand,
 };
 use tcl_registry::stamp_window::StampWindow;
 use tcl_registry::state_transition::{
@@ -2554,6 +2554,17 @@ fn parse_safe_on_uninit(text: &str, line: u32, log: &mut Log) -> Option<&'static
         return Some(&[]);
     }
     parse_dialects(text, line, log)
+}
+
+/// The value of `-names-method-of`: a [`MethodSubject`] by its variant name.
+fn method_subject(text: &str, line: u32, log: &mut Log) -> Option<MethodSubject> {
+    let subject = [MethodSubject::ClassInstances, MethodSubject::Object]
+        .into_iter()
+        .find(|subject| catalogue::variant_name(subject) == text);
+    if subject.is_none() {
+        log.say(line, format!("unknown method subject `{text}` dropped"));
+    }
+    subject
 }
 
 fn parse_traits(text: &str, line: u32, log: &mut Log) -> Traits {
@@ -7016,8 +7027,10 @@ fn apply_command_stmt(
         }
         "object_class" => spec.object_class = object_class_row(stmt, tables, log).map(leak_one),
         "oo_context_fact" => {
-            const FACTS: &[tcl_registry::spec::OoContextFact] =
-                &[tcl_registry::spec::OoContextFact::DefiningClass];
+            const FACTS: &[tcl_registry::spec::OoContextFact] = &[
+                tcl_registry::spec::OoContextFact::DefiningClass,
+                tcl_registry::spec::OoContextFact::ClassOfObject,
+            ];
             if let Some(fact) =
                 enum_by_name(FACTS, stmt.word_text(2), "oo context fact", stmt.line, log)
             {
@@ -8835,6 +8848,11 @@ fn sub_subcommand_row(stmt: &Stmt, tables: &PackTables, log: &mut Log) -> SubSub
             "-detail" => row.detail = leak_str(&next_text(words, &mut i)),
             "-synopsis" => row.synopsis = leak_str(&next_text(words, &mut i)),
             "-returns-object-class" => row.returns_object_class = true,
+            "-lists-member-names" => row.lists_member_names = true,
+            "-names-method-of" => {
+                let owner = next_text(words, &mut i);
+                row.names_method_of = method_subject(&owner, stmt.line, log);
+            }
             "-dialects" => {
                 let text = next_text(words, &mut i);
                 row.surface = parse_dialects(&text, stmt.line, log);

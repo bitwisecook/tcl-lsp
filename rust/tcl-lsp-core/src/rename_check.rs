@@ -1,0 +1,198 @@
+// tcl-lsp — a language server and toolchain for Tcl
+// Copyright (C) 2026 James Deucker (bitwisecook) <https://github.com/bitwisecook>
+//
+// This program is free software: you can redistribute it and/or modify
+// it under the terms of the GNU Affero General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// This program is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU Affero General Public License for more details.
+//
+// You should have received a copy of the GNU Affero General Public License
+// along with this program.  If not, see <https://www.gnu.org/licenses/>.
+//
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+//! The last check of a rename, over the finished edits of all files.
+//!
+//! The rename itself collects the places that name a class, a method, a
+//! property or an instance variable. This check looks at the program that the
+//! edits leave behind and refuses the rename if
+//!
+//! * the new name is taken,
+//! * the new name's first letter hides a method from its callers or shows it
+//!   to them,
+//! * the old name stands somewhere that no edit changes and that can run it
+//!   or use it as a name ([`leftovers`]).
+//!
+//! A comment and a text that is only printed can keep the old name. A name
+//! that the program builds at run time (`"wo$x"`) is not found.
+
+mod flow;
+mod leftovers;
+mod measured;
+mod moved;
+mod new_name;
+mod program;
+mod removed;
+mod sources;
+
+use tcl_compiler::analyser::AnalysisResult;
+use tcl_lexer::{LineIndex, Span};
+
+use crate::definition::{LspRange, byte_offset_at};
+use crate::rename_safety::RenameRefusal;
+use program::{Kind, Program};
+
+/// One file of the program and what the rename changes in it.
+pub struct RenamedDocument<'a> {
+    /// Its address; the last part names the file in a message.
+    pub uri: &'a str,
+    /// Its text before the rename.
+    pub source: &'a str,
+    /// The dialect it is read in.
+    pub dialect: &'static tcl_dialect::DialectProfile,
+    /// An analysis that also knows the classes of the other files.
+    pub analysis: &'a AnalysisResult,
+    /// The places that the rename rewrites. Empty in a file that it leaves
+    /// alone.
+    pub edits: Vec<LspRange>,
+}
+
+/// What a rename changes the name of.
+pub struct Renamed {
+    /// The old name.
+    pub name: String,
+    /// A file with one of these words in it uses the class, wherever it is.
+    pub named_by: Vec<String>,
+    /// Another set of callers can find the method under the new name, so a file
+    /// that lists the methods sees the change too.
+    pub changes_export: bool,
+}
+
+/// What the edits of `documents` rename, if it is a class, a method, a
+/// property, an instance variable or a procedure.
+#[must_use]
+pub fn renamed(documents: &[RenamedDocument<'_>], new_name: &str) -> Option<Renamed> {
+    let target = Program::renamed(documents)?;
+    let named_by = target.kind.named_by();
+    let changes_export = matches!(target.kind, Kind::Method(_))
+        && starts_small(&target.name) != starts_small(new_name);
+    Some(Renamed {
+        name: target.name,
+        named_by,
+        changes_export,
+    })
+}
+
+/// Whether `text` has `name` as a word of its own.
+#[must_use]
+pub fn has_word(text: &str, name: &str) -> bool {
+    word_places(text, name).next().is_some()
+}
+
+/// Whether Tcl exports a method of this name unless told otherwise.
+fn starts_small(name: &str) -> bool {
+    name.starts_with(|c: char| c.is_ascii_lowercase())
+}
+
+/// Where `text` has `name` as a word of its own.
+fn word_places<'a>(text: &'a str, name: &'a str) -> impl Iterator<Item = usize> + 'a {
+    let is_part = |c: char| c.is_alphanumeric() || c == '_';
+    text.match_indices(name)
+        .map(|(at, _)| at)
+        .filter(move |at| {
+            !text[..*at].ends_with(is_part) && !text[at + name.len()..].starts_with(is_part)
+        })
+}
+
+/// Whether a rename can start at the position: one of `edits` changes the word
+/// there, or it is a word of a command that the registry does not know, such as
+/// the subcommand of an ensemble that maps it to another name. Any other word
+/// only looks like the name of something.
+#[must_use]
+pub fn starts_at(
+    source: &str,
+    dialect: &'static tcl_dialect::DialectProfile,
+    edits: &[LspRange],
+    (line, character): (u32, u32),
+) -> bool {
+    let index = LineIndex::new(source);
+    let offset = |line, character| byte_offset_at(&index, source, line, character) as usize;
+    let at = offset(line, character);
+    let ends = |c: char| c.is_whitespace() || "[]{}()\";$,".contains(c);
+    let from = source[..at]
+        .char_indices()
+        .rfind(|(_, c)| ends(*c))
+        .map_or(0, |(at, c)| at + c.len_utf8());
+    let to = source[at..].find(ends).map_or(source.len(), |end| at + end);
+    edits.iter().any(|edit| {
+        offset(edit.start_line, edit.start_character) <= to
+            && from <= offset(edit.end_line, edit.end_character)
+    }) || {
+        let registry = crate::registry_for_dialect_profile(dialect);
+        crate::cursor_command::command_at(source, at, registry, dialect)
+            .is_some_and(|command| registry.get(&command.head).is_none())
+    }
+}
+
+/// Why the rename that writes `new_name` over the edited places of
+/// `documents` would change what the program does. The first document is the
+/// one the request came from: only a place in it becomes the refusal's range.
+/// `None` for a rename of something else, such as a procedure.
+#[must_use]
+pub fn refusal(documents: &[RenamedDocument<'_>], new_name: &str) -> Option<RenameRefusal> {
+    let program = Program::of(documents)?;
+    let finding = new_name::taken(&program, new_name)
+        .or_else(|| new_name::changes_export(&program, new_name))
+        .or_else(|| leftovers::find(&program))
+        .or_else(|| moved::find(&program))
+        .or_else(|| leftovers::uncertain_edit(&program))
+        .or_else(|| measured::find(&program))?;
+    Some(finding.refusal(&program, new_name))
+}
+
+/// Why a rename at a place that it finds nothing to change for is refused: the
+/// program deletes or renames the method there itself.
+#[must_use]
+pub fn removed_method(
+    document: &RenamedDocument<'_>,
+    position: (u32, u32),
+    new_name: &str,
+) -> Option<RenameRefusal> {
+    let (name, finding) = removed::find(document, position)?;
+    Some(finding.refusal_in(document.uri, document.source, &name, new_name))
+}
+
+/// A place that forbids the rename.
+struct Finding {
+    /// The index of the file.
+    file: usize,
+    span: Option<Span>,
+    reason: String,
+}
+
+impl Finding {
+    fn refusal(self, program: &Program<'_>, new_name: &str) -> RenameRefusal {
+        let file = &program.files[self.file];
+        self.refusal_in(
+            file.uri,
+            file.document.source,
+            &program.target.name,
+            new_name,
+        )
+    }
+
+    fn refusal_in(self, uri: &str, source: &str, name: &str, new_name: &str) -> RenameRefusal {
+        RenameRefusal::at(
+            format!("cannot rename `{name}` to `{new_name}`: {}.", self.reason),
+            source,
+            &LineIndex::new(source),
+            self.span,
+        )
+        .placed_in(uri)
+    }
+}

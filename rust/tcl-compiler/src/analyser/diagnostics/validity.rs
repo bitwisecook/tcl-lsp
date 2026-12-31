@@ -3336,7 +3336,7 @@ impl Analyser {
     /// itself ("next may only be called from inside a method"), not an
     /// arity mismatch, and no other diagnostic here models that shape.
     ///
-    /// `nextto`'s explicit target-class word (marked [`ArgRole::Name`] at
+    /// `nextto`'s explicit target-class word (marked [`ArgRole::CommandName`] at
     /// index 0 in the registry — see `tcl-registry/src/commands/tcl/nextto.rs`)
     /// is read directly off `words.args`, structurally, never by
     /// comparing `cmd_name` against the literal string `"nextto"`.
@@ -3363,7 +3363,7 @@ impl Analyser {
             .is_some_and(|sig| {
                 sig.arg_roles
                     .iter()
-                    .any(|&(i, role)| i == 0 && role == ArgRole::Name)
+                    .any(|&(i, role)| i == 0 && role == ArgRole::CommandName)
             });
         let target_class = has_target_class.then(|| args.first().cloned()).flatten();
         // A `nextto` with no target word at all has nothing to resolve —
@@ -3486,12 +3486,62 @@ impl Analyser {
         qualified: &str,
         cand: &PendingUserCallArity,
     ) -> Option<&'a super::super::types::ProcDef> {
+        let winner = self.result.all_procs.get(qualified)?;
+        if let Some(test) = self.result.enclosing_test_span(cand.call_off) {
+            return self.proc_definition_reached_in_test(qualified, test, cand);
+        }
         if !cand.enforce_order {
-            return self.result.all_procs.get(qualified);
+            return Some(winner);
         }
         self.result
             .proc_declarations(qualified)
             .rfind(|def| Self::fact_in_effect(cand, def.name_span.start()))
+    }
+
+    /// The declaration that a call inside `test` is checked against. The
+    /// test's own declarations count alone. Without one, tests before it may
+    /// have run or not, so the call is checked against a declaration that takes
+    /// its arguments, if any that can exist by then does.
+    fn proc_definition_reached_in_test<'a>(
+        &'a self,
+        qualified: &str,
+        test: tcl_lexer::Span,
+        cand: &PendingUserCallArity,
+    ) -> Option<&'a super::super::types::ProcDef> {
+        let at = |def: &super::super::types::ProcDef| def.name_span.start();
+        let in_effect = || {
+            self.result
+                .proc_declarations(qualified)
+                .filter(|def| Self::fact_in_effect(cand, at(def)))
+        };
+        let own =
+            |def: &&super::super::types::ProcDef| test.start() <= at(def) && at(def) < test.end();
+        let fits = |def: &&super::super::types::ProcDef| {
+            let (arity, expand) = (def.arity(), cand.positional_any_expand);
+            arity_verdict(
+                "",
+                arity,
+                cand.nargs_min,
+                expand,
+                cand.full_span,
+                None,
+                None,
+            )
+            .is_none()
+        };
+        if let Some(last) = in_effect().rfind(own) {
+            // The test's own script runs in order; a body may run between two
+            // declarations.
+            let fitting = in_effect().rfind(|def| own(def) && fits(def));
+            return Some(fitting.filter(|_| !cand.enforce_order).unwrap_or(last));
+        }
+        let reachable = |def: &&super::super::types::ProcDef| {
+            at(def) < test.start() || self.result.enclosing_test_span(at(def)).is_none()
+        };
+        in_effect()
+            .rfind(|def| reachable(def) && fits(def))
+            .or_else(|| in_effect().rfind(|def| at(def) < test.start()))
+            .or_else(|| in_effect().rfind(reachable))
     }
 
     fn import_fact_precedes(&self, established: u32, at: u32) -> bool {

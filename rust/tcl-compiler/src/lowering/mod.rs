@@ -454,6 +454,9 @@ fn literal_member<'a>(seg: &'a SegmentedCommand, command: &str) -> Option<&'a st
     tcl_registry::shipped_ensembles::literal_member_word(command, &[word.as_str()])
 }
 
+/// Why the bytecode leaves a command with such a body to the runtime.
+const BODY_PARSE_FAULT: &str = "a body with a parse fault";
+
 /// Word `idx` is a single substitution-free literal: a `{braced}` (`Str`) word
 /// or a plain bareword (`Esc`) — exactly the body words C's `TclCompileIfCmd`
 /// inlines. A word carrying `$var` / `[cmd]` substitution, or a multi-token
@@ -1964,6 +1967,20 @@ impl<'r> Lowerer<'r> {
         }
     }
 
+    /// Whether a literal body of `seg` holds a command Tcl cannot parse. The
+    /// lowering would read one (an open quote ends at the end of the body),
+    /// while the runtime command runs those before it and raises the error.
+    fn a_body_has_a_parse_fault(&self, cmd_name: &str, seg: &SegmentedCommand) -> bool {
+        let args: Vec<&str> = seg.args().iter().map(String::as_str).collect();
+        self.command_surface()
+            .arg_indices_for_role(cmd_name, &args, ArgRole::Body)
+            .into_iter()
+            .any(|index| {
+                seg_word_is_simple(seg, index + 1)
+                    && tcl_lexer::first_parse_cut(args[index], self.config).is_some()
+            })
+    }
+
     /// Try to dispatch *`cmd_name`* through the registry's typed
     /// [`LoweringHookId`] for structured commands dispatched from
     /// [`lower_command`](Self::lower_command).  Returns
@@ -2009,6 +2026,12 @@ impl<'r> Lowerer<'r> {
                 .is_some_and(|ew| ew.iter().any(|&e| e))
         {
             return Some(self.structured_expand_barrier(cmd_name, args, seg));
+        }
+        if self.target.is_bytecode()
+            && !matches!(hook, LoweringHookId::Proc | LoweringHookId::When)
+            && self.a_body_has_a_parse_fault(cmd_name, seg)
+        {
+            return Some(self.barrier(seg, BODY_PARSE_FAULT));
         }
         match hook {
             // Static-body uplevel.  Match `uplevel 1 {body}`,
@@ -3820,7 +3843,7 @@ impl<'r> Lowerer<'r> {
                 self.root_bindings.verdict_at(cmd_name, seg.span.start())
             && target != cmd_name
             && self.registry.get(&target).is_some_and(|spec| {
-                spec.ordered_caller_scripts.is_some()
+                spec.test_call.is_some()
                     || !spec.command_prefixes.is_empty()
                     || spec.is_namespace_exported
             })
@@ -4340,6 +4363,13 @@ impl<'r> Lowerer<'r> {
         }
     }
 
+    /// The commands of the braced block that is the second word of `seg`.
+    fn block_segments(&self, seg: &SegmentedCommand) -> Vec<SegmentedCommand> {
+        let block = seg.argv[1];
+        let offset = block.span.start() + u32::from(block.content_offset);
+        segment_commands_with_offset_and_config(&seg.texts[1], offset, self.config)
+    }
+
     /// The per-segment member walk behind [`Self::extract_definer_members`],
     /// factored out so a wrapper's block form (`self { … }` /
     /// `private { … }`) can recurse into its nested definition script with
@@ -4398,13 +4428,7 @@ impl<'r> Lowerer<'r> {
                     {
                         // `self { … }` / `private { … }` — a nested
                         // definition script with the same member grammar.
-                        let block_tok = seg.argv[1];
-                        let off = block_tok.span.start() + u32::from(block_tok.content_offset);
-                        let sub = segment_commands_with_offset_and_config(
-                            &seg.texts[1],
-                            off,
-                            self.config,
-                        );
+                        let sub = self.block_segments(seg);
                         // A block whose wrapper moves its members off the
                         // instances (`self { variable v }`) declares
                         // per-class-object state, not instance state; keep

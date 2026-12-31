@@ -289,8 +289,7 @@ pub fn witness_command_spec(spec: &CommandSpec) {
         oo_context_facts: _,
         self_receiver_words: _,
         expected_completion: _,
-        packed_options_at: _,
-        ordered_caller_scripts: _,
+        test_call: _,
     } = spec;
 }
 
@@ -522,14 +521,7 @@ pub const COMMAND_SPEC: &[Field] = &[
     f("oo_context_facts", Surface::Key("oo_context_facts")),
     f("self_receiver_words", Surface::Key("self_receiver_words")),
     f("expected_completion", Surface::Key("expected_completion")),
-    f(
-        "packed_options_at",
-        Surface::Excluded("compiler-internal: the shared model of a test call replaces it"),
-    ),
-    f(
-        "ordered_caller_scripts",
-        Surface::Key("ordered_caller_scripts"),
-    ),
+    f("test_call", Surface::Key("test_call")),
 ];
 
 // SubCommand
@@ -787,6 +779,8 @@ pub fn witness_sub_sub_command(sub: &SubSubCommand) {
         lifecycle: _,
         options: _,
         returns_object_class: _,
+        names_method_of: _,
+        lists_member_names: _,
     } = sub;
 }
 
@@ -799,6 +793,8 @@ pub const SUB_SUB_COMMAND: &[Field] = &[
     f("lifecycle", Surface::Keys(LIFECYCLE_KEYS)),
     f("options", Surface::Key("options")),
     f("returns_object_class", Surface::Key("returns_object_class")),
+    f("names_method_of", Surface::Key("names_method_of")),
+    f("lists_member_names", Surface::Key("lists_member_names")),
 ];
 
 /// Compile-time witness for [`OPTION_SPEC`].

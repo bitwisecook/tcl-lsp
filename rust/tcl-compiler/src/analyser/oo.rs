@@ -200,6 +200,7 @@ fn declares_variables(member: &MemberSpec) -> bool {
 /// non-name argument of a declaration member can never be mistaken for a
 /// variable; the first declaration of a name wins.
 fn collect_var_decl_spans(
+    (source, config): (&str, tcl_lexer::LexerConfig),
     grammar: &DefinitionBodyGrammar,
     cmds: &[crate::segmenter::SegmentedCommand],
     known: &[String],
@@ -209,40 +210,52 @@ fn collect_var_decl_spans(
         return out;
     }
     let known_set: std::collections::HashSet<&str> = known.iter().map(String::as_str).collect();
-    for cmd in cmds {
-        if cmd.is_partial {
-            continue;
-        }
-        // A statement is a variable declaration when its row declares the
-        // instances' state and its member names variables — the same answer
-        // the class fold gives it, so the span map and `ClassDef::variables`
-        // cannot disagree.  Gating additionally on `known_set` below means a
-        // stray non-declaration match cannot leak.
-        let Some(statement) = MemberStatement::read(grammar, &cmd.texts, &cmd.argv, None) else {
-            continue;
-        };
-        if !declares_variables(statement.member)
-            || statement.row.receiver != MemberReceiver::Instance
-        {
-            continue;
-        }
-        let member = statement.member;
-        let args = statement.args();
-        for (index, (text, tok)) in args.iter().zip(statement.arg_tokens()).enumerate() {
-            if !member.all_args_var
-                && !member
-                    .indices_for_call_in(args, None, ArgRole::VarWrite)
-                    .any(|name| name == index)
-            {
-                continue;
+    for cmd in cmds.iter().filter(|cmd| !cmd.is_partial) {
+        let members = expand_wrapper_block_members(source, grammar, &cmd.texts, &cmd.argv, config);
+        if let Some(members) = &members {
+            for member in members {
+                record_var_decl_spans(grammar, (&member.texts, &member.argv), &known_set, &mut out);
             }
-            let base = crate::naming::normalise_var_name(text);
-            if known_set.contains(base) {
-                out.entry(base.to_string()).or_insert(tok.span);
-            }
+        } else {
+            record_var_decl_spans(grammar, (&cmd.texts, &cmd.argv), &known_set, &mut out);
         }
     }
     out
+}
+
+/// [`collect_var_decl_spans`] for one member statement.
+fn record_var_decl_spans(
+    grammar: &DefinitionBodyGrammar,
+    (texts, argv): (&[String], &[Token]),
+    known: &std::collections::HashSet<&str>,
+    out: &mut std::collections::HashMap<String, Span>,
+) {
+    // A statement is a variable declaration when its row declares the
+    // instances' state and its member names variables — the same answer
+    // the class fold gives it, so the span map and `ClassDef::variables`
+    // cannot disagree.  Gating additionally on `known` below means a
+    // stray non-declaration match cannot leak.
+    let Some(statement) = MemberStatement::read(grammar, texts, argv, None) else {
+        return;
+    };
+    if !declares_variables(statement.member) || statement.row.receiver != MemberReceiver::Instance {
+        return;
+    }
+    let member = statement.member;
+    let words = statement.args();
+    for (index, (text, tok)) in words.iter().zip(statement.arg_tokens()).enumerate() {
+        if !member.all_args_var
+            && !member
+                .indices_for_call_in(words, None, ArgRole::VarWrite)
+                .any(|name| name == index)
+        {
+            continue;
+        }
+        let base = crate::naming::normalise_var_name(text);
+        if known.contains(base) {
+            out.entry(base.to_string()).or_insert(tok.span);
+        }
+    }
 }
 
 /// Strip a leading member wrapper (a registry [`MemberKind::Wrapper`] — itcl's
@@ -502,6 +515,33 @@ fn record_method(class_def: &mut ClassDef, kind: MethodKind, md: MethodDef) {
         }
         MethodKind::Constructor => class_def.constructors.push(md),
         MethodKind::Destructor => class_def.destructor = Some(md),
+    }
+}
+
+/// Give each member that one of `cmds` declares the comment above it, or the
+/// one that opens its body.
+fn document_members(class_def: &mut ClassDef, cmds: &[crate::segmenter::SegmentedCommand]) {
+    let members = class_def
+        .methods
+        .values_mut()
+        .chain(class_def.class_methods.values_mut())
+        .chain(&mut class_def.constructors)
+        .chain(&mut class_def.destructor)
+        .filter(|member| member.doc.is_empty());
+    for member in members {
+        let at = member.body_span.start();
+        let following = cmds.partition_point(|cmd| cmd.span.start() <= at);
+        let Some(cmd) = cmds[..following].last() else {
+            continue;
+        };
+        let Some(word) = cmd.argv.iter().position(|word| word.span.start() == at) else {
+            continue;
+        };
+        member.doc = cmd
+            .preceding_comment
+            .clone()
+            .filter(|comment| !comment.is_empty())
+            .unwrap_or_else(|| super::utils::extract_body_docstring(&cmd.texts[word]));
     }
 }
 
@@ -1083,26 +1123,47 @@ impl Analyser {
         let Some((grammar, side)) = definition else {
             return;
         };
-        // The methods walked below home under the class's qualified name;
-        // capture it before the member-collection walk mutates `class_def`.
-        let class_qualified = class_def.qualified_name.clone();
         let base_offset = body_tok.span.start() + u32::from(body_tok.content_offset);
         let cmds = crate::segmenter::segment_commands_with_offset_and_config(
             body_text,
             base_offset,
             self.lexer_config(),
         );
-        let CollectedDefinitionBodies {
-            methods: method_bodies,
-            accessors: accessor_bodies,
-            initialisers: init_bodies,
-        } = self.collect_oo_definition_members(
+        let bodies = self.collect_oo_definition_members(
             (grammar, side),
             &cmds,
             class_def,
             scope_path,
             definer_disabled,
         );
+        let completion_owners = self.event_control_body_owners(body_tok);
+        self.walk_definition_bodies(
+            grammar,
+            &cmds,
+            bodies,
+            completion_owners.as_ref(),
+            class_def,
+            scope_path,
+        );
+    }
+
+    /// Walk the bodies that the members `cmds` of a definition of `class_def`
+    /// declare.
+    fn walk_definition_bodies(
+        &mut self,
+        grammar: &DefinitionBodyGrammar,
+        cmds: &[crate::segmenter::SegmentedCommand],
+        CollectedDefinitionBodies {
+            methods: method_bodies,
+            accessors: accessor_bodies,
+            initialisers: init_bodies,
+        }: CollectedDefinitionBodies,
+        completion_owners: Option<&std::sync::Arc<[Span]>>,
+        class_def: &mut ClassDef,
+        scope_path: &[usize],
+    ) {
+        // The methods walked below home under the class's qualified name.
+        let class_qualified = class_def.qualified_name.clone();
         // A bareword-callable-from-this-class fact, gathered before the
         // per-method body walk below starts (so it's already populated by the
         // time member-lookup
@@ -1118,7 +1179,12 @@ impl Analyser {
         // declaration name-token span, so the per-method seeding below anchors
         // the object variable's definition at the declaration rather than the
         // whole method body.
-        let var_decl_spans = collect_var_decl_spans(grammar, &cmds, &class_variables);
+        let var_decl_spans = collect_var_decl_spans(
+            (&self.source, self.lexer_config()),
+            grammar,
+            cmds,
+            &class_variables,
+        );
         // `TclOO` method bodies resolve bare commands globally (object-ns
         // semantics — see `Scope::oo_global_resolution`); snit / itcl
         // members resolve in the type / class namespace.
@@ -1139,10 +1205,7 @@ impl Analyser {
                 var_decl_spans.entry(name).or_insert(span);
             }
         }
-        let completion_owners = self.event_control_body_owners(body_tok);
-        let methods = method_bodies
-            .iter()
-            .map(|mb| (mb, completion_owners.as_ref()));
+        let methods = method_bodies.iter().map(|mb| (mb, completion_owners));
         let accessors = accessor_bodies.iter().map(|mb| (mb, None));
         for (mb, owners) in methods.chain(accessors) {
             let owners = owners.filter(|_| {
@@ -1186,6 +1249,7 @@ impl Analyser {
                 );
             }
         }
+        document_members(class_def, cmds);
         bodies
     }
 
@@ -1415,6 +1479,11 @@ impl Analyser {
         {
             return;
         }
+        let local = crate::naming::qualify(side.namespace(), name);
+        if self.result.all_procs.contains_key(&local) {
+            self.record_definition_prefix_command(name, tok, local);
+            return;
+        }
         let tail = format!("::{}", name.trim_start_matches("::"));
         if !name.starts_with("::")
             && self
@@ -1539,15 +1608,7 @@ impl Analyser {
                 self.check_definition_member_word_count((grammar, side), texts, argv);
             }
             let texts = canonical.as_ref();
-            if !texts.first().is_some_and(|word| {
-                grammar
-                    .tcloo_definition_member(
-                        word,
-                        side,
-                        Some(self.analysis_context().context().authoring_query()),
-                    )
-                    .is_some()
-            }) {
+            if !self.is_definition_member((grammar, side), texts) {
                 class_def.member_set_incomplete |= texts
                     .first()
                     .is_some_and(|word| grammar.is_tcloo_qualified_member(word));
@@ -1561,6 +1622,19 @@ impl Analyser {
                 bodies,
             );
         }
+    }
+
+    fn is_definition_member(
+        &self,
+        (grammar, side): (&DefinitionBodyGrammar, TclOoDefinitionSide),
+        statement: &[String],
+    ) -> bool {
+        let context = self.analysis_context();
+        let query = Some(context.context().authoring_query());
+        statement
+            .first()
+            .and_then(|word| grammar.tcloo_definition_member(word, side, query))
+            .is_some()
     }
 
     fn collect_resolved_definition_member(
@@ -1945,6 +2019,8 @@ impl Analyser {
         // is picked up automatically once its spec carries the grammar.  The
         // grammar is `&'static`, so it outlives the immutable registry borrow
         // released here before the `&mut self` work below.
+        let imported = self.imported_registry_command(cmd_name, scope_path);
+        let cmd_name = imported.as_deref().unwrap_or(cmd_name);
         let Some(grammar) = self
             .definition_grammar(cmd_name)
             .filter(|g| g.family == tcl_registry::definer::DefinerFamily::Snit)
@@ -2101,6 +2177,7 @@ impl Analyser {
             };
             self.dispatch_snit_member(cmd, &mut ctx, &instance_vars, &type_vars);
         }
+        document_members(class_def, &cmds);
     }
 
     /// Dispatch one snit body statement by its row: a callable or a
@@ -2141,9 +2218,18 @@ impl Analyser {
         };
         match statement.landing() {
             // A type-private `proc name args body` is a procedure in the
-            // type's namespace — analyse it as an ordinary proc in the
-            // enclosing scope, not a method.
+            // type's namespace — analyse it as an ordinary proc of that
+            // namespace, not a method.
             MemberLanding::Procedure => {
+                let mut args = statement.args().to_vec();
+                if let Some(name) = statement
+                    .member
+                    .indices_for_call_in(&args, dialect, ArgRole::Name)
+                    .next()
+                    .and_then(|index| args.get_mut(index))
+                {
+                    *name = super::handlers::qualify(ctx.class_qualified, name);
+                }
                 // No per-argument single-token info is threaded this deep into
                 // the snit member dispatcher; `&[]` is the same safe default
                 // `resolve_dynamic_word` already falls back to elsewhere (a
@@ -2152,7 +2238,7 @@ impl Analyser {
                 // fast path).
                 self.handle_proc_command(
                     statement.keyword(),
-                    statement.args(),
+                    &args,
                     statement.arg_tokens(),
                     &[],
                     ctx.scope_path,
@@ -2782,6 +2868,7 @@ impl Analyser {
                 &form,
             );
         }
+        document_members(class_def, &cmds);
     }
 
     /// Detect dispatch shape of a user-defined ``unknown`` proc.
@@ -2880,10 +2967,10 @@ pub(super) struct MemberDialect<'a> {
 pub(super) fn parse_oo_define_inline_in(
     analyser: &mut Analyser,
     grammar: &DefinitionBodyGrammar,
-    args: &[String],
-    arg_tokens: &[Token],
+    (args, arg_tokens): (&[String], &[Token]),
     class_def: &mut ClassDef,
     dialect: Option<SurfaceQuery<'_>>,
+    scope_path: &[usize],
 ) {
     if args.is_empty() {
         return;
@@ -2907,9 +2994,23 @@ pub(super) fn parse_oo_define_inline_in(
                 .collect()
         },
     );
+    let mut bodies = CollectedDefinitionBodies::default();
     for (args, arg_tokens) in calls {
         apply_inline_member(analyser, grammar, (args, arg_tokens), class_def, dialect);
+        let rules = analyser.word_rules();
+        bodies.methods.extend(collect_method_body(
+            grammar, args, arg_tokens, dialect, rules,
+        ));
     }
+    collect_class_level_bodies(
+        grammar,
+        args,
+        arg_tokens,
+        dialect,
+        &mut bodies.accessors,
+        &mut bodies.initialisers,
+    );
+    analyser.walk_definition_bodies(grammar, &[], bodies, None, class_def, scope_path);
 }
 
 /// Record one inline member statement (`method NAME ARGS BODY`, `self method
@@ -3813,6 +3914,14 @@ fn set_member_visibility(
     }
 }
 
+/// The name that a `forward` statement gives.
+fn forward_name<'a>(statement: &MemberStatement<'a>) -> Option<&'a String> {
+    let MemberEffect::Forward { name_slot, .. } = statement.row.effect else {
+        return None;
+    };
+    statement.args().get(usize::from(name_slot))
+}
+
 /// `oo::define Cls forward name target ...` — records a forward
 /// alias as a method, keeping the target command and any prepended
 /// arguments (`forward`'s own version of `interp alias` partial
@@ -3939,11 +4048,14 @@ pub(super) fn apply_oo_subcommand_in(
     match statement.landing() {
         MemberLanding::Method(kind) => record_declared_method(&statement, kind, class_def, dialect),
         // `class_methods` holds the `classmethod`-kind entries the
-        // class-command dispatch reads, so a class-object forward
-        // (`self forward`) stays unrecorded.
+        // class-command dispatch reads, so only the name of a class-object
+        // forward (`self forward`) is recorded.
         MemberLanding::Forward if side == MemberSide::Instance => {
             apply_oo_forward(&statement, class_def, dialect.surface);
         }
+        MemberLanding::Forward => class_def
+            .class_forwards
+            .extend(forward_name(&statement).cloned()),
         // Additive, not a reset (tclsh9.0-verified: `oo::define Cls
         // variable a b; oo::define Cls variable c` leaves all of `a`, `b`, `c`
         // live simultaneously), because the class `variable` word is a slot
@@ -4062,8 +4174,19 @@ fn extract_property_defs(args: &[String], arg_tokens: &[Token], class_def: &mut 
                         def.kind = resolve_tcloo_property_kind(value.as_bytes())
                             .map_or_else(|_| value.clone(), |kind| kind.name().to_owned());
                     }
-                    Ok(TclOoPropertyOption::Get) => def.has_getter = true,
-                    Ok(TclOoPropertyOption::Set) => def.has_setter = true,
+                    Ok(option @ (TclOoPropertyOption::Get | TclOoPropertyOption::Set)) => {
+                        if option == TclOoPropertyOption::Get {
+                            def.has_getter = true;
+                        } else {
+                            def.has_setter = true;
+                        }
+                        def.accessor_bodies.extend(
+                            arg_tokens
+                                .get(i + 1)
+                                .filter(|token| token.kind == TokenType::Str)
+                                .map(|token| token.span),
+                        );
+                    }
                     Err(_) => {}
                 }
             }
@@ -4077,6 +4200,7 @@ fn extract_property_defs(args: &[String], arg_tokens: &[Token], class_def: &mut 
             kind: TclOoPropertyKind::ReadWrite.name().to_owned(),
             has_getter: false,
             has_setter: false,
+            accessor_bodies: Vec::new(),
         });
         i += 1;
     }

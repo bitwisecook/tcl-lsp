@@ -1506,6 +1506,68 @@ fn diag_shares_procs_across_inputs_and_sourced_files() {
     );
 }
 
+/// A helper that imports tcltest makes the bodies of the caller's tests
+/// scripts: tclsh 8.6.18 and 9.0.5 fail both tests with `wrong # args`.
+#[test]
+fn diag_reads_test_bodies_when_a_helper_loads_tcltest() {
+    let scratch = Scratch::new("helper-tcltest");
+    scratch.write(
+        "tools.tcl",
+        "package require tcltest\nnamespace import ::tcltest::*\n\
+         proc need v {package require other $v; namespace import -force ::other::*}\n",
+    );
+    let tests = "test a-1 {} {lindex} {}\ntest a-2 {} -body {\n    lindex\n}\n";
+    scratch.write("a.test", &format!("source tools.tcl\n{tests}"));
+    assert_eq!(
+        diag_rows_in(&scratch, &["a.test"]),
+        vec![row("a.test", "E002", 2, 14), row("a.test", "E002", 4, 5)]
+    );
+    // As in Tcl's `io.test` and `chanio.test`: the namespace of the tests
+    // imports tcltest too, if it is not there yet.
+    let guard = "if {\"::tcltest\" ni [namespace children]} {\n    \
+                 package require tcltest\n    namespace import -force ::tcltest::*\n}\n";
+    for (before, first) in [("", 7), (guard, 11)] {
+        scratch.write(
+            "inner.test",
+            &format!("{before}namespace eval io {{\n{guard}source tools.tcl\n{tests}}}\n"),
+        );
+        assert_eq!(
+            diag_rows_in(&scratch, &["inner.test"]),
+            vec![
+                row("inner.test", "E002", first, 14),
+                row("inner.test", "E002", first + 2, 5)
+            ],
+            "{before}"
+        );
+    }
+    // The project's own `test` is not tcltest's.
+    scratch.write(
+        "own.test",
+        "source tools.tcl\nproc test args {}\ntest a-1 {} {lindex} {}\n",
+    );
+    assert_eq!(diag_rows_in(&scratch, &["own.test"]), vec![]);
+}
+
+/// A call in a test body counts when a procedure of another file is judged:
+/// `mode` gets 1 and 2, so its condition isn't always true.
+#[test]
+fn diag_counts_calls_in_the_test_bodies_of_another_input() {
+    let scratch = Scratch::new("test-body-calls");
+    scratch.write(
+        "lib.tcl",
+        "proc mode {level} {\n    if {$level == 1} {\n        return one\n    }\n    \
+         return other\n}\nputs [mode 1]\n",
+    );
+    let imports = "package require tcltest\nnamespace import ::tcltest::*\n";
+    let test = "source lib.tcl\ntest a-1 {} {mode 2} other\n";
+    scratch.write("tools.tcl", imports);
+    scratch.write("helper.test", &format!("source tools.tcl\n{test}"));
+    scratch.write("direct.test", &format!("{imports}{test}"));
+    for file in ["helper.test", "direct.test"] {
+        assert_eq!(diag_rows_in(&scratch, &["lib.tcl", file]), vec![], "{file}");
+    }
+}
+
 /// #3628: an input that never runs with the others doesn't judge their
 /// calls. `tclsh shape.tcl` (8.6.18 / 9.0.5) prints `<1>`: `wrap` is the
 /// imported one, whatever `html.tcl` defines.

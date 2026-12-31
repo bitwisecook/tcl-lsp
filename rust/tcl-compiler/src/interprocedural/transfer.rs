@@ -286,6 +286,10 @@ pub(crate) struct ModuleProcedures<'a> {
     reruns: RefCell<HashMap<RerunKey, Option<Rc<Rerun>>>>,
     /// The re-runs under way, innermost last.
     active: RefCell<Vec<RerunKey>>,
+    /// The procedures whose recursion passed the depth bound under the
+    /// outermost re-run: its other calls of them would take as long to fail,
+    /// each starting more.
+    endless: RefCell<HashSet<String>>,
     /// How many re-runs were made.
     spent: Cell<u32>,
 }
@@ -399,6 +403,7 @@ impl<'a> ModuleProcedures<'a> {
             ssa: RefCell::new(HashMap::new()),
             reruns: RefCell::new(HashMap::new()),
             active: RefCell::new(Vec::new()),
+            endless: RefCell::new(HashSet::new()),
             spent: Cell::new(0),
         };
         if inputs.analysis_context.tier == tcl_registry::value_transfer::AnalysisTier::Deep {
@@ -434,6 +439,7 @@ impl<'a> ModuleProcedures<'a> {
             ssa: RefCell::new(HashMap::new()),
             reruns: RefCell::new(HashMap::new()),
             active: RefCell::new(Vec::new()),
+            endless: RefCell::new(HashSet::new()),
             spent: Cell::new(0),
         }
     }
@@ -1097,10 +1103,17 @@ impl<'a> ModuleProcedures<'a> {
         if let Some(made) = self.reruns.borrow().get(&key) {
             return made.clone();
         }
-        if self.active.borrow().contains(&key)
-            || self.active.borrow().len() >= MAX_RERUN_DEPTH
-            || self.spent.get() >= MAX_RERUNS
-        {
+        let recursive = self.active.borrow().iter().any(|run| run.0 == callee);
+        if recursive && self.endless.borrow().contains(callee) {
+            return None;
+        }
+        if self.active.borrow().len() >= MAX_RERUN_DEPTH {
+            if recursive {
+                self.endless.borrow_mut().insert(callee.to_owned());
+            }
+            return None;
+        }
+        if self.active.borrow().contains(&key) || self.spent.get() >= MAX_RERUNS {
             return None;
         }
         self.spent.set(self.spent.get() + 1);
@@ -1109,6 +1122,9 @@ impl<'a> ModuleProcedures<'a> {
             .solve_rerun(callee, (params, places), stance)
             .map(Rc::new);
         self.active.borrow_mut().pop();
+        if self.active.borrow().is_empty() {
+            self.endless.borrow_mut().clear();
+        }
         self.reruns.borrow_mut().insert(key, made.clone());
         made
     }
@@ -2063,6 +2079,12 @@ impl<'a> ModuleProcedures<'a> {
     ) -> SccpResult {
         let declared = &inputs.ir.procedures[qname];
         let places = CallerPlaces::each(owned, entry);
+        // A callback of unknown writes runs only where a command runs code the
+        // module cannot see, and the run reads each such command as that.
+        let named_writes = crate::ir::DeferredWrites {
+            any: false,
+            ..inputs.trace.deferred_writes.clone()
+        };
         let trace = inputs.trace;
         crate::sccp::sccp_in_module(&SolveInputs {
             cfg,
@@ -2075,14 +2097,14 @@ impl<'a> ModuleProcedures<'a> {
                 registry: inputs.registry,
                 traced_variables: trace.traced_variables,
                 has_dynamic_variable_trace: trace.has_dynamic_variable_trace,
-                deferred_writes: trace.deferred_writes,
+                deferred_writes: &named_writes,
                 analysis_context: Some(inputs.analysis_context),
                 existence: Some(ExistenceEntry {
                     params: &declared.params,
                     object_state: None,
                     initial_global: false,
                     connection_scoped: None,
-                    dynamic_trace: trace.has_dynamic_variable_trace || trace.deferred_writes.any,
+                    dynamic_trace: trace.has_dynamic_variable_trace,
                     config: inputs.config,
                     caller_places: Some(&places),
                     host_places: None,
@@ -3343,6 +3365,46 @@ mod tests {
         assert_eq!(
             step_of(&ANY_OUTCOME).apply(Existence::Bound(BindingKind::Scalar)),
             Existence::MayBound
+        );
+    }
+
+    /// A procedure that calls itself more than once and never ends is run down
+    /// to the depth bound once, not once for each way to get there. One that
+    /// ends keeps its result, also after a call of it that was too deep.
+    #[test]
+    fn a_recursion_without_an_end_is_followed_once() {
+        let registry = CommandRegistry::build_default();
+        let source = "proc grow {x} {grow a$x; grow b$x; grow c$x}\n\
+            proc tree {n} {if {$n < 1} {return 1}; set l [tree [expr {$n - 1}]]; \
+            set r [tree [expr {$n - 1}]]; return [expr {$l + $r}]}\n";
+        let unit = CompilationUnit::build_for(source, &registry, false);
+        let module = ModuleProcedures::of_unit(&unit, &registry);
+        let stance = RerunStance {
+            policy: crate::tcl_expr_eval::FoldPolicy::from_registry(&registry),
+            folds: BuiltinFoldInputs {
+                registry: &registry,
+                mutations: &unit.command_mutations,
+                dialect: None,
+                defining_class: None,
+                registry_engine: false,
+                trust: FoldTrust::ObservedBindings,
+                proven_pure_parameters: false,
+            },
+        };
+        let rerun = |callee: &str, argument: &str| {
+            let params = [Some(ExactValue::from_literal(argument))];
+            let run = module.rerun(callee, (&params, &[]), stance);
+            run.and_then(|run| run.result.clone())
+        };
+
+        rerun("::grow", "x");
+        let spent = usize::try_from(module.spent.get()).expect("a small count");
+        assert_eq!(spent, MAX_RERUN_DEPTH);
+
+        assert_eq!(rerun("::tree", "100"), None);
+        assert_eq!(
+            rerun("::tree", "5").as_ref().map(ExactValue::as_str),
+            Some(Ok("32"))
         );
     }
 

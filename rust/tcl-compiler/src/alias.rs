@@ -102,6 +102,28 @@ pub(crate) fn invocation_transitions(
     }
 }
 
+/// The written old and new name when `head args…` can give a command another
+/// name. Either of them can be computed.
+#[must_use]
+pub fn moved_command<'a>(
+    registry: &CommandRegistry,
+    head: &str,
+    args: &'a [String],
+) -> Option<(&'a str, &'a str)> {
+    let [from, to, ..] = args else {
+        return None;
+    };
+    command_table_transitions(registry, head, args)
+        .command_bindings()
+        .any(|binding| {
+            matches!(
+                binding,
+                CommandBindingTransition::Move { .. } | CommandBindingTransition::Unknown { .. }
+            )
+        })
+        .then_some((from, to))
+}
+
 /// How many of the words of `head args…`, counted from the end, an alias it
 /// creates passes to its target on every call.
 #[must_use]
@@ -114,6 +136,28 @@ pub fn alias_argument_count(registry: &CommandRegistry, head: &str, args: &[Stri
         })
         .max()
         .unwrap_or(0)
+}
+
+/// The literal names of the commands that `head args…` creates: a definition,
+/// the new name of another command, or an alias.
+#[must_use]
+pub fn created_command_names(
+    registry: &CommandRegistry,
+    head: &str,
+    args: &[String],
+) -> Vec<String> {
+    command_table_transitions(registry, head, args)
+        .command_bindings()
+        .filter_map(|binding| match binding {
+            CommandBindingTransition::Define { name, .. }
+            | CommandBindingTransition::Move { to: name, .. }
+            | CommandBindingTransition::Alias { alias: name, .. } => match name {
+                TransitionSubject::Literal(name) => Some(name.clone()),
+                TransitionSubject::Unknown { .. } => None,
+            },
+            _ => None,
+        })
+        .collect()
 }
 
 /// A grammar-only profile such as Jim's can lack a surface point even when

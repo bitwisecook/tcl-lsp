@@ -911,6 +911,14 @@ pub(crate) fn sub_subcommand(sub: &SubSubCommand) -> (Value, bool) {
         "returns_object_class".into(),
         json!(sub.returns_object_class),
     );
+    d.insert("lists_member_names".into(), json!(sub.lists_member_names));
+    d.insert(
+        "names_method_of".into(),
+        json!(
+            sub.names_method_of
+                .map(|owner| catalogue::variant_name(&owner))
+        ),
+    );
     let mut lost = Unrecovered::default();
     // `null` — declares nothing, inherits the subcommand's table — is a
     // different draft value from `[]`, which declares that there are no
@@ -2448,11 +2456,8 @@ fn command_advanced(d: &mut Draft, spec: &CommandSpec, lost: &mut Unrecovered) {
         }),
     );
     d.insert(
-        "ordered_caller_scripts".into(),
-        lost.expr(
-            "ordered_caller_scripts",
-            spec.ordered_caller_scripts.is_some(),
-        ),
+        "test_call".into(),
+        lost.expr("test_call", spec.test_call.is_some()),
     );
     command_object_facts(d, spec, lost);
 }

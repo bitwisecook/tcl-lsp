@@ -936,14 +936,14 @@
       "family": "tcllib",
       "owner": "defer::defer",
       "location": "arg[0]",
-      "kind": "body-script",
+      "kind": "command-prefix",
       "timing": "deferred",
-      "appended_arity": null,
+      "appended_arity": "unknown",
       "dialects": [
         "tcl8.6",
         "tcl9.0"
       ],
-      "source": "tcllib defer(n): the script is stored and evaluated when the current scope unwinds",
+      "source": "tcllib defer.tcl: `defer::defer` runs its words as one command when the current scope unwinds, and appends nothing of its own, so no appended count is documented",
       "oracle": null,
       "imprecision": null,
       "notes": ""

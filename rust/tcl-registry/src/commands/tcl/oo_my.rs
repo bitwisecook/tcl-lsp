@@ -55,39 +55,51 @@ fn my_variable_arg_roles(args: &[&str]) -> Vec<(u8, ArgRole)> {
 /// dispatching freely instead of tripping W001 — the analyser cannot know a
 /// class's user-defined method names statically, so only `variable` (and
 /// its unique-prefix abbreviations) is validated.
-const SUBCOMMANDS: &[SubCommand] = &[SubCommand {
-    name: "variable",
-    // `obj variable ?varName ...?` (object.n's NON-EXPORTED METHODS list)
-    // brackets the whole `varName ...` group together — zero or more
-    // names, not "at least one". Confirmed in the reference C
-    // implementation (`TclOO_Object_LinkVar`, generic/tclOOBasic.c): the
-    // only arity check is `objc - Tcl_ObjectContextSkippedArgs(context) <
-    // 0`, never tripped by a zero-name call, so bare `my variable` is a
-    // legal no-op returning "". This project's own VM agrees
-    // (`tcl-vm/src/cmd_oo.rs::builtin_method`'s "variable" arm loops over
-    // `args` with no emptiness check). Wording is identical in object.n
-    // across 8.6, 9.0, and 9.1 — my.n's own page only shows the EXAMPLES
-    // usage, not the arity contract. (The same C function also rejects a
-    // varName that resolves to an array element, "name refers to an
-    // element in an array" / errorCode {TCL UPVAR LOCAL_ELEMENT}, on top
-    // of the documented "::"-separator restriction below; neither this
-    // registry's static spec nor this project's VM currently enforces the
-    // array-element case.)
-    arity: Arity::any(),
-    detail: "Link each named object-instance variable into the current method's local scope; a bare `my variable` (no names) is a legal no-op. Each varName must be unqualified — no :: namespace separator.",
-    synopsis: "my variable ?varName ...?",
-    return_type: Some(TclType::String),
-    arg_role_resolver: Some(my_variable_arg_roles),
-    arg_role_resolver_roles: &[ArgRole::VarWrite],
-    side_effects: &[SideEffect {
-        target: SideEffectTarget::Variable,
-        writes: true,
-        ..SideEffect::DEFAULT
-    }],
-    surface: Some(SpecSurface::TCL86_PLUS),
-    semantics: SemanticsDeclaration::Declared(&crate::value_transfer::scope_alias::MY_VARIABLE),
-    ..SubCommand::DEFAULT
-}];
+const SUBCOMMANDS: &[SubCommand] = &[
+    SubCommand {
+        name: "variable",
+        // `obj variable ?varName ...?` (object.n's NON-EXPORTED METHODS list)
+        // brackets the whole `varName ...` group together — zero or more
+        // names, not "at least one". Confirmed in the reference C
+        // implementation (`TclOO_Object_LinkVar`, generic/tclOOBasic.c): the
+        // only arity check is `objc - Tcl_ObjectContextSkippedArgs(context) <
+        // 0`, never tripped by a zero-name call, so bare `my variable` is a
+        // legal no-op returning "". This project's own VM agrees
+        // (`tcl-vm/src/cmd_oo.rs::builtin_method`'s "variable" arm loops over
+        // `args` with no emptiness check). Wording is identical in object.n
+        // across 8.6, 9.0, and 9.1 — my.n's own page only shows the EXAMPLES
+        // usage, not the arity contract. (The same C function also rejects a
+        // varName that resolves to an array element, "name refers to an
+        // element in an array" / errorCode {TCL UPVAR LOCAL_ELEMENT}, on top
+        // of the documented "::"-separator restriction below; neither this
+        // registry's static spec nor this project's VM currently enforces the
+        // array-element case.)
+        arity: Arity::any(),
+        detail: "Link each named object-instance variable into the current method's local scope; a bare `my variable` (no names) is a legal no-op. Each varName must be unqualified — no :: namespace separator.",
+        synopsis: "my variable ?varName ...?",
+        return_type: Some(TclType::String),
+        arg_role_resolver: Some(my_variable_arg_roles),
+        arg_role_resolver_roles: &[ArgRole::VarWrite],
+        side_effects: &[SideEffect {
+            target: SideEffectTarget::Variable,
+            writes: true,
+            ..SideEffect::DEFAULT
+        }],
+        surface: Some(SpecSurface::TCL86_PLUS),
+        semantics: SemanticsDeclaration::Declared(&crate::value_transfer::scope_alias::MY_VARIABLE),
+        ..SubCommand::DEFAULT
+    },
+    SubCommand {
+        name: "varname",
+        arity: Arity::exact(1),
+        detail: "Return the fully qualified name of an object-instance variable, for a trace, `-textvariable` or `vwait`.",
+        synopsis: "my varname varName",
+        return_type: Some(TclType::String),
+        arg_roles: &[(0, ArgRole::VarCell)],
+        surface: Some(SpecSurface::TCL86_PLUS),
+        ..SubCommand::DEFAULT
+    },
+];
 
 /// `my` invokes a method implementation the registry cannot see into — an
 /// arbitrary, program-defined method body supplied at runtime by whichever

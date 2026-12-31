@@ -172,8 +172,8 @@ impl Guards<'_> {
     ) {
         let arguments = super::segmented_command_arguments(command);
         let Some(phases) = spec
-            .ordered_caller_scripts
-            .and_then(|select| select(InvocationArguments::structured(&arguments)))
+            .test_call
+            .and_then(|test| test.scripts(InvocationArguments::structured(&arguments)))
         else {
             return;
         };

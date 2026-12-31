@@ -43,6 +43,7 @@ use std::hash::Hash;
 use std::rc::Rc;
 use std::sync::Arc;
 
+mod passed_words;
 mod source_proof;
 mod stored_text;
 
@@ -430,6 +431,8 @@ pub struct ModuleCommandBindings {
     rebound_builtins: Arc<ReboundBuiltins>,
     /// What code stored as text may replace, published with it.
     stored_rebindings: Arc<stored_text::StoredRebindings>,
+    /// The variables that a computed word may name, published with it.
+    variables_spelled_as_data: Arc<BTreeSet<String>>,
 }
 
 /// The builtins that a module may replace.
@@ -482,6 +485,7 @@ impl PartialEq for ModuleCommandBindings {
             && self.jumps == other.jumps
             && self.unseen_event_handlers == other.unseen_event_handlers
             && self.stored_rebindings == other.stored_rebindings
+            && self.variables_spelled_as_data == other.variables_spelled_as_data
     }
 }
 
@@ -1483,6 +1487,9 @@ impl ModuleCommandBindings {
                 observed.root_boundary_bindings = next.bindings;
                 observed.stored_rebindings =
                     Arc::new(stored_text::StoredRebindings::of(module, registry));
+                observed.variables_spelled_as_data = Arc::new(
+                    passed_words::variables_spelled_as_data(&module.source, registry),
+                );
                 observed.rebound_builtins = Arc::new(ReboundBuiltins {
                     names: observed.moved_builtins(registry),
                     any: observed.unnameable_rebinding_subject,
@@ -1986,6 +1993,12 @@ impl ModuleCommandBindings {
     #[must_use]
     pub(crate) fn holds_a_command_table(&self) -> bool {
         !self.baseline.semantics.binding_names().is_empty()
+    }
+
+    /// The variables that a computed word passed to a command of a package may
+    /// name.
+    pub(crate) fn variables_spelled_as_data(&self) -> &BTreeSet<String> {
+        &self.variables_spelled_as_data
     }
 
     /// The builtins that the module may replace, by canonical name.
@@ -4696,21 +4709,30 @@ fn readable_script_argument(
         .map(str::to_owned)
         .or_else(|| {
             let source = invocation.arguments.get(index)?;
-            let crate::ir_helpers::ExecutionNamespace::Exact(namespace) = namespace else {
-                return None;
-            };
-            constructed_script_words_with(source, registry, bindings, namespace, trust).map(
-                |words| {
-                    let word = |word: Option<String>| {
-                        word.map_or_else(
-                            || UNKNOWN_VALUE_WORD.to_owned(),
-                            |value| tcl_syntax::list::join_list([value]),
-                        )
-                    };
-                    words.into_iter().map(word).collect::<Vec<_>>().join(" ")
-                },
-            )
+            constructed_script_text(source, registry, bindings, namespace, trust)
         })
+}
+
+/// The script a word such as `[list set x $v]` builds, with
+/// [`UNKNOWN_VALUE_WORD`] for each word whose value the source does not state.
+pub(crate) fn constructed_script_text(
+    word: &str,
+    registry: &CommandRegistry,
+    bindings: &ModuleCommandBindings,
+    namespace: &crate::ir_helpers::ExecutionNamespace,
+    trust: ConstructorTrust,
+) -> Option<String> {
+    let crate::ir_helpers::ExecutionNamespace::Exact(namespace) = namespace else {
+        return None;
+    };
+    let words = constructed_script_words_with(word, registry, bindings, namespace, trust)?;
+    let written = |word: Option<String>| {
+        word.map_or_else(
+            || UNKNOWN_VALUE_WORD.to_owned(),
+            |value| tcl_syntax::list::join_list([value]),
+        )
+    };
+    Some(words.into_iter().map(written).collect::<Vec<_>>().join(" "))
 }
 
 pub(crate) fn qualify_execution_name(
@@ -4772,6 +4794,9 @@ pub(crate) enum ConstructorTrust {
     /// takes not to rebind it. A word whose value is computed is read as one
     /// unknown value.
     SeenCode,
+    /// As [`Self::SeenCode`], but a word that another constructor builds, at
+    /// most this many levels deep, is read as the text it gives.
+    SeenScripts(u8),
 }
 
 /// The words the constructor returns, `None` for one whose value the source
@@ -4803,7 +4828,8 @@ fn constructed_script_words_with(
     let words: Vec<Option<String>> = tokens
         .words()
         .iter()
-        .map(|word| {
+        .zip(&command.texts)
+        .map(|(word, text)| {
             match crate::registry_invocation::effective_invocation_word(
                 word,
                 &config,
@@ -4812,9 +4838,17 @@ fn constructed_script_words_with(
                 crate::registry_invocation::EffectiveInvocationWord::Literal(value) => {
                     Some(Some(value))
                 }
-                crate::registry_invocation::EffectiveInvocationWord::Dynamic => {
-                    (trust == ConstructorTrust::SeenCode).then_some(None)
-                }
+                crate::registry_invocation::EffectiveInvocationWord::Dynamic => match trust {
+                    ConstructorTrust::Sound => None,
+                    ConstructorTrust::SeenCode | ConstructorTrust::SeenScripts(0) => Some(None),
+                    ConstructorTrust::SeenScripts(levels) => Some(constructed_script_text(
+                        text,
+                        registry,
+                        bindings,
+                        &crate::ir_helpers::ExecutionNamespace::Exact(namespace.to_owned()),
+                        ConstructorTrust::SeenScripts(levels - 1),
+                    )),
+                },
                 crate::registry_invocation::EffectiveInvocationWord::Expanded
                 | crate::registry_invocation::EffectiveInvocationWord::Opaque => None,
             }
@@ -4828,7 +4862,9 @@ fn constructed_script_words_with(
     // on the same conservative rule.
     let may_be_unknown = match trust {
         ConstructorTrust::Sound => bindings.target_may_be_unknown(builder, namespace),
-        ConstructorTrust::SeenCode => bindings.target_resolution_may_be_unknown(builder, namespace),
+        ConstructorTrust::SeenCode | ConstructorTrust::SeenScripts(_) => {
+            bindings.target_resolution_may_be_unknown(builder, namespace)
+        }
     };
     if may_be_unknown {
         return None;

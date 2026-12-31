@@ -2740,3 +2740,65 @@ fn a_replaced_command_is_given_a_name_in_a_test_3093() {
     .collect();
     check(&cases);
 }
+
+/// All the options of a test in one word are the options of the test. What such
+/// a test unsets for a later one is not followed.
+#[test]
+fn the_options_in_one_word_3601() {
+    check(&[
+        right(
+            r"package require tcltest
+::tcltest::test t d {-body {puts $x}}",
+            &["x"],
+        ),
+        right(
+            r"package require tcltest
+::tcltest::test t d {
+    -setup {set x 1}
+    -body {puts $x; puts $y}
+    -cleanup {unset x}
+}",
+            &["y"],
+        ),
+        missed(
+            r"package require tcltest
+namespace import ::tcltest::*
+set x 1
+test a d {-body {puts $x} -cleanup {unset x}}
+test b d {-body {puts $x}}",
+            &["x"],
+        ),
+        right(
+            r"package require tcltest
+catch {::tcltest::test t d {-body {puts $x}}}",
+            &["x"],
+        ),
+        // As with options written as words: the read fails wherever it runs.
+        Case {
+            script: r"package require tcltest
+::tcltest::test t d {-constraints never -body {puts $x}}",
+            unset: &[],
+            reported: &["x"],
+        },
+    ]);
+}
+
+/// The form without options is known from its odd number of words, whatever
+/// the constraints are.
+#[test]
+fn a_computed_constraint_does_not_hide_the_body() {
+    check(&[
+        right(
+            r"package require tcltest
+set c [list unix]
+::tcltest::test t d $c {puts $x} 1",
+            &["x"],
+        ),
+        right(
+            r"package require tcltest
+set c [list unix]
+::tcltest::test t d $c {set x 1; puts $x} 1",
+            &[],
+        ),
+    ]);
+}

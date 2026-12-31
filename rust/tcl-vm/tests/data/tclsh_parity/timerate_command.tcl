@@ -25,17 +25,19 @@ labels {timerate -calibrate {} 5}
 labels {timerate -calibrate -- {} -5}
 say {timerate -calibrate {} 0}
 say {timerate {error no} 100 0}
-count {timerate {incr n} 100000 7}
+# A pause in an early pass makes `timerate` expect the next one past the time
+# limit and stop, so a script that prints its count needs a very long limit.
+count {timerate {incr n} 1000000000000 7}
 say {set n}
-count {timerate {if {[incr n] > 9} break} 100000}
+count {timerate {if {[incr n] > 9} break} 1000000000000}
 say {set n}
-count {timerate {incr n; continue; incr n} 100000 4}
+count {timerate {incr n; continue; incr n} 1000000000000 4}
 say {set n}
 count {timerate {after 1} 0}
 count {timerate {after 1} -10}
 proc r {} {timerate {return early} 1000; return late}
 say r
-proc local {} {set v 1; timerate {incr v} 1000 5; set v}
+proc local {} {set v 1; timerate {incr v} 1000000000000 5; set v}
 say local
 foreach c {
     {timerate} {timerate a b c d} {timerate -direct} {timerate -overhead 1}

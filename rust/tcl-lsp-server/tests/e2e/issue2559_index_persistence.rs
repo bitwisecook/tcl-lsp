@@ -197,18 +197,37 @@ fn a_reopened_tab_restores_complete_diagnostics_and_live_index_facts() {
     assert_eq!(edited_index["diagnosticsOrigin"], "liveSession");
     lsp.request("shutdown", serde_json::Value::Null);
     drop(lsp);
+}
 
-    fs::write(&provider, "proc support {} {return 2}\n").unwrap();
-    let mut lsp = fixture.spawn(true);
-    lsp.initialize_at(&uri(&root));
-    lsp.open_document(&uri(&main), source);
-    await_workspace_scan(&lsp, 0);
-    assert!(!lsp.await_diagnostics(&uri(&main)).is_empty());
-    assert!(lsp.notifications().iter().all(|note| {
-        !note["params"]["message"]
-            .as_str()
-            .is_some_and(|text| text.contains("index: diagnostics restored"))
-    }));
+#[test]
+fn a_changed_definition_is_not_answered_with_saved_diagnostics() {
+    let fixture = Fixture::new();
+    let root = fixture.0.join("project");
+    let main = root.join("main.tcl");
+    let provider = root.join("support.tcl");
+    let main_uri = uri(&main);
+    let source = "support extra\n";
+    fs::write(&main, source).unwrap();
+    fs::write(&provider, "proc support {} {return 1}\n").unwrap();
+    // Each session scans the workspace first: a result from before the scan
+    // holds whatever `support.tcl` says.
+    let session = || {
+        let mut lsp = fixture.start(true);
+        let diagnostics = lsp.open_ready(&main_uri, source);
+        wait_for_diagnostic_snapshot(&fixture.0.join("cache"), &main_uri);
+        lsp.request("shutdown", serde_json::Value::Null);
+        let restored = lsp.notifications().iter().any(|note| {
+            note["params"]["message"]
+                .as_str()
+                .is_some_and(|text| text.contains("index: diagnostics restored"))
+        });
+        (diagnostics, restored)
+    };
+    let (too_many, _) = session();
+    assert!(!too_many.is_empty());
+    assert_eq!(session(), (too_many, true));
+    fs::write(&provider, "proc support {word} {return $word}\n").unwrap();
+    assert_eq!(session(), (Vec::new(), false));
 }
 
 #[test]

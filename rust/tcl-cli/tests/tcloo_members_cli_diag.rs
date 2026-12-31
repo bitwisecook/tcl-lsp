@@ -138,6 +138,11 @@ fn a_method_that_no_definition_adds_stays_unknown() {
             false,
         ),
         (
+            "oo::class create C {method b {} {}}\nset c [C new]\n\
+             oo::objdefine $c method a {} {}\n$c a\noo::objdefine $c deletemethod a\n",
+            false,
+        ),
+        (
             "oo::class create D {method b {} {}}\noo::class create C\nset c [C new]\n\
              oo::objdefine $c class D\n$c b\n",
             false,

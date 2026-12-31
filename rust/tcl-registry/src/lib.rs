@@ -126,6 +126,7 @@ pub mod state_transition;
 pub mod substitution;
 pub mod symbol_def;
 pub mod taint;
+pub mod test_call;
 pub mod test_shell;
 pub mod tk_geometry;
 pub mod traits;
@@ -229,10 +230,11 @@ pub mod prelude {
     pub use crate::spec::{
         BytePayloadSpec, CaseForceListShape, CaseListSpec, CaseMatchMode, CommandSpec,
         ConstraintReport, ConstraintSlot, ConstraintsHook, ContextGate, DefaultFormFirstWord,
-        ExpectedCompletion, InlineCaseClause, ObjectClassSpec, OoContextFact, OptionFacts,
-        OptionPlacement, OptionRelation, OptionScope, OptionTerm, ScriptTimingResolver, SubCommand,
-        SubSubCommand, VersionedArgValue, leading_option_word_count,
-        leading_option_word_count_with, resolve_option_prefix, resolve_option_prefix_with,
+        ExpectedCompletion, InlineCaseClause, MethodSubject, ObjectClassSpec, OoContextFact,
+        OptionFacts, OptionPlacement, OptionRelation, OptionScope, OptionTerm,
+        ScriptTimingResolver, SubCommand, SubSubCommand, VersionedArgValue,
+        leading_option_word_count, leading_option_word_count_with, resolve_option_prefix,
+        resolve_option_prefix_with,
     };
     pub use crate::state_transition::{
         CallerFrameSelection, ChildInterpreterSafety, CommandBindingDefinitionKind,
@@ -272,8 +274,9 @@ pub use bigip::{BigipObjectSpec, BigipPropertySpec, BigipRegistry, ValueKind};
 pub use body_kind::{BodyInterpreter, BodyKind};
 pub use byte_array_effect::ByteArrayEffect;
 pub use cache::{
-    core_surface_generation, default_registry, overlay_epoch, register_core_surface_specs,
-    register_overlay_builder, registry_for_profile_with_overlay, safe_interp_hidden_commands,
+    core_surface_generation, default_registry, overlay_epoch, overlay_with_imports,
+    register_core_surface_specs, register_overlay_builder, registry_for_profile_with_overlay,
+    safe_interp_hidden_commands,
 };
 pub use clause_grammar::{
     ClauseAbstention, ClauseGrammarSpec, ClauseKeyword, ClausePlan, ClauseRow, ClauseRowId,
@@ -345,9 +348,9 @@ pub use side_effects::SideSwitchTarget;
 pub use spec::{
     BytePayloadSpec, CaseForceListShape, CaseListSpec, CaseMatchMode, ClassObjectReceiver,
     CommandSpec, ConstraintReport, ConstraintSlot, ConstraintsHook, ContextGate,
-    DefaultFormFirstWord, ExpectedCompletion, InlineCaseClause, ObjectClassSpec, OoContextFact,
-    OptionFacts, OptionPlacement, OptionRelation, OptionScope, OptionTerm, ScriptTimingResolver,
-    SubCommand, SubSubCommand, VersionedArgValue,
+    DefaultFormFirstWord, ExpectedCompletion, InlineCaseClause, MethodSubject, ObjectClassSpec,
+    OoContextFact, OptionFacts, OptionPlacement, OptionRelation, OptionScope, OptionTerm,
+    ScriptTimingResolver, SubCommand, SubSubCommand, VersionedArgValue,
 };
 pub use special_vars::{
     SPECIAL_VARS, SpecialVarKey, SpecialVarKind, SpecialVarSpec, StartupBinding, VarAccess,

@@ -273,6 +273,11 @@ pub enum OoContextFact {
     /// never consult the interpreter's namespace table — so no namespace has
     /// to exist for the chain to be sound.
     DefiningClass,
+    /// The class the current object was made from. Declared under the empty
+    /// word, it says that the command itself stands for that class, so the
+    /// call `myclass m` runs the class's method `m`. No source constant: the
+    /// object can be one of a subclass.
+    ClassOfObject,
 }
 
 /// Metadata for a `TclOO` / megawidget class whose instances are dispatched as
@@ -2366,7 +2371,8 @@ pub struct CommandSpec {
     /// Deliberately keyed on the *word*, not the command: `self`'s nine words
     /// differ — only `class` names something the source fixes.  See
     /// [`OoContextFact`] for the oracle transcript and the abstention shapes
-    /// the consumer must still apply on top of this declaration.
+    /// the consumer must still apply on top of this declaration.  The empty
+    /// word stands for the command itself, called with a method name.
     pub oo_context_facts: &'static [(&'static str, OoContextFact)],
 
     /// Argument-0 closed [`ArgValue`] words for which a bracketed command
@@ -2393,18 +2399,14 @@ pub struct CommandSpec {
     /// error, knows the script option's failures are the test's subject.
     pub expected_completion: Option<ExpectedCompletion>,
 
-    /// The argument that, when it is the last one, holds every option of the
-    /// call as one list: `test name description {-body {…} -result …}`.
-    /// Each element then means what the same word would mean on its own.
-    pub packed_options_at: Option<u8>,
-
-    /// Select the source arguments a command evaluates in the caller's frame:
-    /// setup first, body on normal setup completion, cleanup after either
-    /// outcome. A command may skip the sequence altogether.
-    pub ordered_caller_scripts: Option<OrderedCallerScriptResolver>,
+    /// What the words of a test-definition command mean: its name, its
+    /// scripts, which run in the caller's frame, and what it expects.
+    pub test_call: Option<crate::test_call::TestCallSpec>,
 }
 
-/// Post-head argument indices of the scripts selected for one invocation.
+/// The scripts a command evaluates in its caller's frame: setup first, body on
+/// normal setup completion, cleanup after either outcome. A command may skip
+/// the sequence altogether. The numbers are arguments, after the head.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct OrderedCallerScripts {
     /// Runs before the body, even when written after it.
@@ -2417,15 +2419,11 @@ pub struct OrderedCallerScripts {
     pub guard: Option<usize>,
 }
 
-/// Resolve the sequence only when the source words prove the argument layout.
-pub type OrderedCallerScriptResolver =
-    fn(crate::InvocationArguments<'_>) -> Option<OrderedCallerScripts>;
-
 /// The options of [`CommandSpec::expected_completion`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct ExpectedCompletion {
     /// The option whose value lists the completion codes the script may
-    /// finish with (`-returnCodes`).
+    /// finish with (`-returnCodes`), in upper or lower case.
     pub codes_option: &'static str,
     /// The script option those codes describe (`-body`).
     pub script_option: &'static str,
@@ -2867,8 +2865,7 @@ impl CommandSpec {
         oo_context_facts: &[],
         self_receiver_words: &[],
         expected_completion: None,
-        packed_options_at: None,
-        ordered_caller_scripts: None,
+        test_call: None,
     };
 
     /// The conservative fact for a command a native extension registers:
@@ -4503,6 +4500,26 @@ pub struct SubSubCommand {
     /// tclsh 8.6.18 / 9.0.4: `oo::class create F { self method make {}
     /// { return f } }; set o [F new]; [info object class $o] make` → `f`.
     pub returns_object_class: bool,
+    /// The operation takes an object word and then the name of one of its
+    /// methods (`info class definition CLS m`, `info object call OBJ m`), so
+    /// that second word is a reference to the method. tclsh 8.6.18 / 9.0.4
+    /// answer `unknown method "m"` when it is left behind by a rename.
+    pub names_method_of: Option<MethodSubject>,
+    /// The operation answers a list of member names: of methods, filters,
+    /// properties or variables (`info object methods OBJ`). A program that
+    /// calls it can use a member's name as data, so a rename that leaves the
+    /// name in some text can change what the program does.
+    pub lists_member_names: bool,
+}
+
+/// Whose methods the method word of an introspection operation names
+/// ([`SubSubCommand::names_method_of`]).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum MethodSubject {
+    /// Those the class in the object word gives its instances.
+    ClassInstances,
+    /// Those the object itself answers.
+    Object,
 }
 
 /// The option table one call dispatches on, as resolved by
@@ -4542,6 +4559,8 @@ impl SubSubCommand {
         lifecycle: Lifecycle::UNSPECIFIED,
         options: None,
         returns_object_class: false,
+        names_method_of: None,
+        lists_member_names: false,
     };
 
     /// Whether this second-level subcommand exists given the resolved

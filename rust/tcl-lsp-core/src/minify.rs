@@ -993,8 +993,8 @@ struct RenameBarriers {
     /// The words that an alias puts before the arguments of a call. The call
     /// can stand in any scope, so none of them renames such a variable.
     aliased: PassedWords,
-    /// The words that the document spells as data, read only for
-    /// `passes_computed_names` and `aliased`.
+    /// The words that the document spells as data, read only where a command
+    /// can use one of them as a name or as code.
     data_words: FxHashSet<String>,
     /// The text of every command outside the scripts nested in it, less the
     /// words that spell variables, from start to end offset.
@@ -1064,7 +1064,8 @@ fn static_subcommand_word<'s>(
 /// * A **dynamic** subcommand word on a command that has any flagged
 ///   subcommand is assumed to be the worst-case subcommand.
 /// * Code or a variable name that is not written in place bars what it can
-///   reach ([`add_computed_word_barriers`]).
+///   reach, which is **every** scope where the document's data spells a
+///   caller-frame command ([`add_computed_word_barriers`]).
 fn find_rename_barriers(
     source: &str,
     analysis: &AnalysisResult,
@@ -1193,6 +1194,7 @@ fn add_computed_word_barriers(
     out: &mut RenameBarriers,
 ) {
     let procedures = procedure_labels(&analysis.global_scope, "::");
+    let mut runs_data = false;
     for_each_command(
         source,
         env,
@@ -1203,6 +1205,7 @@ fn add_computed_word_barriers(
             let offset = base + command[0].tokens[0].span.start();
             let names = NameWords::of(sm, command, &roles);
             let computed = ComputedCode::of(sm, command, &roles);
+            runs_data |= computed.any;
             out.procs |= computed.any;
             out.global_variables |= computed.any || names.computed || names.qualified;
             let text = command_span(command);
@@ -1280,9 +1283,18 @@ fn add_computed_word_barriers(
             }
         },
     );
-    if !out.passes_computed_names.is_empty() || out.aliased.computed {
+    if !out.passes_computed_names.is_empty() || out.aliased.computed || runs_data {
         out.data_words = data_words(source, env.dialect, &out.written);
     }
+    // `set s {upvar 1 $n v; set v}; eval $s` reaches a caller's variable.
+    out.all_variable_scopes |= runs_data
+        && [
+            Traits::ALIASES_CALLER_FRAME,
+            Traits::EVALUATES_IN_SHIFTED_FRAME,
+        ]
+        .into_iter()
+        .flat_map(|reach| env.registry.commands_with_trait(reach))
+        .any(|command| out.data_words.contains(command));
 }
 
 /// The words of `written` text that are not part of a `$variable`, with their
@@ -5041,6 +5053,28 @@ mod tests {
             "proc f {} {\n    set myvar 1\n    unset myvar\n    set other 2\n    return $other\n}\n",
         );
         assert_eq!(out, "proc f {} {set a 1;unset a;set b 2;return $b}");
+    }
+
+    #[test]
+    fn compact_keeps_names_that_a_script_kept_as_data_can_link_3721() {
+        let caller = "proc use {} {\n    set callervar 5\n    return [get callervar]\n}\n";
+        for get in [
+            "proc get n {set s {upvar 1 $n v; set v}; eval $s}",
+            "proc get n {set s {uplevel 1 [list set $n]}; eval $s}",
+            "proc get n {set s {::upvar 1 $n v; set v}; catch $s r; return $r}",
+            "proc get n {foreach s {{upvar 1 $n v} {set v}} {set r [eval $s]}; return $r}",
+        ] {
+            let out = min_compact(&format!("{get}\n{caller}"));
+            assert!(out.contains("set callervar 5"), "{out}");
+        }
+        // Data that nothing runs, or that reaches no caller, bars no rename.
+        for get in [
+            "proc get n {puts {see upvar}; return 1}",
+            "proc get n {set s {puts $n}; eval $s}",
+        ] {
+            let out = min_compact(&format!("{get}\n{caller}"));
+            assert!(!out.contains("set callervar 5"), "{out}");
+        }
     }
 
     #[test]

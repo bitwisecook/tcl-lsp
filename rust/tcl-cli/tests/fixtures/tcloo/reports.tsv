@@ -19,7 +19,7 @@ next_ctor_wrong_args	8.6-9.1	*	*	*	missing	no next constructor implementation
 next_none	8.6-9.1	*	*	*	missing	no next method implementation
 next_none_ctor	8.6-9.1	*	*	*	missing	no next constructor implementation
 nextto_not_super	8.6-9.1	*	*	*	missing	method has no non-filter implementation by "Z"
-nextto_unknown	8.6-9.1	*	*	*	missing	Zed does not refer to an object
+nextto_unknown	8.6-9.1	1	W123	hint	expected	the error
 next_outside	8.6-9.1	1	W123	hint	expected	the error
 self_outside	8.6-9.1	1	W123	hint	expected	the error
 my_outside	8.6-9.1	1	W123	hint	expected	the error
@@ -78,7 +78,7 @@ objtype_flow_param	8.6-9.1	4	W308	warning	expected	the error
 objtype_field	8.6-9.1	2	W308	warning	expected	the error
 dup_method_ok_shadow	8.6-9.1	*	*	*	missing	wrong # args: should be "::oo::Obj# m x"
 my_method_typo_ns	8.6-9.1	1	W308	warning	expected	the error
-varname_arity	8.6-9.1	*	*	*	missing	wrong # args: should be "my varname varName"
+varname_arity	8.6-9.1	1	E002	error	expected	the error
 class_method_via_instance	8.6-9.1	*	*	*	missing	unknown method "mk": must be destroy
 instance_method_on_class	8.6-9.1	2	W308	warning	expected	the error
 abstract_new	8.6	1	W002	warning	expected	not in this release
@@ -122,8 +122,8 @@ link_unknown	9.0-9.1	*	*	*	missing	unknown method "nope": must be <cloned>, dest
 callback_unknown	8.6	1	W002	warning	expected	not in this release
 callback_unknown	8.6	1	W123	hint	expected	the error
 callback_unknown	9.0-9.1	*	*	*	missing	unknown method "nope": must be <cloned>, destroy, eval, m, unknown, variable or varname
+myclass_unknown	8.6	1	W002	warning	expected	not in this release
 myclass_unknown	8.6	1	W123	hint	expected	the error
-myclass_unknown	9.0-9.1	1	W123	hint	false	myclass exists from 9.0
 myclass_unknown	9.0-9.1	*	*	*	missing	unknown method "nope": must be <cloned>, create, createWithNamespace, destroy, eval, new, unknown, variable or varname
 method_bad_flag	8.6-9.1	1	E003	error	expected	the error
 defns_badkind	8.6	1	W002	warning	expected	not in this release
@@ -156,8 +156,8 @@ prop_info	8.6	2	W135	warning	expected	not in this release
 abstract	8.6	1	W002	warning	expected	not in this release
 singleton	8.6	1	W002	warning	expected	not in this release
 classmethod	8.6	1	W002	warning	expected	not in this release
+classmethod	8.6	1	W002	warning	expected	not in this release
 classmethod	8.6	1	W123	hint	expected	the error
-classmethod	9.0-9.1	1	W123	hint	false	myclass exists from 9.0
 classvariable	8.6	1	W002	warning	expected	not in this release
 classvariable	8.6	1	W120	warning	expected	a package has it in this release
 initialize	8.6	1	W002	warning	expected	not in this release
@@ -199,8 +199,8 @@ cfg_varlink	8.6	1	W002	warning	expected	not in this release
 log_nspath	8.6-9.1	2	W002	warning	false	the class's own log command
 log_nspath	8.6-9.1	2	W123	hint	false	the class's own log command
 classns_proc	8.6	1	W002	warning	expected	not in this release
+myclass_use	8.6	1	W002	warning	expected	not in this release
 myclass_use	8.6	1	W123	hint	expected	the error
-myclass_use	9.0-9.1	1	W123	hint	false	myclass exists from 9.0
 callback_args	8.6	1	W002	warning	expected	not in this release
 callback_args	8.6	1	W123	hint	expected	the error
 objdef_private	8.6	2	W002	warning	expected	not in this release

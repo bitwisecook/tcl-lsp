@@ -35,6 +35,7 @@
 //! It also owns the `TclOO` **frame** classifier ([`OoFrame`]), the
 //! LSP-side half of the scoping rule for the `oo::Helpers` family.
 
+use tcl_compiler::analyser::class_hierarchy::{CONSTRUCTOR_MEMBER, class_member_def};
 use tcl_compiler::analyser::{AnalysisResult, MethodDef};
 use tcl_registry::CommandRegistry;
 
@@ -137,4 +138,96 @@ pub(crate) fn method_dispatch_provider<'a>(
     analysis
         .class_hierarchy()
         .dispatch_provider(class_q, method, external, bucket)
+}
+
+/// The class member that a call runs.
+pub(crate) struct CalledMember<'a> {
+    /// The class that provides the member, or `None` for a method that
+    /// `oo::objdefine` gave to one object.
+    pub(crate) provider: Option<&'a str>,
+    pub(crate) def: &'a MethodDef,
+    /// How many of the call's arguments come before the member's own: the
+    /// method name, or the words of `C create NAME`.
+    pub(crate) leading_args: usize,
+}
+
+/// Where a call is written.
+#[derive(Clone, Copy)]
+pub(crate) struct CallSite<'a> {
+    pub(crate) source: &'a str,
+    pub(crate) line: u32,
+    pub(crate) character: u32,
+    pub(crate) offset: u32,
+}
+
+/// The member that the call `head args…` runs: a method of an object or
+/// class, the constructor that `C new` runs, or the next implementation that
+/// `next` and `nextto` run. `None` when `head` is no such call, or when the
+/// member is not known.
+pub(crate) fn called_member<'a>(
+    analysis: &'a AnalysisResult,
+    head: &str,
+    args: &[String],
+    site: CallSite<'_>,
+) -> Option<CalledMember<'a>> {
+    use crate::definition as def;
+    let profile = crate::profile_for_dialect(&analysis.dialect);
+    let config = tcl_lexer::LexerConfig::for_profile(Some(profile));
+    let first = args.first().map(String::as_str);
+    let member = |(provider, def), leading_args| CalledMember {
+        provider: Some(provider),
+        def,
+        leading_args,
+    };
+    if def::is_next_chain_keyword_in(profile, head) {
+        let names_target = def::next_chain_names_a_target_in(profile, head);
+        let target = if names_target { Some(first?) } else { None };
+        return def::next_member(analysis, site.source, site.offset, target)
+            .map(|found| member(found, usize::from(names_target)));
+    }
+    let method = first?;
+    if def::is_self_dispatch_keyword(head) || def::is_self_receiver_call(head, config) {
+        let (class_q, bucket) = def::self_dispatch_class_at(analysis, site.source, site.offset)?;
+        return method_dispatch_provider(analysis, class_q, method, false, bucket)
+            .map(|found| member(found, 1));
+    }
+    let (receiver, is_dollar) = if head.starts_with('$') {
+        (tcl_syntax::naming::var_reference(head), true)
+    } else {
+        (head, false)
+    };
+    if let Some(record) = def::object_method_record_at(
+        analysis,
+        site.source,
+        receiver,
+        method,
+        site.line,
+        site.character,
+    ) {
+        return Some(CalledMember {
+            provider: None,
+            def: &record.def,
+            leading_args: 1,
+        });
+    }
+    let class_object = def::class_object_receiver_class(analysis, head, site.offset);
+    let (class_q, bucket) = match &class_object {
+        Some(class) => (class, MethodBucket::Class),
+        None => def::receiver_class_and_bucket_at(analysis, receiver, is_dollar, site.offset)?,
+    };
+    if let Some(found) = method_dispatch_provider(analysis, class_q, method, true, bucket) {
+        return Some(member(found, 1));
+    }
+    if bucket == MethodBucket::Instance {
+        return None;
+    }
+    let registry = crate::registry_for_dialect_profile(profile);
+    let made = analysis.class_manufacturer_method(registry, class_q, method)?;
+    let provider = analysis
+        .class_hierarchy()
+        .constructor_provider(class_q, site.source)?;
+    let class = analysis.all_classes.get(provider)?;
+    let constructor = class_member_def(class, CONSTRUCTOR_MEMBER)?;
+    let found = (class.qualified_name.as_str(), constructor);
+    Some(member(found, usize::from(made.constructor_args_from)))
 }

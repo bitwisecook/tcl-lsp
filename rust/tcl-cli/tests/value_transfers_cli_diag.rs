@@ -3919,6 +3919,85 @@ fn w210_a_script_run_in_a_loop_may_set_a_variable_3724() {
     }
 }
 
+/// So does one that a command by itself or a condition runs (#3724), and an
+/// `unset` that follows it on some path to the read takes the variable away.
+#[test]
+fn w210_a_script_run_by_a_statement_or_a_condition_may_set_a_variable_3724() {
+    let bodies = [
+        ("catch $s", false),
+        ("foreach i {1 2} {catch $s err}", false),
+        ("if {[catch $s err]} {puts bad}", false),
+        ("foreach i {1 2} {if {![catch $s]} {puts fine}}", false),
+        ("if {$c && [catch $s err]} {puts bad}", false),
+        ("if {0} {} elseif {[catch $s]} {puts bad}", false),
+        ("while {[catch $s]} {break}", false),
+        ("if {[subst $t] eq {}} {puts bad}", false),
+        ("foreach i {1 2} {unset -nocomplain x; catch $s}", false),
+        ("if {[catch $s]} {puts bad} else {unset x; set x 1}", false),
+        ("if {[catch $s]} {puts bad}; unset x", true),
+        ("if {[catch $s]} {puts bad} else {unset x}", true),
+        (
+            "set rc [catch $s]; if {$rc} {puts bad} else {unset x}",
+            true,
+        ),
+        ("foreach i {1 2} {catch $s; unset x}", true),
+        ("puts $x; foreach i {1 2} {catch $s}", true),
+        ("if {[catch {uplevel 1 $s}]} {puts bad}", true),
+        ("if {[catch {string length $s}]} {puts bad}", true),
+        ("catch [list set x $c]", false),
+        ("catch [list eval $s]", false),
+        ("catch [list package require $c]", true),
+        ("foreach i {1 2} {catch [list string length $s]}", true),
+        ("catch $s; set r [if 1 {set y $x}]", false),
+        ("catch $s; set r [if 1 {unset x; set y $x}]", true),
+        ("catch $s; set r [if 1 {unset x; set y 1}]", true),
+    ];
+    let cases = bodies.map(|(body, unset)| {
+        let source = format!(
+            "proc p {{s t c}} {{\n{body}\nputs $x\n}}\np {{incr x}} {{[string range [incr x] 1 0]}} 1\n"
+        );
+        (source, unset)
+    });
+    for (source, unset) in &cases {
+        let found = w210_positions(source, "tcl8.6");
+        assert_eq!(!found.is_empty(), *unset, "{source}");
+    }
+    for (series, tclsh) in tclshs_from("8.6") {
+        for (source, unset) in &cases {
+            let run = common::run_tclsh_file(std::path::Path::new(&tclsh), source)
+                .expect("run the control");
+            let missing = String::from_utf8_lossy(&run.stderr).contains("can't read \"x\"");
+            assert_eq!(missing, *unset, "tclsh{series}: {source}");
+        }
+    }
+}
+
+/// A `test` body after such a script reads what the script may have set, and an
+/// `unset` in it or in an earlier one still shows (#3724).
+#[test]
+fn w210_a_test_after_a_script_that_is_data_is_still_read_3724() {
+    for (script, unset) in [
+        ("test a-1 {} {puts $x} {}", false),
+        ("test a-1 {} {set x 1; unset x; puts $x} {}", true),
+        ("test a-1 {} {unset x} {}\ntest a-2 {} {puts $x} {}", true),
+        (
+            "test a-1 {} {unset x} {}\ncatch $s\ntest a-2 {} {puts $x} {}\nputs $x",
+            false,
+        ),
+        ("unset -nocomplain x\ntest a-1 {} {puts $x} {}", true),
+    ] {
+        for run in ["catch $s", "set r [catch $s]", "if {[catch $s]} {puts bad}"] {
+            let source = format!(
+                "package require tcltest\nnamespace import tcltest::*\nset s {{set x 1}}\n{run}\n{script}\n"
+            );
+            let found = w210_positions(&source, "tcl8.6");
+            assert_eq!(!found.is_empty(), unset, "{source}");
+        }
+    }
+    let after = "set s {set x 1}\ncatch $s\ntcltest::test a-1 {} {unset x} {}\nputs $x\n";
+    assert_eq!(w210_positions(after, "tcl8.6").len(), 1);
+}
+
 /// Where nothing before the write in a caught script of the global frame can
 /// fail, a nested `catch` included, the write happens (#3673).
 #[test]
@@ -3948,6 +4027,162 @@ fn w210_a_nested_catch_does_not_stop_a_caught_global_script() {
                 assert_eq!(missing, unset, "tclsh{series}: {source}");
             }
         }
+    }
+}
+
+/// A script built by `list` has a known command wherever it stands: a loop's or
+/// a condition's own commands are no part of it.
+#[test]
+fn w210_a_script_built_by_list_counts_where_its_command_may_set_a_variable() {
+    let hosts = [
+        "if {[catch SCRIPT m]} {puts $m}",
+        "if {$c eq {}} {} elseif {[catch SCRIPT]} {puts e}",
+        "while {[catch SCRIPT]} {break}",
+        "if {[string length [if 1 SCRIPT]]} {puts y}",
+        "if {$c ne {}} SCRIPT",
+        "set n 0; while {[incr n] < 3} SCRIPT",
+        "for {set i 0} {$i < 1} {incr i} SCRIPT",
+        "for {set i 0} {$i < 2} SCRIPT {incr i}",
+    ];
+    let scripts = [
+        ("[list puts $c]", 1),
+        ("[list string length $c]", 1),
+        ("[list if 1 {puts $c}]", 1),
+        ("[list incr z]", 1),
+        ("[list set z(b) 1]", 1),
+        ("[list if 1 {incr z}]", 1),
+        ("[list eval {incr z}]", 1),
+        ("[list if 1 [list incr z]]", 1),
+        ("[list if 1 [list set b $c]]", 0),
+        ("[list helper z]", 1),
+        ("[list helper b]", 0),
+        ("[list other $c]", 1),
+        ("[list elsewhere $c z]", 1),
+        ("[list elsewhere $c b]", 0),
+        ("[list after 1 $c]", 1),
+        ("[list runner $c]", 0),
+        ("[list runner {set b 1}]", 0),
+        ("[list set b 1]", 0),
+        ("[list append b $c]", 0),
+        ("[list unset -nocomplain b]", 0),
+        ("[list $c x]", 0),
+        ("[list {*}$c]", 0),
+        ("[list eval $c]", 0),
+        ("$c", 0),
+    ];
+    for host in hosts {
+        for (script, expected) in scripts {
+            let host = host.replace("SCRIPT", script);
+            let source = format!(
+                "proc helper {{name}} {{upvar 1 $name v; set v 1}}\n\
+                 proc other {{text}} {{puts $text}}\n\
+                 proc runner {{script}} {{uplevel 1 $script}}\n\
+                 proc q {{c}} {{\n    {host}\n    puts $b\n}}\n"
+            );
+            let found = diagnostics_at(&source, "tcl8.6", &["W210"]);
+            let count = found.iter().filter(|(_, _, code)| code == "W210").count();
+            assert_eq!(count, expected, "{source}");
+        }
+    }
+}
+
+/// `list` builds the patterns and scripts of a `switch`, not a command.
+#[test]
+fn w210_a_pattern_list_that_is_data_may_set_a_variable() {
+    let switches = [
+        ("switch $c [list 1 $x default {list 3}]", 0),
+        ("switch $c [list 1 {set b 5}]", 0),
+        ("switch -- $c [list 1 $x 2 $c]", 0),
+        ("switch -exact -- $c [list 1 $x default {}]", 0),
+        ("switch $c $x", 0),
+        ("switch $c 1 $x", 0),
+        ("switch -glob -- $c [list 1 $x]", 0),
+        ("switch -- $c {1 {incr z} default {list 3}}", 1),
+    ];
+    let hosts = [
+        "SWITCH",
+        "catch {SWITCH}",
+        "if {$c} {SWITCH}",
+        "if {$c} {puts 1} else {SWITCH}",
+        "if {[string length [SWITCH]]} {puts 1}",
+        "if {[catch {SWITCH} m]} {puts $m}",
+        "while {[catch {SWITCH}]} {break}",
+        "foreach i {1 2} {SWITCH}",
+        "eval {SWITCH}",
+    ];
+    for host in hosts {
+        for (switch, expected) in switches {
+            let host = host.replace("SWITCH", switch);
+            let source = format!("proc q {{c x}} {{\n    {host}\n    puts $b\n}}\n");
+            let found = diagnostics_at(&source, "tcl8.6", &["W210"]);
+            let count = found.iter().filter(|(_, _, code)| code == "W210").count();
+            assert_eq!(count, expected, "{source}");
+        }
+    }
+}
+
+/// A read that no script known only at run time can precede, and one after an
+/// `unset` that follows the script, keep their warning, in a procedure and at
+/// the top level (#3724).
+#[test]
+fn w210_a_read_no_script_can_supply_is_reported_at_every_level() {
+    let bodies = [
+        ("puts $x; if {$c} $s", true),
+        ("puts $x; catch $s", true),
+        ("puts $x; while {$c} $s", true),
+        ("if {$c} $s; unset x; puts $x", true),
+        ("catch $s; unset -nocomplain x; puts $x", true),
+        ("catch $s; catch {unset x}; puts $x", true),
+        ("catch $s; catch {unset x} m; puts $x", true),
+        ("if {$c} $s; catch {unset -nocomplain x}; puts $x", true),
+        ("catch $s; catch {set x 2; unset x}; puts $x", true),
+        ("catch $s; catch {catch {unset x}}; puts $x", true),
+        ("foreach i {1 2} {catch $s; catch {unset x}; puts $x}", true),
+        ("catch $s; puts $x", false),
+        ("if {$c} $s; puts $x", false),
+        ("catch {unset x}; catch $s; puts $x", false),
+        ("catch $s; catch {unset y}; puts $x", false),
+        ("catch $s; catch {unset x}; catch $s; puts $x", false),
+    ];
+    for (body, unset) in bodies {
+        for source in [
+            format!("set s {{set x 1}}\nset c 1\n{body}\n"),
+            format!("proc p {{s c}} {{\n{body}\n}}\np {{set x 1}} 1\n"),
+        ] {
+            let found = w210_positions(&source, "tcl8.6");
+            assert_eq!(!found.is_empty(), unset, "{source}");
+            for (series, tclsh) in tclshs_from("8.6") {
+                let run = common::run_tclsh_file(std::path::Path::new(&tclsh), &source)
+                    .expect("run the control");
+                let missing = String::from_utf8_lossy(&run.stderr).contains("can't read \"x\"");
+                assert_eq!(missing, unset, "tclsh{series}: {source}");
+            }
+        }
+    }
+}
+
+/// #3574: a script that runs later in a loop does not hide that an `unset` or
+/// a read inside `catch` finds no variable on the first pass.
+#[test]
+fn a_later_script_does_not_hide_a_caught_first_pass_3574() {
+    for (body, code) in [
+        ("catch {unset f}\nset r [switch $t $s]", Some("W213")),
+        ("catch {puts $f}\nset r [switch $t $s]", Some("W210")),
+        ("try {unset f} on error {} {}\ncatch $s", Some("W213")),
+        ("catch {set q 1; unset f}\nset r [if 1 $s]", Some("W213")),
+        ("catch {catch $s; unset f}", None),
+        ("set r [switch $t $s]\ncatch {unset f}", None),
+        ("set r [switch $t $s]\ncatch {puts $f}", None),
+    ] {
+        let source = format!(
+            "proc p {{s t}} {{\nforeach i {{1 2}} {{\n{body}\n}}\n}}\np {{a {{set f 1}}}} a\n"
+        );
+        let found: Vec<_> = diagnostics_at(&source, "tcl8.6", &["W210", "W213"])
+            .into_iter()
+            .map(|(_, _, code)| code)
+            .filter(|code| code == "W210" || code == "W213")
+            .collect();
+        assert_eq!(found, Vec::from_iter(code.map(str::to_owned)), "{source}");
     }
 }
 

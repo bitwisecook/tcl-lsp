@@ -114,6 +114,7 @@ fn each_shell_reports_the_same_tests() {
             "{shown}"
         );
         assert_eq!((found[0].2, found[1].2), (Some(4), Some(5)), "{shown}");
+        assert_eq!((found[4].2, found[5].2), (Some(9), Some(9)), "{shown}");
         let named = |name: &str| {
             events
                 .iter()

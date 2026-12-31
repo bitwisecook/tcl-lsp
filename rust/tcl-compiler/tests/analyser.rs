@@ -4252,7 +4252,7 @@ mod oo_helpers_scoping {
     fn method_body_use_is_clean() {
         for (word, dialect) in FAMILY {
             let src = format!(
-                "oo::class create C {{\n    method foo {{}} {{ return 1 }}\n    method m {{}} {{ {word} foo }}\n}}\n"
+                "oo::class create C {{\n    method foo {{}} {{ return 1 }}\n    method m {{}} {{ {word} C }}\n}}\n"
             );
             assert!(
                 !fires(&src, dialect, "W123"),
@@ -4270,16 +4270,16 @@ mod oo_helpers_scoping {
         for (word, dialect) in FAMILY {
             for body in [
                 format!(
-                    "oo::class create C {{\n    method foo {{}} {{ return 1 }}\n    constructor {{}} {{ {word} foo }}\n}}\n"
+                    "oo::class create C {{\n    method foo {{}} {{ return 1 }}\n    constructor {{}} {{ {word} C }}\n}}\n"
                 ),
                 format!(
-                    "oo::class create C {{\n    method foo {{}} {{ return 1 }}\n    destructor {{ {word} foo }}\n}}\n"
+                    "oo::class create C {{\n    method foo {{}} {{ return 1 }}\n    destructor {{ {word} C }}\n}}\n"
                 ),
                 format!(
-                    "oo::class create C {{\n    method foo {{}} {{ return 1 }}\n    self method cm {{}} {{ {word} foo }}\n}}\n"
+                    "oo::class create C {{\n    method foo {{}} {{ return 1 }}\n    self method cm {{}} {{ {word} C }}\n}}\n"
                 ),
                 format!(
-                    "oo::class create C {{}}\nC create c1\noo::objdefine c1 {{\n    method om {{}} {{ {word} foo }}\n}}\n"
+                    "oo::class create C {{}}\nC create c1\noo::objdefine c1 {{\n    method om {{}} {{ {word} C }}\n}}\n"
                 ),
             ] {
                 assert!(
@@ -4298,7 +4298,7 @@ mod oo_helpers_scoping {
         // `apply {{} { link Helper }}` -> `invalid command name "link"`).
         for (word, dialect) in FAMILY {
             let src = format!(
-                "oo::class create C {{\n    method foo {{}} {{ return 1 }}\n    method m {{}} {{ apply {{{{}} {{ {word} foo }}}} }}\n}}\n"
+                "oo::class create C {{\n    method foo {{}} {{ return 1 }}\n    method m {{}} {{ apply {{{{}} {{ {word} C }}}} }}\n}}\n"
             );
             assert!(
                 fires(&src, dialect, "W123"),
@@ -4341,7 +4341,7 @@ mod oo_helpers_scoping {
         // TP — an ordinary proc is not a method context, however it is
         // nested.
         for (word, dialect) in FAMILY {
-            let src = format!("proc helper {{}} {{ {word} foo }}\n");
+            let src = format!("proc helper {{}} {{ {word} C }}\n");
             assert!(fires(&src, dialect, "W123"), "`{word}` in a plain proc");
         }
     }
@@ -4378,7 +4378,7 @@ mod oo_helpers_scoping {
     /// A class-level `initialise` / `initialize` body, both spellings.
     fn init_body(word: &str, spelling: &str) -> String {
         format!(
-            "oo::class create C {{\n    {spelling} {{\n        {word} foo\n    }}\n    method m {{}} {{ return 1 }}\n}}\n"
+            "oo::class create C {{\n    {spelling} {{\n        {word} C\n    }}\n    method m {{}} {{ return 1 }}\n}}\n"
         )
     }
 
@@ -4421,7 +4421,7 @@ mod oo_helpers_scoping {
         let src = init_body("link", "initialize");
         let mut a = Analyser::new();
         let result = a.analyse(&src, "tcl9.0").clone();
-        let init_off = u32::try_from(src.find("link foo").expect("the init-body call")).unwrap();
+        let init_off = u32::try_from(src.find("link C").expect("the init-body call")).unwrap();
         let method_off = u32::try_from(src.find("return 1").expect("the method body")).unwrap();
         assert!(
             innermost_scope_reaches_oo_helpers(&result.global_scope, init_off),

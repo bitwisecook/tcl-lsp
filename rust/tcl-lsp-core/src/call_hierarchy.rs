@@ -37,7 +37,7 @@
 //! method item is identified by the synthetic name
 //! `<class-qualified-name>::<method-name>` (e.g. `::C::greet`);
 //! intra-class calls match through
-//! [`crate::references::scan_my_method_sites`] — a `TclOO` method is
+//! [`crate::references::scan_method_sites`] — a `TclOO` method is
 //! never a bare-callable command (`greet` alone errors "invalid
 //! command name"; only `my greet` dispatches), so this is the same
 //! `my`-aware, control-flow-recursing matcher Find-References / rename
@@ -676,7 +676,7 @@ fn unresolved_method_outgoing_calls(
     for (head, span) in segment_body_calls(source, dialect, source_method.body_span) {
         // A `TclOO` method-context keyword is not an unresolved command
         // reference — the actual dispatch target (the word *after* `my`) is
-        // handled by `method_outgoing_calls`'s `scan_my_method_sites` pass,
+        // handled by `method_outgoing_calls`'s `scan_method_sites` pass,
         // never by this bare-head scan. Membership comes from the registry,
         // not a name list.
         if is_method_dispatch_keyword(dialect, &head) {
@@ -927,7 +927,7 @@ pub fn outgoing_calls_in_program(
 /// Intra-class dispatch of a `TclOO` method is `my <method>`, never a bare
 /// `<method>` call (a method is not a command in the body's namespace — a
 /// bare head errors "invalid command name" at runtime), so this matches
-/// through [`crate::references::scan_my_method_sites`] — the same
+/// through [`crate::references::scan_method_sites`] — the same
 /// control-flow-recursing matcher Find-References / rename / the code lens
 /// use — rather than comparing a bare head.
 fn method_incoming_calls(
@@ -1152,7 +1152,7 @@ fn top_level_item() -> CallHierarchyItem {
 /// top-level user proc (→ proc item).
 ///
 /// The sibling-method half matches through
-/// [`crate::references::scan_my_method_sites`] (the same matcher
+/// [`crate::references::scan_method_sites`] (the same matcher
 /// Find-References / rename / the code lens use): a bare `<method>` call is
 /// never a valid `TclOO` dispatch (it
 /// errors "invalid command name" at runtime), so bare-head comparison
@@ -1745,7 +1745,7 @@ mod tests {
 
     /// FN→TP: a `my method` dispatch nested
     /// inside `if` / `foreach` / `switch` control flow is an outgoing call
-    /// too — `scan_my_method_sites` recurses generically via the
+    /// too — `scan_method_sites` recurses generically via the
     /// registry's `Plain`-`BodyKind` body roles, so call hierarchy inherits
     /// the same coverage Find-References / rename / the code lens gained.
     #[test]

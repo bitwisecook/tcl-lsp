@@ -759,6 +759,16 @@ pub struct SourceFile {
     /// queries.
     #[returns(ref)]
     pub workspace_class_defs: Option<Arc<tcl_compiler::analyser::WorkspaceClassDefs>>,
+    /// The registry commands this document has under a bare name because a
+    /// file it loads imports them, as `(bare name, command)`: `test` for
+    /// `tcltest::test` where a sourced helper runs
+    /// `namespace import ::tcltest::*`. Part of [`command_overlay`].
+    ///
+    /// Set by the server from `WorkspaceIndex::loaded_imports`
+    /// (compare-then-set).
+    #[default]
+    #[returns(ref)]
+    pub loaded_imports: Vec<(String, String)>,
     /// Monotonic revision of workspace sidecar stubs. The server advances this
     /// input for every `<dialect>.tcl.stubs` create/change/delete, so Salsa
     /// invalidates analyses that read an external declaration bundle.
@@ -842,6 +852,13 @@ pub struct AnalyserConfig {
     pub package_provides: Vec<(String, Vec<String>)>,
 }
 
+/// The registry overlay `file` is read with: the workspace's packs and the
+/// commands the files it loads import ([`SourceFile::loaded_imports`]).
+#[must_use]
+pub fn command_overlay(db: &dyn salsa::Database, file: SourceFile, config: AnalyserConfig) -> u64 {
+    tcl_registry::overlay_with_imports(config.spec_pack_key(db), file.loaded_imports(db))
+}
+
 /// Whole-file analysis, behind an `Arc` so reads bump a refcount rather than
 /// deep-clone.
 ///
@@ -880,7 +897,7 @@ pub fn file_analysis(
     let extra: HashSet<String> = config.extra_commands(db).iter().cloned().collect();
     let mut analyser = Analyser::with_disabled_diagnostics(disabled)
         .with_non_ascii_mode(config.non_ascii_mode(db))
-        .with_pack_overlay(config.spec_pack_key(db))
+        .with_pack_overlay(command_overlay(db, file, config))
         .with_extra_commands(extra)
         .with_bigip_version(config.bigip_version(db).clone())
         .with_declared_targets(config.targets(db).clone())
@@ -1382,7 +1399,9 @@ pub fn file_call_site_evidence(
     project: Project,
 ) -> Arc<CallSiteEvidence> {
     let dialect = file.dialect(db).clone();
-    let registry = db.registry(&dialect);
+    let imports = file.loaded_imports(db);
+    let overlay = tcl_registry::overlay_with_imports(0, imports);
+    let registry = token_registry(db, &dialect, overlay);
     let known = project_proc_names(db, project);
     let reach = file_dispatch_reach(db, file, project);
     // The file's own stub declarations, through the same query the build
@@ -1401,7 +1420,7 @@ pub fn file_call_site_evidence(
         let overlay = overlay_epoch(db);
         let inputs = digest(
             format!(
-                "{source}/{names}/{dialect:?}/{overlay}/{reach:?}/{:?}/{surface:?}",
+                "{source}/{names}/{dialect:?}/{overlay}/{reach:?}/{:?}/{surface:?}/{imports:?}",
                 local.procs
             )
             .as_bytes(),
@@ -1416,7 +1435,7 @@ pub fn file_call_site_evidence(
     }
     let scanned = tcl_compiler::unit_scope::scan_source_call_sites(
         text,
-        registry,
+        &registry,
         Some(&surface),
         tcl_lsp_core::profile_for_dialect(&dialect),
         &known,
@@ -4150,7 +4169,7 @@ pub fn file_analysis_incremental(
     let workspace_class_factories = file.workspace_class_factories(db).clone();
     let mut analyser = Analyser::with_disabled_diagnostics(disabled_vec.iter().cloned().collect())
         .with_non_ascii_mode(non_ascii)
-        .with_pack_overlay(config.spec_pack_key(db))
+        .with_pack_overlay(command_overlay(db, file, config))
         .with_extra_commands(extra_commands)
         .with_bigip_version(config.bigip_version(db).clone())
         .with_declared_targets(config.targets(db).clone())
@@ -4161,7 +4180,7 @@ pub fn file_analysis_incremental(
         .with_workspace_subclass_methods(file.workspace_subclass_methods(db).clone())
         .with_workspace_class_defs(file.workspace_class_defs(db).clone());
 
-    let overlay = config.spec_pack_key(db);
+    let overlay = command_overlay(db, file, config);
     let profile = tcl_lsp_core::profile_for_dialect(&dialect);
     let event_registry =
         tcl_lsp_core::completion::supports_indexed_substitution_completion(profile)
@@ -4243,6 +4262,58 @@ pub fn file_analysis_incremental(
         );
     }
     Arc::new(result)
+}
+
+/// What a rename or a call in another file asks of one file about objects: the
+/// few tables of its analysis that say it.
+#[derive(Debug, PartialEq)]
+pub struct FileObjects {
+    /// The text the facts are about.
+    pub text: Arc<str>,
+    /// What the file does with objects that no record of theirs shows.
+    pub hints: tcl_lsp_core::rename_safety::ObjectHints,
+    /// Only `object_methods` and, of the object facts, `returns_object` and
+    /// `method_returns`.
+    pub records: AnalysisResult,
+}
+
+impl FileObjects {
+    /// The facts in `analysis`, the analysis of `text`.
+    #[must_use]
+    pub fn of(text: Arc<str>, analysis: &AnalysisResult) -> Self {
+        let dialect = tcl_lsp_core::profile_for_dialect(&analysis.dialect);
+        let hints = tcl_lsp_core::rename_safety::ObjectHints::of(&text, dialect, analysis);
+        let mut records = AnalysisResult {
+            object_methods: analysis.object_methods.clone(),
+            ..AnalysisResult::default()
+        };
+        let facts = &analysis.object_handle_facts;
+        let kept = &mut records.object_handle_facts;
+        kept.returns_object.clone_from(&facts.returns_object);
+        kept.method_returns.clone_from(&facts.method_returns);
+        // A call in another file can give such a body a `return` of its own.
+        for key in &facts.runs_given_script {
+            kept.returns_object.remove(key);
+            kept.method_returns.remove(key);
+        }
+        Self {
+            text,
+            hints,
+            records,
+        }
+    }
+}
+
+/// [`FileObjects`] of `file`. A rename asks every file of the workspace, more
+/// of them than [`file_analysis_incremental`] keeps, so this small part has a
+/// memo of its own without a limit.
+#[salsa::tracked(returns(clone))]
+pub fn file_objects(db: &dyn TclDb, file: SourceFile, config: AnalyserConfig) -> Arc<FileObjects> {
+    let analysis = file_analysis_incremental(db, file, config);
+    Arc::new(FileObjects::of(
+        Arc::from(file.text(db).as_ref()),
+        &analysis,
+    ))
 }
 
 fn accumulate_event_substitutions(
@@ -4555,7 +4626,7 @@ pub fn compiler_check_diagnostics(
     let _hooks = DiagnosticHookUse::observe(db);
     let dialect = file.dialect(db).clone();
     let dialect_opt = tcl_lsp_core::stated_profile_for_dialect(&dialect);
-    let overlay = config.spec_pack_key(db);
+    let overlay = command_overlay(db, file, config);
     // No packs installed, no unit and no rewrites: nothing is offered in place
     // of what the workspace's own declarations would have decided.
     let Ok(registry) = unit_registry(db, &dialect, overlay) else {
@@ -4739,7 +4810,7 @@ pub fn document_compilation_unit_for(
     config: AnalyserConfig,
 ) -> Option<Arc<CompilationUnit>> {
     let cfg_key = lexer_cfg_key(db, file.dialect(db), session_source_encoding(db));
-    compilation_unit(db, file, cfg_key, config.spec_pack_key(db))
+    compilation_unit(db, file, cfg_key, command_overlay(db, file, config))
 }
 
 /// Semantic tokens — wraps `semantic_tokens::full_with_cu`; reads the durable
@@ -4769,7 +4840,7 @@ pub fn document_compilation_unit_for(
 // anyway, so a borrow would buy nothing even if it were safe.
 #[salsa::tracked(returns(clone))]
 pub fn semantic_tokens(db: &dyn TclDb, file: SourceFile, config: AnalyserConfig) -> SemanticTokens {
-    let registry = token_registry(db, file.dialect(db), config.spec_pack_key(db));
+    let registry = token_registry(db, file.dialect(db), command_overlay(db, file, config));
     let cu = document_compilation_unit_for(db, file, config);
     let analysis = file_analysis_incremental(db, file, config);
     tcl_lsp_core::semantic_tokens::full_with_cu_and_analysis(
@@ -4968,7 +5039,7 @@ pub fn semantic_tokens_project(
     project: Project,
     config: AnalyserConfig,
 ) -> SemanticTokens {
-    let registry = token_registry(db, file.dialect(db), config.spec_pack_key(db));
+    let registry = token_registry(db, file.dialect(db), command_overlay(db, file, config));
     let cu = document_compilation_unit_for(db, file, config);
     let classes = project_class_index(db, project);
     let proc_roles = project_proc_var_index(db, project);

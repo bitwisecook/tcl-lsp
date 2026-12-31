@@ -1202,24 +1202,24 @@ Commands and subcommands that declare no semantics, write no variable, and decla
 
 | Dialect | Rows |
 |---|---|
-| bpf | 2596 |
+| bpf | 2598 |
 | cadence-eda-tcl | 1124 |
-| expect | 2417 |
+| expect | 2418 |
 | f5-iapps | 950 |
 | f5-irules | 1047 |
 | f5-tmsh | 931 |
 | intel-quartus-eda-tcl | 2462 |
-| mentor-eda-tcl | 2714 |
+| mentor-eda-tcl | 2715 |
 | microchip-libero-eda-tcl | 2643 |
-| spectcl | 2690 |
-| sslictcl | 2634 |
-| synopsys-eda-tcl | 2619 |
+| spectcl | 2692 |
+| sslictcl | 2636 |
+| synopsys-eda-tcl | 2620 |
 | tcl8.4 | 901 |
 | tcl8.5 | 2237 |
-| tcl8.6 | 2403 |
-| tcl9.0 | 2572 |
-| tcl9.1 | 2587 |
-| tk | 2619 |
+| tcl8.6 | 2404 |
+| tcl9.0 | 2574 |
+| tcl9.1 | 2589 |
+| tk | 2621 |
 | xilinx-eda-tcl | 3175 |
 
 ## Hand-written command knowledge outside the registry
@@ -1232,15 +1232,15 @@ Every reviewed site the source lint found, with the waiver that names the axis i
 | arg_roles | `rust/tcl-compiler/src/analyser/bounds_checks.rs:1711` | site | the W230–W232 index positions await an index-argument role on the registry |
 | arg_roles | `rust/tcl-compiler/src/analyser/bounds_checks.rs:1726` | site | the W230–W232 index positions await an index-argument role on the registry |
 | arg_roles | `rust/tcl-compiler/src/analyser/bounds_checks.rs:1804` | site | the W230–W232 index positions await an index-argument role on the registry |
-| dataflow | `rust/tcl-compiler/src/analyser/diagnostics/var_command.rs:3202` | site | needs each value's token span, which no outcome carries |
-| dataflow | `rust/tcl-compiler/src/analyser/diagnostics/var_command.rs:3211` | site | needs each value's token span, which no outcome carries |
-| dataflow | `rust/tcl-compiler/src/analyser/diagnostics/var_command.rs:3235` | site | needs each value's token span, which no outcome carries |
+| dataflow | `rust/tcl-compiler/src/analyser/diagnostics/var_command.rs:3200` | site | needs each value's token span, which no outcome carries |
+| dataflow | `rust/tcl-compiler/src/analyser/diagnostics/var_command.rs:3209` | site | needs each value's token span, which no outcome carries |
+| dataflow | `rust/tcl-compiler/src/analyser/diagnostics/var_command.rs:3233` | site | needs each value's token span, which no outcome carries |
 | dataflow | `rust/tcl-compiler/src/uri_split.rs:1720` | site | locate the extracted URI operand through the resolved evaluation route. |
 | dataflow | `rust/tcl-compiler/src/uri_split.rs:1726` | site | read the pattern and subject roles of the resolved regex route. |
 | definition_body | `rust/tcl-compiler/src/specialise_factories.rs:244` | site | the factory's one statement is a |
-| irreducible | `rust/tcl-compiler/src/auto_path_eval.rs:1307` | site | the host's reading of a |
-| irreducible | `rust/tcl-compiler/src/auto_path_eval.rs:1312` | site | the host's anchored |
-| irreducible | `rust/tcl-compiler/src/auto_path_eval.rs:1317` | site | the host's reading of a |
+| irreducible | `rust/tcl-compiler/src/auto_path_eval.rs:1305` | site | the host's reading of a |
+| irreducible | `rust/tcl-compiler/src/auto_path_eval.rs:1326` | site | the host's reading of a |
+| irreducible | `rust/tcl-compiler/src/auto_path_eval.rs:1331` | site | the host's anchored |
 | irreducible | `rust/tcl-compiler/src/codegen/emitter/try_blocks.rs:155` | site | the defs-only marker `lower_catch` builds on a catch end block, not a Tcl invocation |
 | irreducible | `rust/tcl-compiler/src/codegen/emitter/try_blocks.rs:173` | site | the defs-only marker `lower_catch` builds on a catch end block, not a Tcl invocation |
 | irreducible | `rust/tcl-compiler/src/uri_split.rs:879` | site | choose the message for the URI extractor and getter already resolved by the analysis. |
