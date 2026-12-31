@@ -24,6 +24,7 @@ use std::collections::{HashMap, HashSet};
 use tcl_compiler::analyser::class_hierarchy::{ClassHierarchy, build_class_hierarchy};
 use tcl_compiler::analyser::program_objects::is_in_this_document;
 use tcl_compiler::analyser::{ClassDef, MethodDef, ProcDef};
+use tcl_compiler::analyser::types::EnsembleTable;
 use tcl_compiler::naming::is_dynamic_word;
 use tcl_compiler::segmenter::SegmentedCommand;
 use tcl_lexer::{LineIndex, Span, TokenType};
@@ -325,13 +326,30 @@ impl<'a> Program<'a> {
             of_objects
                 .filter(|record| record.def.name == *name)
                 .any(|record| !file.is_edited(record.def.name_span))
-        }) || self.hierarchy.classes.iter().any(|(class_q, class)| {
-            let has = |name: &str| {
-                class.methods.contains_key(name) || class.class_methods.contains_key(name)
-            };
-            let answers = has(name) || has("unknown");
-            answers && !family.classes.contains(class_q) || class.is_computed()
-        })
+        }) || self.has_ensemble_command(name)
+            || self.hierarchy.classes.iter().any(|(class_q, class)| {
+                let has = |name: &str| {
+                    class.methods.contains_key(name) || class.class_methods.contains_key(name)
+                };
+                let answers = has(name) || has("unknown");
+                answers && !family.classes.contains(class_q) || class.is_computed()
+            })
+    }
+
+    /// Whether an ensemble has the subcommand `name`, or can have it.
+    fn has_ensemble_command(&self, name: &str) -> bool {
+        let analyses = || self.files.iter().map(|file| file.document.analysis);
+        analyses()
+            .flat_map(|analysis| &analysis.ensembles)
+            .any(|record| match &record.table {
+                EnsembleTable::Exports(namespace) => {
+                    let command = format!("{}::{name}", namespace.trim_end_matches(':'));
+                    analyses().any(|analysis| analysis.all_procs.contains_key(&command))
+                }
+                EnsembleTable::Explicit(commands) => {
+                    commands.is_empty() || commands.iter().any(|(known, _)| known == name)
+                }
+            })
     }
 
     /// Whether an object of `class_q` can have one of `classes`. An empty name
