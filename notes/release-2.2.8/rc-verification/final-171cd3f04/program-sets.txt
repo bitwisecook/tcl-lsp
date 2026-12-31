@@ -1,0 +1,459 @@
+    Finished `ci` profile [optimized] target(s) in 59.73s
+built 171cd3f041 as m32
+vmpool/vmdata/subvol-800-disk-0  400G  388G   13G  97% /
+    Finished `release` profile [optimized] target(s) in 0.12s
+BUILT
+3539 6 right m32 6 j9 6 refused m32 0 j9 0 []
+3574 5 right m32 5 j9 5 refused m32 0 j9 0 []
+3617 12 right m32 7 j9 7 refused m32 5 j9 5 []
+3669 7 right m32 7 j9 7 refused m32 0 j9 0 []
+3675 2 right m32 2 j9 2 refused m32 0 j9 0 []
+3716 5 right m32 5 j9 5 refused m32 0 j9 0 []
+3719 1 right m32 1 j9 1 refused m32 0 j9 0 []
+3720 30 right m32 30 j9 30 refused m32 0 j9 0 []
+3721 8 right m32 8 j9 8 refused m32 0 j9 0 []
+3724 11 right m32 11 j9 11 refused m32 0 j9 0 []
+3726 2 right m32 2 j9 2 refused m32 0 j9 0 []
+3728 8 right m32 8 j9 8 refused m32 0 j9 0 []
+3730 4 right m32 4 j9 4 refused m32 0 j9 0 []
+m32 1932 wrong 16 ['if.abc.!!$b', 'if.abc.!!($b)', 'if.abc.!!$b ? 1 : 0', 'while.abc.!!$b', 'while.abc.!!($b)', 'while.abc.!!$b ? 1 : 0', 'for.abc.!!$b', 'for.abc.!!($b)', 'for.abc.!!$b ? 1 : 0', 'expr.abc.!!$b ? 1 : 0', 'elif.abc.!!$b', 'elif.abc.!!($b)']
+j9 1932 wrong 252 ['if.Inf.!!$b', 'if.Inf.!!($b)', 'if.Inf.+$b', 'if.Inf.+($b)', 'if.-Inf.!!$b', 'if.-Inf.!!($b)', 'if.-Inf.+$b', 'if.-Inf.+($b)', 'if.NaN.!!$b', 'if.NaN.!!($b)', 'if.1e400.+$b', 'if.1e400.+($b)']
+worse [] other text on 8.5 to 9.1 []
+m32 756 false 180 ['after.set.plain.log', 'after.app.plain.log', 'after.la.plain.log', 'after.re.plain.log', 'after.inc.plain.log', 'after.set.plain.expr'] true 21 of 36 missed ['never.plain.expr', 'never.per.expr', 'never.catch.expr', 'never.catchv.expr', 'never.id.log', 'never.id.expr']
+NEWDONE
+{('ADDED', 'W210'): 12, ('ADDED', 'W213'): 2, ('REMOVED', 'W304'): 30, ('ADDED', 'W100'): 6, ('REMOVED', 'W100'): 6, ('ADDED', 'S100'): 1, ('REMOVED', 'W210'): 10}
+files 882 warnings {'m32': 48514, 'j9': 48539}
+TLDONE
+m32 1004 {('again', 'refused'): 61, ('again', 'same'): 47, ('empty', 'WRONG'): 20, ('empty', 'badprog'): 84, ('empty', 'refused'): 524, ('empty', 'same'): 128, ('ns', 'badprog'): 2, ('ns', 'refused'): 99, ('ns', 'same'): 39}
+  WRONG 20 ['empty.fe.emren.cx.0', 'empty.fe.emren.vx.0', 'empty.fe.no.cx.0', 'empty.fe.no.vx.0', 'empty.if.emren.cx.0', 'empty.if.emren.vx.0', 'empty.if.no.cx.0', 'empty.if.no.vx.0', 'empty.ret.emren.cx.0', 'empty.ret.emren.vx.0', 'empty.ret.no.cx.0', 'empty.ret.no.vx.0', 'empty.sw.emren.cx.0', 'empty.sw.emren.vx.0', 'empty.sw.no.cx.0', 'empty.sw.no.vx.0', 'empty.wh.emren.cx.0', 'empty.wh.emren.vx.0', 'empty.wh.no.cx.0', 'empty.wh.no.vx.0']
+  bad ['empty.all.emob.c.0', 'empty.all.emob.c.1', 'empty.all.emob.cx.0', 'empty.all.emob.cx.1', 'empty.all.emob.ns.0', 'empty.all.emob.ns.1', 'empty.all.emob.par.0', 'empty.all.emob.par.1', 'empty.all.emob.v.0', 'empty.all.emob.v.1', 'empty.all.emob.vx.0', 'empty.all.emob.vx.1', 'empty.else.emob.c.0', 'empty.else.emob.c.1', 'empty.else.emob.cx.0', 'empty.else.emob.cx.1', 'empty.else.emob.ns.0', 'empty.else.emob.ns.1', 'empty.else.emob.par.0', 'empty.else.emob.par.1']
+  false W308 0 []
+m32 {('V', 'same'): 28, ('V', 'refused'): 2, ('VX', 'refused'): 20, ('VX', 'same'): 6, ('VX', 'WRONG'): 5, ('F', 'same'): 13, ('F', 'refused'): 1, ('FX', 'same'): 13, ('FX', 'WRONG'): 4, ('FX', 'refused'): 6}
+  WRONG ['VX.dwc', 'VX.loc', 'VX.tr', 'VX.parc', 'VX.err', 'FX.comp2', 'FX.dis', 'FX.lvl', 'FX.tr'] bad []
+  refused plain ['V.upv', 'V.uplq', 'F.lst']
+m32 89 programs, not runnable [] 
+false W308 0
+m32 {'refused': 265, 'same': 89, 'no': 2}
+
+m32 {'refused': 299, 'same': 97}
+
+RETDONE
+8.6 m32 222 programs, original fails 0 {'same': 381, 'refused': 446, 'wrong': 49}
+9.0 m32 222 programs, original fails 0 {'same': 381, 'refused': 446, 'wrong': 49}
+vs j9 never FALSE GONE 0 {} {} {} []
+vs j9 true LOST 0 {} {} {} []
+vs j9 true NEW 86 {'list': 17, 'nestl': 17, 'evalw': 9, 'incr': 9, 'lset': 17, 'err': 4, 'nested': 9, 'two': 4} {'up': 12, 'switch': 18, 'eval': 16, 'ns': 12, 'incatch': 28} {'top': 26, 'proc': 20, 'loop': 26, 'unset': 14} ['err.incatch.loop', 'err.incatch.proc', 'err.incatch.top']
+vs j9 some LOST 0 {} {} {} []
+vs j9 never FALSE NEW 2 {'err': 2} {'eval': 1, 'up': 1} {'unset': 2} ['err.eval.unset', 'err.up.unset']
+vs j9 never FALSE GONE 0 {} {} {} []
+8.6 3440 programs
+default m32 wrong 1 j9 wrong 1 output differs 0 ['time.set.none.p'] []
+full m32 wrong 1 j9 wrong 2 output differs 0 ['time.set.none.p'] []
+8.6 800 programs
+default m32 wrong 0 j9 wrong 0 output differs 0 [] []
+full m32 wrong 0 j9 wrong 0 output differs 0 [] []
+1580 files; differ [] timeouts 0
+883 changed 359 code differs 0 not stable 13 comment texts differ 0 fail 0
+code []
+comments []
+unstable ['main2.tcl', 'main1.tcl', 'mkdoc.tcl', 'pt_peg_to_tclparam.tcl', 'pt_peg_to_param.tcl', 'regenerate_parsers.tcl', 'pluginmgr.tcl', 'mime.tcl', 'bench.tcl', 'counter.tcl', 'ftpd.tcl', 'export_json.tcl']
+fail []
+OPTDONE
+== tcllib
+ADDED examples/mapproj/tkmap.tcl 499 W210 Variable 'prolist' is read before it is set
+ADDED examples/mime/mbot/personal.tcl 271 W213 Variable 'aprops' does not exist here; use 'unset -nocomplain' to suppress the error
+ADDED examples/sasl/saslclient.tcl 86 W210 Variable 'r' is read before it is set
+REMOVED modules/aes/aes.tcl 603 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk.
+REMOVED modules/amazon-s3/S3.tcl 702 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk.
+REMOVED modules/amazon-s3/S3.tcl 724 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk.
+REMOVED modules/blowfish/blowfish.tcl 716 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk.
+ADDED modules/counter/counter.tcl 894 W210 Variable 'periodMax' is read before it is set
+ADDED modules/counter/counter.tcl 938 W210 Variable 'unit' is read before it is set
+REMOVED modules/crc/sum.tcl 196 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk.
+REMOVED modules/cron/cron.tcl 321 W304 '::vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk.
+REMOVED modules/des/des.tcl 248 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk.
+ADDED modules/dicttool/dicttool.tcl 22 W100 Expression argument to 'if' is not braced: may cause double substitution. Use braces: {![info exists var]}
+ADDED modules/dicttool/dicttool.tcl 8 W100 Expression argument to 'if' is not braced: may cause double substitution. Use braces: {![info exists var]}
+REMOVED modules/dicttool/dicttool.tcl 22 W100 Expression argument to 'if' is not braced: may cause double substitution. Use braces: {![info exists var}
+REMOVED modules/dicttool/dicttool.tcl 8 W100 Expression argument to 'if' is not braced: may cause double substitution. Use braces: {![info exists var}
+REMOVED modules/dns/dns.tcl 465 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk.
+ADDED modules/docstrip/docstrip_util.tcl 529 W210 Variable 'from' is read before it is set
+ADDED modules/docstrip/docstrip_util.tcl 532 W210 Variable 'to' is read before it is set
+ADDED modules/grammar_aycock/aycock-runtime.tcl 310 W210 Variable 'pstate' is read before it is set; did you mean 'cstate'?
+ADDED modules/grammar_aycock/aycock-runtime.tcl 311 W210 Variable 'pparent' is read before it is set; did you mean 'cparent'?
+ADDED modules/grammar_aycock/aycock-runtime.tcl 312 W210 Variable 'pk' is read before it is set; did you mean 'ck'?
+REMOVED modules/http/autoproxy.tcl 461 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk.
+ADDED modules/interp/deleg_method.tcl 42 S100 'delegate' merges string and list at control-flow join
+ADDED modules/json/tests/support.tcl 9 W100 Expression argument to 'while' is not braced: may cause double substitution. Use braces: {[llength $spec]}
+REMOVED modules/json/tests/support.tcl 9 W100 Expression argument to 'while' is not braced: may cause double substitution. Use braces: {[llength $spec}
+ADDED modules/ldap/ldap.tcl 1546 W210 Variable 'url' is read before it is set; did you mean 'urls'?
+REMOVED modules/ldap/ldap.tcl 807 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk.
+REMOVED modules/md4/md4.tcl 473 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk.
+REMOVED modules/md4/md4.tcl 538 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk.
+REMOVED modules/md5/md5.tcl 354 W210 Variable 'Ri' is read before it is set
+REMOVED modules/md5/md5.tcl 354 W210 Variable 'Si' is read before it is set
+REMOVED modules/md5/md5x.tcl 641 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk.
+REMOVED modules/md5/md5x.tcl 706 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk.
+REMOVED modules/mime/smtp.tcl 1340 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk.
+ADDED modules/nettool/build/build.tcl 10 W100 Expression argument to 'if' is not braced: may cause double substitution. Use braces: {![info exists var]}
+REMOVED modules/nettool/build/build.tcl 10 W100 Expression argument to 'if' is not braced: may cause double substitution. Use braces: {![info exists var}
+ADDED modules/nettool/build/core.tcl 17 W100 Expression argument to 'if' is not braced: may cause double substitution. Use braces: {![info exists var]}
+REMOVED modules/nettool/build/core.tcl 17 W100 Expression argument to 'if' is not braced: may cause double substitution. Use braces: {![info exists var}
+ADDED modules/nettool/nettool.tcl 30 W100 Expression argument to 'if' is not braced: may cause double substitution. Use braces: {![info exists var]}
+REMOVED modules/nettool/nettool.tcl 30 W100 Expression argument to 'if' is not braced: may cause double substitution. Use braces: {![info exists var}
+REMOVED modules/ntp/time.tcl 293 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk.
+ADDED modules/oometa/oometa.tcl 85 W210 Variable 'element' is read before it is set
+ADDED modules/profiler/profiler.tcl 452 W213 Variable 'thisCallers' may not exist; use 'unset -nocomplain' to suppress the error
+REMOVED modules/rc4/rc4.tcl 361 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk.
+REMOVED modules/ripemd/ripemd128.tcl 623 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk.
+REMOVED modules/ripemd/ripemd128.tcl 688 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk.
+REMOVED modules/ripemd/ripemd160.tcl 766 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk.
+REMOVED modules/ripemd/ripemd160.tcl 831 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk.
+REMOVED modules/sha1/sha1.tcl 706 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk.
+REMOVED modules/sha1/sha1.tcl 779 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk.
+REMOVED modules/sha1/sha1v1.tcl 605 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk.
+REMOVED modules/sha1/sha1v1.tcl 678 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk.
+REMOVED modules/sha1/sha256.tcl 722 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk.
+REMOVED modules/sha1/sha256.tcl 798 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk.
+REMOVED modules/snit/main1.tcl 3492 W210 Variable 'result' is read before it is set
+REMOVED modules/snit/main1.tcl 3726 W210 Variable 'result' is read before it is set
+REMOVED modules/snit/main2.tcl 3380 W210 Variable 'result' is read before it is set
+REMOVED modules/snit/main2.tcl 3619 W210 Variable 'result' is read before it is set
+REMOVED modules/term/imenu.tcl 57 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk.
+REMOVED modules/term/ipager.tcl 57 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk.
+REMOVED modules/textutil/expander.tcl 532 W210 Variable 'Var data-[Get level]-$varname' is read before it is set
+REMOVED modules/textutil/expander.tcl 553 W210 Variable 'Var data-[Get level]-$varname' is read before it is set
+ADDED modules/transfer/tqueue.tcl 202 W210 Variable 'args' is read before it is set
+REMOVED modules/websocket/websocket.tcl 1340 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk.
+REMOVED modules/wip/wip.tcl 413 W210 Variable 'var' is read before it is set
+REMOVED modules/wip/wip2.tcl 414 W210 Variable 'var' is read before it is set
+{('ADDED', 'W210'): 12, ('ADDED', 'W213'): 2, ('REMOVED', 'W304'): 30, ('ADDED', 'W100'): 6, ('REMOVED', 'W100'): 6, ('ADDED', 'S100'): 1, ('REMOVED', 'W210'): 10}
+files 882 warnings {'m32': 48514, 'j9': 48539}
+== w3582 python3
+8.6 200 fail 0
+m32 wrong []
+   ('E002', 'badargs') {'class.short': 4, 'class.full': 4, 'class.abs': 4, 'class.imp': 4, 'obj.short': 4, 'obj.full': 4, 'obj.abs': 4, 'obj.imp': 4}
+   ('W111', 'cat') {'obj.full': 1, 'obj.abs': 1}
+   ('W210', 'unset') {'class.short': 1, 'class.full': 1, 'class.abs': 1, 'class.imp': 1, 'obj.short': 1, 'obj.full': 1, 'obj.abs': 1, 'obj.imp': 1}
+   ('W220', 'cat') {'class.short': 1, 'class.full': 1, 'class.abs': 1, 'class.imp': 1, 'obj.short': 1, 'obj.full': 1, 'obj.abs': 1, 'obj.imp': 1}
+   ('W308', 'badargs') {'class.local': 2, 'obj.local': 2}
+   ('W308', 'cat') {'class.local': 2, 'obj.local': 2}
+   ('W308', 'ok') {'class.local': 2, 'obj.local': 2}
+   ('W308', 'unset') {'class.local': 2, 'obj.local': 2}
+   ('W308', 'upv') {'class.local': 2, 'obj.local': 2}
+j9 wrong []
+   ('E002', 'badargs') {'class.short': 4, 'class.full': 4, 'class.abs': 4, 'class.imp': 4, 'obj.short': 4, 'obj.full': 4, 'obj.abs': 4, 'obj.imp': 4}
+   ('W111', 'cat') {'obj.full': 1, 'obj.abs': 1}
+   ('W210', 'unset') {'class.short': 1, 'class.full': 1, 'class.abs': 1, 'class.imp': 1, 'obj.short': 1, 'obj.full': 1, 'obj.abs': 1, 'obj.imp': 1}
+   ('W220', 'cat') {'class.short': 1, 'class.full': 1, 'class.abs': 1, 'class.imp': 1, 'obj.short': 1, 'obj.full': 1, 'obj.abs': 1, 'obj.imp': 1}
+   ('W308', 'badargs') {'class.local': 2, 'obj.local': 2}
+   ('W308', 'cat') {'class.local': 2, 'obj.local': 2}
+   ('W308', 'ok') {'class.local': 2, 'obj.local': 2}
+   ('W308', 'unset') {'class.local': 2, 'obj.local': 2}
+   ('W308', 'upv') {'class.local': 2, 'obj.local': 2}
+== w3582 python3
+m32 obj method 33 same
+m32 obj oo::objdefine::method 33 same
+m32 obj ::oo::objdefine::method 33 same
+m32 objbody method 33 same
+m32 objbody oo::objdefine::method 33 same
+m32 objbody ::oo::objdefine::method 33 same
+m32 cls method 33 same
+m32 cls oo::define::method 33 same
+m32 cls ::oo::define::method 33 same
+m32 clsbody method 33 same
+m32 clsbody oo::define::method 33 same
+m32 clsbody ::oo::define::method 33 same
+j9 obj method 33 same
+j9 obj oo::objdefine::method 33 same
+j9 obj ::oo::objdefine::method 33 same
+j9 objbody method 33 same
+j9 objbody oo::objdefine::method 33 same
+j9 objbody ::oo::objdefine::method 33 same
+j9 cls method 33 same
+j9 cls oo::define::method 33 same
+j9 cls ::oo::define::method 33 same
+j9 clsbody method 33 same
+j9 clsbody oo::define::method 33 same
+j9 clsbody ::oo::define::method 33 same
+== wargs python3
+8.6 m32 3190 FALSE 12 [('two.ae', 1), ('two.cf', 1), ('two.for0', 1), ('two.if0', 1), ('two.ifv', 1), ('two.l0', 1), ('two.sub2', 1), ('two.subn', 1), ('two.sw', 1), ('two.trc', 1), ('two.un', 1), ('two.w0', 1)] ['two.ae.o.f1', 'two.cf.o.f1', 'two.for0.o.f1', 'two.if0.o.f1', 'two.ifv.o.f1', 'two.l0.o.f1'] MISSED 54 of 1258
+8.6 j9 3190 FALSE 12 [('two.ae', 1), ('two.cf', 1), ('two.for0', 1), ('two.if0', 1), ('two.ifv', 1), ('two.l0', 1), ('two.sub2', 1), ('two.subn', 1), ('two.sw', 1), ('two.trc', 1), ('two.un', 1), ('two.w0', 1)] ['two.ae.o.f1', 'two.cf.o.f1', 'two.for0.o.f1', 'two.if0.o.f1', 'two.ifv.o.f1', 'two.l0.o.f1'] MISSED 54 of 1258
+vs j9 NEWFALSE 0 [] LOST 0 []
+== wargs python3
+8.6 m32 6480 runs 618 arity FALSE 12 {'b': 12} {'aa': 2, 'qq': 2, 'ra': 2, 'rd': 2, 'rr': 2, 'sub': 2} {'pr': 6, 'prc': 6} {'o': 12} ['b.aa.pr.o.13', 'b.aa.prc.o.13', 'b.qq.pr.o.13', 'b.qq.prc.o.13', 'b.ra.pr.o.13'] MISSED 52 of 1578
+8.6 j9 6480 runs 618 arity FALSE 12 {'b': 12} {'aa': 2, 'qq': 2, 'ra': 2, 'rd': 2, 'rr': 2, 'sub': 2} {'pr': 6, 'prc': 6} {'o': 12} ['b.aa.pr.o.13', 'b.aa.prc.o.13', 'b.qq.pr.o.13', 'b.qq.prc.o.13', 'b.ra.pr.o.13'] MISSED 52 of 1578
+== wlsp python3
+   m32 imp A at 0 foreign lines [] missing lines [0]
+   m32 imp A at 0 foreign lines [] missing lines [0]
+   m32 imp B at 1 foreign lines [] missing lines [1]
+   m32 imp B at 1 foreign lines [] missing lines [1]
+   m32 imp A at 2 foreign lines [] missing lines [0]
+   m32 imp A at 3 foreign lines [] missing lines [0]
+   m32 imp B at 4 foreign lines [] missing lines [1]
+   m32 al A at 0 foreign lines [] missing lines [0]
+   m32 al A at 0 foreign lines [] missing lines [0]
+   m32 al A at 3 foreign lines [] missing lines [0]
+   m32 fi A at 0 foreign lines [] missing lines [0]
+   m32 fi A at 0 foreign lines [] missing lines [0]
+   m32 fi B at 1 foreign lines [4] missing lines [1]
+   m32 fi B at 1 foreign lines [4] missing lines [1]
+   m32 fi A at 2 foreign lines [] missing lines [0]
+   m32 fi B at 3 foreign lines [4] missing lines [1]
+m32 wrong 16
+== wlsp python3
+m32 66 wrong 0 []
+== wlsp python3
+m32
+   inl ap [("Inline proc 'f'", "the body runs a script in a frame of its own that calls 'inf")]
+   ext ap [('Extract selection into proc', 'the selection runs a script in a frame of its own that calls')]
+   inl ns [("Inline proc 'f'", "the body runs a script in a frame of its own that calls 'inf")]
+   ext ns [('Extract selection into proc', 'the selection runs a script in a frame of its own that calls')]
+   inl apu [("Inline proc 'f'", "the body runs a script in a frame of its own that calls 'upv")]
+   ext apu [('Extract selection into proc', 'the selection runs a script in a frame of its own that calls')]
+   inl ok [("Inline proc 'f'", '')]
+   ext ok [('Extract selection into proc', '')]
+   inl ok2 [("Inline proc 'f'", '')]
+   ext ok2 [('Extract selection into proc', '')]
+== wtop python3
+8.6 3780 {'raises': 2730, 'runs': 750, 'other': 300}
+m32 false 15 {'time': 5, 'if': 10} {'setg': 5, 'seta': 10} silent 970 {'none': 50, 'ev': 50, 'fe': 50, 'if': 50, 'ups': 85, 'up0': 45, 'up1': 45, 'cat': 55, 'catv': 55, 'ns': 60, 'nsg': 40, 'inq': 60, 'catup': 45, 'catns': 65, 'af': 70, 'ap': 45, 'time': 40, 'nss': 60}
+j9 false 15 {'time': 5, 'if': 10} {'setg': 5, 'seta': 10} silent 970 {'none': 50, 'ev': 50, 'fe': 50, 'if': 50, 'ups': 85, 'up0': 45, 'up1': 45, 'cat': 55, 'catv': 55, 'ns': 60, 'nsg': 40, 'inq': 60, 'catup': 45, 'catns': 65, 'af': 70, 'ap': 45, 'time': 40, 'nss': 60}
+vs j9 raises LOST 0 {} {} {} [] NEW 0 {} {} []
+vs j9 runs LOST 0 {} {} {} [] NEW 0 {} {} []
+== w2290 python3
+8.6 m32 2160 {'runs': 950, 'other': 402, 'raises': 808} false 5 {'up': 5} silent 340 {'arr': 61, 'ulx': 61, 'uv': 54, 'hd': 30, 'src': 6, 'evu': 19, 'exp': 19, 'la': 19, 'two': 19, 'ulf': 19, 'uls': 19, 'upif': 6, 'upu': 7, 'up': 1}
+8.6 j9 2160 {'runs': 950, 'other': 402, 'raises': 808} false 5 {'up': 5} silent 340 {'arr': 61, 'ulx': 61, 'uv': 54, 'hd': 30, 'src': 6, 'evu': 19, 'exp': 19, 'la': 19, 'two': 19, 'ulf': 19, 'uls': 19, 'upif': 6, 'upu': 7, 'up': 1}
+== wmay python3
+8.6 m32 1148 Counter({'raises': 616, 'runs': 532}) warned while running 134 {'app': 2, 'catch': 2, 'cset2': 2, 'ct2': 2, 'du': 24, 'dw': 24, 'gets': 2, 'ifc': 18, 'inc': 2, 'lass': 2, 'lassx': 2, 'read': 2, 'rs': 2, 'sw': 22, 'try': 24, 'ups': 2} silent on raise 118 {'bs': 10, 'bsx': 6, 'cset': 6, 'fes': 2, 'file': 24, 'if0': 2, 'ig': 14, 're': 10, 'rel': 6, 'scan': 10, 'scan2': 8, 'scanx': 6, 'up': 10, 'wh': 4}
+8.6 j9 1148 Counter({'raises': 616, 'runs': 532}) warned while running 134 {'app': 2, 'catch': 2, 'cset2': 2, 'ct2': 2, 'du': 24, 'dw': 24, 'gets': 2, 'ifc': 18, 'inc': 2, 'lass': 2, 'lassx': 2, 'read': 2, 'rs': 2, 'sw': 22, 'try': 24, 'ups': 2} silent on raise 118 {'bs': 10, 'bsx': 6, 'cset': 6, 'fes': 2, 'file': 24, 'if0': 2, 'ig': 14, 're': 10, 'rel': 6, 'scan': 10, 'scan2': 8, 'scanx': 6, 'up': 10, 'wh': 4}
+vs j9 LOST 0 {} NEW 0 {}
+== w3544 python3
+2400 raises 1572 {'m32': 1402, 'j9': 1290}
+ADDED vs j9 raises 112 {'ev': 56, 'ul': 56} {'bef': 28, 'befif': 28, 'befl': 28, 'unset': 28} ['ev.arg.bef.n', 'ev.arg.bef.w', 'ev.arg.befif.n', 'ev.arg.befif.w']
+ADDED vs j9 runs 0 {} {} []
+LOST vs j9 raises 0 {} {} []
+LOST vs j9 runs 0 {} {} []
+== walias python3
+3612 {'m32': 1138, 'j9': 1138}
+ADDED vs j9 0
+LOST vs j9 0
+== wnest python3
+8.6 6162 {'runs': 1560, 'raises': 4602}
+m32 false 135 silent 1375
+j9 false 135 silent 1378
+vs j9 raises LOST 0 {} [] NEW 3 {'2.top.u0s-cu': 3} ['2.top.u0s-cu.ca-ua.1019', '2.top.u0s-cu.ca-ua.1679', '2.top.u0s-cu.ca-ua.359']
+vs j9 runs LOST 0 {} [] NEW 0 {} []
+vs j9 other LOST 0 {} [] NEW 0 {} []
+== w3571 python3
+8.6 320 fail 64
+m32 wrong 0 [] other rewrite than j9 0 [] other warnings 0 []
+j9 wrong 0 [] other rewrite than j9 0 [] other warnings 0 []
+== wtaint python3
+m32 864 warn w/o flow 36 {'aset': 15, 'dyn': 15, 'clr': 6} silent with flow 21 {'appj': 3, 'asetc': 9, 'dync': 9} {'tm': 3, 'ev': 6, 'loop': 6, 'pl': 6}
+j9 864 warn w/o flow 36 {'aset': 15, 'dyn': 15, 'clr': 6} silent with flow 21 {'appj': 3, 'asetc': 9, 'dync': 9} {'tm': 3, 'ev': 6, 'loop': 6, 'pl': 6}
+vs j9 ADDED 0 [] GONE 0 [] 0 with flow
+== w3428 python3
+8.6 m32 2106 263 skip 0 wrong 0 {}
+8.6 j9 2106 263 skip 0 wrong 0 {}
+== w3419 python3
+8.6 m32 3480 316 skip 0 wrong 1 {'tm': 1}
+8.6 j9 3480 316 skip 0 wrong 0 {}
+== w3414 python3
+8.6 m32 2611 290 run 281 wrong 0 {} skip {'R.idxn': 8, 'W.reg': 1}
+8.6 j9 2611 290 run 281 wrong 0 {} skip {'R.idxn': 8, 'W.reg': 1}
+== wmin python3
+8.6 8420 210
+  m32 a wrong 0 {}
+  m32 b wrong 0 {}
+  m32 c wrong 0 {}
+  j9 a wrong 0 {}
+  j9 b wrong 0 {}
+  j9 c wrong 0 {}
+== i3438 python3
+8.6 m32 592 wrong 0 {}
+== i03 python3
+8.6 1800 original fails 135
+m32 o wrong 0 changed 395 {} {} {} []
+m32 m wrong 0 changed 0 {} {} {} []
+j9 o wrong 0 changed 395 {} {} {} []
+j9 m wrong 0 changed 0 {} {} {} []
+NEW wrong vs j9 o 0 []
+NEW wrong vs j9 m 0 []
+== i03 python3
+9.0 1800 original fails 135
+m32 o wrong 0 changed 394 {} {} {} []
+m32 m wrong 0 changed 0 {} {} {} []
+j9 o wrong 0 changed 394 {} {} {} []
+j9 m wrong 0 changed 0 {} {} {} []
+NEW wrong vs j9 o 0 []
+NEW wrong vs j9 m 0 []
+== wrt python3
+8.4 7199 300 skip 0
+  vm-m32 wrong 3 [('C.lsort -real', 1), ('C.linsert {a b c}', 1), ('E.13', 1)]
+  vm-j9 wrong 3 [('C.lsort -real', 1), ('C.linsert {a b c}', 1), ('E.13', 1)]
+  rs-m32 wrong 7 [('C.lsort -real', 1), ('C.linsert {a b c}', 1), ('E.3', 1), ('E.4', 1), ('E.5', 1), ('E.6', 1), ('E.13', 1)]
+  rs-j9 wrong 7 [('C.lsort -real', 1), ('C.linsert {a b c}', 1), ('E.3', 1), ('E.4', 1), ('E.5', 1), ('E.6', 1), ('E.13', 1)]
+  worse than rs-j9 0 []
+== w2544 python3
+8.4 m32 224 32 skip 0 wrong 1 {'B.ff': 1}
+== wrt python3
+8.5 7338 306 skip 1
+  vm-m32 wrong 7 [('C.clock foo', 2), ('C.::tcl::mathop::+', 2), ('C.linsert {a b c}', 1), ('C.::tcl::mathop::+ 1', 1), ('U.ap', 1)]
+  vm-j9 wrong 7 [('C.clock foo', 2), ('C.::tcl::mathop::+', 2), ('C.linsert {a b c}', 1), ('C.::tcl::mathop::+ 1', 1), ('U.ap', 1)]
+  rs-m32 wrong 3 [('C.clock foo', 2), ('C.linsert {a b c}', 1)]
+  rs-j9 wrong 3 [('C.clock foo', 2), ('C.linsert {a b c}', 1)]
+  worse than rs-j9 4 ['C.193.1', 'C.193.25', 'C.194.19', 'U.ap.ret']
+== w2544 python3
+8.5 m32 632 90 skip 0 wrong 0 {}
+== wrt python3
+8.6 7562 315 skip 1
+  vm-m32 wrong 22 [('C.format %5.2f', 2), ('C.format %05d', 2), ('C.format %i', 2), ('C.format %s%s', 2), ('C.apply', 2), ('C.::tcl::mathop::+', 2), ('U.try', 2), ('C.format %c', 1), ('C.format %ld', 1), ('C.format %o', 1), ('C.switch a', 1), ('C.::tcl::mathop::+ 1', 1), ('C.tailcall', 1), ('U.te', 1), ('U.ap', 1)]
+  vm-j9 wrong 22 [('C.format %5.2f', 2), ('C.format %05d', 2), ('C.format %i', 2), ('C.format %s%s', 2), ('C.apply', 2), ('C.::tcl::mathop::+', 2), ('U.try', 2), ('C.format %c', 1), ('C.format %ld', 1), ('C.format %o', 1), ('C.switch a', 1), ('C.::tcl::mathop::+ 1', 1), ('C.tailcall', 1), ('U.te', 1), ('U.ap', 1)]
+  rs-m32 wrong 18 [('C.format %5.2f', 2), ('C.format %05d', 2), ('C.format %i', 2), ('C.format %s%s', 2), ('C.apply', 2), ('U.try', 2), ('C.format %c', 1), ('C.format %ld', 1), ('C.format %o', 1), ('C.switch a', 1), ('C.tailcall', 1), ('U.te', 1)]
+  rs-j9 wrong 18 [('C.format %5.2f', 2), ('C.format %05d', 2), ('C.format %i', 2), ('C.format %s%s', 2), ('C.apply', 2), ('U.try', 2), ('C.format %c', 1), ('C.format %ld', 1), ('C.format %o', 1), ('C.switch a', 1), ('C.tailcall', 1), ('U.te', 1)]
+  worse than rs-j9 4 ['C.193.1', 'C.193.25', 'C.194.19', 'U.ap.ret']
+== w2544 python3
+8.6 m32 3422 489 skip 0 wrong 0 {}
+== wrt python3
+9.0 7585 316 skip 1
+  vm-m32 wrong 24 [('C.format %5.2f', 2), ('C.format %05d', 2), ('C.format %i', 2), ('C.format %s%s', 2), ('C.apply', 2), ('C.::tcl::mathop::+', 2), ('T.try', 2), ('C.format %c', 1), ('C.format %ld', 1), ('C.format %o', 1), ('C.switch a', 1), ('C.::tcl::mathop::+ 1', 1), ('C.tailcall', 1), ('T.ev', 1), ('T.if', 1), ('T.ap', 1), ('T.trf', 1)]
+  vm-j9 wrong 24 [('C.format %5.2f', 2), ('C.format %05d', 2), ('C.format %i', 2), ('C.format %s%s', 2), ('C.apply', 2), ('C.::tcl::mathop::+', 2), ('T.try', 2), ('C.format %c', 1), ('C.format %ld', 1), ('C.format %o', 1), ('C.switch a', 1), ('C.::tcl::mathop::+ 1', 1), ('C.tailcall', 1), ('T.ev', 1), ('T.if', 1), ('T.ap', 1), ('T.trf', 1)]
+  rs-m32 wrong 17 [('C.format %5.2f', 2), ('C.format %05d', 2), ('C.format %i', 2), ('C.format %s%s', 2), ('C.apply', 2), ('T.try', 2), ('C.format %c', 1), ('C.format %ld', 1), ('C.format %o', 1), ('C.switch a', 1), ('C.tailcall', 1)]
+  rs-j9 wrong 17 [('C.format %5.2f', 2), ('C.format %05d', 2), ('C.format %i', 2), ('C.format %s%s', 2), ('C.apply', 2), ('T.try', 2), ('C.format %c', 1), ('C.format %ld', 1), ('C.format %o', 1), ('C.switch a', 1), ('C.tailcall', 1)]
+  worse than rs-j9 7 ['C.193.1', 'C.193.25', 'C.194.19', 'T.ev.reti', 'T.if.reti', 'T.ap.reti', 'T.trf.reti']
+== w2544 python3
+9.0 m32 3422 489 skip 0 wrong 0 {}
+== wrt python3
+9.1 7585 316 skip 1
+  vm-m32 wrong 25 [('C.format %5.2f', 2), ('C.format %05d', 2), ('C.format %i', 2), ('C.format %s%s', 2), ('C.apply', 2), ('C.::tcl::mathop::+', 2), ('T.try', 2), ('C.format %c', 1), ('C.format %ld', 1), ('C.format %o', 1), ('C.switch a', 1), ('C.::tcl::mathop::+ 1', 1), ('C.tailcall', 1), ('C.lseq', 1), ('T.ev', 1), ('T.if', 1), ('T.ap', 1), ('T.trf', 1)]
+  vm-j9 wrong 25 [('C.format %5.2f', 2), ('C.format %05d', 2), ('C.format %i', 2), ('C.format %s%s', 2), ('C.apply', 2), ('C.::tcl::mathop::+', 2), ('T.try', 2), ('C.format %c', 1), ('C.format %ld', 1), ('C.format %o', 1), ('C.switch a', 1), ('C.::tcl::mathop::+ 1', 1), ('C.tailcall', 1), ('C.lseq', 1), ('T.ev', 1), ('T.if', 1), ('T.ap', 1), ('T.trf', 1)]
+  rs-m32 wrong 18 [('C.format %5.2f', 2), ('C.format %05d', 2), ('C.format %i', 2), ('C.format %s%s', 2), ('C.apply', 2), ('T.try', 2), ('C.format %c', 1), ('C.format %ld', 1), ('C.format %o', 1), ('C.switch a', 1), ('C.tailcall', 1), ('C.lseq', 1)]
+  rs-j9 wrong 18 [('C.format %5.2f', 2), ('C.format %05d', 2), ('C.format %i', 2), ('C.format %s%s', 2), ('C.apply', 2), ('T.try', 2), ('C.format %c', 1), ('C.format %ld', 1), ('C.format %o', 1), ('C.switch a', 1), ('C.tailcall', 1), ('C.lseq', 1)]
+  worse than rs-j9 7 ['C.193.1', 'C.193.25', 'C.194.19', 'T.ev.reti', 'T.if.reti', 'T.ap.reti', 'T.trf.reti']
+== w2544 python3
+9.1 m32 3422 489 skip 0 wrong 0 {}
+== wflow python3
+8.6 413 programs; neither run raises: 267 ; one raises: 81
+  m32 rewrite wrong 0 []
+   false 3 {'E002 arity.if0': 2, 'W123 swap.if1': 1}
+   silent where both runs raise 21 {'arity': 2, 'away': 7, 'del': 7, 'noarg': 1, 'novar': 1, 'swap2': 3}
+  j9 rewrite wrong 0 []
+   false 3 {'E002 arity.if0': 2, 'W123 swap.if1': 1}
+   silent where both runs raise 21 {'arity': 2, 'away': 7, 'del': 7, 'noarg': 1, 'novar': 1, 'swap2': 3}
+diag m32 vs j9 differs in 0
+== wflow python3
+8.6 413 programs; neither run raises: 274 ; one raises: 83
+  m32 rewrite wrong 0 []
+   false 9 {'E003 noarg.if0': 3, 'E002 swap2.if0': 3, 'E002 arity.if0': 2, 'W123 swap.plain': 1}
+   silent where both runs raise 17 {'away': 7, 'del': 7, 'swap2': 3}
+  j9 rewrite wrong 0 []
+   false 9 {'E003 noarg.if0': 3, 'E002 swap2.if0': 3, 'E002 arity.if0': 2, 'W123 swap.plain': 1}
+   silent where both runs raise 17 {'away': 7, 'del': 7, 'swap2': 3}
+diag m32 vs j9 differs in 0
+== wflow python3
+8.6 413 programs; neither run raises: 276 ; one raises: 76
+  m32 rewrite wrong 0 []
+   false 7 {'E003 noarg.if0': 2, 'E002 swap2.if0': 2, 'E002 arity.if0': 1, 'W123 swap.catch': 1, 'W123 swap.ns': 1}
+   silent where both runs raise 16 {'away': 7, 'del': 7, 'swap2': 2}
+  j9 rewrite wrong 0 []
+   false 7 {'E003 noarg.if0': 2, 'E002 swap2.if0': 2, 'E002 arity.if0': 1, 'W123 swap.catch': 1, 'W123 swap.ns': 1}
+   silent where both runs raise 16 {'away': 7, 'del': 7, 'swap2': 2}
+diag m32 vs j9 differs in 0
+== w3594 python3
+9.0 1302 programs, 1278 run
+  m32 {}
+    format 0 {} []
+    minify 0 {} []
+    twice 0 {} []
+  j9 {}
+    format 0 {} []
+    minify 0 {} []
+    twice 0 {} []
+== w3594 python3
+8.6 1266 programs, 1242 run
+  m32 {}
+    format 0 {} []
+    minify 0 {} []
+    twice 0 {} []
+  j9 {}
+    format 0 {} []
+    minify 0 {} []
+    twice 0 {} []
+== w3594 python3
+m32 selections 614 changed 572 wrong 0 []
+== wnsb python3
+8.6 349 Counter({'-': 229, 'U': 82, 'E': 38})
+  m32 false 0 {} by form {} | true 69 | W123 for a known command 0 | rewrite wrong 0 []
+     []
+  j9 false 0 {} by form {} | true 69 | W123 for a known command 0 | rewrite wrong 0 []
+     []
+END
+3692 15 right m32 4 j9 3 refused m32 11 j9 2 []
+3715 7 right m32 7 j9 2 refused m32 0 j9 0 []
+3718 15 right m32 9 j9 9 refused m32 0 j9 0 [('set opt --dialect tcl8.6', False), ('set opt --profile full', False), ('set minify --aggressive', False), ('br opt --dialect tcl8.6', False), ('br opt --profile full', False), ('br minify --aggressive', False)]
+3734 9 right m32 9 j9 2 refused m32 0 j9 0 []
+3736 7 right m32 7 j9 3 refused m32 0 j9 0 []
+3741 6 right m32 6 j9 0 refused m32 0 j9 0 []
+308 6 right m32 6 j9 2 refused m32 0 j9 0 []
+3617 17 right m32 3 j9 4 refused m32 13 j9 5 [('def.meth', False)]
+3619 15 right m32 9 j9 7 refused m32 0 j9 0 [('fwdbad', 'diag [] tclsh \'ERR wrong # args: should be "t a b"\\n\''), ('cmbad', 'diag [] tclsh \'ERR wrong # args: should be "C k a"\\n\''), ('copybad', "diag [] tclsh 'ERR notobj does not refer to an object\\n'"), ('infoc', "diag [] tclsh 'ERR notobj d
+3729 22 right m32 22 j9 20 refused m32 0 j9 0 []
+8.6 run 122 skipped [('fw.objns', 'wrong # args: should be "::oo::Obj12 f a b"'), ('in.abbr', 'unknown or ambiguous subcommand "me": must be call, construc')]
+   m32 reports 3 [('sl.abbr', ['W315']), ('sl.slot', ['W308']), ('od.ns', ['W308'])]
+   j9 reports 3 [('cm.fwd', ['W308']), ('cm.fwd2', ['W308']), ('sl.slot', ['W308'])]
+   r227 reports 25 [('cm.fwd', ['W308']), ('cm.fwd2', ['W308']), ('sl.slot', ['W308']), ('od.mixnew', ['W308']), ('od.flt', ['W308']), ('od.nextm', ['W308']), ('od.defproc', ['W308']), ('od.defself', ['W308']), ('od.ns', ['W308']), ('sm.y', ['W308']), ('sm.xy', ['W308']), ('sm.sub', ['W308']), ('sm.xthen', ['W308']), ('sm.late', ['W308']), ('sm.latesup', ['W308']), ('sm.latemix', ['W308']), ('sm.unk', ['W308']), ('sm.xobj', ['W308']), ('sm.computed', ['W308']), ('sm.append', ['W308']), ('sm.my', ['W308']), ('sm.ns', ['W308']), ('sm.nsv', ['W308']), ('sm.base', ['W308']), ('sm.redefX', ['W308'])]
+9.0 run 159 skipped [('fw.objns', 'wrong # args: should be "::oo::Obj22 f a b"'), ('in.abbr', 'unknown or ambiguous subcommand "me": must be call, construc'), ('cm.inh2', 'wrong # args: should be "C f"')]
+   m32 reports 3 [('sl.abbr', ['W315']), ('sl.slot', ['W308']), ('od.ns', ['W308'])]
+   j9 reports 3 [('cm.fwd', ['W308']), ('cm.fwd2', ['W308']), ('sl.slot', ['W308'])]
+   r227 reports 25 [('cm.fwd', ['W308']), ('cm.fwd2', ['W308']), ('sl.slot', ['W308']), ('od.mixnew', ['W308']), ('od.flt', ['W308']), ('od.nextm', ['W308']), ('od.defproc', ['W308']), ('od.defself', ['W308']), ('od.ns', ['W308']), ('sm.y', ['W308']), ('sm.xy', ['W308']), ('sm.sub', ['W308']), ('sm.xthen', ['W308']), ('sm.late', ['W308']), ('sm.latesup', ['W308']), ('sm.latemix', ['W308']), ('sm.unk', ['W308']), ('sm.xobj', ['W308']), ('sm.computed', ['W308']), ('sm.append', ['W308']), ('sm.my', ['W308']), ('sm.ns', ['W308']), ('sm.nsv', ['W308']), ('sm.base', ['W308']), ('sm.redefX', ['W308'])]
+9.1 run 159 skipped [('fw.objns', 'wrong # args: should be "::oo::Obj22 f a b"'), ('in.abbr', 'unknown or ambiguous subcommand "me": must be call, construc'), ('cm.inh2', 'wrong # args: should be "C f"')]
+   m32 reports 3 [('sl.abbr', ['W315']), ('sl.slot', ['W308']), ('od.ns', ['W308'])]
+   j9 reports 3 [('cm.fwd', ['W308']), ('cm.fwd2', ['W308']), ('sl.slot', ['W308'])]
+   r227 reports 25 [('cm.fwd', ['W308']), ('cm.fwd2', ['W308']), ('sl.slot', ['W308']), ('od.mixnew', ['W308']), ('od.flt', ['W308']), ('od.nextm', ['W308']), ('od.defproc', ['W308']), ('od.defself', ['W308']), ('od.ns', ['W308']), ('sm.y', ['W308']), ('sm.xy', ['W308']), ('sm.sub', ['W308']), ('sm.xthen', ['W308']), ('sm.late', ['W308']), ('sm.latesup', ['W308']), ('sm.latemix', ['W308']), ('sm.unk', ['W308']), ('sm.xobj', ['W308']), ('sm.computed', ['W308']), ('sm.append', ['W308']), ('sm.my', ['W308']), ('sm.ns', ['W308']), ('sm.nsv', ['W308']), ('sm.base', ['W308']), ('sm.redefX', ['W308'])]
+c.w159 fails {'m32': True, 'r227': False}
+s.w159 fails {'m32': True, 'r227': False}
+w160.m fails {'m32': True, 'r227': False}
+w160.o fails {'m32': True, 'r227': False}
+l1 fails {'m32': True, 'r227': True}
+l1f fails {'m32': True, 'r227': True}
+l2 fails {'m32': True, 'r227': True}
+l2f fails {'m32': True, 'r227': True}
+l3 fails {'m32': True, 'r227': True}
+l1v fails {'m32': True, 'r227': True}
+w161.b fails {'m32': False, 'r227': False}
+REPDONE
+m32 runs 40 hang 0 old answers 0 late after close 37 slowest 0.3
+m32 else 0.3 answer None
+m32 x 0.3 answer None
+m32 ok 0.3 answer None
+m32 xin 0.3 answer None
+m32 q 0.3 answer None
+m32 bad 3 [(' ;# é', 0, 'proc p {} {\n    puts 1\n} ;# é\n'), (' ;# é', 1, '    puts 1\n'), (' ;# é', 2, 'proc p {} {\n    puts 1\n} ;# é\n')]
+/tmp/steward-tf files 185 places 234
+m32 23 s Counter({('proc', 'ok'): 176, ('method', 'ok'): 42, ('method', 'ref'): 10, ('proc', 'ref'): 3, ('classmethod', 'ok'): 2, ('proc', 'nul'): 1})
+j9 24 s Counter({('proc', 'ok'): 179, ('method', 'ok'): 39, ('method', 'ref'): 13, ('classmethod', 'ok'): 2, ('proc', 'nul'): 1})
+m32 refuses, j9 renames: 3
+    2 ref cannot rename `x` to `x`: the old name stands in a text, and the program takes names or calls from values that it computes, so it can use this one (F).
+    1 ref cannot rename `x` to `x`: the old name stands here as a name that the program looks up (F).
+/home/jimd/src/tcl-lsp-steward/tcllib-src/examples files 44 places 205
+m32 25 s Counter({('proc', 'ok'): 134, ('proc', 'ref'): 39, ('method', 'ok'): 25, ('method', 'ref'): 6, ('proc', 'nul'): 1})
+j9 24 s Counter({('proc', 'ok'): 173, ('method', 'ok'): 22, ('method', 'ref'): 9, ('proc', 'nul'): 1})
+m32 refuses, j9 renames: 39
+    28 ref cannot rename `x` to `x`: the old name stands in a text, and the program takes names or calls from values that it computes, so it can use this one (F).
+    5 ref cannot rename `x` to `x`: this pattern finds only one of the two names (F).
+/home/jimd/src/tcl-lsp-steward/tcl/src-9-0-5/tools files 20 places 149
+m32 19 s Counter({('proc', 'ok'): 132, ('proc', 'ref'): 14, ('proc', 'nul'): 3})
+j9 20 s Counter({('proc', 'ok'): 146, ('proc', 'nul'): 3})
+m32 refuses, j9 renames: 14
+    12 ref cannot rename `x` to `x`: the old name stands in a text, and the program takes names or calls from values that it computes, so it can use this one (F).
+    1 ref cannot rename `x` to `x`: the program compares the error message or the result with this text (F).
+WSDONE
+> Task :test
+[0.005s][warning][cds] Archived non-system classes are disabled because the java.system.class.loader property is specified (value = "com.intellij.util.lang.PathClassLoader"). To use archived non-system classes, this property must not be set
+
+BUILD SUCCESSFUL in 8s
+14 actionable tasks: 9 executed, 5 up-to-date
+Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.9.4/userguide/configuration_cache_enabling.html
+jetbrains suites 12 tests 98 failures 0 errors 0 skipped 0
+ALLEND

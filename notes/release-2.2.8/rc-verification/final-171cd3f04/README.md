@@ -25,3 +25,11 @@ Source: `rust` 171cd3f0417929366df68a455ad2b93a2590aeb1, frozen for the release.
 ## Reports from other people closed since 20 December
 
 `later.py` checks the examples of #2290, #3137, #3227, #3546, #3582 and #3741 with this build. All are right (`later.txt`). #3741 is still open; the maintainer closes it. #2577, #2559, #3203, #3739 and #3742 are open and not part of 2.2.8.
+
+## Everything else on this commit
+
+- **CI with the full tests and the native builds:** [run 53021781204](https://github.com/bitwisecook/tcl-lsp/actions/runs/53021781204) is green: all test jobs, and 28 builds, four programs for each of seven platforms (macOS and Windows on Arm and Intel, Linux on x64, Arm and RISC-V). One macOS job got no machine at first and was run again.
+- **GitHub Pages:** the deployment of fad9e09c7c, which has the same code, is green.
+- **The steward's program sets:** `program-sets.txt`, with 00349056b5 (`j9`) beside the candidate. The results are those of 63039a618b, apart from the timing test `tm` that differs from run to run.
+- **JetBrains:** `make test-jetbrains`'s Gradle tests, 98 tests, no failure.
+- **Issues:** 79 open, none with "(2.2.8)" in the title.
