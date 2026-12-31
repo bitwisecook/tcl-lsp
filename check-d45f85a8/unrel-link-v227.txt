@@ -1,0 +1,91 @@
+proc.shared      {'ok': 4}
+proc.var         {'ok': 3}
+proc.name        {'ok': 3}
+proc.loop        {'ok': 3}
+proc.glob        {'ok': 3}
+proc.proc        {'ok': 3}
+proc.pkg         {'ok': 3}
+proc.main2       {'ok': 3}
+proc.up          {'ok': 3}
+proc.updir       {'ok': 3}
+proc.late        {'ok': 3}
+proc.back        {'ok': 3}
+proc.backvar     {'ok': 3}
+proc.exec        {'ok': 3}
+proc.interp      {'none': 1, 'BREAK': 2}
+   BREAK work lib.tcl 1 6 (('lib.tcl', 0, 5, 9, 'zfresh'), ('lib.tcl', 1, 23, 27, 'zfresh'))
+   BREAK work lib.tcl 2 24 (('lib.tcl', 0, 5, 9, 'zfresh'), ('lib.tcl', 1, 23, 27, 'zfresh'))
+proc.eval        {'ok': 3}
+proc.autoidx     {'BREAK': 3}
+   BREAK work a.tcl 2 7 (('a.tcl', 1, 6, 10, 'zfresh'), ('pk/lib.tcl', 0, 5, 9, 'zfresh'), ('pk/lib.tcl', 1, 23, 27, 'zfresh'))
+   BREAK work pk/lib.tcl 1 6 (('a.tcl', 1, 6, 10, 'zfresh'), ('pk/lib.tcl', 0, 5, 9, 'zfresh'), ('pk/lib.tcl', 1, 23, 27, 'zfresh'))
+   BREAK work pk/lib.tcl 2 24 (('a.tcl', 1, 6, 10, 'zfresh'), ('pk/lib.tcl', 0, 5, 9, 'zfresh'), ('pk/lib.tcl', 1, 23, 27, 'zfresh'))
+proc.shared+     {'ok': 9}
+proc.var+        {'ok': 8}
+proc.name+       {'ok': 8}
+proc.loop+       {'ok': 8}
+proc.glob+       {'ok': 8}
+proc.proc+       {'ok': 8}
+proc.pkg+        {'BREAK': 3, 'ok': 5}
+   BREAK work a.tcl 3 7 (('a.tcl', 2, 6, 10, 'zfresh'), ('pk/lib.tcl', 1, 5, 9, 'zfresh'), ('pk/lib.tcl', 2, 23, 27, 'zfresh'), ('z1.tcl', 1, 23, 27, 'zfresh'), ('z1.tcl', 2, 6, 10, 'zfresh'), ('z2.tcl', 1, 6, 10, 'zfresh'))
+   BREAK work pk/lib.tcl 2 6 (('a.tcl', 2, 6, 10, 'zfresh'), ('pk/lib.tcl', 1, 5, 9, 'zfresh'), ('pk/lib.tcl', 2, 23, 27, 'zfresh'), ('z1.tcl', 1, 23, 27, 'zfresh'), ('z1.tcl', 2, 6, 10, 'zfresh'), ('z2.tcl', 1, 6, 10, 'zfresh'))
+   BREAK work pk/lib.tcl 3 24 (('a.tcl', 2, 6, 10, 'zfresh'), ('pk/lib.tcl', 1, 5, 9, 'zfresh'), ('pk/lib.tcl', 2, 23, 27, 'zfresh'), ('z1.tcl', 1, 23, 27, 'zfresh'), ('z1.tcl', 2, 6, 10, 'zfresh'), ('z2.tcl', 1, 6, 10, 'zfresh'))
+proc.main2+      {'ok': 8}
+proc.up+         {'ok': 8}
+proc.updir+      {'ok': 8}
+proc.late+       {'ok': 8}
+proc.back+       {'ok': 8}
+proc.backvar+    {'ok': 8}
+proc.exec+       {'ok': 8}
+proc.interp+     {'none': 1, 'BREAK': 2, 'ok': 5}
+   BREAK work lib.tcl 1 6 (('lib.tcl', 0, 5, 9, 'zfresh'), ('lib.tcl', 1, 23, 27, 'zfresh'))
+   BREAK work lib.tcl 2 24 (('lib.tcl', 0, 5, 9, 'zfresh'), ('lib.tcl', 1, 23, 27, 'zfresh'), ('z1.tcl', 0, 5, 9, 'zfresh'), ('z1.tcl', 1, 23, 27, 'zfresh'), ('z1.tcl', 2, 6, 10, 'zfresh'), ('z2.tcl', 0, 5, 9, 'zfresh'), ('z2.tcl', 1, 6, 10, 'zfresh'))
+proc.eval+       {'ok': 8}
+proc.autoidx+    {'BREAK': 8}
+   BREAK work a.tcl 2 7 (('a.tcl', 1, 6, 10, 'zfresh'), ('pk/lib.tcl', 0, 5, 9, 'zfresh'), ('pk/lib.tcl', 1, 23, 27, 'zfresh'), ('z1.tcl', 0, 5, 9, 'zfresh'), ('z1.tcl', 1, 23, 27, 'zfresh'), ('z1.tcl', 2, 6, 10, 'zfresh'), ('z2.tcl', 0, 5, 9, 'zfresh'), ('z2.tcl', 1, 6, 10, 'zfresh'))
+   BREAK work pk/lib.tcl 1 6 (('a.tcl', 1, 6, 10, 'zfresh'), ('pk/lib.tcl', 0, 5, 9, 'zfresh'), ('pk/lib.tcl', 1, 23, 27, 'zfresh'), ('z1.tcl', 0, 5, 9, 'zfresh'), ('z1.tcl', 1, 23, 27, 'zfresh'), ('z1.tcl', 2, 6, 10, 'zfresh'), ('z2.tcl', 0, 5, 9, 'zfresh'), ('z2.tcl', 1, 6, 10, 'zfresh'))
+   BREAK work pk/lib.tcl 2 24 (('a.tcl', 1, 6, 10, 'zfresh'), ('pk/lib.tcl', 0, 5, 9, 'zfresh'), ('pk/lib.tcl', 1, 23, 27, 'zfresh'), ('z1.tcl', 0, 5, 9, 'zfresh'), ('z1.tcl', 1, 23, 27, 'zfresh'), ('z1.tcl', 2, 6, 10, 'zfresh'), ('z2.tcl', 0, 5, 9, 'zfresh'), ('z2.tcl', 1, 6, 10, 'zfresh'))
+   BREAK work z1.tcl 1 6 (('a.tcl', 1, 6, 10, 'zfresh'), ('pk/lib.tcl', 0, 5, 9, 'zfresh'), ('pk/lib.tcl', 1, 23, 27, 'zfresh'), ('z1.tcl', 0, 5, 9, 'zfresh'), ('z1.tcl', 1, 23, 27, 'zfresh'), ('z1.tcl', 2, 6, 10, 'zfresh'), ('z2.tcl', 0, 5, 9, 'zfresh'), ('z2.tcl', 1, 6, 10, 'zfresh'))
+   BREAK work z1.tcl 2 24 (('a.tcl', 1, 6, 10, 'zfresh'), ('pk/lib.tcl', 0, 5, 9, 'zfresh'), ('pk/lib.tcl', 1, 23, 27, 'zfresh'), ('z1.tcl', 0, 5, 9, 'zfresh'), ('z1.tcl', 1, 23, 27, 'zfresh'), ('z1.tcl', 2, 6, 10, 'zfresh'), ('z2.tcl', 0, 5, 9, 'zfresh'), ('z2.tcl', 1, 6, 10, 'zfresh'))
+   BREAK work z1.tcl 3 7 (('a.tcl', 1, 6, 10, 'zfresh'), ('pk/lib.tcl', 0, 5, 9, 'zfresh'), ('pk/lib.tcl', 1, 23, 27, 'zfresh'), ('z1.tcl', 0, 5, 9, 'zfresh'), ('z1.tcl', 1, 23, 27, 'zfresh'), ('z1.tcl', 2, 6, 10, 'zfresh'), ('z2.tcl', 0, 5, 9, 'zfresh'), ('z2.tcl', 1, 6, 10, 'zfresh'))
+   BREAK work z2.tcl 1 6 (('a.tcl', 1, 6, 10, 'zfresh'), ('pk/lib.tcl', 0, 5, 9, 'zfresh'), ('pk/lib.tcl', 1, 23, 27, 'zfresh'), ('z1.tcl', 0, 5, 9, 'zfresh'), ('z1.tcl', 1, 23, 27, 'zfresh'), ('z1.tcl', 2, 6, 10, 'zfresh'), ('z2.tcl', 0, 5, 9, 'zfresh'), ('z2.tcl', 1, 6, 10, 'zfresh'))
+   BREAK work z2.tcl 2 7 (('a.tcl', 1, 6, 10, 'zfresh'), ('pk/lib.tcl', 0, 5, 9, 'zfresh'), ('pk/lib.tcl', 1, 23, 27, 'zfresh'), ('z1.tcl', 0, 5, 9, 'zfresh'), ('z1.tcl', 1, 23, 27, 'zfresh'), ('z1.tcl', 2, 6, 10, 'zfresh'), ('z2.tcl', 0, 5, 9, 'zfresh'), ('z2.tcl', 1, 6, 10, 'zfresh'))
+oo.shared        {'ok': 3}
+oo.var           {'ok': 2}
+oo.name          {'ok': 2}
+oo.loop          {'ok': 2}
+oo.glob          {'ok': 2}
+oo.proc          {'ok': 2}
+oo.pkg           {'ok': 2}
+oo.main2         {'ok': 2}
+oo.up            {'ok': 2}
+oo.updir         {'ok': 2}
+oo.late          {'ok': 2}
+oo.back          {'ok': 2}
+oo.backvar       {'ok': 2}
+oo.exec          {'ok': 2}
+oo.interp        {'none': 1, 'BREAK': 1}
+   BREAK work lib.tcl 1 28 (('lib.tcl', 0, 27, 31, 'zfresh'),)
+oo.eval          {'ok': 2}
+oo.autoidx       {'ok': 2}
+oo.shared+       {'ok': 7}
+oo.var+          {'ok': 6}
+oo.name+         {'ok': 6}
+oo.loop+         {'ok': 6}
+oo.glob+         {'ok': 6}
+oo.proc+         {'ok': 6}
+oo.pkg+          {'ok': 6}
+oo.main2+        {'ok': 6}
+oo.up+           {'ok': 6}
+oo.updir+        {'ok': 6}
+oo.late+         {'ok': 6}
+oo.back+         {'ok': 6}
+oo.backvar+      {'ok': 6}
+oo.exec+         {'ok': 6}
+oo.interp+       {'ok': 3, 'BREAK': 3}
+   BREAK work lib.tcl 1 28 (('lib.tcl', 0, 27, 31, 'zfresh'), ('z1.tcl', 0, 27, 31, 'zfresh'), ('z1.tcl', 1, 14, 18, 'zfresh'))
+   BREAK work z1.tcl 1 28 (('lib.tcl', 0, 27, 31, 'zfresh'), ('z1.tcl', 0, 27, 31, 'zfresh'), ('z1.tcl', 1, 14, 18, 'zfresh'))
+   BREAK work z1.tcl 2 15 (('lib.tcl', 0, 27, 31, 'zfresh'), ('z1.tcl', 0, 27, 31, 'zfresh'), ('z1.tcl', 1, 14, 18, 'zfresh'))
+oo.eval+         {'ok': 6}
+oo.autoidx+      {'ok': 6}
+TOTAL 68 {'ok': 302, 'none': 3, 'BREAK': 22}
