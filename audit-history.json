@@ -7528,5 +7528,33 @@
     "title": "Runtimes: a body with a parse fault: `subst` skips the commands before it, 8.4 runs them, `errorInfo` lacks a frame",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3750",
     "added_after_initial_inventory": true
+  },
+  {
+    "number": 3751,
+    "state": "open",
+    "title": "`tcl opt` on Tcl 8.4: an integer past 64 bits, an `Inf` default or `08` gains or loses an error",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3751",
+    "added_after_initial_inventory": true
+  },
+  {
+    "number": 3752,
+    "state": "open",
+    "title": "No report for some class mistakes: classvariable, destroyed objects, properties, argument counts, callback",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3752",
+    "added_after_initial_inventory": true
+  },
+  {
+    "number": 3754,
+    "state": "open",
+    "title": "W308 reports a method that a sourced file, an alias or a computed class name adds",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3754",
+    "added_after_initial_inventory": true
+  },
+  {
+    "number": 3755,
+    "state": "open",
+    "title": "Rename does not know which files belong together: a separate script is edited too, and computed `source`, `eval`, child interpreters and `pkgIndex.tcl` are not seen",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3755",
+    "added_after_initial_inventory": true
   }
 ]

@@ -81,3 +81,7 @@
 3747	No taint warning for input that a script reads into a variable of another interpreter
 3749	W123 depends on which Tcl library is installed on the machine
 3750	Runtimes: a body with a parse fault: `subst` skips the commands before it, 8.4 runs them, `errorInfo` lacks a frame
+3751	`tcl opt` on Tcl 8.4: an integer past 64 bits, an `Inf` default or `08` gains or loses an error
+3752	No report for some class mistakes: classvariable, destroyed objects, properties, argument counts, callback
+3754	W308 reports a method that a sourced file, an alias or a computed class name adds
+3755	Rename does not know which files belong together: a separate script is edited too, and computed `source`, `eval`, child interpreters and `pkgIndex.tcl` are not seen

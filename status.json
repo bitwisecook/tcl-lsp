@@ -4862,5 +4862,25 @@
     "status": "reported",
     "owner": "2.2.8 chunk 16",
     "note": "Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md)."
+  },
+  "3751": {
+    "status": "reported",
+    "owner": "2.2.8 chunk 03",
+    "note": "Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md)."
+  },
+  "3752": {
+    "status": "reported",
+    "owner": "2.2.8 chunk 14",
+    "note": "Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md)."
+  },
+  "3754": {
+    "status": "reported",
+    "owner": "2.2.8 chunk 14",
+    "note": "Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md)."
+  },
+  "3755": {
+    "status": "reported",
+    "owner": "2.2.8 chunk 06",
+    "note": "Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md)."
   }
 }

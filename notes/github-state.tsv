@@ -1067,3 +1067,7 @@ issue	github_state	state_reason	labels	audit_status
 3747	open			reported
 3749	open		bug,lsp	reported
 3750	open			reported
+3751	open			reported
+3752	open			reported
+3754	open			reported
+3755	open		bug,lsp	reported
