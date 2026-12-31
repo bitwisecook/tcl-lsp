@@ -59937,6 +59937,102 @@ proc p {} {
         assert!(!(backend.workspace_index.read().await).contains_document(main.as_str()));
     }
 
+    /// A program whose check follows `names` times `variables` ways: each
+    /// computed name can be any of the variables.
+    fn program_with_computed_names(names: usize, variables: usize) -> String {
+        use std::fmt::Write as _;
+        let mut text = "proc make {} { return 1 }\nmake\n".to_owned();
+        for i in 0..variables {
+            writeln!(text, "set v{i} n{i}").unwrap();
+        }
+        text += "proc names {} { return [list";
+        for i in 0..variables {
+            write!(text, " v{i}").unwrap();
+        }
+        text += "] }\n";
+        for i in 0..names {
+            writeln!(text, "set at{i} [names]\nset $at{i} make").unwrap();
+        }
+        text
+    }
+
+    #[tokio::test]
+    async fn a_hover_is_answered_while_a_rename_is_checked_until_its_cancel() {
+        let backend = test_backend();
+        let uri = Uri::from_str("file:///long.tcl").unwrap();
+        let text = program_with_computed_names(950, 2000);
+        register(&backend, &uri, &text).await;
+        let other = Uri::from_str("file:///other.tcl").unwrap();
+        let other_text = "proc other {} {}\n";
+        register(&backend, &other, other_text).await;
+        let place = symbol_rename_params(&other, other_text, "other").text_document_position;
+        let hovers = async {
+            for _ in 0..20 {
+                let hover = backend.hover(HoverParams {
+                    text_document_position_params: place.clone(),
+                    work_done_progress_params: WorkDoneProgressParams::default(),
+                });
+                hover.await.unwrap();
+                crate::rt::sleep(std::time::Duration::from_millis(20)).await;
+            }
+        };
+        tokio::select! {
+            biased;
+            _ = backend.rename(symbol_rename_params(&uri, &text, "make")) => {
+                panic!("the hovers waited for the rename");
+            }
+            () = hovers => {}
+        }
+        crate::rt::timeout(std::time::Duration::from_secs(5), async {
+            while backend.documents.running_renames.is_any_left() {
+                crate::rt::sleep(std::time::Duration::from_millis(20)).await;
+            }
+        })
+        .await
+        .expect("the check ends with its request");
+    }
+
+    #[tokio::test]
+    async fn a_rename_starts_again_after_an_edit_of_another_file() {
+        let backend = test_backend();
+        let uri = Uri::from_str("file:///w/long.tcl").unwrap();
+        let other = Uri::from_str("file:///w/other.tcl").unwrap();
+        let text = program_with_computed_names(100, 1000);
+        register(&backend, &uri, &text).await;
+        register(&backend, &other, "source long.tcl\nmake\n").await;
+        let stop = request_stop::Stop::new();
+        let params = symbol_rename_params(&uri, &text, "make");
+        let asked = backend.live_text(&uri).await;
+        let edited = "source long.tcl\n\n\nmake\n";
+        let (answer, ()) = tokio::join!(backend.settled_rename(&params, asked, &stop), async {
+            crate::rt::sleep(std::time::Duration::from_millis(100)).await;
+            let mut docs = backend.documents.lock("test").await;
+            let doc = docs.get_mut(&other).unwrap();
+            doc.revision += 1;
+            doc.text = Arc::from(edited);
+            doc.line_index = tcl_lexer::LineIndex::new(edited);
+        });
+        let changes = answer.unwrap().unwrap().changes.unwrap();
+        assert_eq!(changes[&other][0].range.start, Position::new(3, 0));
+    }
+
+    #[tokio::test]
+    async fn a_rename_that_takes_too_long_is_refused() {
+        let backend = test_backend();
+        let uri = Uri::from_str("file:///long.tcl").unwrap();
+        let text = program_with_computed_names(950, 2000);
+        register(&backend, &uri, &text).await;
+        let stop = request_stop::Stop::new();
+        let params = symbol_rename_params(&uri, &text, "make");
+        let asked = backend.live_text(&uri).await;
+        let (answer, ()) = tokio::join!(backend.settled_rename(&params, asked, &stop), async {
+            stop.ask(request_stop::Why::Late);
+        });
+        let error = answer.unwrap_err();
+        assert_eq!(error.code, jsonrpc::ErrorCode::InvalidRequest);
+        assert!(error.message.contains("too many places"), "{error}");
+    }
+
     /// Until the disk is read, the index holds a file that was closed without
     /// saving as it was in the editor. No edit may take its spans from that.
     #[tokio::test]

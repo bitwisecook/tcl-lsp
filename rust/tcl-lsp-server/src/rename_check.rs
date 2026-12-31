@@ -42,12 +42,16 @@ use tower_lsp_server::ls_types::{Range, RenameParams, TextEdit, Uri, WorkspaceEd
 
 use crate::package_navigation::Navigation;
 use crate::request_stop::{Stop, Why};
+use crate::rt::Instant;
 use crate::{
     Backend, DocumentState, WorkspaceClassNames, rename_refusal_error, workspace_changed_error,
 };
 
 /// How often a long rename looks for an edit.
 const EDIT_POLL: std::time::Duration = std::time::Duration::from_millis(100);
+
+/// How long a rename may take once the workspace is read.
+const LONGEST_RENAME: std::time::Duration = std::time::Duration::from_secs(120);
 
 struct AbortOnDrop(crate::rt::JoinHandle<()>);
 
@@ -259,6 +263,7 @@ impl Backend {
         stop: &Stop,
     ) -> jsonrpc::Result<Option<WorkspaceEdit>> {
         let uri = &params.text_document_position.text_document.uri;
+        let mut last_end = None;
         // The edits are spans into live text, so none may move under them.
         for _attempt in 0..8 {
             let settled = tokio::select! {
@@ -266,7 +271,9 @@ impl Backend {
                 _ = stop.asked() => return Err(jsonrpc::Error::request_cancelled()),
                 settled = self.settled_workspace() => settled,
             };
-            let watch = self.stop_at_an_edit(stop, settled.revisions.clone());
+            let started = Instant::now();
+            let end = *last_end.get_or_insert(started + LONGEST_RENAME);
+            let watch = self.watch_for_a_stop(stop, settled.revisions.clone(), end);
             let edit = tokio::select! {
                 biased;
                 _ = stop.asked() => Ok(None),
@@ -278,9 +285,20 @@ impl Backend {
             }
             match stop.why() {
                 Some(Why::Edit) => {
+                    let took = started.elapsed();
                     stop.forget_edit();
                     self.edits_pause().await;
+                    if Instant::now() + took > end {
+                        break;
+                    }
                     continue;
+                }
+                Some(Why::Late) => {
+                    return Err(jsonrpc::Error {
+                        code: jsonrpc::ErrorCode::InvalidRequest,
+                        message: rename_check::too_many_uses(&params.new_name).into(),
+                        data: None,
+                    });
                 }
                 Some(Why::Cancelled | Why::Replaced) => {
                     return Err(jsonrpc::Error::request_cancelled());
@@ -297,11 +315,20 @@ impl Backend {
         Err(workspace_changed_error())
     }
 
-    /// Asks `stop` when the open files are no longer at `revisions`.
-    fn stop_at_an_edit(&self, stop: &Stop, revisions: HashMap<Uri, u64>) -> AbortOnDrop {
+    /// Asks `stop` when the open files are no longer at `revisions`, and at
+    /// `end`.
+    fn watch_for_a_stop(
+        &self,
+        stop: &Stop,
+        revisions: HashMap<Uri, u64>,
+        end: Instant,
+    ) -> AbortOnDrop {
         let (server, stop) = (self.clone(), stop.clone());
         AbortOnDrop(crate::rt::spawn(async move {
             while server.indexed_revisions().await == revisions {
+                if Instant::now() > end {
+                    return stop.ask(Why::Late);
+                }
                 crate::rt::sleep(EDIT_POLL).await;
             }
             stop.ask(Why::Edit);

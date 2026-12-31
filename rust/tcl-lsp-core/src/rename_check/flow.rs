@@ -194,6 +194,10 @@ pub(super) struct Write {
     pub(super) value: Option<usize>,
 }
 
+/// How many ways from a computed name to a variable or procedure are followed.
+/// Each takes about 600 bytes.
+const MOST_PAIRS: usize = if cfg!(test) { 2_000 } else { 2_000_000 };
+
 /// A computed name of a variable or of a command.
 struct Site {
     node: Node,
@@ -567,7 +571,10 @@ impl<'p, 'a> Flow<'p, 'a> {
             {
                 let all = Sources::of(self, &sites);
                 for site in &sites {
-                    if !(self.program.goes_on)() {
+                    if known.len() > MOST_PAIRS {
+                        self.program.is_too_large.set(true);
+                    }
+                    if !self.program.goes_on() {
                         return;
                     }
                     let names = match &site.last_part {

@@ -210,9 +210,24 @@ pub fn refusal_while(
     ];
     let finding = steps
         .into_iter()
-        .take_while(|_| goes_on())
-        .find_map(|step| step(&program))?;
-    Some(finding.refusal(&program, new_name))
+        .take_while(|_| program.goes_on())
+        .find_map(|step| step(&program));
+    if program.is_too_large.get() {
+        return Some(RenameRefusal {
+            reason: too_many_uses(new_name),
+            range: None,
+        });
+    }
+    Some(finding?.refusal(&program, new_name))
+}
+
+/// Why a rename is refused whose check would take too long or too much memory.
+#[must_use]
+pub fn too_many_uses(new_name: &str) -> String {
+    format!(
+        "cannot rename this name to `{new_name}`: it is used in too many places to check the \
+         rename. Open only the folder it belongs to and try again, or rename it by hand."
+    )
 }
 
 /// Why a rename at a place that it finds nothing to change for is refused: the
@@ -254,5 +269,56 @@ impl Finding {
             self.span,
         )
         .placed_in(uri)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::fmt::Write as _;
+
+    use super::*;
+    use tcl_compiler::analyser::Analyser;
+
+    fn checked(names: usize, goes_on: &dyn Fn() -> bool) -> Option<RenameRefusal> {
+        let mut source = "proc make {} {}\nset v1 1\nset v2 1\nset v3 1\nset v4 1\n".to_owned();
+        for at in 0..names {
+            writeln!(
+                source,
+                "set at{at} [lindex {{v1 v2 v3 v4}} 1]\nset $at{at} make"
+            )
+            .unwrap();
+        }
+        let analysis = Analyser::new().analyse(&source, "tcl9.0").clone();
+        let document = RenamedDocument {
+            uri: "file:///main.tcl",
+            source: &source,
+            dialect: tcl_registry::model::ingress::resolve_environment("tcl9.0").analyser_profile(),
+            analysis: &analysis,
+            edits: vec![LspRange {
+                start_line: 0,
+                start_character: 5,
+                end_line: 0,
+                end_character: 9,
+            }],
+        };
+        refusal_while(&[document], "fresh", goes_on)
+    }
+
+    #[test]
+    fn a_check_that_grows_too_large_refuses_the_rename() {
+        assert!(checked(100, &|| true).is_none());
+        let refusal = checked(1000, &|| true).expect("a refusal");
+        assert_eq!(refusal.reason, too_many_uses("fresh"));
+    }
+
+    #[test]
+    fn a_check_ends_when_nobody_waits_for_it() {
+        let asked = std::cell::Cell::new(0);
+        let goes_on = || {
+            asked.set(asked.get() + 1);
+            asked.get() < 4
+        };
+        assert!(checked(1000, &goes_on).is_none());
+        assert_eq!(asked.get(), 4);
     }
 }

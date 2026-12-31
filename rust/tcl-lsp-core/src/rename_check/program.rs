@@ -257,7 +257,9 @@ pub(super) struct Program<'a> {
     pub(super) target: Target,
     pub(super) answers: Answers,
     /// Whether someone still waits for the answer.
-    pub(super) goes_on: &'a dyn Fn() -> bool,
+    is_wanted: &'a dyn Fn() -> bool,
+    /// Whether a list grew too long to go on.
+    pub(super) is_too_large: std::cell::Cell<bool>,
 }
 
 impl<'a> Program<'a> {
@@ -283,8 +285,13 @@ impl<'a> Program<'a> {
             hierarchy,
             target,
             answers: Answers::default(),
-            goes_on,
+            is_wanted: goes_on,
+            is_too_large: std::cell::Cell::new(false),
         })
+    }
+
+    pub(super) fn goes_on(&self) -> bool {
+        !self.is_too_large.get() && (self.is_wanted)()
     }
 
     pub(super) fn class(&self, class_q: &str) -> Option<&ClassDef> {

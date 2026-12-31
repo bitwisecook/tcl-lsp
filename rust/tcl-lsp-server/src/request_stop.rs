@@ -31,6 +31,8 @@ pub(crate) enum Why {
     Cancelled,
     /// The client asked for the next one.
     Replaced,
+    /// It took too long.
+    Late,
 }
 
 #[derive(Clone)]
@@ -115,6 +117,11 @@ impl Running {
         });
         running.push((stop.clone(), crate::rt::Instant::now()));
         stop
+    }
+
+    #[cfg(test)]
+    pub(crate) fn is_any_left(&self) -> bool {
+        (self.0.lock().unwrap().iter()).any(|(stop, _)| stop.is_shared())
     }
 }
 
