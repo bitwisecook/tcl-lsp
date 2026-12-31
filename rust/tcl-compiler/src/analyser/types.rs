@@ -1756,6 +1756,9 @@ pub struct ClassDef {
     /// present (#2603). tclsh 8.6.18 / 9.0.4: `oo::class create C { self
     /// mixin M }` makes `C mm` run `M`'s `mm`.
     pub class_object_relations: Vec<String>,
+    /// The names that `self forward` gives the class object. They have no row
+    /// in [`Self::class_methods`], which navigation and rename read.
+    pub class_forwards: Vec<String>,
     /// Present when this class is itself a **class factory** — a user-defined
     /// `TclOO` metaclass whose superclass chain reaches `oo::class`.
     ///
@@ -1942,6 +1945,7 @@ impl ClassDef {
             class_command_fallback: _,
             member_set_incomplete: _,
             class_object_relations,
+            class_forwards,
             factory: _,
         } = other;
 
@@ -2008,9 +2012,14 @@ impl ClassDef {
         if self.doc.is_empty() {
             self.doc.clone_from(doc);
         }
-        for name in class_object_relations {
-            if !self.class_object_relations.contains(name) {
-                self.class_object_relations.push(name.clone());
+        for (ours, theirs) in [
+            (&mut self.class_object_relations, class_object_relations),
+            (&mut self.class_forwards, class_forwards),
+        ] {
+            for name in theirs {
+                if !ours.contains(name) {
+                    ours.push(name.clone());
+                }
             }
         }
     }
@@ -2145,6 +2154,7 @@ impl Default for ClassDef {
             class_command_fallback: ClassCommandFallback::None,
             member_set_incomplete: false,
             class_object_relations: Vec::new(),
+            class_forwards: Vec::new(),
             factory: None,
         }
     }
@@ -2972,6 +2982,16 @@ pub struct AnalysisResult {
     pub library_versions: tcl_dialect::LibraryVersionOverrides,
 }
 
+/// The qualified name `class_q` and every spelling of it without its leading
+/// namespaces.
+fn relative_spellings(class_q: &str) -> impl Iterator<Item = &str> {
+    std::iter::once(class_q).chain(
+        class_q
+            .match_indices("::")
+            .map(|(at, _)| &class_q[at + 2..]),
+    )
+}
+
 impl AnalysisResult {
     /// The definition-body grammar governing `class_q`'s definer family.
     ///
@@ -3044,6 +3064,9 @@ impl AnalysisResult {
                 .then_some(method);
         };
         (!class.class_unexports.contains(word)
+            && !self
+                .object_states_of(class)
+                .any(|state| state.unexports.contains(word))
             && (method.visibility == tcl_registry::definer::MemberVisibility::Exported
                 || class.class_exports.contains(word))
             && !self.class_object_may_answer(class, word))
@@ -3071,6 +3094,10 @@ impl AnalysisResult {
     pub fn class_object_may_answer(&self, class: &ClassDef, word: &str) -> bool {
         !class.class_filters.is_empty()
             || !class.class_object_relations.is_empty()
+            || class.class_forwards.iter().any(|name| name == word)
+            || self
+                .object_states_of(class)
+                .any(|state| state.members_unread)
             || self.class_chain_any(class, |provider, own| {
                 provider
                     .class_methods
@@ -3103,12 +3130,17 @@ impl AnalysisResult {
             !class.class_filters.is_empty()
                 || !class.class_object_relations.is_empty()
                 || class.class_methods.keys().any(|word| construction(word))
+                || class.class_forwards.iter().any(|word| construction(word))
+                || class.class_unexports.iter().any(|word| construction(word))
                 || registry.get(&class.metaclass).is_none()
         }) || self
             .object_methods
             .values()
             .flatten()
-            .any(|method| construction(&method.def.name));
+            .any(|method| construction(&method.def.name))
+            || self.object_member_state.values().flatten().any(|state| {
+                state.members_unread || state.unexports.iter().any(|word| construction(word))
+            });
         if !possible {
             return HashSet::new();
         }
@@ -3117,14 +3149,60 @@ impl AnalysisResult {
             .filter(|(name, class)| {
                 self.class_definer_grammar(registry, name)
                     .is_some_and(|grammar| {
-                        grammar
-                            .manufacturers
-                            .iter()
-                            .any(|method| self.class_object_may_answer(class, method.keyword))
+                        grammar.manufacturers.iter().any(|method| {
+                            self.class_object_may_answer(class, method.keyword)
+                                || self.unknown_may_answer(class, grammar, method.keyword)
+                        })
                     })
             })
             .map(|(name, _)| name.clone())
             .collect()
+    }
+
+    /// `class` with what this document's `oo::objdefine` does to the class
+    /// object, for the readers of the record in other documents.
+    #[must_use]
+    pub fn class_with_object_state(&self, class: &ClassDef) -> ClassDef {
+        let mut record = class.clone();
+        for state in self.object_states_of(class) {
+            record
+                .class_unexports
+                .extend(state.unexports.iter().cloned());
+            // The members that were not read may come from a mixin.
+            if state.members_unread {
+                record
+                    .class_object_relations
+                    .push(class.qualified_name.clone());
+            }
+        }
+        record
+    }
+
+    fn object_states_of<'a>(
+        &'a self,
+        class: &'a ClassDef,
+    ) -> impl Iterator<Item = &'a ObjectMemberState> + 'a {
+        relative_spellings(&class.qualified_name)
+            .filter_map(|key| self.object_member_state.get(key))
+            .flatten()
+    }
+
+    /// Whether an `unknown` method on `class`'s own object takes a call to its
+    /// unexported constructor `word`.
+    fn unknown_may_answer(
+        &self,
+        class: &ClassDef,
+        grammar: &tcl_registry::definer::DefinitionBodyGrammar,
+        word: &str,
+    ) -> bool {
+        let unexported = class.class_unexports.contains(word)
+            || self
+                .object_states_of(class)
+                .any(|state| state.unexports.contains(word));
+        unexported
+            && grammar
+                .unknown_dispatch_method
+                .is_some_and(|unknown| self.class_object_may_answer(class, unknown))
     }
 
     /// Whether `method` is declared as an instance method anywhere in
@@ -3194,12 +3272,7 @@ impl AnalysisResult {
         &'a self,
         class_q: &'a str,
     ) -> impl Iterator<Item = &'a ObjectMethodDef> + 'a {
-        std::iter::once(class_q)
-            .chain(
-                class_q
-                    .match_indices("::")
-                    .map(|(at, _)| &class_q[at + 2..]),
-            )
+        relative_spellings(class_q)
             .filter_map(|key| self.object_methods.get(key))
             .flatten()
     }

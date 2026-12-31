@@ -712,7 +712,8 @@ typecheck-py: py-venv ## Type-check every tracked Python file (ty + pyright)
 	@echo "==> Type-checking Python (ty)"
 	@cd $(ROOT) && uvx ty@$(TY_VERSION) check \
 	    --python $(PY_VENV) --extra-search-path typings \
-	    --extra-search-path .claude/skills/lsp-client $(PY_FILES)
+	    --extra-search-path .claude/skills/lsp-client \
+	    --extra-search-path .claude/skills/tcl-probe $(PY_FILES)
 	@echo "==> Type-checking Python (pyright)"
 	@cd $(ROOT) && uvx pyright@$(PYRIGHT_VERSION)
 

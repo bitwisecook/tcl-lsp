@@ -50,6 +50,7 @@ pub(super) enum Verdict {
 }
 
 const UNCERTAIN: &str = "nothing proves that this call always reaches the renamed method";
+const UNCERTAIN_OPTION: &str = "nothing proves that this object always has the renamed property";
 const COMPARED: &str = "the old name stands in a text that the program can compare with the name \
                         of a class or method";
 pub(super) const RUN: &str = "the old name stands in a text that the program runs";
@@ -80,9 +81,9 @@ pub(super) fn find(program: &Program<'_>) -> Option<Finding> {
         scan.places().find_map(|place| {
             let reason = match scan.verdict(&place) {
                 Verdict::Harmless => {
-                    let object = scan.object_before(&place)?;
+                    let (object, offset) = scan.object_before(&place)?;
                     let flow = flow.get_or_insert_with(|| Flow::of(program));
-                    if flow.is_certain(index, object, place.span.start()) {
+                    if flow.is_certain(index, object, offset) {
                         return None;
                     }
                     CALLS
@@ -125,8 +126,10 @@ pub(super) fn find(program: &Program<'_>) -> Option<Finding> {
 /// A call that the rename changes, on an object that can be another one than
 /// the renamed method's.
 pub(super) fn uncertain_edit(program: &Program<'_>) -> Option<Finding> {
-    let Kind::Method(family) = &program.target.kind else {
-        return None;
+    let (classes, reason) = match &program.target.kind {
+        Kind::Method(family) => (&family.classes, UNCERTAIN),
+        Kind::Property(classes) => (classes, UNCERTAIN_OPTION),
+        _ => return None,
     };
     if !program.has_other_answers() {
         return None;
@@ -137,17 +140,17 @@ pub(super) fn uncertain_edit(program: &Program<'_>) -> Option<Finding> {
         let edit = file.edits.iter().find(|edit| {
             file.statement_at(edit.start())
                 .and_then(|(statement, word)| scan.object_in_front(statement, word))
-                .is_some_and(|object| {
+                .is_some_and(|(object, offset)| {
                     let flow = flow.get_or_insert_with(|| Flow::of(program));
-                    let known = file.document.receiver(object, edit.start());
-                    known.is_some_and(|(class, _)| !program.is_related(&class, &family.classes))
-                        || !flow.is_certain(index, object, edit.start())
+                    let known = file.document.receiver(object, offset);
+                    known.is_some_and(|(class, _)| !program.is_related(&class, classes))
+                        || !flow.is_certain(index, object, offset)
                 })
         })?;
         Some(Finding {
             file: index,
             span: Some(*edit),
-            reason: UNCERTAIN.to_owned(),
+            reason: reason.to_owned(),
         })
     })
 }
@@ -737,20 +740,51 @@ impl<'p> Scan<'p, '_> {
         self.is_self(statement) || self.receiver(statement).is_some()
     }
 
-    /// The computed object in front of a method's name.
-    fn object_before(&self, place: &Place<'p>) -> Option<&'p str> {
-        place
-            .whole
-            .then(|| self.object_in_front(place.statement, place.index))?
+    /// The computed object that a method's or option's name belongs to, and
+    /// where it is written.
+    fn object_before(&self, place: &Place<'p>) -> Option<(&'p str, u32)> {
+        let is_option = matches!(self.program.target.kind, Kind::Property(_))
+            && Self::word(place.statement, place.index).strip_prefix('-')
+                == Some(self.program.target.name.as_str());
+        (place.whole || is_option).then(|| self.object_in_front(place.statement, place.index))?
     }
 
-    fn object_in_front(&self, statement: &'p Statement, index: usize) -> Option<&'p str> {
-        let is_method = matches!(self.program.target.kind, Kind::Method(_));
-        if !is_method || statement.definition.is_some() {
-            return None;
+    /// The same for the word at `index`; the options of an object follow its
+    /// method.
+    fn object_in_front(&self, statement: &'p Statement, index: usize) -> Option<(&'p str, u32)> {
+        let command = &statement.command;
+        let at = match self.program.target.kind {
+            Kind::Method(_) => index.checked_sub(1)?,
+            Kind::Property(_) if index > 1 => 0,
+            _ => return None,
+        };
+        let object = command.texts.get(at)?;
+        if statement.definition.is_some() || def::is_self_dispatch_keyword(object) {
+            return self.defined_object(command.span.start());
         }
-        let object = statement.command.texts.get(index.checked_sub(1)?)?;
-        object.starts_with(['$', '[']).then_some(object.as_str())
+        let offset = command.argv.get(at)?.span.start();
+        object
+            .starts_with(['$', '['])
+            .then_some((object.as_str(), offset))
+    }
+
+    /// The computed object that the code at `offset` defines something for:
+    /// `oo::objdefine $o method m {} {my n}`.
+    fn defined_object(&self, offset: u32) -> Option<(&'p str, u32)> {
+        let around = self.file.statements.iter().filter(|statement| {
+            let command = &statement.command;
+            statement.definition.is_none()
+                && contains(command.span, offset)
+                && crate::member_sites::object_definition_statements(self.file.document, command)
+                    .is_some()
+        });
+        let command = &around
+            .max_by_key(|statement| statement.command.span.start())?
+            .command;
+        let object = command.texts.get(1)?;
+        object
+            .starts_with(['$', '['])
+            .then_some((object.as_str(), command.span.start()))
     }
 
     pub(super) fn is_self(&self, statement: &Statement) -> bool {

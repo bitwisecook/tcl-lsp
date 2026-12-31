@@ -7403,7 +7403,8 @@ impl Analyser {
             // The published set is proved, so no grammar of
             // our own is needed to read it; the manufacturer words are still
             // checked, from the family the workspace class is known under.
-            return self.workspace_manufacturer_word(word)
+            return (self.workspace_manufacturer_word(word)
+                && !self.program_class_answers(class_q))
                 || (self.workspace_bare_word_classes.contains(class_q)
                     && is_plain_created_name(word));
         };
@@ -7428,6 +7429,22 @@ impl Analyser {
             .as_ref()
             .is_some_and(|f| f.unknown_binds_instance)
             && !self.result.metaclass_chain_declares_method(meta, word)
+    }
+
+    /// Whether the object of `class_q`, a class of another file, may answer a
+    /// constructor word itself.
+    fn program_class_answers(&self, class_q: &str) -> bool {
+        let (Some(program), Some(registry)) = (&self.program_objects, self.registry.as_deref())
+        else {
+            return false;
+        };
+        self.program_answering
+            .get_or_init(|| {
+                let mut classes = super::types::AnalysisResult::default();
+                super::program_objects::join_class_objects(&mut classes, program);
+                classes.classes_answering_construction(registry)
+            })
+            .contains(class_q)
     }
 
     /// [`super::AnalysisResult::class_manufacturer_method`] against this

@@ -18,7 +18,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[1]
 sys.path.insert(0, str(REPO / ".claude/skills/tcl-probe"))
-import tcl_probe  # noqa: E402
+import tcl_probe
 
 TRANSFORMS = {
     "opt": ["opt"],
@@ -48,6 +48,7 @@ def tclsh(text, version):
                 text=True,
                 timeout=10,
                 cwd=directory,
+                check=False,
             )
         except subprocess.TimeoutExpired:
             return ["timeout", "", ""]
@@ -61,14 +62,18 @@ def reports(tcl, version, path):
         capture_output=True,
         text=True,
         timeout=120,
+        check=False,
     )
     found = set()
 
     def walk(node):
         if isinstance(node, dict):
-            if "code" in node and "message" in node:
-                if not IGNORED.fullmatch(node["code"]):
-                    found.add(f"{node['code']} {node['message']}")
+            if (
+                "code" in node
+                and "message" in node
+                and not IGNORED.fullmatch(node["code"])
+            ):
+                found.add(f"{node['code']} {node['message']}")
             for child in node.values():
                 walk(child)
         elif isinstance(node, list):
@@ -90,6 +95,7 @@ def changed_by(tcl, version, text, before):
                 capture_output=True,
                 text=True,
                 timeout=120,
+                check=False,
             )
             after = run.stdout or source.read_text()
         if (run.returncode and not run.stdout) or tclsh(after, version) != before:
@@ -121,6 +127,10 @@ def rename_sites(session, uri, text):
     return sorted(sites)
 
 
+def with_name(name, run):
+    return [str(part).replace(FRESH, name) for part in run]
+
+
 def broken_renames(server, version, text, before):
     broken, seen = [], set()
     with tempfile.TemporaryDirectory() as directory:
@@ -149,8 +159,7 @@ def broken_renames(server, version, text, before):
                 for row, start, end, new in reversed(edits):
                     lines[row] = lines[row][:start] + new + lines[row][end:]
                 after = tclsh("\n".join(lines), version)
-                plain = lambda run: [str(part).replace(FRESH, old) for part in run]
-                if plain(after) != plain(before):
+                if with_name(old, after) != with_name(old, before):
                     broken.append(f"{old} at {line + 1}:{column + 1}")
     return broken
 

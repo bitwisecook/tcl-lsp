@@ -470,6 +470,7 @@ impl Analyser {
             let mut joined = super::types::AnalysisResult {
                 all_classes: self.result.all_classes.clone(),
                 object_methods: self.result.object_methods.clone(),
+                object_member_state: self.result.object_member_state.clone(),
                 ..super::types::AnalysisResult::default()
             };
             super::program_objects::join_class_objects(&mut joined, program);

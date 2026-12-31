@@ -213,6 +213,7 @@ fn absorb_additively(view: &mut ClassDef, other: &ClassDef, shared: &mut HashSet
             &mut view.class_object_relations,
             &other.class_object_relations,
         ),
+        (&mut view.class_forwards, &other.class_forwards),
     ] {
         for name in theirs {
             if !ours.contains(name) {

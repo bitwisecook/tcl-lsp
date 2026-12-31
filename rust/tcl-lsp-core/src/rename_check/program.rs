@@ -306,8 +306,15 @@ impl<'a> Program<'a> {
         })
     }
 
-    /// Whether something else than the renamed method answers to its name.
+    /// Whether something else than the renamed method or property answers to
+    /// its name.
     pub(super) fn has_other_answers(&self) -> bool {
+        if let Kind::Property(classes) = &self.target.kind {
+            return self.hierarchy.classes.iter().any(|(class_q, class)| {
+                let has = class.properties.contains_key(&self.target.name);
+                has && !classes.contains(class_q) || class.is_computed()
+            });
+        }
         let Kind::Method(family) = &self.target.kind else {
             return false;
         };

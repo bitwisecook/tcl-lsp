@@ -1520,6 +1520,9 @@ pub struct Analyser {
     /// What the other files say about the program's objects, for the analysis
     /// that [`Self::analyse_in_program`] makes.
     pub(super) program_objects: Option<std::sync::Arc<crate::object_types::ProgramObjects>>,
+    /// The classes of [`Self::program_objects`] whose own object may answer a
+    /// constructor word, found on the first question.
+    pub(super) program_answering: std::sync::OnceLock<std::collections::HashSet<String>>,
     /// When `true` (the per-item shell walk), `handle_proc_command` / OO method
     /// walks record their body for separate analysis (`deferred_bodies`) instead
     /// of recursing into it immediately.  Set only for the shell pass; the
@@ -2211,6 +2214,7 @@ impl Analyser {
             workspace_subclass_methods: None,
             workspace_class_defs: None,
             program_objects: None,
+            program_answering: std::sync::OnceLock::new(),
             defer_proc_bodies: false,
             structural_rebind: false,
             deferred_bodies: Vec::new(),
