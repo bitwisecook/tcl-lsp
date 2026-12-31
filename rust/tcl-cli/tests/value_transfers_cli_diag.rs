@@ -4106,6 +4106,12 @@ fn w210_a_nested_catch_does_not_stop_a_caught_global_script() {
         ("set a 1; catch {unset a}", true),
         ("unset a; set a 1", true),
         ("foreach i {} {set a 1}", true),
+        ("foreach i {1 2} {break; set a 1}", true),
+        ("foreach i {1 2} {continue; set a 1}", true),
+        ("foreach i {1 2} {if {$i} break; set a 1}", true),
+        ("foreach i {1 2} {catch {break}; set a 1}", false),
+        ("catch {return; set a 1}", true),
+        ("return; set a 1", true),
     ];
     for (body, unset) in bodies {
         for host in ["namespace eval ::", "uplevel #0"] {
