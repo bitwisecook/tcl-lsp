@@ -166,34 +166,68 @@ pub fn starts_at(
     }
 }
 
+type Step<'c> = &'c dyn Fn(&Program<'_>) -> Option<Finding>;
+
 /// Why the rename that writes `new_name` over the edited places of
 /// `documents` would change what the program does. The first document is the
 /// one the request came from: only a place in it becomes the refusal's range.
 /// `None` for a rename of something else, such as a procedure.
 #[must_use]
 pub fn refusal(documents: &[RenamedDocument<'_>], new_name: &str) -> Option<RenameRefusal> {
-    let program = Program::of(documents)?;
-    let finding = new_name::taken(&program, new_name)
-        .or_else(|| new_name::changes_export(&program, new_name))
-        .or_else(|| ordinary::edits_another_name(&program))
-        .or_else(|| ordinary::edits_another_definition(&program))
-        .or_else(|| ordinary::edits_a_call_of_another(&program))
-        .or_else(|| ordinary::is_the_global_one(&program))
-        .or_else(|| ordinary::edits_in_an_unknown_frame(&program))
-        .or_else(|| ordinary::edits_in_another_interpreter(&program))
-        .or_else(|| ordinary::edits_in_an_unknown_namespace(&program))
-        .or_else(|| ordinary::edits_a_name_of_its_own(&program))
-        .or_else(|| ordinary::edits_an_uncertain_path(&program))
-        .or_else(|| ordinary::runs_at_another_time(&program))
-        .or_else(|| ordinary::edits_a_call_of_an_ensemble(&program))
-        .or_else(|| ordinary::is_listed_beside_a_map(&program))
-        .or_else(|| ordinary::pattern_loses_it(&program, new_name))
-        .or_else(|| leftovers::find(&program))
-        .or_else(|| moved::find(&program))
-        .or_else(|| leftovers::uncertain_edit(&program))
-        .or_else(|| ordinary::compared_pattern_loses_it(&program, new_name))
-        .or_else(|| measured::find(&program))?;
-    Some(finding.refusal(&program, new_name))
+    refusal_while(documents, new_name, &|| true)
+}
+
+/// The same check, which ends early once `goes_on` says no. What it answers
+/// then means nothing.
+#[must_use]
+pub fn refusal_while(
+    documents: &[RenamedDocument<'_>],
+    new_name: &str,
+    goes_on: &dyn Fn() -> bool,
+) -> Option<RenameRefusal> {
+    let program = Program::of(documents, goes_on)?;
+    let steps: [Step<'_>; 20] = [
+        &|program| new_name::taken(program, new_name),
+        &|program| new_name::changes_export(program, new_name),
+        &ordinary::edits_another_name,
+        &ordinary::edits_another_definition,
+        &ordinary::edits_a_call_of_another,
+        &ordinary::is_the_global_one,
+        &ordinary::edits_in_an_unknown_frame,
+        &ordinary::edits_in_another_interpreter,
+        &ordinary::edits_in_an_unknown_namespace,
+        &ordinary::edits_a_name_of_its_own,
+        &ordinary::edits_an_uncertain_path,
+        &ordinary::runs_at_another_time,
+        &ordinary::edits_a_call_of_an_ensemble,
+        &ordinary::is_listed_beside_a_map,
+        &|program| ordinary::pattern_loses_it(program, new_name),
+        &leftovers::find,
+        &moved::find,
+        &leftovers::uncertain_edit,
+        &|program| ordinary::compared_pattern_loses_it(program, new_name),
+        &measured::find,
+    ];
+    let finding = steps
+        .into_iter()
+        .take_while(|_| program.goes_on())
+        .find_map(|step| step(&program));
+    if program.is_too_large.get() {
+        return Some(RenameRefusal {
+            reason: too_many_uses(new_name),
+            range: None,
+        });
+    }
+    Some(finding?.refusal(&program, new_name))
+}
+
+/// Why a rename is refused whose check would take too long or too much memory.
+#[must_use]
+pub fn too_many_uses(new_name: &str) -> String {
+    format!(
+        "cannot rename this name to `{new_name}`: it is used in too many places to check the \
+         rename. Open only the folder it belongs to and try again, or rename it by hand."
+    )
 }
 
 /// Why a rename at a place that it finds nothing to change for is refused: the
@@ -235,5 +269,56 @@ impl Finding {
             self.span,
         )
         .placed_in(uri)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::fmt::Write as _;
+
+    use super::*;
+    use tcl_compiler::analyser::Analyser;
+
+    fn checked(names: usize, goes_on: &dyn Fn() -> bool) -> Option<RenameRefusal> {
+        let mut source = "proc make {} {}\nset v1 1\nset v2 1\nset v3 1\nset v4 1\n".to_owned();
+        for at in 0..names {
+            writeln!(
+                source,
+                "set at{at} [lindex {{v1 v2 v3 v4}} 1]\nset $at{at} make"
+            )
+            .unwrap();
+        }
+        let analysis = Analyser::new().analyse(&source, "tcl9.0").clone();
+        let document = RenamedDocument {
+            uri: "file:///main.tcl",
+            source: &source,
+            dialect: tcl_registry::model::ingress::resolve_environment("tcl9.0").analyser_profile(),
+            analysis: &analysis,
+            edits: vec![LspRange {
+                start_line: 0,
+                start_character: 5,
+                end_line: 0,
+                end_character: 9,
+            }],
+        };
+        refusal_while(&[document], "fresh", goes_on)
+    }
+
+    #[test]
+    fn a_check_that_grows_too_large_refuses_the_rename() {
+        assert!(checked(100, &|| true).is_none());
+        let refusal = checked(1000, &|| true).expect("a refusal");
+        assert_eq!(refusal.reason, too_many_uses("fresh"));
+    }
+
+    #[test]
+    fn a_check_ends_when_nobody_waits_for_it() {
+        let asked = std::cell::Cell::new(0);
+        let goes_on = || {
+            asked.set(asked.get() + 1);
+            asked.get() < 4
+        };
+        assert!(checked(1000, &goes_on).is_none());
+        assert_eq!(asked.get(), 4);
     }
 }

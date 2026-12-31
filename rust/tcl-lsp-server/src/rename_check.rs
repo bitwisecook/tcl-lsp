@@ -29,6 +29,7 @@ use tcl_compiler::naming::key_tail;
 use tcl_compiler::segmenter::segment_commands_with_offset_and_config;
 use tcl_lexer::{LexerConfig, Span};
 use tcl_lsp_core::definition::LspRange;
+use tcl_lsp_core::package_resolver::PackageResolver;
 use tcl_lsp_core::rename_check::{self, Renamed, RenamedDocument, has_a_pattern_for_one, has_word};
 use tcl_lsp_core::rename_safety::RenameRefusal;
 use tcl_lsp_core::source_graph::RunPoint;
@@ -40,7 +41,28 @@ use tower_lsp_server::jsonrpc;
 use tower_lsp_server::ls_types::{Range, RenameParams, TextEdit, Uri, WorkspaceEdit};
 
 use crate::package_navigation::Navigation;
-use crate::{Backend, DocumentState, WorkspaceClassNames, rename_refusal_error};
+use crate::request_stop::{Stop, Why};
+use crate::rt::Instant;
+use crate::{
+    Backend, DocumentState, WorkspaceClassNames, rename_refusal_error, workspace_changed_error,
+};
+
+/// How often a long rename looks for an edit.
+const EDIT_POLL: std::time::Duration = std::time::Duration::from_millis(100);
+
+/// How long a rename waits for the end of the edits before it gives up.
+const LONGEST_PAUSE: std::time::Duration = std::time::Duration::from_secs(30);
+
+/// How long a rename may take once the workspace is read.
+const LONGEST_RENAME: std::time::Duration = std::time::Duration::from_secs(120);
+
+struct AbortOnDrop(crate::rt::JoinHandle<()>);
+
+impl Drop for AbortOnDrop {
+    fn drop(&mut self) {
+        self.0.abort();
+    }
+}
 
 struct File {
     uri: Uri,
@@ -230,23 +252,132 @@ impl File {
 }
 
 impl Backend {
+    pub(crate) async fn live_text(&self, uri: &Uri) -> Option<Arc<str>> {
+        let docs = self.documents.lock("rename_text").await;
+        docs.get(uri).map(|doc| Arc::clone(&doc.text))
+    }
+
+    /// The rename of a place in the text `asked`, made again when another file
+    /// changes meanwhile.
+    pub(crate) async fn settled_rename(
+        &self,
+        params: &RenameParams,
+        asked: Option<Arc<str>>,
+        stop: &Stop,
+    ) -> jsonrpc::Result<Option<WorkspaceEdit>> {
+        let uri = &params.text_document_position.text_document.uri;
+        let mut last_end = None;
+        // The edits are spans into live text, so none may move under them.
+        for attempt in 1..=8 {
+            let settled = tokio::select! {
+                biased;
+                _ = stop.asked() => return Err(jsonrpc::Error::request_cancelled()),
+                settled = self.settled_workspace() => settled,
+            };
+            let checking = Instant::now();
+            let end = *last_end.get_or_insert(checking + LONGEST_RENAME);
+            let watch = self.watch_for_a_stop(stop, settled.revisions.clone(), end);
+            let edit = tokio::select! {
+                biased;
+                _ = stop.asked() => Ok(None),
+                edit = self.rename_in(params, &settled.index, stop) => edit,
+            };
+            drop(watch);
+            if self.live_text(uri).await != asked {
+                break;
+            }
+            match stop.why() {
+                Some(Why::Edit) => {
+                    stop.forget_edit();
+                    let took = checking.elapsed();
+                    if self.edits_pause(EDIT_POLL * 4 * attempt).await
+                        && Instant::now() + took < end
+                        && self.live_text(uri).await == asked
+                    {
+                        continue;
+                    }
+                    break;
+                }
+                Some(Why::Late) => {
+                    return Err(jsonrpc::Error {
+                        code: jsonrpc::ErrorCode::InvalidRequest,
+                        message: rename_check::too_many_uses(&params.new_name).into(),
+                        data: None,
+                    });
+                }
+                Some(Why::Cancelled | Why::Replaced) => {
+                    return Err(jsonrpc::Error::request_cancelled());
+                }
+                None => {}
+            }
+            if !matches!(edit, Ok(Some(_))) && self.indexed_revisions().await == settled.revisions {
+                return edit;
+            }
+            if self.edits_still_hold(&settled).await? {
+                return edit;
+            }
+        }
+        Err(workspace_changed_error())
+    }
+
+    /// Asks `stop` when the open files are no longer at `revisions`, and at
+    /// `end`.
+    fn watch_for_a_stop(
+        &self,
+        stop: &Stop,
+        revisions: HashMap<Uri, u64>,
+        end: Instant,
+    ) -> AbortOnDrop {
+        let (server, stop) = (self.clone(), stop.clone());
+        AbortOnDrop(crate::rt::spawn(async move {
+            while server.indexed_revisions().await == revisions {
+                if Instant::now() > end {
+                    return stop.ask(Why::Late);
+                }
+                crate::rt::sleep(EDIT_POLL).await;
+            }
+            stop.ask(Why::Edit);
+        }))
+    }
+
+    /// Whether someone who types stops for `quiet`. To settle the workspace
+    /// holds up edits, so another attempt isn't worth it before.
+    async fn edits_pause(&self, quiet: std::time::Duration) -> bool {
+        let begun = Instant::now();
+        let (mut since, mut before) = (begun, self.indexed_revisions().await);
+        while since.elapsed() < quiet {
+            if begun.elapsed() > LONGEST_PAUSE {
+                return false;
+            }
+            crate::rt::sleep(EDIT_POLL).await;
+            let now = self.indexed_revisions().await;
+            if now != before {
+                (since, before) = (Instant::now(), now);
+            }
+        }
+        true
+    }
+
     /// The rename against one settled copy of the workspace index, or why it
     /// would change what the program does.
     pub(crate) async fn rename_in(
         &self,
         params: &RenameParams,
         index: &WorkspaceIndex,
+        stop: &Stop,
     ) -> jsonrpc::Result<Option<WorkspaceEdit>> {
         let params = &self.at_the_definition(params).await;
         let uri = &params.text_document_position.text_document.uri;
-        let edit = self.rename_edits_in(params, index).await?;
+        let edit = self.rename_edits_in(params, index, stop).await?;
         if edit.is_none()
             && let Some(refusal) = self.method_is_removed(params, index).await
         {
             return Err(rename_refusal_error(refusal, uri));
         }
         if let Some(changes) = edit.as_ref().and_then(|edit| edit.changes.as_ref())
-            && let Some(refusal) = self.rename_leaves_a_fault(params, changes, index).await
+            && let Some(refusal) = self
+                .rename_leaves_a_fault(params, changes, index, stop)
+                .await
         {
             return Err(rename_refusal_error(refusal, uri));
         }
@@ -340,6 +471,7 @@ impl Backend {
         params: &RenameParams,
         changes: &HashMap<Uri, Vec<TextEdit>>,
         index: &WorkspaceIndex,
+        stop: &Stop,
     ) -> Option<RenameRefusal> {
         let class_names = WorkspaceClassNames::of(index);
         let requested = &params.text_document_position.text_document.uri;
@@ -380,7 +512,12 @@ impl Backend {
         let registry = self
             .registry_for_document(&files[0].uri, &files[0].doc.dialect)
             .await;
+        // A copy, because a writer that waits for the lock keeps readers out.
+        let resolver = self.package_resolver.read().await.clone();
         for uri in index.document_uris() {
+            if stop.why().is_some() {
+                return None;
+            }
             let Ok(uri) = Uri::from_str(&uri) else {
                 continue;
             };
@@ -410,7 +547,7 @@ impl Backend {
                             &files[0],
                             params,
                             &file,
-                            index,
+                            (index, &resolver),
                         )
                         .await
                     }
@@ -422,7 +559,7 @@ impl Backend {
             }
         }
         let documents: Vec<_> = files.iter().map(|file| file.renamed(changes)).collect();
-        rename_check::refusal(&documents, &params.new_name)
+        rename_check::refusal_while(&documents, &params.new_name, &|| stop.why().is_none())
     }
 
     /// Whether every place in `file` that writes the name of `command` gets it
@@ -433,11 +570,10 @@ impl Backend {
         requested: &File,
         params: &RenameParams,
         file: &File,
-        index: &WorkspaceIndex,
+        (index, resolver): (&WorkspaceIndex, &PackageResolver),
     ) -> bool {
         let prefer = self.default_package_prefer().await;
-        let resolver = self.package_resolver.read().await;
-        let navigation = Navigation::new(index, &resolver, prefer);
+        let navigation = Navigation::new(index, resolver, prefer);
         let origin = crate::symbol_point(
             &requested.uri,
             &requested.doc.text,

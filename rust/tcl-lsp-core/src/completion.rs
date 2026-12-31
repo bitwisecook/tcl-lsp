@@ -3097,6 +3097,43 @@ mod tests {
         a.analyse(source, "tcl9.0").clone()
     }
 
+    /// Half-typed lines once made the word scan stand still at a `;`.
+    #[test]
+    fn completion_ends_at_every_position_of_a_half_typed_line() {
+        let (done, finished) = std::sync::mpsc::channel();
+        std::thread::spawn(move || {
+            let registry = CommandRegistry::build_default();
+            let dialect =
+                tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile();
+            for source in [
+                "if {$a} {puts 1} else{puts 2; puts 3} ",
+                "x{;} ",
+                "x{a;b} ",
+                "regsub -all , $s \\; s ",
+                "puts \"a;b\"{;}[c;d]\\; é{;é} \\",
+                "set x [a{;} \u{a0};{b;}\u{2028}{;} \u{1f600}",
+            ] {
+                let analysis = analyse(source);
+                let width = u32::try_from(source.encode_utf16().count()).expect("a short line");
+                for character in 0..=width {
+                    let _ = completions(
+                        source,
+                        0,
+                        character,
+                        &analysis,
+                        Some(&registry),
+                        None,
+                        dialect,
+                    );
+                }
+            }
+            done.send(()).expect("the test waits");
+        });
+        finished
+            .recv_timeout(std::time::Duration::from_secs(60))
+            .expect("completion must end at every position");
+    }
+
     #[test]
     fn array_element_completion_does_not_eat_trailing_text_when_unclosed() {
         // `$arr(k more stuff` with no `)` — accepting `$arr(key)` must replace

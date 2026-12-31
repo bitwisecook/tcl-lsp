@@ -50,6 +50,7 @@ mod package_navigation;
 pub mod path_glob;
 mod program_objects;
 mod rename_check;
+mod request_stop;
 pub mod rt;
 pub mod service;
 mod shared_names;
@@ -1531,6 +1532,8 @@ struct DocumentStore {
     stale_importers: std::sync::Mutex<HashSet<Uri>>,
     /// See [`UnreadCloses`].
     unread_closes: std::sync::Mutex<UnreadCloses>,
+    /// The renames that read them.
+    running_renames: request_stop::Running,
     docs: Mutex<HashMap<Uri, DocumentState>>,
     /// Who holds the map, who held it last, and how many times it has been
     /// taken — under **one** lock, deliberately.
@@ -1743,6 +1746,7 @@ impl Default for DocumentStore {
         Self {
             stale_importers: std::sync::Mutex::default(),
             unread_closes: std::sync::Mutex::default(),
+            running_renames: request_stop::Running::default(),
             docs: Mutex::new(HashMap::new()),
             tracking: std::sync::Mutex::new(DocumentsTracking::default()),
         }
@@ -8348,7 +8352,22 @@ enum DiskRemovalPolicy<'a> {
 /// rebuild is needed. The cache also owns the plain-Tcl base
 /// registry under the empty-string key, so registries are dropped
 /// with the `Backend` rather than leaked for the process lifetime.
-pub struct Backend {
+///
+/// A clone is another handle on the same session: a long request takes one to
+/// a thread of its own ([`rt::run_apart`]).
+#[derive(Clone)]
+pub struct Backend(Arc<BackendState>);
+
+impl std::ops::Deref for Backend {
+    type Target = BackendState;
+
+    fn deref(&self) -> &Self::Target {
+        &self.0
+    }
+}
+
+/// What a [`Backend`] keeps for its session.
+pub struct BackendState {
     client: Client,
     /// Persistent latest-wins diagnostics delivery, isolated from every
     /// request-critical lock.
@@ -10456,7 +10475,7 @@ impl Backend {
             store.as_ref(),
             core_tcl_install::user_notices_dir(),
         ));
-        Self {
+        Self(Arc::new(BackendState {
             client,
             diagnostic_publisher,
             documents: Arc::new(DocumentStore::default()),
@@ -10548,7 +10567,7 @@ impl Backend {
             live_publication_uri_generations: std::sync::Mutex::new(HashMap::new()),
             live_publication_gate: Arc::new(Mutex::new(())),
             store: Arc::new(vfs::DeclaringStore::new(store)),
-        }
+        }))
     }
 
     /// Apply source replacements with all salsa maps already locked, returning
@@ -14550,7 +14569,7 @@ impl Backend {
     /// - **Not keyed by a URI at all** — session configuration, gates, salsa
     ///   inputs, and workspace-wide caches: everything else.
     fn per_uri_caches(&self) -> PerUriCaches<'_> {
-        let Self {
+        let BackendState {
             // The group.
             autoloaded_library_uris,
             rehomed_source_seeds,
@@ -14652,7 +14671,7 @@ impl Backend {
             live_publication_uri_generations: _,
             live_publication_gate: _,
             store: _,
-        } = self;
+        } = &*self.0;
         PerUriCaches {
             autoloaded_library_uris,
             rehomed_source_seeds,
@@ -17878,6 +17897,7 @@ impl Backend {
         &self,
         params: &RenameParams,
         index: &core_workspace_index::WorkspaceIndex,
+        stop: &request_stop::Stop,
     ) -> jsonrpc::Result<Option<WorkspaceEdit>> {
         let uri = params.text_document_position.text_document.uri.clone();
         let pos = params.text_document_position.position;
@@ -17898,7 +17918,7 @@ impl Backend {
             let mut params = params.clone();
             params.text_document_position.text_document.uri = owner;
             params.text_document_position.position = declared;
-            return Box::pin(self.rename_in(&params, index)).await;
+            return Box::pin(self.rename_in(&params, index, stop)).await;
         }
         // The gated tiers, before any ordinary edit is built: the `TclOO`
         // member safety gate and the workspace namespace-variable rename.
@@ -30670,29 +30690,18 @@ impl LanguageServer for Backend {
         {
             return Ok(None);
         }
-        let uri = &params.text_document_position.text_document.uri;
         // The request's position is into the text of the edits before it.
         self.edits_settled().await;
-        let text = async || {
-            let docs = self.documents.lock("rename_text").await;
-            docs.get(uri).map(|doc| Arc::clone(&doc.text))
-        };
-        let asked = text().await;
-        // The edits are spans into live text, so none may move under them.
-        for _attempt in 0..8 {
-            let settled = self.settled_workspace().await;
-            let edit = self.rename_in(&params, &settled.index).await;
-            if text().await != asked {
-                break;
-            }
-            if !matches!(edit, Ok(Some(_))) && self.indexed_revisions().await == settled.revisions {
-                return edit;
-            }
-            if self.edits_still_hold(&settled).await? {
-                return edit;
-            }
-        }
-        Err(workspace_changed_error())
+        let uri = &params.text_document_position.text_document.uri;
+        let asked = self.live_text(uri).await;
+        let stop = self.documents.running_renames.start();
+        let _handler = stop.with_the_handler();
+        let server = self.clone();
+        // It takes no request slot meanwhile.
+        crate::transport_liveness::await_outside_request_admission(crate::rt::run_apart(
+            async move { server.settled_rename(&params, asked, &stop).await },
+        ))
+        .await
     }
 
     /// `workspace/willRenameFiles`: when `.tcl` files are
@@ -40502,7 +40511,7 @@ mod tests {
         let client = service.inner().client.clone();
         let diagnostic_publisher = Arc::new(DiagnosticPublisher::new(client.clone()));
         let db_config = default_analyser_config(&db);
-        Backend {
+        Backend(Arc::new(BackendState {
             client,
             diagnostic_publisher,
             documents: Arc::new(DocumentStore::default()),
@@ -40594,7 +40603,7 @@ mod tests {
             live_publication_uri_generations: std::sync::Mutex::new(HashMap::new()),
             live_publication_gate: Arc::new(Mutex::new(())),
             store: Arc::new(vfs::DeclaringStore::new(Arc::new(vfs::NativeStore))),
-        }
+        }))
     }
 
     // Document-lifecycle + diagnostic-core internals: the
@@ -52213,6 +52222,25 @@ proc p {} {
         assert!(wrong.is_empty(), "{}", wrong.join("\n"));
     }
 
+    /// Only a try that an edit stopped waits for a pause in the typing.
+    #[tokio::test]
+    async fn a_rename_right_after_an_edit_waits_for_nothing() {
+        let backend = quiet_backend().await;
+        let uri = Uri::from_str("file:///typed.tcl").unwrap();
+        register(&backend, &uri, "proc helper {} {}\n").await;
+        let typed = "proc helper {} {}\nhelper\n";
+        let (mut edits, mut longest) = (0, std::time::Duration::ZERO);
+        for blank_lines in 0..5 {
+            let text = typed.to_owned() + &"\n".repeat(blank_lines);
+            edit_whole(&backend, &uri, &text).await;
+            let begun = crate::rt::Instant::now();
+            edits += rename_at(&backend, &uri, &text, "helper").await[&uri].len();
+            longest = longest.max(begun.elapsed());
+        }
+        assert_eq!(edits, 10);
+        assert!(longest < std::time::Duration::from_secs(1), "{longest:?}");
+    }
+
     /// The safety gate types receivers with the classes the edits are built
     /// from, so a subclass an edit introduced does not read as untracked.
     #[tokio::test]
@@ -55532,7 +55560,7 @@ proc p {} {
         // assertion below, rather than a timeout, diagnoses that behaviour.
         store.release_first_read();
         let mut backend = test_backend();
-        backend.store = Arc::clone(&store) as Arc<dyn vfs::SourceStore>;
+        Arc::get_mut(&mut backend.0).unwrap().store = Arc::clone(&store) as _;
         let pending_uri = Uri::from_str("untitled:capacity-limit-1854").unwrap();
         let closed_uri = Uri::from_str("file:///capacity-limit-1854.tcl").unwrap();
         backend.documents.lock("test").await.insert(
@@ -55579,7 +55607,7 @@ proc p {} {
         let new_text = "proc closed_snapshot_symbol {} {}\n";
         let store = Arc::new(ClosedSymbolRaceStore::new(old_text));
         let mut backend = test_backend();
-        backend.store = Arc::clone(&store) as Arc<dyn vfs::SourceStore>;
+        Arc::get_mut(&mut backend.0).unwrap().store = Arc::clone(&store) as _;
         let backend = Arc::new(backend);
         let pending_uri = Uri::from_str("untitled:closed-source-race-1854").unwrap();
         let closed_uri = Uri::from_str("file:///closed-source-race-1854.tcl").unwrap();
@@ -59926,6 +59954,102 @@ proc p {} {
         std::fs::remove_file(ws.0.join("main.tcl")).unwrap();
         backend.reindex_index_from_disk(&main).await;
         assert!(!(backend.workspace_index.read().await).contains_document(main.as_str()));
+    }
+
+    /// A program whose check follows `names` times `variables` ways: each
+    /// computed name can be any of the variables.
+    fn program_with_computed_names(names: usize, variables: usize) -> String {
+        use std::fmt::Write as _;
+        let mut text = "proc make {} { return 1 }\nmake\n".to_owned();
+        for i in 0..variables {
+            writeln!(text, "set v{i} n{i}").unwrap();
+        }
+        text += "proc names {} { return [list";
+        for i in 0..variables {
+            write!(text, " v{i}").unwrap();
+        }
+        text += "] }\n";
+        for i in 0..names {
+            writeln!(text, "set at{i} [names]\nset $at{i} make").unwrap();
+        }
+        text
+    }
+
+    #[tokio::test]
+    async fn a_hover_is_answered_while_a_rename_is_checked_until_its_cancel() {
+        let backend = test_backend();
+        let uri = Uri::from_str("file:///long.tcl").unwrap();
+        let text = program_with_computed_names(950, 2000);
+        register(&backend, &uri, &text).await;
+        let other = Uri::from_str("file:///other.tcl").unwrap();
+        let other_text = "proc other {} {}\n";
+        register(&backend, &other, other_text).await;
+        let place = symbol_rename_params(&other, other_text, "other").text_document_position;
+        let hovers = async {
+            for _ in 0..20 {
+                let hover = backend.hover(HoverParams {
+                    text_document_position_params: place.clone(),
+                    work_done_progress_params: WorkDoneProgressParams::default(),
+                });
+                hover.await.unwrap();
+                crate::rt::sleep(std::time::Duration::from_millis(20)).await;
+            }
+        };
+        tokio::select! {
+            biased;
+            _ = backend.rename(symbol_rename_params(&uri, &text, "make")) => {
+                panic!("the hovers waited for the rename");
+            }
+            () = hovers => {}
+        }
+        crate::rt::timeout(std::time::Duration::from_secs(5), async {
+            while backend.documents.running_renames.is_any_left() {
+                crate::rt::sleep(std::time::Duration::from_millis(20)).await;
+            }
+        })
+        .await
+        .expect("the check ends with its request");
+    }
+
+    #[tokio::test]
+    async fn a_rename_starts_again_after_an_edit_of_another_file() {
+        let backend = test_backend();
+        let uri = Uri::from_str("file:///w/long.tcl").unwrap();
+        let other = Uri::from_str("file:///w/other.tcl").unwrap();
+        let text = program_with_computed_names(100, 1000);
+        register(&backend, &uri, &text).await;
+        register(&backend, &other, "source long.tcl\nmake\n").await;
+        let stop = request_stop::Stop::new();
+        let params = symbol_rename_params(&uri, &text, "make");
+        let asked = backend.live_text(&uri).await;
+        let edited = "source long.tcl\n\n\nmake\n";
+        let (answer, ()) = tokio::join!(backend.settled_rename(&params, asked, &stop), async {
+            crate::rt::sleep(std::time::Duration::from_millis(100)).await;
+            let mut docs = backend.documents.lock("test").await;
+            let doc = docs.get_mut(&other).unwrap();
+            doc.revision += 1;
+            doc.text = Arc::from(edited);
+            doc.line_index = tcl_lexer::LineIndex::new(edited);
+        });
+        let changes = answer.unwrap().unwrap().changes.unwrap();
+        assert_eq!(changes[&other][0].range.start, Position::new(3, 0));
+    }
+
+    #[tokio::test]
+    async fn a_rename_that_takes_too_long_is_refused() {
+        let backend = test_backend();
+        let uri = Uri::from_str("file:///long.tcl").unwrap();
+        let text = program_with_computed_names(950, 2000);
+        register(&backend, &uri, &text).await;
+        let stop = request_stop::Stop::new();
+        let params = symbol_rename_params(&uri, &text, "make");
+        let asked = backend.live_text(&uri).await;
+        let (answer, ()) = tokio::join!(backend.settled_rename(&params, asked, &stop), async {
+            stop.ask(request_stop::Why::Late);
+        });
+        let error = answer.unwrap_err();
+        assert_eq!(error.code, jsonrpc::ErrorCode::InvalidRequest);
+        assert!(error.message.contains("too many places"), "{error}");
     }
 
     /// Until the disk is read, the index holds a file that was closed without
