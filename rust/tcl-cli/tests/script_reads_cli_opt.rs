@@ -421,10 +421,16 @@ fn a_store_a_package_command_is_given_by_name_is_kept_3514() {
         ("set a {-v f}", "cmdline::getKnownOpt a {v} o p; puts $a"),
     ] {
         let source = format!("proc p {{}} {{{store}; {body}}}\np\n");
-        let optimised = run_tcl(&["opt", "--source", &source, "--dialect", "tcl8.6"]);
-        assert!(optimised.contains(store), "{source}\n{optimised}");
-        assert!(!optimised.contains("puts 101"), "{source}\n{optimised}");
-        assert!(!optimised.contains("puts {-v f}"), "{source}\n{optimised}");
+        // Tcllib 2.0 is for 8.5 and later, and older ones run on 8.4.
+        for dialect in ["tcl8.4", "tcl8.6"] {
+            let optimised = run_tcl(&["opt", "--source", &source, "--dialect", dialect]);
+            assert!(
+                optimised.contains(store),
+                "{dialect}\n{source}\n{optimised}"
+            );
+            assert!(!optimised.contains("puts 101"), "{source}\n{optimised}");
+            assert!(!optimised.contains("puts {-v f}"), "{source}\n{optimised}");
+        }
     }
     // A name the call is not given, and a value, are as they were.
     for body in ["cmdline::getopt argv {v} o", "textutil::trim::trim $x"] {
