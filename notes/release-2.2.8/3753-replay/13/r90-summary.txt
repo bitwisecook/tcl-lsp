@@ -1,0 +1,252 @@
+== /tmp/qf/r90.jsonl
+3702 {'other refused': 59, 'other same': 54, 'own same': 8}
+3703 {'other same': 45, 'other refused': 51, 'own same': 3}
+3704 {'own CHANGED': 22, 'other same': 29}
+3705 {'own same': 1, 'other same': 43, 'other refused': 2}
+3706 {'other same': 40, 'other CHANGED': 2}
+3707 {'other same': 84, 'own same': 5, 'other CHANGED': 7}
+3708 {'other refused': 50, 'other same': 150, 'own same': 1, 'other CHANGED': 1}
+3709 {'own refused': 90, 'other same': 71, 'own same': 126, 'other CHANGED': 1}
+3710 {'other same': 64, 'own same': 6, 'other CHANGED': 3}
+3711 {'own same': 16, 'other refused': 51, 'other same': 41}
+3712 {'other same': 34, 'own same': 19, 'other refused': 3, 'other CHANGED': 2}
+3713 {'other refused': 37, 'own refused': 27, 'other same': 67, 'own same': 6, 'own CHANGED': 1}
+3714 {'own same': 15, 'other same': 97, 'other CHANGED': 9, 'other refused': 4}
+3715 {'own same': 7, 'other refused': 12, 'other same': 42}
+3735 {'own same': 112, 'other refused': 288, 'other same': 228, 'own refused': 190}
+-- 3704 OWN i3704_01 Replace with ASCII equivalent all ['9.0', '“it-is-5”\na “b” c\n\nEND 0 \n', 'it-is-5\na “b” c\n\nEND 0 \n', '']
+   set x 5
+   puts "it-is-$x"
+   puts "a “b” c"
+   
+-- 3704 OWN i3704_01 Replace with ASCII equivalent all ['9.0', '“it-is-5”\na “b” c\n\nEND 0 \n', '“it-is-5”\na "b” c\n\nEND 0 \n', '']
+   set x 5
+   puts “it-is-$x”
+   puts "a \"b” c"
+   
+-- 3704 OWN i3704_01 Replace with ASCII equivalent all ['9.0', '“it-is-5”\na “b” c\n\nEND 0 \n', '“it-is-5”\na “b" c\n\nEND 0 \n', '']
+   set x 5
+   puts “it-is-$x”
+   puts "a “b\" c"
+   
+-- 3704 OWN i3704_01 TOGETHER: Replace with ASCII equivalent | Replace with ASCII together ['9.0', '“it-is-5”\na “b” c\n\nEND 0 \n', 'it-is-5\na "b" c\n\nEND 0 \n', '']
+   set x 5
+   puts "it-is-$x"
+   puts "a \"b\" c"
+   
+-- 3704 OWN i3704_02 Replace with ASCII equivalent all ['9.0', '“it-is-5”\n\nEND 0 \n', 'it-is-5\n\nEND 0 \n', '']
+   set x 5
+   puts "it-is-$x"
+   
+-- 3704 OWN i3704_03 Replace with ASCII equivalent all ['9.0', 'a “b” c\n\nEND 0 \n', 'a "b” c\n\nEND 0 \n', '']
+   puts "a \"b” c"
+   
+-- 3704 OWN i3704_03 Replace with ASCII equivalent all ['9.0', 'a “b” c\n\nEND 0 \n', 'a “b" c\n\nEND 0 \n', '']
+   puts "a “b\" c"
+   
+-- 3704 OWN i3704_03 TOGETHER: Replace with ASCII equivalent | Replace with ASCII together ['9.0', 'a “b” c\n\nEND 0 \n', 'a "b" c\n\nEND 0 \n', '']
+   puts "a \"b\" c"
+   
+-- 3704 OWN i3704_04 Replace with ASCII equivalent all ['9.0', '‘q’\n\nEND 0 \n', "'q’\n\nEND 0 \n", '']
+   puts 'q’
+   
+-- 3704 OWN i3704_04 Replace with ASCII equivalent all ['9.0', '‘q’\n\nEND 0 \n', "‘q'\n\nEND 0 \n", '']
+   puts ‘q'
+   
+-- 3704 OWN i3704_04 TOGETHER: Replace with ASCII equivalent | Replace with ASCII together ['9.0', '‘q’\n\nEND 0 \n', "'q'\n\nEND 0 \n", '']
+   puts 'q'
+   
+-- 3704 OWN i3704_05 Replace with ASCII equivalent all ['9.0', '“a”\n\nEND 0 \n', '"a"\n\nEND 0 \n', '']
+   puts {"a"}
+   
+-- 3704 OWN i3704_06 Replace with ASCII equivalent all ['9.0', '“\n\nEND 0 \n', '"\n\nEND 0 \n', '']
+   set z "\""
+   puts $z
+   
+-- 3704 OWN i3704_07 Replace with ASCII equivalent all ['9.0', '3\n\nEND 0 \n', '1\n\nEND 0 \n', '']
+   puts [string length "a"]
+   
+-- 3704 OWN i3704_08 Replace with ASCII equivalent all ['9.0', 'x “a” y “b”\n\nEND 0 \n', 'x "a” y “b”\n\nEND 0 \n', '']
+   puts "x \"a” y “b”"
+   
+-- 3704 OWN i3704_08 Replace with ASCII equivalent all ['9.0', 'x “a” y “b”\n\nEND 0 \n', 'x “a" y “b”\n\nEND 0 \n', '']
+   puts "x “a\" y “b”"
+   
+-- 3704 OWN i3704_08 Replace with ASCII equivalent all ['9.0', 'x “a” y “b”\n\nEND 0 \n', 'x “a” y "b”\n\nEND 0 \n', '']
+   puts "x “a” y \"b”"
+   
+-- 3704 OWN i3704_08 Replace with ASCII equivalent all ['9.0', 'x “a” y “b”\n\nEND 0 \n', 'x “a” y “b"\n\nEND 0 \n', '']
+   puts "x “a” y “b\""
+   
+-- 3704 OWN i3704_08 TOGETHER: Replace with ASCII equivalent | Replace with ASCII together ['9.0', 'x “a” y “b”\n\nEND 0 \n', 'x "a" y "b"\n\nEND 0 \n', '']
+   puts "x \"a\" y \"b\""
+   
+-- 3704 OWN i3704_09 Replace with ASCII equivalent all ['9.0', '“a” “b”\n\nEND 0 \n', 'a “b”\n\nEND 0 \n', '']
+   puts [list "a" “b”]
+   
+-- 3704 OWN i3704_09 Replace with ASCII equivalent all ['9.0', '“a” “b”\n\nEND 0 \n', '“a” b\n\nEND 0 \n', '']
+   puts [list “a” "b"]
+   
+-- 3704 OWN i3704_09 TOGETHER: Replace with ASCII equivalent | Replace with ASCII together ['9.0', '“a” “b”\n\nEND 0 \n', 'a b\n\nEND 0 \n', '']
+   puts [list "a" "b"]
+   
+-- 3706 other i3706_01 Invert comparison sel ['9.0', 'yes\n\nEND 0 \n', '\nEND 0 \n', '']
+   set x a
+   if {$x ne "a" || $x eq "b" || $x eq "c"} {puts yes}
+   
+-- 3706 other i3706_04 Invert comparison sel ['9.0', 'yes\n\nEND 0 \n', 'no\n\nEND 0 \n', '']
+   set x a
+   if {$x != "a" || $x == "b" || $x == "c" || $x == "d"} {puts yes} else {puts no}
+   
+-- 3707 other i3707_02 Invert comparison sel ['9.0', '1\n\nEND 0 \n', '3\n\nEND 0 \n', '']
+   set x "a b"
+   if {$x ne "a b"} {puts 1} elseif {$x eq "c"} {puts 2} else {puts 3}
+   
+-- 3707 other i3707_03 Invert comparison sel ['9.0', '1\n\nEND 0 \n', '3\n\nEND 0 \n', '']
+   set x a
+   if {$x ne "a"} {puts 1} elseif {$x eq "\{"} {puts 2} else {puts 3}
+   
+-- 3707 other i3707_05 Extract selection into proc all ['9.0', '1\n\nEND 0 \n', '\nEND 1 can\'t read "z": no such variable\n', '']
+   proc extracted_proc {z} {
+       set x {$z}
+       if {$x eq {$z}} {puts 1} elseif {$x eq "\\"} {puts 2} else {puts 3}
+   }
+   
+   extracted_proc $z
+   
+-- 3707 other i3707_05 Extract selection into proc sel ['9.0', '1\n\nEND 0 \n', '\nEND 1 can\'t read "z": no such variable\n', '']
+   set x {$z}
+   proc extracted_proc {x z} {
+       if {$x eq {$z}} {puts 1} elseif {$x eq "\\"} {puts 2} else {puts 3}
+   }
+   
+   extracted_proc $x $z
+   
+-- 3707 other i3707_06 Invert comparison sel ['9.0', '4\n1\n4\n2\n3\n\nEND 0 \n', '2\n1\n2\n4\n2\n\nEND 0 \n', '']
+   foreach x {a "b  c" -x default *} {
+       if {$x eq {b  c}} {
+           puts 1
+       } elseif {$x ne "default"} {
+           puts 2
+       } elseif {$x eq "*"} {
+           puts 3
+       } else {
+           puts 4
+       }
+   }
+   
+-- 3707 other i3707_06 Invert comparison sel ['9.0', '4\n1\n4\n2\n3\n\nEND 0 \n', '3\n1\n3\n2\n4\n\nEND 0 \n', '']
+   foreach x {a "b  c" -x default *} {
+       if {$x eq {b  c}} {
+           puts 1
+       } elseif {$x eq "default"} {
+           puts 2
+       } elseif {$x ne "*"} {
+           puts 3
+       } else {
+           puts 4
+       }
+   }
+   
+-- 3707 other i3707_08 Invert comparison sel ['9.0', '1\n\nEND 0 \n', '\nEND 0 \n', '']
+   set x "#a b"
+   if {$x ne "#a b"} {puts 1} elseif {$x eq "c"} {puts 2}
+   
+-- 3708 other i3708_13 Extract selection into proc sel ['9.0', '1\n5\n\nEND 0 \n', '1\n1\n\nEND 0 \n', '']
+   proc extracted_proc {n} {
+       puts $n; set n 5
+   }
+   
+   proc f {} {
+       set n 1
+       foreach i {1 2} {extracted_proc $n}
+   }
+   f
+   
+-- 3709 other i3709_20 Invert comparison sel ['9.0', '33\n\nEND 0 \n', '\nEND 1 can\'t read "last": no such variable\n', '']
+   proc f {} {
+       set i 0
+       while {$i >= 3} {
+           incr i
+           set last $i
+       }
+       puts $i$last
+   }
+   f
+   
+-- 3710 other i3710_03 Invert comparison sel ['9.0', '0\n1\n1\n1\n1\n1\n1\n1\n1\n1\n0\n1\n1\n1\n0\n1\n0\n1\n1\n1\n0\n0\n1\n0\n0\n1\n0\n0\n1\n1\n1\n0\n0\n0\n0\n0\n0\n0\n0\n1\n\nEND 0 \n', '1\n1\n1\n1\n1\n0\n1\n1\n1\n1\n1\n1\n1\n1\n0\n0\n0\n1\n1\n1\n1\n0\n1\n0\n0\n0\n0\n0\n1\n1\n0\n0\n0\n0\n0\n1\n0\n0\n0\n1\n\nEND 0 \n', '']
+   foreach a {0 1} {foreach b {0 1} {foreach c {0 1} {
+       puts [expr {!($a && $b) != $c}]
+       puts [expr {!($a || $b && $c)}]
+       puts [expr {!($a && ($b || $c))}]
+       puts [expr {!$a || !$b && $c}]
+       puts [expr {!$a && !$b || $c}]
+   }}}
+   
+-- 3710 other i3710_04 Invert comparison sel ['9.0', '1\n5\n-1\n0\n1\n1\n5\n-1\n0\n1\n1\n6\n0\n1\n1\n0\n6\n0\n1\n1\n\nEND 0 \n', '1\n5\n-1\n0\n1\n0\n5\n-1\n0\n1\n1\n6\n0\n1\n1\n1\n6\n0\n1\n1\n\nEND 0 \n', '']
+   foreach a {0 1} {foreach b {1 2} {
+       puts [expr {!($a != 1 && $b > 1)}]
+       puts [expr {!($a && $b) ? 5 : 6}]
+       puts [expr {-(!($a && $b))}]
+       puts [expr {!(!$a && $b)}]
+       puts [expr {1 + !($a || $b)}]
+   }}
+   
+-- 3710 other i3710_04 Invert comparison sel ['9.0', '1\n5\n-1\n0\n1\n1\n5\n-1\n0\n1\n1\n6\n0\n1\n1\n0\n6\n0\n1\n1\n\nEND 0 \n', '1\n5\n-1\n0\n1\n1\n5\n-1\n0\n1\n0\n6\n0\n1\n1\n1\n6\n0\n1\n1\n\nEND 0 \n', '']
+   foreach a {0 1} {foreach b {1 2} {
+       puts [expr {!($a == 1 && $b <= 1)}]
+       puts [expr {!($a && $b) ? 5 : 6}]
+       puts [expr {-(!($a && $b))}]
+       puts [expr {!(!$a && $b)}]
+       puts [expr {1 + !($a || $b)}]
+   }}
+   
+-- 3712 other i3712_06 Invert comparison sel ['9.0', '1\n1\n\nEND 0 \n', '\nEND 0 \n', '']
+   set x 3
+   while {[incr x -1] <= 0} {puts [string length $x]}
+   
+-- 3712 other i3712_09 Invert comparison sel ['9.0', '\na\n\nEND 0 \n', '\nEND 0 \n', '']
+   for {set i 0} {$i >= [llength {a b}]} {incr i} {puts [string repeat a $i]}
+   
+-- 3713 OWN i3713_07 Inline proc 'f' cur ['9.0', '::a\n\nEND 0 \n', '::\n\nEND 0 \n', '']
+   namespace eval a {proc f {} {puts [namespace current]}}
+   puts [namespace current]
+   
+-- 3714 other i3714_04 Invert comparison sel ['9.0', 'big\nbig\n\nEND 0 \n', 'big\n\nEND 0 \n', '']
+   set x 4
+   if "$x <= 3" {puts big}
+   if $x>3 {puts big}
+   
+-- 3714 other i3714_04 Invert comparison sel ['9.0', 'big\nbig\n\nEND 0 \n', 'big\n\nEND 0 \n', '']
+   set x 4
+   if "$x <= 3" {puts big}
+   if $x>3 {puts big}
+   
+-- 3714 other i3714_06 Invert comparison sel ['9.0', '2\n\nEND 0 \n', '4\n\nEND 0 \n', '']
+   set x 4
+   while "\$x <= 2" {incr x -1}
+   puts $x
+   
+-- 3714 other i3714_06 Invert comparison sel ['9.0', '2\n\nEND 0 \n', '4\n\nEND 0 \n', '']
+   set x 4
+   while "\$x <= 2" {incr x -1}
+   puts $x
+   
+-- 3714 other i3714_07 Invert comparison sel ['9.0', '0\n1\n2\n\nEND 0 \n', '\nEND 0 \n', '']
+   for {set i 0} "\$i >= 3" {incr i} {puts $i}
+   
+-- 3714 other i3714_07 Invert comparison sel ['9.0', '0\n1\n2\n\nEND 0 \n', '\nEND 0 \n', '']
+   for {set i 0} "\$i >= 3" {incr i} {puts $i}
+   
+-- 3714 other i3714_09 Invert comparison sel ['9.0', '1\n\nEND 0 \n', '0\n\nEND 0 \n', '']
+   set x 4
+   puts [expr "\"a\" ne \"a\""]
+   
+-- 3714 other i3714_09 Invert comparison sel ['9.0', '1\n\nEND 0 \n', '0\n\nEND 0 \n', '']
+   set x 4
+   puts [expr "\"a\" ne \"a\""]
+   
+-- 3714 other i3714_11 Invert comparison sel ['9.0', '1\n\nEND 0 \n', '0\n\nEND 0 \n', '']
+   set x abc
+   puts [expr {"$x"} ne {"abc"}]
+   

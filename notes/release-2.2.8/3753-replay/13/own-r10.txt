@@ -1,0 +1,464 @@
+## i3702_01 warnings ['W101', 'W105']
+## i3703_01 warnings ['W101', 'W105']
+## i3704_01 warnings ['W108']
+-- Replace with ASCII equivalent
+   set x 5
+   puts "it-is-$x"
+   puts "a “b” c"
+   
+-- Replace with ASCII equivalent
+   set x 5
+   puts “it-is-$x”
+   puts "a \"b” c"
+   
+-- Replace with ASCII equivalent
+   set x 5
+   puts “it-is-$x”
+   puts "a “b\" c"
+   
+## i3705_01 warnings ['S100']
+-- Suppress S100 with a noqa comment
+   # noqa: S100
+   set n 5; set m "a \
+    b[string length $n]"; puts [expr {$n + 1}]$m
+   
+## i3706_01 warnings ['I230']
+## i3707_01 warnings ['I230']
+-- Convert to switch on $x
+   set x "a b"
+   switch -exact -- $x {
+       {a b} {
+           puts 1
+       }
+       c {
+           puts 2
+       }
+       default {
+           puts 3
+       }
+   }
+   
+## i3708_01 warnings []
+## i3709_01 warnings []
+-- Extract selection into proc
+   proc extracted_proc {aName} {
+       upvar 1 $aName a
+       array set a {k 1}
+   }
+   
+   proc f {} {
+       extracted_proc a
+       puts $a(k)
+       set a(k) 2
+       return $a(k)
+   }
+   puts [f]
+   
+-- Extract selection into proc
+   proc extracted_proc {aName} {
+       upvar 1 $aName a
+       puts $a(k)
+   }
+   
+   proc f {} {
+       array set a {k 1}
+       extracted_proc a
+       set a(k) 2
+       return $a(k)
+   }
+   puts [f]
+   
+-- Extract selection into proc
+   refused: 'set' writes to the array element `a(k)`; carrying an array element back to the caller needs more than the scalar `upvar` protocol this transform uses
+-- Extract selection into proc
+   refused: the selection calls 'return', which acts on the call frame — putting a `proc` boundary between it and that frame would change what it observes or binds against
+-- Extract selection into proc
+   proc f {} {
+       array set a {k 1}
+       puts $a(k)
+       set a(k) 2
+       return $a(k)
+   }
+   proc extracted_proc {} {
+       puts [f]
+   }
+   
+   extracted_proc
+   
+## i3709_02 warnings []
+-- Inline proc 'g'
+   refused: the body reads `args`, whose value is a list — there is no spelling of a list that means the same thing in every word context
+-- Extract selection into proc
+   proc extracted_proc {argsName} {
+       upvar 1 $argsName args
+       puts [llength $args]
+   }
+   
+   proc g {args} {
+       extracted_proc args
+   }
+   g a b
+   
+-- Extract selection into proc
+   proc g {args} {
+       puts [llength $args]
+   }
+   proc extracted_proc {} {
+       g a b
+   }
+   
+   extracted_proc
+   
+## i3709_03 warnings []
+-- Inline proc 'h'
+   refused: the proc body is 3 commands; inlining several commands into a single caller word would change how the caller parses
+-- Extract selection into proc
+   refused: the selection calls 'global', which acts on the call frame — putting a `proc` boundary between it and that frame would change what it observes or binds against
+-- Extract selection into proc
+   proc extracted_proc {nName} {
+       upvar 1 $nName n
+       set n 1
+   }
+   
+   proc h {} {
+       global n
+       extracted_proc n
+       puts $n
+   }
+   h
+   puts $n
+   
+-- Extract selection into proc
+   proc extracted_proc {n} {
+       puts $n
+   }
+   
+   proc h {} {
+       global n
+       set n 1
+       extracted_proc $n
+   }
+   h
+   puts $n
+   
+-- Extract selection into proc
+   proc h {} {
+       global n
+       set n 1
+       puts $n
+   }
+   proc extracted_proc {} {
+       h
+   }
+   
+   extracted_proc
+   puts $n
+   
+-- Extract selection into proc
+   proc h {} {
+       global n
+       set n 1
+       puts $n
+   }
+   h
+   proc extracted_proc {n} {
+       puts $n
+   }
+   
+   extracted_proc $n
+   
+## i3709_04 warnings []
+-- Inline proc 'helper'
+   refused: the proc body is 2 commands; inlining several commands into a single caller word would change how the caller parses
+-- Extract selection into proc
+   refused: the selection uses 'upvar', which acts on the call frame — putting a `proc` boundary between it and that frame would change what it returns from, breaks out of, or binds against
+-- Extract selection into proc
+   proc helper {v} {upvar 1 $v x; incr x}
+   proc extracted_proc {nName} {
+       upvar 1 $nName n
+       helper n
+   }
+   
+   proc k {n} {
+       extracted_proc n
+       return $n
+   }
+   puts [k 1]
+   
+-- Extract selection into proc
+   refused: the selection calls 'return', which acts on the call frame — putting a `proc` boundary between it and that frame would change what it observes or binds against
+-- Extract selection into proc
+   proc helper {v} {upvar 1 $v x; incr x}
+   proc k {n} {
+       helper n
+       return $n
+   }
+   proc extracted_proc {} {
+       puts [k 1]
+   }
+   
+   extracted_proc
+   
+## i3709_05 warnings []
+-- Inline proc 'f'
+   refused: the proc body is 2 commands; inlining several commands into a single caller word would change how the caller parses
+-- Extract selection into proc
+   proc extracted_proc {} {
+       puts end
+   }
+   
+   proc f {} {
+       puts [string length "a
+     b"]
+       extracted_proc
+   }
+   f
+   
+-- Extract selection into proc
+   proc f {} {
+       puts [string length "a
+     b"]
+       puts end
+   }
+   proc extracted_proc {} {
+       f
+   }
+   
+   extracted_proc
+   
+## i3709_06 warnings []
+-- Inline proc 'f'
+   proc f {x} {
+       switch $x {
+           a {puts 1}
+           b {puts 2}
+       }
+   }
+   switch a {
+           a {puts 1}
+           b {puts 2}
+       }
+   
+-- Extract selection into proc
+   proc f {x} {
+       switch $x {
+           a {puts 1}
+           b {puts 2}
+       }
+   }
+   proc extracted_proc {} {
+       f a
+   }
+   
+   extracted_proc
+   
+## i3709_07 warnings []
+-- Inline proc 'f'
+   refused: the body assigns a variable ('set' writes to 'r'), which would leak into — and could overwrite — a variable of the same name in the caller
+-- Extract selection into proc
+   proc extracted_proc {rName} {
+       upvar 1 $rName r
+       set r 1
+   }
+   
+   proc f {x} {
+       switch -- $x {
+           a {
+               extracted_proc r
+               puts $r
+           }
+           default {puts 2}
+       }
+   }
+   f a
+   
+-- Extract selection into proc
+   proc extracted_proc {r} {
+       puts $r
+   }
+   
+   proc f {x} {
+       switch -- $x {
+           a {
+               set r 1
+               extracted_proc $r
+           }
+           default {puts 2}
+       }
+   }
+   f a
+   
+-- Extract selection into proc
+   proc f {x} {
+       switch -- $x {
+           a {
+               set r 1
+               puts $r
+           }
+           default {puts 2}
+       }
+   }
+   proc extracted_proc {} {
+       f a
+   }
+   
+   extracted_proc
+   
+## i3710_01 warnings ['I230']
+## i3711_01 warnings ['W302']
+-- Add catch result variable(s)
+   set result keep
+   catch {error no} result_2
+   puts $result
+   
+-- Add catch result + options variable(s)
+   set result keep
+   catch {error no} result_2 options
+   puts $result
+   
+## i3712_01 warnings ['I231']
+## i3713_01 warnings []
+-- Inline proc 'f'
+   refused: the body calls 'g', which means another command in the namespace of this call
+## i3714_01 warnings ['I230', 'O111', 'W100']
+-- Brace expr for safety and performance
+   set x 4
+   puts [expr "abs(-2)" + 1]
+   puts [expr "1 + 1" * $x]
+   puts [expr {$x*2}]
+   if [info exists q] {puts none}
+   puts [string length [string trim " a "]]
+   
+-- Wrap expression in braces
+   set x 4
+   puts [expr "abs(-2)" + 1]
+   puts [expr "1 + 1" * $x]
+   puts [expr {$x*2}]
+   if [info exists q] {puts none}
+   puts [string length [string trim " a "]]
+   
+-- Brace expr for safety and performance
+   set x 4
+   puts [expr "abs(-2)" + 1]
+   puts [expr "1 + 1" * $x]
+   puts [expr \$x*2]
+   if {[info exists q]} {puts none}
+   puts [string length [string trim " a "]]
+   
+-- Wrap expression in braces
+   set x 4
+   puts [expr "abs(-2)" + 1]
+   puts [expr "1 + 1" * $x]
+   puts [expr \$x*2]
+   if {[info exists q]} {puts none}
+   puts [string length [string trim " a "]]
+   
+## i3715_01 warnings ['W212']
+## i3735_01 warnings []
+-- Extract selection into proc
+   proc extracted_proc {tName} {
+       upvar 1 $tName t
+       set t 1
+   }
+   
+   proc f {d} {
+       extracted_proc t
+       dict with d {}
+       puts $t
+   }
+   f {t 2}
+   
+-- Extract selection into proc
+   refused: the selection's 'dict' sets variables whose names are computed at run time, so the extraction cannot tell which to carry back
+-- Extract selection into proc
+   proc extracted_proc {t} {
+       puts $t
+   }
+   
+   proc f {d} {
+       set t 1
+       dict with d {}
+       extracted_proc $t
+   }
+   f {t 2}
+   
+-- Extract selection into proc
+   proc f {d} {
+       set t 1
+       dict with d {}
+       puts $t
+   }
+   proc extracted_proc {tName} {
+       upvar 1 $tName t
+       f {t 2}
+   }
+   
+   extracted_proc t
+   
+## i3735_02 warnings ['W220']
+-- Extract selection into proc
+   proc extracted_proc {tName} {
+       upvar 1 $tName t
+       set t 1
+   }
+   
+   proc g {} {
+       extracted_proc t
+       uplevel 0 {set t 2}
+       puts $t
+   }
+   g
+   
+-- Extract selection into proc
+   refused: the selection calls 'uplevel', which acts on the call frame — putting a `proc` boundary between it and that frame would change what it observes or binds against
+-- Extract selection into proc
+   proc extracted_proc {t} {
+       puts $t
+   }
+   
+   proc g {} {
+       set t 1
+       uplevel 0 {set t 2}
+       extracted_proc $t
+   }
+   g
+   
+-- Extract selection into proc
+   proc g {} {
+       set t 1
+       uplevel 0 {set t 2}
+       puts $t
+   }
+   proc extracted_proc {tName} {
+       upvar 1 $tName t
+       g
+   }
+   
+   extracted_proc t
+   
+## i3735_03 warnings []
+-- Extract selection into proc
+   refused: the selection's 'dict' sets variables whose names are computed at run time, so the extraction cannot tell which to carry back
+-- Extract selection into proc
+   proc extracted_proc {a} {
+       puts $a
+   }
+   
+   proc h {q} {
+       dict with q {}
+       extracted_proc $a
+   }
+   h {a 1}
+   
+-- Extract selection into proc
+   proc h {q} {
+       dict with q {}
+       puts $a
+   }
+   proc extracted_proc {aName} {
+       upvar 1 $aName a
+       h {a 1}
+   }
+   
+   extracted_proc a
+   
