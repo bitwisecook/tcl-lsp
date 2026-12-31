@@ -376,3 +376,34 @@ fn a_name_that_only_a_method_would_free() {
         }
     }
 }
+
+/// Only a filter in the program silences W159, not a text with the words.
+#[test]
+fn next_in_a_filter_of_an_object() {
+    let class = "oo::class create A {method m args {next {*}$args}; method n {} {}}\n";
+    for text in [
+        "# objdefine filter\n",
+        "set s {oo::objdefine o filter m}\n",
+        "puts \"oo::objdefine filter\"\n",
+        "eval {puts a} ;# oo::objdefine o filter m\n",
+        "oo::objdefine [A new] {method k {} {}}\n",
+    ] {
+        reports(
+            &format!("{text}{class}[A new] m\n"),
+            BOTH,
+            "W159",
+            "next {*}$args",
+        );
+    }
+    for definition in [
+        "oo::objdefine $o filter m",
+        "oo::objdefine $o {filter m}",
+        "oo::objdefine $o {filter -append m}",
+        "oo::objdefine $o $def",
+        "uplevel #0 [list oo::objdefine $o filter m]",
+        "eval \"oo::objdefine $o filter m\"",
+        "set s {oo::objdefine $o filter m}\neval $s",
+    ] {
+        silent(&format!("{class}set o [A new]\n{definition}\n$o n\n"));
+    }
+}

@@ -29,15 +29,19 @@ use std::collections::HashSet;
 
 use tcl_core_types::DiagCode;
 use tcl_lexer::{Span, TokenType};
-use tcl_registry::definer::MethodReach;
+use tcl_registry::Traits;
+use tcl_registry::definer::{MethodReach, TclOoDefinitionSide};
 
 use crate::analyser::class_hierarchy::{
     CONSTRUCTOR_MEMBER, ClassHierarchy, DESTRUCTOR_MEMBER, class_member_def,
 };
 use crate::analyser::state::Analyser;
 use crate::analyser::types::{ClassDef, Diagnostic, PendingNextArity, Severity};
+use crate::naming::is_dynamic_word;
 use crate::segmenter::segment_commands_with_offset_and_config;
+use crate::signature_scan::types::SignatureCommandInvocation;
 
+use super::oo_load::is_braced;
 use super::validity::qualify_candidates;
 use super::var_command::is_oo_base;
 
@@ -214,16 +218,59 @@ impl Analyser {
         })
     }
 
-    /// Whether some class or object runs `method` as a filter: `next` then
+    /// Whether some class or object may run `method` as a filter: `next` then
     /// goes on to the filtered method.
     fn is_a_filter_somewhere(&self, method: &str) -> bool {
-        self.result.all_classes.values().any(|class| {
+        let of_a_class = self.result.all_classes.values().any(|class| {
             class
                 .filters
                 .iter()
                 .chain(&class.class_filters)
-                .any(|filter| filter == method)
-        }) || self.source.contains("objdefine") && self.source.contains("filter")
+                .any(|filter| filter == method || is_dynamic_word(filter))
+        });
+        // An object with a filter has `members_unread`.
+        let mut objects = self.result.object_member_state.values().flatten();
+        of_a_class
+            || objects.any(|state| state.members_unread)
+            || self.computed_script_may_define_objects()
+    }
+
+    /// Whether the document runs a script that it computes, and a command
+    /// holds the name of the definer of objects as text for one.
+    fn computed_script_may_define_objects(&self) -> bool {
+        let Some(registry) = self.registry.as_deref() else {
+            return true;
+        };
+        let runs_computed = |call: &SignatureCommandInvocation| {
+            let runs = registry
+                .get(&call.name)
+                .is_some_and(|spec| spec.traits.contains(Traits::DYNAMIC_EVAL_BODY));
+            let Some(command) = runs
+                .then(|| self.command_written_at(call.range.start()))
+                .flatten()
+            else {
+                return false;
+            };
+            command
+                .texts
+                .iter()
+                .zip(&command.argv)
+                .any(|(text, token)| is_dynamic_word(text) && !is_braced(&self.source, *token))
+        };
+        let names_definer = |call: &SignatureCommandInvocation| {
+            self.source
+                .get(call.range.start() as usize..call.range.end() as usize)
+                .is_some_and(|text| {
+                    text.split(|c: char| !(c.is_alphanumeric() || matches!(c, '_' | ':')))
+                        .filter(|word| *word != call.name)
+                        .filter_map(|word| registry.get(word)?.analyser_hook)
+                        .any(|hook| {
+                            TclOoDefinitionSide::for_hook(hook) == Some(TclOoDefinitionSide::Object)
+                        })
+                })
+        };
+        let calls = &self.result.command_invocations;
+        calls.iter().any(runs_computed) && calls.iter().any(names_definer)
     }
 }
 
