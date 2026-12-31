@@ -146,6 +146,9 @@ pub struct ObjectHandleFacts {
     /// The keys of the two maps above whose body runs a script that its caller
     /// gives. A call in another file can make such a body return anything.
     pub runs_given_script: HashSet<String>,
+    /// The computed values that `set` gives a variable, by the key of
+    /// [`Self::by_scope`] and in source order.
+    pub sets: HashMap<(String, String), Vec<ObjectSet>>,
     /// The classes whose own object may answer a constructor word, so that
     /// `[my new]` in a class method of one gives an unknown object.
     pub unproved_constructors: HashSet<String>,
@@ -153,6 +156,15 @@ pub struct ObjectHandleFacts {
     /// live in a *global* cell rather than a local, so another document's
     /// analysis can join against them.
     pub global_object_cells: HashMap<String, HashSet<String>>,
+}
+
+/// One `set` of a variable to a computed value.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ObjectSet {
+    /// The whole command.
+    pub span: Span,
+    /// The classes the value can have, empty when it isn't known.
+    pub classes: HashSet<String>,
 }
 
 impl ObjectHandleFacts {
@@ -191,6 +203,19 @@ impl ObjectHandleFacts {
                     .as_ref()
                     .and_then(|c| self.by_scope.get(&(c.clone(), var.to_owned())))
             })
+    }
+
+    /// The last `set` that stands before `offset` and gives `var` a computed
+    /// value in the scope around it.
+    #[must_use]
+    pub fn set_before(&self, offset: u32, var: &str) -> Option<&ObjectSet> {
+        let owner = self.owner_at(offset)?;
+        let cells = [Some(self.owner_cell(&owner.unit)), owner.class.as_deref()];
+        let mut sets = cells
+            .into_iter()
+            .flatten()
+            .filter_map(|cell| self.sets.get(&(cell.to_owned(), var.to_owned())));
+        sets.next()?.iter().rfind(|set| set.span.end() <= offset)
     }
 
     /// The namespace variables that hold an object: the namespace, the simple
@@ -564,6 +589,9 @@ fn build_facts_gated(
             })
             .map(|(key, _)| key.clone())
             .collect();
+        if let Some(calls) = &calls {
+            facts.sets = calls.computed_sets(cu, &facts, &owners);
+        }
         facts.owner_spans = owners.spans;
         facts.body_cells = owners.cells;
         facts.collections = object_collection_classes(cu);
