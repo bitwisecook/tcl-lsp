@@ -1,0 +1,12 @@
+== p10m 780 files 697 with warnings 32047 warnings
+== p9ek 780 files 697 with warnings 32044 warnings
+p10m vs p9ek REMOVED modules/amazon-s3/S3.test.tcl:109:11: info    W304     'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk.
+p10m vs p9ek ADDED modules/struct/graph/tests/arcs.test.tcl:30:12: warning W210     Variable 'impl' is read before it is set
+p10m vs p9ek ADDED modules/struct/graph/tests/arcs.test.tcl:30:20: warning W210     Variable 'setimpl' is read before it is set
+p10m vs p9ek ADDED modules/struct/graph/tests/nodes.test.tcl:35:12: warning W210     Variable 'impl' is read before it is set
+p10m vs p9ek ADDED modules/struct/graph/tests/nodes.test.tcl:35:20: warning W210     Variable 'setimpl' is read before it is set
+p10m vs p9ek ADDED modules/yaml/rb.test.tcl:648:4: error   W100     Expression argument to 'if' is not braced: may cause double substitution. Use braces: {[info exists selfrun]}
+p10m vs p9ek REMOVED modules/yaml/rb.test.tcl:648:4: error   W100     Expression argument to 'if' is not braced: may cause double substitution. Use braces: {[info exists selfrun}
+p10m vs p9ek ADDED modules/yaml/yaml.test.tcl:785:4: error   W100     Expression argument to 'if' is not braced: may cause double substitution. Use braces: {[info exists selfrun]}
+p10m vs p9ek REMOVED modules/yaml/yaml.test.tcl:785:4: error   W100     Expression argument to 'if' is not braced: may cause double substitution. Use braces: {[info exists selfrun}
+== p10m against p9ek 9 lines differ

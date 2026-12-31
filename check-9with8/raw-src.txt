@@ -1,0 +1,19 @@
+== p9ek 882 files 780 with warnings 48596 warnings
+== p3rs 882 files 780 with warnings 48604 warnings
+p9ek vs p3rs REMOVED modules/aes/aes.tcl:600:28: warning W120     "::tkwait" requires `package require Tk`
+p9ek vs p3rs REMOVED modules/blowfish/blowfish.tcl:713:28: warning W120     "::tkwait" requires `package require Tk`
+p9ek vs p3rs REMOVED modules/clay/build/procs.tcl:206:20: warning W120     "::noop" requires `package require Tcltest`
+p9ek vs p3rs REMOVED modules/des/des.tcl:245:28: warning W120     "::tkwait" requires `package require Tk`
+p9ek vs p3rs ADDED modules/exif/exif.tcl:440:30: warning W213     Variable 'field' may not exist; use 'unset -nocomplain' to suppress the error
+p9ek vs p3rs REMOVED modules/interp/deleg_method.tcl:24:1: warning W210     Variable 'args' is read before it is set
+p9ek vs p3rs REMOVED modules/interp/deleg_method.tcl:24:1: warning W210     Variable 'arguments' is read before it is set
+p9ek vs p3rs REMOVED modules/interp/deleg_method.tcl:24:1: warning W210     Variable 'body' is read before it is set
+p9ek vs p3rs REMOVED modules/interp/deleg_method.tcl:24:1: warning W210     Variable 'comm' is read before it is set
+p9ek vs p3rs REMOVED modules/interp/deleg_method.tcl:24:1: warning W210     Variable 'delegate' is read before it is set
+p9ek vs p3rs REMOVED modules/interp/deleg_method.tcl:24:1: warning W210     Variable 'name' is read before it is set
+p9ek vs p3rs REMOVED modules/interp/deleg_method.tcl:24:1: warning W210     Variable 'rid' is read before it is set
+p9ek vs p3rs ADDED modules/practcl/build/class/product.tcl:15:5: warning W120     "noop" exists only in the tcltest shell that `make tcltest` builds, where the Tcltest package is built in
+p9ek vs p3rs REMOVED modules/practcl/build/class/product.tcl:15:5: warning W120     "noop" requires `package require Tcltest`
+p9ek vs p3rs ADDED modules/wip/wip.tcl:413:54: warning W210     Variable 'var' is read before it is set
+p9ek vs p3rs ADDED modules/wip/wip2.tcl:414:54: warning W210     Variable 'var' is read before it is set
+== p9ek against p3rs 16 lines differ

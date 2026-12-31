@@ -1,0 +1,95 @@
+== p10m 882 files 780 with warnings 48572 warnings
+== p9ek 882 files 780 with warnings 48596 warnings
+p10m vs p9ek ADDED examples/mapproj/tkmap.tcl:499:32: warning W210     Variable 'prolist' is read before it is set
+p10m vs p9ek ADDED examples/mime/mbot/personal.tcl:271:19: warning W213     Variable 'aprops' does not exist here; use 'unset -nocomplain' to suppress the error
+p10m vs p9ek ADDED examples/sasl/saslclient.tcl:86:5: warning W210     Variable 'r' is read before it is set
+p10m vs p9ek REMOVED modules/aes/aes.tcl:603:19: info    W304     'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk.
+p10m vs p9ek REMOVED modules/amazon-s3/S3.tcl:702:12: info    W304     'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk.
+p10m vs p9ek REMOVED modules/amazon-s3/S3.tcl:724:12: info    W304     'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk.
+p10m vs p9ek REMOVED modules/blowfish/blowfish.tcl:716:19: info    W304     'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk.
+p10m vs p9ek ADDED modules/counter/counter.tcl:894:8: warning W210     Variable 'periodMax' is read before it is set
+p10m vs p9ek ADDED modules/counter/counter.tcl:938:36: warning W210     Variable 'unit' is read before it is set
+p10m vs p9ek REMOVED modules/crc/sum.tcl:196:15: info    W304     'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk.
+p10m vs p9ek REMOVED modules/cron/cron.tcl:321:13: info    W304     '::vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk.
+p10m vs p9ek REMOVED modules/des/des.tcl:248:19: info    W304     'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk.
+p10m vs p9ek ADDED         } err]}
+p10m vs p9ek ADDED modules/dicttool/dicttool.tcl:22:8: error   W100     Expression argument to 'if' is not braced: may cause double substitution. Use braces: {![info exists var]}
+p10m vs p9ek ADDED modules/dicttool/dicttool.tcl:8:8: error   W100     Expression argument to 'if' is not braced: may cause double substitution. Use braces: {![info exists var]}
+p10m vs p9ek REMOVED         } err}
+p10m vs p9ek REMOVED modules/dicttool/dicttool.tcl:22:8: error   W100     Expression argument to 'if' is not braced: may cause double substitution. Use braces: {![info exists var}
+p10m vs p9ek REMOVED modules/dicttool/dicttool.tcl:8:8: error   W100     Expression argument to 'if' is not braced: may cause double substitution. Use braces: {![info exists var}
+p10m vs p9ek REMOVED modules/dns/dns.tcl:465:15: info    W304     'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk.
+p10m vs p9ek ADDED modules/docstrip/docstrip_util.tcl:529:22: warning W210     Variable 'from' is read before it is set
+p10m vs p9ek ADDED modules/docstrip/docstrip_util.tcl:532:43: warning W210     Variable 'to' is read before it is set
+p10m vs p9ek ADDED modules/fumagic/rtcore.tcl:323:8: error   W100     Expression argument to 'if' is not braced: may cause double substitution. Use braces: {[dict exists $named $file $name]}
+p10m vs p9ek REMOVED modules/fumagic/rtcore.tcl:323:8: error   W100     Expression argument to 'if' is not braced: may cause double substitution. Use braces: {[dict exists $named $file $name}
+p10m vs p9ek ADDED modules/grammar_aycock/aycock-runtime.tcl:310:13: warning W210     Variable 'pstate' is read before it is set; did you mean 'cstate'?
+p10m vs p9ek ADDED modules/grammar_aycock/aycock-runtime.tcl:311:14: warning W210     Variable 'pparent' is read before it is set; did you mean 'cparent'?
+p10m vs p9ek ADDED modules/grammar_aycock/aycock-runtime.tcl:312:9: warning W210     Variable 'pk' is read before it is set; did you mean 'ck'?
+p10m vs p9ek REMOVED modules/http/autoproxy.tcl:461:15: info    W304     'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk.
+p10m vs p9ek ADDED modules/irc/picoirc.tcl:396:12: error   W100     Expression argument to 'if' is not braced: may cause double substitution. Use braces: {[regexp {^/([^ ]+) *(.*)} $line -> cmd msg]}
+p10m vs p9ek REMOVED modules/irc/picoirc.tcl:396:12: error   W100     Expression argument to 'if' is not braced: may cause double substitution. Use braces: {[regexp {^/([^ ]+) *(.*)} $line -> cmd msg}
+p10m vs p9ek ADDED modules/json/tests/support.tcl:9:11: error   W100     Expression argument to 'while' is not braced: may cause double substitution. Use braces: {[llength $spec]}
+p10m vs p9ek REMOVED modules/json/tests/support.tcl:9:11: error   W100     Expression argument to 'while' is not braced: may cause double substitution. Use braces: {[llength $spec}
+p10m vs p9ek ADDED modules/ldap/ldap.tcl:1546:2: warning W210     Variable 'url' is read before it is set; did you mean 'urls'?
+p10m vs p9ek REMOVED modules/ldap/ldap.tcl:807:11: info    W304     'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk.
+p10m vs p9ek ADDED modules/math/geometry_ext.tcl:411:8: error   W100     Expression argument to 'if' is not braced: may cause double substitution. Use braces: {[intersectLineCircle $line $circle]}
+p10m vs p9ek REMOVED modules/math/geometry_ext.tcl:411:8: error   W100     Expression argument to 'if' is not braced: may cause double substitution. Use braces: {[intersectLineCircle $line $circle}
+p10m vs p9ek ADDED modules/math/mvlinreg.tcl:56:8: error   W100     Expression argument to 'if' is not braced: may cause double substitution. Use braces: {[info exists tvals($n:$alpha)]}
+p10m vs p9ek REMOVED modules/math/mvlinreg.tcl:56:8: error   W100     Expression argument to 'if' is not braced: may cause double substitution. Use braces: {[info exists tvals($n:$alpha)}
+p10m vs p9ek REMOVED modules/md4/md4.tcl:473:15: info    W304     'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk.
+p10m vs p9ek REMOVED modules/md4/md4.tcl:538:15: info    W304     'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk.
+p10m vs p9ek REMOVED modules/md5/md5.tcl:354:3: warning W210     Variable 'Ri' is read before it is set
+p10m vs p9ek REMOVED modules/md5/md5.tcl:354:3: warning W210     Variable 'Si' is read before it is set
+p10m vs p9ek REMOVED modules/md5/md5x.tcl:641:15: info    W304     'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk.
+p10m vs p9ek REMOVED modules/md5/md5x.tcl:706:15: info    W304     'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk.
+p10m vs p9ek REMOVED modules/mime/smtp.tcl:1340:19: info    W304     'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk.
+p10m vs p9ek ADDED 		} iinfh]}
+p10m vs p9ek ADDED     } infh]}
+p10m vs p9ek ADDED     } infh]}
+p10m vs p9ek REMOVED 		} iinfh}
+p10m vs p9ek REMOVED     } infh}
+p10m vs p9ek REMOVED     } infh}
+p10m vs p9ek ADDED   }]}
+p10m vs p9ek ADDED modules/nettool/build/build.tcl:10:6: error   W100     Expression argument to 'if' is not braced: may cause double substitution. Use braces: {![info exists var]}
+p10m vs p9ek REMOVED   }}
+p10m vs p9ek REMOVED modules/nettool/build/build.tcl:10:6: error   W100     Expression argument to 'if' is not braced: may cause double substitution. Use braces: {![info exists var}
+p10m vs p9ek ADDED modules/nettool/build/core.tcl:17:8: error   W100     Expression argument to 'if' is not braced: may cause double substitution. Use braces: {![info exists var]}
+p10m vs p9ek REMOVED modules/nettool/build/core.tcl:17:8: error   W100     Expression argument to 'if' is not braced: may cause double substitution. Use braces: {![info exists var}
+p10m vs p9ek ADDED     } err]}
+p10m vs p9ek REMOVED     } err}
+p10m vs p9ek ADDED     } err]}
+p10m vs p9ek ADDED modules/nettool/nettool.tcl:30:8: error   W100     Expression argument to 'if' is not braced: may cause double substitution. Use braces: {![info exists var]}
+p10m vs p9ek REMOVED     } err}
+p10m vs p9ek REMOVED modules/nettool/nettool.tcl:30:8: error   W100     Expression argument to 'if' is not braced: may cause double substitution. Use braces: {![info exists var}
+p10m vs p9ek REMOVED modules/ntp/time.tcl:293:15: info    W304     'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk.
+p10m vs p9ek ADDED modules/oometa/oometa.tcl:85:3: warning W210     Variable 'element' is read before it is set
+p10m vs p9ek ADDED modules/practcl/build/buildutil.tcl:520:6: error   W100     Expression argument to 'if' is not braced: may cause double substitution. Use braces: {[catch {subst $line} result]}
+p10m vs p9ek REMOVED modules/practcl/build/buildutil.tcl:520:6: error   W100     Expression argument to 'if' is not braced: may cause double substitution. Use braces: {[catch {subst $line} result}
+p10m vs p9ek ADDED modules/practcl/practcl.tcl:2976:6: error   W100     Expression argument to 'if' is not braced: may cause double substitution. Use braces: {[catch {subst $line} result]}
+p10m vs p9ek REMOVED modules/practcl/practcl.tcl:2976:6: error   W100     Expression argument to 'if' is not braced: may cause double substitution. Use braces: {[catch {subst $line} result}
+p10m vs p9ek ADDED modules/profiler/profiler.tcl:452:15: warning W213     Variable 'thisCallers' may not exist; use 'unset -nocomplain' to suppress the error
+p10m vs p9ek REMOVED modules/rc4/rc4.tcl:361:19: info    W304     'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk.
+p10m vs p9ek REMOVED modules/ripemd/ripemd128.tcl:623:15: info    W304     'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk.
+p10m vs p9ek REMOVED modules/ripemd/ripemd128.tcl:688:15: info    W304     'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk.
+p10m vs p9ek REMOVED modules/ripemd/ripemd160.tcl:766:15: info    W304     'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk.
+p10m vs p9ek REMOVED modules/ripemd/ripemd160.tcl:831:15: info    W304     'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk.
+p10m vs p9ek REMOVED modules/sha1/sha1.tcl:706:15: info    W304     'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk.
+p10m vs p9ek REMOVED modules/sha1/sha1.tcl:779:15: info    W304     'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk.
+p10m vs p9ek REMOVED modules/sha1/sha1v1.tcl:605:15: info    W304     'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk.
+p10m vs p9ek REMOVED modules/sha1/sha1v1.tcl:678:15: info    W304     'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk.
+p10m vs p9ek REMOVED modules/sha1/sha256.tcl:722:15: info    W304     'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk.
+p10m vs p9ek REMOVED modules/sha1/sha256.tcl:798:15: info    W304     'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk.
+p10m vs p9ek REMOVED modules/snit/main1.tcl:3492:5: warning W210     Variable 'result' is read before it is set
+p10m vs p9ek REMOVED modules/snit/main1.tcl:3726:5: warning W210     Variable 'result' is read before it is set
+p10m vs p9ek REMOVED modules/snit/main2.tcl:3380:5: warning W210     Variable 'result' is read before it is set
+p10m vs p9ek REMOVED modules/snit/main2.tcl:3619:5: warning W210     Variable 'result' is read before it is set
+p10m vs p9ek REMOVED modules/term/imenu.tcl:57:8: info    W304     'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk.
+p10m vs p9ek REMOVED modules/term/ipager.tcl:57:8: info    W304     'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk.
+p10m vs p9ek REMOVED modules/textutil/expander.tcl:532:8: warning W210     Variable 'Var data-[Get level]-$varname' is read before it is set
+p10m vs p9ek REMOVED modules/textutil/expander.tcl:553:8: warning W210     Variable 'Var data-[Get level]-$varname' is read before it is set
+p10m vs p9ek ADDED modules/transfer/tqueue.tcl:202:12: warning W210     Variable 'args' is read before it is set
+p10m vs p9ek ADDED modules/udpcluster/udpcluster.tcl:530:6: error   W100     Expression argument to 'if' is not braced: may cause double substitution. Use braces: {[catch {::comm::comm send -async $commid $command {*}$args} reply]}
+p10m vs p9ek REMOVED modules/udpcluster/udpcluster.tcl:530:6: error   W100     Expression argument to 'if' is not braced: may cause double substitution. Use braces: {[catch {::comm::comm send -async $commid $command {*}$args} reply}
+p10m vs p9ek REMOVED modules/websocket/websocket.tcl:1340:15: info    W304     'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk.
+== p10m against p9ek 92 lines differ
