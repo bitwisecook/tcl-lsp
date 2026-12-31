@@ -115,7 +115,8 @@ impl Analyser {
             analyser: self,
             registry,
             known: HashMap::new(),
-            may_remove: self.may_remove_commands_unseen(registry),
+            may_remove: self.may_remove_commands_unseen(registry)
+                || self.definitions_may_change_unseen(),
             found: Vec::new(),
         };
         let whole = Span::new(0, u32::try_from(self.source.len()).unwrap_or(u32::MAX));
@@ -361,7 +362,10 @@ impl Load<'_> {
         let written = args[at];
         let message = match self.certain(call.namespace, written) {
             Some((_, Thing::Procedure)) => format!("{written} does not refer to an object"),
-            Some((_, Thing::Object)) if needs_class => format!("\"{written}\" is not a class"),
+            // `oo::objdefine NAME class …` can make a class of an object.
+            Some((_, Thing::Object)) if needs_class && self.analyser.objdefined_vars.is_empty() => {
+                format!("\"{written}\" is not a class")
+            }
             _ => return,
         };
         self.report(DiagCode::W161, call.tokens[at].span, &message);

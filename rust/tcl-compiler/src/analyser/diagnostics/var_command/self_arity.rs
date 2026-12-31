@@ -113,6 +113,11 @@ impl Analyser {
         }
         let (provider, _) =
             hierarchy.dispatch_provider(class_q, method, true, MethodBucket::Instance)?;
+        let definition = self.result.all_classes.get(provider)?.methods.get(method)?;
+        if !self.runs_a_certain_target(definition) || !self.methods_are_settled(class_q, hierarchy)
+        {
+            return None;
+        }
         let receiver = format!("[{}]", super::substitution_inner(&site.cmd_text));
         let call = MethodCall {
             receiver: &receiver,

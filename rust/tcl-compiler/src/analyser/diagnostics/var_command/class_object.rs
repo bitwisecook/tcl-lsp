@@ -161,7 +161,12 @@ impl Analyser {
         let definition = (self.result.all_classes.get(provider)?)
             .class_methods
             .get(method)
-            .filter(|definition| definition.forward_target.is_none())?;
+            .filter(|definition| definition.forward_target.is_none())
+            .filter(|_| {
+                self.objdefined_vars.is_empty()
+                    && !self.objdefine_unresolved_receiver
+                    && self.methods_are_settled(class_q, hierarchy)
+            })?;
         super::super::validity::arity_verdict(
             &format!("{} {method}", site.var_name),
             definition.arity(),
@@ -319,6 +324,7 @@ impl Analyser {
             .filter(|spec| spec.traits.contains(Traits::SINGLETON_CLASS_FACTORY))
             .and_then(|spec| spec.definition_body?.manufacturer(method))
             .is_some_and(|manufacturer| manufacturer.names_instance_at.is_some())
+            && !self.definitions_may_change_unseen()
     }
 
     /// The "did you mean…?" pool for a class-object W308: the same three
