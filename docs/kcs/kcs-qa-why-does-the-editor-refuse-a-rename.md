@@ -37,8 +37,7 @@ or give the text another form, and rename again.
 
 In a very large folder the name can stand in too many files to check them all.
 The server then refuses the rename after two minutes at most, or earlier when
-the check would need too much memory. The message says so. Open only the folder
-that the name belongs to and rename it there.
+the check would need too much memory. The message says so. Rename it by hand then.
 
 One case is not found: a name that is put together while the program runs, such
 as `"wo$x"`. Search for a part of the old name after a rename in such a

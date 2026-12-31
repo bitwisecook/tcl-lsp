@@ -12637,28 +12637,14 @@ impl Backend {
     /// anything else routed through [`Backend::cached_analysis`] —
     /// shares the diagnostics worker's already-computed analysis for this
     /// revision instead of paying for an independent whole-file walk.
-    async fn db_file_analysis(
-        &self,
-        uri: &Uri,
-    ) -> Option<Arc<tcl_compiler::analyser::AnalysisResult>> {
-        // Await the `JoinHandle` variant so the spawn-and-catch lives in one
-        // place; callers that need to race it against a budget take the handle
-        // directly (see [`db_file_analysis_handle`]).
-        self.db_file_analysis_handle(uri)
-            .await?
-            .await
-            .ok()
-            .flatten()
-    }
-
-    /// [`db_file_analysis`], but returns the worker `JoinHandle` immediately
+    ///
+    /// It returns the worker `JoinHandle` immediately
     /// instead of awaiting it — so `semantic_tokens_range` can race the read
     /// against the fast-path budget and, on timeout, keep awaiting it from a
     /// detached convergence continuation rather than dropping it and
-    /// losing the enriched result.  Same cancellable per-item query and the same
-    /// liveness invariant as [`db_semantic_tokens`] (the read is unwound at a
-    /// per-item boundary by a concurrent `set_text`).  `None` when there is no
-    /// salsa input for `uri`.
+    /// losing the enriched result.  Same liveness invariant as
+    /// [`db_semantic_tokens`] (the read is unwound at a per-item boundary by a
+    /// concurrent `set_text`).
     async fn db_file_analysis_handle(
         &self,
         uri: &Uri,
@@ -12760,16 +12746,33 @@ impl Backend {
     }
 
     /// Read the memoised `AnalysisResult` for `uri` from the query database, if
-    /// the document has a `SourceFile` input.  Returns the shared `Arc` so the
+    /// that is the analysis of `text`.  Returns the shared `Arc` so the
     /// caller can move a refcounted handle into a `spawn_blocking` worker (and
     /// deref it there) rather than paying an O(file) deep copy per feature
-    /// request.  `None` when there is no input (the caller analyses fresh) or a
-    /// concurrent edit cancelled the read.
+    /// request.  `None` when there is no input (the caller analyses fresh), a
+    /// concurrent edit cancelled the read, or the database holds another text:
+    /// an edit came after the caller read `text`, or a closed file changed on
+    /// the disk. The positions of that analysis would not fit `text`.
     async fn cached_analysis(
         &self,
         uri: &Uri,
+        text: &Arc<str>,
     ) -> Option<Arc<tcl_compiler::analyser::AnalysisResult>> {
-        self.db_file_analysis(uri).await
+        let file = (*self.db_files.lock().await).get(uri).copied()?;
+        let config = self.resolved_db_config(uri).await;
+        let text = Arc::clone(text);
+        let snapshot = self.db.snapshot("cached_analysis").await;
+        crate::rt::spawn_blocking(move || {
+            salsa::Cancelled::catch(|| {
+                (**file.text(&*snapshot) == *tcl_lexer::normalise_lone_cr(&text))
+                    .then(|| tcl_lsp_db::file_analysis_incremental(&*snapshot, file, config))
+            })
+            .ok()
+            .flatten()
+        })
+        .await
+        .ok()
+        .flatten()
     }
 
     /// Resolve an analysis for the document.  Consults the
@@ -12789,7 +12792,7 @@ impl Backend {
         text: Arc<str>,
         dialect: String,
     ) -> Arc<tcl_compiler::analyser::AnalysisResult> {
-        if let Some(cached) = self.cached_analysis(uri).await {
+        if let Some(cached) = self.cached_analysis(uri, &text).await {
             return cached;
         }
         self.fresh_analysis_for(uri, text, dialect).await
@@ -19402,9 +19405,8 @@ impl Backend {
             .map(|(class_q, method)| (class_q.to_owned(), method.to_owned()));
         for (doc_uri, source, dialect) in docs {
             let analysis = self
-                .cached_analysis(&doc_uri)
-                .await
-                .unwrap_or_else(|| Arc::new(Analyser::new().analyse(&source, &dialect)));
+                .analysis_for(&doc_uri, Arc::clone(&source), dialect.clone())
+                .await;
             if let Some((target_class, method)) = &method_target {
                 let receivers: Vec<(String, bool)> = {
                     let index = self.workspace_index.read().await;
@@ -25497,7 +25499,7 @@ impl Backend {
         // cancels the read, so ask again before settling for less.
         if Self::is_standalone_view(&seeds) {
             for _attempt in 0..8 {
-                if let Some(analysis) = self.db_file_analysis(uri).await {
+                if let Some(analysis) = self.cached_analysis(uri, &doc.text).await {
                     index.replace_document(uri.as_str(), &analysis);
                     return;
                 }
@@ -25941,10 +25943,10 @@ impl Backend {
     /// afresh because Salsa may still memoise the pre-open disk source.
     ///
     /// A **cancelled** memo read must not be read as "this document has no
-    /// symbols".  [`Self::cached_analysis`] answers `None` for two unrelated
-    /// facts — "there is no salsa input for this URI" and "the read was
-    /// cancelled" — and acting on both by silently dropping the document is
-    /// wrong.  The second is not a fact about the document at
+    /// symbols".  [`Self::cached_analysis`] answers `None` for unrelated
+    /// facts — "there is no salsa input for this URI", "it holds another text"
+    /// and "the read was cancelled" — and acting on all by silently dropping
+    /// the document is wrong.  The last is not a fact about the document at
     /// all, and the write that causes it is the very publish this window
     /// exists because of: `did_open` schedules the debounced diagnostics run,
     /// that run's `sync_workspace_call_site_evidence` writes
@@ -42056,6 +42058,54 @@ mod tests {
         std::fs::remove_dir_all(&root).ok();
     }
 
+    /// A closed file can change on the disk before its watch event comes, and
+    /// an edit can come between the read of a text and of its analysis.
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn an_analysis_is_always_the_one_of_the_text_that_was_read() {
+        let root = unique_scratch_dir("changed-on-disk");
+        let on_disk = root.join("shape.tcl");
+        let stored = "oo::class create Shape {\n  method draw {} {return 12345}\n}\n";
+        // The old body ends inside a letter of the new text.
+        let end = stored.find("}\n}").unwrap() + 1;
+        let class = "oo::class create Shape {method draw {} {}}\n";
+        let changed = format!("{class}#{}é\n", "x".repeat(end - class.len() - 2));
+        assert!(!changed.is_char_boundary(end));
+        std::fs::write(&on_disk, &changed).unwrap();
+        let backend = test_backend();
+        let uri = Uri::from_file_path(&on_disk).unwrap();
+        backend
+            .db_set_source(&uri, stored, "tcl8.6".to_owned())
+            .await;
+
+        let doc = backend.read_document(&uri).await.unwrap();
+        assert_eq!(*doc.text, *changed);
+        let analysis = backend
+            .analysis_for(&uri, doc.text.clone(), doc.dialect.clone())
+            .await;
+        let body = analysis.all_classes["::Shape"].methods["draw"].body_span;
+        assert_eq!(
+            doc.text.get(body.start() as usize..body.end() as usize),
+            Some("{}"),
+        );
+        let old = backend.cached_analysis(&uri, &stored.into()).await;
+        assert!(old.is_some(), "the stored text keeps its stored analysis");
+        std::fs::remove_dir_all(&root).ok();
+    }
+
+    /// A buffer with old Mac line ends is stored with line feeds. Both are the
+    /// same text.
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn a_text_with_lone_carriage_returns_keeps_its_stored_analysis() {
+        let backend = test_backend();
+        let uri = Uri::from_str("file:///mac.tcl").unwrap();
+        let sent = "proc a {} {}\rproc b {} {}\r";
+        backend.db_set_source(&uri, sent, "tcl8.6".to_owned()).await;
+        for text in [sent.to_owned(), sent.replace('\r', "\n")] {
+            let analysis = backend.cached_analysis(&uri, &text.into()).await;
+            assert_eq!(analysis.expect("stored").all_procs.len(), 2);
+        }
+    }
+
     /// Deleting a closed, badged file on disk clears its badge.
     #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
     async fn watched_delete_clears_closed_file_badge() {
@@ -45571,7 +45621,7 @@ proc p {} {
         // The query database still reflects the current document (its input was
         // never changed to the stale text).
         let analysis = backend
-            .cached_analysis(&uri)
+            .cached_analysis(&uri, &current_src.into())
             .await
             .expect("current analysis available from the query database");
         assert!(analysis.all_procs.contains_key("::current"));
@@ -52388,7 +52438,10 @@ proc p {} {
             backend
                 .db_set_source(&sample, reference, "tcl8.6".to_owned())
                 .await;
-            let indexed = backend.db_file_analysis(&sample).await.expect("analysed");
+            let indexed = backend
+                .cached_analysis(&sample, &reference.into())
+                .await
+                .expect("analysed");
             let mut index = core_workspace_index::WorkspaceIndex::new();
             index.add_document(sample.as_str(), &indexed);
             assert_eq!(index.variable_refs_of("::pkg::version", "").len(), 1);

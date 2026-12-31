@@ -273,10 +273,7 @@ fn written_cell_segment(
 ) -> Option<Span> {
     let start = word.start() as usize;
     let end = word.end() as usize;
-    if start > end || end > source.len() {
-        return None;
-    }
-    let raw = &source[start..end];
+    let raw = source.get(start..end)?;
     // Leading `$` / `${` decoration, and the matching `}` / element suffix.
     let (offset, text) = if raw.starts_with('$') {
         let extent = tcl_lexer::var_ref_extent(raw.as_bytes(), 0, config)?;

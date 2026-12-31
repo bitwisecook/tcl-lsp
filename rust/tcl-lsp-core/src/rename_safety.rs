@@ -865,11 +865,14 @@ fn walk_region(
 ) {
     use tcl_compiler::segmenter::segment_commands_with_offset_and_config;
     let source = document.source;
-    if start >= end || end > source.len() || MAX_DISPATCH_SCAN_DEPTH.exceeded(depth) {
+    if start >= end || MAX_DISPATCH_SCAN_DEPTH.exceeded(depth) {
         return;
     }
+    let Some(region) = source.get(start..end) else {
+        return;
+    };
     let commands = segment_commands_with_offset_and_config(
-        &source[start..end],
+        region,
         u32::try_from(start).unwrap_or(0),
         tcl_lexer::LexerConfig::from_grammar(document.dialect.grammar),
     );
@@ -882,9 +885,7 @@ fn walk_region(
 }
 
 fn slice(source: &str, span: Span) -> Option<&str> {
-    let start = span.start() as usize;
-    let end = span.end() as usize;
-    (start <= end && end <= source.len()).then(|| &source[start..end])
+    source.get(span.start() as usize..span.end() as usize)
 }
 
 /// Whether a **namespace-variable** rename must be refused because this
@@ -1197,6 +1198,29 @@ mod tests {
     fn analyse_as(source: &str, dialect: &'static tcl_dialect::DialectProfile) -> AnalysisResult {
         let mut a = Analyser::new();
         a.analyse(source, dialect.name).clone()
+    }
+
+    /// The body of an older text can end inside a letter of the newer one, or
+    /// after its end.
+    #[test]
+    fn a_body_that_the_text_does_not_have_is_skipped() {
+        let old = "oo::class create C {\n  method m {} {my other}\n}\n";
+        let analysis = analyse(old);
+        let dialect = crate::profile_for_dialect("tcl8.6");
+        let end = analysis.all_classes["::C"].methods["m"].body_span.end() as usize;
+        let inside_a_letter = format!("puts {{{}é}}\n", "x".repeat(end - 7));
+        assert!(!inside_a_letter.is_char_boundary(end));
+        for text in [inside_a_letter.as_str(), "puts 1\n"] {
+            let mut heads = Vec::new();
+            walk_document(text, dialect, &analysis, &mut |command| {
+                heads.push(command.name().to_owned());
+            });
+            assert_eq!(heads, ["puts"], "{text}");
+            let _ = ObjectHints::of(text, dialect, &analysis);
+        }
+        let body = Span::new(0, u32::try_from(end).unwrap());
+        assert_eq!(slice(&inside_a_letter, body), None);
+        assert_eq!(strip_outer_braces(&inside_a_letter, body), (0, 0));
     }
 
     fn hazard(source: &str, family: &[&str], method: &str, is_classmethod: bool) -> Option<String> {

@@ -303,7 +303,9 @@ impl Backend {
             }
         }
         let (text, analysis) = self.object_analysis(&uri).await?;
-        Some(Arc::new(FileObjects::of(text, &analysis)))
+        crate::rt::spawn_blocking(move || Arc::new(FileObjects::of(text, &analysis)))
+            .await
+            .ok()
     }
 
     async fn object_analysis(&self, uri: &Uri) -> Option<(Arc<str>, Arc<AnalysisResult>)> {

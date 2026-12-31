@@ -548,6 +548,7 @@ impl Backend {
                             params,
                             &file,
                             (index, &resolver),
+                            stop,
                         )
                         .await
                     }
@@ -571,6 +572,7 @@ impl Backend {
         params: &RenameParams,
         file: &File,
         (index, resolver): (&WorkspaceIndex, &PackageResolver),
+        stop: &Stop,
     ) -> bool {
         let prefer = self.default_package_prefer().await;
         let navigation = Navigation::new(index, resolver, prefer);
@@ -584,6 +586,7 @@ impl Backend {
             return false;
         };
         rename_check::word_places(&file.doc.text, name)
+            .take_while(|_| stop.why().is_none())
             .filter_map(|at| u32::try_from(at).ok())
             .all(|at| {
                 let point = RunPoint {

@@ -5019,13 +5019,13 @@ fn command_prefix_builders(
 /// present.  The analyser's body / member spans are inclusive of the braces,
 /// but the segmenter treats a leading `{` as a braced-literal opener and
 /// refuses to descend into it, so every re-scanned body needs the braces
-/// stripped first.  Out-of-bounds / empty input is returned unchanged — the
-/// caller is expected to bounds-check before segmenting.
+/// stripped first.  A span that `source` has no text at, out of bounds or
+/// inside a letter, gives an empty region.
 pub(crate) fn strip_outer_braces(source: &str, span: tcl_lexer::Span) -> (usize, usize) {
     let mut start = span.start() as usize;
     let mut end = span.end() as usize;
-    if start >= source.len() || end > source.len() || start > end {
-        return (start, end);
+    if source.get(start..end).is_none() {
+        return (0, 0);
     }
     if source.as_bytes().get(start) == Some(&b'{') {
         start += 1;
