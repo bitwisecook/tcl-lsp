@@ -8,14 +8,15 @@ proc shape {result} {
     }
     return $words
 }
-if {[catch {timerate {set x 1} 100 5} result]} {
+# The long limits keep the counts the same on a busy machine.
+if {[catch {timerate {set x 1} 1000000000000 5} result]} {
     puts $result
     return
 }
 puts "[shape $result] count [lindex $result 2]"
 puts [timerate {error never} 100 0]
 puts [lindex [timerate {break}] 2]
-puts [lindex [timerate {continue} 100000 3] 2]
+puts [lindex [timerate {continue} 1000000000000 3] 2]
 puts [shape [timerate -direct -- {set x 1} 100 2]]
 puts [shape [timerate -overhead 1e6 {set x 1} 100 2]]
 puts [shape [timerate -calibrate {} 5]]
