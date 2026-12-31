@@ -200,3 +200,17 @@ fn a_shared_helper_links_the_scripts_that_need_its_name() {
         assert!(message.contains("cannot rename"), "{message}");
     }
 }
+
+#[test]
+fn a_computed_path_to_the_helper_links_it() {
+    for path in [
+        "[file dirname [info script]]/SECOND",
+        "\"[file dirname [info script]]/SECOND\"",
+        "[file dirname [file normalize $argv0]]/SECOND",
+    ] {
+        let script = format!("proc @work {{}} {{puts a}}\nsource {path}\nwork\n");
+        let helper = "set c work\n$c\n";
+        rename(&[&script, helper]).expect_err(path);
+        rename(&[PROCEDURE, helper]).expect("nothing links the two");
+    }
+}
