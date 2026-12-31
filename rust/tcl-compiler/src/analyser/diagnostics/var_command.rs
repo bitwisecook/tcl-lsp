@@ -2293,6 +2293,14 @@ impl Analyser {
         }
         let class_def = self.enclosing_class_at_offset(cmd_span.start())?;
         let cls_qn = class_def.qualified_name.as_str();
+        // In a `self method` the receiver is the class, `self forward` included.
+        let at = cmd_span.start();
+        if class_def.class_forwards.iter().any(|name| name == method)
+            && (class_def.class_methods.values())
+                .any(|body| body.body_span.start() <= at && at < body.body_span.end())
+        {
+            return None;
+        }
         let Err(hidden) = self.validate_method_on_class(
             cls_qn,
             method,

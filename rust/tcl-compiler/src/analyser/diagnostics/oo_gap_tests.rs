@@ -1,0 +1,99 @@
+// tcl-lsp — a language server and toolchain for Tcl
+// Copyright (C) 2026 James Deucker (bitwisecook) <https://github.com/bitwisecook>
+//
+// This program is free software: you can redistribute it and/or modify
+// it under the terms of the GNU Affero General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// This program is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU Affero General Public License for more details.
+//
+// You should have received a copy of the GNU Affero General Public License
+// along with this program.  If not, see <https://www.gnu.org/licenses/>.
+//
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+//! TclOO calls that Tcl refuses for one word, a misspelt operation or an
+//! unknown method, and the ones beside them that run (#3619).
+//!
+//! Every program reported here fails in the tclsh of each release it names;
+//! every silent one runs.
+
+use crate::analyser::Analyser;
+
+const CODES: [&str; 5] = ["E002", "E003", "W001", "W308", "W315"];
+const BOTH: &[&str] = &["tcl8.6", "tcl9.0", "tcl9.1"];
+
+/// Each report with the text it marks, identical on the whole-file and
+/// per-item paths.
+fn marks(source: &str, dialect: &str) -> Vec<(String, String)> {
+    let collect = |result: crate::analyser::AnalysisResult| {
+        let mut out: Vec<(String, String)> = result
+            .diagnostics
+            .iter()
+            .filter(|d| CODES.contains(&d.code.as_str()))
+            .map(|d| {
+                let text = &source[d.span.start() as usize..d.span.end() as usize];
+                (d.code.as_str().to_owned(), text.to_owned())
+            })
+            .collect();
+        out.sort();
+        out
+    };
+    let whole = collect(Analyser::new().analyse(source, dialect));
+    let per_item = collect(Analyser::new().analyse_per_item(source, dialect));
+    assert_eq!(whole, per_item, "whole-file and per-item: {source}");
+    whole
+}
+
+fn reports(source: &str, dialects: &[&str], code: &str, text: &str) {
+    for dialect in dialects {
+        let expected = [(code.to_owned(), text.to_owned())];
+        assert_eq!(marks(source, dialect), expected, "{dialect}\n{source}");
+    }
+}
+
+fn silent(source: &str, dialects: &[&str]) {
+    for dialect in dialects {
+        assert_eq!(marks(source, dialect), [], "{dialect}\n{source}");
+    }
+}
+
+#[test]
+fn a_method_that_self_forward_gives_the_class() {
+    for definition in [
+        "oo::class create C {self forward f list a}",
+        "oo::class create C {self {forward f list a}}",
+        "oo::class create C {}\noo::define C self forward f list a",
+        "oo::class create C {self forward f list a\nself method g {} {my f; [self] f}}\nC g",
+        "oo::class create C {self forward F list a\nself {export F; forward f list}}\nC F",
+        "oo::class create B {self method f {x} {}}\noo::class create C {superclass B; self forward f list a}",
+    ] {
+        silent(&format!("{definition}\nC f 1 2 3\n"), BOTH);
+    }
+    silent(
+        "oo::class create C {self forward f list a\nself renamemethod f Q}\nC Q\n",
+        BOTH,
+    );
+    for source in [
+        "oo::class create C {forward f list a}\nC f 1\n",
+        "oo::class create C {self forward f list; self deletemethod f}\nC f 1\n",
+        "oo::class create C {self forward f list}\noo::define C self deletemethod f\nC f 1\n",
+        "oo::class create C {self forward f list; self renamemethod f q}\nC f 1\n",
+        "oo::class create B {self forward f list a}\noo::class create C {superclass B}\nC f 1\n",
+        "oo::class create C {self forward f list a}\n[C new] f\n",
+        "oo::class create C {self forward f list a}\nset o [C new]\n$o f\n",
+        "oo::class create C {self forward f list a\nmethod m {} {my f}}\n[C new] m\n",
+    ] {
+        reports(source, BOTH, "W308", "f");
+    }
+    reports(
+        "oo::class create C {self forward F list a}\nC F 1\n",
+        BOTH,
+        "W308",
+        "F",
+    );
+}
