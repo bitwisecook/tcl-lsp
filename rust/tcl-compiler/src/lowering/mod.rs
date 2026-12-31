@@ -3451,8 +3451,9 @@ impl<'r> Lowerer<'r> {
 
     /// Record the body of a procedure that a command other than `proc` defines
     /// (a pack's `MyDef name params body`), or of a `snit::macro`, so that
-    /// analysis reads it with its parameters bound. The call itself stays a call of that command: what
-    /// else it does with the words is its own affair.
+    /// analysis reads it with its parameters bound. The call itself stays a
+    /// call of that command: what else it does with the words is its own
+    /// affair.
     ///
     /// A command with an analyser hook of its own does not take a plain
     /// parameter list (`tcl::OptProc` takes option descriptions).
