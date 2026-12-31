@@ -19,12 +19,24 @@ maturin==1.17.0 \
     --hash=sha256:dcc536c60e4c1fe640a4ba0059e73254e582bc8248daae5695ecaa7c3066b84c \
     --hash=sha256:ece3b46703e5885b350026e65da3f8a54198294d4a0905b29d1ba9a1c45b58c0 \
     --hash=sha256:fb047be59162017baf23dae2134abb5b956968b3c56bb0898ddb16d140b3568f
-    # via -r deploy/pyz-build-requirements.in
+    # via -r pyz-build-requirements.in
+pip==26.3.1 \
+    --hash=sha256:5a08f47025d7d2502ca1434017098ba9ad26ab253cbfde8065aa4accc0d22afb \
+    --hash=sha256:ee241985dd691cdaad474d27452e5014a546fb24b174c8b6419f8b77792c6a79
+    # via
+    #   -r pyz-build-requirements.in
+    #   shiv
+setuptools==84.2.1 \
+    --hash=sha256:3ff8b3b5492a0aa66960f4419365a86b84e013070d4313e4d4a6894f5d64d6bc \
+    --hash=sha256:ca140b45d5325a9478f880e351484f62fef15f336462e449ca0c03c873d589c2
+    # via
+    #   -r pyz-build-requirements.in
+    #   shiv
 shiv==1.0.8 \
     --hash=sha256:2a68d69e98ce81cb5b8fdafbfc1e27efa93e6d89ca14bfae33482e4176f561d6 \
     --hash=sha256:a60e4b05a2d2f8b820d567b1d89ee59af731759771c32c282d03c4ceae6aba24
-    # via -r deploy/pyz-build-requirements.in
-tomli==2.5.0 \
+    # via -r pyz-build-requirements.in
+tomli==2.5.0 ; python_full_version < '3.11' \
     --hash=sha256:069435bd5480429b98c5e5afb02ab21c219b6f0064680671c6dc0d46817346ea \
     --hash=sha256:0dc598040da8d42cf20f0be588ed7004f46db12a0ac6c32e03a59dccedaaadcd \
     --hash=sha256:1245a6638fc4bb0a60af38a7d45413db34a13842027c77597c712c998c62fdf0 \
