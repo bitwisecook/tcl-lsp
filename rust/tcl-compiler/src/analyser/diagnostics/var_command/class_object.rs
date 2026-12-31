@@ -169,6 +169,7 @@ impl Analyser {
             || !cd.class_filters.is_empty()
             || cd.class_exports.contains(method)
             || cd.class_unexports.contains(method)
+                && !cd.class_forwards.iter().any(|name| name == method)
             || unknown.is_some_and(|u| cd.class_methods.contains_key(u))
             || self.method_set_unknowable(
                 class_q,

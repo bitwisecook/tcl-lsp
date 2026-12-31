@@ -176,6 +176,12 @@ fn a_method_that_self_forward_gives_the_class() {
     ] {
         reports(source, BOTH, "W308", "f");
     }
+    for hidden in [
+        "oo::class create C {self forward F list 1\nself renamemethod F q}\nputs [C q]\n",
+        "oo::class create C {self forward q list 1\nself unexport q}\nputs [C q]\n",
+    ] {
+        reports(hidden, BOTH, "W308", "q");
+    }
     reports(
         "oo::class create C {self forward F list a}\nC F 1\n",
         BOTH,
