@@ -1175,6 +1175,14 @@ impl Analyser {
             .collect()
     }
 
+    /// [`ObjectHandleFacts::is_unsure_result`] of a recorded class name.
+    fn is_unsure_result(&self, class: &str) -> bool {
+        let facts = &self.result.object_handle_facts;
+        !facts.unsure_returns.is_empty()
+            && (facts.is_unsure_result(class)
+                || facts.is_unsure_result(&format!("::{}", class.trim_start_matches(':'))))
+    }
+
     /// An object can have been destroyed and another one made under its name
     /// (`$o destroy; B create $o`).
     fn add_classes_made_again(&self, classes: &mut HashSet<String>) {
@@ -1862,6 +1870,13 @@ impl Analyser {
         {
             return None;
         }
+        if last_set.is_none_or(|(set, _)| set.is_result)
+            && live_classes
+                .iter()
+                .any(|class| self.is_unsure_result(class))
+        {
+            return None;
+        }
         self.add_classes_made_again(&mut live_classes);
         if !live_classes.is_empty() {
             return self
@@ -2057,6 +2072,10 @@ impl Analyser {
                 {
                     let cls_qn = self.canonicalise_class_name(class_name);
                     if self.class_record_postdates(&cls_qn, site.cmd_span.start())
+                        || !arg_strs
+                            .first()
+                            .is_some_and(|word| registry.is_manufacturer_method(word))
+                            && self.is_unsure_result(&cls_qn)
                         || self
                             .result
                             .object_handle_facts

@@ -137,3 +137,51 @@ fn an_empty_result_can_run_another_command() {
     }
     unknown(&format!("{empty}\n[mk 0] wrong\nset o [mk 0]\n$o wrong"), 2);
 }
+
+#[test]
+fn a_procedure_may_be_replaced_under_a_computed_name() {
+    let made = [
+        "{B new}",
+        "{return [B new]}",
+        "{set made [B new]\nreturn $made}",
+    ];
+    for body in made {
+        for computed in [
+            "set p mk\nproc $p {} {A new}",
+            "proc m[string index k 0] {} {A new}",
+            "foreach p {mk} {proc $p {} {A new}}",
+            "proc define name {proc $name {} {A new}}\ndefine mk",
+            "proc define name {uplevel #0 [list proc $name {} {A new}]}\ndefine mk",
+            "namespace eval :: {set p mk; proc $p {} {A new}}",
+            "proc other {} {A new}\nset p mk\nrename mk {}\nrename other $p",
+            "namespace eval n {}\nset p mk\nproc ::$p {} {A new}",
+        ] {
+            unknown(
+                &format!("proc mk {{}} {body}\n{computed}\nset o [mk]\n$o onlya"),
+                0,
+            );
+        }
+        for harmless in ["", "set p x\nproc get_$p {} {A new}", "proc ::n::$f {} {}"] {
+            unknown(
+                &format!("proc mk {{}} {body}\n{harmless}\nset o [mk]\n$o onlya"),
+                1,
+            );
+        }
+    }
+}
+
+#[test]
+fn a_procedure_may_be_replaced_by_a_file_that_the_program_runs() {
+    let load = "source other.tcl";
+    for script in ["set o [mk]\n$o onlya", "[mk] onlya"] {
+        unknown(&format!("proc mk {{}} {{B new}}\n{load}\n{script}"), 0);
+        unknown(&format!("proc mk {{}} {{B new}}\n{script}"), 1);
+        unknown(
+            &format!("proc mk {{}} {{return [B new]}}\n{load}\n{script}"),
+            1,
+        );
+    }
+    for sure in ["[B new] onlya", "set o [B new]\n$o onlya"] {
+        unknown(&format!("proc mk {{}} {{B new}}\n{load}\n{sure}"), 1);
+    }
+}

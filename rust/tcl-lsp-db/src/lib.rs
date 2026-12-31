@@ -4291,6 +4291,7 @@ impl FileObjects {
         let kept = &mut records.object_handle_facts;
         kept.returns_object.clone_from(&facts.returns_object);
         kept.method_returns.clone_from(&facts.method_returns);
+        kept.computed_commands.clone_from(&facts.computed_commands);
         // A call in another file can give such a body a `return` of its own.
         for key in &facts.runs_given_script {
             kept.returns_object.remove(key);

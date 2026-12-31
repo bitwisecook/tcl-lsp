@@ -343,6 +343,10 @@ fn joined(reached: &Reached, sources: &HashMap<String, Arc<FileObjects>>) -> Pro
             records.push(record);
         }
     }
+    for source in sources.values() {
+        let computed = &source.records.object_handle_facts.computed_commands;
+        program.computed_commands.extend(computed.iter().cloned());
+    }
     for (holder, name) in &reached.procs {
         let class = sources
             .get(holder)

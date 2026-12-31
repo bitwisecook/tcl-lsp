@@ -121,7 +121,7 @@ impl<'a> CallResults<'a> {
             if let Some(unit) = cu.procedures.get(key)
                 && !module.redefined_procedures.contains(key)
                 && !cu.caller_scope.proc_binding_trust.names(key)
-                && !exits.replaces_unseen()
+                && !exits.may_replace(key)
                 && let Some(values) = exits.returned_values(unit, &proc.body)
             {
                 bodies.push((
@@ -261,6 +261,7 @@ impl<'a> CallResults<'a> {
                 sets.entry(key).or_default().push(ObjectSet {
                     span: *span,
                     can_be_empty: made.is_none() && facts.can_be_empty(value),
+                    is_result: made.is_none() && self.is_result(value),
                     classes: made.map_or_else(
                         || self.value_classes(value, unit, facts, owners),
                         |class| HashSet::from([class.to_owned()]),
@@ -272,6 +273,15 @@ impl<'a> CallResults<'a> {
             sets.sort_by_key(|set| (set.span.start(), set.span.end()));
         }
         sets
+    }
+
+    /// Whether `value` is what a command returns, other than a constructor.
+    fn is_result(&self, value: &str) -> bool {
+        let config = tcl_lexer::LexerConfig::for_profile(self.registry.profile());
+        parse_command_substitution_with_config(value.trim(), config).is_some_and(|(_, args)| {
+            let makes = |word: &String| self.registry.is_manufacturer_method(word);
+            !args.first().is_some_and(makes)
+        })
     }
 
     fn class(&self, name: &str) -> Option<&'a str> {
