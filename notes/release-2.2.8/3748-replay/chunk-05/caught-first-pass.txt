@@ -1,0 +1,4 @@
+fails 504 pr9: 270 r9: 270 new 0 gone 0 []
+runs 756 pr9: 0 r9: 0 new 0 gone 0 []
+fails 504 pr9: 270 227: 240 new 78 gone 48 ['cev.pu.ca.fe.rs', 'cev.pu.ca.fe.rsu', 'cev.pu.ca.no.rs', 'cev.pu.ca.no.rsu', 'cev.pu.ca.wh.rs', 'cev.pu.ca.wh.rsu', 'cev.pu.cc.fe.rs', 'cev.pu.cc.fe.rsu', 'cev.pu.cc.no.rs', 'cev.pu.cc.no.rsu', 'cev.pu.cc.wh.rs', 'cev.pu.cc.wh.rsu', 'cev.pu.fin.fe.rs', 'cev.pu.fin.fe.rsu', 'cev.pu.fin.no.rs', 'cev.pu.fin.no.rsu', 'cev.pu.fin.wh.rs', 'cev.pu.fin.wh.rsu', 'cev.pu.try.fe.rs', 'cev.pu.try.fe.rsu']
+runs 756 pr9: 0 227: 360 new 0 gone 360 []
