@@ -40,6 +40,9 @@ pub(super) enum Verdict {
     Harmless,
     /// It can only matter if the program takes a name or a call from a value.
     Text,
+    /// It can only matter if the frame of the renamed local variable takes a
+    /// name or a call from a value.
+    TextForTheFrame,
     /// It can only matter if the program compares it with the names it has.
     Case,
     /// The program runs it or looks it up, for this reason.
@@ -89,6 +92,10 @@ pub(super) fn find(program: &Program<'_>) -> Option<Finding> {
                     .get_or_insert_with(|| Flow::of(program))
                     .is_compared_with_names(index, place.span.start())
                     .then_some(LISTED)?,
+                Verdict::TextForTheFrame => flow
+                    .get_or_insert_with(|| Flow::of(program))
+                    .reaches_the_frame(index, place.span.start())
+                    .then_some(COMPUTED)?,
                 Verdict::Text => {
                     // A list of the program's names can be compared with it.
                     let compared = *lists.get_or_insert_with(|| {

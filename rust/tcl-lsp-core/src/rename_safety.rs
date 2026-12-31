@@ -780,7 +780,8 @@ pub(crate) fn walk_document(
 ) {
     let document = DispatchScan::new(source, dialect);
     walk_region(&document, 0, source.len(), 0, visit);
-    for proc_def in analysis.all_procs.values() {
+    let replaced = analysis.superseded_procs.values().flatten();
+    for proc_def in analysis.all_procs.values().chain(replaced) {
         walk_body(&document, proc_def.body_span, visit);
     }
     for class_def in analysis.all_classes.values() {

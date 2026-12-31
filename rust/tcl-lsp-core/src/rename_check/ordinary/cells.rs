@@ -30,6 +30,7 @@ use crate::rename_check::new_name::{Taken, in_files};
 use crate::rename_check::program::{Kind, Program, Statement};
 use tcl_compiler::analyser::{ScopeKind, VarDef};
 use tcl_compiler::naming::is_dynamic_word;
+use tcl_compiler::var_scoping::is_scope_alias_call;
 use tcl_lexer::{Span, TokenType};
 use tcl_registry::{ArgRole, Traits};
 use tcl_syntax::naming::{key_tail, qualify};
@@ -89,6 +90,16 @@ enum Frame {
     Unknown,
 }
 
+/// Whose variables a statement can use by a name that it takes from a value.
+#[derive(PartialEq, Eq)]
+pub(in crate::rename_check) enum UsedFrame {
+    /// Those of the frame that has the renamed one.
+    Own,
+    /// Those of a caller, as `upvar 1 $name` does.
+    Caller,
+    Other,
+}
+
 impl Scan<'_, '_> {
     pub(in crate::rename_check) fn cell_verdict(&self, cell: &Cell, place: &Place<'_>) -> Verdict {
         if place.statement.definition.is_some() {
@@ -126,6 +137,15 @@ impl Scan<'_, '_> {
         }
         match self.frame(cell, offset) {
             Frame::Same => {}
+            Frame::Other if self.is_a_text_for_the_frame(place) => {
+                return match cell {
+                    Cell::Shared(_) => Verdict::Text,
+                    Cell::Local { .. } => match self.verdict_on_a_parameter(cell, place) {
+                        Verdict::Harmless => Verdict::TextForTheFrame,
+                        verdict => verdict,
+                    },
+                };
+            }
             Frame::Other if matches!(cell, Cell::Shared(_)) => {
                 return if self.is_a_text_for_elsewhere(place) {
                     Verdict::Text
@@ -169,10 +189,59 @@ impl Scan<'_, '_> {
         if place.whole && place.index > 0 && self.has_a_computed_head(place.statement) {
             return Verdict::Used(PASSED);
         }
-        if is_reference && self.stays_a_text(place) {
+        if self.is_a_default_value(place) || is_reference && self.stays_a_text(place) {
             return Verdict::Text;
         }
         self.text_verdict(place)
+    }
+
+    /// Whether the place stands in a text of another frame, and the program
+    /// runs texts or takes names from values: `eval $script`, `global $name`.
+    fn is_a_text_for_the_frame(&self, place: &Place<'_>) -> bool {
+        let start = self.path_of(place).0 as usize;
+        let is_code = place.statement.command.argv[place.index].kind == TokenType::Str;
+        let before = &self.file.document.source[..start];
+        (is_code || !before.ends_with('$') && !before.ends_with("${"))
+            && (self.is_a_default_value(place) || matches!(self.text_verdict(place), Verdict::Text))
+    }
+
+    /// In which frame the statement runs a value or takes a name from it.
+    pub(in crate::rename_check) fn used_frame(&self, statement: &Statement) -> UsedFrame {
+        let is_alias = traits_of(self.file, statement).contains(Traits::ALIASES_CALLER_FRAME);
+        if is_alias && level(statement) != Some("0") || self.shifts_the_frame(statement) {
+            return UsedFrame::Caller;
+        }
+        if self.can_see_the_cell(statement) {
+            UsedFrame::Own
+        } else {
+            UsedFrame::Other
+        }
+    }
+
+    /// Whether the statement can run in the frame of the renamed variable.
+    pub(in crate::rename_check) fn can_see_the_cell(&self, statement: &Statement) -> bool {
+        let offset = statement.command.span.start();
+        matches!(&self.program.target.kind, Kind::Cell(cell) if self.frame(cell, offset) != Frame::Other)
+    }
+
+    /// The words of `upvar` that name variables of its own frame.
+    pub(in crate::rename_check) fn local_names(
+        statement: &Statement,
+    ) -> impl Iterator<Item = usize> {
+        let first = 1 + usize::from(level(statement).is_some());
+        (first + 1..statement.command.texts.len()).step_by(2)
+    }
+
+    /// Whether it runs a script in the frame of a caller.
+    pub(in crate::rename_check) fn shifts_the_frame(&self, statement: &Statement) -> bool {
+        traits_of(self.file, statement).contains(Traits::EVALUATES_IN_SHIFTED_FRAME)
+            && level(statement) != Some("0")
+    }
+
+    /// Whether the place stands in the default value of a parameter.
+    fn is_a_default_value(&self, place: &Place<'_>) -> bool {
+        self.has_role(place.statement, place.index, &[ArgRole::ParamList])
+            && !self.is_parameter_name(place)
     }
 
     /// Whether `$name` stands in the text of a `subst` that leaves it as it
@@ -193,7 +262,7 @@ impl Scan<'_, '_> {
 
     /// Whether a command that is only known when the program runs gets the
     /// words of `statement`.
-    fn has_a_computed_head(&self, statement: &Statement) -> bool {
+    pub(in crate::rename_check) fn has_a_computed_head(&self, statement: &Statement) -> bool {
         matches!(
             statement.command.argv[0].kind,
             TokenType::Var | TokenType::Cmd
@@ -227,6 +296,13 @@ impl Scan<'_, '_> {
             })
         })
         .is_some()
+    }
+
+    /// Whether the statement links variables by name, as `global name` does.
+    fn links_a_name(&self, statement: &Statement) -> bool {
+        let command = &statement.command;
+        let registry = self.file.document.registry;
+        is_scope_alias_call(registry, command.name(), &command.texts[1..])
     }
 
     /// Whether the place names a variable of a computed namespace in a link.
@@ -416,12 +492,6 @@ impl Scan<'_, '_> {
         })
     }
 
-    /// Whether the statement can make the variable from a key of a dictionary.
-    pub(in crate::rename_check) fn can_fill_the_cell(&self, statement: &Statement) -> bool {
-        let offset = statement.command.span.start();
-        matches!(&self.program.target.kind, Kind::Cell(cell) if self.frame(cell, offset) != Frame::Other)
-    }
-
     /// The words of `statement` whose computed value names a variable of a
     /// frame that has the renamed one, and those of `runs` that run in one.
     pub(in crate::rename_check) fn cell_uses(
@@ -436,10 +506,11 @@ impl Scan<'_, '_> {
         let shifts =
             traits.intersects(Traits::ALIASES_CALLER_FRAME | Traits::EVALUATES_IN_SHIFTED_FRAME);
         let is_global = matches!(cell, Cell::Shared(cell) if holder(cell) == "::");
+        let links = matches!(cell, Cell::Shared(_)) && self.links_a_name(statement);
         let sees_it = match level(statement).filter(|_| shifts) {
             Some("#0") => is_global,
             Some("0") => self.frame(cell, offset) != Frame::Other,
-            _ => shifts || self.frame(cell, offset) != Frame::Other,
+            _ => shifts || links || self.frame(cell, offset) != Frame::Other,
         };
         let is_name = |index: &usize| {
             let word = Self::word(statement, *index);
