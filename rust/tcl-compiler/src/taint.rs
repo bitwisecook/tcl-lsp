@@ -109,12 +109,10 @@ use bitflags::bitflags;
 use rustc_hash::{FxHashMap, FxHashSet};
 
 use tcl_lexer::{Lexer, SourceMap, Span, TokenType, backslash_subst};
-use tcl_registry::{
-    ArgRole, BodyInterpreter, CommandRegistry, InterpreterScope, InvocationArguments,
-    TaintColourAtom, Traits,
-};
+use tcl_registry::{ArgRole, BodyInterpreter, CommandRegistry, TaintColourAtom, Traits};
 
 pub(crate) mod by_name;
+mod child_interp;
 pub(crate) mod code_words;
 mod nested;
 mod shared;
@@ -4260,12 +4258,20 @@ impl<H> SinkWarningContext<'_, H> {
 /// The context a sink's words are read in, which has no summaries.
 fn sink_ctx<'a, H>(ssa: &'a SsaFunction, context: &SinkWarningContext<'a, H>) -> TaintCtx<'a> {
     TaintCtx {
-        registry: context.registry,
+        dialect: context.dialect,
+        ..plain_ctx(ssa, context.registry)
+    }
+}
+
+/// The context of a word that is read without summaries.
+fn plain_ctx<'a>(ssa: &'a SsaFunction, registry: &'a CommandRegistry) -> TaintCtx<'a> {
+    TaintCtx {
+        registry,
         ssa,
         interproc: None,
         known_procs: None,
         caller_qname: None,
-        dialect: context.dialect,
+        dialect: registry.profile(),
         taint_summaries: None,
         instance_classes: None,
         source_position: None,
@@ -6415,7 +6421,9 @@ fn emit_sink_warnings<S: std::hash::BuildHasher>(
         // sink when it occupies a *dangerous* argument slot (the `puts`
         // content arg, a `taint_network_sink_args` network-address slot).
         if sink_var_position_safe(call, code, name)
-            || (code == DiagCode::T105 && is_variable_elsewhere(call, name))
+            || (code == DiagCode::T105
+                && is_variable_elsewhere(call, name)
+                && !child_interp::may_hold_input(name, taints, plain_ctx(ssa, call.registry)))
         {
             continue;
         }
@@ -6538,9 +6546,13 @@ fn quoted_sink_use_is_evaluated(call: &SinkCall<'_>, name: &str) -> bool {
 fn is_variable_elsewhere(call: &SinkCall<'_>, name: &str) -> bool {
     let args: Vec<&str> = call.args.iter().map(String::as_str).collect();
     let selected = call.registry.body_interpreter(call.command, &args);
-    if matches!(selected, BodyInterpreter::Argument(_))
-        && selected.resolve(InvocationArguments::literals(&args)) == InterpreterScope::Current
-    {
+    // Words read from the text of a substitution keep their braces.
+    let names_this_one = |index| {
+        let word = args.get(usize::from(index)).copied();
+        let written = call.tokens.is_none().then_some(["{}", "\"\""]);
+        word == Some("") || word.is_some_and(|word| written.is_some_and(|all| all.contains(&word)))
+    };
+    if matches!(selected, BodyInterpreter::Argument(index) if names_this_one(index)) {
         return false;
     }
     let is_braced = |index: usize, arg: &str| match call.tokens {
