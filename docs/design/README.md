@@ -190,6 +190,9 @@ fails.
 - [release-and-publish.md](contracts/release-and-publish.md) — the four-layer
   build/CI/publish model, the marketplace-tokens-only-as-approval-gated-
   Environment-secrets invariant, and the release flow.
+- [release-inputs.md](contracts/release-inputs.md) — the pinned compiler and
+  build images of the native binaries, the repeat-build check, and what the
+  container images hold.
 - [runtime-variable-frame-model.md](contracts/runtime-variable-frame-model.md)
   — the cell/frame/namespace resolution algorithm behind `upvar`, `global`,
   `variable`, arrays, and traces, and why locals are not slots.
