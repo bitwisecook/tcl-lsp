@@ -51,6 +51,8 @@ mod edit_tracking_stress;
 mod editor_features;
 #[path = "e2e/environment_notice.rs"]
 mod environment_notice;
+#[path = "e2e/folder_of_scripts.rs"]
+mod folder_of_scripts;
 #[path = "e2e/helper_imports.rs"]
 mod helper_imports;
 #[path = "e2e/hover.rs"]

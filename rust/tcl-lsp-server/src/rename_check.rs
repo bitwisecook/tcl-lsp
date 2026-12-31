@@ -25,13 +25,16 @@ use std::sync::Arc;
 
 use tcl_compiler::alias::is_unresolved_handler;
 use tcl_compiler::analyser::AnalysisResult;
+use tcl_compiler::naming::key_tail;
+use tcl_compiler::segmenter::segment_commands_with_offset_and_config;
+use tcl_lexer::{LexerConfig, Span};
 use tcl_lsp_core::definition::LspRange;
-use tcl_lsp_core::rename_check::{self, RenamedDocument, has_a_pattern_for_one, has_word};
+use tcl_lsp_core::rename_check::{self, Renamed, RenamedDocument, has_a_pattern_for_one, has_word};
 use tcl_lsp_core::rename_safety::RenameRefusal;
 use tcl_lsp_core::source_graph::RunPoint;
 use tcl_lsp_core::workspace_index::WorkspaceIndex;
 use tcl_registry::hooks::AnalyserHookId;
-use tcl_registry::{ArgRole, CommandRegistry};
+use tcl_registry::{ArgRole, CommandRegistry, Traits};
 use tower_lsp_server::jsonrpc;
 use tower_lsp_server::ls_types::{Range, RenameParams, TextEdit, Uri, WorkspaceEdit};
 
@@ -87,6 +90,106 @@ impl File {
             dialect: tcl_lsp_core::profile_for_dialect(&self.doc.dialect),
             analysis: &self.analysis,
             edits: edits.iter().map(|edit| range_of(edit.range)).collect(),
+        }
+    }
+
+    /// Where the file makes the renamed procedure or class, or a class with the
+    /// renamed member. The analysis can know those of other files too, and
+    /// `oo::define` makes none.
+    fn definitions(&self, old: &Renamed) -> Vec<u32> {
+        let named: Vec<(&str, Span)> = match &old.command {
+            Some(command) => self
+                .analysis
+                .all_procs
+                .get(command)
+                .map(|procedure| (key_tail(command), procedure.name_span))
+                .into_iter()
+                .collect(),
+            None => self
+                .analysis
+                .all_classes
+                .iter()
+                .filter(|(_, definition)| definition.creation_offset.is_some())
+                .map(|(class, definition)| (key_tail(class), definition.name_span))
+                .filter(|(class, _)| {
+                    old.name == *class || old.named_by.iter().any(|name| name == class)
+                })
+                .collect(),
+        };
+        named
+            .into_iter()
+            .filter(|(name, at)| {
+                let (from, to) = (at.start() as usize, at.end() as usize);
+                let word = self.doc.text.get(from..to);
+                word.is_some_and(|word| has_word(word, name))
+            })
+            .map(|(_, at)| at.start())
+            .collect()
+    }
+
+    /// Whether the file has a definition that it always uses.
+    fn is_self_contained(&self, old: &Renamed) -> bool {
+        let definitions = self.definitions(old);
+        definitions.into_iter().any(|at| self.always_runs(at))
+    }
+
+    /// Whether loading the file always runs the command with a word at `at`:
+    /// no command decides about it, and none before it can end the script.
+    fn always_runs(&self, at: u32) -> bool {
+        let dialect = tcl_lsp_core::profile_for_dialect(&self.doc.dialect);
+        let registry = tcl_lsp_core::registry_for_dialect_profile(dialect);
+        let config = LexerConfig::for_profile(Some(dialect));
+        let text: &str = &self.doc.text;
+        let Some(before) = text.get(..at as usize) else {
+            return false;
+        };
+        let mut starts = before.split(['\n', ';', '{', '[']).map(str::trim_start);
+        let can_end = starts.any(|command| {
+            let is_edge = |c: char| c.is_whitespace() || matches!(c, '}' | ']');
+            let head = command.split(is_edge).next().unwrap_or_default();
+            let start = command.as_ptr() as usize - text.as_ptr() as usize;
+            let ends = registry
+                .get(head)
+                .is_some_and(|spec| spec.traits.contains(Traits::TERMINATES_BLOCK));
+            ends && u32::try_from(start).is_ok_and(|start| {
+                self.analysis
+                    .innermost_definition_body_span(start)
+                    .is_none()
+            })
+        });
+        if can_end {
+            return false;
+        }
+        let (mut script, mut base) = (text, 0);
+        loop {
+            let commands = segment_commands_with_offset_and_config(script, base, config);
+            let holds = |span: Span| span.start() <= at && at < span.end();
+            let Some(command) = commands.iter().find(|command| holds(command.span)) else {
+                return false;
+            };
+            let words: Vec<&str> = command.texts.iter().map(String::as_str).collect();
+            let [head, args @ ..] = words.as_slice() else {
+                return false;
+            };
+            let Some(word) = command.argv.iter().position(|word| holds(word.span)) else {
+                return false;
+            };
+            let bodies = registry.arg_indices_for_role(head, args, ArgRole::Body);
+            if !bodies.iter().any(|body| body + 1 == word) {
+                return true;
+            }
+            let is_namespace = registry
+                .get(head)
+                .and_then(|spec| spec.resolve_subcommand(args[0]))
+                .is_some_and(|sub| sub.analyser_hook == Some(AnalyserHookId::NamespaceEval));
+            let body = command.argv[word].span;
+            let braced = text
+                .get(body.start() as usize..body.end() as usize)
+                .and_then(|body| body.strip_prefix('{')?.strip_suffix('}'));
+            let (true, Some(inner)) = (is_namespace, braced) else {
+                return false;
+            };
+            (script, base) = (inner, body.start() + 1);
         }
     }
 }
@@ -217,8 +320,28 @@ impl Backend {
             let documents: Vec<_> = files.iter().map(|file| file.renamed(changes)).collect();
             rename_check::renamed(&documents, &params.new_name)?
         };
+        let linked = program_of(index, &[requested.as_str()]);
+        let is_defined_here = files[0].is_self_contained(&old);
+        // An unrelated script with a definition of its own.
+        let is_separate = |file: &File| {
+            is_defined_here && !linked.contains(file.uri.as_str()) && file.is_self_contained(&old)
+        };
+        files.retain(|file| !is_separate(file));
         let edited: Vec<&str> = files.iter().map(|file| file.uri.as_str()).collect();
         let program = program_of(index, &edited);
+        let is_linked = |uri: &Uri, doc: &DocumentState| {
+            program.contains(uri.as_str())
+                || old.named_by.iter().any(|class| has_word(&doc.text, class))
+        };
+        // A script can use a class that it doesn't make: another file does.
+        let makers: HashSet<&str> = match &old.command {
+            Some(_) => HashSet::new(),
+            None => index
+                .class_definitions(&old.name, requested.as_str())
+                .into_iter()
+                .map(|class| class.uri.as_str())
+                .collect(),
+        };
         let registry = self
             .registry_for_document(&files[0].uri, &files[0].doc.dialect)
             .await;
@@ -236,10 +359,13 @@ impl Backend {
                         .any(|name| has_word(&doc.text, name))
                     || has_a_pattern_for_one(&doc.text, &old.name, &params.new_name)
                     || old.command.is_none() && runs_unresolved(&doc.text, &registry))
-                && (program.contains(uri.as_str())
-                    || old.named_by.iter().any(|class| has_word(&doc.text, class)))
+                && (is_linked(&uri, &doc) || makers.contains(uri.as_str()))
             {
                 let file = self.checked_file(&uri, doc, &class_names, index).await;
+                let is_in_it = is_linked(&uri, &file.doc) || !file.definitions(&old).is_empty();
+                if !is_in_it || is_separate(&file) {
+                    continue;
+                }
                 let is_other = match &old.command {
                     Some(command) => {
                         self.uses_another_release(
@@ -316,9 +442,9 @@ impl Backend {
     }
 }
 
-/// The files that can run in one program with `edited`: the ones that load
-/// them, all that those load, the packages that `edited` require, and the
-/// files beside them.
+/// The files that run in one program with `edited`: the ones that load them,
+/// all that those load, and the packages that `edited` require. A file that is
+/// only beside them is a script of its own.
 fn program_of(index: &WorkspaceIndex, edited: &[&str]) -> HashSet<String> {
     let sources: Vec<(String, String)> = index
         .resolved_sources()
@@ -356,14 +482,6 @@ fn program_of(index: &WorkspaceIndex, edited: &[&str]) -> HashSet<String> {
     }
     let mut found = loaded_by.reached_from(of_sources.clone());
     found.extend(loads.reached_from(of_sources));
-    let folder = |uri: &str| uri.rsplit_once('/').map(|(folder, _)| folder.to_owned());
-    let folders: HashSet<_> = edited.iter().filter_map(|uri| folder(uri)).collect();
-    found.extend(
-        index
-            .document_uris()
-            .into_iter()
-            .filter(|uri| folder(uri).is_some_and(|folder| folders.contains(&folder))),
-    );
     found
 }
 
@@ -427,7 +545,6 @@ mod tests {
         assert_eq!(
             found,
             [
-                "file:///a/beside.tcl",
                 "file:///a/shape.tcl",
                 "file:///b/draw.tcl",
                 "file:///c/app.tcl",
