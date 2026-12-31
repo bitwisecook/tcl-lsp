@@ -1,0 +1,21 @@
+== r2 TOTAL 58 programs {'refused': 148, 'ok': 58, 'none': 26}
+== unrel link TOTAL 68 {'ok': 301, 'none': 3, 'refused': 10, 'BREAK': 13} new breaks 0 needless 
+== unrel proc TOTAL 8 folders, alone -> beside others {'refused -> refused': 103, 'ok -> refused': 19, 'ok -> BREAK': 7, 'OTHER EDITS': 69, 'ok -> ok': 95, 'none -> none': 77} new breaks 7 needless NEEDLESS 14 LSP error -N: cannot rename Q to Q: the old name stands in a text, and the pro|NEEDLESS 3 LSP error -N: cannot rename Q to Q: the old name stands in a text that the prog|NEEDLESS 2 LSP error -N: cannot rename Q to Q: the old name stands here as a name that the|
+== unrel oo TOTAL 8 folders, alone -> beside others {'ok -> ok': 56, 'OTHER EDITS': 47, 'none -> none': 11, 'ok -> refused': 31, 'refused -> refused': 39, 'ok -> BREAK': 8, 'base fails': 1} new breaks 8 needless NEEDLESS 15 LSP error -N: cannot rename Q: a member name computed at run time is dispatche|NEEDLESS 9 LSP error -N: cannot rename Q to Q: this place can name the same variable, and |NEEDLESS 4 LSP error -N: cannot rename Q to Q: this place can name the same variable, and |NEEDLESS 3 LSP error -N: cannot rename Q: Q is dispatched here on a receiver whose class i|
+LANEE
+== r3 0/2 TOTAL 270 programs {'refused': 438, 'none': 238, 'ok': 25, 'BREAK': 11}
+== nsmove 0 TOTAL 243 programs {'refused': 520, 'ok': 102, 'none': 158, 'BREAK': 8}
+== r4 1/3 TOTAL 204 programs {'refused': 476, 'none': 116, 'ok': 6, 'BASE': 2}
+== direct 0/3 TOTAL 48 programs {'refused': 144}
+== nsmove 1 TOTAL 242 programs {'ok': 125, 'none': 154, 'refused': 491, 'BREAK': 12}
+== nsmove 2 TOTAL 242 programs {'ok': 137, 'none': 148, 'refused': 497, 'BREAK': 7}
+== nsmove 3 TOTAL 242 programs {'ok': 132, 'none': 153, 'refused': 487, 'BREAK': 10}
+== same r3-1 SAME 270 programs 3 times {'asked': 750, 'DIFFERENT': 2, 'other text': 1}
+== name 831 TOTAL 60 programs {'refused': 2115, 'none': 2231, 'ok': 1523, 'BREAK': 4}
+== small14 TOTAL 20 programs {'refused': 25, 'none': 26, 'ok': 1}
+LANEC2
+== same woren-71 SAME 50 programs 3 times {'asked': 2119, 'other text': 72}
+== same wways-72 SAME 50 programs 3 times {'asked': 2124}
+== same var SAME 60 programs 6 times {'asked': 636}
+LANED
+NAMESDONE

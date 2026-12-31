@@ -1,0 +1,5 @@
+== p10ru scanned 173 s, 1.2 GB
+  common struct/tree1.tcl tree                         words  1754   44.9 s 2.4 GB 5 edits in 2 files struct/tree.tcl:179:21 struct/tree1.tcl:36:21 struct/tree1.tcl:50:5 struct/tree1.tcl:1484:28 struct/tree1.tcl:1
+    type still open after 136 s, 3.3 GB, stacks
+    type still open after 180 s, 3.5 GB, stacks
+  common snit/main2.tcl type                           words  2697  212.6 s 4.2 GB 112 edits in 80 files file:///tmp/steward/tcllib-src/examples/logger/snit-logger.tcl:17:4 file:///tmp/steward/tcllib-src/examples/

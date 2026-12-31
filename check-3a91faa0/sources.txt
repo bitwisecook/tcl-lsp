@@ -1,0 +1,16 @@
+join     var p10ns:or | call p10ns:r | reg p10ns:r-
+cat      var p10ns:or | call p10ns:r | reg p10ns:r-
+catq     var p10ns:or | call p10ns:r | reg p10ns:r-
+dirvar   var p10ns:or | call p10ns:r | reg p10ns:r-
+dirvarj  var p10ns:or | call p10ns:r | reg p10ns:r-
+norm     var p10ns:or | call p10ns:r | reg p10ns:r-
+namevar  var p10ns:or | call p10ns:r | reg p10ns:r-
+up       var p10ns:or | call p10ns:r | reg p10ns:r-
+ns       var p10ns:or | call p10ns:r | reg p10ns:r-
+ld       var p10ns:oB | call p10ns:B | reg p10ns:r-
+if       var p10ns:or | call p10ns:r | reg p10ns:r-
+enc      var p10ns:or | call p10ns:r | reg p10ns:r-
+argv     var p10ns:or | call p10ns:r | reg p10ns:r-
+argvn    var p10ns:or | call p10ns:r | reg p10ns:r-
+script   var p10ns:or | call p10ns:r | reg p10ns:r-
+foreach  var p10ns:oB | call p10ns:B | reg p10ns:B-

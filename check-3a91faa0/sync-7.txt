@@ -1,0 +1,40 @@
+EARLY 7009 step 4 ['create lib/helper.tcl'] rename $lib a.tcl:1:7 
+   at once [['file://ROOT/a.tcl', 0, 5, '$lib::zfresh']] 
+   later   [['file://ROOT/a.tcl', 0, 5, '$lib::zfresh'], ['file://ROOT/lib/helper.tcl', 1, 9, 'zfresh'], ['file://ROOT/lib/helper.tcl', 2, 22, 'zfresh'], ['file://ROOT/lib/helper.tcl', 2, 32, 'zfresh']]
+DIFF 7012 step 4 ['create lib/tools.tcl'] references work lib/tools.tcl:1:6 
+   live  [['file://ROOT/b.tcl', 1, 5], ['file://ROOT/c.tcl', 3, 5], ['file://ROOT/lib/helper.tcl', 0, 5], ['file://ROOT/lib/tools.tcl', 0, 5]] 
+   fresh [['file://ROOT/b.tcl', 1, 5], ['file://ROOT/c.tcl', 3, 5], ['file://ROOT/lib/tools.tcl', 0, 5]]
+DIFF 7012 step 5 ['open lib/tools.tcl'] references work lib/helper.tcl:1:6 
+   live  [['file://ROOT/b.tcl', 1, 5], ['file://ROOT/c.tcl', 3, 5], ['file://ROOT/lib/helper.tcl', 0, 5]] 
+   fresh [['file://ROOT/b.tcl', 1, 5], ['file://ROOT/c.tcl', 3, 5], ['file://ROOT/lib/helper.tcl', 0, 5], ['file://ROOT/lib/tools.tcl', 0, 5]]
+DIFF 7012 step 6 ['add typed c.tcl'] references work b.tcl:2:6 
+   live  [['file://ROOT/b.tcl', 3, 5], ['file://ROOT/c.tcl', 4, 5], ['file://ROOT/lib/helper.tcl', 0, 5]] 
+   fresh [['file://ROOT/b.tcl', 3, 5], ['file://ROOT/c.tcl', 4, 5], ['file://ROOT/lib/tools.tcl', 0, 5]]
+DIFF 7012 step 7 ['add typed lib/tools.tcl'] references work lib/tools.tcl:1:6 
+   live  [['file://ROOT/b.tcl', 1, 5], ['file://ROOT/c.tcl', 4, 5], ['file://ROOT/lib/helper.tcl', 0, 5], ['file://ROOT/lib/tools.tcl', 0, 5], ['file://ROOT/lib/tools.tcl', 1, 27]] 
+   fresh [['file://ROOT/b.tcl', 1, 5], ['file://ROOT/c.tcl', 4, 5], ['file://ROOT/lib/tools.tcl', 0, 5], ['file://ROOT/lib/tools.tcl', 1, 27]]
+DIFF 7012 step 7 ['add typed lib/tools.tcl'] references work lib/tools.tcl:2:28 
+   live  [['file://ROOT/b.tcl', 1, 5], ['file://ROOT/c.tcl', 4, 5], ['file://ROOT/lib/helper.tcl', 0, 5], ['file://ROOT/lib/tools.tcl', 0, 5], ['file://ROOT/lib/tools.tcl', 1, 27]] 
+   fresh [['file://ROOT/b.tcl', 1, 5], ['file://ROOT/c.tcl', 4, 5], ['file://ROOT/lib/tools.tcl', 0, 5], ['file://ROOT/lib/tools.tcl', 1, 27]]
+DIFF 7012 step 8 ['remove typed a.tcl'] references work b.tcl:2:6 
+   live  [['file://ROOT/b.tcl', 3, 5], ['file://ROOT/c.tcl', 4, 5], ['file://ROOT/lib/helper.tcl', 0, 5], ['file://ROOT/lib/tools.tcl', 1, 27]] 
+   fresh [['file://ROOT/b.tcl', 3, 5], ['file://ROOT/c.tcl', 4, 5], ['file://ROOT/lib/tools.tcl', 0, 5], ['file://ROOT/lib/tools.tcl', 1, 27]]
+DIFF 7012 step 8 ['remove typed a.tcl'] references work c.tcl:5:6 
+   live  [['file://ROOT/b.tcl', 1, 5], ['file://ROOT/c.tcl', 4, 5], ['file://ROOT/lib/helper.tcl', 0, 5], ['file://ROOT/lib/tools.tcl', 1, 27]] 
+   fresh [['file://ROOT/b.tcl', 1, 5], ['file://ROOT/c.tcl', 4, 5], ['file://ROOT/lib/tools.tcl', 0, 5], ['file://ROOT/lib/tools.tcl', 1, 27]]
+EARLY 7019 step 1 ['create b.tcl'] rename lib c.tcl:4:16 
+   at once [['file://ROOT/a.tcl', 2, 15, 'zfresh'], ['file://ROOT/c.tcl', 1, 15, 'zfresh'], ['file://ROOT/c.tcl', 3, 15, 'zfresh'], ['file://ROOT/lib/helper.tcl', 0, 0, 'zfresh']] 
+   later   [['file://ROOT/a.tcl', 2, 15, 'zfresh'], ['file://ROOT/b.tcl', 3, 17, 'zfresh'], ['file://ROOT/c.tcl', 1, 15, 'zfresh'], ['file://ROOT/c.tcl', 3, 15, 'zfresh'], ['file://ROOT/lib/helper.tcl', 0, 0, 'zfresh']]
+EARLY 7019 step 2 ['create lib/tools.tcl'] rename run a.tcl:2:9 
+   at once [['file://ROOT/a.tcl', 1, 8, 'zfresh'], ['file://ROOT/c.tcl', 2, 27, 'zfresh']] 
+   later   error LSP error -32600: cannot rename `run` to `zfresh`: this statement names the method too, and the rename does not change it (tools.tcl, line 4).
+EARLY 7021 step 4 ['delete lib/pkgIndex.tcl'] rename C lib/tools.tcl:6:18 
+   at once error LSP error -32600: cannot rename `C` to `zfresh`: the old name stands here as a name that the program looks up (b.tcl, line 1). 
+   later   [['file://ROOT/b.tcl', 0, 11, 'zfresh'], ['file://ROOT/c.tcl', 2, 1, 'zfresh'], ['file://ROOT/lib/helper.tcl', 1, 17, 'zfresh'], ['file://ROOT/lib/tools.tcl', 1, 11, 'zfresh'], ['file://ROOT/lib/tools.tcl', 4, 11, 'zfresh'], ['file://ROOT/lib/tools.tcl', 5, 17, 'zfresh']]
+DIFF 7023 step 1 ['create lib/helper.tcl'] rename C lib/tools.tcl:6:18 
+   live  error LSP error -32600: cannot rename `C` to `zfresh`: the old name stands here as a name that the program looks up (a.tcl, line 2). 
+   fresh [['file://ROOT/a.tcl', 1, 11, 'zfresh'], ['file://ROOT/lib/helper.tcl', 2, 7, 'zfresh'], ['file://ROOT/lib/tools.tcl', 5, 17, 'zfresh'], ['file://ROOT/lib/tools.tcl', 7, 17, 'zfresh']]
+DIFF 7023 step 1 ['create lib/helper.tcl'] references C lib/tools.tcl:6:18 
+   live  [['file://ROOT/lib/tools.tcl', 5, 17], ['file://ROOT/lib/tools.tcl', 7, 17]] 
+   fresh [['file://ROOT/a.tcl', 1, 11], ['file://ROOT/lib/tools.tcl', 5, 17], ['file://ROOT/lib/tools.tcl', 7, 17]]
+TOTAL 24 folders {'DIFF references': 8, 'DIFF rename': 1, 'EARLY': 4, 'asked definition': 1200, 'asked diag': 526, 'asked early': 480, 'asked references': 1200, 'asked rename': 1200, 'folders': 0, 'other reason': 5}

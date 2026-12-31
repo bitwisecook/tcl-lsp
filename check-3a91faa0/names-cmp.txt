@@ -1,0 +1,29 @@
+DIFFERS common doctools2idx/import_json.tcl dict             words  4592  new   26.9 s  old  150.0 s  
+     new refused LSP error -32600: cannot rename `dict` to `zfresh`: another command with this name is defined here (dicttool.tcl, line 40).
+     old no answer in 150 s
+DIFFERS common math/exact.tcl e                              words  1632  new  126.6 s  old  150.0 s  
+     new refused LSP error -32600: cannot rename this name to `zfresh`: it is used in too many places to check the rename. Rename it by hand.
+     old no answer in 150 s
+same    middle page/util_peg.tcl getWarnings                 words     5  new    6.1 s  old   41.9 s  5 edits in 4 files page/gen_peg_cpkg.tcl:21:25 page/gen_peg_hb.tcl:21:23 page/gen_peg_ser.tcl:25:24 page/util_peg.tcl:19:5 page/util_peg.tcl:101:5
+same    middle nettool/nettool.tcl broadcast_list            words     9  new    6.7 s  old  102.7 s  5 edits in 2 files nettool/nettool.tcl:90:5 nettool/nettool.tcl:1068:5 nettool/nettool.tcl:1316:5 nettool/nettool.tcl:1550:5 udpcluster/udpcluster.tcl
+same    middle fileutil/fileutil.tcl tempdir                 words    13  new    6.0 s  old   10.8 s  refused LSP error -32600: cannot rename `tempdir` to `zfresh`: the old name stands in a text, and the program takes names or calls from values that it
+same    middle struct/tree1.tcl _append                      words     6  new    2.5 s  old   11.4 s  refused LSP error -32600: cannot rename `_append` to `zfresh`: this pattern finds only one of the two names (tree1.tcl, line 126).
+same    middle bench/libbench.tcl RESULT                     words    10  new    3.8 s  old    3.7 s  6 edits in 1 files bench/libbench.tcl:268:5 bench/libbench.tcl:319:2 bench/libbench.tcl:334:5 bench/libbench.tcl:520:1 bench/libbench.tcl:531:2 bench/
+same    middle log/log.tcl lv2longform                       words    19  new    4.0 s  old    5.1 s  20 edits in 2 files log/log.tcl:15:28 log/log.tcl:224:5 log/log.tcl:250:15 log/log.tcl:270:15 log/log.tcl:290:15 log/log.tcl:310:15 log/log.tcl:336:29
+same    middle math/linalg.tcl matmul_vv                     words     5  new    8.2 s  old    9.1 s  4 edits in 1 files math/linalg.tcl:734:20 math/linalg.tcl:763:17 math/linalg.tcl:766:17 math/linalg.tcl:818:5
+same    middle page/plugins/writer_null.tcl page_wfeature    words    20  new    5.1 s  old    5.6 s  refused LSP error -32600: cannot rename `page_wfeature` to `zfresh`: the old name stands in a text, and the program takes names or calls from values t
+same    rare pki/pki.tcl _parse_PolicyConstraints            words     2  new   11.2 s  old    8.5 s  2 edits in 1 files pki/pki.tcl:1692:5 pki/pki.tcl:2069:19
+same    rare dns/spf.tcl _ptr                                words     1  new    4.5 s  old    5.9 s  1 edits in 1 files dns/spf.tcl:240:5
+same    rare page/parse_lemon.tcl eseq28                     words     2  new    8.6 s  old    9.7 s  2 edits in 1 files page/parse_lemon.tcl:6226:4 page/parse_lemon.tcl:6237:5
+same    rare math/linalg.tcl normalizeStat                   words     3  new    4.5 s  old    5.3 s  4 edits in 2 files math/linalg.tcl:31:49 math/linalg.tcl:371:5 math/linalg.test:210:4 math/linalg.test:214:4
+same    rare struct/graph_tcl.tcl ArcsINN                    words     2  new   10.8 s  old   11.2 s  refused LSP error -32600: cannot rename `ArcsINN` to `zfresh`: this pattern finds only one of the two names (asn.tcl, line 962).
+same    rare math/probopt_pso.tcl pso                        words     2  new   15.1 s  old   17.3 s  refused LSP error -32600: cannot rename `pso` to `zfresh`: this pattern finds only one of the two names (websocket.tcl, line 683).
+same    rare math/bigfloat2.tcl _log                         words     3  new    9.7 s  old    9.9 s  2 edits in 1 files math/bigfloat2.tcl:1220:33 math/bigfloat2.tcl:1271:5
+same    rare map/map_slippy_tcl.tcl tcl_tiles                words     2  new    9.0 s  old    9.7 s  refused LSP error -32600: cannot rename `tcl_tiles` to `zfresh`: this pattern finds only one of the two names (websocket.tcl, line 399).
+same    method grammar_me/me_cpu.tcl pc                      words    91  new   63.1 s  old  133.5 s  refused LSP error -32600: cannot rename `pc`: `pc` is dispatched here on a receiver whose class is not tracked, so the rename can neither prove this c
+same    method ldap/ldapx.tcl restore                        words    54  new   15.4 s  old   27.6 s  refused LSP error -32600: cannot rename `restore`: `restore` is dispatched here on a receiver whose class is not tracked, so the rename can neither pr
+same    method wip/wip2.tcl run_next_ifnot                   words     6  new    3.2 s  old    3.6 s  0 edits in 0 files 
+same    method wip/wip2.tcl run_next_if                      words     6  new    1.7 s  old    1.7 s  0 edits in 0 files 
+same    method tool/build/metaclass.tcl forward              words   105  new   49.6 s  old  116.0 s  refused LSP error -32600: cannot rename `forward`: `forward` is dispatched here on a receiver whose class is not tracked, so the rename can neither pr
+same    method httpd/httpd.tcl debug                         words  1188  new   17.5 s  old   17.7 s  refused LSP error -32600: cannot rename `debug`: `debug` is dispatched here on a receiver whose class is not tracked, so the rename can neither prove 
+TOTAL 30 names, 2 differ
