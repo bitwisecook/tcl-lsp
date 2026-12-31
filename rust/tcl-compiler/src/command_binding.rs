@@ -4794,6 +4794,50 @@ pub(crate) enum ConstructorTrust {
     /// takes not to rebind it. A word whose value is computed is read as one
     /// unknown value.
     SeenCode,
+    /// As [`Self::SeenCode`], but a word that another constructor builds, at
+    /// most this many levels deep, is read as the text it gives, and a command
+    /// that wraps a script for a namespace (`namespace code {puts $x}`) counts
+    /// as a constructor.
+    SeenScripts(u8),
+}
+
+/// The words of the value a [`tcl_registry::Traits::WRAPS_COMMAND_PREFIX`]
+/// command gives for `script`.
+fn wrapped_prefix(namespace: &str, script: Option<String>) -> Vec<Option<String>> {
+    let [command, member] = tcl_registry::WRAPPED_PREFIX_RUNNER.map(str::to_owned);
+    vec![Some(command), Some(member), Some(nqn(namespace)), script]
+}
+
+/// The words of the value that `command` gives for `arguments`, `None` where it
+/// is no constructor.
+fn projected_words(
+    registry: &CommandRegistry,
+    (command, arguments): (&str, Vec<Option<String>>),
+    namespace: &str,
+    trust: ConstructorTrust,
+) -> Option<Vec<Option<String>>> {
+    let spelled: Vec<&str> = arguments
+        .iter()
+        .map(|word| word.as_deref().unwrap_or(UNKNOWN_VALUE_WORD))
+        .collect();
+    let invocation =
+        registry.resolve_invocation(command, &spelled, registry.own_surface_query())?;
+    if matches!(trust, ConstructorTrust::SeenScripts(_))
+        && (invocation.semantics.traits).contains(tcl_registry::Traits::WRAPS_COMMAND_PREFIX)
+    {
+        let bodies = registry.arg_indices_for_role(command, &spelled, tcl_registry::ArgRole::Body);
+        let script = arguments.get(*bodies.first()?)?.clone();
+        return Some(wrapped_prefix(namespace, script));
+    }
+    let Some(tcl_registry::ReturnElements::ListOfArgs { from }) =
+        invocation.semantics.return_elements
+    else {
+        return None;
+    };
+    let projected = arguments.get(usize::from(from)..)?.to_vec();
+    let head = projected.first().and_then(Option::as_deref);
+    head.is_some_and(|head| !head.is_empty())
+        .then_some(projected)
 }
 
 /// The words the constructor returns, `None` for one whose value the source
@@ -4825,7 +4869,8 @@ fn constructed_script_words_with(
     let words: Vec<Option<String>> = tokens
         .words()
         .iter()
-        .map(|word| {
+        .zip(&command.texts)
+        .map(|(word, text)| {
             match crate::registry_invocation::effective_invocation_word(
                 word,
                 &config,
@@ -4834,9 +4879,17 @@ fn constructed_script_words_with(
                 crate::registry_invocation::EffectiveInvocationWord::Literal(value) => {
                     Some(Some(value))
                 }
-                crate::registry_invocation::EffectiveInvocationWord::Dynamic => {
-                    (trust == ConstructorTrust::SeenCode).then_some(None)
-                }
+                crate::registry_invocation::EffectiveInvocationWord::Dynamic => match trust {
+                    ConstructorTrust::Sound => None,
+                    ConstructorTrust::SeenCode | ConstructorTrust::SeenScripts(0) => Some(None),
+                    ConstructorTrust::SeenScripts(levels) => Some(constructed_script_text(
+                        text,
+                        registry,
+                        bindings,
+                        &crate::ir_helpers::ExecutionNamespace::Exact(namespace.to_owned()),
+                        ConstructorTrust::SeenScripts(levels - 1),
+                    )),
+                },
                 crate::registry_invocation::EffectiveInvocationWord::Expanded
                 | crate::registry_invocation::EffectiveInvocationWord::Opaque => None,
             }
@@ -4850,7 +4903,9 @@ fn constructed_script_words_with(
     // on the same conservative rule.
     let may_be_unknown = match trust {
         ConstructorTrust::Sound => bindings.target_may_be_unknown(builder, namespace),
-        ConstructorTrust::SeenCode => bindings.target_resolution_may_be_unknown(builder, namespace),
+        ConstructorTrust::SeenCode | ConstructorTrust::SeenScripts(_) => {
+            bindings.target_resolution_may_be_unknown(builder, namespace)
+        }
     };
     if may_be_unknown {
         return None;
@@ -4867,29 +4922,12 @@ fn constructed_script_words_with(
         }
         let mut arguments: Vec<Option<String>> = target.prepended.into_iter().map(Some).collect();
         arguments.extend(operands.iter().cloned());
-        let argument_refs: Vec<&str> = arguments
-            .iter()
-            .map(|word| word.as_deref().unwrap_or(UNKNOWN_VALUE_WORD))
-            .collect();
-        let invocation = registry.resolve_invocation(
-            &target.command,
-            &argument_refs,
-            registry.own_surface_query(),
-        )?;
-        let Some(tcl_registry::ReturnElements::ListOfArgs { from }) =
-            invocation.semantics.return_elements
-        else {
-            return None;
-        };
-        let projected = arguments.get(usize::from(from)..)?.to_vec();
-        if projected
-            .first()
-            .and_then(Option::as_deref)
-            .is_none_or(str::is_empty)
-        {
-            return None;
-        }
-        projections.insert(projected);
+        projections.insert(projected_words(
+            registry,
+            (&target.command, arguments),
+            namespace,
+            trust,
+        )?);
     }
     let mut projections = projections.into_iter();
     let unique = projections.next()?;

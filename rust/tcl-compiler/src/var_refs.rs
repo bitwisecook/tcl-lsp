@@ -1153,6 +1153,12 @@ fn scan_var_read_role_names(
                     continue;
                 }
                 let braced = words[idx + 1].braced;
+                // A computed name (`[pick]`, `b[pick]`) is not the text of the
+                // command that computes it.
+                if !braced && crate::dynamic_names::names_a_dynamic_variable(&words[idx + 1].spelt)
+                {
+                    continue;
+                }
                 let name = if element_qualified {
                     crate::naming::element_var_name_braced(args[idx], braced)
                 } else {

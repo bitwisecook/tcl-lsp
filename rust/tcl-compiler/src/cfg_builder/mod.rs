@@ -36,11 +36,13 @@ use tcl_registry::hooks::LoweringHookId;
 use tcl_registry::model::ingress::static_context_for;
 use tcl_registry::{CommandRegistry, EffectiveRegistrySemantics, Traits};
 
-use crate::cfg::{AliasObservations, Block, BlockId, CfgModule, Function, LoopNode, Terminator};
+use crate::cfg::{
+    AliasObservations, Block, BlockId, CfgModule, Function, LoopNode, ScriptWrites, Terminator,
+};
 use crate::command_binding::{ModuleCommandBindings, ResolvedCommandTarget};
 use crate::expr_ast::ExprNode;
 use crate::ir::{CommandBindingSite, CommandTokens, Module, Script, Statement, TryHandler};
-use crate::ir_helpers::CommandWord;
+use crate::ir_helpers::{CommandWord, ScriptPlace};
 use crate::naming::normalise_var_name;
 use crate::read_scripts::ReadScripts;
 use crate::var_refs::{VarReferenceScanner, VarScanOptions};
@@ -722,7 +724,13 @@ pub(crate) struct CfgBuilder<'a> {
     callee_writes: FxHashMap<Span, BTreeSet<String>>,
     caught_steps: FxHashMap<Span, Vec<crate::cfg::CaughtStep>>,
     /// [`crate::cfg::Function::opaque_scripts`].
-    opaque_scripts: FxHashSet<Span>,
+    opaque_scripts: FxHashMap<Span, ScriptWrites>,
+    /// [`crate::cfg::Function::spelled_scripts`].
+    spelled_scripts: FxHashSet<Span>,
+    /// [`crate::cfg::Function::built_elsewhere`].
+    built_elsewhere: FxHashSet<Span>,
+    /// [`crate::cfg::Function::opaque_scripts_inside`].
+    opaque_scripts_inside: FxHashMap<Span, BTreeSet<String>>,
     /// [`crate::cfg::Function::arm_unbinds`].
     arm_unbinds: FxHashMap<Span, BTreeSet<String>>,
     /// [`crate::cfg::Function::script_words`].
@@ -917,7 +925,10 @@ impl<'a> CfgBuilder<'a> {
             own_frame_calls: FxHashSet::default(),
             callee_writes: FxHashMap::default(),
             caught_steps: FxHashMap::default(),
-            opaque_scripts: FxHashSet::default(),
+            opaque_scripts: FxHashMap::default(),
+            spelled_scripts: FxHashSet::default(),
+            built_elsewhere: FxHashSet::default(),
+            opaque_scripts_inside: FxHashMap::default(),
             arm_unbinds: FxHashMap::default(),
             script_words: FxHashMap::default(),
             body_script_words: FxHashSet::default(),
@@ -1108,6 +1119,7 @@ impl<'a> CfgBuilder<'a> {
                 declared: &self.command_bindings.declared_frame_effects(),
                 global_frame: !self.is_proc_body,
                 links: None,
+                spelled_scripts: false,
             },
             self.config,
         );
@@ -1173,6 +1185,7 @@ impl<'a> CfgBuilder<'a> {
                     declared: &self.command_bindings.declared_frame_effects(),
                     global_frame: !self.is_proc_body,
                     links: None,
+                    spelled_scripts: false,
                 },
                 self.config,
             );
@@ -1524,8 +1537,7 @@ impl<'a> CfgBuilder<'a> {
         let embedded = self.substitutions_of(&stmt);
         let direct_effects = self.direct_upvar_effects(&stmt);
         let embedded_effects = self.upvar_effects_from_commands(embedded.all_commands());
-        let opaque = embedded.opaque || self.evaluates_unlocated_script(&stmt);
-        let opaque_script = opaque.then(|| stmt.span());
+        let unlocated = self.evaluates_unlocated_script(&stmt);
         let unspelled = (
             self.callee_names.unspelled_writes,
             self.receiver_calls.unspelled_writes_beside,
@@ -1534,11 +1546,10 @@ impl<'a> CfgBuilder<'a> {
             stmt.span(),
             &direct_effects,
             &embedded_effects,
-            opaque_script,
+            embedded.opaque || unlocated,
         );
-        if !opaque && self.runs_data_in_its_frame(&stmt) {
-            self.opaque_scripts.insert(stmt.span());
-        }
+        self.record_opaque_scripts_of(&stmt, embedded.opaque, unlocated);
+        self.record_built_scripts_elsewhere(&stmt, &embedded);
         if stays {
             self.callee_names.unspelled_writes = unspelled.0 || embedded_effects.writes_unspelled();
             self.receiver_calls.unspelled_writes_beside =
@@ -1944,19 +1955,12 @@ impl<'a> CfgBuilder<'a> {
         let mut passed = BTreeSet::new();
         let mut links = crate::var_observability::State::new();
         let mut unbinds = BTreeSet::new();
-        let mut in_another_frame: FxHashSet<*const Statement> = FxHashSet::default();
+        let in_another_frame = self.statements_of_another_frame(scripts);
+        let around = std::mem::take(&mut self.opaque_scripts);
         for script in scripts {
             unseen |= self.command_bindings.holds_a_command_table()
                 && self.script_evaluates_unread_text(script, 0);
             crate::ir::for_each_statement(script, &mut |inner| {
-                if let Statement::UpFrame { body, .. } = inner
-                    && self.is_proc_body
-                    && global_write_info::runs_in_another_frame(inner)
-                {
-                    crate::ir::for_each_statement(body, &mut |inner| {
-                        in_another_frame.insert(inner);
-                    });
-                }
                 if !in_another_frame.contains(&std::ptr::from_ref(inner)) {
                     let generate = if self.is_proc_body {
                         crate::var_observability::stmt_gen
@@ -2006,6 +2010,11 @@ impl<'a> CfgBuilder<'a> {
                 self.add_unbinds(inner, &mut unbinds);
             });
         }
+        let inside = std::mem::replace(&mut self.opaque_scripts, around);
+        if !inside.is_empty() {
+            let unset = self.unset_after_data(scripts, &inside);
+            self.opaque_scripts_inside.insert(span, unset);
+        }
         if !unbinds.is_empty() {
             self.arm_unbinds.insert(span, unbinds);
         }
@@ -2037,6 +2046,57 @@ impl<'a> CfgBuilder<'a> {
             effects.push(Statement::unseen_call_marker(span));
         }
         effects
+    }
+
+    /// The names that `scripts` may unset after the last of the scripts at
+    /// `data`, or another command that may write any name, and not set again.
+    fn unset_after_data(
+        &self,
+        scripts: &[&Script],
+        data: &FxHashMap<Span, ScriptWrites>,
+    ) -> BTreeSet<String> {
+        let declared = self.command_bindings.declared_frame_effects();
+        let mut unset = BTreeSet::new();
+        for script in scripts {
+            crate::ir::for_each_statement(script, &mut |stmt| {
+                if data.contains_key(&stmt.span())
+                    || matches!(stmt, Statement::Barrier { .. } | Statement::UpFrame { .. })
+                    || crate::dynamic_names::own_statement_barrier(
+                        stmt,
+                        self.registry,
+                        &declared,
+                        self.config,
+                    )
+                    .writes
+                {
+                    unset.clear();
+                } else if let Some(names) = destroyed_names(stmt, self.registry) {
+                    unset.extend(names);
+                } else {
+                    let written = crate::ssa::writes_of(stmt, self.registry);
+                    unset.retain(|name| !written.contains(name));
+                }
+            });
+        }
+        unset
+    }
+
+    /// The statements of `scripts` that run in a frame other than this
+    /// procedure's.
+    fn statements_of_another_frame(&self, scripts: &[&Script]) -> FxHashSet<*const Statement> {
+        let mut found = FxHashSet::default();
+        for script in scripts.iter().filter(|_| self.is_proc_body) {
+            crate::ir::for_each_statement(script, &mut |stmt| {
+                if let Statement::UpFrame { body, .. } = stmt
+                    && global_write_info::runs_in_another_frame(stmt)
+                {
+                    crate::ir::for_each_statement(body, &mut |inner| {
+                        found.insert(std::ptr::from_ref(inner));
+                    });
+                }
+            });
+        }
+        found
     }
 
     /// Add the names that `stmt`, or a procedure it reaches, may unset.
@@ -2597,10 +2657,8 @@ impl<'a> CfgBuilder<'a> {
         span: Span,
         direct: &ResolvedUpvarEffects,
         embedded: &ResolvedUpvarEffects,
-        opaque_script: Option<Span>,
+        embedded_opaque: bool,
     ) {
-        let embedded_opaque = opaque_script.is_some();
-        self.opaque_scripts.extend(opaque_script);
         if embedded_opaque {
             self.caller_frame_barrier = self
                 .caller_frame_barrier
@@ -3025,40 +3083,183 @@ impl<'a> CfgBuilder<'a> {
         own.opaque || self.may_change_a_variable(&own, bindings)
     }
 
-    /// Whether `stmt`, a command kept whole, runs a script in this frame that is
-    /// run-time data (`catch $script`). One built with `list` counts where its
-    /// command may change a variable: `catch [list package require X]` doesn't.
-    fn runs_data_in_its_frame(&self, stmt: &Statement) -> bool {
-        if !matches!(stmt, Statement::Barrier { .. }) {
-            return false;
+    /// Record what the scripts of `stmt` that are run-time data may write, where
+    /// its substitutions run one (`embedded`) or its command runs one that no
+    /// word shows (`unlocated`, [`Self::evaluates_unlocated_script`]).
+    fn record_opaque_scripts_of(&mut self, stmt: &Statement, embedded: bool, unlocated: bool) {
+        let span = stmt.span();
+        if embedded {
+            self.record_script_writes(span, ScriptWrites::Any);
+        }
+        let command = ScriptPlace::Command(stmt);
+        match stmt {
+            Statement::Barrier { .. } => self.record_opaque_script(true, span, command),
+            // The root frame keeps `catch {eval [list puts $x]}` as a call.
+            Statement::Call { args, .. } if args.iter().any(|word| word.contains('[')) => {
+                let writes = self.writes_of_data_scripts(span, command);
+                if writes == ScriptWrites::Any {
+                    self.spelled_scripts.remove(&span);
+                } else {
+                    self.record_script_writes(span, writes);
+                }
+            }
+            _ => {}
+        }
+        if unlocated {
+            let writes = self.writes_of_whole_cases(stmt);
+            self.record_script_writes(span, writes.unwrap_or(ScriptWrites::Any));
+        }
+    }
+
+    /// Record what the scripts that `list` builds for a global command to run in
+    /// a frame it selects may write (`namespace eval :: [list set x $v]`), where
+    /// their text is all that makes the command code the module cannot see.
+    fn record_built_scripts_elsewhere(
+        &mut self,
+        stmt: &Statement,
+        embedded: &crate::ir_helpers::EvaluatedCommandSubstitutions,
+    ) {
+        if self.is_proc_body || !self.command_bindings.serves_reports() {
+            return;
         }
         let Some(mut words) = crate::ir_helpers::statement_command_words(stmt) else {
-            return false;
+            return;
         };
-        let heads = self.embedded_head_resolver();
-        let own = |words: &[CommandWord]| {
-            crate::ir_helpers::own_word_commands(words, self.registry, Some(&heads))
+        let spellings: Vec<&str> = words
+            .iter()
+            .map(|word| word.literal().unwrap_or_default())
+            .collect();
+        let Some((&head, arguments)) = spellings.split_first() else {
+            return;
         };
-        if !own(&words).opaque {
-            return false;
-        }
+        let bodies =
+            self.registry
+                .arg_indices_for_role(head, arguments, tcl_registry::ArgRole::Body);
         let bindings = self.bindings_before_call(stmt.span());
-        let mut built = false;
-        for word in words.iter_mut().skip(1).filter(|word| !word.braced_literal) {
-            let script = crate::command_binding::constructed_script_text(
-                &word.text,
-                self.registry,
-                bindings,
-                &self.invocation_namespace,
-                crate::command_binding::ConstructorTrust::SeenCode,
-            );
-            if let Some(script) = script {
-                *word = CommandWord::braced(script);
-                built = true;
+        let heads = |head: &str| bindings.resolved_embedded_head(head, &self.invocation_namespace);
+        let mut writes = None;
+        for index in bodies {
+            let Some(word) = words.get_mut(index + 1).filter(|word| word.substituted) else {
+                continue;
+            };
+            let Some(script) = self.built_script(&word.text, bindings) else {
+                return;
+            };
+            let run = crate::ir_helpers::commands_of_script(&script, self.registry, Some(&heads));
+            // The code after such a command does not run.
+            let mut commands = run.all_commands();
+            if commands
+                .any(|words| crate::ir_helpers::never_completes(words, self.registry).is_some())
+            {
+                return;
             }
+            let known = writes.unwrap_or_else(ScriptWrites::default);
+            writes = Some(known.and(self.writes_of_commands(&run, bindings)));
+            *word = CommandWord::braced(script);
         }
-        let own = own(&words);
-        own.opaque || !built || self.may_change_a_variable(&own, bindings)
+        let Some(writes) = writes.filter(|writes| *writes != ScriptWrites::Any) else {
+            return;
+        };
+        let least = self.least_unseen();
+        let mut commands = embedded.all_commands().chain(std::iter::once(&words));
+        if commands.any(|words| self.command_reaches_unseen(bindings, words, least, 0)) {
+            return;
+        }
+        self.record_script_writes(stmt.span(), writes);
+        self.unseen_in_text.insert(stmt.span());
+        self.built_elsewhere.insert(stmt.span());
+    }
+
+    /// The script that a word such as `[list puts $x]` builds, as far as the
+    /// source states it.
+    fn built_script(&self, word: &str, bindings: &ModuleCommandBindings) -> Option<String> {
+        crate::command_binding::constructed_script_text(
+            word,
+            self.registry,
+            bindings,
+            &self.invocation_namespace,
+            crate::command_binding::ConstructorTrust::SeenScripts(4),
+        )
+    }
+
+    /// Record what the scripts of `stmt` that are run-time data may write, where
+    /// it keeps its body in one piece and they all spell their commands:
+    /// [`crate::cfg::Function::opaque_scripts_inside`] has the others.
+    fn record_scripts_of_whole_body(&mut self, stmt: &Statement) {
+        let writes = self.writes_of_data_scripts(stmt.span(), ScriptPlace::Command(stmt));
+        if writes != ScriptWrites::Any {
+            self.opaque_scripts_inside.remove(&stmt.span());
+            self.record_script_writes(stmt.span(), writes);
+        }
+    }
+
+    /// What the scripts written in a command with a clause list that lowering
+    /// kept whole may write (`switch $x a [list set y 1] b {set z 1}`).
+    fn writes_of_whole_cases(&self, stmt: &Statement) -> Option<ScriptWrites> {
+        let words = crate::ir_helpers::statement_command_words(stmt)?;
+        let bindings = self.bindings_before_call(stmt.span());
+        let heads = |head: &str| bindings.resolved_embedded_head(head, &self.invocation_namespace);
+        let head = words.first()?.literal()?;
+        let target = heads(head);
+        let lookup = target.as_ref().map_or(head, |target| &target.command);
+        self.registry.get(lookup)?.case_list?;
+        if words.iter().any(|word| word.expanded)
+            || target.is_some_and(|target| !target.prepended.is_empty())
+        {
+            return None;
+        }
+        let written = words.iter().filter(|word| word.braced_literal);
+        Some(
+            written
+                .map(|word| {
+                    crate::ir_helpers::commands_of_script(&word.text, self.registry, Some(&heads))
+                })
+                .map(|run| self.writes_of_commands(&run, bindings))
+                .fold(ScriptWrites::default(), ScriptWrites::and),
+        )
+    }
+
+    /// Record what the scripts at `place` that are run-time data may write, for
+    /// the statement or condition at `span`.
+    fn record_opaque_script(&mut self, may_run: bool, span: Span, place: ScriptPlace<'_>) {
+        if may_run && self.opaque_scripts.get(&span) != Some(&ScriptWrites::Any) {
+            let writes = self.writes_of_data_scripts(span, place);
+            self.record_script_writes(span, writes);
+        }
+    }
+
+    fn record_script_writes(&mut self, span: Span, writes: ScriptWrites) {
+        let known = self.opaque_scripts.remove(&span).unwrap_or_default();
+        let known = known.and(writes);
+        if known == ScriptWrites::Any {
+            self.spelled_scripts.remove(&span);
+        } else {
+            self.spelled_scripts.insert(span);
+        }
+        if !known.is_none() {
+            self.opaque_scripts.insert(span, known);
+        }
+    }
+
+    /// What the scripts that run in this frame at `place` may write where they
+    /// are run-time data: any variable for `catch $script`, `x` for
+    /// `catch [list set x $v]`, none for `catch [list package require X]`.
+    fn writes_of_data_scripts(&self, span: Span, place: ScriptPlace<'_>) -> ScriptWrites {
+        let heads = self.embedded_head_resolver();
+        let bindings = self.bindings_before_call(span);
+        let built = |word: &str| self.built_script(word, bindings);
+        let own =
+            crate::ir_helpers::commands_and_built_scripts(place, self.registry, &heads, &built);
+        if own.opaque {
+            return ScriptWrites::Any;
+        }
+        own.built
+            .iter()
+            .map(|script| {
+                crate::ir_helpers::commands_of_script(script, self.registry, Some(&heads))
+            })
+            .map(|run| self.writes_of_commands(&run, bindings))
+            .fold(ScriptWrites::default(), ScriptWrites::and)
     }
 
     /// Whether one of the commands `own` may write, unset or link a variable,
@@ -3079,9 +3280,7 @@ impl<'a> CfgBuilder<'a> {
             let Some(head) = words.first().and_then(CommandWord::literal) else {
                 return true;
             };
-            let arguments: Vec<String> = words[1..].iter().map(|word| word.text.clone()).collect();
-            let table = crate::alias::command_table_transitions(self.registry, head, &arguments);
-            table.command_bindings().next().is_some()
+            self.changes_the_command_table(words)
                 || rebound_command(bindings, &self.invocation_namespace, words, head).is_some()
                 || self.command_reaches_unseen(bindings, words, self.least_unseen(), 0)
         };
@@ -3095,6 +3294,90 @@ impl<'a> CfgBuilder<'a> {
             || global.opaque_global_frame
             || !global.names.is_empty()
             || own.all_commands().any(another_command)
+    }
+
+    fn changes_the_command_table(&self, words: &[CommandWord]) -> bool {
+        let Some((head, arguments)) = words.split_first() else {
+            return false;
+        };
+        let arguments: Vec<String> = arguments.iter().map(|word| word.text.clone()).collect();
+        let head = head.literal().unwrap_or_default();
+        crate::alias::command_table_transitions(self.registry, head, &arguments)
+            .command_bindings()
+            .next()
+            .is_some()
+    }
+
+    /// The variables of this frame that the commands `own`, or the code they
+    /// reach, may write or link: one that they only unset is no less unset
+    /// after them. As where the commands stand by themselves, a command the module does not hold reaches a procedure's
+    /// variables only by the names it is given.
+    fn writes_of_commands(
+        &self,
+        own: &crate::ir_helpers::EvaluatedCommandSubstitutions,
+        bindings: &ModuleCommandBindings,
+    ) -> ScriptWrites {
+        let writes = crate::ir_helpers::variable_write_effects_from_commands(
+            own.all_commands(),
+            self.registry,
+        );
+        let callers = self.upvar_effects_from_commands(own.all_commands());
+        let global = self.global_effects_from_commands(own.all_commands());
+        let several = own.all_commands().nth(1).is_some();
+        let global_frame = !self.is_proc_body;
+        let another_command = |words: &Vec<CommandWord>| {
+            words
+                .first()
+                .and_then(CommandWord::literal)
+                .is_none_or(|head| {
+                    (several && self.changes_the_command_table(words))
+                        || rebound_command(bindings, &self.invocation_namespace, words, head)
+                            .is_some_and(|command| command.may_be_a_builtin())
+                })
+        };
+        if own.opaque
+            || writes.opaque
+            || callers.alias_observations.has_opaque_scope_alias
+            || callers.writes_unspelled()
+            || callers.frame_barrier.writes
+            || callers.frame_barrier.destroys
+            || callers.unplaced_target != UnplacedTarget::None
+            || own.all_commands().any(another_command)
+        {
+            return ScriptWrites::Any;
+        }
+        let least = self.least_unseen();
+        let unseen =
+            |words: &Vec<CommandWord>| self.command_reaches_unseen(bindings, words, least, 0);
+        if global_frame && (global.opaque_global_frame || own.all_commands().any(unseen)) {
+            return ScriptWrites::Unseen;
+        }
+        let given = own.all_commands().filter(|words| unseen(words));
+        let given = given.flat_map(|words| words[1..].iter().filter_map(CommandWord::literal));
+        let given: Vec<String> = given.map(str::to_owned).collect();
+        let outer = global.names.into_iter();
+        let outer = outer.filter(|name| self.outer_write_reaches(name));
+        let unbound = crate::ir_helpers::unbind_only_variables(own.all_commands(), self.registry);
+        let names = writes.names.into_iter();
+        let names = names.filter(|name| !unbound.contains(name));
+        let names = ScriptWrites::Names(
+            (names.chain(callers.defs))
+                .chain(callers.passed_names)
+                .chain(outer)
+                .chain(given)
+                .collect(),
+        );
+        if !global_frame {
+            return names;
+        }
+        own.all_commands()
+            .filter_map(|words| crate::ir_helpers::script_run_elsewhere(words, self.registry))
+            .map(|script| {
+                let heads = self.embedded_head_resolver();
+                crate::ir_helpers::commands_of_script(&script, self.registry, Some(&heads))
+            })
+            .map(|run| self.writes_of_commands(&run, bindings))
+            .fold(names, ScriptWrites::and)
     }
 
     /// The embedded-substitution half of [`Self::upvar_invalidated`]: the
@@ -3492,14 +3775,13 @@ impl<'a> CfgBuilder<'a> {
             write_names: upvar.write_names,
             ..ResolvedUpvarEffects::default()
         };
-        self.record_caller_frame_barrier(span, &ResolvedUpvarEffects::default(), &summarised, None);
+        let direct = ResolvedUpvarEffects::default();
+        self.record_caller_frame_barrier(span, &direct, &summarised, false);
         // A callee in the condition can read the cell it aliases before it
         // writes it, as one in a statement's words can
         // ([`Self::record_alias_observed`]), without a read before set.
         self.record_local_alias_observers(&upvar);
-        if embedded.opaque {
-            self.opaque_scripts.insert(span);
-        }
+        self.record_opaque_script(embedded.opaque, span, ScriptPlace::Condition(condition));
         let opaque_upvar = upvar.opaque_arguments;
         let passed_names = upvar.passed_names;
         for name in upvar.defs {
@@ -4131,6 +4413,9 @@ impl<'a> CfgBuilder<'a> {
             .take()
             .map(|blocks| blocks.iter().map(|block| self.bid(block)).collect());
         func.opaque_scripts = std::mem::take(&mut self.opaque_scripts);
+        func.spelled_scripts = std::mem::take(&mut self.spelled_scripts);
+        func.built_elsewhere = std::mem::take(&mut self.built_elsewhere);
+        func.opaque_scripts_inside = std::mem::take(&mut self.opaque_scripts_inside);
         func.declared_frame_effects = self.command_bindings.declared_frame_effects();
         func.rebound_builtins = self.command_bindings.rebound_builtins();
     }
@@ -4500,12 +4785,14 @@ impl<'a> CfgBuilder<'a> {
         let current = &self.fork_jumps(current.to_owned(), jumps, stmt.span());
         let direct_effects = self.direct_upvar_effects(stmt);
         let embedded_effects = self.upvar_effects_from_commands(embedded.all_commands());
-        let opaque_script = embedded.opaque.then(|| stmt.span());
+        if embedded.opaque {
+            self.record_script_writes(stmt.span(), ScriptWrites::Any);
+        }
         self.record_caller_frame_barrier(
             stmt.span(),
             &direct_effects,
             &embedded_effects,
-            opaque_script,
+            embedded.opaque,
         );
         self.record_alias_observed(stmt, &embedded, &direct_effects, &embedded_effects);
         let links = self.substituted_links_marker(stmt.span(), &embedded);
@@ -4583,6 +4870,7 @@ impl<'a> CfgBuilder<'a> {
             declared: &self.command_bindings.declared_frame_effects(),
             global_frame: !self.is_proc_body,
             links: None,
+            spelled_scripts: false,
         };
         let barrier = crate::dynamic_names::binder_words_barrier(stmt, commands, self.config);
         let mut scanner = crate::var_refs::VarReferenceScanner::with_config(
@@ -5163,7 +5451,7 @@ impl<'a> CfgBuilder<'a> {
         // ``catch {$undef} msg`` would lower to ``catch $undef
         // msg`` and the var-read trap would fire before catch
         // could intercept it.
-        self.block_mut(current).statements.push(Statement::Call {
+        let call = Statement::Call {
             span: *span,
             command: "catch".into(),
             canonical_command: None,
@@ -5174,7 +5462,9 @@ impl<'a> CfgBuilder<'a> {
             safe_on_uninit: false,
             tokens: tokens.clone(),
             foreach_groups: None,
-        });
+        };
+        self.record_scripts_of_whole_body(&call);
+        self.block_mut(current).statements.push(call);
         self.opaque_catch_bodies.insert(*span, body.clone());
     }
 

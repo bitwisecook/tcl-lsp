@@ -1478,6 +1478,10 @@ pub const UNIT_LINKAGE_TRAITS: Traits = Traits::PROVIDES_PACKAGE
     .union(Traits::LOADS_EXTERNAL_UNIT)
     .union(Traits::EXPORTS_COMMAND);
 
+/// The command that the value of a [`Traits::WRAPS_COMMAND_PREFIX`] command
+/// starts with; the namespace and the wrapped script follow.
+pub const WRAPPED_PREFIX_RUNNER: [&str; 2] = ["::namespace", "inscope"];
+
 /// Every trait that makes an invocation reach a stack frame other than the
 /// one it is written in — it aliases the caller's variables
 /// ([`Traits::ALIASES_CALLER_FRAME`]), observes the current frame

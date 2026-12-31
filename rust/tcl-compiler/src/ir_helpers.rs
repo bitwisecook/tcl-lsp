@@ -1842,12 +1842,21 @@ pub(crate) struct EvaluatedCommandSubstitutions {
     /// A malformed fragment, a recursion-limit hit, or a script whose text is
     /// not known (`[catch $script]`) prevented complete recovery.
     pub opaque: bool,
+    /// The scripts a constructor builds (`catch [list puts $x]`), where the walk
+    /// was given a [`ScriptBuilder`]. Their commands are not among these.
+    pub(crate) built: Vec<String>,
     /// How many of the commands, first in [`Self::all_commands`], an
     /// assignment's target word runs, ahead of its value word.
     in_target: usize,
 }
 
 impl EvaluatedCommandSubstitutions {
+    /// Keep the `script` a constructor builds, or note that one is not known.
+    fn add_built(&mut self, script: Option<String>) {
+        self.opaque |= script.is_none();
+        self.built.extend(script);
+    }
+
     /// Mark the commands recovered from position `first` on as ones Tcl may skip.
     fn protect_from(&mut self, first: usize) {
         for index in &self.evaluation_order[first..] {
@@ -2039,6 +2048,8 @@ pub(crate) struct ResolvedEmbeddedHead {
 /// single statically known registry-backed target — the raw spelling is then
 /// used, exactly as when no resolver is supplied.
 pub(crate) type EmbeddedHeadResolver<'a> = &'a dyn Fn(&str) -> Option<ResolvedEmbeddedHead>;
+/// The text of the script a word such as `[list puts $x]` builds.
+pub(crate) type ScriptBuilder<'a> = &'a dyn Fn(&str) -> Option<String>;
 /// Observes a completed command and how the statement reaches it.
 pub(crate) type EmbeddedCommandObserver<'a> = &'a dyn Fn(&[CommandWord], CommandReach);
 
@@ -2065,6 +2076,7 @@ struct SubstitutionWalkContext<'a> {
     holds_jumps: bool,
     /// A `subst` template that is run-time data is taken to run no command.
     trusts_templates: bool,
+    built: Option<ScriptBuilder<'a>>,
 }
 
 impl<'a> SubstitutionWalkContext<'a> {
@@ -2085,7 +2097,15 @@ impl<'a> SubstitutionWalkContext<'a> {
             reach: CommandReach::default(),
             holds_jumps: false,
             trusts_templates: false,
+            built: None,
         }
+    }
+
+    /// The script `word` builds, for the word of a script whose text is not
+    /// written.
+    fn built_script(&self, word: Option<&CommandWord>) -> Option<String> {
+        let word = word.filter(|word| !word.expanded)?;
+        self.built.and_then(|built| built(&word.text))
     }
 
     fn commands(&self, script: &str) -> Vec<Vec<CommandWord>> {
@@ -2508,6 +2528,38 @@ fn joined_script_start<'w>(
         })
 }
 
+/// The script a command joins for a frame that it selects (`namespace eval ::
+/// {…}`, `uplevel #0 {…}`); a computed command stands for one whose text is not
+/// known here.
+pub(crate) fn script_run_elsewhere(
+    words: &[CommandWord],
+    registry: &CommandRegistry,
+) -> Option<String> {
+    let lookup = words.first()?.literal()?;
+    let args: Vec<&str> = words[1..]
+        .iter()
+        .map(|word| word.literal().unwrap_or_default())
+        .collect();
+    let written = |index: usize| words.get(index + 1);
+    let joins = registry
+        .invocation_traits(lookup, &args, registry.own_surface_query())
+        .contains(tcl_registry::Traits::SCRIPT_CONCATENATES_ARGS);
+    if !joins
+        || runs_in_a_child(registry, (lookup, &args), written)
+        || joined_script_start(registry, (lookup, &args), written).is_some()
+        || !registry.plain_body_arg_indices(lookup, &args).is_empty()
+    {
+        return None;
+    }
+    let bodies = registry.arg_indices_for_role(lookup, &args, tcl_registry::ArgRole::Body);
+    let start = bodies.into_iter().min()?;
+    let script = words[start + 1..].iter();
+    let script: Option<Vec<&str>> = script
+        .map(|word| word.literal().filter(|_| !word.expanded))
+        .collect();
+    Some(script.map_or_else(|| "$script".to_owned(), concat_strings))
+}
+
 /// The arguments that are scripts the command runs in this interpreter before
 /// it returns: `namespace code` and `after` keep theirs for later.
 fn bodies_run_here<'w>(
@@ -2569,13 +2621,20 @@ fn walk_frame_scripts(
         .flatten();
     if let Some(start) = joined {
         let script: Option<Vec<String>> = (start..args.len()).map(script_at).collect();
-        match script {
-            Some(script) => {
-                let run = ScriptRun::Joined(reach);
-                let script = concat_strings(script.iter().map(String::as_str));
-                walk_frame_script(&script, run, context, depth, out);
-            }
-            None => out.opaque = true,
+        if let Some(script) = script {
+            let script = concat_strings(script.iter().map(String::as_str));
+            walk_frame_script(&script, ScriptRun::Joined(reach), context, depth, out);
+        } else {
+            let script: Option<Vec<String>> = (start..args.len())
+                .map(|index| script_at(index).or_else(|| context.built_script(written(index))))
+                .collect();
+            let script = script.map(|script| concat_strings(script.iter().map(String::as_str)));
+            // The code after `eval [list error $x]` does not run.
+            let completes = |script: &String| {
+                let commands = context.commands(script);
+                !(commands.iter()).any(|words| never_completes(words, registry).is_some())
+            };
+            out.add_built(script.filter(|script| reach == Reach::Protected || completes(script)));
         }
         return;
     }
@@ -2606,19 +2665,18 @@ fn walk_frame_scripts(
     let case = registry
         .case_invocation(lookup, &case_args, registry.own_surface_query())
         .filter(|_| !unresolved);
-    out.opaque |= !unresolved && !case_layout_is_known(registry, lookup, &case_args, words, shift);
+    let layout_is_known = case_layout_is_known(registry, lookup, &case_args, words, shift)
+        || context.built.is_some() && first_word_is_the_subject(args, shift);
+    out.opaque |= !unresolved && !layout_is_known;
     bodies.extend(case.as_ref().and_then(|(_, call)| call.clause_list_index));
     bodies.sort_unstable();
     bodies.dedup();
     let fallthrough = case.as_ref().and_then(|(spec, _)| spec.fallthrough_body);
+    let clause_list = case.as_ref().and_then(|(_, call)| call.clause_list_index);
     for index in bodies {
         match script_at(index) {
             Some(script) if fallthrough == Some(script.as_str()) => {}
-            Some(list)
-                if case
-                    .as_ref()
-                    .is_some_and(|(_, call)| call.clause_list_index == Some(index)) =>
-            {
+            Some(list) if clause_list == Some(index) => {
                 for arm in case
                     .iter()
                     .flat_map(|(spec, _)| case_list_scripts(&list, spec))
@@ -2634,12 +2692,21 @@ fn walk_frame_scripts(
                 };
                 walk_frame_script(&script, run, context, depth, out);
             }
-            None => out.opaque = true,
+            // `[list 1 $script]` builds patterns and scripts there, no command.
+            None if clause_list == Some(index) => out.opaque = true,
+            None => out.add_built(context.built_script(written(index))),
         }
     }
     if !unresolved {
         walk_template_regions(words, (lookup, args, shift), context, depth, out);
     }
+}
+
+/// Whether the first word of a command with a clause list is the value it
+/// compares, computed or not: as an option (`switch $o a b {…}`) it would leave
+/// a pattern without a body.
+fn first_word_is_the_subject(args: &[&str], shift: usize) -> bool {
+    shift == 0 && args.len() > 3 && args.len() % 2 == 1 && args[0].is_empty()
 }
 
 /// Whether a command that takes a clause list has one layout whatever its
@@ -2803,7 +2870,7 @@ fn walk_frame_script(
 
 /// The head of the command `words` calls, where the registry says that the
 /// call never completes normally (`error`, `return`, `break`).
-fn never_completes(words: &[CommandWord], registry: &CommandRegistry) -> Option<String> {
+pub(crate) fn never_completes(words: &[CommandWord], registry: &CommandRegistry) -> Option<String> {
     let (head, args) = words.split_first()?;
     let args: Vec<tcl_registry::InvocationWord<'_>> = args
         .iter()
@@ -3141,23 +3208,30 @@ pub(crate) fn expression_command_substitutions_with_replay(
     heads: Option<EmbeddedHeadResolver<'_>>,
     observe: Option<EmbeddedCommandObserver<'_>>,
 ) -> EvaluatedCommandSubstitutions {
-    let mut surfaces = Vec::new();
-    let mut opaque = false;
-    let mut conditional = false;
-    let policy = crate::tcl_expr_eval::FoldPolicy::from_registry(registry);
-    collect_expr_command_surface_refs(expr, &mut surfaces, &mut opaque, &mut conditional, policy);
     walk_surfaces(
-        &EvaluatedCommandSubstitutionSurfaces {
-            surfaces,
-            opaque,
-            conditional,
-            target: false,
-        },
+        &condition_surfaces(expr, registry),
         registry,
         read,
         heads,
         observe,
     )
+}
+
+fn condition_surfaces<'a>(
+    expr: &'a ExprNode,
+    registry: &CommandRegistry,
+) -> EvaluatedCommandSubstitutionSurfaces<'a> {
+    let mut surfaces = Vec::new();
+    let mut opaque = false;
+    let mut conditional = false;
+    let policy = crate::tcl_expr_eval::FoldPolicy::from_registry(registry);
+    collect_expr_command_surface_refs(expr, &mut surfaces, &mut opaque, &mut conditional, policy);
+    EvaluatedCommandSubstitutionSurfaces {
+        surfaces,
+        opaque,
+        conditional,
+        target: false,
+    }
 }
 
 /// The commands of the scripts `stmt`'s own command runs in this frame: the
@@ -3169,20 +3243,51 @@ pub(crate) fn own_script_commands(
     heads: Option<EmbeddedHeadResolver<'_>>,
 ) -> EvaluatedCommandSubstitutions {
     statement_command_words(stmt).map_or_else(EvaluatedCommandSubstitutions::default, |words| {
-        own_word_commands(&words, registry, heads)
+        own_word_commands(
+            &words,
+            &SubstitutionWalkContext::at_statement(registry, heads),
+        )
     })
 }
 
 /// [`own_script_commands`] for the words of a command.
-pub(crate) fn own_word_commands(
+fn own_word_commands(
     words: &[CommandWord],
-    registry: &CommandRegistry,
-    heads: Option<EmbeddedHeadResolver<'_>>,
+    context: &SubstitutionWalkContext<'_>,
 ) -> EvaluatedCommandSubstitutions {
     let mut out = EvaluatedCommandSubstitutions::default();
-    let context = SubstitutionWalkContext::at_statement(registry, heads);
-    walk_in_frame_words(words, &context, (0, false), &mut out);
+    walk_in_frame_words(words, context, (0, false), &mut out);
     out
+}
+
+/// Where a script that runs in this frame may be written.
+#[derive(Clone, Copy)]
+pub(crate) enum ScriptPlace<'a> {
+    /// The words of a statement's own command.
+    Command(&'a Statement),
+    /// The substitutions of a condition.
+    Condition(&'a ExprNode),
+}
+
+/// The commands the scripts at `place` run, with the scripts that `built`
+/// reads apart ([`EvaluatedCommandSubstitutions::built`]).
+pub(crate) fn commands_and_built_scripts(
+    place: ScriptPlace<'_>,
+    registry: &CommandRegistry,
+    heads: EmbeddedHeadResolver<'_>,
+    built: ScriptBuilder<'_>,
+) -> EvaluatedCommandSubstitutions {
+    let context = SubstitutionWalkContext {
+        built: Some(built),
+        ..SubstitutionWalkContext::at_statement(registry, Some(heads))
+    };
+    match place {
+        ScriptPlace::Command(stmt) => statement_command_words(stmt)
+            .map_or_default(|words| own_word_commands(&words, &context)),
+        ScriptPlace::Condition(condition) => {
+            walk_surfaces_in(&condition_surfaces(condition, registry), context)
+        }
+    }
 }
 
 /// The commands the `[…]` substitutions of a value word run, as

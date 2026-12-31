@@ -3952,12 +3952,98 @@ fn w210_a_script_run_by_a_statement_or_a_condition_may_set_a_variable_3724() {
         ("catch $s; set r [if 1 {unset x; set y $x}]", true),
         ("catch $s; set r [if 1 {unset x; set y 1}]", true),
     ];
-    let cases = bodies.map(|(body, unset)| {
+    assert_x_read_unset(&bodies);
+}
+
+/// A command that writes a computed name (`eval $s`, `set $n 1`) silences a read
+/// only where it may have run before, and an `unset` after it that always runs
+/// brings the W210 back.
+#[test]
+fn w210_a_write_of_a_computed_name_silences_only_what_it_may_precede() {
+    assert_x_read_unset(&[
+        ("eval $s", false),
+        ("catch {eval $s}", false),
+        ("catch {eval $s; puts $x}", false),
+        ("set [lindex $s 1] 1", false),
+        ("set r [set [lindex $s 1] 1]$x", false),
+        ("unset -nocomplain x; set rc [catch {eval $s} m]", false),
+        ("set rc [catch {eval $s} m]; if {$c > 1} {unset x}", false),
+        (
+            "set rc [catch {eval $s} m]; catch {expr {1 / ($c - 1)}; unset x}",
+            false,
+        ),
+        (
+            "foreach i {1 2} {if {$i > 1} {puts $x}; unset -nocomplain x; catch {eval $s}}",
+            false,
+        ),
+        ("eval $s; unset -nocomplain x", true),
+        ("uplevel 0 $s; unset -nocomplain x", true),
+        ("catch {eval $s}; unset -nocomplain x", true),
+        ("set rc [catch {eval $s} m]; unset -nocomplain x", true),
+        ("if {[catch {eval $s}]} {puts bad}; unset x", true),
+        ("set [lindex $s 1] 1; unset x", true),
+        ("puts $x; eval $s", true),
+        ("puts $x; catch {eval $s}", true),
+        ("puts $x; set [lindex $s 1] 1", true),
+    ]);
+}
+
+/// An arm of a `switch` with patterns reads what a command substituted in it
+/// has set before, and nothing else.
+#[test]
+fn w210_a_switch_arm_reads_what_a_substitution_in_it_has_set() {
+    let arms = [
+        ("set rc [catch {error a} x]", false),
+        ("set rc [catch {error a} x]; if {$rc} {puts $x}", false),
+        ("puts $x; set rc [catch {error a} x]", true),
+        ("if {$c > 1} {set rc [catch {error a} x]}", true),
+        ("set rc [catch {error a} x]; puts [catch {unset x}]", true),
+        (
+            "foreach i {1 2} {puts $x; set rc [catch {error a} x]}",
+            true,
+        ),
+    ];
+    let bodies = arms.map(|(arm, unset)| {
+        let body = format!(
+            "switch -glob -- $c {{1* {{{arm}; puts $x; return}} default {{return}}}}\nset x 1"
+        );
+        (body, unset)
+    });
+    let bodies: Vec<_> = bodies
+        .iter()
+        .map(|(body, unset)| (body.as_str(), *unset))
+        .collect();
+    assert_x_read_unset(&bodies);
+}
+
+/// The name in `[set [pick a]]` is what the command returns, not its text.
+#[test]
+fn w210_a_name_a_command_computes_is_not_its_text() {
+    for (read, warned) in [
+        ("puts [set [pick a]]", false),
+        ("puts [set b[pick]]", false),
+        ("puts [set [pick a](m)]", false),
+        ("if {[set [pick a]]} {}", false),
+        ("puts [info exists [pick]]", false),
+        ("puts [set {[pick a]}]", true),
+        ("puts [set [set zz]]", true),
+    ] {
+        let source = format!("proc p {{}} {{\n{read}\n}}\n");
+        let found = w210_positions(&source, "tcl8.6");
+        assert_eq!(!found.is_empty(), warned, "{source}");
+    }
+}
+
+/// Check that the analyser reports `$x` as read before set after exactly those
+/// procedure bodies where tclsh fails to read it.
+fn assert_x_read_unset(bodies: &[(&str, bool)]) {
+    let cases = bodies.iter().map(|(body, unset)| {
         let source = format!(
             "proc p {{s t c}} {{\n{body}\nputs $x\n}}\np {{incr x}} {{[string range [incr x] 1 0]}} 1\n"
         );
-        (source, unset)
+        (source, *unset)
     });
+    let cases: Vec<_> = cases.collect();
     for (source, unset) in &cases {
         let found = w210_positions(source, "tcl8.6");
         assert_eq!(!found.is_empty(), *unset, "{source}");
@@ -4030,6 +4116,172 @@ fn w210_a_nested_catch_does_not_stop_a_caught_global_script() {
     }
 }
 
+/// A script built by `list` has a known command wherever it stands: a loop's or
+/// a condition's own commands are no part of it.
+#[test]
+fn w210_a_script_built_by_list_counts_where_its_command_may_set_a_variable() {
+    let hosts = [
+        "if {[catch SCRIPT m]} {puts $m}",
+        "if {$c eq {}} {} elseif {[catch SCRIPT]} {puts e}",
+        "while {[catch SCRIPT]} {break}",
+        "if {[string length [if 1 SCRIPT]]} {puts y}",
+        "if {$c ne {}} SCRIPT",
+        "set n 0; while {[incr n] < 3} SCRIPT",
+        "for {set i 0} {$i < 1} {incr i} SCRIPT",
+        "for {set i 0} {$i < 2} SCRIPT {incr i}",
+    ];
+    let scripts = [
+        ("[list puts $c]", 1),
+        ("[list string length $c]", 1),
+        ("[list if 1 {puts $c}]", 1),
+        ("[list incr z]", 1),
+        ("[list set z(b) 1]", 1),
+        ("[list if 1 {incr z}]", 1),
+        ("[list eval {incr z}]", 1),
+        ("[list if 1 [list incr z]]", 1),
+        ("[list if 1 [list set b $c]]", 0),
+        ("[list helper z]", 1),
+        ("[list helper b]", 0),
+        ("[list other $c]", 1),
+        ("[list elsewhere $c z]", 1),
+        ("[list elsewhere $c b]", 0),
+        ("[list after 1 $c]", 1),
+        ("[list runner $c]", 0),
+        ("[list runner {set b 1}]", 0),
+        ("[list set b 1]", 0),
+        ("[list append b $c]", 0),
+        ("[list unset -nocomplain b]", 1),
+        ("[namespace code [list puts $c]]", 1),
+        ("[namespace code {set b 1}]", 1),
+        ("[list $c x]", 0),
+        ("[list {*}$c]", 0),
+        ("[list eval $c]", 0),
+        ("$c", 0),
+    ];
+    for host in hosts {
+        for (script, expected) in scripts {
+            let host = host.replace("SCRIPT", script);
+            let source = format!(
+                "proc helper {{name}} {{upvar 1 $name v; set v 1}}\n\
+                 proc other {{text}} {{puts $text}}\n\
+                 proc runner {{script}} {{uplevel 1 $script}}\n\
+                 proc q {{c}} {{\n    {host}\n    puts $b\n}}\n"
+            );
+            let found = diagnostics_at(&source, "tcl8.6", &["W210"]);
+            let count = found.iter().filter(|(_, _, code)| code == "W210").count();
+            assert_eq!(count, expected, "{source}");
+        }
+    }
+}
+
+/// At the top level, a script for the global frame sets the same variables.
+#[test]
+fn w210_a_built_script_for_a_frame_sets_the_globals_there() {
+    let scripts = [
+        ("[list namespace eval :: {set b 1}]", 0),
+        ("[list namespace eval :: [list set b 1]]", 0),
+        ("[list namespace eval :: set b 1]", 0),
+        ("[list uplevel #0 [list set b 1]]", 0),
+        ("[list namespace eval nn {set ::b 1}]", 0),
+        ("[namespace code {set b 1}]", 0),
+        ("[list namespace eval :: {incr z}]", 1),
+        ("[list uplevel #0 [list incr z]]", 1),
+        ("[namespace code {incr z}]", 1),
+    ];
+    let condition = "if {[catch SCRIPT m]} {puts $m}";
+    for host in ["catch SCRIPT", "if 1 SCRIPT", condition] {
+        for (script, expected) in scripts {
+            // A script for another frame in a condition may still set any name.
+            let expected = if host == condition { 0 } else { expected };
+            let host = host.replace("SCRIPT", script);
+            let source = format!("set z 0\n{host}\nputs $b\n");
+            let found = diagnostics_at(&source, "tcl8.6", &["W210"]);
+            let count = found.iter().filter(|(_, _, code)| code == "W210").count();
+            assert_eq!(count, expected, "{source}");
+        }
+    }
+}
+
+/// `list` builds the patterns and scripts of a `switch`, not a command.
+#[test]
+fn w210_a_pattern_list_that_is_data_may_set_a_variable() {
+    let switches = [
+        ("switch $c [list 1 $x default {list 3}]", 0),
+        ("switch $c [list 1 {set b 5}]", 0),
+        ("switch -- $c [list 1 $x 2 $c]", 0),
+        ("switch -exact -- $c [list 1 $x default {}]", 0),
+        ("switch $c $x", 0),
+        ("switch $c 1 $x", 0),
+        ("switch -glob -- $c [list 1 $x]", 0),
+        ("switch -- $c {1 {incr z} default {list 3}}", 1),
+    ];
+    let hosts = [
+        "SWITCH",
+        "catch {SWITCH}",
+        "if {$c} {SWITCH}",
+        "if {$c} {puts 1} else {SWITCH}",
+        "if {[string length [SWITCH]]} {puts 1}",
+        "if {[catch {SWITCH} m]} {puts $m}",
+        "while {[catch {SWITCH}]} {break}",
+        "foreach i {1 2} {SWITCH}",
+        "eval {SWITCH}",
+    ];
+    for host in hosts {
+        for (switch, expected) in switches {
+            let host = host.replace("SWITCH", switch);
+            let source = format!("proc q {{c x}} {{\n    {host}\n    puts $b\n}}\n");
+            let found = diagnostics_at(&source, "tcl8.6", &["W210"]);
+            let count = found.iter().filter(|(_, _, code)| code == "W210").count();
+            assert_eq!(count, expected, "{source}");
+        }
+    }
+}
+
+/// The same for one that a command joins, runs in a frame it selects, or takes
+/// as a clause after a computed subject; one that surely raises an error ends
+/// the code around it.
+#[test]
+fn w210_a_built_script_of_eval_namespace_or_switch_counts_for_its_names() {
+    for (host, global_too) in [
+        ("catch {eval SCRIPT}", true),
+        ("eval SCRIPT", true),
+        ("if {[catch {eval SCRIPT}]} {puts e}", false),
+        ("while {[catch {eval SCRIPT}]} {break}", false),
+        ("switch $c 0 SCRIPT 1 {}", true),
+        ("namespace eval :: SCRIPT", true),
+        ("namespace eval space SCRIPT", true),
+    ] {
+        for (script, expected) in [
+            ("[list puts $c]", 1),
+            ("[list incr z]", 1),
+            ("[list set ::b 1]", 0),
+            ("[list $c x]", 0),
+            ("$c", 0),
+        ] {
+            let body = format!("{}\nputs $b\n", host.replace("SCRIPT", script));
+            let local = !host.starts_with("namespace") && !script.contains("::");
+            let sources = [
+                local.then(|| format!("proc q {{c}} {{\nset z 0\n{body}}}\n")),
+                global_too.then(|| format!("set c [gets stdin]; set z 0\n{body}")),
+            ];
+            for source in sources.into_iter().flatten() {
+                let found = diagnostics_at(&source, "tcl8.6", &["W210"]);
+                let count = found.iter().filter(|(_, _, code)| code == "W210").count();
+                assert_eq!(count, expected, "{source}");
+            }
+        }
+    }
+    for source in [
+        "proc q {c} {eval [list error $c]; puts $b}",
+        "set c 1; namespace eval :: [list error $c]; puts $b",
+    ] {
+        assert!(
+            diagnostics_at(source, "tcl8.6", &["W210"]).is_empty(),
+            "{source}"
+        );
+    }
+}
+
 /// A read that no script known only at run time can precede, and one after an
 /// `unset` that follows the script, keep their warning, in a procedure and at
 /// the top level (#3724).
@@ -4047,6 +4299,28 @@ fn w210_a_read_no_script_can_supply_is_reported_at_every_level() {
         ("catch $s; catch {set x 2; unset x}; puts $x", true),
         ("catch $s; catch {catch {unset x}}; puts $x", true),
         ("foreach i {1 2} {catch $s; catch {unset x}; puts $x}", true),
+        ("catch {catch $s; unset x}; puts $x", true),
+        ("puts $x; set rc [catch {eval $s} m]", true),
+        ("catch {eval $s}; catch {unset x}; puts $x", true),
+        ("catch {eval $s}; unset x; puts $x", true),
+        ("catch {eval $s}; puts $x", false),
+        (
+            "catch $s; foreach i {1 2} {puts $x; unset x; catch $s}",
+            false,
+        ),
+        (
+            "catch $s; foreach i {1 2} {puts $x; unset x; catch {eval $s}}",
+            false,
+        ),
+        ("catch {catch $s}; puts $x", false),
+        (
+            "catch {eval $s}; catch {if {$c > 1} {unset x}}; puts $x",
+            false,
+        ),
+        (
+            "catch {eval $s}; catch {expr {1 / ($c - 1)}; unset x}; puts $x",
+            false,
+        ),
         ("catch $s; puts $x", false),
         ("if {$c} $s; puts $x", false),
         ("catch {unset x}; catch $s; puts $x", false),

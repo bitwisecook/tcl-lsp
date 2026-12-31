@@ -197,7 +197,9 @@ only where it may have run before (`unseen_effects.rs`): `puts $a; puts [if 1
 $script]` is a W210, and `puts [if 1 $script]; puts $a` is not. The same goes for
 one that a command by itself or a condition runs (`if {[catch $script]} {…}`,
 #3724). An `unset a` that follows it on some path to the read brings the W210
-back. A script for a named child interpreter writes nothing here.
+back. So it is for a command that writes a computed name (`eval $script`, `set
+$name 1`), also inside a `catch`, but there only an `unset a` on every path to
+the read does. A script for a named child interpreter writes nothing here.
 
 In a file that redefines a builtin, a W210 or a T101 after such a script can be
 missed: after `puts [catch {set b $a; set a 1}]` where the file has its own

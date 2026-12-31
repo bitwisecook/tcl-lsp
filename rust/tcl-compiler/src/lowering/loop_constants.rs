@@ -87,6 +87,7 @@ impl Scan<'_> {
                     declared: &DeclaredFrameEffects::default(),
                     global_frame: true,
                     links: None,
+                    spelled_scripts: false,
                 },
                 self.config,
             );
