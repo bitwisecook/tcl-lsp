@@ -1483,29 +1483,29 @@ Notes for the successors:
 
 ## Status
 
-Checked 2026-12-31T04:45Z on `rust` `00349056b5`. The titles with "(2.2.8)" decide what blocks 2.2.8: 17 of 87 open issues. Issues by chunk: [owners table](#unassigned-pool). Numbers 2 to 10 are the pull requests. **2 to 5 (#3643 #3661 #3687 #3693), 6 (#3727), 7 (#3732), and 8 with 9 (#3737, #3748, at 04:27Z on 31 December) are merged. 10 is the last one.**
+Checked 2026-12-31T04:45Z on `rust` `00349056b5`. The titles with "(2.2.8)" decide what blocks 2.2.8: 17 of 83 open issues. Issues by chunk: [owners table](#unassigned-pool). Numbers 2 to 10 are the pull requests. **2 to 5 (#3643 #3661 #3687 #3693), 6 (#3727), 7 (#3732), and 8 with 9 (#3737, #3748, at 04:27Z on 31 December) are merged. 10 is the last one.**
 
 | Chunk | State | Current work | Pull request and exact-head CI | Next |
 | --- | --- | --- | --- | --- |
 | 00 | active | Closes the issues of 8 and 9 after both replays; checks the parts of 10 | #3503: draft, on hold | Merges 10, then the freeze |
 | 01 | active | #3593 (stored bodies) merged in 7 | — | — |
-| 02 | active | `list` scripts, `try … finally [list …]` and `snit::method` bodies done for 10 (`20b6e73f80`). #3743, #3746 and #3749 after the release | — | Replay of 9 |
-| 03 | active | #3675 merged in 9 | — | Replay of 9 |
+| 02 | active | Part for 10 complete (`be28f6d0a1`, `23f6eed611`); #3716 and #3724 closed. #3743, #3746 and #3749 after the release | — | 10 |
+| 03 | active | Conditions with `Inf`, `NaN` and `1e400` on Tcl 8.4 (`0210fd7573`) for 10. #3675 stays open for 8.4, after the release | — | Results for `0210fd7573` |
 | 04 | active | #3736 done for 10 (`7f0b126280`). #3747 after the release | — | 10 |
 | 05 | active | #3727 merged and replayed | — | 9 |
 | 06 | active | False W123 in 50 Tcllib test files: ready for 10 (`4e7cf01502`); speed of files whose helper loads tcltest | — | 10 |
 | 07 | active | tcltest F | — | 10 |
-| 08 | active | Joins 10 on `rust` `00349056b5`, with the repair of #3741; #3722, #3742 and #3744 after the release | — | Opens 10 |
+| 08 | active | Head of 10 with all parts: `35c93f7cba` on `claude/2.2.8-08-pr10-next`; test runs. #3722, #3742 and #3744 after the release | — | Opens 10 |
 | 09 | active | Issues of 4 and 5 replayed | — | 7 and 9 |
 | 10, 12, 16 | active | #3738 (`clock` with the 8.5 library) and the version check of the macOS release build, both chunk 12; #2978 (loading), chunk 16 | — | 10 |
 | 11 | active | #3719 and #3730 merged in 9 | — | Replay of 9 |
 | 13 | active | #3702 to #3713, #3735 and "extract proc" with built scripts (`7cab49c624`) are in 10 | — | 10 |
 | 14 | active | Renames (#3692) done for 10 (`1d49c84fdb`). #3745 after the release | — | 10 |
-| 15 | active | #3748 merged | — | Replays #3628 and #3719 |
+| 15 | active | `1949cee3de` is in 10; #3669 and #3719 closed | — | 10 |
 | 17 | active | #2978 in 7; #2546 and #2950 after the release | — | 7 |
 | 18 | active | Replays the other issues of #3727; #3090 after the release | #3090: conflicts | 7 |
 | tcltest | active | A in 7, C and D in 9, E and F in 10 | — | Replay of 9, then 10 |
-| TclOO | active | 8 merged with 9. Eight commits for 10; the namespace rule is being repaired | — | 10 |
+| TclOO | active | Ten commits in `35c93f7cba`; the steward checks them. #3731 after the release | — | Replay of #3616, #3617 and #3618 |
 
 ## Chunks
 
