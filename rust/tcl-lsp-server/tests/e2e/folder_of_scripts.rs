@@ -113,7 +113,7 @@ fn a_script_of_the_same_program_still_stops_a_rename() {
         // It makes the class that the first one uses.
         (
             "oo::define K method more {} {}\nputs [@K new]\n",
-            "oo::class create K {}\n",
+            "oo::class create K {}\nforeach c {K} {puts [$c new]}\n",
         ),
         (
             "oo::class create K {}\nputs [@K new]\n",
