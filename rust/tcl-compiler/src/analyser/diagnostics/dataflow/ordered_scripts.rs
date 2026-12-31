@@ -3231,7 +3231,8 @@ impl ProjectionCall<'_> {
         );
         let entry = if matches!(self.projection, Projection::Phases(_)) {
             OrderedEntry::SelectedScript
-        } else if point != self.index {
+        } else if point != self.index || matches!(self.projection, Projection::Words(_)) {
+            // The point of a header states only what its brackets read.
             OrderedEntry::BeforePrelude
         } else {
             OrderedEntry::Invocation
