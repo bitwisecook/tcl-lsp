@@ -29,7 +29,7 @@ use std::cell::LazyCell;
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 
-use tcl_compiler::analyser::AnalysisResult;
+use tcl_compiler::analyser::{AnalysisResult, DiagnosticSubject};
 use tcl_compiler::compiler_checks::DiagCode;
 use tcl_registry::CommandRegistry;
 
@@ -290,6 +290,45 @@ pub fn refine_workspace_index_w002(
                     .contains(&(d.span.start(), d.span.end()))
         });
     }
+    diags
+}
+
+/// Whether [`refine_workspace_index_w308`] has something to check.
+#[must_use]
+pub fn needs_workspace_index_w308(diags: &[tcl_compiler::analyser::Diagnostic]) -> bool {
+    diags.iter().any(|d| !result_procedures(d).is_empty())
+}
+
+fn result_procedures(diag: &tcl_compiler::analyser::Diagnostic) -> &[Box<str>] {
+    match &diag.subject {
+        Some(DiagnosticSubject::ProcedureResult(names)) => names,
+        _ => &[],
+    }
+}
+
+/// Drop every W308 about the object that a procedure returned, where another
+/// file of the program defines this procedure too. The last definition to run
+/// decides the class, and the document alone doesn't show which one it is.
+#[must_use]
+pub fn refine_workspace_index_w308(
+    mut diags: Vec<tcl_compiler::analyser::Diagnostic>,
+    index: &crate::workspace_index::WorkspaceIndex,
+    uri: &str,
+) -> Vec<tcl_compiler::analyser::Diagnostic> {
+    if !needs_workspace_index_w308(&diags) {
+        return diags;
+    }
+    let Some(program) = index.program_of(uri) else {
+        return diags;
+    };
+    diags.retain(|diag| {
+        !result_procedures(diag).iter().any(|name| {
+            let definitions = index.proc_definitions_qualified(name, uri);
+            definitions
+                .iter()
+                .any(|p| index.in_program(&program, &p.uri))
+        })
+    });
     diags
 }
 
@@ -595,7 +634,8 @@ impl WorkspaceView<'_> {
 
     /// `diags` with every W123 and W002 the workspace settles dropped (the
     /// always-on tiers of [`refine_workspace_index_w123`] and
-    /// [`refine_workspace_index_w002`]) and the cross-file arity
+    /// [`refine_workspace_index_w002`]), every W308 that
+    /// [`refine_workspace_index_w308`] drops, and the cross-file arity
     /// errors added ([`cross_file_arity_diagnostics`]), as the editor's
     /// publish path applies them.
     #[must_use]
@@ -613,6 +653,7 @@ impl WorkspaceView<'_> {
             .any(|inv| inv.is_mathfunc_call)
             .then(|| self.index.command_names());
         let diags = refine_workspace_index_w002(diags, &settled);
+        let diags = refine_workspace_index_w308(diags, self.index, self.uri);
         let mut out =
             refine_workspace_index_w123(diags, analysis, names.as_deref(), &settled, false);
         out.extend(cross_file_arity_diagnostics(
@@ -627,7 +668,7 @@ impl WorkspaceView<'_> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use tcl_compiler::analyser::{Diagnostic, DiagnosticSubject, Severity};
+    use tcl_compiler::analyser::{Diagnostic, Severity};
 
     fn analyse(source: &str) -> AnalysisResult {
         tcl_compiler::analyser::Analyser::new().analyse(source, "tcl8.6")
@@ -706,6 +747,29 @@ mod tests {
             )
         })
         .collect()
+    }
+
+    /// The file that defines a procedure last decides what it returns.
+    #[test]
+    fn a_procedure_that_a_neighbour_defines_too_gives_no_w308() {
+        let first = "file:///first.tcl";
+        let classes = "oo::class create A {method onlya {} {}}\n\
+            oo::class create B {}\n\
+            proc mk {} {B new}\n";
+        for call in ["set o [mk]; $o onlya", "[mk] onlya"] {
+            for (main, codes) in [
+                ("source first.tcl; source second.tcl", &[][..]),
+                ("source first.tcl", &[DiagCode::W308]),
+            ] {
+                let first_source = format!("{classes}proc go {{}} {{{call}}}\n");
+                let docs = [
+                    ("file:///main.tcl", main),
+                    (first, &first_source),
+                    ("file:///second.tcl", "proc mk {} {A new}\n"),
+                ];
+                assert_eq!(cross_file_codes(&docs, first), codes, "{call}: {main}");
+            }
+        }
     }
 
     const OTHER: &str = "proc helper {a b} {}\n\

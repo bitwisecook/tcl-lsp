@@ -1175,12 +1175,32 @@ impl Analyser {
             .collect()
     }
 
-    /// [`ObjectHandleFacts::is_unsure_result`] of a recorded class name.
+    /// Whether an object of `class` can be the result of a procedure that a
+    /// file which the document runs defines again.
     fn is_unsure_result(&self, class: &str) -> bool {
         let facts = &self.result.object_handle_facts;
-        !facts.unsure_returns.is_empty()
-            && (facts.is_unsure_result(class)
-                || facts.is_unsure_result(&format!("::{}", class.trim_start_matches(':'))))
+        facts.runs_files && facts.implicit_results(class).next().is_some()
+    }
+
+    /// `diag`, about an object of one of `classes` that a command returned.
+    fn with_result_subject<'a>(
+        &self,
+        diag: super::types::Diagnostic,
+        classes: impl IntoIterator<Item = &'a String>,
+    ) -> super::types::Diagnostic {
+        let facts = &self.result.object_handle_facts;
+        let mut procedures: Vec<Box<str>> = classes
+            .into_iter()
+            .flat_map(|class| facts.implicit_results(class))
+            .map(Box::from)
+            .collect();
+        procedures.sort_unstable();
+        if procedures.is_empty() || diag.code != DiagCode::W308 {
+            return diag;
+        }
+        diag.with_subject(super::types::DiagnosticSubject::ProcedureResult(
+            procedures.into(),
+        ))
     }
 
     /// An object can have been destroyed and another one made under its name
@@ -1870,7 +1890,8 @@ impl Analyser {
         {
             return None;
         }
-        if last_set.is_none_or(|(set, _)| set.is_result)
+        let is_result = last_set.is_none_or(|(set, _)| set.is_result);
+        if is_result
             && live_classes
                 .iter()
                 .any(|class| self.is_unsure_result(class))
@@ -1881,6 +1902,14 @@ impl Analyser {
         if !live_classes.is_empty() {
             return self
                 .w308_for_object_var(site, &live_classes, hierarchy, objdefined_vars)
+                .map(|diag| {
+                    let from: &[HashSet<String>] = if is_result {
+                        std::slice::from_ref(&live_classes)
+                    } else {
+                        &[]
+                    };
+                    self.with_result_subject(diag, from.iter().flatten())
+                })
                 .or_else(|| {
                     self.property_option_diagnostic(site, &live_classes, hierarchy, objdefined_vars)
                 });
@@ -2071,11 +2100,11 @@ impl Analyser {
                         (site.method_name.as_ref(), ret_type.class_name().as_ref())
                 {
                     let cls_qn = self.canonicalise_class_name(class_name);
+                    let is_result = !arg_strs
+                        .first()
+                        .is_some_and(|word| registry.is_manufacturer_method(word));
                     if self.class_record_postdates(&cls_qn, site.cmd_span.start())
-                        || !arg_strs
-                            .first()
-                            .is_some_and(|word| registry.is_manufacturer_method(word))
-                            && self.is_unsure_result(&cls_qn)
+                        || is_result && self.is_unsure_result(&cls_qn)
                         || self
                             .result
                             .object_handle_facts
@@ -2123,6 +2152,7 @@ impl Analyser {
                                 w308_site,
                             ),
                         };
+                        let diag = self.with_result_subject(diag, is_result.then_some(&cls_qn));
                         self.result.diagnostics.push(diag);
                     }
                 }

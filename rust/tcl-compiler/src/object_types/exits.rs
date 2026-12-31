@@ -258,9 +258,8 @@ impl<'a> Exits<'a> {
         }
     }
 
-    /// The procedures without a `return`, where the module runs another file
-    /// that can define them again.
-    pub(super) fn may_be_defined_elsewhere(&self) -> HashSet<String> {
+    /// Whether the module runs another file.
+    pub(super) fn runs_files(&self) -> bool {
         let mut sources = false;
         self.for_each_command(|_, words| {
             sources |= words[0]
@@ -268,9 +267,11 @@ impl<'a> Exits<'a> {
                 .and_then(|head| self.registry.get(head))
                 .is_some_and(|spec| spec.traits.contains(Traits::SOURCES_FILE));
         });
-        if !sources {
-            return HashSet::new();
-        }
+        sources
+    }
+
+    /// The procedures without a `return`.
+    pub(super) fn without_return(&self) -> HashSet<String> {
         let has_return = |body: &Script| {
             let mut found = false;
             for_each_statement(body, &mut |statement| {

@@ -779,6 +779,10 @@ impl DiagCode {
     ///   resolves it (`refine_workspace_w123`) or a workspace proc defines
     ///   it (the cross-file `project_diagnostics` pass).
     ///
+    /// Single diagnostics of another code can depend on other files too, such
+    /// as a W308 whose object comes from a procedure
+    /// (`refine_workspace_index_w308`). Their subject says so.
+    ///
     /// Codes that the deep pass only ever *adds* (compiler / optimiser findings,
     /// synthesised cross-file arity) are **not** listed here: they are simply
     /// absent from the fast tier and appear when the deep tier lands, which is

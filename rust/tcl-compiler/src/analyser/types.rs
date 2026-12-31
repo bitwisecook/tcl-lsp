@@ -125,14 +125,19 @@ pub enum DiagnosticSubject {
     UnresolvedCommand(Box<str>),
     /// An `expr` math function no binding resolves (W123).
     UnresolvedMathFunction(Box<str>),
+    /// The procedures of the document that may have returned the object
+    /// (W308). Another file of the program can define one again.
+    ProcedureResult(Box<[Box<str>]>),
 }
 
 impl DiagnosticSubject {
-    /// The name exactly as written at the diagnostic's span.
+    /// The name exactly as written at the diagnostic's span, or that of the
+    /// first procedure.
     #[must_use]
     pub fn name(&self) -> &str {
         match self {
             Self::UnresolvedCommand(name) | Self::UnresolvedMathFunction(name) => name,
+            Self::ProcedureResult(names) => names.first().map_or("", |name| name),
         }
     }
 }

@@ -152,10 +152,12 @@ pub struct ObjectHandleFacts {
     /// The known part of each computed name that a command of the document
     /// gets. Such a command can replace a procedure.
     pub computed_commands: std::collections::BTreeSet<String>,
-    /// The keys of [`Self::returns_object`] that a file which the document runs
-    /// can define again. The class is good enough for navigation, not for a
-    /// warning.
-    pub unsure_returns: HashSet<String>,
+    /// The keys of [`Self::returns_object`] without a `return`. Where another
+    /// file can define one again, the class is good enough for navigation, not
+    /// for a warning.
+    pub implicit_returns: HashSet<String>,
+    /// Whether the document runs another file.
+    pub runs_files: bool,
     /// The objects that get the name of another one: where, the variable that
     /// holds the name, and the class.
     pub made_again: Vec<(u32, String, String)>,
@@ -188,16 +190,16 @@ pub struct ObjectSet {
 }
 
 impl ObjectHandleFacts {
-    /// Whether an object of `class` can be the result of a procedure that
-    /// another file defines again.
-    #[must_use]
-    pub fn is_unsure_result(&self, class: &str) -> bool {
-        let mut unsure = self.unsure_returns.iter();
-        unsure.any(|key| {
-            self.returns_object
-                .get(key)
-                .is_some_and(|known| known == class)
-        })
+    /// The keys of [`Self::implicit_returns`] that give an object of `class`.
+    pub fn implicit_results(&self, class: &str) -> impl Iterator<Item = &str> {
+        let class = class.trim_start_matches(':').to_owned();
+        self.implicit_returns
+            .iter()
+            .filter(move |key| {
+                let known = self.returns_object.get(*key);
+                known.is_some_and(|known| known.trim_start_matches(':') == class)
+            })
+            .map(String::as_str)
     }
 
     /// The innermost owning scope containing `offset`, or `None` at a byte no
@@ -673,9 +675,10 @@ fn add_exit_facts(facts: &mut ObjectHandleFacts, cu: &CompilationUnit, exits: &e
         .computed_commands
         .clone_from(exits.computed_commands());
     facts.made_again = exits.made_again();
-    facts.unsure_returns = exits.may_be_defined_elsewhere();
+    facts.runs_files = exits.runs_files();
+    facts.implicit_returns = exits.without_return();
     facts
-        .unsure_returns
+        .implicit_returns
         .retain(|key| facts.returns_object.contains_key(key));
     facts.returns_nothing = exits.returns_nothing();
     facts.runs_unresolved = exits.runs_unresolved();

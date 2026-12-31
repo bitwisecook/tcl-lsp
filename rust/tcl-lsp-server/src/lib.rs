@@ -104,8 +104,9 @@ use tcl_lsp_core::completion::{
     CompletionKind as CoreCompletionKind,
 };
 use tcl_lsp_core::cross_file_calls::{
-    CrossFileCalls, cross_file_arity_diagnostics, refine_workspace_index_w002,
-    refine_workspace_index_w123, settle_call_against_workspace, settle_cross_file_calls,
+    CrossFileCalls, cross_file_arity_diagnostics, needs_workspace_index_w308,
+    refine_workspace_index_w002, refine_workspace_index_w123, refine_workspace_index_w308,
+    settle_call_against_workspace, settle_cross_file_calls,
 };
 use tcl_lsp_core::declaration as core_declaration;
 use tcl_lsp_core::definition::{self as core_definition, LspRange as CoreLspRange};
@@ -6619,6 +6620,8 @@ async fn run_deep_diagnostics(
         ControlFlow::Continue(None) | ControlFlow::Break(true) => analysis.diagnostics.clone(),
         ControlFlow::Break(false) => return false,
     };
+    let analyser_diags =
+        without_redefined_results(analyser_diags, inputs.workspace_index, delivery.uri).await;
 
     // What the workspace `source` graph contributes to this document (in both
     // the ancestor and the `source`-descendant direction), and its call sites
@@ -6747,7 +6750,7 @@ async fn run_deep_diagnostics(
 /// source of truth for which codes a workspace / cross-file pass can retract) —
 /// this consumer only *asks* it, never re-encodes the set.  A code is fast
 /// unless the deep pass might refine it away; the deep pass only ever *removes*
-/// those (currently W002/W120/W123) and *adds* new diagnostics (compiler/optimiser,
+/// those (currently W002/W120/W123, and a W308 that depends on another file) and *adds* new diagnostics (compiler/optimiser,
 /// synthesised cross-file arity), so the fast tier is a strict subset of the
 /// deep tier — no fast-tier diagnostic is ever contradicted (no false-positive
 /// flicker).
@@ -6771,7 +6774,7 @@ async fn publish_fast_tier(
     let fast: Vec<tcl_compiler::analyser::Diagnostic> = analysis
         .diagnostics
         .iter()
-        .filter(|d| is_fast_tier(d.code))
+        .filter(|d| is_fast_tier(d.code) && !needs_workspace_index_w308(std::slice::from_ref(d)))
         .cloned()
         .collect();
     let analysis_lifts = Arc::clone(analysis);
@@ -23771,6 +23774,8 @@ impl Backend {
             None
         };
         let analyser_diags = refine_workspace_index_w002(analyser_diags, &settled_calls);
+        let analyser_diags =
+            without_redefined_results(analyser_diags, &self.workspace_index, uri).await;
         let mut out = refine_workspace_index_w123(
             analyser_diags,
             analysis,
@@ -33113,6 +33118,19 @@ fn refine_w123_diagnostics(
             !(resolver.auto_loads_command(name, "::") || package_commands.contains(name))
         })
         .collect()
+}
+
+/// [`refine_workspace_index_w308`], with the index locked only when it is
+/// needed.
+async fn without_redefined_results(
+    diags: Vec<tcl_compiler::analyser::Diagnostic>,
+    index: &TrackedRwLock<core_workspace_index::WorkspaceIndex>,
+    uri: &Uri,
+) -> Vec<tcl_compiler::analyser::Diagnostic> {
+    if !needs_workspace_index_w308(&diags) {
+        return diags;
+    }
+    refine_workspace_index_w308(diags, &*index.read().await, uri.as_str())
 }
 
 /// Whether [`refine_workspace_index_w123`] can change anything for this
