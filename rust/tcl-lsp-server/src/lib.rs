@@ -6004,39 +6004,28 @@ async fn sync_loaded_imports_of(
     index: &core_workspace_index::WorkspaceIndex,
 ) -> Vec<Uri> {
     use salsa::Setter as _;
-    let documents: Vec<(Uri, String)> = {
+    let mut documents: Vec<(String, String)> = {
         let db = handles.db.lock().await;
         let files = handles.db_files.lock().await;
         (files.iter())
-            .map(|(uri, file)| (uri.clone(), file.dialect(&*db).clone()))
+            .map(|(uri, file)| (uri.as_str().to_owned(), file.dialect(&*db).clone()))
             .collect()
     };
-    let wanted: HashMap<Uri, Vec<(String, String)>> = {
-        let mut registries: HashMap<String, Option<Arc<CommandRegistry>>> = HashMap::new();
-        let mut wanted = HashMap::new();
-        for (uri, dialect) in documents {
-            let registry = registries.entry(dialect).or_insert_with_key(|dialect| {
-                tcl_lsp_core::environment_for_dialect(dialect)
-                    .context_registry(
-                        &tcl_registry::model::KeyedVersions::default(),
-                        handles.pack_key,
-                    )
-                    .ok()
-                    .map(|generation| Arc::clone(generation.commands()))
-            });
-            let Some(registry) = registry else { continue };
-            let imports = index.loaded_imports(uri.as_str(), registry);
-            if !imports.is_empty() {
-                wanted.insert(uri, imports);
-            }
-        }
-        wanted
-    };
+    documents.sort_unstable();
+    let wanted = index.imports_of(documents, handles.pack_key, |dialect| {
+        tcl_lsp_core::environment_for_dialect(dialect)
+            .context_registry(
+                &tcl_registry::model::KeyedVersions::default(),
+                handles.pack_key,
+            )
+            .ok()
+            .map(|generation| Arc::clone(generation.commands()))
+    });
     let mut db = handles.db.lock().await;
     let db_files = handles.db_files.lock().await;
     let mut changed = Vec::new();
     for (uri, &file) in db_files.iter() {
-        let want = wanted.get(uri).map_or(&[] as &[_], Vec::as_slice);
+        let want = wanted.get(uri.as_str()).map_or(&[] as &[_], Vec::as_slice);
         if file.loaded_imports(&*db).as_slice() != want {
             file.set_loaded_imports(&mut *db).to(want.to_vec());
             changed.push(uri.clone());
