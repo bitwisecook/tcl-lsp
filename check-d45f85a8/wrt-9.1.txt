@@ -1,0 +1,8 @@
+$ (cd run/wrt; python3 p.py 18/24 vm-p10z vm-p10m rs-p10z rs-p10m)
+9.1 7585 316 skip 0
+  vm-p10z wrong 21 [('C.format %d', 2), ('C.format %e', 2), ('C.format %b', 2), ('C.format %#x', 2), ('C.format %x', 1), ('C.format %05d', 1), ('C.format %u', 1), ('C.format %i', 1), ('C.format %#o', 1), ('C.format %s%s', 1), ('C.namespace children', 1), ('C.clock scan', 1), ('C.switch a', 1), ('C.apply', 1), ('C.tailcall', 1), ('E.12', 1), ('U.try', 1)]
+  vm-p10m wrong 21 [('C.format %d', 2), ('C.format %e', 2), ('C.format %b', 2), ('C.format %#x', 2), ('C.format %x', 1), ('C.format %05d', 1), ('C.format %u', 1), ('C.format %i', 1), ('C.format %#o', 1), ('C.format %s%s', 1), ('C.namespace children', 1), ('C.clock scan', 1), ('C.switch a', 1), ('C.apply', 1), ('C.tailcall', 1), ('E.12', 1), ('U.try', 1)]
+  rs-p10z wrong 19 [('C.format %d', 2), ('C.format %e', 2), ('C.format %b', 2), ('C.format %#x', 2), ('C.format %x', 1), ('C.format %05d', 1), ('C.format %u', 1), ('C.format %i', 1), ('C.format %#o', 1), ('C.format %s%s', 1), ('C.clock scan', 1), ('C.switch a', 1), ('C.apply', 1), ('C.tailcall', 1), ('U.try', 1)]
+  rs-p10m wrong 19 [('C.format %d', 2), ('C.format %e', 2), ('C.format %b', 2), ('C.format %#x', 2), ('C.format %x', 1), ('C.format %05d', 1), ('C.format %u', 1), ('C.format %i', 1), ('C.format %#o', 1), ('C.format %s%s', 1), ('C.clock scan', 1), ('C.switch a', 1), ('C.apply', 1), ('C.tailcall', 1), ('U.try', 1)]
+  worse than rs-p10m 2 ['C.79.0', 'E.12.6']
+[exit 0, 57 s]

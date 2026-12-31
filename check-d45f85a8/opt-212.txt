@@ -1,0 +1,4 @@
+8.6 /tmp/wswoptskhn98cq 200 programs; end normally for some value 196
+p10z changed text of 31 failed 0 other output 0 error text only 0
+p10m changed text of 31 failed 0 other output 0 error text only 0
+WORSE p10z than p10m 0 | better 0

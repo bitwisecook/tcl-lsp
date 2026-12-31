@@ -1,0 +1,7 @@
+TOTAL 40 programs {'refused': 312, 'ok': 174, 'none': 793}
+REFUSED to a free name; True: a plain replacement of the word everywhere keeps the output
+{True: 307, False: 5}
+297 True LSP error -N: cannot rename Q: Q is dispatched here on a receiver whose class is not tracked, so the rename can neither prove this call reaches Q nor  | w.0000 ping lib.tcl:3:10 LSP error -32600: cannot rename `ping`: `ping` is dispatched here on a receiver whose class is not tracked, so the rename can neither prove this call reaches `p
+8 True LSP error -N: cannot rename Q: nothing proves which class Q has, so this call may run the method (main.tcl, line N). | w.0003 onlya main.tcl:4:10 LSP error -32600: cannot rename `onlya`: nothing proves which class `[$::fac0 mk0 $c]` has, so this call may run the method (main.tcl, line 156).
+5 False LSP error -N: cannot rename Q to Q: nothing proves that this call reaches another method (main.tcl, line N). | w.0013 new main.tcl:13:15 LSP error -32600: cannot rename `new` to `zfresh`: nothing proves that this call reaches another method (main.tcl, line 19).
+2 True LSP error -N: cannot rename Q to Q: nothing proves that this call reaches another method (main.tcl, line N). | w.0030 onlya lib.tcl:4:10 LSP error -32600: cannot rename `onlya` to `zfresh`: nothing proves that this call reaches another method (main.tcl, line 5).

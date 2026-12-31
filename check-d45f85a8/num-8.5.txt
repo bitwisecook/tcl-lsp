@@ -1,0 +1,16 @@
+8.5 2520 programs, error in the source 579
+== p10z changed text 1884 WRONG 0 {} {}
+== v227 changed text 1899 WRONG 9 {'p0': 3, 'm1': 3, 'pl': 3} {'yes': 9}
+    cond.m1.16 | proc p {{k 1}} {if {$k} {set b yes} else {set b 1}; if {$b * 1} {return yes}; return no} | want 1:can't use non-numeric string as operand of "*"
+ | got 0:yes
+ | proc p {{k 1}} {if {$k} {set b yes} else {set b 1}; if {$b} {return yes}; return no}
+    cond.p0.16 | proc p {{k 1}} {if {$k} {set b yes} else {set b 1}; if {$b + 0} {return yes}; return no} | want 1:can't use non-numeric string as operand of "+"
+ | got 0:yes
+ | proc p {{k 1}} {if {$k} {set b yes} else {set b 1}; if {$b} {return yes}; return no}
+    cond.pl.16 | proc p {{k 1}} {if {$k} {set b yes} else {set b 1}; if {+($b)} {return yes}; return no} | want 1:can't use non-numeric string as operand of "+"
+ | got 0:yes
+ | proc p {{k 1}} {if {$k} {set b yes} else {set b 1}; if {$b} {return yes}; return no}
+    expr.m1.16 | proc p {} {set b yes; return [expr {$b * 1}]} | want 1:can't use non-numeric string as operand of "*"
+ | got 0:yes
+ | proc p {} {set b yes; return [expr {$b}]}
+WRONG only on p10z not on v227 0 []

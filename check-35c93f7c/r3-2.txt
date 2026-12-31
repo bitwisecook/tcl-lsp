@@ -1,0 +1,13 @@
+BREAK plain-ensemble-0 sum free=zfresh main.tcl:5:26 (('8.6', 'unknown or ambiguous subcommand "sum": must be zfresh'), ['main.tcl:5:26', 'main.tcl:5:60'])
+BREAK copy-ensemble-0 sum free=zfresh main.tcl:5:26 (('8.6', 'unknown or ambiguous subcommand "sum": must be zfresh'), ['main.tcl:5:26', 'main.tcl:5:60'])
+BREAK arg-ensemble-0 sum free=zfresh main.tcl:5:26 (('8.6', 'unknown or ambiguous subcommand "sum": must be zfresh'), ['main.tcl:5:26', 'main.tcl:5:60'])
+BREAK swapped-ensemble-0 sum free=zfresh main.tcl:5:26 (('8.6', 'unknown or ambiguous subcommand "sum": must be zfresh'), ['main.tcl:5:26', 'main.tcl:5:60'])
+TOTAL 180 programs {'refused': 286, 'none': 153, 'ok': 24, 'BREAK': 4}
+REFUSED to a free name; True: a plain replacement of the word everywhere keeps the output
+{True: 286, False: 0}
+173 True LSP error -N: cannot rename Q: Q is dispatched here on a receiver whose class is not tracked, so the rename can neither prove this call reaches Q nor  | plain-class-0-two sum a.tcl:2:9 LSP error -32600: cannot rename `sum`: `sum` is dispatched here on a receiver whose class is not tracked, so the rename can neither prove this call reaches `sum
+37 True LSP error -N: cannot rename Q to Q: nothing proves that this call always reaches the renamed method (main.tcl, line N). | state-class-0 sum main.tcl:6:9 LSP error -32600: cannot rename `sum` to `zfresh`: nothing proves that this call always reaches the renamed method (main.tcl, line 11).
+33 True LSP error -N: cannot rename Q: nothing proves which class Q has, so this call may run the method (main.tcl, line N). | direct-class-0 sum main.tcl:2:9 LSP error -32600: cannot rename `sum`: nothing proves which class `[mk 0]` has, so this call may run the method (main.tcl, line 9).
+30 True LSP error -N: cannot rename Q to Q: nothing proves that this call reaches another method (main.tcl, line N). | state-class-0 sum main.tcl:2:9 LSP error -32600: cannot rename `sum` to `zfresh`: nothing proves that this call reaches another method (main.tcl, line 11).
+9 True LSP error -N: cannot rename Q to Q: this statement deletes or renames the method when the program runs (main.tcl, line N). | plain-renamem-0 sum main.tcl:11:4 LSP error -32600: cannot rename `sum` to `zfresh`: this statement deletes or renames the method when the program runs (main.tcl, line 7).
+4 True LSP error -N: cannot rename Q to Q: the old name stands in a text, and the program takes names or calls from values that it computes, so it can use th | arg-defloop-0-two sum a.tcl:2:9 LSP error -32600: cannot rename `sum` to `zfresh`: the old name stands in a text, and the program takes names or calls from values that it computes, so it can u

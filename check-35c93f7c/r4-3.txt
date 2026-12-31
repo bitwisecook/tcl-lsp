@@ -1,0 +1,12 @@
+BASE ren-var-meth-1   can't read "n": no such variable None
+BASE ren-del-before-0   invalid command name "OBJ" None
+TOTAL 153 programs {'ok': 10, 'refused': 345, 'none': 86, 'BASE': 2}
+REFUSED to a free name; True: a plain replacement of the word everywhere keeps the output
+{True: 345, False: 0}
+84 True LSP error -N: cannot rename Q: nothing proves which class Q has, so this call may run the method (main.tcl, line N). | ren-class1-0 sum main.tcl:2:9 LSP error -32600: cannot rename `sum`: nothing proves which class `[[info object class $o] new]` has, so this call may run the method (main.tcl, line 10).
+80 True LSP error -N: cannot rename Q: Q alone gets a second Q from this class (main.tcl, line N). | obj-lit-call-mk-two sum lib.tcl:2:9 LSP error -32600: cannot rename `sum`: `${o}` alone gets a second `sum` from this class (main.tcl, line 3).
+62 True LSP error -N: cannot rename Q to Q: this gives a class a name that another class has at another time, so a call can reach either of them (main.tcl, li | ren-again-before-1 sum main.tcl:2:9 LSP error -32600: cannot rename `sum` to `zfresh`: this gives a class a name that another class has at another time, so a call can reach either of them (main.tc
+41 True LSP error -N: cannot rename Q to Q: nothing proves that this call reaches another method (main.tcl, line N). | ren-again-meth-1 sum main.tcl:2:9 LSP error -32600: cannot rename `sum` to `zfresh`: nothing proves that this call reaches another method (main.tcl, line 15).
+38 True LSP error -N: cannot rename Q: Q is dispatched here on a receiver whose class is not tracked, so the rename can neither prove this call reaches Q nor  | ren-again-procvar-0-two sum lib.tcl:2:9 LSP error -32600: cannot rename `sum`: `sum` is dispatched here on a receiver whose class is not tracked, so the rename can neither prove this call reaches `sum
+27 True LSP error -N: cannot rename Q to Q: nothing proves that this call always reaches the renamed method (main.tcl, line N). | obj-var-isa-mk sum main.tcl:2:9 LSP error -32600: cannot rename `sum` to `zfresh`: nothing proves that this call always reaches the renamed method (main.tcl, line 13).
+13 True LSP error -N: cannot rename Q to Q: this gives a class a name that another class has at another time, so a call can reach either of them (lib.tcl, lin | ren-again-direct-1-two sum lib.tcl:2:9 LSP error -32600: cannot rename `sum` to `zfresh`: this gives a class a name that another class has at another time, so a call can reach either of them (lib.tcl

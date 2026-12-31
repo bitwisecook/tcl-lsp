@@ -1,0 +1,12 @@
+$ (cd run/own; python3 rt.py 9.1 p10z p10m)
+9.1 522
+tclvm p10z wrong 20 {'F.': 3, 'T.try': 12, 'T.aft': 1, 'T.cat': 2, 'T.ap': 1, 'S.': 1}
+tclvm p10m wrong 19 {'F.': 3, 'T.try': 12, 'T.cat': 2, 'T.ap': 1, 'S.': 1}
+  tclvm WORSE than p10m 1 ['T.aft.unk']
+     T.aft.unk 'proc inner {} {error deep}\nputs [catch {\nafter 0 {nosuch 1}\nafter 5 {set d 1}\nvwait d\n} m]:$m\nputs $errorInfo\nputs $errorCode\n' 
+        want '0:\ninvalid command name "nosuch"\n    while executing\n"nosuch 1"\n    ("after" script)\nTCL LOOKUP COMMAND nosuch\n' 
+        got  '0:\n'
+run_script p10z wrong 17 {'F.': 3, 'T.try': 12, 'T.cat': 2}
+run_script p10m wrong 17 {'F.': 3, 'T.try': 12, 'T.cat': 2}
+  run_script WORSE than p10m 0 []
+[exit 0, 132 s]
