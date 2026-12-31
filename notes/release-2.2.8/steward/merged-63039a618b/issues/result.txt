@@ -1,0 +1,19 @@
+3692 15 right m30 4 j9 3 refused m30 11 j9 2 []
+3715 7 right m30 7 j9 2 refused m30 0 j9 0 []
+3718 15 right m30 9 j9 9 refused m30 0 j9 0 [('set opt --dialect tcl8.6', False), ('set opt --profile full', False), ('set minify --aggressive', False), ('br opt --dialect tcl8.6', False), ('br opt --profile full', False), ('br minify --aggressive', False)]
+3734 9 right m30 9 j9 2 refused m30 0 j9 0 []
+3736 7 right m30 7 j9 3 refused m30 0 j9 0 []
+3741 6 right m30 6 j9 0 refused m30 0 j9 0 []
+308 6 right m30 6 j9 2 refused m30 0 j9 0 []
+3617 17 right m30 3 j9 4 refused m30 13 j9 5 [('def.meth', False)]
+3619 15 right m30 9 j9 7 refused m30 0 j9 0 [('fwdbad', 'diag [] tclsh \'ERR wrong # args: should be "t a b"\\n\''), ('cmbad', 'diag [] tclsh \'ERR wrong # args: should be "C k a"\\n\''), ('copybad', "diag [] tclsh 'ERR notobj does not refer to an object\\n'"), ('infoc', "diag [] tclsh 'ERR notobj d
+3729 22 right m30 22 j9 20 refused m30 0 j9 0 []
+clock 8.5 same old DIFF
+clock 8.6 same old same
+clock 8.6 DIFF old DIFF
+clock 9.0 same old same
+clock 9.1 same old same
+'if {$a} {puts 1} else{puts 2; puts 3} ' answered 0.01
+'regsub -all , $s \\; ' answered 0.01
+'x{;}' answered 0.01
+ONEEND

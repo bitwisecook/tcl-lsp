@@ -19,3 +19,13 @@ The 26 are listed in `result.txt`, each once for 8.6 and once for 9.0:
 - **Wrong (4):** "Inline proc" with `[g]$x` in the body (#3713 stays open for it), and "Extract selection into proc" with `$x eq {$q}` (goes into an issue for after 2.2.8).
 
 `inline-namespace.txt` has 19 forms of a call in the body; 4 are wrong (`[g]x`, `"<[g]>"` in an `if`, `"[g]a"` in `expr`, `[g]b` in `catch`). `extract-loop.txt` has 8 loops; 5 are wrong (a value from the round before). #3709 and #3713 stay open until that is repaired. v2.2.7 has both faults too.
+
+## `issues/`: the other issues
+
+`pr10.py` and `pr11.py` hold the programs of each issue with near forms; `result.txt` is the output, with the build before the merge (`j9`, 00349056b5) beside it. `run.sh` also has the `clock` programs of #3738 and the three lines of #3756.
+
+- **#3734, #3729, #3736, #3741:** every case right (9, 22, 7 and 6).
+- **#3692:** 15 renames, 4 right and 11 refused, none breaks its program. Before the merge 10 of them did.
+- **#3738:** `clock format`, `scan` and `add` print what tclsh 8.5, 8.6, 9.0 and 9.1 print, each with the library of its release. The row "clock 8.6 DIFF" comes from an 8.6.19 library, which demands exactly 8.6.19 of any Tcl.
+- **#3756:** completion after each of the three lines answers in 0.01 s.
+- **#3617, #3619:** the renames are right or refused. The rows listed as not right are those that #3752 and #3745 keep open.
