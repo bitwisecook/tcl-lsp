@@ -4086,6 +4086,41 @@ fn w210_a_script_built_by_list_counts_where_its_command_may_set_a_variable() {
     }
 }
 
+/// `list` builds the patterns and scripts of a `switch`, not a command.
+#[test]
+fn w210_a_pattern_list_that_is_data_may_set_a_variable() {
+    let switches = [
+        ("switch $c [list 1 $x default {list 3}]", 0),
+        ("switch $c [list 1 {set b 5}]", 0),
+        ("switch -- $c [list 1 $x 2 $c]", 0),
+        ("switch -exact -- $c [list 1 $x default {}]", 0),
+        ("switch $c $x", 0),
+        ("switch $c 1 $x", 0),
+        ("switch -glob -- $c [list 1 $x]", 0),
+        ("switch -- $c {1 {incr z} default {list 3}}", 1),
+    ];
+    let hosts = [
+        "SWITCH",
+        "catch {SWITCH}",
+        "if {$c} {SWITCH}",
+        "if {$c} {puts 1} else {SWITCH}",
+        "if {[string length [SWITCH]]} {puts 1}",
+        "if {[catch {SWITCH} m]} {puts $m}",
+        "while {[catch {SWITCH}]} {break}",
+        "foreach i {1 2} {SWITCH}",
+        "eval {SWITCH}",
+    ];
+    for host in hosts {
+        for (switch, expected) in switches {
+            let host = host.replace("SWITCH", switch);
+            let source = format!("proc q {{c x}} {{\n    {host}\n    puts $b\n}}\n");
+            let found = diagnostics_at(&source, "tcl8.6", &["W210"]);
+            let count = found.iter().filter(|(_, _, code)| code == "W210").count();
+            assert_eq!(count, expected, "{source}");
+        }
+    }
+}
+
 /// A read that no script known only at run time can precede, and one after an
 /// `unset` that follows the script, keep their warning, in a procedure and at
 /// the top level (#3724).

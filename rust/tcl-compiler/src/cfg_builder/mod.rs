@@ -3023,7 +3023,7 @@ impl<'a> CfgBuilder<'a> {
             return false;
         }
         let own = crate::ir_helpers::own_script_commands(stmt, self.registry, Some(&heads));
-        self.may_change_a_variable(&own, bindings)
+        own.opaque || self.may_change_a_variable(&own, bindings)
     }
 
     /// Record what the scripts at `place` that are run-time data may write, for

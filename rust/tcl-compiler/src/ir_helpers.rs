@@ -2632,14 +2632,11 @@ fn walk_frame_scripts(
     bodies.sort_unstable();
     bodies.dedup();
     let fallthrough = case.as_ref().and_then(|(spec, _)| spec.fallthrough_body);
+    let clause_list = case.as_ref().and_then(|(_, call)| call.clause_list_index);
     for index in bodies {
         match script_at(index) {
             Some(script) if fallthrough == Some(script.as_str()) => {}
-            Some(list)
-                if case
-                    .as_ref()
-                    .is_some_and(|(_, call)| call.clause_list_index == Some(index)) =>
-            {
+            Some(list) if clause_list == Some(index) => {
                 for arm in case
                     .iter()
                     .flat_map(|(spec, _)| case_list_scripts(&list, spec))
@@ -2655,6 +2652,8 @@ fn walk_frame_scripts(
                 };
                 walk_frame_script(&script, run, context, depth, out);
             }
+            // `[list 1 $script]` builds patterns and scripts there, no command.
+            None if clause_list == Some(index) => out.opaque = true,
             None => out.add_built(context.built_script(written(index))),
         }
     }
