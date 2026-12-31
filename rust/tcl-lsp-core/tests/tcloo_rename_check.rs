@@ -805,3 +805,18 @@ fn a_call_on_the_class_of_an_object() {
         refused(&program, "run", "line 8");
     }
 }
+
+/// The check looks at every class that declares the variable, whichever of
+/// them the class table yields first.
+#[test]
+fn a_name_that_a_sister_class_uses_is_always_seen() {
+    let program = "oo::class create Alpha {\n    variable cnt\n}\n\
+                   oo::class create Beta {\n    superclass Alpha\n    variable cnt\n}\n\
+                   oo::class create Gamma {\n    superclass Alpha\n    variable |cnt\n    \
+                   constructor {} {set cnt 3}\n    \
+                   method sum {} {dict set tab k 1; puts [dict get $tab k]}\n}\n\
+                   [Gamma new] sum\n";
+    for _ in 0..24 {
+        refused(program, "tab", "already has the name");
+    }
+}
