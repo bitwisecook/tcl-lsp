@@ -7171,10 +7171,24 @@ impl CommandRegistry {
     /// (`proc name args body`).
     #[must_use]
     pub fn procedure_definition_words(&self, head: &str, args: &[&str]) -> Option<ProcedureWords> {
-        let spec = self.get(head)?;
-        if !spec.traits.contains(Traits::DEFINES_PROCEDURE) {
-            return None;
-        }
+        self.get(head)?
+            .traits
+            .contains(Traits::DEFINES_PROCEDURE)
+            .then(|| self.definition_words(head, args))?
+    }
+
+    /// Where those words sit in a definition whose body runs later, in a frame
+    /// of its own that its parameters are bound in: a procedure's, or a
+    /// `snit::macro name arglist body`'s, which defines no procedure.
+    #[must_use]
+    pub fn framed_definition_words(&self, head: &str, args: &[&str]) -> Option<ProcedureWords> {
+        let framed = Traits::DEFERS_BODY.union(Traits::BODY_RUNS_IN_OWN_FRAME);
+        let traits = self.get(head)?.traits;
+        (traits.contains(Traits::DEFINES_PROCEDURE) || traits.contains(framed))
+            .then(|| self.definition_words(head, args))?
+    }
+
+    fn definition_words(&self, head: &str, args: &[&str]) -> Option<ProcedureWords> {
         let assignments = self.arg_role_assignments(head, args, |role| {
             matches!(
                 role,

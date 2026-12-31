@@ -4233,6 +4233,36 @@ fn w210_what_a_try_or_an_expanded_command_sets_in_any_case_is_set() {
     }
 }
 
+/// A body that runs later in a frame of its own reads its parameters there, not
+/// a global (#3734). A method defined outside its type may read any variable
+/// that the type declares elsewhere.
+#[test]
+fn w210_the_body_of_a_macro_a_method_or_a_lambda_has_its_own_variables() {
+    let given = "puts $n$d$args";
+    let of_snit = "puts $n$d$args$self$selfns$win$type$options(-c)$mine";
+    let unset = "puts $n$d$args$zz";
+    let definitions = [
+        ("snit::macro m {n {d 1} args} {BODY}", given, 1),
+        ("lambda@ :: {n {d 1} args} {BODY}", given, 1),
+        ("::report::defstyle s {n {d 1} args} {BODY}", given, 1),
+        ("snit::method dog bark {n {d 1} args} {BODY}", of_snit, 0),
+        (
+            "snit::typemethod dog make {n {d 1} args} {BODY}",
+            of_snit,
+            0,
+        ),
+        ("lambda {n {d 1} args} {BODY}", given, 0),
+    ];
+    for (definition, set, warned) in definitions {
+        for (body, expected) in [(set, 0), (unset, warned)] {
+            let source = format!("{}\n", definition.replace("BODY", body));
+            let found = diagnostics_at(&source, "tcl8.6", &["W210"]);
+            let count = found.iter().filter(|(_, _, code)| code == "W210").count();
+            assert_eq!(count, expected, "{source}");
+        }
+    }
+}
+
 /// `list` builds the patterns and scripts of a `switch`, not a command.
 #[test]
 fn w210_a_pattern_list_that_is_data_may_set_a_variable() {

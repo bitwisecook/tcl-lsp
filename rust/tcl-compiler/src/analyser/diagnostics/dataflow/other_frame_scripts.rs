@@ -353,7 +353,8 @@ enum Runs {
 fn runs_in_shared_frame(command: &str, words: &[&str], registry: &CommandRegistry) -> Option<Runs> {
     let traits = registry.invocation_traits(command, words, registry.own_surface_query());
     if traits.contains(Traits::DEFERS_BODY) {
-        return (!traits.contains(Traits::DEFINES_PROCEDURE)).then_some(Runs::Later);
+        let own = Traits::DEFINES_PROCEDURE | Traits::BODY_RUNS_IN_OWN_FRAME;
+        return (!traits.intersects(own)).then_some(Runs::Later);
     }
     let shared = traits.contains(Traits::EVALUATES_CODE | Traits::SCRIPT_CONCATENATES_ARGS)
         && registry
