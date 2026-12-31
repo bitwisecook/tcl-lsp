@@ -488,6 +488,8 @@ impl Analyser {
             return None;
         }
         let mut found = false;
+        let object_answers = objdefined_vars.contains(&site.var_name)
+            && self.redefined_object_may_answer(method_name);
         let mut has_local_class = false;
         let mut hidden: Option<visibility::HiddenMethod> = None;
         let (reach, bucket) = (
@@ -512,7 +514,7 @@ impl Analyser {
                 // runtime argument count is unknowable, is left
                 // unchecked rather than risk a false positive.
                 if class_names.len() == 1
-                    && !site.has_expand
+                    && !(site.has_expand || object_answers)
                     && let Some(diag) = self.method_arity_diagnostic(
                         MethodCall::of_site(site),
                         method_name,
@@ -553,8 +555,7 @@ impl Analyser {
                 has_local_class,
             );
         }
-        found |= objdefined_vars.contains(&site.var_name)
-            && self.redefined_object_may_answer(method_name);
+        found |= object_answers;
         // Some class systems have open-ended dispatch (for example wildcard
         // delegation).  The registry declares that property, so method
         // validation abstains without recognising the family by name.
@@ -891,7 +892,17 @@ impl Analyser {
             if !bare.contains("::")
                 && let Some(sig) = self.registry.as_deref().and_then(|r| r.get(bare))
             {
-                arity = Some(sig.arity);
+                let Some(word) = prepended.first().filter(|_| !sig.subcommands.is_empty()) else {
+                    arity = Some(sig.arity);
+                    break;
+                };
+                // `forward m string length` runs one member of an ensemble,
+                // whose arity counts the words after its name.
+                let member = sig.resolve_subcommand(word).filter(|member| {
+                    member.options.is_empty() && member.sub_subcommands.is_empty()
+                })?;
+                prepended_total = prepended_total.saturating_sub(1);
+                arity = Some(member.arity);
                 break;
             }
             return None;
@@ -2087,6 +2098,12 @@ impl Analyser {
                     );
                     if let Err(hidden) = verdict
                         && Self::method_word_is_literal(method)
+                    if verdict.is_ok()
+                        && let Some(diag) =
+                            self.new_object_arity_diagnostic(site, method, &cls_qn, hierarchy)
+                    {
+                        self.result.diagnostics.push(diag);
+                    }
                     {
                         let w308_site = W308DiagnosticSite {
                             reach: tcl_registry::definer::MethodReach::ObjectCommand,

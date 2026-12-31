@@ -163,3 +163,54 @@ fn a_name_that_is_no_class_or_object() {
         silent(source, BOTH);
     }
 }
+
+#[test]
+fn the_argument_count_of_a_class_method() {
+    let class = "oo::class create C {classmethod f {x {y 1}} {}\nclassmethod v args {}}\n";
+    reports(&format!("{class}C f\n"), NINE, "E002", "C");
+    reports(&format!("{class}C f 1 2 3\n"), NINE, "E003", "C");
+    reports(
+        &format!("{class}oo::class create D {{superclass C}}\nD f\n"),
+        NINE,
+        "E002",
+        "D",
+    );
+    for call in [
+        "C f 1",
+        "C f 1 2",
+        "C v",
+        "C v 1 2 3",
+        "C f {*}{1 2}",
+        "oo::define C classmethod f args {}\nC f",
+    ] {
+        silent(&format!("{class}{call}\n"), NINE);
+    }
+    reports(
+        "oo::class create C {self method f {x} {}}\nC f\n",
+        BOTH,
+        "E002",
+        "C",
+    );
+}
+
+#[test]
+fn the_argument_count_of_a_forward() {
+    let class = "proc f {a b} {}\noo::class create C {forward m f 1; forward l string length}\nset o [C new]\n";
+    reports(&format!("{class}$o m 2 3\n"), BOTH, "E003", "$o");
+    reports(&format!("{class}[C new] m 2 3\n"), BOTH, "E003", "[C new]");
+    reports(&format!("{class}$o l a b\n"), BOTH, "E003", "$o");
+    reports(&format!("{class}$o l\n"), BOTH, "E002", "$o");
+    reports(
+        "oo::class create C {method m x {}}\n[C new] m\n",
+        BOTH,
+        "E002",
+        "[C new]",
+    );
+    silent(
+        &format!("{class}oo::objdefine $o method m args {{}}\n$o m 1 2 3\n"),
+        BOTH,
+    );
+    for call in ["$o m 2", "[C new] m 2", "$o l a", "$o m {*}2"] {
+        silent(&format!("{class}{call}\n"), BOTH);
+    }
+}

@@ -114,10 +114,11 @@ impl Analyser {
         if grammar.family != DefinerFamily::TclOo || grammar.dynamic_method_dispatch {
             return None;
         }
-        if self.class_object_method_set_open(site, cd, method, hierarchy)
-            || self.class_object_has_method(cd, method, hierarchy)
-        {
+        if self.class_object_method_set_open(&site.var_name, cd, method, hierarchy) {
             return None;
+        }
+        if self.class_object_has_method(cd, method, hierarchy) {
+            return self.class_method_arity(site, class_q, method, hierarchy);
         }
         let w308_site = super::W308DiagnosticSite {
             reach: MethodReach::ObjectCommand,
@@ -144,14 +145,42 @@ impl Analyser {
         ))
     }
 
+    /// E002 / E003 for a call of a `classmethod` or `self method`.
+    fn class_method_arity(
+        &self,
+        site: &VarCommandSite,
+        class_q: &str,
+        method: &str,
+        hierarchy: &ClassHierarchy,
+    ) -> Option<Diagnostic> {
+        if site.has_expand {
+            return None;
+        }
+        let (provider, _) =
+            hierarchy.dispatch_provider(class_q, method, true, MethodBucket::Class)?;
+        let definition = (self.result.all_classes.get(provider)?)
+            .class_methods
+            .get(method)
+            .filter(|definition| definition.forward_target.is_none())?;
+        super::super::validity::arity_verdict(
+            &format!("{} {method}", site.var_name),
+            definition.arity(),
+            site.argc.saturating_sub(1),
+            false,
+            site.cmd_span,
+            None,
+            None,
+        )
+    }
+
     /// Whether something this document cannot enumerate may add `method`
     /// (or any method) to `cd`'s class object: an `oo::objdefine` on it, a
     /// class-side mixin, a class-side filter or `unknown`, an unknowable
     /// ancestor (a `classmethod` is inherited), an unreadable metaclass, or a
     /// metaclass that constructs from a bare word.
-    fn class_object_method_set_open(
+    pub(super) fn class_object_method_set_open(
         &self,
-        site: &VarCommandSite,
+        written: &str,
         cd: &ClassDef,
         method: &str,
         hierarchy: &ClassHierarchy,
@@ -161,7 +190,7 @@ impl Analyser {
         let unknown = self
             .class_definer_grammar(class_q)
             .and_then(|g| g.unknown_dispatch_method);
-        let objdefined = [site.var_name.as_str(), class_q, tail]
+        let objdefined = [written, class_q, tail]
             .iter()
             .any(|k| self.objdefined_vars.contains(*k));
         objdefined
