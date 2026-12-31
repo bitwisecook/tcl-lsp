@@ -113,8 +113,9 @@ faster and closer to C Tcl.
   It can be false after an unknown command in `while {[command]}`, and beside
   `info exists` in a file that uses `interp delete`. (#3746)
 - Tcltest files can show more taint warnings (T100 to T104), because the bodies
-  of the tests are analysed now. Some are false, such as for a test's own server
-  socket. (#3688)
+  of the tests are analysed now. In every file they can be false for a socket
+  handle that is kept in a global, namespace or array variable, for example
+  `if {$s != ""} {close $s}`. (#3688)
 - `tcl diag` and `tcl opt` stop with an internal error on an unclosed `[` with a
   no-break space after an open brace, as in 2.2.7. (#3757)
 
