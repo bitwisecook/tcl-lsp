@@ -1522,6 +1522,12 @@ impl<T> TrackedRwLock<T> {
 /// won the tokio mutex, so nothing else can be contending for the tag. Cleared
 /// on guard drop.
 struct DocumentStore {
+    /// The files whose stored commands (`SourceFile::loaded_imports`) changed
+    /// since the workspace index read them. The two change at different times,
+    /// so a request must not trust the index about these. A file leaves the set
+    /// under `rehoming_gate`, once its new records are in the index; an open
+    /// one, whose own run writes them, stays.
+    stale_importers: std::sync::Mutex<HashSet<Uri>>,
     docs: Mutex<HashMap<Uri, DocumentState>>,
     /// Who holds the map, who held it last, and how many times it has been
     /// taken — under **one** lock, deliberately.
@@ -1719,6 +1725,7 @@ impl DocumentsHolder {
 impl Default for DocumentStore {
     fn default() -> Self {
         Self {
+            stale_importers: std::sync::Mutex::default(),
             docs: Mutex::new(HashMap::new()),
             tracking: std::sync::Mutex::new(DocumentsTracking::default()),
         }
@@ -3502,8 +3509,6 @@ struct DiagInputs {
     /// and the workspace-wide query snapshot that consumes it. See
     /// [`Backend::rehoming_gate`].
     rehoming_gate: Arc<tokio::sync::Mutex<()>>,
-    /// See [`Backend::stale_importers`].
-    stale_importers: Arc<std::sync::Mutex<HashSet<Uri>>>,
     /// Serialises the coverage/project snapshot with live source membership
     /// publication. See [`Backend::live_publication_gate`].
     live_publication_gate: Arc<Mutex<()>>,
@@ -5216,7 +5221,8 @@ async fn reindex_unopened_factory_consumers(
     let files = handles.db_files.lock().await;
     let has_imports =
         |uri: &&Uri| (files.get(*uri)).is_some_and(|file| !file.loaded_imports(&*db).is_empty());
-    lock_stale(&handles.stale_importers).extend(indexed.into_iter().filter(has_imports).cloned());
+    lock_stale(&handles.documents.stale_importers)
+        .extend(indexed.into_iter().filter(has_imports).cloned());
 }
 
 /// Put `analysed` in the workspace index, without the documents opened since.
@@ -5324,8 +5330,6 @@ struct EvidenceHandles {
     /// Serialises that re-index with source-site reconciliation, exactly as
     /// [`Backend::merge_workspace_scan_results`] does.
     rehoming_gate: Arc<tokio::sync::Mutex<()>>,
-    /// See [`Backend::stale_importers`].
-    stale_importers: Arc<std::sync::Mutex<HashSet<Uri>>>,
     /// Keeps admitted membership and its Salsa `Project` input in the same
     /// generation while cross-file evidence captures both.
     live_publication_gate: Arc<Mutex<()>>,
@@ -5368,7 +5372,6 @@ impl EvidenceHandles {
             workspace_index: Arc::clone(&inputs.workspace_index),
             documents: Arc::clone(&inputs.documents),
             rehoming_gate: Arc::clone(&inputs.rehoming_gate),
-            stale_importers: Arc::clone(&inputs.stale_importers),
             live_publication_gate: Arc::clone(&inputs.live_publication_gate),
             class_factory_generation: Arc::clone(&inputs.class_factory_generation),
             store: Arc::clone(&inputs.store),
@@ -6055,7 +6058,7 @@ async fn sync_loaded_imports_of(
         }
     }
     // Before the database is free: who sees the new commands sees this too.
-    lock_stale(&handles.stale_importers).extend(changed.iter().cloned());
+    lock_stale(&handles.documents.stale_importers).extend(changed.iter().cloned());
     changed
 }
 
@@ -6065,17 +6068,17 @@ fn lock_stale(files: &std::sync::Mutex<HashSet<Uri>>) -> std::sync::MutexGuard<'
         .unwrap_or_else(std::sync::PoisonError::into_inner)
 }
 
-/// Index the **unopened** documents of [`Backend::stale_importers`] again, with
+/// Index the **unopened** documents of [`DocumentStore::stale_importers`] again, with
 /// the commands [`sync_loaded_imports`] gave them: what their test bodies call
 /// was not read as script before. An open document's own run does this.
 async fn reindex_unopened_importers(handles: &EvidenceHandles) {
-    if lock_stale(&handles.stale_importers).is_empty() {
+    if lock_stale(&handles.documents.stale_importers).is_empty() {
         return;
     }
     let _rehoming_guard = handles.rehoming_gate.lock().await;
     let unopened: Vec<Uri> = {
         let open = handles.documents.lock("reindex_unopened_importers").await;
-        (lock_stale(&handles.stale_importers).iter())
+        (lock_stale(&handles.documents.stale_importers).iter())
             .filter(|uri| !open.contains_key(uri))
             .cloned()
             .collect()
@@ -6123,7 +6126,7 @@ async fn reindex_unopened_importers(handles: &EvidenceHandles) {
     let indexed = publish_unopened_seeds(handles, &analysed).await;
     let db = handles.db.lock().await;
     let files = handles.db_files.lock().await;
-    lock_stale(&handles.stale_importers).retain(|uri| {
+    lock_stale(&handles.documents.stale_importers).retain(|uri| {
         files.get(uri).is_some_and(|file| {
             !indexed.contains(&uri) || read.get(uri) != Some(file.loaded_imports(&*db))
         })
@@ -8190,6 +8193,14 @@ struct ReopenPublicationLocks<'a> {
     workspace_class_analyses: tokio::sync::MutexGuard<'a, HashMap<Uri, WorkspaceClassAnalysis>>,
 }
 
+/// The re-homing gate, the live publication gate, and the claim to the next
+/// moment without snapshots.
+type DiskPublicationGates<'a> = (
+    tokio::sync::MutexGuard<'a, ()>,
+    tokio::sync::MutexGuard<'a, ()>,
+    SnapshotDrainGuard,
+);
+
 /// Every derived live-buffer cache retired by `didClose`, acquired
 /// optimistically so the final closed-state check and cleanup are atomic with
 /// respect to a racing `didOpen`.
@@ -8500,12 +8511,6 @@ pub struct Backend {
     /// every waiter but the one that did the real work. Same "wait out the
     /// in-flight pass" idiom as [`Self::workspace_scan_gate`].
     rehoming_gate: Arc<tokio::sync::Mutex<()>>,
-    /// The files whose stored commands (`SourceFile::loaded_imports`) changed
-    /// since the workspace index read them. The two change at different times,
-    /// so a request must not trust the index about these. A file leaves the set
-    /// under `rehoming_gate`, once its new records are in the index; an open
-    /// one, whose own run writes them, stays.
-    stale_importers: Arc<std::sync::Mutex<HashSet<Uri>>>,
     /// Tcl installations discovered by scanning common install locations on
     /// disk (never by executing `tclsh`). Cached once per session. The package
     /// database scans these (plus configured `libraryPaths`) so it can see
@@ -10436,7 +10441,6 @@ impl Backend {
             autoloaded_library_uris: Arc::new(Mutex::new(HashMap::new())),
             rehomed_source_seeds: Arc::new(Mutex::new(HashMap::new())),
             rehoming_gate: Arc::new(tokio::sync::Mutex::new(())),
-            stale_importers: Arc::default(),
             discovered_tcl: Arc::new(std::sync::OnceLock::new()),
             editor_library_paths: Mutex::new(Vec::new()),
             workspace_scan_max_files: Mutex::new(WORKSPACE_SCAN_FILE_CAP),
@@ -11139,16 +11143,10 @@ impl Backend {
 
     async fn restart_disk_publication<'a>(
         &'a self,
-        rehoming: tokio::sync::MutexGuard<'a, ()>,
-        live_publication: tokio::sync::MutexGuard<'a, ()>,
-        snapshot_drain: SnapshotDrainGuard,
+        (rehoming, live_publication, snapshot_drain): DiskPublicationGates<'a>,
         site: &'static str,
         wait: LivePublicationWait,
-    ) -> (
-        tokio::sync::MutexGuard<'a, ()>,
-        tokio::sync::MutexGuard<'a, ()>,
-        SnapshotDrainGuard,
-    ) {
+    ) -> DiskPublicationGates<'a> {
         drop(live_publication);
         drop(rehoming);
         self.wait_for_disk_publication_dependency(site, wait).await;
@@ -11254,25 +11252,20 @@ impl Backend {
         // the check-to-mutation gap. A live mutation that becomes visible
         // while this waits either changes the removal classification below or
         // republishes after this transaction releases the gate.
-        let mut rehoming_guard = rehoming_guard;
-        let mut live_publication = self.live_publication_gate.lock().await;
+        let live_publication = self.live_publication_gate.lock().await;
         // Claim writer intent before the first optimistic bundle attempt.
         // Otherwise sustained readers queued on Tokio's fair `db` mutex can
         // prevent `try_lock` from ever reaching the census check below.
-        let mut snapshot_drain = self.db.begin_snapshot_drain();
+        let mut gates = (
+            rehoming_guard,
+            live_publication,
+            self.db.begin_snapshot_drain(),
+        );
         loop {
             let locks = match self.try_publication_locks() {
                 Ok(locks) => locks,
                 Err(wait) => {
-                    (rehoming_guard, live_publication, snapshot_drain) = self
-                        .restart_disk_publication(
-                            rehoming_guard,
-                            live_publication,
-                            snapshot_drain,
-                            site,
-                            wait,
-                        )
-                        .await;
+                    gates = self.restart_disk_publication(gates, site, wait).await;
                     continue;
                 }
             };
@@ -11282,14 +11275,8 @@ impl Backend {
             // background transaction. Holding `db` makes this zero stable.
             if self.db.snapshot_report().outstanding != 0 {
                 drop(locks);
-                (rehoming_guard, live_publication, snapshot_drain) = self
-                    .restart_disk_publication(
-                        rehoming_guard,
-                        live_publication,
-                        snapshot_drain,
-                        site,
-                        LivePublicationWait::SalsaSnapshots,
-                    )
+                gates = self
+                    .restart_disk_publication(gates, site, LivePublicationWait::SalsaSnapshots)
                     .await;
                 continue;
             }
@@ -11299,15 +11286,7 @@ impl Backend {
                     Ok(rebuild) => Some(rebuild),
                     Err(wait) => {
                         drop(locks);
-                        (rehoming_guard, live_publication, snapshot_drain) = self
-                            .restart_disk_publication(
-                                rehoming_guard,
-                                live_publication,
-                                snapshot_drain,
-                                site,
-                                wait,
-                            )
-                            .await;
+                        gates = self.restart_disk_publication(gates, site, wait).await;
                         continue;
                     }
                 }
@@ -11318,14 +11297,8 @@ impl Backend {
             let Some(docs) = self.documents.try_lock(site) else {
                 drop(rebuild);
                 drop(locks);
-                (rehoming_guard, live_publication, snapshot_drain) = self
-                    .restart_disk_publication(
-                        rehoming_guard,
-                        live_publication,
-                        snapshot_drain,
-                        site,
-                        LivePublicationWait::Documents,
-                    )
+                gates = self
+                    .restart_disk_publication(gates, site, LivePublicationWait::Documents)
                     .await;
                 continue;
             };
@@ -11344,12 +11317,12 @@ impl Backend {
                 && removals.is_empty()
                 && index_only_removals.is_empty()
             {
-                return (Vec::new(), rehoming_guard);
+                return (Vec::new(), gates.0);
             }
 
             Self::apply_disk_publication(
                 locks,
-                &self.stale_importers,
+                &self.documents.stale_importers,
                 &removals,
                 &index_only_removals,
                 &replacements,
@@ -11363,6 +11336,7 @@ impl Backend {
                     .expect("the staged resolver is consumed once");
                 rebuild.library_uris.clear();
             }
+            let (rehoming_guard, _live_publication, snapshot_drain) = gates;
             drop(snapshot_drain);
 
             return (
@@ -14583,7 +14557,6 @@ impl Backend {
             workspace_scan_gate: _,
             workspace_scan_ready: _,
             rehoming_gate: _,
-            stale_importers: _,
             discovered_tcl: _,
             editor_library_paths: _,
             workspace_scan_max_files: _,
@@ -23233,7 +23206,6 @@ impl Backend {
             workspace_index: Arc::clone(&self.workspace_index),
             rehomed_source_seeds: Arc::clone(&self.rehomed_source_seeds),
             rehoming_gate: Arc::clone(&self.rehoming_gate),
-            stale_importers: Arc::clone(&self.stale_importers),
             live_publication_gate: Arc::clone(&self.live_publication_gate),
             package_resolver: Arc::clone(&self.package_resolver),
             recovery_names: Arc::clone(&self.recovery_names),
@@ -25327,7 +25299,7 @@ impl Backend {
                     (files.get(uri)).is_some_and(|file| !file.loaded_imports(&*db).is_empty())
                 })
                 .cloned()
-                .chain(lock_stale(&self.stale_importers).iter().cloned())
+                .chain(lock_stale(&self.documents.stale_importers).iter().cloned())
                 .collect()
         };
         for _round in 0..4 {
@@ -25358,7 +25330,6 @@ impl Backend {
             workspace_index: Arc::clone(&self.workspace_index),
             documents: Arc::clone(&self.documents),
             rehoming_gate: Arc::clone(&self.rehoming_gate),
-            stale_importers: Arc::clone(&self.stale_importers),
             live_publication_gate: Arc::clone(&self.live_publication_gate),
             class_factory_generation: Arc::clone(&self.class_factory_generation),
             store: Arc::clone(&self.store),
@@ -40430,7 +40401,6 @@ mod tests {
             autoloaded_library_uris: Arc::new(Mutex::new(HashMap::new())),
             rehomed_source_seeds: Arc::new(Mutex::new(HashMap::new())),
             rehoming_gate: Arc::new(tokio::sync::Mutex::new(())),
-            stale_importers: Arc::default(),
             discovered_tcl: Arc::new(std::sync::OnceLock::new()),
             editor_library_paths: Mutex::new(Vec::new()),
             workspace_scan_max_files: Mutex::new(WORKSPACE_SCAN_FILE_CAP),
@@ -42197,7 +42167,6 @@ mod tests {
             workspace_index: Arc::clone(&backend.workspace_index),
             documents: Arc::clone(&backend.documents),
             rehoming_gate: Arc::clone(&backend.rehoming_gate),
-            stale_importers: Arc::clone(&backend.stale_importers),
             live_publication_gate: Arc::clone(&backend.live_publication_gate),
             class_factory_generation: Arc::clone(&backend.class_factory_generation),
             store: Arc::clone(&backend.store),
@@ -42280,7 +42249,6 @@ mod tests {
             workspace_index: Arc::clone(&backend.workspace_index),
             documents: Arc::clone(&backend.documents),
             rehoming_gate: Arc::clone(&backend.rehoming_gate),
-            stale_importers: Arc::clone(&backend.stale_importers),
             live_publication_gate: Arc::clone(&backend.live_publication_gate),
             class_factory_generation: Arc::clone(&backend.class_factory_generation),
             store: Arc::clone(&backend.store),
@@ -42326,7 +42294,6 @@ mod tests {
             workspace_index: Arc::clone(&backend.workspace_index),
             documents: Arc::clone(&backend.documents),
             rehoming_gate: Arc::clone(&backend.rehoming_gate),
-            stale_importers: Arc::clone(&backend.stale_importers),
             live_publication_gate: Arc::clone(&backend.live_publication_gate),
             class_factory_generation: Arc::clone(&backend.class_factory_generation),
             store: Arc::clone(&backend.store),
@@ -42380,7 +42347,6 @@ mod tests {
             workspace_index: Arc::clone(&backend.workspace_index),
             documents: Arc::clone(&backend.documents),
             rehoming_gate: Arc::clone(&backend.rehoming_gate),
-            stale_importers: Arc::clone(&backend.stale_importers),
             live_publication_gate: Arc::clone(&backend.live_publication_gate),
             class_factory_generation: Arc::clone(&backend.class_factory_generation),
             store: Arc::clone(&backend.store),
@@ -42432,7 +42398,6 @@ mod tests {
                 workspace_index: Arc::clone(&backend.workspace_index),
                 documents: Arc::clone(&backend.documents),
                 rehoming_gate: Arc::clone(&backend.rehoming_gate),
-                stale_importers: Arc::clone(&backend.stale_importers),
                 live_publication_gate: Arc::clone(&backend.live_publication_gate),
                 class_factory_generation: Arc::clone(&backend.class_factory_generation),
                 store: Arc::clone(&backend.store),
@@ -42483,7 +42448,6 @@ mod tests {
             workspace_index: Arc::clone(&backend.workspace_index),
             documents: Arc::clone(&backend.documents),
             rehoming_gate: Arc::clone(&backend.rehoming_gate),
-            stale_importers: Arc::clone(&backend.stale_importers),
             live_publication_gate: Arc::clone(&backend.live_publication_gate),
             class_factory_generation: Arc::clone(&backend.class_factory_generation),
             store: Arc::clone(&backend.store),
@@ -42529,7 +42493,6 @@ mod tests {
             workspace_index: Arc::clone(&backend.workspace_index),
             documents: Arc::clone(&backend.documents),
             rehoming_gate: Arc::clone(&backend.rehoming_gate),
-            stale_importers: Arc::clone(&backend.stale_importers),
             live_publication_gate: Arc::clone(&backend.live_publication_gate),
             class_factory_generation: Arc::clone(&backend.class_factory_generation),
             store: Arc::clone(&backend.store),
@@ -42597,7 +42560,6 @@ mod tests {
             workspace_index: Arc::clone(&backend.workspace_index),
             documents: Arc::clone(&backend.documents),
             rehoming_gate: Arc::clone(&backend.rehoming_gate),
-            stale_importers: Arc::clone(&backend.stale_importers),
             live_publication_gate: Arc::clone(&backend.live_publication_gate),
             class_factory_generation: Arc::clone(&backend.class_factory_generation),
             store: Arc::clone(&backend.store),
@@ -42681,7 +42643,6 @@ mod tests {
             workspace_index: Arc::clone(&backend.workspace_index),
             documents: Arc::clone(&backend.documents),
             rehoming_gate: Arc::clone(&backend.rehoming_gate),
-            stale_importers: Arc::clone(&backend.stale_importers),
             live_publication_gate: Arc::clone(&backend.live_publication_gate),
             class_factory_generation: Arc::clone(&backend.class_factory_generation),
             store: Arc::clone(&backend.store),
@@ -42770,7 +42731,6 @@ mod tests {
             workspace_index: Arc::clone(&backend.workspace_index),
             documents: Arc::clone(&backend.documents),
             rehoming_gate: Arc::clone(&backend.rehoming_gate),
-            stale_importers: Arc::clone(&backend.stale_importers),
             live_publication_gate: Arc::clone(&backend.live_publication_gate),
             class_factory_generation: Arc::clone(&backend.class_factory_generation),
             store: Arc::clone(&backend.store),
@@ -45704,7 +45664,6 @@ proc p {} {
             workspace_index: Arc::clone(&backend.workspace_index),
             documents: Arc::clone(&backend.documents),
             rehoming_gate: Arc::clone(&backend.rehoming_gate),
-            stale_importers: Arc::clone(&backend.stale_importers),
             live_publication_gate: Arc::clone(&backend.live_publication_gate),
             class_factory_generation: Arc::clone(&backend.class_factory_generation),
             store: Arc::clone(&backend.store),
@@ -59784,7 +59743,7 @@ proc p {} {
 
             assert_eq!(calls_work(&backend.settled_workspace().await.index), want);
             assert_eq!(calls_work(&*backend.workspace_index.read().await), want);
-            assert!(lock_stale(&backend.stale_importers).is_empty());
+            assert!(lock_stale(&backend.documents.stale_importers).is_empty());
         }
     }
 
@@ -59803,15 +59762,15 @@ proc p {} {
         let backend = test_backend();
         *backend.workspace_folders.lock().await = vec![Uri::from_file_path(&ws.0).unwrap()];
         backend.scan_workspace_folders().await;
-        let test = Uri::from_file_path(ws.0.join("work.test")).unwrap();
+        let suite = Uri::from_file_path(ws.0.join("work.test")).unwrap();
         let calls_work = |index: &core_workspace_index::WorkspaceIndex| {
-            (index.invocations()).any(|call| call.uri == test.as_str() && call.name == "work")
+            (index.invocations()).any(|call| call.uri == suite.as_str() && call.name == "work")
         };
         assert!(calls_work(&backend.settled_workspace().await.index));
 
-        backend.publish_closed_file_diagnostics(&test).await;
+        backend.publish_closed_file_diagnostics(&suite).await;
         assert!(calls_work(&*backend.workspace_index.read().await));
-        assert!(lock_stale(&backend.stale_importers).is_empty());
+        assert!(lock_stale(&backend.documents.stale_importers).is_empty());
     }
 
     /// A request between a close and the disk read still sees the file.
