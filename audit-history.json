@@ -7479,5 +7479,12 @@
     "title": "Formatter: a setting to keep columns aligned by hand",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3742",
     "added_after_initial_inventory": true
+  },
+  {
+    "number": 3743,
+    "state": "open",
+    "title": "W210 is lost after `catch [list cmd …]` when cmd runs its argument in the caller, or is computed",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3743",
+    "added_after_initial_inventory": true
   }
 ]
