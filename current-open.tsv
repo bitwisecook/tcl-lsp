@@ -34,8 +34,6 @@
 3203	nix support
 3231	f5-query: fetch and push over iControl REST fail with "mutation is disabled" (worked in v2.2.7)
 3471	W210 false negatives: a read stays silent after a helper that unsets the variable, a constraint behind a constant variable, or a loop over `[list]`
-3539	Rename breaks the program: exported and imported names, a braced procedure name, a method called through `my` or an object, and a variable read in `namespace eval`
-3574	Lost W210: an `unset` directly before the read, in a loop that also runs a computed `switch` or `if` body inside `[…]`
 3592	Miscompile: a procedure defined again in a branch that does not run hides what the first definition rebinds (`minify`, O101)
 3608	W140 is missing for an eval of a deleted child in `switch`, `finally` or a substituted `catch`
 3617	Renaming a method, instance variable, property or class misses many TclOO uses and breaks the program (2.2.8)
@@ -43,7 +41,6 @@
 3619	TclOO errors that Tcl always raises are not reported (2.2.8)
 3625	tclvm needs 1.6 seconds to source tcltest.tcl, almost all of it in the compiler's whole-file analyses
 3659	`info frame` lines are too low after a backslash-newline in a body (both runtimes)
-3669	No E002/E003 for a script written as one word or with `list` inside brackets (`puts [eval g]`)
 3673	W210 misses a read after `if {[catch {…}]} {puts bad}` when the caught script fails before its write
 3675	Miscompile: a store is deleted when its name reaches a package command in a variable (`htmlparse::parse -incvar $which`)
 3677	W210: three reads missed (late `upvar`, `unset` of the linked global, `dict with` a missing variable), and one false after `time {time {…}}`
@@ -67,15 +64,11 @@
 3715	W304 asks for `--` where the release has no such option: `vwait -- $v` fails before Tcl 9.0
 3716	W210 false positive: a variable set by an `upvar` helper, in a file with a deferred script that calls an unknown command (`after 2000 {foo 1}`)
 3718	Miscompile: `tcl opt` drops the braces of a variable name that holds a `$` (`set {a$b} [expr {1+2}]`)
-3719	Standalone runtime: a link to an element ignores the array default, and `array default` accepts an element name
 3720	Miscompile: `tcl opt` deletes a store that a lambda kept in a variable reads through `upvar` (`apply $::lam $nm`)
 3721	`tcl minify --compact` renames a variable that an evaluated script in a variable reads through `upvar` (`set s {upvar 1 $nm v; …}; eval $s`)
 3722	`tcl format`: `enforceBracedExpr` braces an expression whose variable holds an operator or a whole expression (`expr $a $op 2`)
 3724	W210 false positive: a variable that a script given to `catch $script` or `subst $text` sets
-3726	`tcl opt` takes seconds on a procedure that calls itself several times with growing arguments
-3728	TclVM: `eval [list if 1 $x]` runs a script whose last quote or bracket is not closed
 3729	False W210 after a caught global script that always sets the variable
-3730	Runtimes: a link to an element of a scalar is accepted or misreported
 3731	Rename refuses names that it could rename (in Tcllib 42 of 292 TclOO and snit places, 44 of 353 ordinary ones)
 3734	W210 false positives: `[set [pick a]]`, a caught error read in a `switch -glob` arm, and `snit::macro` parameters
 3735	"Inline variable" and "Extract selection into proc" miss variables that are set without being named (`dict with d {}`, `uplevel 0 {set t 2}`)
@@ -91,3 +84,4 @@
 3746	False W210: unknown command in a `while {[command]}` body, and `info exists` beside `interp delete`
 3747	No taint warning for input that a script reads into a variable of another interpreter
 3749	W123 depends on which Tcl library is installed on the machine
+3750	Runtimes: a body with a parse fault: `subst` skips the commands before it, 8.4 runs them, `errorInfo` lacks a frame

@@ -6397,7 +6397,7 @@
   },
   {
     "number": 3539,
-    "state": "open",
+    "state": "closed",
     "title": "Rename breaks the program: exported and imported names, a braced procedure name, a method called through `my` or an object, and a variable read in `namespace eval`",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3539",
     "added_after_initial_inventory": true
@@ -6579,7 +6579,7 @@
   },
   {
     "number": 3574,
-    "state": "open",
+    "state": "closed",
     "title": "Lost W210: an `unset` directly before the read, in a loop that also runs a computed `switch` or `if` body inside `[…]`",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3574",
     "added_after_initial_inventory": true
@@ -7090,7 +7090,7 @@
   },
   {
     "number": 3669,
-    "state": "open",
+    "state": "closed",
     "title": "No E002/E003 for a script written as one word or with `list` inside brackets (`puts [eval g]`)",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3669",
     "added_after_initial_inventory": true
@@ -7356,7 +7356,7 @@
   },
   {
     "number": 3719,
-    "state": "open",
+    "state": "closed",
     "title": "Standalone runtime: a link to an element ignores the array default, and `array default` accepts an element name",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3719",
     "added_after_initial_inventory": true
@@ -7391,14 +7391,14 @@
   },
   {
     "number": 3726,
-    "state": "open",
+    "state": "closed",
     "title": "`tcl opt` takes seconds on a procedure that calls itself several times with growing arguments",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3726",
     "added_after_initial_inventory": true
   },
   {
     "number": 3728,
-    "state": "open",
+    "state": "closed",
     "title": "TclVM: `eval [list if 1 $x]` runs a script whose last quote or bracket is not closed",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3728",
     "added_after_initial_inventory": true
@@ -7412,7 +7412,7 @@
   },
   {
     "number": 3730,
-    "state": "open",
+    "state": "closed",
     "title": "Runtimes: a link to an element of a scalar is accepted or misreported",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3730",
     "added_after_initial_inventory": true
@@ -7520,6 +7520,13 @@
     "state": "open",
     "title": "W123 depends on which Tcl library is installed on the machine",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3749",
+    "added_after_initial_inventory": true
+  },
+  {
+    "number": 3750,
+    "state": "open",
+    "title": "Runtimes: a body with a parse fault: `subst` skips the commands before it, 8.4 runs them, `errorInfo` lacks a frame",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3750",
     "added_after_initial_inventory": true
   }
 ]
