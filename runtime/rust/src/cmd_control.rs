@@ -649,9 +649,9 @@ mod tests {
                 b"0 \xc2\xb5s/# 0 # 0 #/sec 0 net-ms"
             );
             // A real run: eight words with the fixed labels (numbers vary). A
-            // large time budget with a small max-count makes the count exact
-            // (the count limit is reached long before the time limit).
-            run(i, b"set r [timerate {set x 1} 100000 50]");
+            // very long time limit keeps the count exact: a pause in an early
+            // pass makes the command expect the next one past a shorter limit.
+            run(i, b"set r [timerate {set x 1} 1000000000000 50]");
             assert_eq!(run(i, b"llength $r"), b"8");
             assert_eq!(run(i, b"lindex $r 1"), b"\xc2\xb5s/#");
             assert_eq!(run(i, b"lindex $r 2"), b"50");
@@ -661,7 +661,10 @@ mod tests {
             // `break` in the body forces a stop after one iteration.
             assert_eq!(run(i, b"lindex [timerate {break} 1000] 2"), b"1");
             // `continue` counts as a normal iteration.
-            assert_eq!(run(i, b"lindex [timerate {continue} 100000 3] 2"), b"3");
+            assert_eq!(
+                run(i, b"lindex [timerate {continue} 1000000000000 3] 2"),
+                b"3"
+            );
             // An error / return propagates.
             assert_eq!(i.eval_str(b"timerate {error boom} 100"), Code::Error);
             assert_eq!(i.result_bytes(), b"boom");
