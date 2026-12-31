@@ -4288,14 +4288,14 @@ impl FileObjects {
             ..AnalysisResult::default()
         };
         let facts = &analysis.object_handle_facts;
-        records
-            .object_handle_facts
-            .returns_object
-            .clone_from(&facts.returns_object);
-        records
-            .object_handle_facts
-            .method_returns
-            .clone_from(&facts.method_returns);
+        let kept = &mut records.object_handle_facts;
+        kept.returns_object.clone_from(&facts.returns_object);
+        kept.method_returns.clone_from(&facts.method_returns);
+        // A call in another file can give such a body a `return` of its own.
+        for key in &facts.runs_given_script {
+            kept.returns_object.remove(key);
+            kept.method_returns.remove(key);
+        }
         Self {
             text,
             hints,

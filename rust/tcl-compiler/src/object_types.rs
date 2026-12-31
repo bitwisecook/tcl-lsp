@@ -51,6 +51,7 @@ use tcl_lexer::Span;
 use tcl_registry::CommandRegistry;
 
 mod calls;
+mod exits;
 
 use calls::CallResults;
 pub use calls::{ReturnedObject, ReturnedObjects, method_result_classes};
@@ -142,6 +143,12 @@ pub struct ObjectHandleFacts {
     /// every return value is a known object. Read it with
     /// [`method_result_classes`].
     pub method_returns: HashMap<String, ReturnedObjects>,
+    /// The keys of the two maps above whose body runs a script that its caller
+    /// gives. A call in another file can make such a body return anything.
+    pub runs_given_script: HashSet<String>,
+    /// The classes whose own object may answer a constructor word, so that
+    /// `[my new]` in a class method of one gives an unknown object.
+    pub unproved_constructors: HashSet<String>,
     /// The `::`-qualified subset of [`Self::any_scope`] — object handles that
     /// live in a *global* cell rather than a local, so another document's
     /// analysis can join against them.
@@ -451,7 +458,10 @@ fn build_facts_gated(
 ) -> (ObjectHandleFacts, LatticeStats) {
     let owners = OwnerIndex::build(cu, mode);
     let mut sink = FactSink {
-        facts: ObjectHandleFacts::default(),
+        facts: ObjectHandleFacts {
+            unproved_constructors: unproved.clone(),
+            ..ObjectHandleFacts::default()
+        },
         owners: &owners,
         mode,
         saw_constructor_arg: false,
@@ -480,7 +490,8 @@ fn build_facts_gated(
         }
     }
     sink.stats.seeds = sink.facts.any_scope.len();
-    let mut returns = returning_procs(cu);
+    let exits = exits::Exits::of(cu, registry);
+    let mut returns = returning_procs(cu, &exits);
     returns.retain(|_, class| !unproved.contains(*class));
     // Fast path.  The early-out inside `propagate_object_flow`
     // checks the *callee-side* maps (returns / proc params / ctor params),
@@ -503,7 +514,7 @@ fn build_facts_gated(
     // pins all three shapes.
     let calls = hierarchy
         .filter(|hierarchy| !hierarchy.classes.is_empty())
-        .map(|hierarchy| CallResults::new(cu, registry, hierarchy, unproved));
+        .map(|hierarchy| CallResults::new(cu, registry, hierarchy, unproved, &exits));
     let any_edge_can_fire = calls.is_some()
         || !sink.facts.any_scope.is_empty()
         || !returns.is_empty()
@@ -517,7 +528,10 @@ fn build_facts_gated(
         let facts = &mut sink.facts;
         facts.method_returns.clone_from(&elsewhere.method_returns);
         for (proc, class) in &elsewhere.returns_object {
-            if !cu.ir_module.procedures.contains_key(proc) {
+            if !cu.ir_module.procedures.contains_key(proc)
+                && !cu.caller_scope.proc_binding_trust.names(proc)
+                && !unproved.contains(class)
+            {
                 facts.returns_object.insert(proc.clone(), class.clone());
             }
         }
@@ -534,11 +548,22 @@ fn build_facts_gated(
         // Nodes are name-keyed (field-based, object-insensitive) and joins are
         // set union — the economy VTA trades precision for.  Highlight-only,
         // matching the imprecision tolerance documented above.
-        propagate_object_flow(cu, registry, &returns, calls.as_ref(), &mut sink);
+        propagate_object_flow(cu, registry, &returns, calls.as_ref(), &exits, &mut sink);
     }
     let stats = sink.stats;
     let mut facts = sink.facts;
     if mode == FactMode::Full {
+        let module = &cu.ir_module;
+        let procedures = module.procedures.iter().map(|(k, p)| (k, &p.body));
+        let methods = module.methods.iter().map(|(k, m)| (k, &m.body));
+        facts.runs_given_script = procedures
+            .chain(methods)
+            .filter(|(key, body)| {
+                (facts.returns_object.contains_key(*key) || facts.method_returns.contains_key(*key))
+                    && exits.runs_given_script(body)
+            })
+            .map(|(key, _)| key.clone())
+            .collect();
         facts.owner_spans = owners.spans;
         facts.body_cells = owners.cells;
         facts.collections = object_collection_classes(cu);
@@ -747,13 +772,21 @@ impl FactSink<'_> {
 
 /// Callee proc qualified name → the class of the object it returns (the
 /// factory-proc signal behind `set c [makeThing]`).
-fn returning_procs(cu: &CompilationUnit) -> HashMap<&str, &str> {
+fn returning_procs<'a>(
+    cu: &'a CompilationUnit,
+    exits: &exits::Exits<'_>,
+) -> HashMap<&'a str, &'a str> {
     cu.procedures
-        .values()
-        .filter_map(|fu| {
+        .iter()
+        .filter_map(|(key, fu)| {
             (fu.return_type.tcl_type() == Some(tcl_registry::TclType::Object))
                 .then_some(fu.return_type.class_name())
                 .flatten()
+                .filter(|_| {
+                    let proc = cu.ir_module.procedures.get(key);
+                    !cu.caller_scope.proc_binding_trust.names(key)
+                        && proc.is_none_or(|proc| exits.lattice_reads_all(key, &proc.body))
+                })
                 .map(|c| (fu.name.as_str(), c))
         })
         .collect()
@@ -767,13 +800,20 @@ fn returning_procs(cu: &CompilationUnit) -> HashMap<&str, &str> {
 /// method resolves nothing here (the lattice carries no MRO), so the edge
 /// abstains rather than guess — the module-wide "no evidence ≠ no object"
 /// contract.
-fn returning_methods(cu: &CompilationUnit) -> HashMap<&str, &str> {
+fn returning_methods<'a>(
+    cu: &'a CompilationUnit,
+    exits: &exits::Exits<'_>,
+) -> HashMap<&'a str, &'a str> {
     cu.methods
         .iter()
         .filter_map(|(key, fu)| {
             (fu.return_type.tcl_type() == Some(tcl_registry::TclType::Object))
                 .then_some(fu.return_type.class_name())
                 .flatten()
+                .filter(|_| {
+                    let method = cu.ir_module.methods.get(key);
+                    method.is_none_or(|method| exits.lattice_reads_all(key, &method.body))
+                })
                 .map(|c| (key.as_str(), c))
         })
         .collect()
@@ -791,6 +831,7 @@ fn propagate_object_flow<'a>(
     registry: &CommandRegistry,
     returns: &HashMap<&'a str, &'a str>,
     calls: Option<&CallResults<'a>>,
+    exits: &exits::Exits<'_>,
     sink: &mut FactSink,
 ) {
     // Callee proc qualified name → parameter names.
@@ -811,7 +852,7 @@ fn propagate_object_flow<'a>(
                 .then_some((m.class_name.as_str(), (k.as_str(), m.params.as_slice())))
         })
         .collect();
-    let method_returns = returning_methods(cu);
+    let method_returns = returning_methods(cu, exits);
     if calls.is_none()
         && returns.is_empty()
         && proc_params.is_empty()

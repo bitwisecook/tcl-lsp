@@ -689,7 +689,11 @@ fn a_procedure_or_method_that_is_defined_twice() {
     refused(&format!("{TWO_CLASSES}{program}"), "run", "line 3");
     let program = "proc mk {} {return [B new]}\nset o [mk]\n$o go\n\
                    proc mk {} {return [A new]}\nset p [mk]\n$p sum\n";
-    refused(&format!("{TWO_CLASSES}{program}"), "run", "line 5");
+    refused(
+        &format!("{TWO_CLASSES}{program}"),
+        "run",
+        "class is not tracked",
+    );
 }
 
 #[test]
@@ -740,4 +744,43 @@ fn a_class_variable_beside_a_global_one_of_its_name() {
         .replace("incr V;", "set wait 2; incr V;")
         .replace('V', "n");
     refused(&format!("{taken}puts [[C new] go]\n"), "wait", "line 4");
+}
+
+/// `K new` and `S new` make another object before the rename than after it.
+#[test]
+fn a_class_name_that_goes_to_another_class() {
+    let start = "oo::class create A {method |go {} {puts a}}\noo::class create K {superclass A}\n\
+                 oo::class create B {method go {} {puts b}}\nproc run {o} {$o go}\n";
+    for moves in [
+        "rename K S\noo::class create K {superclass S}\nrun [K new]\n",
+        "proc swap {} {rename K S; rename B K}\nswap\nrun [K new]\n",
+    ] {
+        refused(&format!("{start}{moves}"), "run", "line 5");
+    }
+    for moves in [
+        "if {[info exists x]} {rename K S} else {rename B S}\n",
+        "set n S\nrename K $n\n",
+    ] {
+        let program = format!("{start}{moves}run [S new]\n");
+        refused(&program, "run", "class is not tracked");
+    }
+    let one = "oo::class create K {method |go {} {puts k}}\nrename K S\n[S new] go\n";
+    changes(one, "go", "run");
+}
+
+#[test]
+fn a_call_on_the_class_of_an_object() {
+    let program = "oo::class create A {}\noo::objdefine A method |go {} {puts a}\n\
+                   oo::class create B {}\noo::objdefine B method ~go {} {puts b}\n\
+                   set o [A new]\n";
+    changes(
+        &format!("{program}[info object class $o] go\n"),
+        "go",
+        "run",
+    );
+    for change in ["class B", "{class B}", "class $c"] {
+        let change = format!("set c B\noo::objdefine $o {change}\n");
+        let program = format!("{program}{change}[info object class $o] go\n");
+        refused(&program, "run", "line 8");
+    }
 }

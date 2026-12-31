@@ -186,6 +186,7 @@ fn add(class: &mut ClassDef, other: ClassDef) {
             &mut class.class_object_relations,
             other.class_object_relations,
         ),
+        (&mut class.class_forwards, other.class_forwards),
     ] {
         for name in theirs {
             if !ours.contains(&name) {

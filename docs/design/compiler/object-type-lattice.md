@@ -44,6 +44,8 @@ per-item incremental path reach.
 | `owner_spans` | sorted by `(start, end)` | `(span, unit, class?)` per proc / method, for `owner_at(offset)` |
 | `collections` | bare name | `object_collection_classes` verbatim |
 | `returns_object` | proc qualified name | the factory-return class |
+| `method_returns` | `class::method` | the objects a method returns: instances, `[self]` or `[my new]` |
+| `unproved_constructors` | class qualified name | the classes whose own object may answer `new` or `create` |
 | `global_object_cells` | `::`-qualified name | the `::`-qualified subset of `any_scope` |
 
 ### Owner attribution
@@ -66,7 +68,22 @@ word — a computed member (`[$a $m]`) proves nothing.  A receiver class that
 merely inherits the method resolves nothing (the lattice carries no MRO),
 so the edge abstains there.
 
-…with one override: a name that is a **class instance variable** is owned
+### What a body returns
+
+A call has a class only when every way out of the body is known
+(`object_types/exits.rs`): each `return`, the last command of every branch, a
+`tailcall`, and the `return -code return` of a helper. A computed script, a
+script for another frame, `expr` and a variable that something other than a
+plain `set` writes make the result unknown. An unknown result gives no W308,
+and a rename that needs it is refused.
+
+`[my new]` gives an instance of the receiver only while nothing on the class's
+own object answers the constructor word: a method, forward, mixin or filter
+there, or `unknown` beside an unexported `new`.
+
+### Class instance variables
+
+There is one override to the owners above: a name that is a **class instance variable** is owned
 by the **class**, unioned across its methods. That union is not a
 convenience — it is the interprocedural bridge issue #797 needs. An object
 built into `Pins` in `Device::add` and dispatched from `Pins` in
