@@ -90,3 +90,4 @@
 3745	Rename changes a program without a refusal in rare forms: a variable named only by values, `app::$f`, an object whose class changes through a computed word, a class behind an alias
 3746	False W210: unknown command in a `while {[command]}` body, and `info exists` beside `interp delete`
 3747	No taint warning for input that a script reads into a variable of another interpreter
+3749	W123 depends on which Tcl library is installed on the machine

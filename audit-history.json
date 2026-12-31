@@ -7514,5 +7514,12 @@
     "title": "No taint warning for input that a script reads into a variable of another interpreter",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3747",
     "added_after_initial_inventory": true
+  },
+  {
+    "number": 3749,
+    "state": "open",
+    "title": "W123 depends on which Tcl library is installed on the machine",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3749",
+    "added_after_initial_inventory": true
   }
 ]

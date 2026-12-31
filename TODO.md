@@ -2,9 +2,9 @@
 
 The release was published on 10 September 2026 at 19:16:09 UTC. The initial inventory has 412 issues, 49 open and 363 closed. Initial `rust` head is `5d64999c9`.
 
-**828 of 934 issues assigned here verified complete.** 39 issues are assigned to another chat. The audit excludes 3 issues and records 0 handoffs. The audit has added 533 findings.
+**828 of 935 issues assigned here verified complete.** 39 issues are assigned to another chat. The audit excludes 3 issues and records 0 handoffs. The audit has added 533 findings.
 
-0 issues have no individual review yet. 67 issues assigned here were open at the latest GitHub check.
+0 issues have no individual review yet. 68 issues assigned here were open at the latest GitHub check.
 
 `[ ]` means the individual review has not started. `[verified complete]` requires evidence the reported behaviour and its relevant controls pass through the affected product, the fix sits in the shared owning layer, and the fix is merged on `rust`. GitHub closure and labels must also be confirmed. Merge ancestry on its own keeps an issue `[investigating]`. `[behaviour verified]` records passing product and interpreter checks pending proof of the equivalent shared implementation on rust. The linked report is the source for issue scope.
 
@@ -21,7 +21,7 @@ The [residual issue index](notes/residual-issues.md) links structural follow-ups
 | Status | Issues |
 | --- | ---: |
 | verified complete | 828 |
-| reported | 57 |
+| reported | 58 |
 | other chat | 39 |
 | performance test | 23 |
 | partly fixed | 9 |
@@ -573,7 +573,7 @@ The [residual issue index](notes/residual-issues.md) links structural follow-ups
 - [verified complete] C471 W210 false positive: a variable set in a `catch` body that also has an `if` or a loop. [Issue #3559](https://github.com/bitwisecook/tcl-lsp/issues/3559). PR #3661 merged at `rust` `e7bc2978d0`. Clean merge build: every repro is right. [Receipts](notes/release-2.2.8/chunk-02/merged-e7bc2978d/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3559#issuecomment-8221007902). Issue closed.
 - [verified complete] C472 W210 false positive: `[info exists x]` does not guard a read in a file with a computed `proc` name. [Issue #3644](https://github.com/bitwisecook/tcl-lsp/issues/3644). PR #3661 merged at `rust` `e7bc2978d0`. Clean merge build: every repro is right. [Receipts](notes/release-2.2.8/chunk-02/merged-e7bc2978d/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3644#issuecomment-8221034287). Issue closed.
 
-## Added since the initial inventory (563)
+## Added since the initial inventory (564)
 
 - [other chat] [#2711](https://github.com/bitwisecook/tcl-lsp/issues/2711) Diagnose invalid literal Tcl regular expressions — Enhancement: diagnose literal regexp/regsub, lsearch -regexp, both switch clause forms and iRules matches_regex with dialect-compatible compile errors and positioned CLI/editor output; dynamic patterns abstain and validation is bounded. Owner: registry pattern-role metadata, shared Tcl regex compiler and generic compiler diagnostics. Verify all consumers and dynamic/valid controls through CLI and settled LSP. Related to #2456 only by regex owner; not its latency fix or a confirmed duplicate. The source-matched CLI emits no invalid-regex finding for the requested literal sites. Pinned Tcl 8.6 and 9.0 return compile errors for the malformed patterns and accept valid and non-regex controls. Existing pattern role and bounded Tcl regex compilation are the shared owners. Editor replay remains pending. Product regressions for CLI and editor are staged. The implementation design reuses registry pattern positions and the shared budgeted Tcl ARE compiler during existing analysis.
 - [other chat] [#2712](https://github.com/bitwisecook/tcl-lsp/issues/2712) Warn when an iRule exceeds the BIG-IP storage limit — Enhancement: verify supported-TMOS boundary before adding an over 65,519-character diagnostic, with exactly-at/one-over source including comments/whitespace and separate embedded bodies mapped to original rules. Owner: dialect-backed source constraints plus shared embedded-rule extraction/ranges. Verification needs real supported BIG-IP boundary evidence and CLI/LSP embedded/standalone controls; stock Tcl is not the appliance oracle. Distinct from existing line-length and character checks; no duplicate established.
@@ -1138,6 +1138,7 @@ The [residual issue index](notes/residual-issues.md) links structural follow-ups
 - [reported] [#3745](https://github.com/bitwisecook/tcl-lsp/issues/3745) Rename changes a program without a refusal in rare forms: a variable named only by values, `app::$f`, an object whose class changes through a computed word, a class behind an alias — Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md).
 - [reported] [#3746](https://github.com/bitwisecook/tcl-lsp/issues/3746) False W210: unknown command in a `while {[command]}` body, and `info exists` beside `interp delete` — Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md).
 - [reported] [#3747](https://github.com/bitwisecook/tcl-lsp/issues/3747) No taint warning for input that a script reads into a variable of another interpreter — Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md).
+- [reported] [#3749](https://github.com/bitwisecook/tcl-lsp/issues/3749) W123 depends on which Tcl library is installed on the machine — Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md).
 
 ## Open at the start of the audit (49)
 
