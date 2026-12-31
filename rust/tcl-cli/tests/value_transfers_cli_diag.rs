@@ -237,6 +237,8 @@ fn w210_ordered_reads_keep_reaching_bindings_3122() {
         assert_eq!(w210_positions(unmatched, &dialect), [], "{dialect}");
         let never = unmatched.replace("$line m", "b m");
         assert_eq!(w210_positions(&never, &dialect), [(3, 16)], "{dialect}");
+        let alone = never.replace(" [set n 1]", "");
+        assert_eq!(w210_positions(&alone, &dialect), [(3, 16)], "{dialect}");
         let rebound = "proc noout args {return 1}\nset target noout\ninterp alias {} regexp {} $target\nproc p {line} {\n    while {[regexp {(a)} $line -> start]} {\n        set start [lindex $start 0]\n        break\n    }\n}\np abc\n";
         assert_eq!(w210_positions(rebound, &dialect), [(6, 27)], "{dialect}");
     }
