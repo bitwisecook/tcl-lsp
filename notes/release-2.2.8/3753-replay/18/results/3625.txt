@@ -1,0 +1,3 @@
+r7 (a059a8b845): init.tcl 3.4 to 3.8 ms, tcltest.tcl 714 and 719 ms
+r10 (63039a618b): init.tcl 3.4 to 3.5 ms, tcltest.tcl 735 and 928 ms
+Two runs each, development build, --tcl-version 9.0.

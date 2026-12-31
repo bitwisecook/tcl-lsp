@@ -1,0 +1,24 @@
+@@ 3673-n1 +W210 tcl8.6
+catch {namespace eval :: {open /no/such; set x 1}}
+puts $x
+@@ 3673-n2 +W210 tcl8.6
+catch {namespace eval q {open /no/such; set ::x 1}}
+puts $x
+@@ 3673-n3 +W210 tcl8.6
+namespace eval q {catch {uplevel #0 {open /no/such; set x 1}}}
+puts $x
+@@ 3673-n4 +W210 tcl8.6
+if {[catch {uplevel #0 {open /no/such; set x 1}}]} {puts bad}
+puts $x
+@@ 3673-n5 -W210 tcl8.6
+catch {namespace eval :: {set x 1; open /no/such}}
+puts $x
+@@ 3673-n6 -W210 tcl8.6
+catch {uplevel #0 {set x 1}}
+puts $x
+@@ 3673-n7 -W210 tcl8.6
+catch {namespace eval :: {set x 1}}
+puts $x
+@@ 3673-n7 +W210 tcl8.6
+if {[catch {open /nx; set x 1}]} {puts bad}
+puts $x

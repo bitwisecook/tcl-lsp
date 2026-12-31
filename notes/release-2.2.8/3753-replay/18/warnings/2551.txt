@@ -1,0 +1,31 @@
+@@ 2551-n1 +W001 tcl8.6
+proc t {label script} {puts $label; uplevel 1 $script}
+t bad {set f 1; string lenth abc}
+@@ 2551-n2 +W123 tcl8.6
+proc t {label script} {uplevel 1 $script}
+t bad {nosuchcmd abc}
+@@ 2551-n3 +W123 tcl8.6
+proc t {script} {eval $script}
+t {nosuchcmd abc}
+@@ 2551-n4 +W123 tcl8.6
+proc t {script} {uplevel #0 $script}
+t {nosuchcmd abc}
+@@ 2551-n5 +W123 tcl8.6
+proc t {script} {catch $script}
+t {nosuchcmd abc}
+@@ 2551-n6 +W210 tcl8.6
+proc t {script} {eval $script}
+proc p {} {set x 1; t {puts $x}}
+p
+@@ 2551-n7 -W210 tcl8.6
+proc t {script} {uplevel 1 $script}
+proc p {} {set x 1; t {puts $x}}
+p
+@@ 2551-n8 -W210 tcl8.6
+proc t {script} {uplevel #0 $script}
+proc p {} {t {set ::z 1}; puts $::z}
+p
+@@ 2551-n9 +E tcl8.6
+proc t {label script} {puts $label; uplevel 1 $script}
+set f [open /tmp/x w]
+t bad-dir {close $f sideways}

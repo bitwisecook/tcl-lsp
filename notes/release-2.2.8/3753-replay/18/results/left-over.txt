@@ -1,0 +1,62 @@
+ok   2551-n1 +W001 | tclsh: bad / unknown or ambiguous subcommand "lenth": must be bytelength, cat, compare, equal, first, index, is, last, length, map, match, range, repeat, replace, reverse, tolower, totitle, toupper, trim, trimleft, trimright, wordend, or w
+ok   2551-n2 +W123 | tclsh: invalid command name "nosuchcmd" /     while executing / "nosuchcmd abc" /     ("uplevel" body line 1) /     invoked from within / "uplevel 1 $script" /     (procedure "t" line 1) /     invoked from within / "t bad {nosuchcmd abc}" /     (file "/tm
+ok   2551-n3 +W123 | tclsh: invalid command name "nosuchcmd" /     while executing / "nosuchcmd abc" /     ("eval" body line 1) /     invoked from within / "eval $script" /     (procedure "t" line 1) /     invoked from within / "t {nosuchcmd abc}" /     (file "/tmp/tmprkrofrj
+ok   2551-n4 +W123 | tclsh: invalid command name "nosuchcmd" /     while executing / "nosuchcmd abc" /     ("uplevel" body line 1) /     invoked from within / "uplevel #0 $script" /     (procedure "t" line 1) /     invoked from within / "t {nosuchcmd abc}" /     (file "/tmp/t
+ok   2551-n5 +W123 | tclsh: 
+BAD  2551-n6 +W210 | tclsh: can't read "x": no such variable /     while executing / "puts $x" /     ("eval" body line 1) /     invoked from within / "eval $script" /     (procedure "t" line 1) /     invoked from within / "t {puts $x}" /     (procedure "p" line 1) /     invoked
+       1:23: warning W101     eval with substituted arguments risks code injection. Prefer direct invocation or {*}$cmdList to preserve argument boundaries.
+ok   2551-n7 -W210 | tclsh: 1 / 
+ok   2551-n8 -W210 | tclsh: 1 / 
+BAD  2551-n9 +E | tclsh: bad-dir / bad direction "sideways": must be read or write /     while executing / "close $f sideways" /     ("uplevel" body line 1) /     invoked from within / "uplevel 1 $script" /     (procedure "t" line 1) /     invoked from within / "t bad-dir 
+       no diagnostics
+BAD  3093-1 +W210:'k' | tclsh:  /  / ==== a d FAILED / ==== Contents of test case: / array set a {k 1}; unset a(k); array set a {other 2}; list $a(k) / ---- Test generated error; Return code was: 1 / ---- Return code should have been one of: 0 2 / ---- errorInfo: can't read 
+       2:87: warning W210     Variable 'a(k)' is read before it is set
+ok   3093-2 -W210 | tclsh: 
+ok   3093-3 +W210:'x' | tclsh:  /  / ==== a d FAILED / ==== Contents of test case: / foreach i {} {set x 1}; set x / ---- Test generated error; Return code was: 1 / ---- Return code should have been one of: 0 2 / ---- errorInfo: can't read "x": no such variable /     while exe
+ok   3093-4 -W210 | tclsh: 
+ok   3093-5 -W210 | tclsh:  /  / ==== a d FAILED / ==== Contents of test case: / dict with {} {}; set d {k 1}; dict with d {set k} / ---- Test generated error; Return code was: 1 / ---- Return code should have been one of: 0 2 / ---- errorInfo: can't read "": no such var
+ok   3093-6 -W210 | tclsh: 
+ok   3093-7 -W210 | tclsh: 
+ok   3093-8 -W210 | tclsh: 
+ok   3093-9 +W210:'found' | tclsh:  /  / ==== a d FAILED / ==== Contents of test case: / set found; fill found / ---- Test generated error; Return code was: 1 / ---- Return code should have been one of: 0 2 / ---- errorInfo: can't read "found": no such variable /     while executi
+ok   3093-10 -W210 | tclsh: 
+ok   3093-11 -W210 | tclsh: 
+ok   3126-1 +W210:'x' | tclsh: can't read "x": no such variable /     while executing / "expr {$x + [set x 1]}" /     (procedure "p" line 1) /     invoked from within / "p" /     (file "3126-1.tcl" line 2) / 
+ok   3126-2 +W210:'x' | tclsh: can't read "x": no such variable /     while executing / "list $x [gets stdin x]" /     (procedure "p" line 1) /     invoked from within / "p" /     (file "3126-2.tcl" line 2) / 
+ok   3126-3 +W210:'x' | tclsh: can't read "x": no such variable /     while executing / "list $x [regexp a a x]" /     (procedure "p" line 1) /     invoked from within / "p" /     (file "3126-3.tcl" line 2) / 
+ok   3126-4 +W210:'x' | tclsh: can't read "x": no such variable /     while executing / "list $x [lassign {1} x]" /     (procedure "p" line 1) /     invoked from within / "p" /     (file "3126-4.tcl" line 2) / 
+ok   3126-5 +W210:'x' | tclsh: can't read "x": no such variable /     while executing / "list $x [catch {set x 1} x]" /     (procedure "p" line 1) /     invoked from within / "p" /     (file "3126-5.tcl" line 2) / 
+ok   3126-6 +W210:'x | tclsh: can't read "x(k)": no such variable /     while executing / "list $x(k) [array set x {k 1}]" /     (procedure "p" line 1) /     invoked from within / "p" /     (file "3126-6.tcl" line 2) / 
+ok   3126-7 +W210:'z' | tclsh: can't read "z": no such variable /     while executing / "while {$z && [set z 1]} {}" /     (procedure "p" line 1) /     invoked from within / "p" /     (file "3126-7.tcl" line 2) / 
+ok   3126-8 +W210:'x' | tclsh: can't read "x": no such variable /     while executing / "if {$x && [set x 1]} {}" /     (procedure "p" line 1) /     invoked from within / "p" /     (file "3126-8.tcl" line 2) / 
+ok   3126-9 +W210:'x' | tclsh: can't read "x": no such variable /     while executing / "expr {($x && [set x 1]) ? 1 : 2}" /     (procedure "p" line 1) /     invoked from within / "p" /     (file "3126-9.tcl" line 2) / 
+ok   3126-10 +W210:'k' | tclsh: can't read "k": no such variable /     while executing / "list $k [set k 1]" /     (procedure "p" line 1) /     invoked from within / "p" /     (file "3126-10.tcl" line 2) / 
+ok   3126-11 +W210:'x' | tclsh: can't read "x": no such variable /     while executing / "puts $x" /     (procedure "p" line 1) /     invoked from within / "p" /     (file "3126-11.tcl" line 2) / 
+BAD  3126-12 +W210:'x' | tclsh: can't read "x": no such variable /     while executing / "puts $x" /     (procedure "p" line 1) /     invoked from within / "p" /     (file "3126-12.tcl" line 3) / 
+       2:56: warning T101     Tainted variable $x flows into puts; output may contain injected content
+ok   3673-n1 +W210 | tclsh: can't read "x": no such variable /     while executing / "puts $x" /     (file "3673-n1.tcl" line 2) / 
+ok   3673-n2 +W210 | tclsh: can't read "x": no such variable /     while executing / "puts $x" /     (file "3673-n2.tcl" line 2) / 
+ok   3673-n3 +W210 | tclsh: can't read "x": no such variable /     while executing / "puts $x" /     (file "3673-n3.tcl" line 2) / 
+BAD  3673-n4 +W210 | tclsh: bad / can't read "x": no such variable /     while executing / "puts $x" /     (file "3673-n4.tcl" line 2) / 
+       1:6: hint    W302     catch without a result variable silently swallows errors. Consider capturing the result: catch {…} result
+ok   3673-n5 -W210 | tclsh: 1 / 
+ok   3673-n6 -W210 | tclsh: 1 / 
+ok   3673-n7 -W210 | tclsh: bad / can't read "x": no such variable /     while executing / "puts $x" /     (file "3673-n7.tcl" line 2) / 
+BAD  3673-n7 +W210 | tclsh: bad / can't read "x": no such variable /     while executing / "puts $x" /     (file "3673-n7.tcl" line 2) / 
+       1:6: hint    W302     catch without a result variable silently swallows errors. Consider capturing the result: catch {…} result
+ok   3677-n1 -W210 | tclsh: 
+ok   3677-n2 -W210 | tclsh: 
+ok   3677-n3 -W210 | tclsh: 
+ok   3677-n4 -W210 | tclsh: 
+ok   3677-n5 -W210 | tclsh: 
+ok   3677-n6 -W210 | tclsh: 
+BAD  3677-n7 +W210 | tclsh: can't read "w": no such variable /     while executing / "list $w" /     (procedure "p" line 1) /     invoked from within / "p" /     (file "3677-n7.tcl" line 2) / 
+       no diagnostics
+BAD  3677-n8 +W210 | tclsh: can't read "w": no such variable /     while executing / "list $w" /     (procedure "p" line 1) /     invoked from within / "p" /     (file "3677-n8.tcl" line 2) / 
+       no diagnostics
+ok   3677-n9 +W210 | tclsh: can't read "w": no such variable /     while executing / "list $w" /     (procedure "p" line 1) /     invoked from within / "p" /     (file "3677-n9.tcl" line 2) / 
+BAD  3677-n10 +W210 | tclsh: can't read "missing": no such variable /     while executing / "dict with missing {list ok}" /     (procedure "p" line 1) /     invoked from within / "p" /     (file "3677-n10.tcl" line 2) / 
+       no diagnostics
+ok   3677-n11 +W210 | tclsh: can't read "a(k)": no such element in array /     while executing / "list $a(k)" /     (procedure "p" line 1) /     invoked from within / "p" /     (file "3677-n11.tcl" line 2) / 
+BAD  3677-n12 -W210 | tclsh: 
+       1:40: warning W210     Variable 'y' is read before it is set

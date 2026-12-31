@@ -1,0 +1,137 @@
+@@ 3734-1a -W210
+proc pick a {return b}
+proc p {} {
+    set b found
+    puts [set [pick a]]
+}
+p
+@@ 3734-1b -W210
+proc pick {} {return x}
+proc p {} {set bx found; puts [set b[pick]]}
+p
+@@ 3734-1c -W210
+proc pick a {return b}
+proc p {} {set b(m) found; puts [set [pick a](m)]}
+p
+@@ 3734-1d -W210
+proc pick {} {return b}
+proc p {} {puts [info exists [pick]]}
+p
+@@ 3734-1e +W210:'b'
+proc p {} {puts [set b]}
+p
+@@ 3734-2a -W210
+proc p {line} {
+    switch -glob -- $line {
+        "a*" {
+            set code [catch {foo} err]
+            puts $err
+        }
+        default {}
+    }
+}
+p abc
+@@ 3734-2b -W210
+proc p {line} {
+    switch -regexp -- $line {
+        "^a" {
+            set code [catch {foo} err]
+            puts $err
+        }
+        default {}
+    }
+}
+p abc
+@@ 3734-2c -W210
+proc p {line} {
+    switch -exact -- $line {
+        abc {
+            set code [catch {foo} err]
+            puts $err
+        }
+        default {}
+    }
+}
+p abc
+@@ 3734-2d -W210
+proc p {line} {
+    switch -glob -- $line {
+        "a*" {
+            catch {foo} err
+            puts $err
+        }
+        default {}
+    }
+}
+p abc
+@@ 3734-2e +W210:'err'
+proc p {line} {
+    switch -glob -- $line {
+        "a*" {
+            puts $err
+            set code [catch {foo} err]
+        }
+        default {}
+    }
+}
+p abc
+@@ 3734-2f +W210:'err'
+proc p {line} {
+    switch -regexp -- $line {
+        "^a" {set code [catch {foo} err]}
+        "^b" {puts $err}
+        default {}
+    }
+}
+p b
+@@ 3734-3a -W210
+package require snit
+snit::macro say {name var suffix} {
+    proc $name$suffix {} [string map [list @v@ $var] {return @v@}]
+}
+snit::type T {
+    say hi there 1
+    method go {} {return [hi1]}
+}
+puts [[T %AUTO%] go]
+@@ 3734-3b -W210
+package require snit
+snit::type T {}
+snit::method T say {text} {return <$text>}
+snit::typemethod T tell {text} {return "$text!"}
+puts [[T %AUTO%] say hi][T tell hi]
+@@ 3734-3c -W210
+package require snit
+snit::type T {
+    method show {} {return [string length $win]}
+}
+puts [[T %AUTO%] show]
+@@ 3734-3d -W210
+package require snit
+snit::macro methodasproc {var method suffix} {
+    proc $method$suffix {args} [string map [list @v@ $var @m@ $method] {
+	upvar 1 {@v@} dst
+	return [eval [linsert $args 0 $dst {@m@}]]
+    }]
+}
+snit::type T {
+    methodasproc store length _len
+    method go {} {set store string; return [length_len abc]}
+}
+puts [[T %AUTO%] go]
+@@ 3734-3e -W210
+package require snit
+snit::macro m {n {d 1} args} {list $n$d$args}
+snit::type T {m a}
+@@ 3734-3f +W210:'zz'
+package require snit
+snit::macro m {n {d 1} args} {list $n$d$args$zz}
+snit::type T {m a}
+@@ 3734-3g -W210
+package require snit
+snit::macro wip::methodasproc {var method suffix} {
+    proc $method$suffix {args} [string map [list @v@ $var @m@ $method] {
+	upvar 1 {@v@} dst
+	return [eval [linsert $args 0 $dst {@m@}]]
+    }]
+}

@@ -1,0 +1,105 @@
+== v227
+BAD  3734-1a -W210 | tclsh: found / 
+       1:11: hint    W214     Parameter 'a' of proc '::pick' is unused
+       4:5: warning W210     Variable 'pick a' is read before it is set
+BAD  3734-1b -W210 | tclsh: found / 
+       2:26: warning W210     Variable 'bpick' is read before it is set
+BAD  3734-1c -W210 | tclsh: found / 
+       1:11: hint    W214     Parameter 'a' of proc '::pick' is unused
+       2:28: warning W210     Variable 'pick a(m)' is read before it is set
+BAD  3734-1d -W210 | tclsh: 0 / 
+       2:12: warning W210     Variable 'pick' is read before it is set
+ok   3734-1e +W210:'b' | tclsh: can't read "b": no such variable /     while executing / "set b" /     (procedure "p" line 1) /     invoked from within / "p" /     (file "3734-1e.tcl" line 2) / 
+BAD  3734-2a -W210 | tclsh: invalid command name "foo" / 
+       2:5: warning W210     Variable 'err' is read before it is set
+       4:30: hint    W123     Unknown command 'foo'; did you mean 'for'? The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub foo {…} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set.
+BAD  3734-2b -W210 | tclsh: invalid command name "foo" / 
+       2:5: warning W210     Variable 'err' is read before it is set
+       4:30: hint    W123     Unknown command 'foo'; did you mean 'for'? The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub foo {…} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set.
+ok   3734-2c -W210 | tclsh: invalid command name "foo" / 
+ok   3734-2d -W210 | tclsh: invalid command name "foo" / 
+ok   3734-2e +W210:'err' | tclsh: can't read "err": no such variable /     while executing / "puts $err" /     (procedure "p" line 4) /     invoked from within / "p abc" /     (file "3734-2e.tcl" line 10) / 
+ok   3734-2f +W210:'err' | tclsh: can't read "err": no such variable /     while executing / "puts $err" /     (procedure "p" line 4) /     invoked from within / "p b" /     (file "3734-2f.tcl" line 8) / 
+ok   3734-3a -W210 | tclsh: there / 
+ok   3734-3b -W210 | tclsh: <hi>hi! / 
+BAD  3734-3c -W210 | tclsh: 4 / 
+       3:43: warning W210     Variable 'win' is read before it is set
+ok   3734-3d -W210 | tclsh: 3 / 
+BAD  3734-3e -W210 | tclsh: 
+       2:1: warning W210     Variable 'args' is read before it is set
+       2:1: warning W210     Variable 'd' is read before it is set
+       2:1: warning W210     Variable 'n' is read before it is set
+ok   3734-3f +W210:'zz' | tclsh: can't read "zz": no such variable /     while executing / "list $n$d$args$zz" /     (procedure "m" line 1) /     invoked from within / "m a" /     invoked from within / "$compiler eval $body" /     (procedure "Comp.Compile" line 62) /     invoked f
+BAD  3734-3g -W210 | tclsh: 
+       2:1: warning W210     Variable 'method' is read before it is set
+       2:1: warning W210     Variable 'suffix' is read before it is set
+       2:1: warning W210     Variable 'var' is read before it is set
+ok   beside-1 -W210 | tclsh: 120 / 
+ok   beside-2 -W210 | tclsh: 120 / 
+ok   beside-3 -W210 | tclsh: 616263 / 
+== r7
+BAD  3734-1a -W210 | tclsh: found / 
+       1:11: hint    W214     Parameter 'a' of proc '::pick' is unused
+       4:5: warning W210     Variable 'pick a' is read before it is set
+BAD  3734-1b -W210 | tclsh: found / 
+       2:26: warning W210     Variable 'bpick' is read before it is set
+BAD  3734-1c -W210 | tclsh: found / 
+       1:11: hint    W214     Parameter 'a' of proc '::pick' is unused
+       2:28: warning W210     Variable 'pick a(m)' is read before it is set
+BAD  3734-1d -W210 | tclsh: 0 / 
+       2:12: warning W210     Variable 'pick' is read before it is set
+ok   3734-1e +W210:'b' | tclsh: can't read "b": no such variable /     while executing / "set b" /     (procedure "p" line 1) /     invoked from within / "p" /     (file "3734-1e.tcl" line 2) / 
+BAD  3734-2a -W210 | tclsh: invalid command name "foo" / 
+       2:5: warning W210     Variable 'err' is read before it is set
+       4:30: hint    W123     Unknown command 'foo'; did you mean 'for'? The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub foo {…} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set.
+BAD  3734-2b -W210 | tclsh: invalid command name "foo" / 
+       2:5: warning W210     Variable 'err' is read before it is set
+       4:30: hint    W123     Unknown command 'foo'; did you mean 'for'? The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub foo {…} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set.
+ok   3734-2c -W210 | tclsh: invalid command name "foo" / 
+ok   3734-2d -W210 | tclsh: invalid command name "foo" / 
+ok   3734-2e +W210:'err' | tclsh: can't read "err": no such variable /     while executing / "puts $err" /     (procedure "p" line 4) /     invoked from within / "p abc" /     (file "3734-2e.tcl" line 10) / 
+ok   3734-2f +W210:'err' | tclsh: can't read "err": no such variable /     while executing / "puts $err" /     (procedure "p" line 4) /     invoked from within / "p b" /     (file "3734-2f.tcl" line 8) / 
+ok   3734-3a -W210 | tclsh: there / 
+ok   3734-3b -W210 | tclsh: <hi>hi! / 
+BAD  3734-3c -W210 | tclsh: 4 / 
+       3:43: warning W210     Variable 'win' is read before it is set
+ok   3734-3d -W210 | tclsh: 3 / 
+BAD  3734-3e -W210 | tclsh: 
+       2:1: warning W210     Variable 'args' is read before it is set
+       2:1: warning W210     Variable 'd' is read before it is set
+       2:1: warning W210     Variable 'n' is read before it is set
+ok   3734-3f +W210:'zz' | tclsh: can't read "zz": no such variable /     while executing / "list $n$d$args$zz" /     (procedure "m" line 1) /     invoked from within / "m a" /     invoked from within / "$compiler eval $body" /     (procedure "Comp.Compile" line 62) /     invoked f
+BAD  3734-3g -W210 | tclsh: 
+       2:1: warning W210     Variable 'method' is read before it is set
+       2:1: warning W210     Variable 'suffix' is read before it is set
+       2:1: warning W210     Variable 'var' is read before it is set
+BAD  beside-1 -W210 | tclsh: 120 / 
+       2:25: warning W210     Variable 'r' is read before it is set
+ok   beside-2 -W210 | tclsh: 120 / 
+BAD  beside-3 -W210 | tclsh: 616263 / 
+       1:42: warning W210     Variable 'r' is read before it is set
+== r10
+ok   3734-1a -W210 | tclsh: found / 
+ok   3734-1b -W210 | tclsh: found / 
+ok   3734-1c -W210 | tclsh: found / 
+ok   3734-1d -W210 | tclsh: 0 / 
+ok   3734-1e +W210:'b' | tclsh: can't read "b": no such variable /     while executing / "set b" /     (procedure "p" line 1) /     invoked from within / "p" /     (file "3734-1e.tcl" line 2) / 
+ok   3734-2a -W210 | tclsh: invalid command name "foo" / 
+ok   3734-2b -W210 | tclsh: invalid command name "foo" / 
+ok   3734-2c -W210 | tclsh: invalid command name "foo" / 
+ok   3734-2d -W210 | tclsh: invalid command name "foo" / 
+ok   3734-2e +W210:'err' | tclsh: can't read "err": no such variable /     while executing / "puts $err" /     (procedure "p" line 4) /     invoked from within / "p abc" /     (file "3734-2e.tcl" line 10) / 
+ok   3734-2f +W210:'err' | tclsh: can't read "err": no such variable /     while executing / "puts $err" /     (procedure "p" line 4) /     invoked from within / "p b" /     (file "3734-2f.tcl" line 8) / 
+ok   3734-3a -W210 | tclsh: there / 
+ok   3734-3b -W210 | tclsh: <hi>hi! / 
+BAD  3734-3c -W210 | tclsh: 4 / 
+       3:43: warning W210     Variable 'win' is read before it is set
+ok   3734-3d -W210 | tclsh: 3 / 
+ok   3734-3e -W210 | tclsh: 
+ok   3734-3f +W210:'zz' | tclsh: can't read "zz": no such variable /     while executing / "list $n$d$args$zz" /     (procedure "m" line 1) /     invoked from within / "m a" /     invoked from within / "$compiler eval $body" /     (procedure "Comp.Compile" line 62) /     invoked f
+ok   3734-3g -W210 | tclsh: 
+BAD  beside-1 -W210 | tclsh: 120 / 
+       2:25: warning W210     Variable 'r' is read before it is set
+ok   beside-2 -W210 | tclsh: 120 / 
+BAD  beside-3 -W210 | tclsh: 616263 / 
+       1:42: warning W210     Variable 'r' is read before it is set

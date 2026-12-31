@@ -1,0 +1,10 @@
+@@ beside-1 -W210
+set c x
+puts [scan $c %c r; set r]
+@@ beside-2 -W210
+set c x
+scan $c %c r
+puts $r
+@@ beside-3 -W210
+proc p e {puts [binary scan $e H* r; set r]}
+p abc

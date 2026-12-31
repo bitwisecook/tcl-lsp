@@ -1,0 +1,35 @@
+@@ 3093-1 +W210:'k' tcl8.6
+package require tcltest
+::tcltest::test a d -body {array set a {k 1}; unset a(k); array set a {other 2}; list $a(k)} -result {}
+@@ 3093-2 -W210 tcl8.6
+package require tcltest
+::tcltest::test a d -body {array set a {k 1}; unset a(k); array set a {k 2}; list $a(k)} -result 2
+@@ 3093-3 +W210:'x' tcl8.6
+package require tcltest
+::tcltest::test a d -body {foreach i {} {set x 1}; set x} -result {}
+@@ 3093-4 -W210 tcl8.6
+package require tcltest
+::tcltest::test a d -body {foreach i {1 2} {set x 1; break}; set x} -result 1
+@@ 3093-5 -W210 tcl8.6
+package require tcltest
+::tcltest::test a d -body {dict with {} {}; set d {k 1}; dict with d {set k}} -result 1
+@@ 3093-6 -W210 tcl8.6
+package require tcltest
+::tcltest::test a d -body {set d {k 1}; dict with d {set k}} -result 1
+@@ 3093-7 -W210 tcl8.6
+package require tcltest
+::tcltest::test a d -body {try {throw {A B} m} trap {} {} {set x 1}; set x} -result 1
+@@ 3093-8 -W210 tcl8.6
+package require tcltest
+proc fill n {upvar 1 $n v; set v 1}
+::tcltest::test a d -body {fill found; set found} -result 1
+@@ 3093-9 +W210:'found' tcl8.6
+package require tcltest
+proc fill n {upvar 1 $n v; set v 1}
+::tcltest::test a d -body {set found; fill found} -result 1
+@@ 3093-10 -W210 tcl8.6
+package require tcltest
+::tcltest::test a d -body {upvar 0 q a; set a 1; set q} -result 1
+@@ 3093-11 -W210 tcl8.6
+package require tcltest
+::tcltest::test a d -setup {set x 1} -body {set x} -cleanup {unset x} -result 1
