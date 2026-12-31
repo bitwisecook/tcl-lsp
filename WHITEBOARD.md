@@ -4133,7 +4133,7 @@ STOPPED 2026-12-24T10:26Z: all work pushed
 ### 14 Parser consumers and small diagnostics
 - Owner: Claude Code (cloud) / Claude Opus / session_017u5g3Grz5XWbewNiYYUDm8 (takes over from session_017u5g3HJF7a7bKRA1kFQWj9, stopped 2026-12-24T10:34Z)
 - State: active (resumed by the maintainer 2026-12-24T10:51Z). Local work and `-wip` branches only until #3402 is in `rust`
-- Last check-in: 2026-12-31T02:36Z
+- Last check-in: 2026-12-31T07:13Z
 - Synced to rust at: `08636d0f1` (#3432 on its `-wip` branch), `b1337f041` (#3445), `87e5bca46` (#3442)
 - Claimed: **(2.2.8): #3324 (first), then #3325 with #3164 and #3326; #3351 and #3352; #3327 last.** Done earlier: #940 C247 (2.2.8), #3060 C249 (2.2.8), #3059 C248 (2.2.8), then #2996 (C23 C135 C136; C176 last), #3010 (C141 C149 C179), #2954 (C154 C155), C2, C140/C180
 - Branches & PRs:
@@ -4285,6 +4285,7 @@ STOPPED 2026-12-24T10:34Z: all work pushed
   - 2026-12-30T06:11Z 72a71bd98b (`claude/2.2.8-14-taint-wip`) to chunk 04 for PR 6: `env`/`argv` in procedures, computed keys, `scan %x`; Tcllib 11 of 175 new lines false. eea8da450a (`claude/2.2.8-14-token-end-b-wip`, on bc187ea4c6) to chunk 16 for PR 7: #3681, #3683.
   - 2026-12-30T22:36Z 81f883441e8 on claude/2.2.8-14-proc-rename-wip: 7 cloud forms and related ones repaired, 0 unrefused on 8.6/9.0/9.1; chunk 08 has it
   - 2026-12-31T02:36Z 33d8652948 on claude/2.2.8-14-proc-rename-wip is final (#3692). Old forms v2.2.7 breaks too: #3745.
+  - 2026-12-31T07:13Z 860b3b8f02c584677ece220941fd1ba41b96168a on claude/2.2.8-14-tcloo-warnings-wip (on 35c93f7cba): 11 of the 14 silent forms report now, new code W161. Left: #3752 (unmarked). TclOO thread joins it into 11.
 <!-- end 14: add lines above this marker -->
 
 ### 15 Test infrastructure and tooling
