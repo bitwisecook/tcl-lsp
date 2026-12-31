@@ -1584,9 +1584,12 @@ pub(crate) fn format_body(
             commands[i].args[index].kind = ArgKind::Body;
         }
         for (a, arg) in commands[i].args.iter_mut().enumerate() {
+            // Text directly after the closing brace is an error in Tcl. The word
+            // stays as written, or it would become a part of the body.
             if arg.kind == ArgKind::Body
                 && arg.is_braced
-                && closed_tokens(&arg.text, config.lexer_config()).is_none()
+                && (arg.tokens.len() > 1
+                    || closed_tokens(&arg.text, config.lexer_config()).is_none())
             {
                 arg.kind = ArgKind::Word;
             } else if arg.kind == ArgKind::Body && arg.is_braced {
