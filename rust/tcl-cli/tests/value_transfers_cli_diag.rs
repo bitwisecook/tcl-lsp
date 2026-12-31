@@ -4128,6 +4128,52 @@ fn w210_a_nested_catch_does_not_stop_a_caught_global_script() {
     }
 }
 
+/// What `scan`, `binary scan` or `regexp` is given to write counts as set for
+/// the later commands of the same bracket, as it does for two statements.
+#[test]
+fn w210_a_later_command_of_one_bracket_reads_what_scan_was_given() {
+    let brackets = [
+        ("scan $c %c r; set r", false),
+        ("scan $c %c r; expr {$r + 1}", false),
+        ("scan $c %c r; format %x $r", false),
+        ("scan $c %c%c r s; list $r", false),
+        ("scan $c %c r; string length x; set r", false),
+        ("binary scan $c H* r; set r", false),
+        ("regexp {(.)} $c -> r; set r", false),
+        ("eval {scan $c %c r; set r}", false),
+        ("if {[regexp a $c r]} {puts z}; set r", false),
+        ("catch {scan $c %c r; error x}; set r", false),
+        ("scan $c %c r; unset r; scan $c %c r; set r", false),
+        ("catch {error x} m; set r", true),
+        ("string length $c; set r", true),
+        ("scan $c %c q; set r", true),
+        ("scan b x%c r; set r", true),
+        ("set r; scan $c %c r", true),
+        ("scan $c %c r; unset r; set r", true),
+        ("scan $c %c r; unset r; scan b x%c q; set r", true),
+        ("catch {error x; scan $c %c r}; set r", true),
+        ("if {$c eq {b}} {scan $c %c r}; set r", true),
+        (
+            "if {$c eq {b}} {} else {scan $c %c r; unset r}; set r",
+            true,
+        ),
+        ("if {![regexp b $c r]} {puts z; set r}", true),
+        ("if {[scan b$c x%c r] < 1} {puts z; set r}", true),
+        ("expr {[regexp b $c r] || $r eq {a}}", true),
+    ];
+    for (bracket, unset) in brackets {
+        let source = format!("proc p {{c}} {{\n    puts [{bracket}]\n}}\np a\n");
+        let found = w210_positions(&source, "tcl8.6");
+        assert_eq!(!found.is_empty(), unset, "{source}");
+        for (series, tclsh) in tclshs_from("8.6") {
+            let run = common::run_tclsh_file(std::path::Path::new(&tclsh), &source)
+                .expect("run the control");
+            let missing = String::from_utf8_lossy(&run.stderr).contains("can't read");
+            assert_eq!(missing, unset, "tclsh{series}: {source}");
+        }
+    }
+}
+
 /// A script built by `list` has a known command wherever it stands: a loop's or
 /// a condition's own commands are no part of it.
 #[test]
