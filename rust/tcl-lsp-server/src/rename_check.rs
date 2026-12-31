@@ -349,17 +349,18 @@ impl Backend {
             let Ok(uri) = Uri::from_str(&uri) else {
                 continue;
             };
-            if files.iter().any(|file| file.uri == uri) {
+            let is_near = program.contains(uri.as_str()) || makers.contains(uri.as_str());
+            if !is_near && old.named_by.is_empty() || files.iter().any(|file| file.uri == uri) {
                 continue;
             }
             if let Some(doc) = self.read_document(&uri).await
+                && (is_near || is_linked(&uri, &doc))
                 && (old.changes_export
                     || [&old.name, &params.new_name]
                         .iter()
                         .any(|name| has_word(&doc.text, name))
                     || has_a_pattern_for_one(&doc.text, &old.name, &params.new_name)
                     || old.command.is_none() && runs_unresolved(&doc.text, &registry))
-                && (is_linked(&uri, &doc) || makers.contains(uri.as_str()))
             {
                 let file = self.checked_file(&uri, doc, &class_names, index).await;
                 let is_in_it = is_linked(&uri, &file.doc) || !file.definitions(&old).is_empty();
