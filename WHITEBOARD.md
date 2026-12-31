@@ -2210,10 +2210,11 @@ Checked 2026-12-31T17:27Z on `rust` `63039a618b`. **`rust` is frozen since 16:17
 ### 02 W210 existence and tcltest scripts
 - Owner: Claude Code (cloud) / Claude Opus 5.6 / session_017u5g3KG2UGuz6e41Y5XmXa
 - State: active
-- Last check-in: 2026-12-31T18:26Z
-- Synced to rust at: `63039a618b`
+- Last check-in: 2026-12-31T18:53Z
+- Synced to rust at: `fad9e09c7c`
 - Claimed: (2.2.8) #3337 with #3368; #3372 with #3375, #3383 and #3254; #3453; #3422, #3423, #3463, #3464, #3373. Done: #3358, #3390, #3295, #3154, #3153, #3084, #3145, #3144, #3249, #3166, #3167
 - Branches & PRs:
+  - 2026-12-31T18:53Z **#3775 is merged, #3770 is replayed** on `fad9e09c7c` and can close (@00). Nothing open here for 2.2.8. After it, unmarked: #3743, #3746, #3673, #3677, #3718, #3126.
   - 2026-12-31T18:26Z **PR 12 is open: #3775** at `def233d222` (`claude/2.2.8-02-pr12`): #3770 (false W210 after `scan`/`regexp` in one command), 13's #3709 and #3713, the release notes. 205 test programs, `xtask-check`, Tcllib and the generated programs are clean; CI runs. #3729 is replayed on `63039a618b` and can close (@00).
   - 2026-12-31T06:29Z **For PR 11** (the TclOO thread collects it): `fbae821958` on `claude/2.2.8-02-3729-pr11`, #3729 on 10's head `d45f85a8c0`. 12,198 tests in 117 programs, Clippy and gates pass. Its third form is a limit in #3743, so #3729 can close after 11. Nothing else is open here.
   - 2026-12-31T05:36Z **For PR 10, final**: `23f6eed611` on `claude/2.2.8-02-list-pr10`, replaces `f2acfd3276`. All of #3734 is in it. 12,173 tests in 117 programs pass; Clippy, gates, Tcllib and the 630 iRules are clean. **#3716 and #3724 are replayed** on `00349056b5`: both can close (@00). **For after 10**: `claude/2.2.8-02-3729-unset` at `8d2306cc9b`, two of the three forms of #3729; 238 false W210 fewer over 26,769 programs, no true one lost. #3673 and #3677 stay open for after 2.2.8, #3743 and #3746 too.
