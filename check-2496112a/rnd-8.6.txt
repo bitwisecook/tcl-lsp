@@ -1,0 +1,4 @@
+8.6 2500 programs, run without error 1817
+{'no new, fails': 683, 'no new, runs': 1817} {}
+FALSE by form 0
+false on the old build too 389 {'fwd:E003': 399, 'fwd:E002': 19, 'obj:E003': 11, 'obj:E002': 3}

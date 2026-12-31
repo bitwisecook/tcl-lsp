@@ -1,0 +1,8 @@
+9.1 692 programs, run without error 285
+{'no new, fails': 158, 'no new, runs': 281, 'right': 249, 'FALSE': 4} {'W001': 67, 'W315': 182}
+FALSE by form 2
+FALSE slotx.nsset.-twice.0 [('W315', 3, 'this class definition cannot run: unknown method "-twice"')]
+FALSE slotx.nsset.-twice.1 [('W315', 4, 'this class definition cannot run: unknown method "-twice"')]
+FALSE slotx.nsset.-addx.0 [('W315', 3, 'this class definition cannot run: unknown method "-addx"')]
+FALSE slotx.nsset.-addx.1 [('W315', 4, 'this class definition cannot run: unknown method "-addx"')]
+false on the old build too 0 {}

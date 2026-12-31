@@ -1,0 +1,14 @@
+8.6 564 programs {'true': 520, 'some': 12, 'never': 32}
+p11t true warned 454 some warned 12 false 24
+p10z true warned 454 some warned 12 false 24
+v227 true warned 422 some warned 12 false 24
+vs p10z true LOST 0 {} {} {} []
+vs p10z true NEW 0 {} {} {} []
+vs p10z some LOST 0 {} {} {} []
+vs p10z never FALSE NEW 0 {} {} {} []
+vs p10z never FALSE GONE 0 {} {} {} []
+vs v227 true LOST 3 {'incr': 1, 'nested': 1, 'evalw': 1} {'up': 3} {'loop': 3} ['evalw.up.loop', 'incr.up.loop', 'nested.up.loop']
+vs v227 true NEW 35 {'list': 9, 'two': 4, 'lset': 9, 'evalw': 1, 'nestl': 9, 'nested': 1, 'incr': 1, 'err': 1} {'eval': 16, 'up': 12, 'setc': 7} {'unset': 14, 'proc': 7, 'loop': 7, 'top': 7} ['err.setc.unset', 'evalw.setc.unset', 'incr.setc.unset']
+vs v227 some LOST 0 {} {} {} []
+vs v227 never FALSE NEW 2 {'err': 2} {'up': 1, 'eval': 1} {'unset': 2} ['err.eval.unset', 'err.up.unset']
+vs v227 never FALSE GONE 2 {'err': 2} {'ns': 2} {'loop': 1, 'top': 1} ['err.ns.loop', 'err.ns.top']

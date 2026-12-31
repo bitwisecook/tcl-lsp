@@ -1,0 +1,7 @@
+TOTAL 48 programs {'refused': 144}
+REFUSED to a free name; True: a plain replacement of the word everywhere keeps the output
+{True: 144, False: 0}
+82 True LSP error -N: cannot rename Q to Q: nothing proves that this call always reaches the renamed method (main.tcl, line N). | one-lmap-name sum main.tcl:2:9 LSP error -32600: cannot rename `sum` to `zfresh`: nothing proves that this call always reaches the renamed method (main.tcl, line 17).
+41 True LSP error -N: cannot rename Q to Q: nothing proves that this call reaches another method (main.tcl, line N). | one-lmap-name sum main.tcl:5:9 LSP error -32600: cannot rename `sum` to `zfresh`: nothing proves that this call reaches another method (main.tcl, line 17).
+12 True LSP error -N: cannot rename Q: the object command Q is created by more than one class in this workspace, so which class a Q call dispatches to is a ru | one-again-name sum main.tcl:2:9 LSP error -32600: cannot rename `sum`: the object command `::ob` is created by more than one class in this workspace, so which class a `ob sum` call dispatches 
+9 True LSP error -N: cannot rename Q: Q alone gets a second Q from this class (main.tcl, line N). | one-class-helper sum main.tcl:2:9 LSP error -32600: cannot rename `sum`: `${p}` alone gets a second `sum` from this class (main.tcl, line 12).

@@ -1,0 +1,12 @@
+8.6 /tmp/wlistqbzwegl7 120 programs, reads {'none': 30, 'true': 216, 'some': 59, 'false': 51}
+p11t warned {'true': 33, 'none': 2}
+p10z warned {'true': 33, 'none': 2}
+v227 warned {'true': 62, 'none': 4, 'false': 7, 'some': 15}
+vs p10z true LOST 0
+vs p10z true NEW 0
+vs p10z false NEW 0
+vs p10z false GONE 0
+vs v227 true LOST 38 l.0009:17 l.0011:21 l.0014:17 l.0014:19 l.0015:21 l.0017:17 l.0017:28 l.0026:19 l.0027:19 l.0029:19 l.0029:23 l.0030:17 l.0039:21 l.0044:19
+vs v227 true NEW 9 l.0008:17 l.0008:19 l.0028:17 l.0031:17 l.0040:20 l.0055:17 l.0085:17 l.0095:21 l.0095:23
+vs v227 false NEW 0
+vs v227 false GONE 7 l.0012:19 l.0015:23 l.0019:17 l.0020:26 l.0044:17 l.0075:23 l.0104:23
