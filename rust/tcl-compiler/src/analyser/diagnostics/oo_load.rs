@@ -33,7 +33,7 @@ use std::collections::{HashMap, HashSet};
 use tcl_core_types::DiagCode;
 use tcl_lexer::{Span, Token, TokenType};
 use tcl_registry::definer::{
-    DefinerFamily, DefinitionBodyGrammar, InitTiming, MemberEffect, RelationSlot,
+    DefinerFamily, DefinitionBodyGrammar, InitTiming, MemberEffect, RelationSlot, SlotOp,
     TclOoDefinitionSide,
 };
 use tcl_registry::{
@@ -643,9 +643,12 @@ impl Load<'_> {
         else {
             return;
         };
-        let Some((_, values)) = member.slot.and_then(|slot| slot.split_call(words)) else {
+        let Some((operation, values)) = member.slot.and_then(|slot| slot.split_call(words)) else {
             return;
         };
+        if operation == SlotOp::Remove {
+            return;
+        }
         let superclass = slot == RelationSlot::Superclass;
         let skipped = words.len() - values.len();
         let mut parents = Vec::new();

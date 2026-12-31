@@ -43,8 +43,7 @@ renamemethod_unknown	8.6-9.1	2	W315	warning	expected	the error
 renamemethod_exists	8.6-9.1	2	W315	warning	expected	the error
 variable_qualified	8.6-9.1	1	W315	warning	expected	the error
 variable_array	8.6-9.1	1	W315	warning	expected	the error
-slot_badop	8.6	*	*	*	missing	unknown method "-frob": must be -append, -clear or -set
-slot_badop	9.0-9.1	*	*	*	missing	unknown method "-frob": must be -append, -appendifnew, -clear, -prepend, -remove or -set
+slot_badop	8.6-9.1	1	W315	warning	expected	the error
 class_exists	8.6-9.1	2	W160	warning	expected	the error
 obj_exists	8.6-9.1	3	W160	warning	expected	the error
 use_after_destroy	8.6-9.1	*	*	*	missing	invalid command name "::oo::Obj#"

@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! TclOO calls that Tcl refuses for one word, a misspelt operation or an
+//! `TclOO` calls that Tcl refuses for one word, a misspelt operation or an
 //! unknown method, and the ones beside them that run (#3619).
 //!
 //! Every program reported here fails in the tclsh of each release it names;
@@ -26,6 +26,7 @@ use crate::analyser::Analyser;
 
 const CODES: [&str; 5] = ["E002", "E003", "W001", "W308", "W315"];
 const BOTH: &[&str] = &["tcl8.6", "tcl9.0", "tcl9.1"];
+const NINE: &[&str] = &["tcl9.0", "tcl9.1"];
 
 /// Each report with the text it marks, identical on the whole-file and
 /// per-item paths.
@@ -89,6 +90,61 @@ fn a_misspelt_info_operation() {
         "namespace ensemble configure [dict get [namespace ensemble configure info -map] class] -unknown {apply {args {return list}}}",
     ] {
         silent(&format!("{extension}\n{class}info class extra A\n"), BOTH);
+    }
+}
+
+#[test]
+fn an_unknown_slot_operation() {
+    let class = "oo::class create M {}\n";
+    for word in ["mixin", "superclass", "filter", "variable"] {
+        let source = format!("{class}oo::class create A {{{word} -bogus M}}\n");
+        reports(&source, BOTH, "W315", "-bogus");
+    }
+    reports(
+        "oo::class create M {}\noo::class create A {}\noo::define A mixin -bogus M\n",
+        BOTH,
+        "W315",
+        "-bogus",
+    );
+    silent(
+        &format!(
+            "{class}oo::class create A {{}}\nif {{[package vsatisfies [package provide Tcl] 9.0]}} {{oo::define A mixin -prepend M}}\n"
+        ),
+        BOTH,
+    );
+    silent(
+        &format!(
+            "{class}namespace eval my {{proc mixin args {{}}\nnamespace path ::oo::define}}\noo::class create Meta {{superclass oo::class; definitionnamespace -class ::my}}\nMeta create A {{mixin -twice M}}\n"
+        ),
+        NINE,
+    );
+    silent(
+        "oo::class create A {}\noo::define A mixin -remove A\n",
+        NINE,
+    );
+    for word in ["-append", "-set"] {
+        silent(
+            &format!("{class}oo::class create A {{mixin {word} M}}\n"),
+            BOTH,
+        );
+    }
+    let twice = "{method -twice args {tailcall my -append {*}$args}\nexport -twice}";
+    for extension in [
+        format!("oo::define ::oo::Slot {twice}"),
+        format!("namespace eval oo {{define Slot {twice}}}"),
+        format!("oo::objdefine ::oo::define::mixin {twice}"),
+        "rename ::oo::define::mixin ::mixin0\nproc ::oo::define::mixin args {}".to_owned(),
+        "namespace eval ::oo::define {proc mixin args {}}".to_owned(),
+        "namespace eval oo {namespace eval define {proc mixin args {}}}".to_owned(),
+        "set n ::oo::define\nproc ${n}::mixin args {}".to_owned(),
+        "rename oo::define od\nproc oo::define args {}\nrename oo::class oc\nproc oo::class args {}".to_owned(),
+        format!("set s ::oo::S\nappend s lot\noo::define $s {twice}"),
+        "source slots.tcl".to_owned(),
+    ] {
+        silent(
+            &format!("{extension}\n{class}oo::class create A {{mixin -twice M}}\n"),
+            BOTH,
+        );
     }
 }
 

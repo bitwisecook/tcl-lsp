@@ -2073,7 +2073,7 @@ impl Analyser {
             // member tables, so it has evidence only for a word that Tcl
             // refuses in any class — the retraction's tombstone carries the
             // other facts instead.
-            aborts.retain(|abort| abort.kind == super::types::DefinitionAbortKind::RefusedWord);
+            aborts.retain(|abort| abort.kind.is_refused_word());
         }
         // The walker records a tombstone *and* an abort for the same retraction,
         // because only here is it known which reading applies. This record has
@@ -2088,19 +2088,18 @@ impl Analyser {
                 })
             });
         }
-        if extends {
-            // Code further on, or in a computed form, may tell more about the
-            // members: `flush_definition_aborts` decides at the end.
-            let (refused, open): (Vec<_>, Vec<_>) = aborts
-                .into_iter()
-                .partition(|abort| abort.kind == super::types::DefinitionAbortKind::RefusedWord);
-            aborts = refused;
-            class.definition_aborts = open;
-        }
+        // Code further on, or in a computed form, may tell more about the
+        // members or the slots: `flush_definition_aborts` decides at the end.
+        let (certain, open): (Vec<_>, Vec<_>) = aborts.into_iter().partition(|abort| {
+            abort.kind == super::types::DefinitionAbortKind::RefusedWord
+                || !extends && abort.kind != super::types::DefinitionAbortKind::UnknownSlotOperation
+        });
+        aborts = certain;
+        class.definition_aborts = open;
         self.report_definition_aborts(&aborts);
     }
 
-    /// Report the aborts of `oo::define` that nothing unread can explain.
+    /// Report the open aborts that nothing unread can explain.
     pub(super) fn flush_definition_aborts(&mut self) {
         let mut open = Vec::new();
         for (name, class) in &mut self.result.all_classes {
@@ -2109,15 +2108,58 @@ impl Analyser {
             }
         }
         open.sort_by_key(|(_, abort)| abort.span.start());
+        let slots_may_change = self.may_extend_slots();
         let certain: Vec<_> = open
             .into_iter()
             .filter(|(class, abort)| {
+                if abort.kind == super::types::DefinitionAbortKind::UnknownSlotOperation {
+                    return !slots_may_change;
+                }
                 !self.unread_code_may_define_member(class, &abort.member)
                     && !self.loads_a_file_before(class, abort.span.start())
             })
             .map(|(_, abort)| abort)
             .collect();
         self.report_definition_aborts(&certain);
+    }
+
+    /// Whether this program may give the slots more operations. They are
+    /// methods of `oo::Slot`, or of a command such as `oo::define::mixin`,
+    /// which a definition namespace can replace.
+    ///
+    /// Read from the text, so that every way to spell the change counts: a
+    /// definition command that is an argument (`rename oo::define x`), its
+    /// namespace, a computed receiver, a sourced file.
+    fn may_extend_slots(&self) -> bool {
+        let names = ["Slot", "define::", "definitionnamespace"];
+        let is_argument = |at: usize| {
+            let before = self.source[..at]
+                .trim_end_matches("::")
+                .trim_end_matches([' ', '\t']);
+            !(before.is_empty() || before.ends_with(['\n', ';', '[', '{', '"']))
+        };
+        let has_computed_receiver = |at: usize, command: &str| {
+            let after = self.source[at + command.len()..].trim_start_matches([' ', '\t']);
+            after.starts_with(['$', '[', '"'])
+        };
+        names.iter().any(|name| self.source.contains(name))
+            || (self.source)
+                .split(|c: char| c.is_whitespace() || "{}[]();\"".contains(c))
+                .any(|word| word.trim_start_matches("::") == "oo")
+            || ["oo::define", "oo::objdefine", "oo::class"]
+                .iter()
+                .any(|command| {
+                    self.source
+                        .match_indices(command)
+                        .any(|(at, _)| is_argument(at))
+                })
+            || (self.source.match_indices("oo::define"))
+                .any(|(at, command)| has_computed_receiver(at, command))
+            || self.result.command_invocations.iter().any(|call| {
+                (self.registry.as_deref())
+                    .and_then(|registry| registry.get(&call.name))
+                    .is_some_and(|spec| spec.traits.contains(tcl_registry::Traits::SOURCES_FILE))
+            })
     }
 
     fn report_definition_aborts(&mut self, aborts: &[super::types::DefinitionAbort]) {
@@ -7239,6 +7281,7 @@ impl Analyser {
             let emit = match cand.abort.kind {
                 super::types::DefinitionAbortKind::RenameToItself
                 | super::types::DefinitionAbortKind::RefusedWord => true,
+                super::types::DefinitionAbortKind::UnknownSlotOperation => !self.may_extend_slots(),
                 super::types::DefinitionAbortKind::DestinationExists => {
                     !cand.prior_state_conditional
                 }
