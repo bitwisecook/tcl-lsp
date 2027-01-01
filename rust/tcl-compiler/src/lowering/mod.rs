@@ -1010,6 +1010,15 @@ impl CompileTarget {
     }
 }
 
+/// When the bodies of procedures are lowered.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum ProcedureBodies {
+    /// With the definition.
+    AtOnce,
+    /// At the first call: the definition keeps the text.
+    AtFirstCall,
+}
+
 /// The lowering engine — accumulates procedures and IR statements.
 pub struct Lowerer<'r> {
     /// Output module being built.
@@ -1133,8 +1142,7 @@ pub struct Lowerer<'r> {
     /// into one three-state enum (`clippy::struct_excessive_bools`); see
     /// [`CompileTarget`].
     pub(crate) target: CompileTarget,
-    /// Leave the bodies of procedures to their first calls.
-    procedures_at_first_call: bool,
+    procedure_bodies: ProcedureBodies,
     /// Optional memoised per-procedure body lowering.
     /// When set, a **top-level** `proc`'s static literal body is lowered through
     /// this callback `(offset-0 body text, namespace) -> offset-0 body Script`
@@ -1293,7 +1301,7 @@ impl<'r> Lowerer<'r> {
             dialect: None,
             dialect_context: None,
             target: CompileTarget::Analysis,
-            procedures_at_first_call: false,
+            procedure_bodies: ProcedureBodies::AtOnce,
             body_cache: None,
             procedure_definers: Vec::new(),
             nest_depth: 0,
@@ -1391,7 +1399,7 @@ impl<'r> Lowerer<'r> {
     /// first call ([`Module::procedure_compilation`]).
     #[must_use]
     pub(crate) fn procedures_at_first_call(mut self) -> Self {
-        self.procedures_at_first_call = true;
+        self.procedure_bodies = ProcedureBodies::AtFirstCall;
         self
     }
 
@@ -2876,7 +2884,7 @@ impl<'r> Lowerer<'r> {
                 tokens: Some(self.cmd_tokens(seg)),
             };
         };
-        if self.procedures_at_first_call {
+        if self.procedure_bodies == ProcedureBodies::AtFirstCall {
             self.leave_procedure_unread();
             return self.procedure_definition(seg, args);
         }
