@@ -32,7 +32,7 @@ runtimes must print what `tclsh` 8.4, 8.5, 8.6, 9.0 and 9.1 print for them.
 | --- | --- |
 | 4c5a98: `gets` with `-translation auto` merged lines after a return at the end of a read | Already right for blocking channels. The non-blocking case waits for [#3790]. |
 | 2b6b0a: writes accepted after a non-blocking `chan close $c write` | Already right: both runtimes refuse the write at once in every release. Background writes wait for [#3790]. |
-| 386563: writing beyond the file size limit killed the process | Open in `tclvm`: `SIGXFSZ` still ends it. Ignoring the signal needs `unsafe` code, which the workspace forbids there. |
+| 386563: writing beyond the file size limit killed the process | Repaired in `tclvm`, `run_script` and `tcl-debug`, for every release ([#3806]). C before 8.6.19 and in 9.1.0 is still killed. |
 | 21dbc6: `exec` hung when standard input and output were closed | Already right in `tclvm`. |
 
 The comparison with `tclsh` found four faults of our own, now repaired:
@@ -96,6 +96,9 @@ C. e99187, dbf988, 5350f3 and 81cb2b change tests only, and 7b0e69 the manual.
 - After a non-blocking `read` of a whole file, C from 8.6 on reports `eof` only
   with the next read. The runtimes report it at once, since they ignore
   `-blocking 0`.
+- `tclvm`, `run_script` and `tcl-debug` catch the signal as they start
+  (`tcl_host_native::report_oversized_writes`). The libraries don't, so a
+  program that embeds a runtime decides for itself.
 - C notices the end of a file one read earlier after a final return when
   `-buffersize` is 1.
 
@@ -103,3 +106,4 @@ C. e99187, dbf988, 5350f3 and 81cb2b change tests only, and 7b0e69 the manual.
 [#3791]: https://github.com/bitwisecook/tcl-lsp/issues/3791
 [#3792]: https://github.com/bitwisecook/tcl-lsp/issues/3792
 [#3793]: https://github.com/bitwisecook/tcl-lsp/issues/3793
+[#3806]: https://github.com/bitwisecook/tcl-lsp/issues/3806

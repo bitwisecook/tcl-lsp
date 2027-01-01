@@ -39,6 +39,7 @@ use tcl_cmd_core::channel::{
     ChannelDirection, OpenAccess, ReadCount, StandardChannelConfigs, StandardChannelSet,
 };
 use tcl_cmd_core::encoding::Encoding;
+use tcl_cmd_core::platform::with_reason;
 use tcl_platform::HostError;
 
 use crate::interp::{obj_bytes, Code, Interp};
@@ -814,8 +815,9 @@ pub(crate) fn puts_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         RawWrite::NotWritable => return not_writable(interp, &chan),
         RawWrite::NoChannel => return no_channel(interp, &chan),
     };
-    if write_result.is_err() {
-        return interp.set_error(b"error writing to channel");
+    if let Err(error) = write_result {
+        let text = format!("error writing \"{}\"", name_for_error(&chan));
+        return interp.report_cmd_error(with_reason(&text, &host_error(&error)));
     }
     if let Some(error) = encoded.error {
         return interp.report_cmd_error(channel_output_error(&name_for_error(&chan), error));

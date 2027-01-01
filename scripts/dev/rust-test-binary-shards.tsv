@@ -270,6 +270,7 @@
 4	tcl-core-types	lib	tcl-core-types	tcl_core_types
 4	tcl-debugger	lib	tcl-debugger	tcl_debugger
 4	tcl-debugger::bin/tcl-debug	bin	tcl-debugger	tcl-debug
+4	tcl-debugger::file_size_limit	test	tcl-debugger	file_size_limit
 4	tcl-diagram	lib	tcl-diagram	tcl_diagram
 4	tcl-test-runner	lib	tcl-test-runner	tcl_test_runner
 4	tcl-cli::test_verb	test	tcl-cli	test_verb

@@ -78,6 +78,10 @@ impl Write for Stdout {
 const STACK_BYTES: usize = 512 * 1024 * 1024;
 
 fn main() {
+    #[cfg(not(target_family = "wasm"))]
+    if let Err(error) = tcl_host_native::report_oversized_writes() {
+        eprintln!("tclvm: cannot catch the file size signal: {error}");
+    }
     let code = std::thread::Builder::new()
         .stack_size(STACK_BYTES)
         .spawn(run)

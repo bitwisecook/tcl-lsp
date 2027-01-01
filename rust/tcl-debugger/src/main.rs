@@ -42,6 +42,10 @@ fn main() -> std::process::ExitCode {
         return std::process::ExitCode::from(2);
     };
 
+    if let Err(error) = tcl_host_native::report_oversized_writes() {
+        eprintln!("tcl-debug: cannot catch the file size signal: {error}");
+    }
+
     // DAP mode: speak the Debug Adapter Protocol over stdin/stdout for an editor.
     if path == "--dap" {
         let stdin = std::io::stdin();
