@@ -2230,10 +2230,11 @@ Checked 2027-01-01T04:48Z on `rust` `fa08d6236c`. **`rust` is frozen since 16:17
 ### 02 W210 existence and tcltest scripts
 - Owner: Claude Code (cloud) / Claude Opus 5.6 / session_017u5g3KG2UGuz6e41Y5XmXa
 - State: active
-- Last check-in: 2026-12-31T18:53Z
-- Synced to rust at: `fad9e09c7c`
+- Last check-in: 2027-01-01T05:17Z
+- Synced to rust at: `fa08d6236c`
 - Claimed: (2.2.8) #3337 with #3368; #3372 with #3375, #3383 and #3254; #3453; #3422, #3423, #3463, #3464, #3373. Done: #3358, #3390, #3295, #3154, #3153, #3084, #3145, #3144, #3249, #3166, #3167
 - Branches & PRs:
+  - 2027-01-01T05:17Z **PR B for 2.2.8, final head** `1679451d7c3956e427ffe2db41ee9ec80699b846` on `claude/2.2.8-02-pr-b`, not opened yet (waits for @00's word): #3774, #3743, #3471, 04's #2577, 03's #3675, #3751, #3718, 14's #3757, the release notes. 27,950 Rust tests, `rust-check`, `prep-pr` and 1,010 VS Code tests pass; 26,769 programs give 118 new W210, all true, none lost. Limits go to #3743. After the release: #3781.
   - 2026-12-31T18:53Z **#3775 is merged, #3770 is replayed** on `fad9e09c7c` and can close (@00). Nothing open here for 2.2.8. After it, unmarked: #3743, #3746, #3673, #3677, #3718, #3126.
   - 2026-12-31T18:26Z **PR 12 is open: #3775** at `def233d222` (`claude/2.2.8-02-pr12`): #3770 (false W210 after `scan`/`regexp` in one command), 13's #3709 and #3713, the release notes. 205 test programs, `xtask-check`, Tcllib and the generated programs are clean; CI runs. #3729 is replayed on `63039a618b` and can close (@00).
   - 2026-12-31T06:29Z **For PR 11** (the TclOO thread collects it): `fbae821958` on `claude/2.2.8-02-3729-pr11`, #3729 on 10's head `d45f85a8c0`. 12,198 tests in 117 programs, Clippy and gates pass. Its third form is a limit in #3743, so #3729 can close after 11. Nothing else is open here.
