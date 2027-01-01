@@ -368,7 +368,6 @@ mod tests {
     fn a_command_that_never_returns_a_number_is_reported() {
         for call in [
             "[http_uri]",
-            "[http_version]",
             "[IP::client_addr]",
             "[client_addr]",
             "[AAA::acct_result $id]",
@@ -419,6 +418,7 @@ mod tests {
             r#"not 1 starts_with """#,
             r#"! [HTTP::host] contains "x""#,
             r#"! [HTTP::method] eq "GET""#,
+            r#"! [http_version] eq "HTTP/1.1""#,
             r#"! [IP::server_addr] eq "10.0.0.1""#,
             r#"! [IP::remote_addr] eq "10.0.0.1""#,
             r#"! [X509::subject $c commonName] eq "x""#,
