@@ -150,7 +150,7 @@ pub(crate) fn lappend(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
                     interp.set_result(o);
                     Code::Ok
                 }
-                Err(e) => bad_list(interp, e),
+                Err(e) => bad_list(interp, o, e),
             },
             None => {
                 let empty = list::new_list_obj(&[]); // rc 0
@@ -281,7 +281,7 @@ fn lassign(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     }
     let elems = match list::held_elements(argv[1]) {
         Ok(e) => e,
-        Err(e) => return bad_list(interp, e),
+        Err(e) => return bad_list(interp, argv[1], e),
     };
     let vars = &argv[2..];
     for (i, &var) in vars.iter().enumerate() {
@@ -314,8 +314,9 @@ fn lassign(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
 
 // error helpers
 
-fn bad_list(interp: &mut Interp, e: crate::parse::ListError) -> Code {
-    interp.error_with_code(e.message(), e.error_code())
+fn bad_list(interp: &mut Interp, value: *mut TclObj, e: crate::parse::ListError) -> Code {
+    let message = crate::parse::list_error_message(&obj_bytes(value), e);
+    interp.error_with_code(&message, e.error_code())
 }
 
 // lrepeat / linsert / lreplace / lsearch / lsort
@@ -368,11 +369,9 @@ fn read_list_var(
     base: &[u8],
     elem: Option<&[u8]>,
 ) -> Result<*mut TclObj, Code> {
-    let cur = match elem {
-        Some(k) => interp.var_get_elem(base, k),
-        None => interp.var_get(base),
-    };
-    cur.ok_or_else(|| interp.report_read_miss(base, elem))
+    interp
+        .var_read_traced_or_miss(base, elem)?
+        .map_err(|miss| interp.report_variable_miss(tcl_cmd_core::VarOp::Read, base, elem, miss))
 }
 
 /// `lset listVar ?index ...? value` — set the element at the index path in the
@@ -391,8 +390,12 @@ fn lset(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     };
     let value = argv[argv.len() - 1];
     let release = interp.runtime_version();
-    let newlist = match list_core::lset(interp, &listobj, &argv[2..argv.len() - 1], value, release)
-    {
+    // A store that will be refused leaves the variable's list as it is.
+    let kept = (interp.store_escapes(&base) || interp.is_constant(&base))
+        .then(|| crate::obj::Owned::share(listobj));
+    let set = list_core::lset(interp, &listobj, &argv[2..argv.len() - 1], value, release);
+    drop(kept);
+    let newlist = match set {
         Ok(l) => l,
         Err(e) => return interp.report_cmd_error(e),
     };
@@ -531,7 +534,7 @@ fn lsort(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     // merge sort over the user comparator (which evaluates Tcl), then build.
     let words = match list::list_elements(job.cmd_prefix) {
         Ok(v) => v.iter().map(|&w| obj_bytes(w)).collect::<Vec<_>>(),
-        Err(e) => return bad_list(interp, e),
+        Err(e) => return bad_list(interp, job.cmd_prefix, e),
     };
     // The comparator may free the list's elements, or those the keys came from.
     let keys = job.items.iter().map(|&(_, key)| key);
@@ -850,6 +853,44 @@ mod tests {
                 }
             }
         }
+    }
+
+    /// The object of `v` after `setup`, and whether `script` keeps it.
+    fn keeps_the_object(setup: &str, script: &str) -> bool {
+        counters::reset();
+        let kept = {
+            let mut i = Interp::new();
+            assert_eq!(i.eval_str(setup.as_bytes()), Code::Ok, "{setup}");
+            let before = i.var_get(b"v");
+            assert_eq!(i.eval_str(script.as_bytes()), Code::Ok, "{script}");
+            before.is_some() && before == i.var_get(b"v")
+        };
+        assert_eq!(counters::finalize(), 0);
+        kept
+    }
+
+    #[test]
+    fn lset_changes_a_list_that_only_the_variable_holds_in_place() {
+        for script in ["lset v 0 x", "lset v 1 0 x", "lset v 2 x", "lset v 1 $v"] {
+            assert_eq!(
+                keeps_the_object("set v [list a [list b c]]", script),
+                script != "lset v 1 $v",
+                "{script}"
+            );
+            assert!(
+                !keeps_the_object("set v [list a [list b c]]; set w $v", script),
+                "{script}"
+            );
+        }
+    }
+
+    /// tclsh raises the same error, but has changed the list by then.
+    #[test]
+    fn a_refused_lset_leaves_a_constant_as_it_is() {
+        assert_eq!(
+            ok(b"const c [list a [list b]]; catch {lset c 0 x}; catch {lset c 1 0 x}; set c"),
+            b"a b"
+        );
     }
 
     #[test]

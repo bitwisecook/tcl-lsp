@@ -96,6 +96,7 @@ fn cmd_after(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
                 return err("wrong # args: should be \"after idle script ?script ...?\"");
             }
             let script = join_args(&args[1..]);
+            vm.keep_folded_lines(&script);
             let id = vm.events.schedule_after(vm.cur_interp(), None, script);
             ok(after_id(id))
         }
@@ -129,6 +130,7 @@ fn cmd_after(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
                 return delay(vm, ms);
             }
             let script = join_args(&args[1..]);
+            vm.keep_folded_lines(&script);
             let id = vm.events.schedule_after(vm.cur_interp(), Some(ms), script);
             ok(after_id(id))
         }

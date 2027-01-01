@@ -24,7 +24,7 @@
 
 use super::super::conversion::{DAY, EPOCH_JDN, RODDENBERRY};
 use super::super::format_scan::no_match;
-use super::{Catalog, Date, DateInfo, FindZone, HalfDay, full_year, second_of_day, seen};
+use super::{Catalog, Date, DateInfo, FindZone, HalfDay, second_of_day, seen};
 use crate::error::CmdError;
 
 /// More than any input has.
@@ -954,7 +954,7 @@ impl DateInfo {
             self.date.year = if self.has(seen::CENTURY) {
                 self.date.year + century
             } else {
-                full_year(self.date.year)
+                self.rules.full_year(self.date.year)
             };
         }
         if !self.has(seen::ISO_WEEK | seen::ISO_YEAR) {
@@ -966,7 +966,7 @@ impl DateInfo {
             self.date.iso_year = if self.has(seen::ISO_CENTURY) {
                 self.date.iso_year + century
             } else {
-                full_year(self.date.iso_year)
+                self.rules.full_year(self.date.iso_year)
             };
         }
         if iso_year && !year {

@@ -1135,6 +1135,7 @@ impl CodegenCtx<'_> {
     }
 
     fn emit_word_from_source(&mut self, a: &str, braced: bool, word: Option<&WordExpr>) {
+        let place = self.enter_word(a, braced);
         if braced {
             self.push_lit_verbatim(a);
         } else if a.contains('\\') && !self.has_unescaped_subst(a) {
@@ -1143,6 +1144,7 @@ impl CodegenCtx<'_> {
         } else {
             self.emit_value_interpolated_from_word(a, word);
         }
+        self.leave_word(place);
     }
 
     /// Emit a word of a compiled construct through [`Self::emit_value`]: a

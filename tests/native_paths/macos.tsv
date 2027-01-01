@@ -101,6 +101,20 @@ attributes-permissions	0o640
 attributes-readonly	1 0
 attributes-hidden	1 {. .. .dot Hid}
 attributes-type	ABCD TEXT
+attributes-directory	{-group -hidden -owner -permissions -readonly} 0
+attributes-directory-type	error: invalid attribute: is a directory
+attributes-directory-hidden	1 {. .. HidDir} HidDir
+attributes-hidden-off	0 {. .. .dot}
+attributes-type-short	{} ˇ† {}
+attributes-type-long	error: expected Macintosh OS type but got "LONGER": 
+attributes-type-copy	TEXT
+attributes-type-link	TEXT 0
+attributes-rsrclength	0 5 1 {setting nonzero rsrclength not supported} 0
+attributes-value	error: expected boolean value but got "maybe"
+attributes-none	error: could not read "Dir/none": no such file or directory
+glob-finder-type	File.Txt File.Txt {}
+glob-finder-wrong	error: expected Macintosh OS type but got "LONGER": 
+glob-immutable	Fixed 1 {error deleting "Fixed": operation not permitted}
 system	native
 volumes	//zipfs:/ /
 home	1 1

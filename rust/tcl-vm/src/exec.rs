@@ -26,6 +26,7 @@
 //! (→ `Ok`), `Error`/`Break`/`Continue` propagate to the top of this `run`
 //! (where `catch`, which invoked us via `eval_source`, observes them).
 
+use std::borrow::Cow;
 use std::collections::HashMap;
 use std::rc::Rc;
 
@@ -724,6 +725,10 @@ impl Frame {
         f
     }
 
+    pub(crate) fn set_script_line_base(&mut self, line_base: u32) {
+        self.script_line_base = line_base;
+    }
+
     /// A **catch** activation: the body runs on the explicit stack (yieldable),
     /// but its completion is absorbed by the catch epilogue rather than delivered
     /// to the parent (see [`Frame::catch`]).
@@ -1179,7 +1184,15 @@ fn pop(f: &mut Frame) -> Value {
 /// Messages that are not value-parse failures at all — `wrong # args:`, a
 /// missing key — are returned untouched, so they keep the `errorCode` their own
 /// rules give them.
+///
+/// Before 8.6 the list failure is the one reported
+/// ([`parse_noun`](tcl_cmd_core::dict::parse_noun)).
 pub(crate) fn dict_parse_err(message: &str) -> Completion<Value> {
+    if tcl_syntax::number::runtime_release()
+        .is_some_and(|release| tcl_cmd_core::dict::parse_noun(release) == "list")
+    {
+        return err(message);
+    }
     let worded = tcl_cmd_core::dict::worded_parse_error(message);
     let (msg, code) = if worded.starts_with("dict element in ") {
         (worded, "TCL VALUE DICTIONARY JUNK")
@@ -2490,6 +2503,22 @@ impl Vm {
         }
     }
 
+    /// The variable the next instruction of `f` stores into.
+    fn stored_next(f: &Frame) -> Option<Cow<'_, str>> {
+        let next = f.asm.instructions.get(f.pc)?;
+        match next.op {
+            Op::STORE_SCALAR1 | Op::STORE_SCALAR4 => {
+                let slot = usize::try_from(imm0(next)).ok()?;
+                let name = f.asm.lvt.entries().get(slot)?;
+                Some(Cow::Borrowed(name.as_str()))
+            }
+            Op::STORE_STK | Op::STORE_SCALAR_STK => {
+                Some(Cow::Owned(f.stack.last()?.to_str().to_string()))
+            }
+            _ => None,
+        }
+    }
+
     /// How the release finds the array `base` of the element `instruction`
     /// names: by its slot where a script compiled in a procedure's frame names
     /// a compiled local of it.
@@ -2780,10 +2809,10 @@ impl Vm {
         self.log_enclosing_commands(enclosing, text, message);
     }
 
-    /// A compiled `catch` evaluating its script word inside its catch range:
-    /// C logs the `catch` command as an error leaves the script, before
-    /// catching it.
-    fn log_compiled_catch(&mut self, acts: &[Frame], c: &Completion<Value>) {
+    /// Log the command `acts` invoked last for an error that left the script
+    /// its code runs: one it evaluates (a compiled `catch $script`, logged
+    /// before its range catches the error), or a body that cannot be parsed.
+    fn log_compiled_command(&mut self, acts: &[Frame], c: &Completion<Value>) {
         if c.code == Code::Error
             && let Some((text, line, enclosing)) = acts.last().and_then(Self::current_command_text)
         {
@@ -2796,6 +2825,17 @@ impl Vm {
                 &message,
                 line,
             );
+        }
+    }
+
+    /// Log a compiled each-loop, the last of `acts`, whose body cannot be
+    /// parsed.
+    fn log_each_loop_fault(&mut self, acts: &[Frame], c: &Completion<Value>) {
+        if self.error_is_body_fault()
+            && let Some((parent, callers)) = acts.split_last()
+            && parent.each_loop.as_ref().is_some_and(|st| st.compiled)
+        {
+            self.log_compiled_command(callers, c);
         }
     }
 
@@ -2979,7 +3019,7 @@ impl Vm {
             // `Unwind` drops it and keeps unwinding (a `break`'s output / an error).
             if acts.last().is_some_and(|p| p.subst.is_some()) {
                 let parent = acts.last_mut().expect("subst parent present");
-                match Self::fold_subst_bracket(parent, c) {
+                match self.fold_subst_bracket(parent, c) {
                     SubstFold::Resume => return None,
                     SubstFold::Unwind(nc) => {
                         c = nc;
@@ -2998,6 +3038,7 @@ impl Vm {
             // (or its final result, once exhausted); `Unwind` drops it and keeps
             // unwinding (an error, or an uncaught `return`).
             if acts.last().is_some_and(|p| p.each_loop.is_some()) {
+                self.log_each_loop_fault(acts, &c);
                 let parent = acts.last_mut().expect("each_loop parent present");
                 match self.fold_each_loop_body(parent, c) {
                     EachLoopFold::Resume => return None,
@@ -3063,7 +3104,7 @@ impl Vm {
             c = self.raise_fatal_tail(tail);
         }
         if ctx.evaluates_word || (ctx.compiled && self.error_is_body_fault()) {
-            self.log_compiled_catch(acts, &c);
+            self.log_compiled_command(acts, &c);
         }
         self.finish_catch(c, ctx.resvar.as_ref(), ctx.optvar.as_ref())
     }
@@ -3086,6 +3127,9 @@ impl Vm {
                 && let Some(tail) = ctx.fatal_tail.take()
             {
                 c = self.raise_fatal_tail(tail);
+            }
+            if ctx.evaluates_script_word() || (ctx.is_inlined() && self.error_is_body_fault()) {
+                self.log_compiled_command(acts, &c);
             }
             match crate::cmd_try::advance_try(self, *ctx, c) {
                 crate::cmd_try::TryOutcome::Push(req) => {
@@ -3111,6 +3155,14 @@ impl Vm {
                     self.log_failed_command(acts.last(), &c);
                 }
             }
+        }
+        // A `subst` still in progress failed in its own work, or, where the
+        // release evaluates its commands apart, in one of them.
+        if act.subst.is_some() {
+            if !self.runtime_version().compiles_subst() {
+                self.clear_error_logged();
+            }
+            self.log_failed_command(acts.last(), &c);
         }
         // An each-loop still in progress failed in its own work, not its body.
         if act.each_loop.is_some() {
@@ -3423,8 +3475,9 @@ impl Vm {
     /// scan — the caller re-ticks the subst frame); a `break` finalises the result
     /// with the output accumulated so far and an error propagates (both `Unwind`,
     /// dropping the subst frame). The scan state is cleared on `Unwind` so the
-    /// dropped frame delivers its `ok`/error result normally.
-    fn fold_subst_bracket(parent: &mut Frame, c: Completion<Value>) -> SubstFold {
+    /// dropped frame delivers its `ok`/error result normally, unless the release
+    /// logs the `subst` for its commands' errors.
+    fn fold_subst_bracket(&self, parent: &mut Frame, c: Completion<Value>) -> SubstFold {
         match c.code {
             Code::Ok | Code::Return | Code::Other(_) => {
                 let value = c.result.to_text();
@@ -3443,7 +3496,9 @@ impl Vm {
                 SubstFold::Unwind(ok(Value::text(tcl_syntax::text::TclText::from_bytes(out))))
             }
             Code::Error => {
-                parent.subst = None;
+                if self.runtime_version().compiles_subst() {
+                    parent.subst = None;
+                }
                 SubstFold::Unwind(c)
             }
         }
@@ -3569,6 +3624,10 @@ impl Vm {
         };
         match step {
             crate::subst::SubstStep::Done(out) => Tick::Return(ok(Value::text(out))),
+            crate::subst::SubstStep::Fault(fault) => {
+                self.trace_template_fault(&fault);
+                Tick::Return(err(fault.message))
+            }
             crate::subst::SubstStep::Error(error) => Tick::Return(
                 crate::command::completion_from_tcl_error(crate::error::TclError {
                     code: None,
@@ -3596,6 +3655,19 @@ impl Vm {
                 }
             }
         }
+    }
+
+    /// Start the trace of a template that does not parse. From 8.6 on `subst`
+    /// compiles it into code that raises the error (`TclCompileSyntaxError`),
+    /// so `errorInfo` already holds the message when the command is logged;
+    /// 8.4 logged the command it evaluated to find the end of the `[…]`.
+    fn trace_template_fault(&mut self, fault: &crate::subst::TemplateFault) {
+        if self.runtime_version().compiles_subst() {
+            self.seed_error_info(fault.message.clone());
+        } else if let Some((command, message)) = &fault.evaluated {
+            self.log_command_info(command, message, 1);
+        }
+        self.clear_error_logged();
     }
 
     /// One driver step of an each-loop activation: bind the next iteration's
@@ -4585,10 +4657,20 @@ impl Vm {
             // Append / lappend (LVT scalar + array forms)
             Op::APPEND_SCALAR1 | Op::APPEND_SCALAR4 => {
                 let name = lvt_name(imm0(instr));
+                // `append v a b` pops one append's result before the next.
+                if f.last_result.handles() > 1 {
+                    f.last_result = Value::empty();
+                }
                 let v = pop(f);
-                let cur = self.get_var(&name);
-                let nv = tcl_cmd_core::var::append_bytes(self, cur, std::slice::from_ref(&v));
-                let stored = try_op!(self.store_var_result(&name, nv));
+                let stored = if let Some(stored) =
+                    self.extend_held_text(&name, None, std::slice::from_ref(&v))
+                {
+                    stored
+                } else {
+                    let cur = self.get_var(&name);
+                    let nv = tcl_cmd_core::var::append_bytes(self, cur, std::slice::from_ref(&v));
+                    try_op!(self.store_var_result(&name, nv))
+                };
                 f.stack.push(stored);
             }
             Op::APPEND_ARRAY1 | Op::APPEND_ARRAY4 => {
@@ -4596,9 +4678,15 @@ impl Vm {
                 let v = pop(f);
                 let key = pop(f).to_str();
                 try_op!(self.slot_element_lookup(&name, &key, VarOp::Set));
-                let cur = self.get_array_elem(&name, &key);
-                let nv = tcl_cmd_core::var::append_bytes(self, cur, std::slice::from_ref(&v));
-                let stored = try_op!(self.store_elem_result(&name, &key, nv));
+                let stored = if let Some(stored) =
+                    self.extend_held_text(&name, Some(&key), std::slice::from_ref(&v))
+                {
+                    stored
+                } else {
+                    let cur = self.get_array_elem(&name, &key);
+                    let nv = tcl_cmd_core::var::append_bytes(self, cur, std::slice::from_ref(&v));
+                    try_op!(self.store_elem_result(&name, &key, nv))
+                };
                 f.stack.push(stored);
             }
             Op::LAPPEND_SCALAR1 | Op::LAPPEND_SCALAR4 => {
@@ -4667,9 +4755,15 @@ impl Vm {
             Op::APPEND_STK => {
                 let v = pop(f);
                 let name = pop(f).to_str();
-                let cur = self.get_var(&name);
-                let nv = tcl_cmd_core::var::append_bytes(self, cur, std::slice::from_ref(&v));
-                let stored = try_cmd!(self.store_var_result(&name, nv));
+                let stored = if let Some(stored) =
+                    self.extend_held_text(&name, None, std::slice::from_ref(&v))
+                {
+                    stored
+                } else {
+                    let cur = self.get_var(&name);
+                    let nv = tcl_cmd_core::var::append_bytes(self, cur, std::slice::from_ref(&v));
+                    try_cmd!(self.store_var_result(&name, nv))
+                };
                 f.stack.push(stored);
             }
             Op::LAPPEND_STK => {
@@ -4693,9 +4787,15 @@ impl Vm {
                 let v = pop(f);
                 let key = pop(f).to_str();
                 let name = pop(f).to_str();
-                let cur = self.get_array_elem(&name, &key);
-                let nv = tcl_cmd_core::var::append_bytes(self, cur, std::slice::from_ref(&v));
-                let stored = try_op!(self.store_elem_result(&name, &key, nv));
+                let stored = if let Some(stored) =
+                    self.extend_held_text(&name, Some(&key), std::slice::from_ref(&v))
+                {
+                    stored
+                } else {
+                    let cur = self.get_array_elem(&name, &key);
+                    let nv = tcl_cmd_core::var::append_bytes(self, cur, std::slice::from_ref(&v));
+                    try_op!(self.store_elem_result(&name, &key, nv))
+                };
                 f.stack.push(stored);
             }
             Op::LAPPEND_ARRAY_STK => {
@@ -5608,6 +5708,10 @@ impl Vm {
                         result,
                     ],
                 );
+                // The command that holds the error is logged after its trace.
+                if instr.op == Op::SYNTAX {
+                    self.clear_error_logged();
+                }
                 if let Err(c) = Self::deliver_sync(f, c) {
                     return Tick::Return(c);
                 }
@@ -6075,14 +6179,9 @@ impl Vm {
                 let list = pop(f);
                 let value = pop(f);
                 let index_list = pop(f);
-                let release = self.runtime_version();
-                match tcl_cmd_core::list::lset(
-                    self,
-                    &list,
-                    std::slice::from_ref(&index_list),
-                    value,
-                    release,
-                ) {
+                let name = Self::stored_next(f);
+                let indices = std::slice::from_ref(&index_list);
+                match self.lset_held_list(name.as_deref(), list, indices, value) {
                     Ok(r) => f.stack.push(r),
                     Err(e) => return Tick::Return(self.cmd_error(e)),
                 }
@@ -6098,8 +6197,8 @@ impl Vm {
                     return Tick::Return(err("lsetFlat: stack underflow"));
                 }
                 let path = f.stack.split_off(f.stack.len() - num_indices);
-                let release = self.runtime_version();
-                match tcl_cmd_core::list::lset(self, &list, &path, value, release) {
+                let name = Self::stored_next(f);
+                match self.lset_held_list(name.as_deref(), list, &path, value) {
                     Ok(r) => f.stack.push(r),
                     Err(e) => return Tick::Return(self.cmd_error(e)),
                 }

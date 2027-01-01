@@ -90,9 +90,11 @@
 2	tcl-sslictcl::golden	test	tcl-sslictcl	golden
 2	tcl-syntax::expr_parser_coverage	test	tcl-syntax	expr_parser_coverage
 2	tcl-vm	lib	tcl-vm	tcl_vm
+2	tcl-vm-cli::arguments	test	tcl-vm-cli	arguments
 2	tcl-vm-cli::channel_output	test	tcl-vm-cli	channel_output
 2	tcl-vm-cli::file_commands	test	tcl-vm-cli	file_commands
 2	tcl-vm-cli::library_init	test	tcl-vm-cli	library_init
+2	tcl-vm-cli::standard_input	test	tcl-vm-cli	standard_input
 2	tcl-vm-cli::static_extensions	test	tcl-vm-cli	static_extensions
 2	tcl-vm-cli::top_level_e2e	test	tcl-vm-cli	top_level_e2e
 2	tcl-vm::cmd_collections_e2e	test	tcl-vm	cmd_collections_e2e
@@ -270,6 +272,7 @@
 4	tcl-core-types	lib	tcl-core-types	tcl_core_types
 4	tcl-debugger	lib	tcl-debugger	tcl_debugger
 4	tcl-debugger::bin/tcl-debug	bin	tcl-debugger	tcl-debug
+4	tcl-debugger::file_size_limit	test	tcl-debugger	file_size_limit
 4	tcl-diagram	lib	tcl-diagram	tcl_diagram
 4	tcl-test-runner	lib	tcl-test-runner	tcl_test_runner
 4	tcl-cli::test_verb	test	tcl-cli	test_verb

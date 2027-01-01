@@ -401,28 +401,27 @@ fn lset_level<O: ValueOps>(
     }
 }
 
-/// `lset listVar ?index …? newValue`'s new list (`TclLsetList` and
-/// `TclLsetFlat`) as `release` computes it: with no index, `value` itself;
-/// with one index argument, that word as one index where it reads as one,
-/// otherwise the indices it lists (none again being `value`), otherwise the
-/// word as one index after all, which then fails; with several, each one
-/// index. Each index descends a level, read against that level's length, a
-/// level that is not a list being its parse error; from 8.6 an index equal to
-/// a level's length appends there, a deeper index descending into a new empty
-/// list (`lset x 3 0 v` on `a {b1 b2} c` raises before 8.6 and gives
+/// Where `lset listVar ?index …? newValue` stores (`TclLsetList` and
+/// `TclLsetFlat`) as `release` computes it, an index a level: with no index,
+/// the value itself; with one index argument, that word as one index where it
+/// reads as one, otherwise the indices it lists (none again being the value),
+/// otherwise the word as one index after all, which then fails; with several,
+/// each one index. Each index descends a level, read against that level's
+/// length, a level that is not a list being its parse error; from 8.6 an index
+/// equal to a level's length appends there, a deeper index descending into a
+/// new empty list (`lset x 3 0 v` on `a {b1 b2} c` raises before 8.6 and gives
 /// `a {b1 b2} c v` after).
 ///
 /// # Errors
 ///
 /// A level that is not a list, a bad index, or an index out of range, as
 /// `release` words each.
-pub fn lset<O: ValueOps>(
+pub fn lset_path<O: ValueOps>(
     ops: &mut O,
     list: &O::Value,
     indices: &[O::Value],
-    value: O::Value,
     release: TclVersion,
-) -> Result<O::Value, CmdError> {
+) -> Result<Vec<usize>, CmdError> {
     let path: Vec<String> = match indices {
         [] => Vec::new(),
         [only] => {
@@ -441,29 +440,40 @@ pub fn lset<O: ValueOps>(
             .map(|spec| ops.as_str(spec).to_string())
             .collect(),
     };
-    // Walk down without recursing, so a long path costs no native stack; a
-    // level past an appended element is empty, and builds no value of its own.
-    let mut levels: Vec<(Vec<O::Value>, usize)> = Vec::with_capacity(path.len());
     let mut current = Some(list.clone());
-    for spec in &path {
-        let elements = match &current {
-            Some(level) => ops.list_elements(level)?,
-            None => Vec::new(),
+    let mut places = Vec::with_capacity(path.len());
+    for (depth, spec) in path.iter().enumerate() {
+        let len = match &current {
+            Some(level) => ops.list_len(level)?,
+            None => 0,
         };
-        let at = lset_level(ops, spec, elements.len(), release)?;
-        current = elements.get(at).cloned();
-        levels.push((elements, at));
+        let at = lset_level(ops, spec, len, release)?;
+        places.push(at);
+        current = match current {
+            Some(level) if depth + 1 < path.len() => ops.list_index(&level, at)?,
+            _ => None,
+        };
     }
-    let mut rebuilt = value;
-    for (mut elements, at) in levels.into_iter().rev() {
-        if at == elements.len() {
-            elements.push(rebuilt);
-        } else {
-            elements[at] = rebuilt;
-        }
-        rebuilt = ops.new_list(elements);
-    }
-    Ok(rebuilt)
+    Ok(places)
+}
+
+/// `lset listVar ?index …? newValue`'s new list: `list` with `value` where
+/// [`lset_path`] leads.
+///
+/// # Errors
+///
+/// As [`lset_path`].
+pub fn lset<O: ValueOps>(
+    ops: &mut O,
+    list: &O::Value,
+    indices: &[O::Value],
+    value: O::Value,
+    release: TclVersion,
+) -> Result<O::Value, CmdError> {
+    let path = lset_path(ops, list, indices, release)?;
+    let mut list = list.clone();
+    ops.set_list_element(&mut list, &path, value);
+    Ok(list)
 }
 
 /// `lpop listVar ?index …?`'s removed element and the list without it (from

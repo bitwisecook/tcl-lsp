@@ -125,6 +125,9 @@ const UNMEASURED: u64 = u64::MAX;
 enum IntRep {
     /// No typed rep: the value *is* its string (string is always `Some`).
     Str,
+    /// Text that `append` grows in place. The value has no string beside it:
+    /// its first read makes it [`IntRep::Str`].
+    Growing(String),
     /// A normalised path whose original spelling is cached separately.
     Path(Rc<NormalisedPath>),
     /// A byte array, whose string has one character a byte.
@@ -139,10 +142,20 @@ enum IntRep {
     /// one, was generated from it: a canonical list (`TclListObjIsCanonical`).
     List(Rc<Vec<Value>>),
     /// A list read from the string the value keeps, which need not be the
-    /// list's canonical spelling.
+    /// list's canonical spelling. Where the value is [`Obj::string_typed`], it
+    /// is no list to C, and these are the elements its string had last.
     ParsedList(Rc<Vec<Value>>),
     /// A dictionary.
     Dict(Rc<DictRep>),
+}
+
+/// Whether `items` are as a parse of their list's string makes them.
+fn are_plain_strings(items: &[Value]) -> bool {
+    items.iter().all(|item| {
+        !item.is_string_typed()
+            && matches!(&*item.0.intrep.borrow(), IntRep::Str)
+            && item.0.string.borrow().is_some()
+    })
 }
 
 impl Value {
@@ -275,7 +288,12 @@ impl Value {
         if let Some(text) = self.0.string.borrow().as_ref() {
             return (text.clone(), false);
         }
+        let mut grown = false;
         let (generated, past_cap) = match &*self.0.intrep.borrow() {
+            IntRep::Growing(text) => {
+                grown = true;
+                (TclText::utf8(text.as_str()), false)
+            }
             IntRep::Str => (TclText::from(""), false),
             IntRep::Path(path) => (TclText::from_bytes(path.bytes().to_vec()), false),
             IntRep::Bytes(bytes) => (bytes_text(bytes), false),
@@ -291,6 +309,9 @@ impl Value {
         };
         if !past_cap {
             *self.0.string.borrow_mut() = Some(generated.clone());
+        }
+        if grown {
+            *self.0.intrep.borrow_mut() = IntRep::Str;
         }
         (generated, past_cap)
     }
@@ -332,14 +353,6 @@ impl Value {
         }
     }
 
-    /// The elements of the list this value already holds, with no string read.
-    pub(crate) fn list_items_rep(&self) -> Option<Rc<Vec<Value>>> {
-        match &*self.0.intrep.borrow() {
-            IntRep::List(items) | IntRep::ParsedList(items) => Some(Rc::clone(items)),
-            _ => None,
-        }
-    }
-
     /// The value as a wide integer (`Tcl_GetWideIntFromObj`), caching the typed
     /// rep when it parses from the string side. A failure carries C's message
     /// and `-errorcode`: an integer past the wide range is `ARITH IOVERFLOW`, a
@@ -357,6 +370,7 @@ impl Value {
             }
             IntRep::Double(_) => true,
             IntRep::Str
+            | IntRep::Growing(_)
             | IntRep::Bytes(_)
             | IntRep::Path(_)
             | IntRep::List(_)
@@ -526,6 +540,7 @@ impl Value {
             IntRep::Int(n) => return Ok(*n != 0),
             IntRep::Double(f) => return Ok(*f != 0.0),
             IntRep::Str
+            | IntRep::Growing(_)
             | IntRep::Bytes(_)
             | IntRep::Path(_)
             | IntRep::List(_)
@@ -582,6 +597,10 @@ impl Value {
     /// The elements if this object already holds a list representation.
     #[must_use]
     pub fn existing_list(&self) -> Option<Rc<Vec<Value>>> {
+        self.held_elements().filter(|_| !self.is_string_typed())
+    }
+
+    fn held_elements(&self) -> Option<Rc<Vec<Self>>> {
         match &*self.0.intrep.borrow() {
             IntRep::List(items) | IntRep::ParsedList(items) => Some(Rc::clone(items)),
             _ => None,
@@ -599,6 +618,9 @@ impl Value {
         let (IntRep::List(held) | IntRep::ParsedList(held)) = intrep else {
             return false;
         };
+        if obj.string_typed.get() && !are_plain_strings(held) {
+            return false;
+        }
         let mut held = std::mem::take(held);
         Rc::make_mut(&mut held).extend_from_slice(items);
         *intrep = IntRep::List(held);
@@ -608,8 +630,90 @@ impl Value {
         true
     }
 
+    /// Append `texts` in place, as `Tcl_AppendObjToObj` does to an unshared
+    /// string. `false`, with nothing changed, for a shared value, one that
+    /// holds another type, or where nothing would be appended.
+    pub(crate) fn extend_text(&mut self, texts: &[Self]) -> bool {
+        let Some(obj) = Rc::get_mut(&mut self.0) else {
+            return false;
+        };
+        let texts: Vec<TclText> = texts.iter().map(Self::to_text).collect();
+        let Some(texts) = texts
+            .iter()
+            .map(TclText::as_utf8)
+            .collect::<Option<Vec<&str>>>()
+        else {
+            return false;
+        };
+        let added: usize = texts.iter().map(|text| text.len()).sum();
+        if added == 0 {
+            return false;
+        }
+        let intrep = obj.intrep.get_mut();
+        if matches!(intrep, IntRep::Str) {
+            let string = obj.string.get_mut();
+            let Some(text) = string.as_ref().and_then(TclText::as_utf8) else {
+                return false;
+            };
+            let mut grown = String::with_capacity(text.len() + added);
+            grown.push_str(text);
+            *string = None;
+            *intrep = IntRep::Growing(grown);
+        }
+        let IntRep::Growing(grown) = intrep else {
+            return false;
+        };
+        for text in texts {
+            grown.push_str(text);
+        }
+        obj.measure.set(UNMEASURED);
+        obj.string_typed.set(true);
+        true
+    }
+
+    /// Make `value` the element that `path` leads to, an index a level, one
+    /// equal to a level's length appending to it. A level this value alone
+    /// holds changes in place, and a shared one is copied first, as
+    /// `TclLsetFlat` does. `path` comes from
+    /// [`lset_path`](tcl_cmd_core::list::lset_path), which has read each level.
+    pub(crate) fn set_list_element(&mut self, path: &[usize], value: Self) {
+        let mut level = self;
+        for &at in path {
+            let items = level.own_list();
+            if at == items.len() {
+                items.push(Self::list(Vec::new()));
+            }
+            level = &mut items[at];
+        }
+        *level = value;
+    }
+
+    /// The elements of a list, to be changed: the value is this handle's own
+    /// and has no string any more.
+    fn own_list(&mut self) -> &mut Vec<Self> {
+        let held = self.list_rep().unwrap_or_default();
+        if Rc::get_mut(&mut self.0).is_none() {
+            *self = Self::list(held.to_vec());
+        }
+        drop(held);
+        let obj = Rc::get_mut(&mut self.0).expect("the value is this handle's own");
+        *obj.string.get_mut() = None;
+        obj.measure.set(UNMEASURED);
+        obj.string_typed.set(false);
+        let intrep = obj.intrep.get_mut();
+        if let IntRep::ParsedList(held) = intrep {
+            *intrep = IntRep::List(std::mem::take(held));
+        }
+        let IntRep::List(held) = intrep else {
+            unreachable!("the value was read as a list");
+        };
+        Rc::make_mut(held)
+    }
+
     fn list_rep(&self) -> Result<Rc<Vec<Value>>, TclError> {
-        if let Some(items) = self.existing_list() {
+        if let Some(items) = self.held_elements()
+            && (!self.is_string_typed() || are_plain_strings(&items))
+        {
             return Ok(items);
         }
         // A dictionary read from a string is parsed again: its repeated keys
@@ -703,8 +807,14 @@ impl Value {
 
     /// Convert the value to C's string type, whatever it holds.
     pub(crate) fn to_string_type(&self) -> TclText {
-        self.forget_list_rep();
         let text = self.to_text();
+        match self.held_elements() {
+            // What the string would be parsed to again.
+            Some(items) if self.0.string.borrow().is_some() && are_plain_strings(&items) => {
+                *self.0.intrep.borrow_mut() = IntRep::ParsedList(items);
+            }
+            _ => self.forget_list_rep(),
+        }
         if !self.0.string_typed.replace(true) {
             self.forget_number_digits(&text);
             if self.held_bytes().is_some() {
@@ -754,12 +864,13 @@ impl Value {
     /// `TclStringMatchObj` asks of the string before it reads both operands
     /// by character.
     pub(crate) fn is_untyped_or_string(&self) -> bool {
-        self.is_string_typed() || matches!(&*self.0.intrep.borrow(), IntRep::Str)
+        self.is_string_typed()
+            || matches!(&*self.0.intrep.borrow(), IntRep::Str | IntRep::Growing(_))
     }
 
     /// Replace a list representation after a string, regexp or script read.
     fn forget_list_rep(&self) {
-        let Some(items) = self.existing_list() else {
+        let Some(items) = self.held_elements() else {
             return;
         };
         let _ = self.to_text();
@@ -796,6 +907,7 @@ impl Value {
         }
         let total = match &*self.0.intrep.borrow() {
             IntRep::Str | IntRep::Path(_) => return 0,
+            IntRep::Growing(text) => return text.len() as u64,
             IntRep::Bytes(bytes) => bytes_text(bytes).as_bytes().len() as u64,
             IntRep::Bool(_) => return 1,
             IntRep::Int(i64::MIN) => number::print_wide(i64::MIN).len() as u64,
@@ -820,10 +932,21 @@ impl Value {
         total
     }
 
+    /// How many handles this object has.
+    pub(crate) fn handles(&self) -> usize {
+        Rc::strong_count(&self.0)
+    }
+
     /// Whether two handles refer to the same Tcl value object.
     #[must_use]
     pub(crate) fn is_same_object(&self, other: &Self) -> bool {
         Rc::ptr_eq(&self.0, &other.0)
+    }
+
+    /// Where the object is, without a handle that would make it shared.
+    #[cfg(test)]
+    pub(crate) fn address(&self) -> usize {
+        Rc::as_ptr(&self.0).addr()
     }
 
     pub(crate) fn normalised_path(&self) -> Option<Rc<NormalisedPath>> {
@@ -845,6 +968,9 @@ impl Value {
     /// one a comparison made is C's `int`.
     pub(crate) fn representation(&self, release: tcl_dialect::TclVersion) -> String {
         use tcl_cmd_core::representation::{Internal, Representation, describe};
+        if matches!(&*self.0.intrep.borrow(), IntRep::Growing(_)) {
+            let _ = self.to_text();
+        }
         let string = self.0.string.borrow().clone();
         let address = |p: *const ()| p as usize;
         let (type_name, internal) = match &*self.0.intrep.borrow() {
@@ -856,7 +982,7 @@ impl Value {
                 Some("bytearray"),
                 Internal::Words(address(Rc::as_ptr(bytes).cast()), 0),
             ),
-            IntRep::Str => (None, Internal::None),
+            IntRep::Str | IntRep::Growing(_) => (None, Internal::None),
             IntRep::Path(path) => (
                 Some("path"),
                 Internal::Words(address(Rc::as_ptr(path.bytes()).cast()), 0),
@@ -993,6 +1119,23 @@ mod tests {
         assert_eq!(script_evaluation(&[Value::empty()]), Compiled);
         let comment = Value::list(vec![Value::string("#c")]);
         assert_eq!(script_evaluation(&[list(), comment]), Compiled);
+    }
+
+    #[test]
+    fn a_string_read_keeps_the_elements_a_parse_would_give() {
+        let same = |list: &Value, items: &Rc<Vec<Value>>| {
+            Rc::ptr_eq(&list.as_list().expect("a list"), items)
+        };
+        let list = Value::list(vec![Value::string("a"), Value::string("b c")]);
+        let items = list.as_list().expect("a list");
+        list.to_string_type();
+        assert!(list.existing_list().is_none());
+        assert!(same(&list, &items));
+
+        let numbers = Value::list(vec![Value::string("a"), Value::int(5)]);
+        let items = numbers.as_list().expect("a list");
+        numbers.to_string_type();
+        assert!(!same(&numbers, &items));
     }
 
     /// `TclCompileListCmd` pushes `[list …]` of literal words as its list

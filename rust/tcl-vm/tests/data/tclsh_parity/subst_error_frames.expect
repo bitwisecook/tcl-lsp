@@ -1,0 +1,4442 @@
+==== 8.4 file ====
+1 <missing close-bracket> <missing "
+    while executing
+"append ::log "b]"
+    invoked from within
+"subst {[append ::log a; append ::log "b]}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> a
+--
+1 <missing close-bracket> <missing "
+    while executing
+"append ::log "b]"
+    invoked from within
+"subst {[append ::log a; append ::log "b]}"
+    (procedure "q" line 1)
+    invoked from within
+"q">
+--
+1 <missing close-bracket> <missing "
+    while executing
+"append ::log "b]"
+    invoked from within
+"subst {[append ::log a; append ::log "b]}">
+--
+1 <missing close-bracket> <missing "
+    while executing
+"append ::log "b]"
+    invoked from within
+"subst {[append ::log "b]}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <missing close-bracket> <missing "
+    while executing
+"append ::log "b]"
+    invoked from within
+"subst {[append ::log "b]}"
+    (procedure "q" line 1)
+    invoked from within
+"q">
+--
+1 <missing close-bracket> <missing "
+    while executing
+"append ::log "b]"
+    invoked from within
+"subst {[append ::log "b]}">
+--
+1 <missing close-bracket> <
+    while executing
+"append ::log a"
+    invoked from within
+"subst {x[append ::log a}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <missing close-bracket> <
+    while executing
+"append ::log a"
+    invoked from within
+"subst {x[append ::log a}"
+    (procedure "q" line 1)
+    invoked from within
+"q">
+--
+1 <missing close-bracket> <
+    while executing
+"append ::log a"
+    invoked from within
+"subst {x[append ::log a}">
+--
+1 <missing )> <missing )
+    while executing
+"subst {a(x $a(}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <missing )> <missing )
+    while executing
+"subst {a(x $a(}"
+    (procedure "q" line 1)
+    invoked from within
+"q">
+--
+1 <missing )> <missing )
+    while executing
+"subst {a(x $a(}">
+--
+1 <missing close-bracket> <missing close-bracket
+    while executing
+"append ::log [b"
+    invoked from within
+"subst {[append ::log a][append ::log c; append ::log [b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> ac
+--
+1 <missing close-bracket> <missing close-bracket
+    while executing
+"append ::log [b"
+    invoked from within
+"subst {[append ::log a][append ::log c; append ::log [b}"
+    (procedure "q" line 1)
+    invoked from within
+"q">
+--
+1 <missing close-bracket> <missing close-bracket
+    while executing
+"append ::log [b"
+    invoked from within
+"subst {[append ::log a][append ::log c; append ::log [b}">
+--
+1 <e> <e
+    while executing
+"error e"
+    invoked from within
+"subst {[error e; append ::log "b]}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <e> <e
+    while executing
+"error e"
+    invoked from within
+"subst {[error e; append ::log "b]}"
+    (procedure "q" line 1)
+    invoked from within
+"q">
+--
+1 <e> <e
+    while executing
+"error e"
+    invoked from within
+"subst {[error e; append ::log "b]}">
+--
+1 <e> <e
+    while executing
+"error e"
+    invoked from within
+"subst {[error e]}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <e> <e
+    while executing
+"error e"
+    invoked from within
+"subst {[error e]}"
+    (procedure "q" line 1)
+    invoked from within
+"q">
+--
+1 <e> <e
+    while executing
+"error e"
+    invoked from within
+"subst {[error e]}">
+--
+1 <e> <e
+    while executing
+"error e"
+    invoked from within
+"subst {[append ::log a; error e]}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> a
+--
+1 <e> <e
+    while executing
+"error e"
+    invoked from within
+"subst {[append ::log a; error e]}"
+    (procedure "q" line 1)
+    invoked from within
+"q">
+--
+1 <e> <e
+    while executing
+"error e"
+    invoked from within
+"subst {[append ::log a; error e]}">
+--
+1 <can't read "undef": no such variable> <can't read "undef": no such variable
+    while executing
+"subst {$undef}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <can't read "undef": no such variable> <can't read "undef": no such variable
+    while executing
+"subst {$undef}"
+    (procedure "q" line 1)
+    invoked from within
+"q">
+--
+1 <can't read "undef": no such variable> <can't read "undef": no such variable
+    while executing
+"subst {$undef}">
+--
+1 <can't read "undef": no such variable> <can't read "undef": no such variable
+    while executing
+"subst {$undef [append x "b]}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <can't read "undef": no such variable> <can't read "undef": no such variable
+    while executing
+"subst {$undef [append x "b]}"
+    (procedure "q" line 1)
+    invoked from within
+"q">
+--
+1 <can't read "undef": no such variable> <can't read "undef": no such variable
+    while executing
+"subst {$undef [append x "b]}">
+--
+1 <missing close-bracket> <missing "
+    while executing
+"append x "b]"
+    invoked from within
+"subst {[append x a
+  append x "b]}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <missing close-bracket> <missing "
+    while executing
+"append x "b]"
+    invoked from within
+"subst {[append x a
+  append x "b]}"
+    (procedure "q" line 1)
+    invoked from within
+"q">
+--
+1 <missing close-bracket> <missing "
+    while executing
+"append x "b]"
+    invoked from within
+"subst {[append x a
+  append x "b]}">
+--
+1 <missing close-bracket> <missing "
+    while executing
+"append x "b]"
+    invoked from within
+"subst {[append x a; append x "b]}"
+    invoked from within
+"set x [subst {[append x a; append x "b]}]"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <missing close-bracket> <missing "
+    while executing
+"append x "b]"
+    invoked from within
+"subst {[append x a; append x "b]}"
+    (procedure "q" line 1)
+    invoked from within
+"q">
+--
+1 <missing close-bracket> <missing "
+    while executing
+"append x "b]"
+    invoked from within
+"subst {[append x a; append x "b]}">
+--
+1 <can't read "undef": no such variable> <can't read "undef": no such variable
+    while executing
+"subst -nocommands {[append x a; append x "b]$undef}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <can't read "undef": no such variable> <can't read "undef": no such variable
+    while executing
+"subst -nocommands {[append x a; append x "b]$undef}"
+    (procedure "q" line 1)
+    invoked from within
+"q">
+--
+1 <can't read "undef": no such variable> <can't read "undef": no such variable
+    while executing
+"subst -nocommands {[append x a; append x "b]$undef}">
+--
+1 <missing close-bracket> <missing "
+    while executing
+"append x "b]"
+    invoked from within
+"subst $t"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <missing close-bracket> <missing "
+    while executing
+"append x "b]"
+    invoked from within
+"subst $t"
+    (procedure "q" line 1)
+    invoked from within
+"q">
+--
+1 <missing close-bracket> <missing "
+    while executing
+"append x "b]"
+    invoked from within
+"subst $t">
+--
+1 <missing )> <missing )
+    while executing
+"subst $t"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <missing )> <missing )
+    while executing
+"subst $t"
+    (procedure "q" line 1)
+    invoked from within
+"q">
+--
+1 <missing )> <missing )
+    while executing
+"subst $t">
+--
+1 <can't read "a b c": no such variable> <can't read "a b c": no such variable
+    while executing
+"subst {${a b c}}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <can't read "a b c": no such variable> <can't read "a b c": no such variable
+    while executing
+"subst {${a b c}}"
+    (procedure "q" line 1)
+    invoked from within
+"q">
+--
+1 <can't read "a b c": no such variable> <can't read "a b c": no such variable
+    while executing
+"subst {${a b c}}">
+--
+1 <missing close-bracket> <extra characters after close-quote
+    while executing
+"append x "b" c "d"e]"
+    invoked from within
+"subst {[append x "b" c "d"e]}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <missing close-bracket> <extra characters after close-quote
+    while executing
+"append x "b" c "d"e]"
+    invoked from within
+"subst {[append x "b" c "d"e]}"
+    (procedure "q" line 1)
+    invoked from within
+"q">
+--
+1 <missing close-bracket> <extra characters after close-quote
+    while executing
+"append x "b" c "d"e]"
+    invoked from within
+"subst {[append x "b" c "d"e]}">
+--
+1 <missing close-bracket> <extra characters after close-quote
+    while executing
+"append x "d"e]"
+    invoked from within
+"subst {[append x a; append x "d"e]}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <missing close-bracket> <extra characters after close-quote
+    while executing
+"append x "d"e]"
+    invoked from within
+"subst {[append x a; append x "d"e]}"
+    (procedure "q" line 1)
+    invoked from within
+"q">
+--
+1 <missing close-bracket> <extra characters after close-quote
+    while executing
+"append x "d"e]"
+    invoked from within
+"subst {[append x a; append x "d"e]}">
+--
+1 <e> <e
+    while executing
+"error e"
+    invoked from within
+"subst {$a([error e])}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <missing "> <missing "
+    while executing
+"subst {$a([append x a; append x "b])}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <missing "> <missing "
+    while executing
+"subst {$a([append x "b])}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <can't read "undef": no such variable> <can't read "undef": no such variable
+    while executing
+"subst {$a($undef)}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <missing close-bracket> <missing close-bracket
+    while executing
+"subst {$a([append x}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <missing close-bracket> <missing "
+    while executing
+"append ::log "b"
+    invoked from within
+"subst {x[append ::log "b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <missing close-brace> <missing close-brace
+    while executing
+"subst {x[append ::log {b]c}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <missing close-bracket> <ab
+    while executing
+"append ::log c"
+    invoked from within
+"subst {x[append ::log a; append ::log b
+  append ::log c}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> ab
+--
+1 <missing close-bracket> <ab
+    while executing
+""
+    invoked from within
+"subst {x[append ::log a; append ::log b;
+  }"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> ab
+--
+1 <missing close-bracket> <
+    while executing
+""
+    invoked from within
+"subst {x[}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <missing close-bracket> <missing "
+    while executing
+"append ::log "b
+ c] d"
+    invoked from within
+"subst {x[append ::log a; append ::log "b
+ c] d}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> a
+--
+1 <missing close-bracket> <extra characters after close-quote
+    while executing
+"append ::log "b"c; append ::log d] d"
+    invoked from within
+"subst {x[append ::log a; append ::log "b"c; append ::log d] d}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> a
+--
+1 <missing close-bracket> <extra characters after close-quote
+    while executing
+"set ::log [append ::log a; append ::log "b"c]]"
+    invoked from within
+"subst {[set ::log [append ::log a; append ::log "b"c]]}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+==== 8.4 stdin ====
+1 <missing close-bracket> <missing "
+    while executing
+"append ::log "b]"
+    invoked from within
+"subst {[append ::log a; append ::log "b]}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> a
+--
+1 <missing close-bracket> <missing "
+    while executing
+"append ::log "b]"
+    invoked from within
+"subst {[append ::log a; append ::log "b]}"
+    (procedure "q" line 1)
+    invoked from within
+"q">
+--
+1 <missing close-bracket> <missing "
+    while executing
+"append ::log "b]"
+    invoked from within
+"subst {[append ::log a; append ::log "b]}">
+--
+1 <missing close-bracket> <missing "
+    while executing
+"append ::log "b]"
+    invoked from within
+"subst {[append ::log "b]}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <missing close-bracket> <missing "
+    while executing
+"append ::log "b]"
+    invoked from within
+"subst {[append ::log "b]}"
+    (procedure "q" line 1)
+    invoked from within
+"q">
+--
+1 <missing close-bracket> <missing "
+    while executing
+"append ::log "b]"
+    invoked from within
+"subst {[append ::log "b]}">
+--
+1 <missing close-bracket> <
+    while executing
+"append ::log a"
+    invoked from within
+"subst {x[append ::log a}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <missing close-bracket> <
+    while executing
+"append ::log a"
+    invoked from within
+"subst {x[append ::log a}"
+    (procedure "q" line 1)
+    invoked from within
+"q">
+--
+1 <missing close-bracket> <
+    while executing
+"append ::log a"
+    invoked from within
+"subst {x[append ::log a}">
+--
+1 <missing )> <missing )
+    while executing
+"subst {a(x $a(}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <missing )> <missing )
+    while executing
+"subst {a(x $a(}"
+    (procedure "q" line 1)
+    invoked from within
+"q">
+--
+1 <missing )> <missing )
+    while executing
+"subst {a(x $a(}">
+--
+1 <missing close-bracket> <missing close-bracket
+    while executing
+"append ::log [b"
+    invoked from within
+"subst {[append ::log a][append ::log c; append ::log [b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> ac
+--
+1 <missing close-bracket> <missing close-bracket
+    while executing
+"append ::log [b"
+    invoked from within
+"subst {[append ::log a][append ::log c; append ::log [b}"
+    (procedure "q" line 1)
+    invoked from within
+"q">
+--
+1 <missing close-bracket> <missing close-bracket
+    while executing
+"append ::log [b"
+    invoked from within
+"subst {[append ::log a][append ::log c; append ::log [b}">
+--
+1 <e> <e
+    while executing
+"error e"
+    invoked from within
+"subst {[error e; append ::log "b]}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <e> <e
+    while executing
+"error e"
+    invoked from within
+"subst {[error e; append ::log "b]}"
+    (procedure "q" line 1)
+    invoked from within
+"q">
+--
+1 <e> <e
+    while executing
+"error e"
+    invoked from within
+"subst {[error e; append ::log "b]}">
+--
+1 <e> <e
+    while executing
+"error e"
+    invoked from within
+"subst {[error e]}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <e> <e
+    while executing
+"error e"
+    invoked from within
+"subst {[error e]}"
+    (procedure "q" line 1)
+    invoked from within
+"q">
+--
+1 <e> <e
+    while executing
+"error e"
+    invoked from within
+"subst {[error e]}">
+--
+1 <e> <e
+    while executing
+"error e"
+    invoked from within
+"subst {[append ::log a; error e]}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> a
+--
+1 <e> <e
+    while executing
+"error e"
+    invoked from within
+"subst {[append ::log a; error e]}"
+    (procedure "q" line 1)
+    invoked from within
+"q">
+--
+1 <e> <e
+    while executing
+"error e"
+    invoked from within
+"subst {[append ::log a; error e]}">
+--
+1 <can't read "undef": no such variable> <can't read "undef": no such variable
+    while executing
+"subst {$undef}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <can't read "undef": no such variable> <can't read "undef": no such variable
+    while executing
+"subst {$undef}"
+    (procedure "q" line 1)
+    invoked from within
+"q">
+--
+1 <can't read "undef": no such variable> <can't read "undef": no such variable
+    while executing
+"subst {$undef}">
+--
+1 <can't read "undef": no such variable> <can't read "undef": no such variable
+    while executing
+"subst {$undef [append x "b]}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <can't read "undef": no such variable> <can't read "undef": no such variable
+    while executing
+"subst {$undef [append x "b]}"
+    (procedure "q" line 1)
+    invoked from within
+"q">
+--
+1 <can't read "undef": no such variable> <can't read "undef": no such variable
+    while executing
+"subst {$undef [append x "b]}">
+--
+1 <missing close-bracket> <missing "
+    while executing
+"append x "b]"
+    invoked from within
+"subst {[append x a
+  append x "b]}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <missing close-bracket> <missing "
+    while executing
+"append x "b]"
+    invoked from within
+"subst {[append x a
+  append x "b]}"
+    (procedure "q" line 1)
+    invoked from within
+"q">
+--
+1 <missing close-bracket> <missing "
+    while executing
+"append x "b]"
+    invoked from within
+"subst {[append x a
+  append x "b]}">
+--
+1 <missing close-bracket> <missing "
+    while executing
+"append x "b]"
+    invoked from within
+"subst {[append x a; append x "b]}"
+    invoked from within
+"set x [subst {[append x a; append x "b]}]"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <missing close-bracket> <missing "
+    while executing
+"append x "b]"
+    invoked from within
+"subst {[append x a; append x "b]}"
+    (procedure "q" line 1)
+    invoked from within
+"q">
+--
+1 <missing close-bracket> <missing "
+    while executing
+"append x "b]"
+    invoked from within
+"subst {[append x a; append x "b]}">
+--
+1 <can't read "undef": no such variable> <can't read "undef": no such variable
+    while executing
+"subst -nocommands {[append x a; append x "b]$undef}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <can't read "undef": no such variable> <can't read "undef": no such variable
+    while executing
+"subst -nocommands {[append x a; append x "b]$undef}"
+    (procedure "q" line 1)
+    invoked from within
+"q">
+--
+1 <can't read "undef": no such variable> <can't read "undef": no such variable
+    while executing
+"subst -nocommands {[append x a; append x "b]$undef}">
+--
+1 <missing close-bracket> <missing "
+    while executing
+"append x "b]"
+    invoked from within
+"subst $t"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <missing close-bracket> <missing "
+    while executing
+"append x "b]"
+    invoked from within
+"subst $t"
+    (procedure "q" line 1)
+    invoked from within
+"q">
+--
+1 <missing close-bracket> <missing "
+    while executing
+"append x "b]"
+    invoked from within
+"subst $t">
+--
+1 <missing )> <missing )
+    while executing
+"subst $t"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <missing )> <missing )
+    while executing
+"subst $t"
+    (procedure "q" line 1)
+    invoked from within
+"q">
+--
+1 <missing )> <missing )
+    while executing
+"subst $t">
+--
+1 <can't read "a b c": no such variable> <can't read "a b c": no such variable
+    while executing
+"subst {${a b c}}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <can't read "a b c": no such variable> <can't read "a b c": no such variable
+    while executing
+"subst {${a b c}}"
+    (procedure "q" line 1)
+    invoked from within
+"q">
+--
+1 <can't read "a b c": no such variable> <can't read "a b c": no such variable
+    while executing
+"subst {${a b c}}">
+--
+1 <missing close-bracket> <extra characters after close-quote
+    while executing
+"append x "b" c "d"e]"
+    invoked from within
+"subst {[append x "b" c "d"e]}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <missing close-bracket> <extra characters after close-quote
+    while executing
+"append x "b" c "d"e]"
+    invoked from within
+"subst {[append x "b" c "d"e]}"
+    (procedure "q" line 1)
+    invoked from within
+"q">
+--
+1 <missing close-bracket> <extra characters after close-quote
+    while executing
+"append x "b" c "d"e]"
+    invoked from within
+"subst {[append x "b" c "d"e]}">
+--
+1 <missing close-bracket> <extra characters after close-quote
+    while executing
+"append x "d"e]"
+    invoked from within
+"subst {[append x a; append x "d"e]}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <missing close-bracket> <extra characters after close-quote
+    while executing
+"append x "d"e]"
+    invoked from within
+"subst {[append x a; append x "d"e]}"
+    (procedure "q" line 1)
+    invoked from within
+"q">
+--
+1 <missing close-bracket> <extra characters after close-quote
+    while executing
+"append x "d"e]"
+    invoked from within
+"subst {[append x a; append x "d"e]}">
+--
+1 <e> <e
+    while executing
+"error e"
+    invoked from within
+"subst {$a([error e])}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <missing "> <missing "
+    while executing
+"subst {$a([append x a; append x "b])}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <missing "> <missing "
+    while executing
+"subst {$a([append x "b])}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <can't read "undef": no such variable> <can't read "undef": no such variable
+    while executing
+"subst {$a($undef)}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <missing close-bracket> <missing close-bracket
+    while executing
+"subst {$a([append x}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <missing close-bracket> <missing "
+    while executing
+"append ::log "b"
+    invoked from within
+"subst {x[append ::log "b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <missing close-brace> <missing close-brace
+    while executing
+"subst {x[append ::log {b]c}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <missing close-bracket> <ab
+    while executing
+"append ::log c"
+    invoked from within
+"subst {x[append ::log a; append ::log b
+  append ::log c}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> ab
+--
+1 <missing close-bracket> <ab
+    while executing
+""
+    invoked from within
+"subst {x[append ::log a; append ::log b;
+  }"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> ab
+--
+1 <missing close-bracket> <
+    while executing
+""
+    invoked from within
+"subst {x[}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <missing close-bracket> <missing "
+    while executing
+"append ::log "b
+ c] d"
+    invoked from within
+"subst {x[append ::log a; append ::log "b
+ c] d}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> a
+--
+1 <missing close-bracket> <extra characters after close-quote
+    while executing
+"append ::log "b"c; append ::log d] d"
+    invoked from within
+"subst {x[append ::log a; append ::log "b"c; append ::log d] d}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> a
+--
+1 <missing close-bracket> <extra characters after close-quote
+    while executing
+"set ::log [append ::log a; append ::log "b"c]]"
+    invoked from within
+"subst {[set ::log [append ::log a; append ::log "b"c]]}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+==== 8.5 file ====
+1 <missing "> <missing "
+    while executing
+"subst {[append ::log a; append ::log "b]}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> a
+--
+1 <missing "> <missing "
+    while executing
+"subst {[append ::log a; append ::log "b]}"
+    (procedure "q" line 1)
+    invoked from within
+"q">
+--
+1 <missing "> <missing "
+    while executing
+"subst {[append ::log a; append ::log "b]}">
+--
+1 <missing "> <missing "
+    while executing
+"subst {[append ::log "b]}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <missing "> <missing "
+    while executing
+"subst {[append ::log "b]}"
+    (procedure "q" line 1)
+    invoked from within
+"q">
+--
+1 <missing "> <missing "
+    while executing
+"subst {[append ::log "b]}">
+--
+1 <missing close-bracket> <missing close-bracket
+    while executing
+"subst {x[append ::log a}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <missing close-bracket> <missing close-bracket
+    while executing
+"subst {x[append ::log a}"
+    (procedure "q" line 1)
+    invoked from within
+"q">
+--
+1 <missing close-bracket> <missing close-bracket
+    while executing
+"subst {x[append ::log a}">
+--
+1 <missing )> <missing )
+    while executing
+"subst {a(x $a(}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <missing )> <missing )
+    while executing
+"subst {a(x $a(}"
+    (procedure "q" line 1)
+    invoked from within
+"q">
+--
+1 <missing )> <missing )
+    while executing
+"subst {a(x $a(}">
+--
+1 <missing close-bracket> <missing close-bracket
+    while executing
+"subst {[append ::log a][append ::log c; append ::log [b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> ac
+--
+1 <missing close-bracket> <missing close-bracket
+    while executing
+"subst {[append ::log a][append ::log c; append ::log [b}"
+    (procedure "q" line 1)
+    invoked from within
+"q">
+--
+1 <missing close-bracket> <missing close-bracket
+    while executing
+"subst {[append ::log a][append ::log c; append ::log [b}">
+--
+1 <e> <e
+    while executing
+"error e"
+    invoked from within
+"subst {[error e; append ::log "b]}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <e> <e
+    while executing
+"error e"
+    invoked from within
+"subst {[error e; append ::log "b]}"
+    (procedure "q" line 1)
+    invoked from within
+"q">
+--
+1 <e> <e
+    while executing
+"error e"
+    invoked from within
+"subst {[error e; append ::log "b]}">
+--
+1 <e> <e
+    while executing
+"error e"
+    invoked from within
+"subst {[error e]}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <e> <e
+    while executing
+"error e"
+    invoked from within
+"subst {[error e]}"
+    (procedure "q" line 1)
+    invoked from within
+"q">
+--
+1 <e> <e
+    while executing
+"error e"
+    invoked from within
+"subst {[error e]}">
+--
+1 <e> <e
+    while executing
+"error e"
+    invoked from within
+"subst {[append ::log a; error e]}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> a
+--
+1 <e> <e
+    while executing
+"error e"
+    invoked from within
+"subst {[append ::log a; error e]}"
+    (procedure "q" line 1)
+    invoked from within
+"q">
+--
+1 <e> <e
+    while executing
+"error e"
+    invoked from within
+"subst {[append ::log a; error e]}">
+--
+1 <can't read "undef": no such variable> <can't read "undef": no such variable
+    while executing
+"subst {$undef}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <can't read "undef": no such variable> <can't read "undef": no such variable
+    while executing
+"subst {$undef}"
+    (procedure "q" line 1)
+    invoked from within
+"q">
+--
+1 <can't read "undef": no such variable> <can't read "undef": no such variable
+    while executing
+"subst {$undef}">
+--
+1 <can't read "undef": no such variable> <can't read "undef": no such variable
+    while executing
+"subst {$undef [append x "b]}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <can't read "undef": no such variable> <can't read "undef": no such variable
+    while executing
+"subst {$undef [append x "b]}"
+    (procedure "q" line 1)
+    invoked from within
+"q">
+--
+1 <can't read "undef": no such variable> <can't read "undef": no such variable
+    while executing
+"subst {$undef [append x "b]}">
+--
+1 <missing "> <missing "
+    while executing
+"subst {[append x a
+  append x "b]}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <missing "> <missing "
+    while executing
+"subst {[append x a
+  append x "b]}"
+    (procedure "q" line 1)
+    invoked from within
+"q">
+--
+1 <missing "> <missing "
+    while executing
+"subst {[append x a
+  append x "b]}">
+--
+1 <missing "> <missing "
+    while executing
+"subst {[append x a; append x "b]}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <missing "> <missing "
+    while executing
+"subst {[append x a; append x "b]}"
+    (procedure "q" line 1)
+    invoked from within
+"q">
+--
+1 <missing "> <missing "
+    while executing
+"subst {[append x a; append x "b]}">
+--
+1 <can't read "undef": no such variable> <can't read "undef": no such variable
+    while executing
+"subst -nocommands {[append x a; append x "b]$undef}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <can't read "undef": no such variable> <can't read "undef": no such variable
+    while executing
+"subst -nocommands {[append x a; append x "b]$undef}"
+    (procedure "q" line 1)
+    invoked from within
+"q">
+--
+1 <can't read "undef": no such variable> <can't read "undef": no such variable
+    while executing
+"subst -nocommands {[append x a; append x "b]$undef}">
+--
+1 <missing "> <missing "
+    while executing
+"subst $t"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <missing "> <missing "
+    while executing
+"subst $t"
+    (procedure "q" line 1)
+    invoked from within
+"q">
+--
+1 <missing "> <missing "
+    while executing
+"subst $t">
+--
+1 <missing )> <missing )
+    while executing
+"subst $t"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <missing )> <missing )
+    while executing
+"subst $t"
+    (procedure "q" line 1)
+    invoked from within
+"q">
+--
+1 <missing )> <missing )
+    while executing
+"subst $t">
+--
+1 <can't read "a b c": no such variable> <can't read "a b c": no such variable
+    while executing
+"subst {${a b c}}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <can't read "a b c": no such variable> <can't read "a b c": no such variable
+    while executing
+"subst {${a b c}}"
+    (procedure "q" line 1)
+    invoked from within
+"q">
+--
+1 <can't read "a b c": no such variable> <can't read "a b c": no such variable
+    while executing
+"subst {${a b c}}">
+--
+1 <extra characters after close-quote> <extra characters after close-quote
+    while executing
+"subst {[append x "b" c "d"e]}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <extra characters after close-quote> <extra characters after close-quote
+    while executing
+"subst {[append x "b" c "d"e]}"
+    (procedure "q" line 1)
+    invoked from within
+"q">
+--
+1 <extra characters after close-quote> <extra characters after close-quote
+    while executing
+"subst {[append x "b" c "d"e]}">
+--
+1 <extra characters after close-quote> <extra characters after close-quote
+    while executing
+"subst {[append x a; append x "d"e]}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <extra characters after close-quote> <extra characters after close-quote
+    while executing
+"subst {[append x a; append x "d"e]}"
+    (procedure "q" line 1)
+    invoked from within
+"q">
+--
+1 <extra characters after close-quote> <extra characters after close-quote
+    while executing
+"subst {[append x a; append x "d"e]}">
+--
+1 <e> <e
+    while executing
+"error e"
+    invoked from within
+"subst {$a([error e])}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <missing "> <missing "
+    while executing
+"subst {$a([append x a; append x "b])}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <missing "> <missing "
+    while executing
+"subst {$a([append x "b])}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <can't read "undef": no such variable> <can't read "undef": no such variable
+    while executing
+"subst {$a($undef)}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <missing close-bracket> <missing close-bracket
+    while executing
+"subst {$a([append x}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <missing "> <missing "
+    while executing
+"subst {x[append ::log "b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <missing close-brace> <missing close-brace
+    while executing
+"subst {x[append ::log {b]c}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <missing close-bracket> <missing close-bracket
+    while executing
+"subst {x[append ::log a; append ::log b
+  append ::log c}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> ab
+--
+1 <missing close-bracket> <missing close-bracket
+    while executing
+"subst {x[append ::log a; append ::log b;
+  }"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> ab
+--
+1 <missing close-bracket> <missing close-bracket
+    while executing
+"subst {x[}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <missing "> <missing "
+    while executing
+"subst {x[append ::log a; append ::log "b
+ c] d}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> a
+--
+1 <extra characters after close-quote> <extra characters after close-quote
+    while executing
+"subst {x[append ::log a; append ::log "b"c; append ::log d] d}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> a
+--
+1 <extra characters after close-quote> <extra characters after close-quote
+    while executing
+"subst {[set ::log [append ::log a; append ::log "b"c]]}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+==== 8.5 stdin ====
+1 <missing "> <missing "
+    while executing
+"subst {[append ::log a; append ::log "b]}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> a
+--
+1 <missing "> <missing "
+    while executing
+"subst {[append ::log a; append ::log "b]}"
+    (procedure "q" line 1)
+    invoked from within
+"q">
+--
+1 <missing "> <missing "
+    while executing
+"subst {[append ::log a; append ::log "b]}">
+--
+1 <missing "> <missing "
+    while executing
+"subst {[append ::log "b]}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <missing "> <missing "
+    while executing
+"subst {[append ::log "b]}"
+    (procedure "q" line 1)
+    invoked from within
+"q">
+--
+1 <missing "> <missing "
+    while executing
+"subst {[append ::log "b]}">
+--
+1 <missing close-bracket> <missing close-bracket
+    while executing
+"subst {x[append ::log a}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <missing close-bracket> <missing close-bracket
+    while executing
+"subst {x[append ::log a}"
+    (procedure "q" line 1)
+    invoked from within
+"q">
+--
+1 <missing close-bracket> <missing close-bracket
+    while executing
+"subst {x[append ::log a}">
+--
+1 <missing )> <missing )
+    while executing
+"subst {a(x $a(}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <missing )> <missing )
+    while executing
+"subst {a(x $a(}"
+    (procedure "q" line 1)
+    invoked from within
+"q">
+--
+1 <missing )> <missing )
+    while executing
+"subst {a(x $a(}">
+--
+1 <missing close-bracket> <missing close-bracket
+    while executing
+"subst {[append ::log a][append ::log c; append ::log [b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> ac
+--
+1 <missing close-bracket> <missing close-bracket
+    while executing
+"subst {[append ::log a][append ::log c; append ::log [b}"
+    (procedure "q" line 1)
+    invoked from within
+"q">
+--
+1 <missing close-bracket> <missing close-bracket
+    while executing
+"subst {[append ::log a][append ::log c; append ::log [b}">
+--
+1 <e> <e
+    while executing
+"error e"
+    invoked from within
+"subst {[error e; append ::log "b]}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <e> <e
+    while executing
+"error e"
+    invoked from within
+"subst {[error e; append ::log "b]}"
+    (procedure "q" line 1)
+    invoked from within
+"q">
+--
+1 <e> <e
+    while executing
+"error e"
+    invoked from within
+"subst {[error e; append ::log "b]}">
+--
+1 <e> <e
+    while executing
+"error e"
+    invoked from within
+"subst {[error e]}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <e> <e
+    while executing
+"error e"
+    invoked from within
+"subst {[error e]}"
+    (procedure "q" line 1)
+    invoked from within
+"q">
+--
+1 <e> <e
+    while executing
+"error e"
+    invoked from within
+"subst {[error e]}">
+--
+1 <e> <e
+    while executing
+"error e"
+    invoked from within
+"subst {[append ::log a; error e]}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> a
+--
+1 <e> <e
+    while executing
+"error e"
+    invoked from within
+"subst {[append ::log a; error e]}"
+    (procedure "q" line 1)
+    invoked from within
+"q">
+--
+1 <e> <e
+    while executing
+"error e"
+    invoked from within
+"subst {[append ::log a; error e]}">
+--
+1 <can't read "undef": no such variable> <can't read "undef": no such variable
+    while executing
+"subst {$undef}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <can't read "undef": no such variable> <can't read "undef": no such variable
+    while executing
+"subst {$undef}"
+    (procedure "q" line 1)
+    invoked from within
+"q">
+--
+1 <can't read "undef": no such variable> <can't read "undef": no such variable
+    while executing
+"subst {$undef}">
+--
+1 <can't read "undef": no such variable> <can't read "undef": no such variable
+    while executing
+"subst {$undef [append x "b]}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <can't read "undef": no such variable> <can't read "undef": no such variable
+    while executing
+"subst {$undef [append x "b]}"
+    (procedure "q" line 1)
+    invoked from within
+"q">
+--
+1 <can't read "undef": no such variable> <can't read "undef": no such variable
+    while executing
+"subst {$undef [append x "b]}">
+--
+1 <missing "> <missing "
+    while executing
+"subst {[append x a
+  append x "b]}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <missing "> <missing "
+    while executing
+"subst {[append x a
+  append x "b]}"
+    (procedure "q" line 1)
+    invoked from within
+"q">
+--
+1 <missing "> <missing "
+    while executing
+"subst {[append x a
+  append x "b]}">
+--
+1 <missing "> <missing "
+    while executing
+"subst {[append x a; append x "b]}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <missing "> <missing "
+    while executing
+"subst {[append x a; append x "b]}"
+    (procedure "q" line 1)
+    invoked from within
+"q">
+--
+1 <missing "> <missing "
+    while executing
+"subst {[append x a; append x "b]}">
+--
+1 <can't read "undef": no such variable> <can't read "undef": no such variable
+    while executing
+"subst -nocommands {[append x a; append x "b]$undef}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <can't read "undef": no such variable> <can't read "undef": no such variable
+    while executing
+"subst -nocommands {[append x a; append x "b]$undef}"
+    (procedure "q" line 1)
+    invoked from within
+"q">
+--
+1 <can't read "undef": no such variable> <can't read "undef": no such variable
+    while executing
+"subst -nocommands {[append x a; append x "b]$undef}">
+--
+1 <missing "> <missing "
+    while executing
+"subst $t"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <missing "> <missing "
+    while executing
+"subst $t"
+    (procedure "q" line 1)
+    invoked from within
+"q">
+--
+1 <missing "> <missing "
+    while executing
+"subst $t">
+--
+1 <missing )> <missing )
+    while executing
+"subst $t"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <missing )> <missing )
+    while executing
+"subst $t"
+    (procedure "q" line 1)
+    invoked from within
+"q">
+--
+1 <missing )> <missing )
+    while executing
+"subst $t">
+--
+1 <can't read "a b c": no such variable> <can't read "a b c": no such variable
+    while executing
+"subst {${a b c}}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <can't read "a b c": no such variable> <can't read "a b c": no such variable
+    while executing
+"subst {${a b c}}"
+    (procedure "q" line 1)
+    invoked from within
+"q">
+--
+1 <can't read "a b c": no such variable> <can't read "a b c": no such variable
+    while executing
+"subst {${a b c}}">
+--
+1 <extra characters after close-quote> <extra characters after close-quote
+    while executing
+"subst {[append x "b" c "d"e]}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <extra characters after close-quote> <extra characters after close-quote
+    while executing
+"subst {[append x "b" c "d"e]}"
+    (procedure "q" line 1)
+    invoked from within
+"q">
+--
+1 <extra characters after close-quote> <extra characters after close-quote
+    while executing
+"subst {[append x "b" c "d"e]}">
+--
+1 <extra characters after close-quote> <extra characters after close-quote
+    while executing
+"subst {[append x a; append x "d"e]}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <extra characters after close-quote> <extra characters after close-quote
+    while executing
+"subst {[append x a; append x "d"e]}"
+    (procedure "q" line 1)
+    invoked from within
+"q">
+--
+1 <extra characters after close-quote> <extra characters after close-quote
+    while executing
+"subst {[append x a; append x "d"e]}">
+--
+1 <e> <e
+    while executing
+"error e"
+    invoked from within
+"subst {$a([error e])}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <missing "> <missing "
+    while executing
+"subst {$a([append x a; append x "b])}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <missing "> <missing "
+    while executing
+"subst {$a([append x "b])}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <can't read "undef": no such variable> <can't read "undef": no such variable
+    while executing
+"subst {$a($undef)}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <missing close-bracket> <missing close-bracket
+    while executing
+"subst {$a([append x}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <missing "> <missing "
+    while executing
+"subst {x[append ::log "b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <missing close-brace> <missing close-brace
+    while executing
+"subst {x[append ::log {b]c}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <missing close-bracket> <missing close-bracket
+    while executing
+"subst {x[append ::log a; append ::log b
+  append ::log c}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> ab
+--
+1 <missing close-bracket> <missing close-bracket
+    while executing
+"subst {x[append ::log a; append ::log b;
+  }"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> ab
+--
+1 <missing close-bracket> <missing close-bracket
+    while executing
+"subst {x[}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <missing "> <missing "
+    while executing
+"subst {x[append ::log a; append ::log "b
+ c] d}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> a
+--
+1 <extra characters after close-quote> <extra characters after close-quote
+    while executing
+"subst {x[append ::log a; append ::log "b"c; append ::log d] d}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> a
+--
+1 <extra characters after close-quote> <extra characters after close-quote
+    while executing
+"subst {[set ::log [append ::log a; append ::log "b"c]]}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+==== 8.6 file ====
+1 <missing "> <missing "
+    invoked from within
+"subst {[append ::log a; append ::log "b]}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> a
+--
+1 <missing "> <missing "
+    invoked from within
+"subst {[append ::log a; append ::log "b]}"
+    (procedure "q" line 1)
+    invoked from within
+"q">
+--
+1 <missing "> <missing "
+    invoked from within
+"subst {[append ::log a; append ::log "b]}">
+--
+1 <missing "> <missing "
+    invoked from within
+"subst {[append ::log "b]}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <missing "> <missing "
+    invoked from within
+"subst {[append ::log "b]}"
+    (procedure "q" line 1)
+    invoked from within
+"q">
+--
+1 <missing "> <missing "
+    invoked from within
+"subst {[append ::log "b]}">
+--
+1 <missing close-bracket> <missing close-bracket
+    invoked from within
+"subst {x[append ::log a}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <missing close-bracket> <missing close-bracket
+    invoked from within
+"subst {x[append ::log a}"
+    (procedure "q" line 1)
+    invoked from within
+"q">
+--
+1 <missing close-bracket> <missing close-bracket
+    invoked from within
+"subst {x[append ::log a}">
+--
+1 <missing )> <missing )
+    invoked from within
+"subst {a(x $a(}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <missing )> <missing )
+    invoked from within
+"subst {a(x $a(}"
+    (procedure "q" line 1)
+    invoked from within
+"q">
+--
+1 <missing )> <missing )
+    invoked from within
+"subst {a(x $a(}">
+--
+1 <missing close-bracket> <missing close-bracket
+    invoked from within
+"subst {[append ::log a][append ::log c; append ::log [b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> ac
+--
+1 <missing close-bracket> <missing close-bracket
+    invoked from within
+"subst {[append ::log a][append ::log c; append ::log [b}"
+    (procedure "q" line 1)
+    invoked from within
+"q">
+--
+1 <missing close-bracket> <missing close-bracket
+    invoked from within
+"subst {[append ::log a][append ::log c; append ::log [b}">
+--
+1 <e> <e
+    while executing
+"error e"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <e> <e
+    while executing
+"error e"
+    (procedure "q" line 1)
+    invoked from within
+"q">
+--
+1 <e> <e
+    while executing
+"error e">
+--
+1 <e> <e
+    while executing
+"error e"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <e> <e
+    while executing
+"error e"
+    (procedure "q" line 1)
+    invoked from within
+"q">
+--
+1 <e> <e
+    while executing
+"error e">
+--
+1 <e> <e
+    while executing
+"error e"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> a
+--
+1 <e> <e
+    while executing
+"error e"
+    (procedure "q" line 1)
+    invoked from within
+"q">
+--
+1 <e> <e
+    while executing
+"error e">
+--
+1 <can't read "undef": no such variable> <can't read "undef": no such variable
+    while executing
+"subst {$undef}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <can't read "undef": no such variable> <can't read "undef": no such variable
+    while executing
+"subst {$undef}"
+    (procedure "q" line 1)
+    invoked from within
+"q">
+--
+1 <can't read "undef": no such variable> <can't read "undef": no such variable
+    while executing
+"subst {$undef}">
+--
+1 <can't read "undef": no such variable> <can't read "undef": no such variable
+    while executing
+"subst {$undef [append x "b]}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <can't read "undef": no such variable> <can't read "undef": no such variable
+    while executing
+"subst {$undef [append x "b]}"
+    (procedure "q" line 1)
+    invoked from within
+"q">
+--
+1 <can't read "undef": no such variable> <can't read "undef": no such variable
+    while executing
+"subst {$undef [append x "b]}">
+--
+1 <missing "> <missing "
+    invoked from within
+"subst {[append x a
+  append x "b]}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <missing "> <missing "
+    invoked from within
+"subst {[append x a
+  append x "b]}"
+    (procedure "q" line 1)
+    invoked from within
+"q">
+--
+1 <missing "> <missing "
+    invoked from within
+"subst {[append x a
+  append x "b]}">
+--
+1 <missing "> <missing "
+    invoked from within
+"subst {[append x a; append x "b]}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <missing "> <missing "
+    invoked from within
+"subst {[append x a; append x "b]}"
+    (procedure "q" line 1)
+    invoked from within
+"q">
+--
+1 <missing "> <missing "
+    invoked from within
+"subst {[append x a; append x "b]}">
+--
+1 <can't read "undef": no such variable> <can't read "undef": no such variable
+    while executing
+"subst -nocommands {[append x a; append x "b]$undef}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <can't read "undef": no such variable> <can't read "undef": no such variable
+    while executing
+"subst -nocommands {[append x a; append x "b]$undef}"
+    (procedure "q" line 1)
+    invoked from within
+"q">
+--
+1 <can't read "undef": no such variable> <can't read "undef": no such variable
+    while executing
+"subst -nocommands {[append x a; append x "b]$undef}">
+--
+1 <missing "> <missing "
+    invoked from within
+"subst $t"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <missing "> <missing "
+    invoked from within
+"subst $t"
+    (procedure "q" line 1)
+    invoked from within
+"q">
+--
+1 <missing "> <missing "
+    invoked from within
+"subst $t">
+--
+1 <missing )> <missing )
+    invoked from within
+"subst $t"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <missing )> <missing )
+    invoked from within
+"subst $t"
+    (procedure "q" line 1)
+    invoked from within
+"q">
+--
+1 <missing )> <missing )
+    invoked from within
+"subst $t">
+--
+1 <can't read "a b c": no such variable> <can't read "a b c": no such variable
+    while executing
+"subst {${a b c}}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <can't read "a b c": no such variable> <can't read "a b c": no such variable
+    while executing
+"subst {${a b c}}"
+    (procedure "q" line 1)
+    invoked from within
+"q">
+--
+1 <can't read "a b c": no such variable> <can't read "a b c": no such variable
+    while executing
+"subst {${a b c}}">
+--
+1 <extra characters after close-quote> <extra characters after close-quote
+    invoked from within
+"subst {[append x "b" c "d"e]}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <extra characters after close-quote> <extra characters after close-quote
+    invoked from within
+"subst {[append x "b" c "d"e]}"
+    (procedure "q" line 1)
+    invoked from within
+"q">
+--
+1 <extra characters after close-quote> <extra characters after close-quote
+    invoked from within
+"subst {[append x "b" c "d"e]}">
+--
+1 <extra characters after close-quote> <extra characters after close-quote
+    invoked from within
+"subst {[append x a; append x "d"e]}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <extra characters after close-quote> <extra characters after close-quote
+    invoked from within
+"subst {[append x a; append x "d"e]}"
+    (procedure "q" line 1)
+    invoked from within
+"q">
+--
+1 <extra characters after close-quote> <extra characters after close-quote
+    invoked from within
+"subst {[append x a; append x "d"e]}">
+--
+1 <e> <e
+    while executing
+"error e"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <missing "> <missing "
+    invoked from within
+"subst {$a([append x a; append x "b])}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <missing "> <missing "
+    invoked from within
+"subst {$a([append x "b])}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <can't read "undef": no such variable> <can't read "undef": no such variable
+    while executing
+"subst {$a($undef)}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <missing close-bracket> <missing close-bracket
+    invoked from within
+"subst {$a([append x}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <missing "> <missing "
+    invoked from within
+"subst {x[append ::log "b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <missing close-brace> <missing close-brace
+    while executing
+"subst {"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <missing close-bracket> <missing close-bracket
+    invoked from within
+"subst {x[append ::log a; append ::log b
+  append ::log c}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> ab
+--
+1 <missing close-bracket> <missing close-bracket
+    invoked from within
+"subst {x[append ::log a; append ::log b;
+  }"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> ab
+--
+1 <missing close-bracket> <missing close-bracket
+    invoked from within
+"subst {x[}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <missing "> <missing "
+    invoked from within
+"subst {x[append ::log a; append ::log "b
+ c] d}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> a
+--
+1 <extra characters after close-quote> <extra characters after close-quote
+    invoked from within
+"subst {x[append ::log a; append ::log "b"c; append ::log d] d}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> a
+--
+1 <extra characters after close-quote> <extra characters after close-quote
+    invoked from within
+"subst {[set ::log [append ::log a; append ::log "b"c]]}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+==== 8.6 stdin ====
+1 <missing "> <missing "
+    invoked from within
+"subst {[append ::log a; append ::log "b]}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> a
+--
+1 <missing "> <missing "
+    invoked from within
+"subst {[append ::log a; append ::log "b]}"
+    (procedure "q" line 1)
+    invoked from within
+"q">
+--
+1 <missing "> <missing "
+    invoked from within
+"subst {[append ::log a; append ::log "b]}">
+--
+1 <missing "> <missing "
+    invoked from within
+"subst {[append ::log "b]}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <missing "> <missing "
+    invoked from within
+"subst {[append ::log "b]}"
+    (procedure "q" line 1)
+    invoked from within
+"q">
+--
+1 <missing "> <missing "
+    invoked from within
+"subst {[append ::log "b]}">
+--
+1 <missing close-bracket> <missing close-bracket
+    invoked from within
+"subst {x[append ::log a}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <missing close-bracket> <missing close-bracket
+    invoked from within
+"subst {x[append ::log a}"
+    (procedure "q" line 1)
+    invoked from within
+"q">
+--
+1 <missing close-bracket> <missing close-bracket
+    invoked from within
+"subst {x[append ::log a}">
+--
+1 <missing )> <missing )
+    invoked from within
+"subst {a(x $a(}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <missing )> <missing )
+    invoked from within
+"subst {a(x $a(}"
+    (procedure "q" line 1)
+    invoked from within
+"q">
+--
+1 <missing )> <missing )
+    invoked from within
+"subst {a(x $a(}">
+--
+1 <missing close-bracket> <missing close-bracket
+    invoked from within
+"subst {[append ::log a][append ::log c; append ::log [b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> ac
+--
+1 <missing close-bracket> <missing close-bracket
+    invoked from within
+"subst {[append ::log a][append ::log c; append ::log [b}"
+    (procedure "q" line 1)
+    invoked from within
+"q">
+--
+1 <missing close-bracket> <missing close-bracket
+    invoked from within
+"subst {[append ::log a][append ::log c; append ::log [b}">
+--
+1 <e> <e
+    while executing
+"error e"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <e> <e
+    while executing
+"error e"
+    (procedure "q" line 1)
+    invoked from within
+"q">
+--
+1 <e> <e
+    while executing
+"error e">
+--
+1 <e> <e
+    while executing
+"error e"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <e> <e
+    while executing
+"error e"
+    (procedure "q" line 1)
+    invoked from within
+"q">
+--
+1 <e> <e
+    while executing
+"error e">
+--
+1 <e> <e
+    while executing
+"error e"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> a
+--
+1 <e> <e
+    while executing
+"error e"
+    (procedure "q" line 1)
+    invoked from within
+"q">
+--
+1 <e> <e
+    while executing
+"error e">
+--
+1 <can't read "undef": no such variable> <can't read "undef": no such variable
+    while executing
+"subst {$undef}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <can't read "undef": no such variable> <can't read "undef": no such variable
+    while executing
+"subst {$undef}"
+    (procedure "q" line 1)
+    invoked from within
+"q">
+--
+1 <can't read "undef": no such variable> <can't read "undef": no such variable
+    while executing
+"subst {$undef}">
+--
+1 <can't read "undef": no such variable> <can't read "undef": no such variable
+    while executing
+"subst {$undef [append x "b]}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <can't read "undef": no such variable> <can't read "undef": no such variable
+    while executing
+"subst {$undef [append x "b]}"
+    (procedure "q" line 1)
+    invoked from within
+"q">
+--
+1 <can't read "undef": no such variable> <can't read "undef": no such variable
+    while executing
+"subst {$undef [append x "b]}">
+--
+1 <missing "> <missing "
+    invoked from within
+"subst {[append x a
+  append x "b]}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <missing "> <missing "
+    invoked from within
+"subst {[append x a
+  append x "b]}"
+    (procedure "q" line 1)
+    invoked from within
+"q">
+--
+1 <missing "> <missing "
+    invoked from within
+"subst {[append x a
+  append x "b]}">
+--
+1 <missing "> <missing "
+    invoked from within
+"subst {[append x a; append x "b]}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <missing "> <missing "
+    invoked from within
+"subst {[append x a; append x "b]}"
+    (procedure "q" line 1)
+    invoked from within
+"q">
+--
+1 <missing "> <missing "
+    invoked from within
+"subst {[append x a; append x "b]}">
+--
+1 <can't read "undef": no such variable> <can't read "undef": no such variable
+    while executing
+"subst -nocommands {[append x a; append x "b]$undef}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <can't read "undef": no such variable> <can't read "undef": no such variable
+    while executing
+"subst -nocommands {[append x a; append x "b]$undef}"
+    (procedure "q" line 1)
+    invoked from within
+"q">
+--
+1 <can't read "undef": no such variable> <can't read "undef": no such variable
+    while executing
+"subst -nocommands {[append x a; append x "b]$undef}">
+--
+1 <missing "> <missing "
+    invoked from within
+"subst $t"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <missing "> <missing "
+    invoked from within
+"subst $t"
+    (procedure "q" line 1)
+    invoked from within
+"q">
+--
+1 <missing "> <missing "
+    invoked from within
+"subst $t">
+--
+1 <missing )> <missing )
+    invoked from within
+"subst $t"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <missing )> <missing )
+    invoked from within
+"subst $t"
+    (procedure "q" line 1)
+    invoked from within
+"q">
+--
+1 <missing )> <missing )
+    invoked from within
+"subst $t">
+--
+1 <can't read "a b c": no such variable> <can't read "a b c": no such variable
+    while executing
+"subst {${a b c}}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <can't read "a b c": no such variable> <can't read "a b c": no such variable
+    while executing
+"subst {${a b c}}"
+    (procedure "q" line 1)
+    invoked from within
+"q">
+--
+1 <can't read "a b c": no such variable> <can't read "a b c": no such variable
+    while executing
+"subst {${a b c}}">
+--
+1 <extra characters after close-quote> <extra characters after close-quote
+    invoked from within
+"subst {[append x "b" c "d"e]}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <extra characters after close-quote> <extra characters after close-quote
+    invoked from within
+"subst {[append x "b" c "d"e]}"
+    (procedure "q" line 1)
+    invoked from within
+"q">
+--
+1 <extra characters after close-quote> <extra characters after close-quote
+    invoked from within
+"subst {[append x "b" c "d"e]}">
+--
+1 <extra characters after close-quote> <extra characters after close-quote
+    invoked from within
+"subst {[append x a; append x "d"e]}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <extra characters after close-quote> <extra characters after close-quote
+    invoked from within
+"subst {[append x a; append x "d"e]}"
+    (procedure "q" line 1)
+    invoked from within
+"q">
+--
+1 <extra characters after close-quote> <extra characters after close-quote
+    invoked from within
+"subst {[append x a; append x "d"e]}">
+--
+1 <e> <e
+    while executing
+"error e"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <missing "> <missing "
+    invoked from within
+"subst {$a([append x a; append x "b])}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <missing "> <missing "
+    invoked from within
+"subst {$a([append x "b])}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <can't read "undef": no such variable> <can't read "undef": no such variable
+    while executing
+"subst {$a($undef)}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <missing close-bracket> <missing close-bracket
+    invoked from within
+"subst {$a([append x}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <missing "> <missing "
+    invoked from within
+"subst {x[append ::log "b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <missing close-brace> <missing close-brace
+    while executing
+"subst {"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <missing close-bracket> <missing close-bracket
+    invoked from within
+"subst {x[append ::log a; append ::log b
+  append ::log c}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> ab
+--
+1 <missing close-bracket> <missing close-bracket
+    invoked from within
+"subst {x[append ::log a; append ::log b;
+  }"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> ab
+--
+1 <missing close-bracket> <missing close-bracket
+    invoked from within
+"subst {x[}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <missing "> <missing "
+    invoked from within
+"subst {x[append ::log a; append ::log "b
+ c] d}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> a
+--
+1 <extra characters after close-quote> <extra characters after close-quote
+    invoked from within
+"subst {x[append ::log a; append ::log "b"c; append ::log d] d}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> a
+--
+1 <extra characters after close-quote> <extra characters after close-quote
+    invoked from within
+"subst {[set ::log [append ::log a; append ::log "b"c]]}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+==== 9.0 file ====
+1 <missing "> <missing "
+    invoked from within
+"subst {[append ::log a; append ::log "b]}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> a
+--
+1 <missing "> <missing "
+    invoked from within
+"subst {[append ::log a; append ::log "b]}"
+    (procedure "q" line 1)
+    invoked from within
+"q">
+--
+1 <missing "> <missing "
+    invoked from within
+"subst {[append ::log a; append ::log "b]}">
+--
+1 <missing "> <missing "
+    invoked from within
+"subst {[append ::log "b]}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <missing "> <missing "
+    invoked from within
+"subst {[append ::log "b]}"
+    (procedure "q" line 1)
+    invoked from within
+"q">
+--
+1 <missing "> <missing "
+    invoked from within
+"subst {[append ::log "b]}">
+--
+1 <missing close-bracket> <missing close-bracket
+    invoked from within
+"subst {x[append ::log a}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <missing close-bracket> <missing close-bracket
+    invoked from within
+"subst {x[append ::log a}"
+    (procedure "q" line 1)
+    invoked from within
+"q">
+--
+1 <missing close-bracket> <missing close-bracket
+    invoked from within
+"subst {x[append ::log a}">
+--
+1 <missing )> <missing )
+    invoked from within
+"subst {a(x $a(}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <missing )> <missing )
+    invoked from within
+"subst {a(x $a(}"
+    (procedure "q" line 1)
+    invoked from within
+"q">
+--
+1 <missing )> <missing )
+    invoked from within
+"subst {a(x $a(}">
+--
+1 <missing close-bracket> <missing close-bracket
+    invoked from within
+"subst {[append ::log a][append ::log c; append ::log [b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> ac
+--
+1 <missing close-bracket> <missing close-bracket
+    invoked from within
+"subst {[append ::log a][append ::log c; append ::log [b}"
+    (procedure "q" line 1)
+    invoked from within
+"q">
+--
+1 <missing close-bracket> <missing close-bracket
+    invoked from within
+"subst {[append ::log a][append ::log c; append ::log [b}">
+--
+1 <e> <e
+    while executing
+"error e"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <e> <e
+    while executing
+"error e"
+    (procedure "q" line 1)
+    invoked from within
+"q">
+--
+1 <e> <e
+    while executing
+"error e">
+--
+1 <e> <e
+    while executing
+"error e"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <e> <e
+    while executing
+"error e"
+    (procedure "q" line 1)
+    invoked from within
+"q">
+--
+1 <e> <e
+    while executing
+"error e">
+--
+1 <e> <e
+    while executing
+"error e"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> a
+--
+1 <e> <e
+    while executing
+"error e"
+    (procedure "q" line 1)
+    invoked from within
+"q">
+--
+1 <e> <e
+    while executing
+"error e">
+--
+1 <can't read "undef": no such variable> <can't read "undef": no such variable
+    while executing
+"subst {$undef}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <can't read "undef": no such variable> <can't read "undef": no such variable
+    while executing
+"subst {$undef}"
+    (procedure "q" line 1)
+    invoked from within
+"q">
+--
+1 <can't read "undef": no such variable> <can't read "undef": no such variable
+    while executing
+"subst {$undef}">
+--
+1 <can't read "undef": no such variable> <can't read "undef": no such variable
+    while executing
+"subst {$undef [append x "b]}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <can't read "undef": no such variable> <can't read "undef": no such variable
+    while executing
+"subst {$undef [append x "b]}"
+    (procedure "q" line 1)
+    invoked from within
+"q">
+--
+1 <can't read "undef": no such variable> <can't read "undef": no such variable
+    while executing
+"subst {$undef [append x "b]}">
+--
+1 <missing "> <missing "
+    invoked from within
+"subst {[append x a
+  append x "b]}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <missing "> <missing "
+    invoked from within
+"subst {[append x a
+  append x "b]}"
+    (procedure "q" line 1)
+    invoked from within
+"q">
+--
+1 <missing "> <missing "
+    invoked from within
+"subst {[append x a
+  append x "b]}">
+--
+1 <missing "> <missing "
+    invoked from within
+"subst {[append x a; append x "b]}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <missing "> <missing "
+    invoked from within
+"subst {[append x a; append x "b]}"
+    (procedure "q" line 1)
+    invoked from within
+"q">
+--
+1 <missing "> <missing "
+    invoked from within
+"subst {[append x a; append x "b]}">
+--
+1 <can't read "undef": no such variable> <can't read "undef": no such variable
+    while executing
+"subst -nocommands {[append x a; append x "b]$undef}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <can't read "undef": no such variable> <can't read "undef": no such variable
+    while executing
+"subst -nocommands {[append x a; append x "b]$undef}"
+    (procedure "q" line 1)
+    invoked from within
+"q">
+--
+1 <can't read "undef": no such variable> <can't read "undef": no such variable
+    while executing
+"subst -nocommands {[append x a; append x "b]$undef}">
+--
+1 <missing "> <missing "
+    invoked from within
+"subst $t"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <missing "> <missing "
+    invoked from within
+"subst $t"
+    (procedure "q" line 1)
+    invoked from within
+"q">
+--
+1 <missing "> <missing "
+    invoked from within
+"subst $t">
+--
+1 <missing )> <missing )
+    invoked from within
+"subst $t"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <missing )> <missing )
+    invoked from within
+"subst $t"
+    (procedure "q" line 1)
+    invoked from within
+"q">
+--
+1 <missing )> <missing )
+    invoked from within
+"subst $t">
+--
+1 <can't read "a b c": no such variable> <can't read "a b c": no such variable
+    while executing
+"subst {${a b c}}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <can't read "a b c": no such variable> <can't read "a b c": no such variable
+    while executing
+"subst {${a b c}}"
+    (procedure "q" line 1)
+    invoked from within
+"q">
+--
+1 <can't read "a b c": no such variable> <can't read "a b c": no such variable
+    while executing
+"subst {${a b c}}">
+--
+1 <extra characters after close-quote> <extra characters after close-quote
+    invoked from within
+"subst {[append x "b" c "d"e]}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <extra characters after close-quote> <extra characters after close-quote
+    invoked from within
+"subst {[append x "b" c "d"e]}"
+    (procedure "q" line 1)
+    invoked from within
+"q">
+--
+1 <extra characters after close-quote> <extra characters after close-quote
+    invoked from within
+"subst {[append x "b" c "d"e]}">
+--
+1 <extra characters after close-quote> <extra characters after close-quote
+    invoked from within
+"subst {[append x a; append x "d"e]}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <extra characters after close-quote> <extra characters after close-quote
+    invoked from within
+"subst {[append x a; append x "d"e]}"
+    (procedure "q" line 1)
+    invoked from within
+"q">
+--
+1 <extra characters after close-quote> <extra characters after close-quote
+    invoked from within
+"subst {[append x a; append x "d"e]}">
+--
+1 <e> <e
+    while executing
+"error e"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <missing "> <missing "
+    invoked from within
+"subst {$a([append x a; append x "b])}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <missing "> <missing "
+    invoked from within
+"subst {$a([append x "b])}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <can't read "undef": no such variable> <can't read "undef": no such variable
+    while executing
+"subst {$a($undef)}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <missing close-bracket> <missing close-bracket
+    invoked from within
+"subst {$a([append x}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <missing "> <missing "
+    invoked from within
+"subst {x[append ::log "b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <missing close-brace> <missing close-brace
+    while executing
+"subst {"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <missing close-bracket> <missing close-bracket
+    invoked from within
+"subst {x[append ::log a; append ::log b
+  append ::log c}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> ab
+--
+1 <missing close-bracket> <missing close-bracket
+    invoked from within
+"subst {x[append ::log a; append ::log b;
+  }"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> ab
+--
+1 <missing close-bracket> <missing close-bracket
+    invoked from within
+"subst {x[}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <missing "> <missing "
+    invoked from within
+"subst {x[append ::log a; append ::log "b
+ c] d}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> a
+--
+1 <extra characters after close-quote> <extra characters after close-quote
+    invoked from within
+"subst {x[append ::log a; append ::log "b"c; append ::log d] d}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> a
+--
+1 <extra characters after close-quote> <extra characters after close-quote
+    invoked from within
+"subst {[set ::log [append ::log a; append ::log "b"c]]}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+==== 9.0 stdin ====
+1 <missing "> <missing "
+    invoked from within
+"subst {[append ::log a; append ::log "b]}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> a
+--
+1 <missing "> <missing "
+    invoked from within
+"subst {[append ::log a; append ::log "b]}"
+    (procedure "q" line 1)
+    invoked from within
+"q">
+--
+1 <missing "> <missing "
+    invoked from within
+"subst {[append ::log a; append ::log "b]}">
+--
+1 <missing "> <missing "
+    invoked from within
+"subst {[append ::log "b]}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <missing "> <missing "
+    invoked from within
+"subst {[append ::log "b]}"
+    (procedure "q" line 1)
+    invoked from within
+"q">
+--
+1 <missing "> <missing "
+    invoked from within
+"subst {[append ::log "b]}">
+--
+1 <missing close-bracket> <missing close-bracket
+    invoked from within
+"subst {x[append ::log a}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <missing close-bracket> <missing close-bracket
+    invoked from within
+"subst {x[append ::log a}"
+    (procedure "q" line 1)
+    invoked from within
+"q">
+--
+1 <missing close-bracket> <missing close-bracket
+    invoked from within
+"subst {x[append ::log a}">
+--
+1 <missing )> <missing )
+    invoked from within
+"subst {a(x $a(}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <missing )> <missing )
+    invoked from within
+"subst {a(x $a(}"
+    (procedure "q" line 1)
+    invoked from within
+"q">
+--
+1 <missing )> <missing )
+    invoked from within
+"subst {a(x $a(}">
+--
+1 <missing close-bracket> <missing close-bracket
+    invoked from within
+"subst {[append ::log a][append ::log c; append ::log [b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> ac
+--
+1 <missing close-bracket> <missing close-bracket
+    invoked from within
+"subst {[append ::log a][append ::log c; append ::log [b}"
+    (procedure "q" line 1)
+    invoked from within
+"q">
+--
+1 <missing close-bracket> <missing close-bracket
+    invoked from within
+"subst {[append ::log a][append ::log c; append ::log [b}">
+--
+1 <e> <e
+    while executing
+"error e"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <e> <e
+    while executing
+"error e"
+    (procedure "q" line 1)
+    invoked from within
+"q">
+--
+1 <e> <e
+    while executing
+"error e">
+--
+1 <e> <e
+    while executing
+"error e"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <e> <e
+    while executing
+"error e"
+    (procedure "q" line 1)
+    invoked from within
+"q">
+--
+1 <e> <e
+    while executing
+"error e">
+--
+1 <e> <e
+    while executing
+"error e"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> a
+--
+1 <e> <e
+    while executing
+"error e"
+    (procedure "q" line 1)
+    invoked from within
+"q">
+--
+1 <e> <e
+    while executing
+"error e">
+--
+1 <can't read "undef": no such variable> <can't read "undef": no such variable
+    while executing
+"subst {$undef}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <can't read "undef": no such variable> <can't read "undef": no such variable
+    while executing
+"subst {$undef}"
+    (procedure "q" line 1)
+    invoked from within
+"q">
+--
+1 <can't read "undef": no such variable> <can't read "undef": no such variable
+    while executing
+"subst {$undef}">
+--
+1 <can't read "undef": no such variable> <can't read "undef": no such variable
+    while executing
+"subst {$undef [append x "b]}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <can't read "undef": no such variable> <can't read "undef": no such variable
+    while executing
+"subst {$undef [append x "b]}"
+    (procedure "q" line 1)
+    invoked from within
+"q">
+--
+1 <can't read "undef": no such variable> <can't read "undef": no such variable
+    while executing
+"subst {$undef [append x "b]}">
+--
+1 <missing "> <missing "
+    invoked from within
+"subst {[append x a
+  append x "b]}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <missing "> <missing "
+    invoked from within
+"subst {[append x a
+  append x "b]}"
+    (procedure "q" line 1)
+    invoked from within
+"q">
+--
+1 <missing "> <missing "
+    invoked from within
+"subst {[append x a
+  append x "b]}">
+--
+1 <missing "> <missing "
+    invoked from within
+"subst {[append x a; append x "b]}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <missing "> <missing "
+    invoked from within
+"subst {[append x a; append x "b]}"
+    (procedure "q" line 1)
+    invoked from within
+"q">
+--
+1 <missing "> <missing "
+    invoked from within
+"subst {[append x a; append x "b]}">
+--
+1 <can't read "undef": no such variable> <can't read "undef": no such variable
+    while executing
+"subst -nocommands {[append x a; append x "b]$undef}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <can't read "undef": no such variable> <can't read "undef": no such variable
+    while executing
+"subst -nocommands {[append x a; append x "b]$undef}"
+    (procedure "q" line 1)
+    invoked from within
+"q">
+--
+1 <can't read "undef": no such variable> <can't read "undef": no such variable
+    while executing
+"subst -nocommands {[append x a; append x "b]$undef}">
+--
+1 <missing "> <missing "
+    invoked from within
+"subst $t"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <missing "> <missing "
+    invoked from within
+"subst $t"
+    (procedure "q" line 1)
+    invoked from within
+"q">
+--
+1 <missing "> <missing "
+    invoked from within
+"subst $t">
+--
+1 <missing )> <missing )
+    invoked from within
+"subst $t"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <missing )> <missing )
+    invoked from within
+"subst $t"
+    (procedure "q" line 1)
+    invoked from within
+"q">
+--
+1 <missing )> <missing )
+    invoked from within
+"subst $t">
+--
+1 <can't read "a b c": no such variable> <can't read "a b c": no such variable
+    while executing
+"subst {${a b c}}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <can't read "a b c": no such variable> <can't read "a b c": no such variable
+    while executing
+"subst {${a b c}}"
+    (procedure "q" line 1)
+    invoked from within
+"q">
+--
+1 <can't read "a b c": no such variable> <can't read "a b c": no such variable
+    while executing
+"subst {${a b c}}">
+--
+1 <extra characters after close-quote> <extra characters after close-quote
+    invoked from within
+"subst {[append x "b" c "d"e]}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <extra characters after close-quote> <extra characters after close-quote
+    invoked from within
+"subst {[append x "b" c "d"e]}"
+    (procedure "q" line 1)
+    invoked from within
+"q">
+--
+1 <extra characters after close-quote> <extra characters after close-quote
+    invoked from within
+"subst {[append x "b" c "d"e]}">
+--
+1 <extra characters after close-quote> <extra characters after close-quote
+    invoked from within
+"subst {[append x a; append x "d"e]}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <extra characters after close-quote> <extra characters after close-quote
+    invoked from within
+"subst {[append x a; append x "d"e]}"
+    (procedure "q" line 1)
+    invoked from within
+"q">
+--
+1 <extra characters after close-quote> <extra characters after close-quote
+    invoked from within
+"subst {[append x a; append x "d"e]}">
+--
+1 <e> <e
+    while executing
+"error e"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <missing "> <missing "
+    invoked from within
+"subst {$a([append x a; append x "b])}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <missing "> <missing "
+    invoked from within
+"subst {$a([append x "b])}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <can't read "undef": no such variable> <can't read "undef": no such variable
+    while executing
+"subst {$a($undef)}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <missing close-bracket> <missing close-bracket
+    invoked from within
+"subst {$a([append x}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <missing "> <missing "
+    invoked from within
+"subst {x[append ::log "b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <missing close-brace> <missing close-brace
+    while executing
+"subst {"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <missing close-bracket> <missing close-bracket
+    invoked from within
+"subst {x[append ::log a; append ::log b
+  append ::log c}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> ab
+--
+1 <missing close-bracket> <missing close-bracket
+    invoked from within
+"subst {x[append ::log a; append ::log b;
+  }"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> ab
+--
+1 <missing close-bracket> <missing close-bracket
+    invoked from within
+"subst {x[}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <missing "> <missing "
+    invoked from within
+"subst {x[append ::log a; append ::log "b
+ c] d}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> a
+--
+1 <extra characters after close-quote> <extra characters after close-quote
+    invoked from within
+"subst {x[append ::log a; append ::log "b"c; append ::log d] d}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> a
+--
+1 <extra characters after close-quote> <extra characters after close-quote
+    invoked from within
+"subst {[set ::log [append ::log a; append ::log "b"c]]}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+==== 9.1 file ====
+1 <missing "> <missing "
+    invoked from within
+"subst {[append ::log a; append ::log "b]}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> a
+--
+1 <missing "> <missing "
+    invoked from within
+"subst {[append ::log a; append ::log "b]}"
+    (procedure "q" line 1)
+    invoked from within
+"q">
+--
+1 <missing "> <missing "
+    invoked from within
+"subst {[append ::log a; append ::log "b]}">
+--
+1 <missing "> <missing "
+    invoked from within
+"subst {[append ::log "b]}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <missing "> <missing "
+    invoked from within
+"subst {[append ::log "b]}"
+    (procedure "q" line 1)
+    invoked from within
+"q">
+--
+1 <missing "> <missing "
+    invoked from within
+"subst {[append ::log "b]}">
+--
+1 <missing close-bracket> <missing close-bracket
+    invoked from within
+"subst {x[append ::log a}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <missing close-bracket> <missing close-bracket
+    invoked from within
+"subst {x[append ::log a}"
+    (procedure "q" line 1)
+    invoked from within
+"q">
+--
+1 <missing close-bracket> <missing close-bracket
+    invoked from within
+"subst {x[append ::log a}">
+--
+1 <missing )> <missing )
+    invoked from within
+"subst {a(x $a(}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <missing )> <missing )
+    invoked from within
+"subst {a(x $a(}"
+    (procedure "q" line 1)
+    invoked from within
+"q">
+--
+1 <missing )> <missing )
+    invoked from within
+"subst {a(x $a(}">
+--
+1 <missing close-bracket> <missing close-bracket
+    invoked from within
+"subst {[append ::log a][append ::log c; append ::log [b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> ac
+--
+1 <missing close-bracket> <missing close-bracket
+    invoked from within
+"subst {[append ::log a][append ::log c; append ::log [b}"
+    (procedure "q" line 1)
+    invoked from within
+"q">
+--
+1 <missing close-bracket> <missing close-bracket
+    invoked from within
+"subst {[append ::log a][append ::log c; append ::log [b}">
+--
+1 <e> <e
+    while executing
+"error e"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <e> <e
+    while executing
+"error e"
+    (procedure "q" line 1)
+    invoked from within
+"q">
+--
+1 <e> <e
+    while executing
+"error e">
+--
+1 <e> <e
+    while executing
+"error e"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <e> <e
+    while executing
+"error e"
+    (procedure "q" line 1)
+    invoked from within
+"q">
+--
+1 <e> <e
+    while executing
+"error e">
+--
+1 <e> <e
+    while executing
+"error e"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> a
+--
+1 <e> <e
+    while executing
+"error e"
+    (procedure "q" line 1)
+    invoked from within
+"q">
+--
+1 <e> <e
+    while executing
+"error e">
+--
+1 <can't read "undef": no such variable> <can't read "undef": no such variable
+    while executing
+"subst {$undef}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <can't read "undef": no such variable> <can't read "undef": no such variable
+    while executing
+"subst {$undef}"
+    (procedure "q" line 1)
+    invoked from within
+"q">
+--
+1 <can't read "undef": no such variable> <can't read "undef": no such variable
+    while executing
+"subst {$undef}">
+--
+1 <can't read "undef": no such variable> <can't read "undef": no such variable
+    while executing
+"subst {$undef [append x "b]}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <can't read "undef": no such variable> <can't read "undef": no such variable
+    while executing
+"subst {$undef [append x "b]}"
+    (procedure "q" line 1)
+    invoked from within
+"q">
+--
+1 <can't read "undef": no such variable> <can't read "undef": no such variable
+    while executing
+"subst {$undef [append x "b]}">
+--
+1 <missing "> <missing "
+    invoked from within
+"subst {[append x a
+  append x "b]}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <missing "> <missing "
+    invoked from within
+"subst {[append x a
+  append x "b]}"
+    (procedure "q" line 1)
+    invoked from within
+"q">
+--
+1 <missing "> <missing "
+    invoked from within
+"subst {[append x a
+  append x "b]}">
+--
+1 <missing "> <missing "
+    invoked from within
+"subst {[append x a; append x "b]}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <missing "> <missing "
+    invoked from within
+"subst {[append x a; append x "b]}"
+    (procedure "q" line 1)
+    invoked from within
+"q">
+--
+1 <missing "> <missing "
+    invoked from within
+"subst {[append x a; append x "b]}">
+--
+1 <can't read "undef": no such variable> <can't read "undef": no such variable
+    while executing
+"subst -nocommands {[append x a; append x "b]$undef}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <can't read "undef": no such variable> <can't read "undef": no such variable
+    while executing
+"subst -nocommands {[append x a; append x "b]$undef}"
+    (procedure "q" line 1)
+    invoked from within
+"q">
+--
+1 <can't read "undef": no such variable> <can't read "undef": no such variable
+    while executing
+"subst -nocommands {[append x a; append x "b]$undef}">
+--
+1 <missing "> <missing "
+    invoked from within
+"subst $t"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <missing "> <missing "
+    invoked from within
+"subst $t"
+    (procedure "q" line 1)
+    invoked from within
+"q">
+--
+1 <missing "> <missing "
+    invoked from within
+"subst $t">
+--
+1 <missing )> <missing )
+    invoked from within
+"subst $t"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <missing )> <missing )
+    invoked from within
+"subst $t"
+    (procedure "q" line 1)
+    invoked from within
+"q">
+--
+1 <missing )> <missing )
+    invoked from within
+"subst $t">
+--
+1 <can't read "a b c": no such variable> <can't read "a b c": no such variable
+    while executing
+"subst {${a b c}}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <can't read "a b c": no such variable> <can't read "a b c": no such variable
+    while executing
+"subst {${a b c}}"
+    (procedure "q" line 1)
+    invoked from within
+"q">
+--
+1 <can't read "a b c": no such variable> <can't read "a b c": no such variable
+    while executing
+"subst {${a b c}}">
+--
+1 <extra characters after close-quote> <extra characters after close-quote
+    invoked from within
+"subst {[append x "b" c "d"e]}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <extra characters after close-quote> <extra characters after close-quote
+    invoked from within
+"subst {[append x "b" c "d"e]}"
+    (procedure "q" line 1)
+    invoked from within
+"q">
+--
+1 <extra characters after close-quote> <extra characters after close-quote
+    invoked from within
+"subst {[append x "b" c "d"e]}">
+--
+1 <extra characters after close-quote> <extra characters after close-quote
+    invoked from within
+"subst {[append x a; append x "d"e]}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <extra characters after close-quote> <extra characters after close-quote
+    invoked from within
+"subst {[append x a; append x "d"e]}"
+    (procedure "q" line 1)
+    invoked from within
+"q">
+--
+1 <extra characters after close-quote> <extra characters after close-quote
+    invoked from within
+"subst {[append x a; append x "d"e]}">
+--
+1 <e> <e
+    while executing
+"error e"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <missing "> <missing "
+    invoked from within
+"subst {$a([append x a; append x "b])}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <missing "> <missing "
+    invoked from within
+"subst {$a([append x "b])}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <can't read "undef": no such variable> <can't read "undef": no such variable
+    while executing
+"subst {$a($undef)}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <missing close-bracket> <missing close-bracket
+    invoked from within
+"subst {$a([append x}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <missing "> <missing "
+    invoked from within
+"subst {x[append ::log "b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <missing close-brace> <missing close-brace
+    while executing
+"subst {"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <missing close-bracket> <missing close-bracket
+    invoked from within
+"subst {x[append ::log a; append ::log b
+  append ::log c}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> ab
+--
+1 <missing close-bracket> <missing close-bracket
+    invoked from within
+"subst {x[append ::log a; append ::log b;
+  }"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> ab
+--
+1 <missing close-bracket> <missing close-bracket
+    invoked from within
+"subst {x[}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <missing "> <missing "
+    invoked from within
+"subst {x[append ::log a; append ::log "b
+ c] d}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> a
+--
+1 <extra characters after close-quote> <extra characters after close-quote
+    invoked from within
+"subst {x[append ::log a; append ::log "b"c; append ::log d] d}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> a
+--
+1 <extra characters after close-quote> <extra characters after close-quote
+    invoked from within
+"subst {[set ::log [append ::log a; append ::log "b"c]]}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+==== 9.1 stdin ====
+1 <missing "> <missing "
+    invoked from within
+"subst {[append ::log a; append ::log "b]}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> a
+--
+1 <missing "> <missing "
+    invoked from within
+"subst {[append ::log a; append ::log "b]}"
+    (procedure "q" line 1)
+    invoked from within
+"q">
+--
+1 <missing "> <missing "
+    invoked from within
+"subst {[append ::log a; append ::log "b]}">
+--
+1 <missing "> <missing "
+    invoked from within
+"subst {[append ::log "b]}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <missing "> <missing "
+    invoked from within
+"subst {[append ::log "b]}"
+    (procedure "q" line 1)
+    invoked from within
+"q">
+--
+1 <missing "> <missing "
+    invoked from within
+"subst {[append ::log "b]}">
+--
+1 <missing close-bracket> <missing close-bracket
+    invoked from within
+"subst {x[append ::log a}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <missing close-bracket> <missing close-bracket
+    invoked from within
+"subst {x[append ::log a}"
+    (procedure "q" line 1)
+    invoked from within
+"q">
+--
+1 <missing close-bracket> <missing close-bracket
+    invoked from within
+"subst {x[append ::log a}">
+--
+1 <missing )> <missing )
+    invoked from within
+"subst {a(x $a(}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <missing )> <missing )
+    invoked from within
+"subst {a(x $a(}"
+    (procedure "q" line 1)
+    invoked from within
+"q">
+--
+1 <missing )> <missing )
+    invoked from within
+"subst {a(x $a(}">
+--
+1 <missing close-bracket> <missing close-bracket
+    invoked from within
+"subst {[append ::log a][append ::log c; append ::log [b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> ac
+--
+1 <missing close-bracket> <missing close-bracket
+    invoked from within
+"subst {[append ::log a][append ::log c; append ::log [b}"
+    (procedure "q" line 1)
+    invoked from within
+"q">
+--
+1 <missing close-bracket> <missing close-bracket
+    invoked from within
+"subst {[append ::log a][append ::log c; append ::log [b}">
+--
+1 <e> <e
+    while executing
+"error e"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <e> <e
+    while executing
+"error e"
+    (procedure "q" line 1)
+    invoked from within
+"q">
+--
+1 <e> <e
+    while executing
+"error e">
+--
+1 <e> <e
+    while executing
+"error e"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <e> <e
+    while executing
+"error e"
+    (procedure "q" line 1)
+    invoked from within
+"q">
+--
+1 <e> <e
+    while executing
+"error e">
+--
+1 <e> <e
+    while executing
+"error e"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> a
+--
+1 <e> <e
+    while executing
+"error e"
+    (procedure "q" line 1)
+    invoked from within
+"q">
+--
+1 <e> <e
+    while executing
+"error e">
+--
+1 <can't read "undef": no such variable> <can't read "undef": no such variable
+    while executing
+"subst {$undef}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <can't read "undef": no such variable> <can't read "undef": no such variable
+    while executing
+"subst {$undef}"
+    (procedure "q" line 1)
+    invoked from within
+"q">
+--
+1 <can't read "undef": no such variable> <can't read "undef": no such variable
+    while executing
+"subst {$undef}">
+--
+1 <can't read "undef": no such variable> <can't read "undef": no such variable
+    while executing
+"subst {$undef [append x "b]}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <can't read "undef": no such variable> <can't read "undef": no such variable
+    while executing
+"subst {$undef [append x "b]}"
+    (procedure "q" line 1)
+    invoked from within
+"q">
+--
+1 <can't read "undef": no such variable> <can't read "undef": no such variable
+    while executing
+"subst {$undef [append x "b]}">
+--
+1 <missing "> <missing "
+    invoked from within
+"subst {[append x a
+  append x "b]}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <missing "> <missing "
+    invoked from within
+"subst {[append x a
+  append x "b]}"
+    (procedure "q" line 1)
+    invoked from within
+"q">
+--
+1 <missing "> <missing "
+    invoked from within
+"subst {[append x a
+  append x "b]}">
+--
+1 <missing "> <missing "
+    invoked from within
+"subst {[append x a; append x "b]}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <missing "> <missing "
+    invoked from within
+"subst {[append x a; append x "b]}"
+    (procedure "q" line 1)
+    invoked from within
+"q">
+--
+1 <missing "> <missing "
+    invoked from within
+"subst {[append x a; append x "b]}">
+--
+1 <can't read "undef": no such variable> <can't read "undef": no such variable
+    while executing
+"subst -nocommands {[append x a; append x "b]$undef}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <can't read "undef": no such variable> <can't read "undef": no such variable
+    while executing
+"subst -nocommands {[append x a; append x "b]$undef}"
+    (procedure "q" line 1)
+    invoked from within
+"q">
+--
+1 <can't read "undef": no such variable> <can't read "undef": no such variable
+    while executing
+"subst -nocommands {[append x a; append x "b]$undef}">
+--
+1 <missing "> <missing "
+    invoked from within
+"subst $t"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <missing "> <missing "
+    invoked from within
+"subst $t"
+    (procedure "q" line 1)
+    invoked from within
+"q">
+--
+1 <missing "> <missing "
+    invoked from within
+"subst $t">
+--
+1 <missing )> <missing )
+    invoked from within
+"subst $t"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <missing )> <missing )
+    invoked from within
+"subst $t"
+    (procedure "q" line 1)
+    invoked from within
+"q">
+--
+1 <missing )> <missing )
+    invoked from within
+"subst $t">
+--
+1 <can't read "a b c": no such variable> <can't read "a b c": no such variable
+    while executing
+"subst {${a b c}}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <can't read "a b c": no such variable> <can't read "a b c": no such variable
+    while executing
+"subst {${a b c}}"
+    (procedure "q" line 1)
+    invoked from within
+"q">
+--
+1 <can't read "a b c": no such variable> <can't read "a b c": no such variable
+    while executing
+"subst {${a b c}}">
+--
+1 <extra characters after close-quote> <extra characters after close-quote
+    invoked from within
+"subst {[append x "b" c "d"e]}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <extra characters after close-quote> <extra characters after close-quote
+    invoked from within
+"subst {[append x "b" c "d"e]}"
+    (procedure "q" line 1)
+    invoked from within
+"q">
+--
+1 <extra characters after close-quote> <extra characters after close-quote
+    invoked from within
+"subst {[append x "b" c "d"e]}">
+--
+1 <extra characters after close-quote> <extra characters after close-quote
+    invoked from within
+"subst {[append x a; append x "d"e]}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <extra characters after close-quote> <extra characters after close-quote
+    invoked from within
+"subst {[append x a; append x "d"e]}"
+    (procedure "q" line 1)
+    invoked from within
+"q">
+--
+1 <extra characters after close-quote> <extra characters after close-quote
+    invoked from within
+"subst {[append x a; append x "d"e]}">
+--
+1 <e> <e
+    while executing
+"error e"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <missing "> <missing "
+    invoked from within
+"subst {$a([append x a; append x "b])}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <missing "> <missing "
+    invoked from within
+"subst {$a([append x "b])}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <can't read "undef": no such variable> <can't read "undef": no such variable
+    while executing
+"subst {$a($undef)}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <missing close-bracket> <missing close-bracket
+    invoked from within
+"subst {$a([append x}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <missing "> <missing "
+    invoked from within
+"subst {x[append ::log "b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <missing close-brace> <missing close-brace
+    while executing
+"subst {"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <missing close-bracket> <missing close-bracket
+    invoked from within
+"subst {x[append ::log a; append ::log b
+  append ::log c}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> ab
+--
+1 <missing close-bracket> <missing close-bracket
+    invoked from within
+"subst {x[append ::log a; append ::log b;
+  }"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> ab
+--
+1 <missing close-bracket> <missing close-bracket
+    invoked from within
+"subst {x[}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--
+1 <missing "> <missing "
+    invoked from within
+"subst {x[append ::log a; append ::log "b
+ c] d}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> a
+--
+1 <extra characters after close-quote> <extra characters after close-quote
+    invoked from within
+"subst {x[append ::log a; append ::log "b"c; append ::log d] d}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> a
+--
+1 <extra characters after close-quote> <extra characters after close-quote
+    invoked from within
+"subst {[set ::log [append ::log a; append ::log "b"c]]}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"> 
+--

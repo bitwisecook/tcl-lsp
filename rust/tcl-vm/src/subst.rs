@@ -240,8 +240,27 @@ pub(crate) struct SubstState {
     bracket_line: u32,
     /// Where that `[` is.
     bracket_at: usize,
+    /// How much of `out` precedes the last `[…]`.
+    bracket_out: usize,
     /// The fault of the `[…]` whose first commands run, raised after them.
-    fault: Option<&'static str>,
+    fault: Option<BracketFault>,
+}
+
+/// Why a `[…]` of the template does not parse.
+struct BracketFault {
+    message: &'static str,
+    /// The failing command's own error, if it has one.
+    own: Option<&'static str>,
+    /// Where the failing command is in the template.
+    at: usize,
+}
+
+/// A template that does not parse, as `subst` raises it.
+pub(crate) struct TemplateFault {
+    pub(crate) message: String,
+    /// The command 8.4 evaluated and logged, and the message its trace starts
+    /// with.
+    pub(crate) evaluated: Option<(String, String)>,
 }
 
 impl SubstState {
@@ -253,11 +272,32 @@ impl SubstState {
         message: &'static str,
         vm: &Vm,
     ) -> &'s str {
-        self.fault = Some(tcl_cmd_core::subst::bracket_fault(
-            vm.runtime_version(),
-            message,
-        ));
-        tcl_lexer::commands_before_fault(inner, vm.lexer_config())
+        let split = tcl_lexer::split_at_fault(inner, vm.lexer_config());
+        self.fault = Some(BracketFault {
+            message: tcl_cmd_core::subst::bracket_fault(vm.runtime_version(), message),
+            own: split.fault,
+            at: self.bracket_at + 1 + split.runs.len(),
+        });
+        split.runs
+    }
+
+    /// The fault the scan has reached. 8.4 evaluates the rest of the template
+    /// as a script: its trace starts with that script's result so far, or the
+    /// error of the command that failed.
+    fn template_fault(&self, version: tcl_dialect::TclVersion) -> Option<TemplateFault> {
+        let fault = self.fault.as_ref()?;
+        let evaluated = (version < tcl_dialect::TclVersion::V8_5).then(|| {
+            let source = self.template.to_unicode();
+            let message = fault.own.map_or_else(
+                || String::from_utf8_lossy(&self.out[self.bracket_out..]).into_owned(),
+                ToOwned::to_owned,
+            );
+            (source[fault.at..].trim_start().to_owned(), message)
+        });
+        Some(TemplateFault {
+            message: fault.message.to_owned(),
+            evaluated,
+        })
     }
 
     pub(crate) fn new(
@@ -277,6 +317,7 @@ impl SubstState {
             first_line,
             bracket_line: 0,
             bracket_at: 0,
+            bracket_out: 0,
             fault: None,
         }
     }
@@ -318,7 +359,9 @@ pub(crate) enum SubstStep {
     /// re-entry resumes after the bracket; the bracket's completion is folded back
     /// into `out` by the subst rules in `crate::exec`'s `unwind`.
     Bracket(String),
-    /// A scan error (missing close-bracket, or a variable read / index error).
+    /// The template does not parse from here on.
+    Fault(TemplateFault),
+    /// A variable read or index error.
     Error(TclError),
 }
 
@@ -329,8 +372,8 @@ pub(crate) enum SubstStep {
 /// `[…]` arm pauses instead of calling `eval_source`, and a completion that
 /// leaves an index is read as `subst` reads it, not as a word does.
 pub(crate) fn subst_scan_step(vm: &mut Vm, st: &mut SubstState) -> SubstStep {
-    if let Some(message) = st.fault {
-        return SubstStep::Error(TclError::new(message));
+    if let Some(fault) = st.template_fault(vm.runtime_version()) {
+        return SubstStep::Fault(fault);
     }
     // Clone the (immutable) template so the scan can borrow it while `st.out`
     // is mutated; restored to `st` before any pause/return.
@@ -354,17 +397,27 @@ pub(crate) fn subst_scan_step(vm: &mut Vm, st: &mut SubstState) -> SubstStep {
                 i = end;
             }
             b'[' if st.commands => {
+                let lines = source[st.bracket_at..i].matches('\n').count();
+                st.bracket_line += u32::try_from(lines).unwrap_or(0);
+                st.bracket_at = i;
+                st.bracket_out = out.len();
                 let (inner, next) = match command_end(b, i, vm.lexer_config()) {
                     Ok(end) => (&source[i + 1..end], end + 1),
                     Err(message) => (st.fail_after(&source[i + 1..], message, vm), n),
                 };
                 let inner = inner.to_owned();
-                let lines = source[st.bracket_at..i].matches('\n').count();
-                st.bracket_line += u32::try_from(lines).unwrap_or(0);
-                st.bracket_at = i;
                 st.out = out;
                 st.cursor = next;
                 return SubstStep::Bracket(inner);
+            }
+            b'$' if st.variables
+                && i + 1 < n
+                && let Err(error) = parse_var_ref_parts(&source, i, vm.lexer_config()) =>
+            {
+                return SubstStep::Fault(TemplateFault {
+                    message: error.message,
+                    evaluated: None,
+                });
             }
             b'$' if st.variables && i + 1 < n => match subst_var(vm, &source, i) {
                 Ok(VarFlow::Append(text, next)) => {
@@ -480,7 +533,10 @@ fn subst_index(vm: &mut Vm, idx: &str) -> Result<IndexFlow, TclError> {
                         out.push_str(&c.result.to_str());
                         i = end + 1;
                     }
-                    Code::Error => return Err(TclError::from_completion(&c)),
+                    Code::Error => {
+                        settle_substitution(vm, &c, None);
+                        return Err(TclError::from_completion(&c));
+                    }
                     _ => return Ok(IndexFlow::Leaves(c)),
                 }
             }

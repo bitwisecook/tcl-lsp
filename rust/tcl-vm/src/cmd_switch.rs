@@ -146,10 +146,18 @@ fn cmd_switch(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     let exit = SwitchExit {
         pattern: (!compiled).then(|| pairs[index].0.clone()),
     };
-    vm.enter_script(
+    let line_base = if !compiled {
+        0
+    } else if rest.len() == 1 {
+        vm.literal_line_base(args, args.len() - 1, Some(2 * b + 1))
+    } else {
+        vm.literal_line_base(args, opts.value_index + 2 * b + 2, None)
+    };
+    vm.enter_compiled_script(
         &body.to_str(),
         evaluation,
         location,
+        line_base,
         crate::exec::CommandExit::Switch(exit),
     )
 }

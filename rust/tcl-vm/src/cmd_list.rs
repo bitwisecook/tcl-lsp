@@ -208,6 +208,12 @@ fn cmd_lreplace(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     })
 }
 
+/// The value of the variable `name`, its read traces run.
+fn read_list_var(vm: &mut Vm, name: &str) -> Result<Value, Completion<Value>> {
+    vm.read_var_traced_or_miss(name)?
+        .map_err(|miss| vm.traced_read_miss(name, miss, tcl_cmd_core::VarLookup::Name))
+}
+
 /// `ledit listVar first last ?element ...?` — the in-place `lreplace` (Tcl 9)
 /// over the shared [`list_core::ledit`] core: replace the `first..last` range of
 /// the list held in `listVar` with the given elements, store the result back
@@ -218,8 +224,9 @@ fn cmd_ledit(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
         return err_wrong_args("ledit listVar first last ?element ...?");
     };
     let n = name.to_str();
-    let Some(cur) = vm.var_get(&n) else {
-        return vm.read_miss(&n);
+    let cur = match read_list_var(vm, &n) {
+        Ok(cur) => cur,
+        Err(e) => return e,
     };
     let release = vm.runtime_version();
     let result = match list_core::ledit(vm, &cur, from, to, rest, release) {
@@ -245,11 +252,11 @@ fn cmd_lset(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     let n = args[0].to_str();
     let value = args.last().expect("args.len() >= 2");
     let indices = &args[1..args.len() - 1];
-    let Some(cur) = vm.var_get(&n) else {
-        return vm.read_miss(&n);
+    let cur = match read_list_var(vm, &n) {
+        Ok(cur) => cur,
+        Err(e) => return e,
     };
-    let release = vm.runtime_version();
-    let new = match list_core::lset(vm, &cur, indices, value.clone(), release) {
+    let new = match vm.lset_held_list(Some(&n), cur, indices, value.clone()) {
         Ok(r) => r,
         Err(e) => return vm.cmd_error(e),
     };
@@ -269,8 +276,9 @@ fn cmd_lpop(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
         return err_wrong_args("lpop listvar ?index?");
     };
     let n = name.to_str();
-    let Some(cur) = vm.var_get(&n) else {
-        return vm.read_miss(&n);
+    let cur = match read_list_var(vm, &n) {
+        Ok(cur) => cur,
+        Err(e) => return e,
     };
     let release = vm.runtime_version();
     let (removed, rest) = match list_core::lpop(vm, &cur, indices, release) {

@@ -42,12 +42,15 @@ use std::fs::{File, OpenOptions};
 use std::io::Write;
 #[cfg(unix)]
 use std::os::unix::ffi::{OsStrExt as _, OsStringExt as _};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::rc::Rc;
+use std::sync::{Mutex, PoisonError};
 #[cfg(windows)]
 use std::time::Duration;
 use std::time::{SystemTime, UNIX_EPOCH};
 
+#[cfg(target_os = "macos")]
+mod finder;
 mod process;
 #[cfg(windows)]
 mod windows;
@@ -64,6 +67,9 @@ use tcl_platform::{
 };
 
 use process::NativeProcess;
+
+/// The process's directory and the name a script entered it by.
+static CWD_NAME: Mutex<Option<(PathBuf, String)>> = Mutex::new(None);
 
 /// The native, std-backed host. Holds its capability objects so the `Host`
 /// accessors can hand out `&dyn` references.
@@ -189,6 +195,30 @@ fn locale_system_encoding(locale: Option<&str>) -> SystemEncoding {
     SystemEncoding::Utf8
 }
 
+/// Let a write beyond the process's file size limit (`ulimit -f`) fail with
+/// `EFBIG`, where the system would otherwise end the process.
+///
+/// The setting is process-wide, so it is for a program to make as it starts,
+/// not for a library. It catches `SIGXFSZ`, and doesn't ignore it, because a
+/// caught signal has its default again in the programs this one runs.
+///
+/// # Errors
+/// The system refuses the handler.
+#[cfg(unix)]
+pub fn report_oversized_writes() -> std::io::Result<()> {
+    let caught = std::sync::Arc::default();
+    signal_hook::flag::register(signal_hook::consts::SIGXFSZ, caught).map(drop)
+}
+
+/// Other systems have no such signal.
+///
+/// # Errors
+/// None.
+#[cfg(not(unix))]
+pub fn report_oversized_writes() -> std::io::Result<()> {
+    Ok(())
+}
+
 /// Map a `std::io::Error` onto the host-neutral [`HostError`].
 /// The host failure a standard library error stands for.
 #[must_use]
@@ -233,6 +263,7 @@ fn named_errno(e: &std::io::Error) -> Option<&'static str> {
         Errno::EPIPE => "EPIPE",
         Errno::EPERM => "EPERM",
         Errno::EROFS => "EROFS",
+        Errno::ESPIPE => "ESPIPE",
         Errno::ETXTBSY => "ETXTBSY",
         Errno::EXDEV => "EXDEV",
         _ => return None,
@@ -246,6 +277,7 @@ fn named_errno(e: &std::io::Error) -> Option<&'static str> {
         ErrorKind::BrokenPipe => Some("EPIPE"),
         ErrorKind::CrossesDevices => Some("EXDEV"),
         ErrorKind::InvalidInput => Some("EINVAL"),
+        ErrorKind::NotSeekable => Some("ESPIPE"),
         ErrorKind::ReadOnlyFilesystem => Some("EROFS"),
         ErrorKind::StorageFull => Some("ENOSPC"),
         _ => None,
@@ -426,13 +458,29 @@ impl Env for NativeEnv {
     }
 
     fn cwd(&self) -> Result<String, HostError> {
-        std::env::current_dir()
-            .map(|p| shown(&p))
-            .map_err(|e| map_io(&e))
+        let current = std::env::current_dir().map_err(|e| map_io(&e))?;
+        let named = CWD_NAME.lock().unwrap_or_else(PoisonError::into_inner);
+        Ok(match &*named {
+            Some((directory, name)) if *directory == current => name.clone(),
+            _ => shown(&current),
+        })
     }
 
     fn chdir(&self, path: &str) -> Result<(), HostError> {
-        std::env::set_current_dir(native_path(path)).map_err(|e| map_io(&e))
+        std::env::set_current_dir(native_path(path)).map_err(|e| map_io(&e))?;
+        *CWD_NAME.lock().unwrap_or_else(PoisonError::into_inner) = None;
+        Ok(())
+    }
+
+    fn chdir_as(&self, path: &str, name: &str) -> Result<(), HostError> {
+        let before = std::env::current_dir().ok();
+        std::env::set_current_dir(native_path(path)).map_err(|e| map_io(&e))?;
+        let current = std::env::current_dir().ok();
+        if current != before {
+            *CWD_NAME.lock().unwrap_or_else(PoisonError::into_inner) =
+                current.map(|current| (current, name.to_owned()));
+        }
+        Ok(())
     }
 
     fn current_exe(&self) -> Option<String> {
@@ -445,7 +493,7 @@ impl Env for NativeEnv {
         Some(format!("{}.{}", version.major, version.minor))
     }
 
-    #[cfg(target_os = "macos")]
+    #[cfg(unix)]
     fn os_version(&self) -> Option<String> {
         let name = nix::sys::utsname::uname().ok()?;
         Some(name.release().to_string_lossy().into_owned())
@@ -615,6 +663,11 @@ impl Filesystem for NativeFs {
         cfg!(target_os = "macos")
     }
 
+    #[cfg(target_os = "macos")]
+    fn finder(&self) -> Option<&dyn tcl_platform::FinderFiles> {
+        Some(&finder::Finder)
+    }
+
     fn exists(&self, path: &str) -> bool {
         self.metadata(path).is_ok()
     }
@@ -701,15 +754,15 @@ impl Filesystem for NativeFs {
         name_on_disk(&native_path(path))
     }
 
-    #[cfg(target_os = "macos")]
+    #[cfg(unix)]
     fn follows_links(&self) -> bool {
         true
     }
 
-    #[cfg(target_os = "macos")]
+    #[cfg(unix)]
     fn real_path(&self, path: &str) -> Option<String> {
-        let path = std::fs::canonicalize(path).ok()?;
-        Some(path.to_string_lossy().into_owned())
+        let path = std::fs::canonicalize(native_path(path)).ok()?;
+        Some(shown(&path))
     }
 
     #[cfg(windows)]

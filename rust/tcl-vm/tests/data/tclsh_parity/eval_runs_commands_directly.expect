@@ -1,0 +1,658 @@
+==== 8.4 file ====
+no info frame
+==== 8.4 stdin ====
+no info frame
+==== 8.5 file ====
+16
+19
+source 22 {info frame 0}
+source 25 {info frame 0}
+source 28 {info frame 0}
+eval 2 {info frame 0}
+source 35 {info frame 0}
+source 41 ::g {info frame 0}
+source 44 ::g {info frame 0}
+a
+    while executing
+"error a"
+    ("x" arm line 2)
+    invoked from within
+"switch x {x {
+    error a
+  }}"
+    ("eval" body line 3)
+    invoked from within
+"eval {
+  set b x
+  switch x {x {
+    error a
+  }}
+}"
+a
+    while executing
+"error a"
+    ("x" arm line 2)
+    invoked from within
+"switch -- x y {} x {
+    error a
+  }"
+    ("eval" body line 3)
+    invoked from within
+"eval {
+  set b x
+  switch -- x y {} x {
+    error a
+  }
+}"
+    (procedure "q" line 1)
+    invoked from within
+"q"
+b
+    while executing
+"error b"
+    ("a" arm line 2)
+    invoked from within
+"switch a a {
+         error b
+      }"
+    ("foreach" body line 3)
+    invoked from within
+"foreach a 1 {
+    if 1 {
+      switch a a {
+         error b
+      }
+    }
+  }"
+    ("eval" body line 2)
+    invoked from within
+"eval {
+  foreach a 1 {
+    if 1 {
+      switch a a {
+         error b
+      }
+    }
+  }
+}"
+b
+    while executing
+"error b"
+    ("for" body line 4)
+    invoked from within
+"for {set i 0} {$i<1} {incr i} {
+    while 1 {
+      switch a {a {
+         error b
+      }}
+    }
+  }"
+    ("eval" body line 2)
+    invoked from within
+"eval {
+  for {set i 0} {$i<1} {incr i} {
+    while 1 {
+      switch a {a {
+         error b
+      }}
+    }
+  }
+}"
+==== 8.5 stdin ====
+2
+7
+eval 2 {info frame 0}
+eval 13 {info frame 0}
+eval 16 {info frame 0}
+eval 2 {info frame 0}
+eval 23 {info frame 0}
+eval 2 ::g {info frame 0}
+eval 6 ::g {info frame 0}
+a
+    while executing
+"error a"
+    ("x" arm line 2)
+    invoked from within
+"switch x {x {
+    error a
+  }}"
+    ("eval" body line 3)
+    invoked from within
+"eval {
+  set b x
+  switch x {x {
+    error a
+  }}
+}"
+a
+    while executing
+"error a"
+    ("x" arm line 2)
+    invoked from within
+"switch -- x y {} x {
+    error a
+  }"
+    ("eval" body line 3)
+    invoked from within
+"eval {
+  set b x
+  switch -- x y {} x {
+    error a
+  }
+}"
+    (procedure "q" line 1)
+    invoked from within
+"q"
+b
+    while executing
+"error b"
+    ("a" arm line 2)
+    invoked from within
+"switch a a {
+         error b
+      }"
+    ("foreach" body line 3)
+    invoked from within
+"foreach a 1 {
+    if 1 {
+      switch a a {
+         error b
+      }
+    }
+  }"
+    ("eval" body line 2)
+    invoked from within
+"eval {
+  foreach a 1 {
+    if 1 {
+      switch a a {
+         error b
+      }
+    }
+  }
+}"
+b
+    while executing
+"error b"
+    ("for" body line 4)
+    invoked from within
+"for {set i 0} {$i<1} {incr i} {
+    while 1 {
+      switch a {a {
+         error b
+      }}
+    }
+  }"
+    ("eval" body line 2)
+    invoked from within
+"eval {
+  for {set i 0} {$i<1} {incr i} {
+    while 1 {
+      switch a {a {
+         error b
+      }}
+    }
+  }
+}"
+==== 8.6 file ====
+16
+2
+source 22 {info frame 0}
+source 25 {info frame 0}
+eval 2 {info frame 0}
+eval 2 {info frame 0}
+source 35 {info frame 0}
+source 41 ::g {info frame 0}
+eval 2 ::g {info frame 0}
+a
+    while executing
+"error a"
+    ("eval" body line 4)
+    invoked from within
+"eval {
+  set b x
+  switch x {x {
+    error a
+  }}
+}"
+a
+    while executing
+"error a"
+    ("eval" body line 4)
+    invoked from within
+"eval {
+  set b x
+  switch -- x y {} x {
+    error a
+  }
+}"
+    (procedure "q" line 1)
+    invoked from within
+"q"
+b
+    while executing
+"error b"
+    ("a" arm line 2)
+    invoked from within
+"switch a a {
+         error b
+      }"
+    ("foreach" body line 3)
+    invoked from within
+"foreach a 1 {
+    if 1 {
+      switch a a {
+         error b
+      }
+    }
+  }"
+    ("eval" body line 2)
+    invoked from within
+"eval {
+  foreach a 1 {
+    if 1 {
+      switch a a {
+         error b
+      }
+    }
+  }
+}"
+b
+    while executing
+"error b"
+    ("eval" body line 5)
+    invoked from within
+"eval {
+  for {set i 0} {$i<1} {incr i} {
+    while 1 {
+      switch a {a {
+         error b
+      }}
+    }
+  }
+}"
+==== 8.6 stdin ====
+4
+2
+eval 10 {info frame 0}
+eval 13 {info frame 0}
+eval 2 {info frame 0}
+eval 2 {info frame 0}
+eval 23 {info frame 0}
+proc 3 ::g {info frame 0}
+eval 2 ::g {info frame 0}
+a
+    while executing
+"error a"
+    ("eval" body line 4)
+    invoked from within
+"eval {
+  set b x
+  switch x {x {
+    error a
+  }}
+}"
+a
+    while executing
+"error a"
+    ("eval" body line 4)
+    invoked from within
+"eval {
+  set b x
+  switch -- x y {} x {
+    error a
+  }
+}"
+    (procedure "q" line 1)
+    invoked from within
+"q"
+b
+    while executing
+"error b"
+    ("a" arm line 2)
+    invoked from within
+"switch a a {
+         error b
+      }"
+    ("foreach" body line 3)
+    invoked from within
+"foreach a 1 {
+    if 1 {
+      switch a a {
+         error b
+      }
+    }
+  }"
+    ("eval" body line 2)
+    invoked from within
+"eval {
+  foreach a 1 {
+    if 1 {
+      switch a a {
+         error b
+      }
+    }
+  }
+}"
+b
+    while executing
+"error b"
+    ("eval" body line 5)
+    invoked from within
+"eval {
+  for {set i 0} {$i<1} {incr i} {
+    while 1 {
+      switch a {a {
+         error b
+      }}
+    }
+  }
+}"
+==== 9.0 file ====
+16
+2
+source 22 {info frame 0}
+source 25 {info frame 0}
+eval 2 {info frame 0}
+eval 2 {info frame 0}
+source 35 {info frame 0}
+source 41 ::g {info frame 0}
+eval 2 ::g {info frame 0}
+a
+    while executing
+"error a"
+    ("eval" body line 4)
+    invoked from within
+"eval {
+  set b x
+  switch x {x {
+    error a
+  }}
+}"
+a
+    while executing
+"error a"
+    ("eval" body line 4)
+    invoked from within
+"eval {
+  set b x
+  switch -- x y {} x {
+    error a
+  }
+}"
+    (procedure "q" line 1)
+    invoked from within
+"q"
+b
+    while executing
+"error b"
+    ("a" arm line 2)
+    invoked from within
+"switch a a {
+         error b
+      }"
+    ("foreach" body line 3)
+    invoked from within
+"foreach a 1 {
+    if 1 {
+      switch a a {
+         error b
+      }
+    }
+  }"
+    ("eval" body line 2)
+    invoked from within
+"eval {
+  foreach a 1 {
+    if 1 {
+      switch a a {
+         error b
+      }
+    }
+  }
+}"
+b
+    while executing
+"error b"
+    ("eval" body line 5)
+    invoked from within
+"eval {
+  for {set i 0} {$i<1} {incr i} {
+    while 1 {
+      switch a {a {
+         error b
+      }}
+    }
+  }
+}"
+==== 9.0 stdin ====
+4
+2
+eval 10 {info frame 0}
+eval 13 {info frame 0}
+eval 2 {info frame 0}
+eval 2 {info frame 0}
+eval 23 {info frame 0}
+proc 3 ::g {info frame 0}
+eval 2 ::g {info frame 0}
+a
+    while executing
+"error a"
+    ("eval" body line 4)
+    invoked from within
+"eval {
+  set b x
+  switch x {x {
+    error a
+  }}
+}"
+a
+    while executing
+"error a"
+    ("eval" body line 4)
+    invoked from within
+"eval {
+  set b x
+  switch -- x y {} x {
+    error a
+  }
+}"
+    (procedure "q" line 1)
+    invoked from within
+"q"
+b
+    while executing
+"error b"
+    ("a" arm line 2)
+    invoked from within
+"switch a a {
+         error b
+      }"
+    ("foreach" body line 3)
+    invoked from within
+"foreach a 1 {
+    if 1 {
+      switch a a {
+         error b
+      }
+    }
+  }"
+    ("eval" body line 2)
+    invoked from within
+"eval {
+  foreach a 1 {
+    if 1 {
+      switch a a {
+         error b
+      }
+    }
+  }
+}"
+b
+    while executing
+"error b"
+    ("eval" body line 5)
+    invoked from within
+"eval {
+  for {set i 0} {$i<1} {incr i} {
+    while 1 {
+      switch a {a {
+         error b
+      }}
+    }
+  }
+}"
+==== 9.1 file ====
+16
+2
+source 22 {info frame 0}
+source 25 {info frame 0}
+eval 2 {info frame 0}
+eval 2 {info frame 0}
+source 35 {info frame 0}
+source 41 ::g {info frame 0}
+eval 2 ::g {info frame 0}
+a
+    while executing
+"error a"
+    ("eval" body line 4)
+    invoked from within
+"eval {
+  set b x
+  switch x {x {
+    error a
+  }}
+}"
+a
+    while executing
+"error a"
+    ("eval" body line 4)
+    invoked from within
+"eval {
+  set b x
+  switch -- x y {} x {
+    error a
+  }
+}"
+    (procedure "q" line 1)
+    invoked from within
+"q"
+b
+    while executing
+"error b"
+    ("a" arm line 2)
+    invoked from within
+"switch a a {
+         error b
+      }"
+    ("foreach" body line 3)
+    invoked from within
+"foreach a 1 {
+    if 1 {
+      switch a a {
+         error b
+      }
+    }
+  }"
+    ("eval" body line 2)
+    invoked from within
+"eval {
+  foreach a 1 {
+    if 1 {
+      switch a a {
+         error b
+      }
+    }
+  }
+}"
+b
+    while executing
+"error b"
+    ("eval" body line 5)
+    invoked from within
+"eval {
+  for {set i 0} {$i<1} {incr i} {
+    while 1 {
+      switch a {a {
+         error b
+      }}
+    }
+  }
+}"
+==== 9.1 stdin ====
+4
+2
+eval 10 {info frame 0}
+eval 13 {info frame 0}
+eval 2 {info frame 0}
+eval 2 {info frame 0}
+eval 23 {info frame 0}
+proc 3 ::g {info frame 0}
+eval 2 ::g {info frame 0}
+a
+    while executing
+"error a"
+    ("eval" body line 4)
+    invoked from within
+"eval {
+  set b x
+  switch x {x {
+    error a
+  }}
+}"
+a
+    while executing
+"error a"
+    ("eval" body line 4)
+    invoked from within
+"eval {
+  set b x
+  switch -- x y {} x {
+    error a
+  }
+}"
+    (procedure "q" line 1)
+    invoked from within
+"q"
+b
+    while executing
+"error b"
+    ("a" arm line 2)
+    invoked from within
+"switch a a {
+         error b
+      }"
+    ("foreach" body line 3)
+    invoked from within
+"foreach a 1 {
+    if 1 {
+      switch a a {
+         error b
+      }
+    }
+  }"
+    ("eval" body line 2)
+    invoked from within
+"eval {
+  foreach a 1 {
+    if 1 {
+      switch a a {
+         error b
+      }
+    }
+  }
+}"
+b
+    while executing
+"error b"
+    ("eval" body line 5)
+    invoked from within
+"eval {
+  for {set i 0} {$i<1} {incr i} {
+    while 1 {
+      switch a {a {
+         error b
+      }}
+    }
+  }
+}"

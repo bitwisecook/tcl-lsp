@@ -277,6 +277,22 @@ impl ValueOps for Vm {
             .map_err(|e| ValueError::BadList(e.message))
     }
 
+    fn list_len(&mut self, v: &Value) -> Result<usize, ValueError> {
+        v.as_list()
+            .map(|items| items.len())
+            .map_err(|e| ValueError::BadList(e.message))
+    }
+
+    fn list_index(&mut self, v: &Value, i: usize) -> Result<Option<Value>, ValueError> {
+        v.as_list()
+            .map(|items| items.get(i).cloned())
+            .map_err(|e| ValueError::BadList(e.message))
+    }
+
+    fn set_list_element(&mut self, list: &mut Value, path: &[usize], value: Value) {
+        list.set_list_element(path, value);
+    }
+
     fn dict_pairs(&mut self, v: &Value) -> Result<Vec<(Value, Value)>, ValueError> {
         v.dict_pairs().map_err(|e| ValueError::BadList(e.message))
     }

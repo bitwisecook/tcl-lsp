@@ -125,6 +125,7 @@ impl CodegenCtx<'_> {
                 instruction.error_info_command = Some(tcl_bytecode::ErrorInfoCommand {
                     text: text.clone(),
                     line,
+                    offset: 0,
                     nested: false,
                     enclosing: enclosing.clone(),
                 });

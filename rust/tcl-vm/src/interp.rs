@@ -483,6 +483,8 @@ pub struct Vm {
     /// Mutable standard-channel handles shared by every interpreter in this
     /// VM, just like the process-wide handles in C Tcl.
     pub(crate) standard_channels: RefCell<tcl_cmd_core::channel::StandardChannelConfigs>,
+    /// What `stdin` reads, which every interpreter in this VM shares.
+    pub(crate) standard_input: RefCell<crate::cmd_chan::StandardInput>,
     /// Monotonic counter for minting fresh channel ids, which no two
     /// interpreters of the tree share.
     chan_counter: u32,
@@ -1501,6 +1503,8 @@ pub struct InterpState {
     /// fresh VM is reproducible; `srand(n)` and
     /// [`Vm::seed_rand_from_clock`] reset it.
     rand_seed: i64,
+    /// What `::tcl::unsupported::clock::configure` set.
+    pub(crate) clock_settings: tcl_cmd_core::clock::Settings,
     /// Child interpreters (`interp create`), keyed by name. Each id addresses
     /// a full [`InterpState`] in the engine's arena, sharing this one's output
     /// sink and compile service; command tables, namespaces, variables, and
@@ -2464,6 +2468,7 @@ impl Vm {
             activation_depth: 0,
             next_frame_id: 1,
             standard_channels,
+            standard_input: RefCell::default(),
             chan_counter: 2,
             arity_error: None,
             members_changed: false,
@@ -2606,6 +2611,7 @@ impl InterpState {
     /// A fresh interpreter state writing `puts` output to `out` — no commands
     /// registered yet. [`Vm::with_shared_output`] and [`Vm::create_child`]
     /// register the builtins after placing this state in the interpreter arena.
+    #[expect(clippy::too_many_lines, reason = "one line for each field")]
     fn fresh(out: Rc<RefCell<Box<dyn Write>>>) -> Self {
         let unpinned = crate::environment::profile_for_dialect("");
         Self {
@@ -2701,6 +2707,7 @@ impl InterpState {
             limits: LimitSet::default(),
             commands_run: 0,
             rand_seed: 1,
+            clock_settings: tcl_cmd_core::clock::Settings::default(),
             oo: crate::cmd_oo::OoState::default(),
             coro: crate::cmd_coro::CoroSystem::default(),
             pending: PendingControl::default(),
@@ -10210,7 +10217,7 @@ impl Vm {
     /// link) or through a link made under another name, which
     /// [`Self::note_native_hook_link`] records; ordinary variables keep the
     /// untraced fast path.
-    fn var_trace_may_fire(&self, name: &str) -> bool {
+    pub(crate) fn var_trace_may_fire(&self, name: &str) -> bool {
         if self.var_traces.is_empty() {
             return false;
         }
@@ -12284,8 +12291,15 @@ impl Vm {
                             .is_some()
                 })
         };
+        let in_direct_eval = || {
+            let frame = self.command_frame.as_ref()?;
+            frame
+                .in_direct_eval()
+                .then(|| self.literal_body_location(body))?
+        };
         self.direct_literal_body_location(body)
             .or_else(|| self.forwarded_literal_location(body))
+            .or_else(in_direct_eval)
             .or_else(|| {
                 (!compiled())
                     .then(|| self.folded_script(&body.to_str()))
@@ -12375,6 +12389,16 @@ impl Vm {
             .or_else(|| self.script_caches.folded.origin(script))
     }
 
+    /// Keep the lines that `script`, a word of the command running now, folds
+    /// for a later evaluation of it.
+    pub(crate) fn keep_folded_lines(&mut self, script: &str) {
+        let origin = self.command_frame.as_ref();
+        let origin = origin.and_then(|frame| frame.folded_word(self.lexer_config(), script));
+        if let Some(folds) = origin.and_then(|origin| origin.folds) {
+            self.script_caches.folded.keep(&folds);
+        }
+    }
+
     /// The words of the active call whose frame is `id`, also while an
     /// `uplevel` hides that frame.
     fn active_call_words(&self, id: u64) -> Option<&[Value]> {
@@ -12422,6 +12446,30 @@ impl Vm {
             origin.folds = None;
         }
         origin?.list_element(&list.to_str(), index)
+    }
+
+    /// The lines before `args[word]` of the command running now, or before an
+    /// `element` of that list, in the script holding the command: 0 where the
+    /// word is no literal.
+    pub(crate) fn literal_line_base(
+        &self,
+        args: &[Value],
+        word: usize,
+        element: Option<usize>,
+    ) -> u32 {
+        let config = self.lexer_config();
+        let origin = self.command_frame.as_ref().and_then(|frame| {
+            let line = frame.literal_word_line(config, word + 1, args.len() + 1)?;
+            let origin = crate::cmd_frames::FrameOrigin {
+                line_base: line.saturating_sub(1),
+                ..Default::default()
+            };
+            match element {
+                Some(index) => origin.list_element(&args[word].to_str(), index),
+                None => Some(origin),
+            }
+        });
+        origin.map_or(0, |origin| origin.line_base)
     }
 
     /// Whether the command running now is evaluated straight from its script's
@@ -15174,23 +15222,10 @@ impl Vm {
         } else {
             "while executing"
         };
-        // Truncate at a UTF-8 boundary near 150 bytes (C truncates at 150).
-        let (slice, overflow) = if cmd_text.len() > 150 {
-            let mut end = 150;
-            while end > 0 && !cmd_text.is_char_boundary(end) {
-                end -= 1;
-            }
-            (&cmd_text[..end], true)
-        } else {
-            (cmd_text, false)
-        };
         info.push_str("\n    ");
         info.push_str(verb);
         info.push_str("\n\"");
-        info.push_str(slice);
-        if overflow {
-            info.push_str("...");
-        }
+        info.push_str(&tcl_runtime_api::logged_command_text(cmd_text));
         info.push('"');
         self.error_logged = ErrorLogged::Yes;
     }
@@ -16161,12 +16196,33 @@ impl Vm {
         }
     }
 
-    /// Decode a line of standard input; `None` when the system encoding
-    /// refuses it.
+    /// Let `stdin` read `source`. Without one it is always at its end.
+    pub fn set_input(&mut self, source: tcl_cmd_core::channel::source::InputSource) {
+        *self.standard_input.borrow_mut() = crate::cmd_chan::StandardInput::new(source);
+    }
+
+    /// The next line of a script on `stdin`, read as `gets stdin` reads it;
+    /// `None` at the end, or when the channel is closed or refuses the bytes.
     #[must_use]
-    pub fn decode_stdin(&self, bytes: &[u8]) -> Option<String> {
-        tcl_cmd_core::channel::decode_stdin(bytes, self.runtime_version(), self.system_encoding())
-            .map(|text| text.to_unicode().to_string())
+    pub fn read_script_line(&self) -> Option<String> {
+        crate::cmd_chan::script_line(self)
+    }
+
+    /// The value of a word of the command line, which C Tcl reads in the system
+    /// encoding with whatever bytes it has.
+    #[must_use]
+    pub fn argument(&self, word: &std::ffi::OsStr) -> Value {
+        #[cfg(unix)]
+        {
+            let bytes = std::os::unix::ffi::OsStrExt::as_bytes(word);
+            Value::text(tcl_cmd_core::channel::decode_argument(
+                bytes,
+                self.runtime_version(),
+                self.system_encoding(),
+            ))
+        }
+        #[cfg(not(unix))]
+        Value::string(word.to_string_lossy().into_owned())
     }
 
     pub(crate) fn eval_sourced_file(
@@ -16294,7 +16350,7 @@ impl Vm {
                 evaluation,
                 role,
                 None,
-                crate::cmd_frames::ScriptFrame::Eval,
+                crate::cmd_frames::ScriptFrame::Uplevel(self.script_caches.folded.origin(src)),
             )
             .unwrap_or_else(crate::command::completion_from_tcl_error);
         if !direct && outermost {
@@ -16427,12 +16483,28 @@ impl Vm {
         location: Option<crate::cmd_frames::FrameOrigin>,
         exit: crate::exec::CommandExit,
     ) -> Completion<Value> {
+        self.enter_compiled_script(src, evaluation, location, 0, exit)
+    }
+
+    /// [`Self::enter_script`] for a script whose lines the release counts from
+    /// the one holding it, `line_base` lines further up.
+    pub(crate) fn enter_compiled_script(
+        &mut self,
+        src: &str,
+        evaluation: CommandEvaluation,
+        location: Option<crate::cmd_frames::FrameOrigin>,
+        line_base: u32,
+        exit: crate::exec::CommandExit,
+    ) -> Completion<Value> {
         let location = location.map_or(
             crate::cmd_frames::ScriptFrame::Eval,
             crate::cmd_frames::ScriptFrame::Source,
         );
         let role = crate::exec::ActivationRole::Plain;
-        let start = self.script_activation(src, evaluation, role, None, location);
+        let mut start = self.script_activation(src, evaluation, role, None, location);
+        if let Ok(ScriptStart::Run(activation, _)) = &mut start {
+            activation.set_script_line_base(line_base);
+        }
         self.defer_script(start, exit)
     }
 
@@ -16769,6 +16841,22 @@ impl Vm {
     ) -> Result<PreparedScript, TclError> {
         let namespace = self.current_ns().to_owned();
         self.prepare_script_commands_in_namespace_as(src, &namespace, evaluation)
+    }
+
+    /// [`Self::prepare_script_commands_as`] for a command that settles the
+    /// script's completion in an activation of its own: one with no command
+    /// before its parse error, or none at all, has an empty prefix.
+    pub(crate) fn prepare_activation_script(
+        &mut self,
+        src: &str,
+        evaluation: CommandEvaluation,
+    ) -> Result<(CompiledUnit, Option<FatalTail>), TclError> {
+        let prepared = self.prepare_script_commands_as(src, evaluation)?;
+        let prefix = match prepared.prefix {
+            Some(prefix) => prefix,
+            None => self.compile_script_cached_as("", evaluation)?,
+        };
+        Ok((prefix, prepared.fatal_tail))
     }
 
     /// [`Self::prepare_script_commands_as`] for a compiled script that will

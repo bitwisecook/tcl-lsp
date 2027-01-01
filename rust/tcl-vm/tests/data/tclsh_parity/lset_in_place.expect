@@ -1,0 +1,632 @@
+==== 8.4 file ====
+alias: <A b {c d {e f}} g> | <a b {c d {e f}} g>
+inner: <a b {c D {e f}} g> | <c d {e f}>
+deep: <a b {c D {E f}} g> | <c d {e f}> | <e f>
+both: <a b {c D {E F}} g> | <a b {c D {E f}} g> | <c D {E f}>
+twice: <{p q} {P q} {p q}> | <p q>
+moved: <{p q} {P Q} {P q}> | <p q>
+self: <{a b {c d {e f}} g} b {c d {e f}} g>
+selfdeep: <{a b {{a b {c d {e f}} g} b {c d {e f}} g} g} b {c d {e f}} g>
+innerself: <a b {c d {c d {e f}}} g>
+whole: <a b {c d {c d {e f}}} g>
+wholeempty: <a b {c d {c d {e f}}} g>
+text: <a {B c} d> | <a  {b c}	d>
+length: <a {x y} c> | <9> | <3>
+number: <1 9 3> | <13>
+after: <k w k2 v2> | <w> | <k k2 v2 w> | <k w>
+appended: <K w k2 v2 tail>
+scalar: <{x y}> | <1>
+hash: <#a #c>
+empty: <{} #c>
+range: 1 <list index out of range>
+negative: 1 <list index out of range>
+innerrange: 1 <list index out of range>
+badindex: 1 <bad index "bogus": must be integer or end?-integer?>
+end: 0 <a b {c d {e z}} g>
+atom: 0 <z b {c d {e z}} g>
+atomdeep: 0 <zz b {c d {e z}} g>
+kept: <zz b {c d {e z}} g>
+unbalanced: 1 <unmatched open brace in list>
+bad: <a {b>
+half: 1 <unmatched open brace in list>
+half: <a b\ \{c d>
+missing: 1 <can't read "nosuch": no such variable>
+emptylist: 1 <list index out of range>
+emptyend: 1 <list index out of range>
+traced: <W W> | <A b {c d {E f}} g>
+changed: <replaced {B b {c d {E f}} g}> | <replaced {B b {c d {E f}} g}>
+blocked: 1 <can't set "x": refused>
+blocked: <A b {c d {e f}} g>
+places: <G H {c d {e f}} g> | <a A {c d {e f}} g> | <a b {c d {e f}} g>
+upvar: <U H {c d {e f}} g> | <U H {c d {e f}} last>
+uplocal: <U b {c d {e f}} g> | <U b {c d {e f}} last>
+result: <one b {c d {e f}} last> | <two b {c d {e f}} last>
+nested: <two {two b {2 d {e f}} last} {2 d {e f}} last>
+places: <G H {c d {e f}} g> | <a A {c d {e f}} g> | <a b {c d {e f}} g>
+upvar: <U H {c d {e f}} g> | <U H {c d {e f}} last>
+uplocal: <U b {c d {e f}} g> | <U b {c d {e f}} last>
+result: <one b {c d {e f}} last> | <two b {c d {e f}} last>
+nested: <two {two b {2 d {e f}} last} {2 d {e f}} last>
+literal: <z b c> | <z b c>
+arg: <z b {c d {e f}} g> | <a b {c d {e f}} g>
+loop: <g b {c d {e f}} g>
+ns: <x y>
+many: <49 48 47 46 45 44 43 42 41 40 39 38 37 36 35 34 33 32 31 30 29 28 27 26 25 24 23 22 21 20 19 18 17 16 15 14 13 12 11 10 9 8 7 6 5 4 3 2 1 0>
+invoked: <alias eval computed 46 45>
+split: <x {a b {x y z}} z> | <a b {x y z}> | <x y z>
+rows: <{9 2} {3 4}> | <{1 2} {3 8}>
+back: <{c b} {b b}>
+==== 8.4 stdin ====
+alias: <A b {c d {e f}} g> | <a b {c d {e f}} g>
+inner: <a b {c D {e f}} g> | <c d {e f}>
+deep: <a b {c D {E f}} g> | <c d {e f}> | <e f>
+both: <a b {c D {E F}} g> | <a b {c D {E f}} g> | <c D {E f}>
+twice: <{p q} {P q} {p q}> | <p q>
+moved: <{p q} {P Q} {P q}> | <p q>
+self: <{a b {c d {e f}} g} b {c d {e f}} g>
+selfdeep: <{a b {{a b {c d {e f}} g} b {c d {e f}} g} g} b {c d {e f}} g>
+innerself: <a b {c d {c d {e f}}} g>
+whole: <a b {c d {c d {e f}}} g>
+wholeempty: <a b {c d {c d {e f}}} g>
+text: <a {B c} d> | <a  {b c}	d>
+length: <a {x y} c> | <9> | <3>
+number: <1 9 3> | <13>
+after: <k w k2 v2> | <w> | <k k2 v2 w> | <k w>
+appended: <K w k2 v2 tail>
+scalar: <{x y}> | <1>
+hash: <#a #c>
+empty: <{} #c>
+range: 1 <list index out of range>
+negative: 1 <list index out of range>
+innerrange: 1 <list index out of range>
+badindex: 1 <bad index "bogus": must be integer or end?-integer?>
+end: 0 <a b {c d {e z}} g>
+atom: 0 <z b {c d {e z}} g>
+atomdeep: 0 <zz b {c d {e z}} g>
+kept: <zz b {c d {e z}} g>
+unbalanced: 1 <unmatched open brace in list>
+bad: <a {b>
+half: 1 <unmatched open brace in list>
+half: <a b\ \{c d>
+missing: 1 <can't read "nosuch": no such variable>
+emptylist: 1 <list index out of range>
+emptyend: 1 <list index out of range>
+traced: <W W> | <A b {c d {E f}} g>
+changed: <replaced {B b {c d {E f}} g}> | <replaced {B b {c d {E f}} g}>
+blocked: 1 <can't set "x": refused>
+blocked: <A b {c d {e f}} g>
+places: <G H {c d {e f}} g> | <a A {c d {e f}} g> | <a b {c d {e f}} g>
+upvar: <U H {c d {e f}} g> | <U H {c d {e f}} last>
+uplocal: <U b {c d {e f}} g> | <U b {c d {e f}} last>
+result: <one b {c d {e f}} last> | <two b {c d {e f}} last>
+nested: <two {two b {2 d {e f}} last} {2 d {e f}} last>
+places: <G H {c d {e f}} g> | <a A {c d {e f}} g> | <a b {c d {e f}} g>
+upvar: <U H {c d {e f}} g> | <U H {c d {e f}} last>
+uplocal: <U b {c d {e f}} g> | <U b {c d {e f}} last>
+result: <one b {c d {e f}} last> | <two b {c d {e f}} last>
+nested: <two {two b {2 d {e f}} last} {2 d {e f}} last>
+literal: <z b c> | <z b c>
+arg: <z b {c d {e f}} g> | <a b {c d {e f}} g>
+loop: <g b {c d {e f}} g>
+ns: <x y>
+many: <49 48 47 46 45 44 43 42 41 40 39 38 37 36 35 34 33 32 31 30 29 28 27 26 25 24 23 22 21 20 19 18 17 16 15 14 13 12 11 10 9 8 7 6 5 4 3 2 1 0>
+invoked: <alias eval computed 46 45>
+split: <x {a b {x y z}} z> | <a b {x y z}> | <x y z>
+rows: <{9 2} {3 4}> | <{1 2} {3 8}>
+back: <{c b} {b b}>
+==== 8.5 file ====
+alias: <A b {c d {e f}} g> | <a b {c d {e f}} g>
+inner: <a b {c D {e f}} g> | <c d {e f}>
+deep: <a b {c D {E f}} g> | <c d {e f}> | <e f>
+both: <a b {c D {E F}} g> | <a b {c D {E f}} g> | <c D {E f}>
+twice: <{p q} {P q} {p q}> | <p q>
+moved: <{p q} {P Q} {P q}> | <p q>
+self: <{a b {c d {e f}} g} b {c d {e f}} g>
+selfdeep: <{a b {{a b {c d {e f}} g} b {c d {e f}} g} g} b {c d {e f}} g>
+innerself: <a b {c d {c d {e f}}} g>
+whole: <a b {c d {c d {e f}}} g>
+wholeempty: <a b {c d {c d {e f}}} g>
+text: <a {B c} d> | <a  {b c}	d>
+length: <a {x y} c> | <9> | <3>
+number: <1 9 3> | <13>
+after: <k w k2 v2> | <w> | <k k2 v2 w> | <k w>
+appended: <K w k2 v2 tail>
+scalar: <{x y}> | <1>
+hash: <{#a} #c>
+empty: <{} #c>
+range: 1 <list index out of range>
+negative: 1 <list index out of range>
+innerrange: 1 <list index out of range>
+badindex: 1 <bad index "bogus": must be integer?[+-]integer? or end?[+-]integer?>
+end: 0 <a b {c d {e z}} g>
+atom: 0 <z b {c d {e z}} g>
+atomdeep: 0 <zz b {c d {e z}} g>
+kept: <zz b {c d {e z}} g>
+unbalanced: 1 <unmatched open brace in list>
+bad: <a {b>
+half: 1 <unmatched open brace in list>
+half: <a b\ \{c d>
+missing: 1 <can't read "nosuch": no such variable>
+emptylist: 1 <list index out of range>
+emptyend: 1 <list index out of range>
+traced: <W W> | <A b {c d {E f}} g>
+changed: <replaced {B b {c d {E f}} g}> | <replaced {B b {c d {E f}} g}>
+blocked: 1 <can't set "x": refused>
+blocked: <A b {c d {e f}} g>
+places: <G H {c d {e f}} g> | <a A {c d {e f}} g> | <a b {c d {e f}} g>
+upvar: <U H {c d {e f}} g> | <U H {c d {e f}} last>
+uplocal: <U b {c d {e f}} g> | <U b {c d {e f}} last>
+result: <one b {c d {e f}} last> | <two b {c d {e f}} last>
+nested: <two {two b {2 d {e f}} last} {2 d {e f}} last>
+places: <G H {c d {e f}} g> | <a A {c d {e f}} g> | <a b {c d {e f}} g>
+upvar: <U H {c d {e f}} g> | <U H {c d {e f}} last>
+uplocal: <U b {c d {e f}} g> | <U b {c d {e f}} last>
+result: <one b {c d {e f}} last> | <two b {c d {e f}} last>
+nested: <two {two b {2 d {e f}} last} {2 d {e f}} last>
+literal: <z b c> | <z b c>
+arg: <z b {c d {e f}} g> | <a b {c d {e f}} g>
+loop: <g b {c d {e f}} g>
+ns: <x y>
+many: <49 48 47 46 45 44 43 42 41 40 39 38 37 36 35 34 33 32 31 30 29 28 27 26 25 24 23 22 21 20 19 18 17 16 15 14 13 12 11 10 9 8 7 6 5 4 3 2 1 0>
+invoked: <alias eval computed 46 45>
+dict: <k V k2 {a b}> | <V> | <k v k2 {a b}>
+dictdeep: <k V k2 {a B}> | <B> | <a b> | <b>
+dictset: <K V k2 {a B} k3 v3>
+dictlappend: <K V k2 {a B} k3 {v3 y}> | <v3 y>
+split: <x {a b {x y z}} z> | <a b {x y z}> | <x y z>
+rows: <{9 2} {3 4}> | <{1 2} {3 8}>
+back: <{c b} {b b}>
+==== 8.5 stdin ====
+alias: <A b {c d {e f}} g> | <a b {c d {e f}} g>
+inner: <a b {c D {e f}} g> | <c d {e f}>
+deep: <a b {c D {E f}} g> | <c d {e f}> | <e f>
+both: <a b {c D {E F}} g> | <a b {c D {E f}} g> | <c D {E f}>
+twice: <{p q} {P q} {p q}> | <p q>
+moved: <{p q} {P Q} {P q}> | <p q>
+self: <{a b {c d {e f}} g} b {c d {e f}} g>
+selfdeep: <{a b {{a b {c d {e f}} g} b {c d {e f}} g} g} b {c d {e f}} g>
+innerself: <a b {c d {c d {e f}}} g>
+whole: <a b {c d {c d {e f}}} g>
+wholeempty: <a b {c d {c d {e f}}} g>
+text: <a {B c} d> | <a  {b c}	d>
+length: <a {x y} c> | <9> | <3>
+number: <1 9 3> | <13>
+after: <k w k2 v2> | <w> | <k k2 v2 w> | <k w>
+appended: <K w k2 v2 tail>
+scalar: <{x y}> | <1>
+hash: <{#a} #c>
+empty: <{} #c>
+range: 1 <list index out of range>
+negative: 1 <list index out of range>
+innerrange: 1 <list index out of range>
+badindex: 1 <bad index "bogus": must be integer?[+-]integer? or end?[+-]integer?>
+end: 0 <a b {c d {e z}} g>
+atom: 0 <z b {c d {e z}} g>
+atomdeep: 0 <zz b {c d {e z}} g>
+kept: <zz b {c d {e z}} g>
+unbalanced: 1 <unmatched open brace in list>
+bad: <a {b>
+half: 1 <unmatched open brace in list>
+half: <a b\ \{c d>
+missing: 1 <can't read "nosuch": no such variable>
+emptylist: 1 <list index out of range>
+emptyend: 1 <list index out of range>
+traced: <W W> | <A b {c d {E f}} g>
+changed: <replaced {B b {c d {E f}} g}> | <replaced {B b {c d {E f}} g}>
+blocked: 1 <can't set "x": refused>
+blocked: <A b {c d {e f}} g>
+places: <G H {c d {e f}} g> | <a A {c d {e f}} g> | <a b {c d {e f}} g>
+upvar: <U H {c d {e f}} g> | <U H {c d {e f}} last>
+uplocal: <U b {c d {e f}} g> | <U b {c d {e f}} last>
+result: <one b {c d {e f}} last> | <two b {c d {e f}} last>
+nested: <two {two b {2 d {e f}} last} {2 d {e f}} last>
+places: <G H {c d {e f}} g> | <a A {c d {e f}} g> | <a b {c d {e f}} g>
+upvar: <U H {c d {e f}} g> | <U H {c d {e f}} last>
+uplocal: <U b {c d {e f}} g> | <U b {c d {e f}} last>
+result: <one b {c d {e f}} last> | <two b {c d {e f}} last>
+nested: <two {two b {2 d {e f}} last} {2 d {e f}} last>
+literal: <z b c> | <z b c>
+arg: <z b {c d {e f}} g> | <a b {c d {e f}} g>
+loop: <g b {c d {e f}} g>
+ns: <x y>
+many: <49 48 47 46 45 44 43 42 41 40 39 38 37 36 35 34 33 32 31 30 29 28 27 26 25 24 23 22 21 20 19 18 17 16 15 14 13 12 11 10 9 8 7 6 5 4 3 2 1 0>
+invoked: <alias eval computed 46 45>
+dict: <k V k2 {a b}> | <V> | <k v k2 {a b}>
+dictdeep: <k V k2 {a B}> | <B> | <a b> | <b>
+dictset: <K V k2 {a B} k3 v3>
+dictlappend: <K V k2 {a B} k3 {v3 y}> | <v3 y>
+split: <x {a b {x y z}} z> | <a b {x y z}> | <x y z>
+rows: <{9 2} {3 4}> | <{1 2} {3 8}>
+back: <{c b} {b b}>
+==== 8.6 file ====
+alias: <A b {c d {e f}} g> | <a b {c d {e f}} g>
+inner: <a b {c D {e f}} g> | <c d {e f}>
+deep: <a b {c D {E f}} g> | <c d {e f}> | <e f>
+both: <a b {c D {E F}} g> | <a b {c D {E f}} g> | <c D {E f}>
+twice: <{p q} {P q} {p q}> | <p q>
+moved: <{p q} {P Q} {P q}> | <p q>
+self: <{a b {c d {e f}} g} b {c d {e f}} g>
+selfdeep: <{a b {{a b {c d {e f}} g} b {c d {e f}} g} g} b {c d {e f}} g>
+innerself: <a b {c d {c d {e f}}} g>
+whole: <a b {c d {c d {e f}}} g>
+wholeempty: <a b {c d {c d {e f}}} g>
+text: <a {B c} d> | <a  {b c}	d>
+length: <a {x y} c> | <9> | <3>
+number: <1 9 3> | <13>
+after: <k w k2 v2> | <w> | <k k2 v2 w> | <k w>
+appended: <K w k2 v2 tail>
+scalar: <{x y}> | <1>
+hash: <{#a} #c>
+empty: <{} #c>
+range: 1 <list index out of range>
+negative: 1 <list index out of range>
+innerrange: 1 <list index out of range>
+badindex: 1 <bad index "bogus": must be integer?[+-]integer? or end?[+-]integer?>
+end: 0 <a b {c d {e z}} g>
+atom: 0 <z b {c d {e z}} g>
+atomdeep: 0 <zz b {c d {e z}} g>
+kept: <zz b {c d {e z}} g>
+unbalanced: 1 <unmatched open brace in list>
+bad: <a {b>
+half: 1 <unmatched open brace in list>
+half: <a b\ \{c d>
+missing: 1 <can't read "nosuch": no such variable>
+emptylist: 0 <z>
+emptyend: 1 <list index out of range>
+traced: <W W> | <A b {c d {E f}} g>
+changed: <replaced {B b {c d {E f}} g}> | <replaced {B b {c d {E f}} g}>
+blocked: 1 <can't set "x": refused>
+blocked: <A b {c d {e f}} g>
+places: <G H {c d {e f}} g> | <a A {c d {e f}} g> | <a b {c d {e f}} g>
+upvar: <U H {c d {e f}} g> | <U H {c d {e f}} last>
+uplocal: <U b {c d {e f}} g> | <U b {c d {e f}} last>
+result: <one b {c d {e f}} last> | <two b {c d {e f}} last>
+nested: <two {two b {2 d {e f}} last} {2 d {e f}} last>
+places: <G H {c d {e f}} g> | <a A {c d {e f}} g> | <a b {c d {e f}} g>
+upvar: <U H {c d {e f}} g> | <U H {c d {e f}} last>
+uplocal: <U b {c d {e f}} g> | <U b {c d {e f}} last>
+result: <one b {c d {e f}} last> | <two b {c d {e f}} last>
+nested: <two {two b {2 d {e f}} last} {2 d {e f}} last>
+literal: <z b c> | <z b c>
+arg: <z b {c d {e f}} g> | <a b {c d {e f}} g>
+loop: <g b {c d {e f}} g>
+ns: <x y>
+many: <49 48 47 46 45 44 43 42 41 40 39 38 37 36 35 34 33 32 31 30 29 28 27 26 25 24 23 22 21 20 19 18 17 16 15 14 13 12 11 10 9 8 7 6 5 4 3 2 1 0>
+invoked: <alias eval computed 46 45>
+dict: <k V k2 {a b}> | <V> | <k v k2 {a b}>
+dictdeep: <k V k2 {a B}> | <B> | <a b> | <b>
+dictset: <K V k2 {a B} k3 v3>
+dictlappend: <K V k2 {a B} k3 {v3 y}> | <v3 y>
+grow: <z y x>
+growdeep: <a {{} q}>
+split: <x {a b {x y z}} z> | <a b {x y z}> | <x y z>
+rows: <{9 2} {3 4}> | <{1 2} {3 8}>
+back: <{c b} {b b}>
+==== 8.6 stdin ====
+alias: <A b {c d {e f}} g> | <a b {c d {e f}} g>
+inner: <a b {c D {e f}} g> | <c d {e f}>
+deep: <a b {c D {E f}} g> | <c d {e f}> | <e f>
+both: <a b {c D {E F}} g> | <a b {c D {E f}} g> | <c D {E f}>
+twice: <{p q} {P q} {p q}> | <p q>
+moved: <{p q} {P Q} {P q}> | <p q>
+self: <{a b {c d {e f}} g} b {c d {e f}} g>
+selfdeep: <{a b {{a b {c d {e f}} g} b {c d {e f}} g} g} b {c d {e f}} g>
+innerself: <a b {c d {c d {e f}}} g>
+whole: <a b {c d {c d {e f}}} g>
+wholeempty: <a b {c d {c d {e f}}} g>
+text: <a {B c} d> | <a  {b c}	d>
+length: <a {x y} c> | <9> | <3>
+number: <1 9 3> | <13>
+after: <k w k2 v2> | <w> | <k k2 v2 w> | <k w>
+appended: <K w k2 v2 tail>
+scalar: <{x y}> | <1>
+hash: <{#a} #c>
+empty: <{} #c>
+range: 1 <list index out of range>
+negative: 1 <list index out of range>
+innerrange: 1 <list index out of range>
+badindex: 1 <bad index "bogus": must be integer?[+-]integer? or end?[+-]integer?>
+end: 0 <a b {c d {e z}} g>
+atom: 0 <z b {c d {e z}} g>
+atomdeep: 0 <zz b {c d {e z}} g>
+kept: <zz b {c d {e z}} g>
+unbalanced: 1 <unmatched open brace in list>
+bad: <a {b>
+half: 1 <unmatched open brace in list>
+half: <a b\ \{c d>
+missing: 1 <can't read "nosuch": no such variable>
+emptylist: 0 <z>
+emptyend: 1 <list index out of range>
+traced: <W W> | <A b {c d {E f}} g>
+changed: <replaced {B b {c d {E f}} g}> | <replaced {B b {c d {E f}} g}>
+blocked: 1 <can't set "x": refused>
+blocked: <A b {c d {e f}} g>
+places: <G H {c d {e f}} g> | <a A {c d {e f}} g> | <a b {c d {e f}} g>
+upvar: <U H {c d {e f}} g> | <U H {c d {e f}} last>
+uplocal: <U b {c d {e f}} g> | <U b {c d {e f}} last>
+result: <one b {c d {e f}} last> | <two b {c d {e f}} last>
+nested: <two {two b {2 d {e f}} last} {2 d {e f}} last>
+places: <G H {c d {e f}} g> | <a A {c d {e f}} g> | <a b {c d {e f}} g>
+upvar: <U H {c d {e f}} g> | <U H {c d {e f}} last>
+uplocal: <U b {c d {e f}} g> | <U b {c d {e f}} last>
+result: <one b {c d {e f}} last> | <two b {c d {e f}} last>
+nested: <two {two b {2 d {e f}} last} {2 d {e f}} last>
+literal: <z b c> | <z b c>
+arg: <z b {c d {e f}} g> | <a b {c d {e f}} g>
+loop: <g b {c d {e f}} g>
+ns: <x y>
+many: <49 48 47 46 45 44 43 42 41 40 39 38 37 36 35 34 33 32 31 30 29 28 27 26 25 24 23 22 21 20 19 18 17 16 15 14 13 12 11 10 9 8 7 6 5 4 3 2 1 0>
+invoked: <alias eval computed 46 45>
+dict: <k V k2 {a b}> | <V> | <k v k2 {a b}>
+dictdeep: <k V k2 {a B}> | <B> | <a b> | <b>
+dictset: <K V k2 {a B} k3 v3>
+dictlappend: <K V k2 {a B} k3 {v3 y}> | <v3 y>
+grow: <z y x>
+growdeep: <a {{} q}>
+split: <x {a b {x y z}} z> | <a b {x y z}> | <x y z>
+rows: <{9 2} {3 4}> | <{1 2} {3 8}>
+back: <{c b} {b b}>
+==== 9.0 file ====
+alias: <A b {c d {e f}} g> | <a b {c d {e f}} g>
+inner: <a b {c D {e f}} g> | <c d {e f}>
+deep: <a b {c D {E f}} g> | <c d {e f}> | <e f>
+both: <a b {c D {E F}} g> | <a b {c D {E f}} g> | <c D {E f}>
+twice: <{p q} {P q} {p q}> | <p q>
+moved: <{p q} {P Q} {P q}> | <p q>
+self: <{a b {c d {e f}} g} b {c d {e f}} g>
+selfdeep: <{a b {{a b {c d {e f}} g} b {c d {e f}} g} g} b {c d {e f}} g>
+innerself: <a b {c d {c d {e f}}} g>
+whole: <a b {c d {c d {e f}}} g>
+wholeempty: <a b {c d {c d {e f}}} g>
+text: <a {B c} d> | <a  {b c}	d>
+length: <a {x y} c> | <9> | <3>
+number: <1 9 3> | <13>
+after: <k w k2 v2> | <w> | <k k2 v2 w> | <k w>
+appended: <K w k2 v2 tail>
+scalar: <{x y}> | <1>
+hash: <{#a} #c>
+empty: <{} #c>
+range: 1 <index "9" out of range>
+negative: 1 <index "-1" out of range>
+innerrange: 1 <index "9" out of range>
+badindex: 1 <bad index "bogus": must be integer?[+-]integer? or end?[+-]integer?>
+end: 0 <a b {c d {e z}} g>
+atom: 0 <z b {c d {e z}} g>
+atomdeep: 0 <zz b {c d {e z}} g>
+kept: <zz b {c d {e z}} g>
+unbalanced: 1 <unmatched open brace in list>
+bad: <a {b>
+half: 1 <unmatched open brace in list>
+half: <a b\ \{c d>
+missing: 1 <can't read "nosuch": no such variable>
+emptylist: 0 <z>
+emptyend: 1 <index "end" out of range>
+traced: <W W> | <A b {c d {E f}} g>
+changed: <replaced {B b {c d {E f}} g}> | <replaced {B b {c d {E f}} g}>
+blocked: 1 <can't set "x": refused>
+blocked: <A b {c d {e f}} g>
+places: <G H {c d {e f}} g> | <a A {c d {e f}} g> | <a b {c d {e f}} g>
+upvar: <U H {c d {e f}} g> | <U H {c d {e f}} last>
+uplocal: <U b {c d {e f}} g> | <U b {c d {e f}} last>
+result: <one b {c d {e f}} last> | <two b {c d {e f}} last>
+nested: <two {two b {2 d {e f}} last} {2 d {e f}} last>
+places: <G H {c d {e f}} g> | <a A {c d {e f}} g> | <a b {c d {e f}} g>
+upvar: <U H {c d {e f}} g> | <U H {c d {e f}} last>
+uplocal: <U b {c d {e f}} g> | <U b {c d {e f}} last>
+result: <one b {c d {e f}} last> | <two b {c d {e f}} last>
+nested: <two {two b {2 d {e f}} last} {2 d {e f}} last>
+literal: <z b c> | <z b c>
+arg: <z b {c d {e f}} g> | <a b {c d {e f}} g>
+loop: <g b {c d {e f}} g>
+ns: <x y>
+many: <49 48 47 46 45 44 43 42 41 40 39 38 37 36 35 34 33 32 31 30 29 28 27 26 25 24 23 22 21 20 19 18 17 16 15 14 13 12 11 10 9 8 7 6 5 4 3 2 1 0>
+invoked: <alias eval computed 46 45>
+dict: <k V k2 {a b}> | <V> | <k v k2 {a b}>
+dictdeep: <k V k2 {a B}> | <B> | <a b> | <b>
+dictset: <K V k2 {a B} k3 v3>
+dictlappend: <K V k2 {a B} k3 {v3 y}> | <v3 y>
+grow: <z y x>
+growdeep: <a {{} q}>
+lseq: <0 x 2 3 4> | <0 1 2 3 4>
+ledit: <X Y c> | <a b c>
+split: <x {a b {x y z}} z> | <a b {x y z}> | <x y z>
+rows: <{9 2} {3 4}> | <{1 2} {3 8}>
+back: <{c b} {b b}>
+==== 9.0 stdin ====
+alias: <A b {c d {e f}} g> | <a b {c d {e f}} g>
+inner: <a b {c D {e f}} g> | <c d {e f}>
+deep: <a b {c D {E f}} g> | <c d {e f}> | <e f>
+both: <a b {c D {E F}} g> | <a b {c D {E f}} g> | <c D {E f}>
+twice: <{p q} {P q} {p q}> | <p q>
+moved: <{p q} {P Q} {P q}> | <p q>
+self: <{a b {c d {e f}} g} b {c d {e f}} g>
+selfdeep: <{a b {{a b {c d {e f}} g} b {c d {e f}} g} g} b {c d {e f}} g>
+innerself: <a b {c d {c d {e f}}} g>
+whole: <a b {c d {c d {e f}}} g>
+wholeempty: <a b {c d {c d {e f}}} g>
+text: <a {B c} d> | <a  {b c}	d>
+length: <a {x y} c> | <9> | <3>
+number: <1 9 3> | <13>
+after: <k w k2 v2> | <w> | <k k2 v2 w> | <k w>
+appended: <K w k2 v2 tail>
+scalar: <{x y}> | <1>
+hash: <{#a} #c>
+empty: <{} #c>
+range: 1 <index "9" out of range>
+negative: 1 <index "-1" out of range>
+innerrange: 1 <index "9" out of range>
+badindex: 1 <bad index "bogus": must be integer?[+-]integer? or end?[+-]integer?>
+end: 0 <a b {c d {e z}} g>
+atom: 0 <z b {c d {e z}} g>
+atomdeep: 0 <zz b {c d {e z}} g>
+kept: <zz b {c d {e z}} g>
+unbalanced: 1 <unmatched open brace in list>
+bad: <a {b>
+half: 1 <unmatched open brace in list>
+half: <a b\ \{c d>
+missing: 1 <can't read "nosuch": no such variable>
+emptylist: 0 <z>
+emptyend: 1 <index "end" out of range>
+traced: <W W> | <A b {c d {E f}} g>
+changed: <replaced {B b {c d {E f}} g}> | <replaced {B b {c d {E f}} g}>
+blocked: 1 <can't set "x": refused>
+blocked: <A b {c d {e f}} g>
+places: <G H {c d {e f}} g> | <a A {c d {e f}} g> | <a b {c d {e f}} g>
+upvar: <U H {c d {e f}} g> | <U H {c d {e f}} last>
+uplocal: <U b {c d {e f}} g> | <U b {c d {e f}} last>
+result: <one b {c d {e f}} last> | <two b {c d {e f}} last>
+nested: <two {two b {2 d {e f}} last} {2 d {e f}} last>
+places: <G H {c d {e f}} g> | <a A {c d {e f}} g> | <a b {c d {e f}} g>
+upvar: <U H {c d {e f}} g> | <U H {c d {e f}} last>
+uplocal: <U b {c d {e f}} g> | <U b {c d {e f}} last>
+result: <one b {c d {e f}} last> | <two b {c d {e f}} last>
+nested: <two {two b {2 d {e f}} last} {2 d {e f}} last>
+literal: <z b c> | <z b c>
+arg: <z b {c d {e f}} g> | <a b {c d {e f}} g>
+loop: <g b {c d {e f}} g>
+ns: <x y>
+many: <49 48 47 46 45 44 43 42 41 40 39 38 37 36 35 34 33 32 31 30 29 28 27 26 25 24 23 22 21 20 19 18 17 16 15 14 13 12 11 10 9 8 7 6 5 4 3 2 1 0>
+invoked: <alias eval computed 46 45>
+dict: <k V k2 {a b}> | <V> | <k v k2 {a b}>
+dictdeep: <k V k2 {a B}> | <B> | <a b> | <b>
+dictset: <K V k2 {a B} k3 v3>
+dictlappend: <K V k2 {a B} k3 {v3 y}> | <v3 y>
+grow: <z y x>
+growdeep: <a {{} q}>
+lseq: <0 x 2 3 4> | <0 1 2 3 4>
+ledit: <X Y c> | <a b c>
+split: <x {a b {x y z}} z> | <a b {x y z}> | <x y z>
+rows: <{9 2} {3 4}> | <{1 2} {3 8}>
+back: <{c b} {b b}>
+==== 9.1 file ====
+alias: <A b {c d {e f}} g> | <a b {c d {e f}} g>
+inner: <a b {c D {e f}} g> | <c d {e f}>
+deep: <a b {c D {E f}} g> | <c d {e f}> | <e f>
+both: <a b {c D {E F}} g> | <a b {c D {E f}} g> | <c D {E f}>
+twice: <{p q} {P q} {p q}> | <p q>
+moved: <{p q} {P Q} {P q}> | <p q>
+self: <{a b {c d {e f}} g} b {c d {e f}} g>
+selfdeep: <{a b {{a b {c d {e f}} g} b {c d {e f}} g} g} b {c d {e f}} g>
+innerself: <a b {c d {c d {e f}}} g>
+whole: <a b {c d {c d {e f}}} g>
+wholeempty: <a b {c d {c d {e f}}} g>
+text: <a {B c} d> | <a  {b c}	d>
+length: <a {x y} c> | <9> | <3>
+number: <1 9 3> | <13>
+after: <k w k2 v2> | <w> | <k k2 v2 w> | <k w>
+appended: <K w k2 v2 tail>
+scalar: <{x y}> | <1>
+hash: <{#a} #c>
+empty: <{} #c>
+range: 1 <index "9" out of range>
+negative: 1 <index "-1" out of range>
+innerrange: 1 <index "9" out of range>
+badindex: 1 <bad index "bogus": must be integer?[+-]integer? or end?[+-]integer?>
+end: 0 <a b {c d {e z}} g>
+atom: 0 <z b {c d {e z}} g>
+atomdeep: 0 <zz b {c d {e z}} g>
+kept: <zz b {c d {e z}} g>
+unbalanced: 1 <unmatched open brace in list>
+bad: <a {b>
+half: 1 <unmatched open brace in list>
+half: <a b\ \{c d>
+missing: 1 <can't read "nosuch": no such variable>
+emptylist: 0 <z>
+emptyend: 1 <index "end" out of range>
+traced: <W W> | <A b {c d {E f}} g>
+changed: <replaced {B b {c d {E f}} g}> | <replaced {B b {c d {E f}} g}>
+blocked: 1 <can't set "x": refused>
+blocked: <A b {c d {e f}} g>
+places: <G H {c d {e f}} g> | <a A {c d {e f}} g> | <a b {c d {e f}} g>
+upvar: <U H {c d {e f}} g> | <U H {c d {e f}} last>
+uplocal: <U b {c d {e f}} g> | <U b {c d {e f}} last>
+result: <one b {c d {e f}} last> | <two b {c d {e f}} last>
+nested: <two {two b {2 d {e f}} last} {2 d {e f}} last>
+places: <G H {c d {e f}} g> | <a A {c d {e f}} g> | <a b {c d {e f}} g>
+upvar: <U H {c d {e f}} g> | <U H {c d {e f}} last>
+uplocal: <U b {c d {e f}} g> | <U b {c d {e f}} last>
+result: <one b {c d {e f}} last> | <two b {c d {e f}} last>
+nested: <two {two b {2 d {e f}} last} {2 d {e f}} last>
+literal: <z b c> | <z b c>
+arg: <z b {c d {e f}} g> | <a b {c d {e f}} g>
+loop: <g b {c d {e f}} g>
+ns: <x y>
+many: <49 48 47 46 45 44 43 42 41 40 39 38 37 36 35 34 33 32 31 30 29 28 27 26 25 24 23 22 21 20 19 18 17 16 15 14 13 12 11 10 9 8 7 6 5 4 3 2 1 0>
+invoked: <alias eval computed 46 45>
+dict: <k V k2 {a b}> | <V> | <k v k2 {a b}>
+dictdeep: <k V k2 {a B}> | <B> | <a b> | <b>
+dictset: <K V k2 {a B} k3 v3>
+dictlappend: <K V k2 {a B} k3 {v3 y}> | <v3 y>
+grow: <z y x>
+growdeep: <a {{} q}>
+lseq: <0 x 2 3 4> | <0 1 2 3 4>
+ledit: <X Y c> | <a b c>
+split: <x {a b {x y z}} z> | <a b {x y z}> | <x y z>
+rows: <{9 2} {3 4}> | <{1 2} {3 8}>
+back: <{c b} {b b}>
+==== 9.1 stdin ====
+alias: <A b {c d {e f}} g> | <a b {c d {e f}} g>
+inner: <a b {c D {e f}} g> | <c d {e f}>
+deep: <a b {c D {E f}} g> | <c d {e f}> | <e f>
+both: <a b {c D {E F}} g> | <a b {c D {E f}} g> | <c D {E f}>
+twice: <{p q} {P q} {p q}> | <p q>
+moved: <{p q} {P Q} {P q}> | <p q>
+self: <{a b {c d {e f}} g} b {c d {e f}} g>
+selfdeep: <{a b {{a b {c d {e f}} g} b {c d {e f}} g} g} b {c d {e f}} g>
+innerself: <a b {c d {c d {e f}}} g>
+whole: <a b {c d {c d {e f}}} g>
+wholeempty: <a b {c d {c d {e f}}} g>
+text: <a {B c} d> | <a  {b c}	d>
+length: <a {x y} c> | <9> | <3>
+number: <1 9 3> | <13>
+after: <k w k2 v2> | <w> | <k k2 v2 w> | <k w>
+appended: <K w k2 v2 tail>
+scalar: <{x y}> | <1>
+hash: <{#a} #c>
+empty: <{} #c>
+range: 1 <index "9" out of range>
+negative: 1 <index "-1" out of range>
+innerrange: 1 <index "9" out of range>
+badindex: 1 <bad index "bogus": must be integer?[+-]integer? or end?[+-]integer?>
+end: 0 <a b {c d {e z}} g>
+atom: 0 <z b {c d {e z}} g>
+atomdeep: 0 <zz b {c d {e z}} g>
+kept: <zz b {c d {e z}} g>
+unbalanced: 1 <unmatched open brace in list>
+bad: <a {b>
+half: 1 <unmatched open brace in list>
+half: <a b\ \{c d>
+missing: 1 <can't read "nosuch": no such variable>
+emptylist: 0 <z>
+emptyend: 1 <index "end" out of range>
+traced: <W W> | <A b {c d {E f}} g>
+changed: <replaced {B b {c d {E f}} g}> | <replaced {B b {c d {E f}} g}>
+blocked: 1 <can't set "x": refused>
+blocked: <A b {c d {e f}} g>
+places: <G H {c d {e f}} g> | <a A {c d {e f}} g> | <a b {c d {e f}} g>
+upvar: <U H {c d {e f}} g> | <U H {c d {e f}} last>
+uplocal: <U b {c d {e f}} g> | <U b {c d {e f}} last>
+result: <one b {c d {e f}} last> | <two b {c d {e f}} last>
+nested: <two {two b {2 d {e f}} last} {2 d {e f}} last>
+places: <G H {c d {e f}} g> | <a A {c d {e f}} g> | <a b {c d {e f}} g>
+upvar: <U H {c d {e f}} g> | <U H {c d {e f}} last>
+uplocal: <U b {c d {e f}} g> | <U b {c d {e f}} last>
+result: <one b {c d {e f}} last> | <two b {c d {e f}} last>
+nested: <two {two b {2 d {e f}} last} {2 d {e f}} last>
+literal: <z b c> | <z b c>
+arg: <z b {c d {e f}} g> | <a b {c d {e f}} g>
+loop: <g b {c d {e f}} g>
+ns: <x y>
+many: <49 48 47 46 45 44 43 42 41 40 39 38 37 36 35 34 33 32 31 30 29 28 27 26 25 24 23 22 21 20 19 18 17 16 15 14 13 12 11 10 9 8 7 6 5 4 3 2 1 0>
+invoked: <alias eval computed 46 45>
+dict: <k V k2 {a b}> | <V> | <k v k2 {a b}>
+dictdeep: <k V k2 {a B}> | <B> | <a b> | <b>
+dictset: <K V k2 {a B} k3 v3>
+dictlappend: <K V k2 {a B} k3 {v3 y}> | <v3 y>
+grow: <z y x>
+growdeep: <a {{} q}>
+lseq: <0 x 2 3 4> | <0 1 2 3 4>
+ledit: <X Y c> | <a b c>
+split: <x {a b {x y z}} z> | <a b {x y z}> | <x y z>
+rows: <{9 2} {3 4}> | <{1 2} {3 8}>
+back: <{c b} {b b}>

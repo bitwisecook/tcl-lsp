@@ -720,6 +720,17 @@ pub struct FatalTail {
     pub error_code: Option<String>,
 }
 
+/// A failed command as a `while executing` frame quotes it
+/// (`Tcl_LogCommandInfo`): 150 bytes at most, and `...` for the rest.
+#[must_use]
+pub fn logged_command_text(text: &str) -> std::borrow::Cow<'_, str> {
+    const LIMIT: usize = 150;
+    if text.len() <= LIMIT {
+        return text.into();
+    }
+    format!("{}...", &text[..text.floor_char_boundary(LIMIT)]).into()
+}
+
 /// What a release that compiles a script whole compiles at once.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum CompileUnit {

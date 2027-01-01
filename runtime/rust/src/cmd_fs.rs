@@ -609,33 +609,15 @@ fn cd_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     if argv.len() > 2 {
         return interp.wrong_args(b"cd ?dirName?");
     }
+    let name = argv.get(1).map(|&name| obj_bytes(name));
     let release = interp.runtime_version();
     let host = interp.host();
-    let dir = match argv.get(1) {
-        Some(&name) => obj_bytes(name),
-        None if cfg!(windows) => match path::home_directory(host.env(), b"", release) {
-            Ok(home) => home,
-            Err(error) => return path_result(interp, Err(error)),
-        },
-        None => b"/".to_vec(),
-    };
-    let entered = match path::directory_to_enter(&dir, release, host.env(), host.filesystem()) {
-        Ok(entered) => entered,
-        Err(error) => return path_result(interp, Err(error)),
-    };
-    let res = host.env().chdir(as_str(&entered));
-    match res {
+    match path::change_directory(name.as_deref(), release, host.env(), host.filesystem()) {
         Ok(()) => {
             interp.set_result_bytes(b"");
             Code::Ok
         }
-        Err(e) => {
-            let mut m = b"couldn't change working directory to \"".to_vec();
-            m.extend_from_slice(&dir);
-            m.extend_from_slice(b"\": ");
-            m.extend_from_slice(e.reason().as_bytes());
-            interp.set_error(&m)
-        }
+        Err(error) => interp.report_cmd_error(error),
     }
 }
 

@@ -384,6 +384,8 @@ fn field(t: &Instant, modifier: Option<char>, letter: char, rendering: &Renderin
         (_, 'V') => two(t.iso_week),
         (_, 'y') => two(t.year.rem_euclid(100)),
         (_, 'Y') => year_of(t.year),
+        // C's `strftime` has no seconds here.
+        (_, 'z') if old => format_offset(rendering.zone.offset / 60 * 60),
         (_, 'z') => format_offset(rendering.zone.offset),
         (_, 'Z') => rendering.zone.abbreviation.clone(),
         _ => "%".to_owned(),

@@ -29,9 +29,6 @@ use crate::obj::TclObj;
 /// Register the misc bootstrap commands.
 pub fn install(interp: &mut Interp) {
     interp.register_builtin(b"encoding", encoding_cmd);
-    // init.tcl calls this clock configuration helper during startup. The
-    // runtime has no clock configuration state, so the helper is a no-op.
-    interp.register_builtin(b"::tcl::unsupported::clock::configure", noop);
     // `tcl::build-info` — build metadata; the tcltest helper (`tcltests.tcl`)
     // queries it for the `debug`/`purify`/`memdebug`/`deprecated` constraints.
     interp.register_builtin(b"::tcl::build-info", build_info_cmd);
@@ -111,13 +108,6 @@ fn build_info_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         Err(_) => "0",
     };
     interp.set_result_bytes(result.as_bytes());
-    Code::Ok
-}
-
-/// A no-op command (returns the empty string) — a placeholder for a C subsystem
-/// hook the bootstrap invokes but doesn't depend on the result of.
-fn noop(interp: &mut Interp, _argv: &[*mut TclObj]) -> Code {
-    interp.set_result_bytes(b"");
     Code::Ok
 }
 

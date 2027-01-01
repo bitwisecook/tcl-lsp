@@ -45,6 +45,7 @@ use std::rc::Rc;
 /// The time-zone type [`Clock`] speaks, re-exported so hosts need no jiff
 /// dependency of their own to implement it.
 pub use jiff::tz::TimeZone;
+use jiff::tz::TimeZoneDatabase;
 
 /// What a host environment can do. A uniform query over the [`Host`] regardless
 /// of build; the conditional accessors ([`Host::filesystem`] etc.) still gate
@@ -145,6 +146,7 @@ impl HostError {
                 "EPIPE" => "broken pipe",
                 "EPERM" => "operation not permitted",
                 "EROFS" => "read-only file system",
+                "ESPIPE" => "illegal seek",
                 "ETXTBSY" => "text file busy",
                 "EXDEV" => "invalid cross-device link",
                 other => other,
@@ -376,6 +378,42 @@ impl SystemEncoding {
     }
 }
 
+/// What macOS keeps for a file besides what every Unix has. Each call follows
+/// links.
+pub trait FinderFiles {
+    /// The 32 bytes of `ATTR_CMN_FNDRINFO`: a type and a creator of four bytes
+    /// each, then the flags. They are zero where nothing was set.
+    ///
+    /// # Errors
+    /// The file cannot be read.
+    fn info(&self, path: &str) -> Result<[u8; 32], HostError>;
+    /// Write what [`Self::info`] reads.
+    ///
+    /// # Errors
+    /// The file cannot be changed.
+    fn set_info(&self, path: &str, info: &[u8; 32]) -> Result<(), HostError>;
+    /// The length of the resource fork, zero where there is none.
+    ///
+    /// # Errors
+    /// The file cannot be read.
+    fn resource_fork_size(&self, path: &str) -> Result<u64, HostError>;
+    /// Strip the resource fork.
+    ///
+    /// # Errors
+    /// The file cannot be changed.
+    fn empty_resource_fork(&self, path: &str) -> Result<(), HostError>;
+    /// Whether the user's immutable flag is set.
+    ///
+    /// # Errors
+    /// The file cannot be read.
+    fn is_immutable(&self, path: &str) -> Result<bool, HostError>;
+    /// Set or clear the user's immutable flag.
+    ///
+    /// # Errors
+    /// The file cannot be changed.
+    fn set_immutable(&self, path: &str, immutable: bool) -> Result<(), HostError>;
+}
+
 /// Whole-file and directory access. Streaming channels (the per-fd table,
 /// buffering, encoding) layer on top separately; this is the stateless
 /// surface the path/`glob`/`file` commands need.
@@ -421,6 +459,10 @@ pub trait Filesystem {
     /// [`Self::attribute_bits`].
     fn set_read_only(&self, _path: &str, _read_only: bool) -> Result<(), HostError> {
         Err(HostError::Unsupported)
+    }
+    /// What only macOS keeps for a file, on macOS.
+    fn finder(&self) -> Option<&dyn FinderFiles> {
+        None
     }
     /// Metadata for `path`, following symlinks (so a link reports its target's
     /// kind). Backs `file stat`/`size`/`isdirectory`/`isfile`.
@@ -526,10 +568,41 @@ pub trait Clock {
         TimeZone::UTC
     }
     /// The zone an IANA identifier names (`clock … -timezone :Europe/Paris`),
-    /// from jiff's database: the system zoneinfo, or the bundled copy on
-    /// targets without one.
+    /// from the system's zoneinfo, or from the bundled copy where the system
+    /// hasn't the name.
     fn time_zone(&self, name: &str) -> Option<TimeZone> {
-        TimeZone::get(name).ok()
+        TimeZone::get(name)
+            .or_else(|_| TimeZoneDatabase::bundled().get(name))
+            .ok()
+    }
+}
+
+#[cfg(test)]
+mod clock_tests {
+    use super::*;
+
+    struct Host;
+
+    impl Clock for Host {
+        fn now_secs(&self) -> i64 {
+            0
+        }
+
+        fn now_millis(&self) -> i128 {
+            0
+        }
+    }
+
+    /// `NZ` is not among the files of Ubuntu 24.04's `tzdata`.
+    #[test]
+    fn time_zone_knows_old_names_and_refuses_unknown_ones() {
+        let offset_1970 = |name| {
+            let zone = Host.time_zone(name)?;
+            Some(zone.to_offset(jiff::Timestamp::UNIX_EPOCH).seconds())
+        };
+        assert_eq!(offset_1970("NZ"), Some(12 * 3600));
+        assert_eq!(offset_1970("US/Eastern"), Some(-5 * 3600));
+        assert_eq!(offset_1970("Europe/Nowhere"), None);
     }
 }
 
@@ -579,6 +652,15 @@ pub trait Env {
     fn cwd(&self) -> Result<String, HostError>;
     /// Change the working directory (`cd`).
     fn chdir(&self, path: &str) -> Result<(), HostError>;
+    /// [`Self::chdir`], after which [`Self::cwd`] calls the directory `name`,
+    /// which may reach it by a link. A directory entered again keeps the name
+    /// it has.
+    ///
+    /// # Errors
+    /// Those of [`Self::chdir`].
+    fn chdir_as(&self, path: &str, _name: &str) -> Result<(), HostError> {
+        self.chdir(path)
+    }
     /// The path of the running executable (`info nameofexecutable`,
     /// `Tcl_GetNameOfExecutable`). `None` on a host with no such notion (the
     /// browser, and WASI where there is no host-process path).

@@ -1287,6 +1287,9 @@ pub enum ErrorStackContext {
 pub struct ErrorInfoCommand {
     pub text: String,
     pub line: u32,
+    /// Where it is, in bytes from the start of its statement, or 0 where that
+    /// is not known.
+    pub offset: u32,
     /// Names a command inside a substitution, so an enclosing substitution
     /// keeps it.
     pub nested: bool,

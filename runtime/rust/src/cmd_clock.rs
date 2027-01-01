@@ -23,6 +23,7 @@
 //! `set_result`.
 
 use tcl_cmd_core::clock as core_clock;
+use tcl_cmd_core::error::CmdError;
 
 use crate::interp::{Code, Interp};
 use crate::obj::TclObj;
@@ -41,6 +42,30 @@ pub fn install(interp: &mut Interp) {
     interp.register_builtin(b"::tcl::clock::format", clock_format);
     interp.register_builtin(b"::tcl::clock::add", clock_add);
     interp.register_builtin(b"::tcl::clock::scan", clock_scan);
+    interp.register_builtin(b"::tcl::clock::ClearCaches", clear_caches);
+    interp.register_builtin(b"::tcl::unsupported::clock::configure", configure);
+}
+
+fn clear_caches(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
+    if argv.len() > 1 {
+        return interp.report_cmd_error(CmdError::wrong_args("::tcl::clock::ClearCaches"));
+    }
+    interp.set_result_bytes(b"");
+    Code::Ok
+}
+
+fn configure(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
+    let release = interp.runtime_version();
+    let mut settings = interp.clock_settings.take();
+    let result = settings.configure(interp, &argv[1..], release);
+    interp.clock_settings.replace(settings);
+    match result {
+        Ok(value) => {
+            interp.set_result(value);
+            Code::Ok
+        }
+        Err(error) => interp.report_cmd_error(error),
+    }
 }
 
 /// Dispatch an `::tcl::clock::<sub>` ensemble member by prepending `sub` to the
@@ -86,7 +111,16 @@ pub(crate) fn clock_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         micros: i64::try_from(host.clock().now_micros()).unwrap_or(i64::MAX),
     };
     let release = interp.runtime_version();
-    match core_clock::dispatch(interp, &argv[1..], &now, host.clock(), release) {
+    let zones = core_clock::ZoneHost {
+        clock: host.clock(),
+        files: if interp.is_safe() {
+            None
+        } else {
+            host.filesystem()
+        },
+    };
+    let limits = interp.clock_settings.borrow().limits();
+    match core_clock::dispatch(interp, &argv[1..], &now, &zones, release, limits) {
         Ok(v) => {
             interp.set_result(v);
             Code::Ok

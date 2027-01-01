@@ -246,6 +246,22 @@ pub(crate) enum SubstPlace {
     Own,
 }
 
+/// Why a string was not substituted.
+enum SubstStop {
+    /// A substitution completed with this code.
+    Code(Code),
+    /// The string does not parse here.
+    Fault(&'static str),
+    /// An array index in the string does not parse.
+    IndexFault(&'static str),
+}
+
+impl From<Code> for SubstStop {
+    fn from(code: Code) -> Self {
+        Self::Code(code)
+    }
+}
+
 /// One entry of the source-location stack (`cmdFramePtr`; PC-5) — the runtime
 /// state `info frame` reports. One is pushed per script-evaluation level Tcl
 /// tracks: the top-level script, a proc call, an `eval`/`uplevel` body, and a
@@ -1163,6 +1179,8 @@ pub struct InterpState {
     /// It is swapped with [`CoroContext::array_operation_targets`] so a yield
     /// cannot make one flow pop and release another flow's target.
     array_operation_targets: RefCell<Vec<ArrayOperationTarget>>,
+    /// What `::tcl::unsupported::clock::configure` set.
+    pub(crate) clock_settings: RefCell<tcl_cmd_core::clock::Settings>,
     /// Variable cells whose trace callbacks are active in the current flow.
     /// This must move with coroutine execution context: a suspended callback
     /// cannot suppress or unbalance another coroutine's trace walk.
@@ -1618,6 +1636,7 @@ impl Interp {
             frames: RefCell::new(FrameStack::new()),
             namespaces: RefCell::new(Namespaces::new()),
             array_operation_targets: RefCell::new(Vec::new()),
+            clock_settings: RefCell::default(),
             active_var_trace_scopes: RefCell::new(Vec::new()),
             guards: RefCell::new(guards),
             guarded_commands: RefCell::new(std::collections::BTreeMap::new()),
@@ -7725,8 +7744,6 @@ impl Interp {
     /// Start the error trace at the result message, where none is started, so
     /// the command holding the failure logs `invoked from within` rather than
     /// `while executing` — C's trace for an error a compile-time fold raised.
-    /// Only `expr`, which needs the numeric tower, raises one.
-    #[cfg(have_tommath)]
     pub(crate) fn start_error_info_at_message(&mut self) {
         let message = self.result_bytes();
         let mut exc = self.exc.borrow_mut();
@@ -9195,6 +9212,12 @@ impl Interp {
     pub(crate) fn eval_compiled_control_body(&mut self, body: *mut TclObj, compiled: bool) -> Code {
         self.compiled_control_body.set(Some(compiled));
         let code = self.eval_control_body(body);
+        self.pass_body_fault(compiled, code)
+    }
+
+    /// Let a command that compiled the body `code` left be logged itself when
+    /// the body cannot be parsed.
+    fn pass_body_fault(&self, compiled: bool, code: Code) -> Code {
         if compiled && code == Code::Error && self.error_is_body_fault() {
             self.clear_error_logged();
         }
@@ -9210,7 +9233,8 @@ impl Interp {
         compiled: bool,
     ) -> Code {
         self.compiled_control_body.set(Some(compiled));
-        self.eval_control_body_at(body, before)
+        let code = self.eval_control_body_at(body, before);
+        self.pass_body_fault(compiled, code)
     }
 
     /// Evaluate a catch or try body and decide whether its compiled exception
@@ -10388,6 +10412,13 @@ impl Interp {
         written
             .find_map(|loc| loc.origin.place.folds.clone())
             .or_else(|| self.folded_literals.get(&obj_bytes(obj)))
+    }
+
+    /// Keep the lines that `script` folds for a later evaluation of its text.
+    pub(crate) fn keep_folded_lines(&self, script: *mut TclObj) {
+        if let Some(folds) = self.value_folds(script) {
+            self.folded_literals.note(&obj_bytes(script), &folds);
+        }
     }
 
     /// [`Self::literal_origin`] for a word of the command now running. A body
@@ -13516,20 +13547,71 @@ impl Interp {
         src: &[u8],
         flags: crate::subst::SubstFlags,
     ) -> Result<Vec<u8>, Code> {
-        self.do_subst_placed(src, flags, SubstPlace::Enclosing)
+        let version = self.runtime_version();
+        let (body, _) = crate::subst::scan_template(src, flags, self.lexer_config(), version);
+        self.substitute_body(src, &body, SubstPlace::Enclosing)
+            .map_err(|stop| self.raise_stop(stop))
     }
 
-    /// [`do_subst`](Self::do_subst) with where `info frame` places the
-    /// commands of a `[...]` inside the substituted string.
-    pub(crate) fn do_subst_placed(
+    fn raise_stop(&mut self, stop: SubstStop) -> Code {
+        match stop {
+            SubstStop::Code(code) => code,
+            SubstStop::Fault(message) | SubstStop::IndexFault(message) => {
+                self.error(message.as_bytes())
+            }
+        }
+    }
+
+    /// The `subst` command: [`do_subst`](Self::do_subst) with where
+    /// `info frame` places the commands of a `[...]` inside the string.
+    ///
+    /// From 8.6 on it compiles the string into code that raises its parse
+    /// error (`TclCompileSyntaxError`), so `errorInfo` already holds the
+    /// message when the command is logged. 8.4 logged the command it evaluated
+    /// to find the end of the `[...]`.
+    pub(crate) fn subst_command(
         &mut self,
         src: &[u8],
         flags: crate::subst::SubstFlags,
         place: SubstPlace,
     ) -> Result<Vec<u8>, Code> {
         let version = self.runtime_version();
-        let body = crate::subst::scan_template(src, flags, self.lexer_config(), version);
-        let parts = match &body {
+        let (body, evaluated) =
+            crate::subst::scan_template(src, flags, self.lexer_config(), version);
+        self.substitute_body(src, &body, place).map_err(|stop| {
+            let (message, evaluated) = match stop {
+                SubstStop::Code(code) => {
+                    if code == Code::Error && !version.compiles_subst() {
+                        self.clear_error_logged();
+                    }
+                    return code;
+                }
+                SubstStop::Fault(message) => (message, evaluated),
+                SubstStop::IndexFault(message) => (message, None),
+            };
+            let result = self.result_bytes();
+            let code = self.error(message.as_bytes());
+            if version.compiles_subst() {
+                self.start_error_info_at_message();
+            } else if let Some(fault) =
+                evaluated.filter(|_| version == tcl_dialect::TclVersion::V8_4)
+            {
+                self.set_result_bytes(fault.message.map_or(&result, str::as_bytes));
+                self.log_command_bytes(1, &fault.command);
+                self.clear_error_logged();
+                self.set_result_bytes(message.as_bytes());
+            }
+            code
+        })
+    }
+
+    fn substitute_body(
+        &mut self,
+        src: &[u8],
+        body: &WordBody<'_>,
+        place: SubstPlace,
+    ) -> Result<Vec<u8>, SubstStop> {
+        let parts = match body {
             WordBody::Literal(b) => return Ok(b.to_vec()),
             WordBody::Parts(parts) => parts,
         };
@@ -13578,7 +13660,7 @@ impl Interp {
         src: &[u8],
         parts: &[WordPart],
         separate: bool,
-    ) -> Result<Vec<u8>, Code> {
+    ) -> Result<Vec<u8>, SubstStop> {
         let mut out = Vec::new();
         for part in parts {
             match part {
@@ -13601,11 +13683,11 @@ impl Interp {
                         Code::Ok => {
                             let (name, index) = Self::substitution_target(v.name, index.as_deref());
                             if let Some(c) = self.fire_read_trace(name, index) {
-                                return Err(c);
+                                return Err(c.into());
                             }
                             match self.read_var(name, index) {
                                 Some(bytes) => out.extend_from_slice(&bytes),
-                                None => return Err(self.no_such_variable(name, index)),
+                                None => return Err(self.no_such_variable(name, index).into()),
                             }
                         }
                         Code::Break => break,
@@ -13627,12 +13709,12 @@ impl Interp {
                         }
                         Code::Break => break,
                         Code::Continue => {}
-                        Code::Error => return Err(Code::Error),
+                        Code::Error => return Err(Code::Error.into()),
                     }
                 }
                 // Reached in evaluation order, so `[...]` parts before it have
                 // already run and kept their side effects — C's behaviour.
-                WordPart::ParseError(msg) => return Err(self.error(msg.as_bytes())),
+                WordPart::ParseError(msg) => return Err(SubstStop::Fault(msg)),
             }
         }
         Ok(out)
@@ -13642,7 +13724,10 @@ impl Interp {
     /// non-OK completion code in the index propagates as an error/code (rather
     /// than diverting an enclosing `subst`).
     fn subst_index_value(&mut self, parts: &[WordPart]) -> Result<Vec<u8>, Code> {
-        match self.subst_index(parts)? {
+        match self
+            .subst_index(parts)
+            .map_err(|stop| self.raise_stop(stop))?
+        {
             (val, Code::Ok) => Ok(val),
             (_, code) => Err(code),
         }
@@ -13652,7 +13737,7 @@ impl Interp {
     /// completion code of the last `[...]` in it (`Ok` normally; `Break`/
     /// `Continue`/`Return` divert the enclosing variable substitution per C's
     /// `TclSubstTokens`). An error propagates as `Err`.
-    fn subst_index(&mut self, parts: &[WordPart]) -> Result<(Vec<u8>, Code), Code> {
+    fn subst_index(&mut self, parts: &[WordPart]) -> Result<(Vec<u8>, Code), SubstStop> {
         let mut buf = Vec::new();
         for part in parts {
             match part {
@@ -13670,7 +13755,7 @@ impl Interp {
                             let (name, index) = Self::substitution_target(v.name, idx.as_deref());
                             match self.read_var(name, index) {
                                 Some(bytes) => buf.extend_from_slice(&bytes),
-                                None => return Err(self.no_such_variable(name, index)),
+                                None => return Err(self.no_such_variable(name, index).into()),
                             }
                         }
                         other => return Ok((buf, other)),
@@ -13678,14 +13763,14 @@ impl Interp {
                 }
                 WordPart::Command(script) => match self.eval_str(script) {
                     Code::Ok => buf.extend_from_slice(&self.result_bytes()),
-                    Code::Error => return Err(Code::Error),
+                    Code::Error => return Err(Code::Error.into()),
                     Code::Return => {
                         buf.extend_from_slice(&self.result_bytes());
                         return Ok((buf, Code::Return));
                     }
                     other => return Ok((buf, other)),
                 },
-                WordPart::ParseError(msg) => return Err(self.error(msg.as_bytes())),
+                WordPart::ParseError(msg) => return Err(SubstStop::IndexFault(msg)),
             }
         }
         Ok((buf, Code::Ok))
@@ -13808,7 +13893,7 @@ impl Interp {
     /// [`Self::var_read_or_miss`] once the read traces have run. C keeps what
     /// the read selected alive across them, so a callback that deletes or
     /// retypes the variable cannot turn the read into a lookup failure.
-    fn var_read_traced_or_miss(
+    pub(crate) fn var_read_traced_or_miss(
         &mut self,
         base: &[u8],
         index: Option<&[u8]>,
@@ -14224,7 +14309,10 @@ mod tests {
                 ok(i, b"lsort [array names ::tcl_platform]"),
                 expected.join(" ").as_bytes()
             );
-            assert_eq!(ok(i, b"set ::tcl_platform(osVersion)"), b"");
+            assert_eq!(
+                ok(i, b"set ::tcl_platform(osVersion)").is_empty(),
+                cfg!(target_arch = "wasm32")
+            );
             assert!(!ok(i, b"set ::tcl_platform(machine)").is_empty());
             assert_eq!(
                 ok(

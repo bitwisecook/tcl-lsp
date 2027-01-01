@@ -70,23 +70,16 @@ fn cmd_pwd(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
 }
 
 fn cmd_cd(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
-    let host = vm.host_rc();
-    let env = host.env();
-    let dir = match args {
-        [] => env.get("HOME").unwrap_or_else(|| "/".to_string()),
-        [d] => d.to_str().to_string(),
+    let name = match args {
+        [] => None,
+        [name] => Some(name.to_str()),
         _ => return err("wrong # args: should be \"cd ?dirName?\""),
     };
-    let release = vm.runtime_version();
-    let entered = match path::directory_to_enter(dir.as_bytes(), release, env, host.filesystem()) {
-        Ok(entered) => entered,
-        Err(error) => return vm.cmd_error(error),
-    };
-    match env.chdir(&String::from_utf8_lossy(&entered)) {
+    let host = vm.host_rc();
+    let name = name.as_deref().map(str::as_bytes);
+    match path::change_directory(name, vm.runtime_version(), host.env(), host.filesystem()) {
         Ok(()) => ok(Value::empty()),
-        Err(e) => err(format!(
-            "couldn't change working directory to \"{dir}\": {e}"
-        )),
+        Err(error) => vm.cmd_error(error),
     }
 }
 
