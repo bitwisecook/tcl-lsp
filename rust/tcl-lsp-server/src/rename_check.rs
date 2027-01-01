@@ -45,7 +45,8 @@ use crate::program_objects::MOST_READERS;
 use crate::request_stop::{Stop, Why};
 use crate::rt::Instant;
 use crate::{
-    Backend, DocumentState, WorkspaceClassNames, rename_refusal_error, workspace_changed_error,
+    Backend, DocumentState, OpenFacts, WorkspaceClassNames, rename_refusal_error,
+    workspace_changed_error,
 };
 
 /// How often a long rename looks for an edit.
@@ -170,12 +171,15 @@ fn may_see_the_rename(
 impl File {
     fn renamed(&self, changes: &HashMap<Uri, Vec<TextEdit>>) -> RenamedDocument<'_> {
         let edits = changes.get(&self.uri).map_or(&[][..], Vec::as_slice);
+        let mut edits: Vec<_> = edits.iter().map(|edit| edit.range).collect();
+        // The first one decides what the rename is about.
+        edits.sort_unstable_by_key(|range| (range.start, range.end));
         RenamedDocument {
             uri: self.uri.as_str(),
             source: &self.doc.text,
             dialect: tcl_lsp_core::profile_for_dialect(&self.doc.dialect),
             analysis: &self.analysis,
-            edits: edits.iter().map(|edit| range_of(edit.range)).collect(),
+            edits: edits.into_iter().map(range_of).collect(),
         }
     }
 
@@ -280,6 +284,17 @@ impl File {
     }
 }
 
+fn error_of_a_stop(why: Why, new_name: &str) -> jsonrpc::Error {
+    if why != Why::Late {
+        return jsonrpc::Error::request_cancelled();
+    }
+    jsonrpc::Error {
+        code: jsonrpc::ErrorCode::InvalidRequest,
+        message: rename_check::too_many_uses(new_name).into(),
+        data: None,
+    }
+}
+
 impl Backend {
     pub(crate) async fn live_text(&self, uri: &Uri) -> Option<Arc<str>> {
         let docs = self.documents.lock("rename_text").await;
@@ -300,12 +315,13 @@ impl Backend {
         for attempt in 1..=8 {
             let settled = tokio::select! {
                 biased;
-                _ = stop.asked() => return Err(jsonrpc::Error::request_cancelled()),
+                why = stop.asked() => return Err(error_of_a_stop(why, &params.new_name)),
                 settled = async {
                     if attempt == 1 {
                         self.index_files_changed_on_disk().await;
                     }
-                    self.settled_workspace().await
+                    self.settle_call_sites().await;
+                    self.settled_workspace_with(OpenFacts::ReadAgain).await
                 } => settled,
             };
             let checking = Instant::now();
@@ -332,16 +348,7 @@ impl Backend {
                     }
                     break;
                 }
-                Some(Why::Late) => {
-                    return Err(jsonrpc::Error {
-                        code: jsonrpc::ErrorCode::InvalidRequest,
-                        message: rename_check::too_many_uses(&params.new_name).into(),
-                        data: None,
-                    });
-                }
-                Some(Why::Cancelled | Why::Replaced) => {
-                    return Err(jsonrpc::Error::request_cancelled());
-                }
+                Some(why) => return Err(error_of_a_stop(why, &params.new_name)),
                 None => {}
             }
             if !matches!(edit, Ok(Some(_))) && self.indexed_revisions().await == settled.revisions {
@@ -510,9 +517,9 @@ impl Backend {
         let class_names = WorkspaceClassNames::of(index);
         let requested = &params.text_document_position.text_document.uri;
         let mut files = Vec::new();
-        let edited =
-            std::iter::once(requested).chain(changes.keys().filter(|uri| *uri != requested));
-        for uri in edited {
+        let mut others: Vec<&Uri> = changes.keys().filter(|uri| *uri != requested).collect();
+        others.sort_unstable_by_key(|uri| uri.as_str());
+        for uri in std::iter::once(requested).chain(others) {
             if let Some(doc) = self.read_document(uri).await {
                 files.push(self.checked_file(uri, doc, &class_names, index).await);
             }

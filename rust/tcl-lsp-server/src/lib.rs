@@ -5619,6 +5619,15 @@ async fn apply_cross_file_evidence_if_current(
     Some(changes)
 }
 
+/// Which facts of an open file a settled copy of the index holds.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum OpenFacts {
+    /// Those in the shared index, if they are of the file's current text. They
+    /// can be older than what the file knows about the calls in other files.
+    AsIndexed,
+    ReadAgain,
+}
+
 /// How many times [`settle_cross_file_evidence`] reads the project again
 /// before it leaves the evidence to the next refresh.
 const EVIDENCE_SYNC_ROUNDS: usize = 16;
@@ -25576,6 +25585,10 @@ impl Backend {
     /// diagnostics publish compares against the facts it replaces, and may
     /// never run when diagnostics are off.
     async fn settled_workspace(&self) -> SettledWorkspace {
+        self.settled_workspace_with(OpenFacts::AsIndexed).await
+    }
+
+    async fn settled_workspace_with(&self, open: OpenFacts) -> SettledWorkspace {
         self.wait_for_workspace_scan().await;
         loop {
             let advanced = self.live_publication_advanced.notified();
@@ -25605,7 +25618,9 @@ impl Backend {
             };
             drop(index);
             let behind: Vec<(Uri, DocumentState)> = in_index()
-                .filter(|(_, doc)| doc.indexed_revision != doc.revision)
+                .filter(|(_, doc)| {
+                    open == OpenFacts::ReadAgain || doc.indexed_revision != doc.revision
+                })
                 .map(|(uri, doc)| (uri.clone(), doc.clone().normalised_for_analysis()))
                 .collect();
             drop(docs);
@@ -25690,6 +25705,26 @@ impl Backend {
             });
         }
         by_dep
+    }
+
+    /// Bring up to date what the files know about the calls of their procedures
+    /// in other files, as the diagnostics do after an edit. An analysis follows
+    /// only the branches that those calls can take, so a rename that reads an
+    /// older state can miss a class of a receiver, or refuse without need.
+    async fn settle_call_sites(&self) {
+        self.wait_for_workspace_scan().await;
+        let handles = self.evidence_handles().await;
+        let mut moved = RescheduleOnDrop {
+            slots: Arc::clone(&self.diag_slots),
+            documents: Vec::new(),
+        };
+        for _round in 0..EVIDENCE_SYNC_ROUNDS {
+            match sync_cross_file_evidence(&handles, None).await {
+                Ok(changes) if changes.changed.is_empty() => break,
+                Ok(changes) => moved.documents.extend(changes.changed),
+                Err(_) => {}
+            }
+        }
     }
 
     /// Index the closed files that another program changed without an event for
@@ -60828,6 +60863,104 @@ proc p {} {
             assert_eq!(backend.edits_still_hold(&settled).await, Ok(true));
             drop(disk_read);
         });
+    }
+
+    /// The lines that the same rename changes in several new servers, or why it
+    /// is refused.
+    async fn answers_of_new_servers(files: &[(&str, &str)], place: Position) -> Vec<String> {
+        const SERVERS: usize = 12;
+        let ws = TmpWs::new("same-answer");
+        for (name, text) in files {
+            ws.write(name, text);
+        }
+        let asked = Uri::from_file_path(ws.0.join(files[0].0)).unwrap();
+        let mut answers = std::collections::BTreeSet::new();
+        for _ in 0..SERVERS {
+            let backend = test_backend();
+            *backend.workspace_folders.lock().await = vec![Uri::from_file_path(&ws.0).unwrap()];
+            backend.scan_workspace_folders().await;
+            for (name, text) in files {
+                let uri = Uri::from_file_path(ws.0.join(name)).unwrap();
+                register(&backend, &uri, text).await;
+            }
+            let mut params = symbol_rename_params(&asked, files[0].1, "");
+            params.text_document_position.position = place;
+            answers.insert(match backend.rename(params).await {
+                Ok(edit) => {
+                    let changes = edit.and_then(|edit| edit.changes).unwrap_or_default();
+                    let mut places: Vec<String> = (changes.iter())
+                        .flat_map(|(uri, edits)| {
+                            let name = uri.as_str().rsplit('/').next().unwrap();
+                            let lines = edits.iter().map(|edit| edit.range.start.line);
+                            lines.map(move |line| format!("{name}:{line}"))
+                        })
+                        .collect();
+                    places.sort_unstable();
+                    places.join(" ")
+                }
+                Err(refused) => refused.message.to_string(),
+            });
+        }
+        answers.into_iter().collect()
+    }
+
+    #[tokio::test]
+    async fn a_rename_has_the_same_answer_in_every_server() {
+        let source = |file| format!("source [file join [file dirname [info script]] {file}]\n");
+        let sources = source("a.tcl") + &source("lib.tcl");
+        let class = "oo::class create A {\n method sum {} {puts a}\n method two {} {puts a2}\n}\n";
+        let make = "proc mk {c} {if {$c} {return [A new]}; return [B new]}\n";
+        let inherits = format!("oo::class create B {{\n superclass A\n}}\n{make}");
+        let answers = answers_of_new_servers(
+            &[
+                ("a.tcl", class),
+                ("lib.tcl", &inherits),
+                (
+                    "main.tcl",
+                    &format!("{sources}proc use {{x}} {{$x sum}}\nuse [mk 0]\n"),
+                ),
+            ],
+            Position::new(1, 8),
+        )
+        .await;
+        assert_eq!(answers, ["a.tcl:1 main.tcl:2"]);
+
+        let forwards =
+            format!("oo::class create B {{\n forward sum puts f\n}}\n{make}set p [mk 0]\n");
+        let answers = answers_of_new_servers(
+            &[
+                ("main.tcl", &format!("{sources}set o $p\n$o sum\n")),
+                ("a.tcl", class),
+                ("lib.tcl", &forwards),
+            ],
+            Position::new(3, 3),
+        )
+        .await;
+        let [refused] = &answers[..] else {
+            panic!("{answers:#?}");
+        };
+        assert!(refused.contains("(main.tcl, line 4)"), "{refused}");
+
+        // Another program has a class with one of the names.
+        let base = "oo::class create A {\n variable n\n method m {} {set n 1; puts $n}\n}\n";
+        let derived = |name: &str, of: &str| {
+            format!(
+                "oo::class create {name} {{\n superclass {of}\n variable n\n \
+                 method k {{}} {{puts $n}}\n}}\n"
+            )
+        };
+        let family = format!("{base}{}{}", derived("B", "A"), derived("C", "B"));
+        let other =
+            format!("{base}oo::define A method late {{}} {{foreach n {{1 2}} {{}}; puts $n}}\n");
+        let answers = answers_of_new_servers(
+            &[("family.tcl", &family), ("other.tcl", &other)],
+            Position::new(1, 10),
+        )
+        .await;
+        let [edits] = &answers[..] else {
+            panic!("{answers:#?}");
+        };
+        assert!(edits.starts_with("family.tcl:1 "), "{edits}");
     }
 
     /// Another program changes a closed file, and the editor hasn't said so.
