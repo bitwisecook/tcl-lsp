@@ -1020,3 +1020,23 @@ fn issue_3771_a_namespace_script_does_not_read_what_it_stores_later() {
         "namespace eval n {\nset d a\nwhile 1 {\nother\n$d close\nset d [read stdin]\n}\n}";
     check_line(looped, "5");
 }
+
+/// An element is reported under its own name, and not as its array too.
+#[test]
+fn issue_3740_an_element_is_reported_once() {
+    let source = |sink: &str| {
+        format!("proc p {{}} {{set ::d(x) [read stdin]}}\nset d(x) a\nset d(y) b\np\n{sink}")
+    };
+    for sink in [
+        "eval $d(x)",
+        "eval \"a $d(x)\"",
+        "exec $d(x)",
+        "eval $d($i)",
+        "eval [array get d]",
+    ] {
+        let found = t100(&source(sink), "tcl8.6");
+        let elements = !sink.contains("$i") && !sink.contains("array");
+        assert!(!found.is_empty(), "{sink}");
+        assert!(!elements || found.len() == 1, "{sink}: {found:?}");
+    }
+}
