@@ -299,10 +299,7 @@ impl Zone {
             Source::Database(zone) | Source::Shipped(zone) => {
                 let info = zone.to_offset_info(timestamp(secs.min(LAST_TRANSITIONS)));
                 let name = info.abbreviation();
-                let hours = matches!(self.source, Source::Shipped(_))
-                    && name.len() == 3
-                    && name.starts_with(['+', '-']);
-                if hours {
+                if matches!(self.source, Source::Shipped(_)) && is_hours(zone, name) {
                     format!("{name}00")
                 } else {
                     name.to_owned()
@@ -446,6 +443,17 @@ where
 fn timestamp(secs: i64) -> Timestamp {
     let secs = secs.clamp(Timestamp::MIN.as_second(), Timestamp::MAX.as_second());
     Timestamp::from_second(secs).unwrap_or(Timestamp::UNIX_EPOCH)
+}
+
+/// Whether the database made `name` from an offset of whole hours, which Tcl's
+/// own files write with minutes. They keep `-00` and the few names that the
+/// source of the database spells out.
+fn is_hours(zone: &TimeZone, name: &str) -> bool {
+    let spelled_out = matches!(
+        zone.iana_name(),
+        Some("Antarctica/Troll" | "Europe/Moscow" | "W-SU")
+    );
+    name.len() == 3 && name.starts_with(['+', '-']) && name != "-00" && !spelled_out
 }
 
 /// Whether a name could lead out of the directory of zone files: it is
@@ -801,6 +809,22 @@ mod tests {
             reading(":Asia/Kathmandu", 1_000_000_000),
             (20_700, "+0545".into())
         );
+    }
+
+    /// tclsh 8.6.18, 9.0.5 and 9.1.0: clock format <seconds> -format %Z
+    /// -timezone <zone>
+    #[test]
+    fn names_that_the_database_spells_out_are_kept() {
+        for (zone, secs, offset, name) in [
+            (":Factory", 0, 0, "-00"),
+            (":America/Inuvik", -2_000_000_000, 0, "-00"),
+            (":Antarctica/Troll", 1_700_000_000, 0, "+00"),
+            (":Antarctica/Troll", 1_720_000_000, 7200, "+02"),
+            (":Europe/Moscow", -1_539_493_200, 18_000, "+05"),
+            (":W-SU", -1_539_493_200, 18_000, "+05"),
+        ] {
+            assert_eq!(reading(zone, secs), (offset, name.into()), "{zone}");
+        }
     }
 
     /// tclsh 9.0.5: clock format 5000000000 -timezone :Europe/Paris is in CET.
