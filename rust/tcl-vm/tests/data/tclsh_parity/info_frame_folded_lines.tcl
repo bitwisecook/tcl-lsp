@@ -143,3 +143,20 @@ proc fails {} {
 }
 catch {fails}
 puts $errorInfo
+
+# A body keeps its folded lines through a list, one written in a substitution
+# only where the script around it is evaluated directly.
+set made [list proc made {} {
+    set y \
+        1
+    puts [info frame 0]
+}]
+eval $made
+made
+set body {
+    set y \
+        1
+    puts [info frame 0]
+}
+eval [list proc carried {} $body]
+carried

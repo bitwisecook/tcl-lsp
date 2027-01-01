@@ -12300,9 +12300,11 @@ impl Vm {
         &self,
         body: &Value,
     ) -> Option<crate::cmd_frames::FrameOrigin> {
-        self.literal_body_location(body)
+        let origin = self
+            .literal_body_location(body)
             .map(crate::cmd_frames::FrameOrigin::of_definition)
-            .or_else(|| self.folded_script(&body.to_str()))
+            .filter(|origin| origin.file.is_some() || origin.folds.is_some());
+        origin.or_else(|| self.folded_script(&body.to_str()))
     }
 
     pub(crate) fn direct_source_frame_active(&self) -> bool {
@@ -16471,7 +16473,7 @@ impl Vm {
             return Ok(ScriptStart::Done(completion));
         }
         let profile = self.pin.profile;
-        self.script_caches.folded.note(src, profile);
+        self.script_caches.folded.note(src, profile, evaluation);
         let location = match location {
             crate::cmd_frames::ScriptFrame::Eval => self.folded_script(src).into(),
             location => location,

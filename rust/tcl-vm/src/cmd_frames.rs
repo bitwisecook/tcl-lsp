@@ -25,7 +25,7 @@ use std::rc::{Rc, Weak};
 use tcl_bytecode::{ErrorRegion, ErrorRegionFrame, FunctionAsm, Instruction};
 use tcl_core_types::OoId;
 use tcl_lexer::{Lexer, LexerConfig, SourceMap, Token, TokenType, group_commands};
-use tcl_runtime_api::Completion;
+use tcl_runtime_api::{CommandEvaluation, Completion};
 use tcl_syntax::folded_lines::FoldedLines;
 use tcl_syntax::text::TclText;
 use tcl_syntax::word_rules::WordValueRules;
@@ -103,7 +103,7 @@ impl FoldedScript {
 pub(crate) struct FoldedLiterals {
     noted: bool,
     /// The scripts whose words are noted.
-    scripts: Recent<(u64, usize), ()>,
+    scripts: Recent<(u64, usize, bool), ()>,
     lines: RefCell<Recent<(u64, usize), FoldedLines>>,
 }
 
@@ -114,20 +114,28 @@ impl FoldedLiterals {
         (hasher.finish(), text.len())
     }
 
-    /// Note the literal words of `script`.
-    pub(crate) fn note(&mut self, script: &str, profile: &tcl_dialect::DialectProfile) {
+    /// Note the literal words of `script`. One compiled from 8.6 keeps nothing
+    /// of the literals in its substitutions.
+    pub(crate) fn note(
+        &mut self,
+        script: &str,
+        profile: &tcl_dialect::DialectProfile,
+        evaluation: CommandEvaluation,
+    ) {
         if !script.contains("\\\n") {
             return;
         }
-        let script_key = Self::key(script);
+        // 8.5 evaluates the script of an `eval` word by word as well.
+        let evaluates_directly = profile.vm_runtime_version < tcl_dialect::TclVersion::V8_6;
+        let substitutions = evaluates_directly || evaluation == CommandEvaluation::Direct;
+        let (hash, length) = Self::key(script);
+        let script_key = (hash, length, substitutions);
         if self.scripts.get(&script_key).is_some() {
             return;
         }
         self.scripts.insert(script_key, ());
         let config = LexerConfig::from_grammar(profile.grammar);
         let rules = WordValueRules::from_config(&config);
-        // 8.5 evaluates the script of an `eval` word by word as well.
-        let evaluates_directly = profile.vm_runtime_version < tcl_dialect::TclVersion::V8_6;
         let mut scripts = vec![script];
         while let Some(script) = scripts.pop() {
             let Ok(tokens) = Lexer::with_config(script, config).tokenise_all() else {
@@ -149,6 +157,7 @@ impl FoldedLiterals {
                             scripts.push(raw);
                         }
                     }
+                    TokenType::Cmd if substitutions => scripts.push(raw),
                     TokenType::Esc => after_eval = raw == "eval",
                     _ => {}
                 }
