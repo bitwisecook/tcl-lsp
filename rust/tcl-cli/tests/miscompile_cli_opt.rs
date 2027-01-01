@@ -2269,3 +2269,55 @@ fn a_compiled_spelling_stays_in_its_statement() {
         ],
     );
 }
+
+/// A program's own `list` may return any script, so what `eval [list …]` and
+/// `{*}[list …]` run is not in their words.
+#[test]
+fn a_script_an_own_list_builds_is_not_read_from_its_words() {
+    const OWN: &str = "proc list args {return {set b 5}}";
+    let in_n = |binds: &str, body: &str| {
+        format!(
+            "namespace eval n {{{binds}; proc p {{}} {{set b 2; {body}; return $b}}}}\nputs [n::p]\n"
+        )
+    };
+    let sources = [
+        in_n(OWN, "{*}[list set z 1]"),
+        in_n(OWN, "eval [list set z 1]"),
+        in_n(OWN, "catch {{*}[list set z 1]}"),
+        in_n(OWN, "if {[info exists b]} {{*}[list set z 1]}"),
+        in_n(OWN, "foreach x {1 2} {{*}[list set z 1]}"),
+        in_n(
+            "proc mk args {return {set b 5}}; rename mk list",
+            "{*}[list set z 1]",
+        ),
+        in_n(
+            "proc mk args {return {set b 5}}; interp alias {} ::n::list {} ::n::mk",
+            "eval [list set z 1]",
+        ),
+        in_n(
+            &format!(
+                "namespace eval ::m {{{OWN}; namespace export list}}; namespace import ::m::list"
+            ),
+            "{*}[list set z 1]",
+        ),
+        format!("{OWN}\nproc p {{}} {{set b 2; {{*}}[list set z 1]; return $b}}\nputs [p]\n"),
+    ];
+    let cases: Vec<_> = sources.iter().map(|s| (s.as_str(), "5\n", "")).collect();
+    assert_rewrites("8.5", &cases);
+
+    let builtin = [
+        in_n(
+            "namespace eval ::o {proc list args {}}",
+            "{*}[list set z 1]",
+        ),
+        in_n(
+            "namespace eval ::o {proc list args {}}",
+            "eval [list set z 1]",
+        ),
+    ];
+    let cases: Vec<_> = builtin
+        .iter()
+        .map(|s| (s.as_str(), "2\n", "return 2"))
+        .collect();
+    assert_rewrites("8.5", &cases);
+}
