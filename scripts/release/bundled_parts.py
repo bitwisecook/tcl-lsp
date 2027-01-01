@@ -203,7 +203,9 @@ def package_name(place: str) -> str:
 
 def mermaid_version(root: Path) -> str:
     found = re.search(
-        r"^MERMAID_VERSION\s*:=\s*(\S+)", (root / "Makefile").read_text("utf-8"), re.MULTILINE
+        r"^MERMAID_VERSION\s*:=\s*(\S+)",
+        (root / "Makefile").read_text("utf-8"),
+        re.MULTILINE,
     )
     if not found:
         raise Problem("the Makefile has no MERMAID_VERSION")
