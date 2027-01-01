@@ -4157,7 +4157,7 @@
   },
   {
     "number": 2969,
-    "state": "open",
+    "state": "closed",
     "title": "[audit P16/P23/P24/P27] Remove repeated whole-unit work in minifier name compaction",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2969",
     "added_after_initial_inventory": true
@@ -7573,7 +7573,7 @@
   },
   {
     "number": 3758,
-    "state": "open",
+    "state": "closed",
     "title": "Renaming a method takes minutes in a very large workspace (2.2.8)",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3758",
     "added_after_initial_inventory": true
@@ -7786,6 +7786,76 @@
     "state": "open",
     "title": "Miscompile: a procedure defined in a `switch` arm is not read for what it rebinds (`minify`, O101)",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3795",
+    "added_after_initial_inventory": true
+  },
+  {
+    "number": 3796,
+    "state": "open",
+    "title": "`info frame`: wrong lines for repeated substitutions, `try` bodies and `after` scripts, mostly in `tclvm`",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3796",
+    "added_after_initial_inventory": true
+  },
+  {
+    "number": 3797,
+    "state": "open",
+    "title": "`clock` finds only the zones that the system installs: no `US/Eastern` or `NZ` on Ubuntu 24.04, none without tzdata",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3797",
+    "added_after_initial_inventory": true
+  },
+  {
+    "number": 3798,
+    "state": "open",
+    "title": "Tcl 8.5 and 8.6: free-form `clock scan` refuses or misreads many dates that Tcl takes",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3798",
+    "added_after_initial_inventory": true
+  },
+  {
+    "number": 3799,
+    "state": "open",
+    "title": "`::tcl::clock` lacks the internal commands that the last 23 cases of `clock.test` use",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3799",
+    "added_after_initial_inventory": true
+  },
+  {
+    "number": 3800,
+    "state": "open",
+    "title": "W210: what #3743 leaves, built bodies of loops and `switch`, unknown commands, and a write after a command that may fail",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3800",
+    "added_after_initial_inventory": true
+  },
+  {
+    "number": 3801,
+    "state": "open",
+    "title": "W210: false warning after an expanded literal command, `{*}{set b 1}`",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3801",
+    "added_after_initial_inventory": true
+  },
+  {
+    "number": 3802,
+    "state": "open",
+    "title": "Release files leave out the licence text of the Tcl parts they contain",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3802",
+    "added_after_initial_inventory": true
+  },
+  {
+    "number": 3803,
+    "state": "open",
+    "title": "Runtimes: `lset` in a loop copies the whole list each time, and `append` slows down with the length in `tclvm`",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3803",
+    "added_after_initial_inventory": true
+  },
+  {
+    "number": 3804,
+    "state": "open",
+    "title": "`errorInfo`: five small differences for loop bodies in variables, parse faults in `foreach`, `try` and `subst`",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3804",
+    "added_after_initial_inventory": true
+  },
+  {
+    "number": 3805,
+    "state": "open",
+    "title": "`tclvm` 9.0: loading `clock.tcl` of the library fails with \"unsupported clock configuration option\"",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3805",
     "added_after_initial_inventory": true
   }
 ]

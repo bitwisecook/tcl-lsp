@@ -2,9 +2,9 @@
 
 The release was published on 10 September 2026 at 19:16:09 UTC. The initial inventory has 412 issues, 49 open and 363 closed. Initial `rust` head is `5d64999c9`.
 
-**870 of 973 issues assigned here verified complete.** 39 issues are assigned to another chat. The audit excludes 3 issues and records 0 handoffs. The audit has added 533 findings.
+**871 of 983 issues assigned here verified complete.** 39 issues are assigned to another chat. The audit excludes 3 issues and records 0 handoffs. The audit has added 533 findings.
 
-0 issues have no individual review yet. 62 issues assigned here were open at the latest GitHub check.
+0 issues have no individual review yet. 70 issues assigned here were open at the latest GitHub check.
 
 `[ ]` means the individual review has not started. `[verified complete]` requires evidence the reported behaviour and its relevant controls pass through the affected product, the fix sits in the shared owning layer, and the fix is merged on `rust`. GitHub closure and labels must also be confirmed. Merge ancestry on its own keeps an issue `[investigating]`. `[behaviour verified]` records passing product and interpreter checks pending proof of the equivalent shared implementation on rust. The linked report is the source for issue scope.
 
@@ -20,8 +20,8 @@ The [residual issue index](notes/residual-issues.md) links structural follow-ups
 
 | Status | Issues |
 | --- | ---: |
-| verified complete | 870 |
-| reported | 55 |
+| verified complete | 871 |
+| reported | 64 |
 | other chat | 39 |
 | performance test | 23 |
 | partly fixed | 8 |
@@ -573,7 +573,7 @@ The [residual issue index](notes/residual-issues.md) links structural follow-ups
 - [verified complete] C471 W210 false positive: a variable set in a `catch` body that also has an `if` or a loop. [Issue #3559](https://github.com/bitwisecook/tcl-lsp/issues/3559). PR #3661 merged at `rust` `e7bc2978d0`. Clean merge build: every repro is right. [Receipts](notes/release-2.2.8/chunk-02/merged-e7bc2978d/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3559#issuecomment-8221007902). Issue closed.
 - [verified complete] C472 W210 false positive: `[info exists x]` does not guard a read in a file with a computed `proc` name. [Issue #3644](https://github.com/bitwisecook/tcl-lsp/issues/3644). PR #3661 merged at `rust` `e7bc2978d0`. Clean merge build: every repro is right. [Receipts](notes/release-2.2.8/chunk-02/merged-e7bc2978d/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3644#issuecomment-8221034287). Issue closed.
 
-## Added since the initial inventory (602)
+## Added since the initial inventory (612)
 
 - [other chat] [#2711](https://github.com/bitwisecook/tcl-lsp/issues/2711) Diagnose invalid literal Tcl regular expressions — Enhancement: diagnose literal regexp/regsub, lsearch -regexp, both switch clause forms and iRules matches_regex with dialect-compatible compile errors and positioned CLI/editor output; dynamic patterns abstain and validation is bounded. Owner: registry pattern-role metadata, shared Tcl regex compiler and generic compiler diagnostics. Verify all consumers and dynamic/valid controls through CLI and settled LSP. Related to #2456 only by regex owner; not its latency fix or a confirmed duplicate. The source-matched CLI emits no invalid-regex finding for the requested literal sites. Pinned Tcl 8.6 and 9.0 return compile errors for the malformed patterns and accept valid and non-regex controls. Existing pattern role and bounded Tcl regex compilation are the shared owners. Editor replay remains pending. Product regressions for CLI and editor are staged. The implementation design reuses registry pattern positions and the shared budgeted Tcl ARE compiler during existing analysis.
 - [other chat] [#2712](https://github.com/bitwisecook/tcl-lsp/issues/2712) Warn when an iRule exceeds the BIG-IP storage limit — Enhancement: verify supported-TMOS boundary before adding an over 65,519-character diagnostic, with exactly-at/one-over source including comments/whitespace and separate embedded bodies mapped to original rules. Owner: dialect-backed source constraints plus shared embedded-rule extraction/ranges. Verification needs real supported BIG-IP boundary evidence and CLI/LSP embedded/standalone controls; stock Tcl is not the appliance oracle. Distinct from existing line-length and character checks; no duplicate established.
@@ -1146,7 +1146,7 @@ The [residual issue index](notes/residual-issues.md) links structural follow-ups
 - [reported] [#3755](https://github.com/bitwisecook/tcl-lsp/issues/3755) Rename does not know which files belong together: a separate script is edited too, and computed `source`, `eval`, child interpreters and `pkgIndex.tcl` are not seen — Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md).
 - [verified complete] [#3756](https://github.com/bitwisecook/tcl-lsp/issues/3756) Completion never ends and kills the server after `\;` or a `;` in a brace attached to a word (2.2.8) — Merged, replayed from a clean build of the merge and closed. [GitHub verification](https://github.com/bitwisecook/tcl-lsp/issues/3756#issuecomment-8259823921)
 - [verified complete] [#3757](https://github.com/bitwisecook/tcl-lsp/issues/3757) `tcl diag` and `tcl opt` panic in the lexer: an unclosed `[` and a no-break space after `{` (2.2.8) — Merged, replayed from a clean build of the merge and closed. [GitHub verification](https://github.com/bitwisecook/tcl-lsp/issues/3757#issuecomment-8274350098)
-- [reported] [#3758](https://github.com/bitwisecook/tcl-lsp/issues/3758) Renaming a method takes minutes in a very large workspace (2.2.8) — Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md).
+- [verified complete] [#3758](https://github.com/bitwisecook/tcl-lsp/issues/3758) Renaming a method takes minutes in a very large workspace (2.2.8) — Merged, replayed from a clean build of the merge and closed. [GitHub verification](https://github.com/bitwisecook/tcl-lsp/issues/3758#issuecomment-8278687069)
 - [reported] [#3759](https://github.com/bitwisecook/tcl-lsp/issues/3759) Closing a diff view puts its old text into requests for a moment — Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md).
 - [reported] [#3760](https://github.com/bitwisecook/tcl-lsp/issues/3760) W315 misses a circular class graph when two superclasses share a parent — Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md).
 - [reported] [#3761](https://github.com/bitwisecook/tcl-lsp/issues/3761) Language server: in a large folder an edit, and every hover after it, waits until the whole project has been read (2.2.8) — Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md).
@@ -1177,6 +1177,16 @@ The [residual issue index](notes/residual-issues.md) links structural follow-ups
 - [reported] [#3793](https://github.com/bitwisecook/tcl-lsp/issues/3793) Runtimes: `zlib` in `tclvm`, and `zlib stream`, `push` and `gzip` headers — Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md).
 - [reported] [#3794](https://github.com/bitwisecook/tcl-lsp/issues/3794) Miscompile: a command that only a branch renames or redefines keeps its builtin meaning (`minify`, O101) — Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md).
 - [reported] [#3795](https://github.com/bitwisecook/tcl-lsp/issues/3795) Miscompile: a procedure defined in a `switch` arm is not read for what it rebinds (`minify`, O101) — Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md).
+- [reported] [#3796](https://github.com/bitwisecook/tcl-lsp/issues/3796) `info frame`: wrong lines for repeated substitutions, `try` bodies and `after` scripts, mostly in `tclvm` — Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md).
+- [reported] [#3797](https://github.com/bitwisecook/tcl-lsp/issues/3797) `clock` finds only the zones that the system installs: no `US/Eastern` or `NZ` on Ubuntu 24.04, none without tzdata — Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md).
+- [reported] [#3798](https://github.com/bitwisecook/tcl-lsp/issues/3798) Tcl 8.5 and 8.6: free-form `clock scan` refuses or misreads many dates that Tcl takes — Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md).
+- [reported] [#3799](https://github.com/bitwisecook/tcl-lsp/issues/3799) `::tcl::clock` lacks the internal commands that the last 23 cases of `clock.test` use — Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md).
+- [reported] [#3800](https://github.com/bitwisecook/tcl-lsp/issues/3800) W210: what #3743 leaves, built bodies of loops and `switch`, unknown commands, and a write after a command that may fail — Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md).
+- [reported] [#3801](https://github.com/bitwisecook/tcl-lsp/issues/3801) W210: false warning after an expanded literal command, `{*}{set b 1}` — Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md).
+- [reported] [#3802](https://github.com/bitwisecook/tcl-lsp/issues/3802) Release files leave out the licence text of the Tcl parts they contain — Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md).
+- [reported] [#3803](https://github.com/bitwisecook/tcl-lsp/issues/3803) Runtimes: `lset` in a loop copies the whole list each time, and `append` slows down with the length in `tclvm` — Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md).
+- [reported] [#3804](https://github.com/bitwisecook/tcl-lsp/issues/3804) `errorInfo`: five small differences for loop bodies in variables, parse faults in `foreach`, `try` and `subst` — Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md).
+- [reported] [#3805](https://github.com/bitwisecook/tcl-lsp/issues/3805) `tclvm` 9.0: loading `clock.tcl` of the library fails with "unsupported clock configuration option" — Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md).
 
 ## Open at the start of the audit (49)
 

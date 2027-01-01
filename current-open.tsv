@@ -23,7 +23,6 @@
 2758	Verify Tcl 9.1 macOS paths and Windows command discovery
 2759	Check Tcl/Tk 9.0.5 widget command contracts
 2950	[audit P29/P30] Reuse strict parse boundaries during command-at-a-time compilation
-2969	[audit P16/P23/P24/P27] Remove repeated whole-unit work in minifier name compaction
 2978	[audit P38] Loading a very large source file is not linear in `tclvm`: 20,000 procedures take 28 s
 3008	[audit C95/C96/C97/C104/C105/C106/C107/C108/C122/C171] Match runtime script and frame introspection and error metadata
 3010	[audit C141/C149/C179] Preserve native iRules expression and cross-event call semantics
@@ -56,7 +55,6 @@
 3752	No report for some class mistakes: classvariable, destroyed objects, properties, argument counts, callback
 3754	W308 reports a method that a sourced file, an alias or a computed class name adds
 3755	Rename does not know which files belong together: a separate script is edited too, and computed `source`, `eval`, child interpreters and `pkgIndex.tcl` are not seen
-3758	Renaming a method takes minutes in a very large workspace (2.2.8)
 3759	Closing a diff view puts its old text into requests for a moment
 3760	W315 misses a circular class graph when two superclasses share a parent
 3761	Language server: in a large folder an edit, and every hover after it, waits until the whole project has been read (2.2.8)
@@ -86,3 +84,12 @@
 3794	Miscompile: a command that only a branch renames or redefines keeps its builtin meaning (`minify`, O101)
 3795	Miscompile: a procedure defined in a `switch` arm is not read for what it rebinds (`minify`, O101)
 3796	`info frame`: wrong lines for repeated substitutions, `try` bodies and `after` scripts, mostly in `tclvm`
+3797	`clock` finds only the zones that the system installs: no `US/Eastern` or `NZ` on Ubuntu 24.04, none without tzdata
+3798	Tcl 8.5 and 8.6: free-form `clock scan` refuses or misreads many dates that Tcl takes
+3799	`::tcl::clock` lacks the internal commands that the last 23 cases of `clock.test` use
+3800	W210: what #3743 leaves, built bodies of loops and `switch`, unknown commands, and a write after a command that may fail
+3801	W210: false warning after an expanded literal command, `{*}{set b 1}`
+3802	Release files leave out the licence text of the Tcl parts they contain
+3803	Runtimes: `lset` in a loop copies the whole list each time, and `append` slows down with the length in `tclvm`
+3804	`errorInfo`: five small differences for loop bodies in variables, parse faults in `foreach`, `try` and `subst`
+3805	`tclvm` 9.0: loading `clock.tcl` of the library fails with "unsupported clock configuration option"

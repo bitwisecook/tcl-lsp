@@ -492,7 +492,7 @@ issue	github_state	state_reason	labels	audit_status
 2966	closed	completed		performance test
 2967	closed	completed		performance test
 2968	closed	completed		performance test
-2969	open			performance test
+2969	closed	completed		performance test
 2970	closed	completed		performance test
 2971	closed	completed		performance test
 2972	closed	completed		performance test
@@ -1073,7 +1073,7 @@ issue	github_state	state_reason	labels	audit_status
 3755	open		bug,lsp	reported
 3756	closed	completed		verified complete
 3757	closed	completed		verified complete
-3758	open		bug,lsp	reported
+3758	closed	completed	bug,lsp	verified complete
 3759	open		bug,lsp	reported
 3760	open			reported
 3761	open			reported
@@ -1104,3 +1104,13 @@ issue	github_state	state_reason	labels	audit_status
 3793	open		enhancement,wasm-runtime,runtime,tclvm	reported
 3794	open			reported
 3795	open			reported
+3796	open			reported
+3797	open			reported
+3798	open			reported
+3799	open			reported
+3800	open			reported
+3801	open			reported
+3802	open			reported
+3803	open			reported
+3804	open			reported
+3805	open			reported
