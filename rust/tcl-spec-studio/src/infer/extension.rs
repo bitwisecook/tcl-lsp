@@ -1086,7 +1086,7 @@ mod tests {
         let listed: Vec<String> = entries.iter().map(ToString::to_string).collect();
         assert_eq!(
             listed,
-            ["Doors_Init (doors.c:261)", "Pkga_Init (pkga.c:303)"]
+            ["Doors_Init (doors.c:261)", "Pkga_Init (pkga.c:309)"]
         );
 
         let pkga = import_c_sources(&files, Some("Pkga")).expect("Pkga is defined");
