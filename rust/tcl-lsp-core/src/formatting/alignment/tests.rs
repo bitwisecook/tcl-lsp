@@ -20,6 +20,7 @@
 use tcl_registry::CommandRegistry;
 
 use crate::definition::LspRange;
+use crate::formatting::options::{FormatOption, OPTIONS, OptionValue};
 use crate::formatting::{FormatterConfig, format_tcl, range_formatting};
 
 const ALIGN: &str = "# tcl-lsp: format alignment=align\n";
@@ -307,6 +308,134 @@ set cc    {*}{a   b}
 set dd    [list  {x   y}] ;# ends in a backslash \\
 ",
     );
+}
+
+#[test]
+fn a_row_may_end_before_the_numbers_start() {
+    let source = "rec\nrec a 1 2\nrec b 3 4\nrec c 5 6\n";
+    check(ALIGN, source, source);
+}
+
+#[test]
+fn a_line_split_at_the_limit_is_aligned_at_once() {
+    let head = "# tcl-lsp: format maxLineLength=63\n# tcl-lsp: format-begin alignment=align\n";
+    for gap in ["\t", "     "] {
+        check(
+            head,
+            &format!(
+                "puts {{}} -opt [list $arr(a b) -3.50 [cmd [cmd abc 0.5 {{q  r}}] 1247]] \
+                 [list{gap}a     654 \\\n  1626]\n"
+            ),
+            "puts {} -opt \\\n    [list $arr(a b) -3.50 [cmd [cmd abc 0.5 {q  r}] 1247]] \\\n    \
+             [list a         654   1626]\n",
+        );
+    }
+}
+
+#[test]
+fn a_line_with_several_commands_is_no_row() {
+    for count in 2..8 {
+        let line = vec!["set v hello"; count].join("; ");
+        let source = format!("{line}\nset abc    5\nset abcde  5\n");
+        for alignment in ["align", "preserve"] {
+            let head = format!(
+                "# tcl-lsp: format replaceSemicolonsWithNewlines=false alignment={alignment}\n"
+            );
+            check(&head, &source, &source);
+        }
+    }
+}
+
+#[test]
+fn a_comment_behind_a_word_with_a_tab_follows_it() {
+    check(
+        ALIGN,
+        "set a     1      ;# one\nset b     {p\tq}  ;# two\nset name  2      ;# three\n",
+        "set a     1 ;# one\nset b {p\tq} ;# two\nset name  2 ;# three\n",
+    );
+}
+
+#[test]
+fn tabs_indent_a_continued_line_only_behind_tabs() {
+    let source = "if {$v} {\n    # tcl-lsp: format-begin alignment=preserve indentStyle=tabs\n    \
+                  rec  one    -3.50 \\\n            ccc \"a;  b\"\n}\n";
+    let expected = "if {$v} {\n    # tcl-lsp: format-begin alignment=preserve indentStyle=tabs\n    \
+                    rec one     -3.50 \\\n            ccc \"a;  b\"\n}\n";
+    check("", source, expected);
+}
+
+/// A program with the shapes that the options treat differently.
+const PROGRAM: &str = r#"proc  f {a  {b 1}} {
+    set v hello; set w 1; set d 2
+    set abc    5;   # five
+    set abcde  5    ;# {five}
+    if {$a  == 1} {puts  "a  b"; puts [list a  {b  c}]} else {return  $b}
+    # name  value
+    opt  -one   1   two
+    opt  -three 22 \
+         -four  333
+}
+set lut [list \
+    [list 0.5  1.0   -2] \
+    [list 10.25 1.0  3] \
+]
+switch -- $x { a {set y  1; set z 2} default {  } }
+expr $a+1 ;   set e {p	q}  ;# tab
+"#;
+
+/// The words of `script` and of the scripts and lists in its words.
+fn all_words(script: &str) -> Vec<String> {
+    script
+        .split(|c: char| c.is_whitespace() || "{};\\".contains(c))
+        .filter(|word| !word.is_empty())
+        .map(str::to_owned)
+        .collect()
+}
+
+#[test]
+fn no_pair_of_options_changes_a_word() {
+    let registry = CommandRegistry::build_default();
+    let settings: Vec<_> = OPTIONS
+        .iter()
+        .flat_map(|option| {
+            let values: Vec<_> = match option.value {
+                OptionValue::Integer(min, max) => vec![min, max.unwrap_or(min * 4)]
+                    .into_iter()
+                    .map(serde_json::Value::from)
+                    .collect(),
+                OptionValue::Boolean => vec![true.into(), false.into()],
+                OptionValue::Choice(words) => words.iter().map(|word| (*word).into()).collect(),
+            };
+            let default = (option.get)(&FormatterConfig::default());
+            values
+                .into_iter()
+                .filter(move |value| *value != default)
+                .map(move |value| (option, value))
+        })
+        .collect();
+    let format = |source: &str, settings: &[&(&FormatOption, serde_json::Value)]| {
+        let mut config = FormatterConfig::default();
+        for (option, value) in settings {
+            option.set(&mut config, value);
+        }
+        format_tcl(source, &config, &registry)
+    };
+    let (shaping, others): (Vec<_>, Vec<_>) = settings
+        .iter()
+        .partition(|(option, _)| option.setting == "alignment");
+    for (at, left) in others.iter().enumerate() {
+        for right in &others[at + 1..] {
+            if left.0.setting == right.0.setting {
+                continue;
+            }
+            let plain = all_words(&format(PROGRAM, &[left, right]));
+            for mode in &shaping {
+                let text = format(PROGRAM, &[left, right, mode]);
+                let what = [left, right, mode].map(|(option, value)| (option.setting, value));
+                assert_eq!(all_words(&text), plain, "{what:?}\n{text}");
+            }
+        }
+    }
 }
 
 /// The one edit that formatting `lines` of `source` gives: its lines and text.

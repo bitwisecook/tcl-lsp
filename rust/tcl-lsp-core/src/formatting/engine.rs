@@ -1493,11 +1493,15 @@ fn lay_out_command(
     (indent, indent_level): (&str, usize),
 ) -> String {
     let keeps = config.alignment != Alignment::Collapse && config.alignment_continuations;
-    let keep = |source: &str, words: std::ops::Range<usize>| {
-        keep_continuations(source, words, &built.text, indent, config, registry)
+    let keep = |source: &str, words: std::ops::Range<usize>, line: &str| {
+        keep_continuations(source, words, line, indent, config, registry)
     };
     if let Some(words) = words.filter(|_| keeps)
-        && let Some(kept) = keep(source, words.start() as usize..words.end() as usize)
+        && let Some(kept) = keep(
+            source,
+            words.start() as usize..words.end() as usize,
+            &built.text,
+        )
     {
         return kept;
     }
@@ -1507,11 +1511,12 @@ fn lay_out_command(
     let Some(split) = split_command_line(&built.text, config, indent_level) else {
         return built.text;
     };
+    if !keeps {
+        return split;
+    }
     // Formatted again, the split lines are what the source says.
-    keeps
-        .then(|| keep(&split, indent.len()..split.len()))
-        .flatten()
-        .unwrap_or(split)
+    let bare = without_padding(&built.text, built.text.len(), config);
+    keep(&split, indent.len()..split.len(), &bare).unwrap_or(split)
 }
 
 /// `line` split where its first line is longer than the limit. That line loses
@@ -1942,9 +1947,11 @@ pub(super) fn layout_script(
         );
 
         let end = line.len();
-        append_command(&mut layout.lines, line, &commands[..=i], config);
+        let joined = append_command(&mut layout.lines, line, &commands[..=i], config);
         layout.mark_command(&commands[i], config);
-        if let Some(words) = words {
+        if joined {
+            sheet.joined(&mut layout.lines, config);
+        } else if let Some(words) = words {
             let comment = commands[i].trailing_comment.as_ref();
             sheet.command(
                 &mut layout.lines,
@@ -2001,15 +2008,15 @@ fn lay_out_comment(
 /// previous command ended with a bare `;`, neither this command nor the
 /// previous rendered line spans multiple lines, and no comment or blank stands
 /// between them. Any other shape falls back to the default
-/// one-command-per-line layout.
+/// one-command-per-line layout. Returns whether it joined the line before.
 fn append_command(
     lines: &mut Vec<String>,
     line: String,
     commands: &[ParsedCommand],
     config: &FormatterConfig,
-) {
+) -> bool {
     let [before @ .., command] = commands else {
-        return;
+        return false;
     };
     let joinable = !config.replace_semicolons_with_newlines
         && before.last().is_some_and(|previous| {
@@ -2017,9 +2024,10 @@ fn append_command(
         })
         && command.preceding_comments.is_empty()
         && !line.contains('\n');
-    let mut text = match lines
-        .pop_if(|previous| joinable && !previous.is_empty() && !previous.contains('\n'))
-    {
+    let previous =
+        lines.pop_if(|previous| joinable && !previous.is_empty() && !previous.contains('\n'));
+    let joined = previous.is_some();
+    let mut text = match previous {
         Some(previous) => format!("{previous}; {}", line.trim_start()),
         None => line,
     };
@@ -2028,6 +2036,7 @@ fn append_command(
         text.push_str(&format_comment(&comment.text, config));
     }
     lines.push(text);
+    joined
 }
 
 /// Emit a comment into `out`, either re-indented to the code column
@@ -2110,14 +2119,6 @@ mod tests {
         format_tcl(src, &FormatterConfig::for_profile(dialect), registry)
     }
 
-    /// `format_body` recurses once per
-    /// nested control-flow body. Empirically, unguarded nested `if` bodies
-    /// overflowed the native stack (SIGABRT) between depth 800 and 1200 on
-    /// a 2 MiB thread (`cargo test`'s per-test default). 2000 is
-    /// comfortably past both that crash range and `MAX_FORMAT_DEPTH` (128);
-    /// the assertion is that formatting returns at all, not what it
-    /// returns — past the cap, `format_body` leaves the excess nesting
-    /// unformatted rather than crashing.
     #[test]
     fn a_line_too_long_loses_its_padding_before_it_is_split() {
         let registry = tcl_registry::CommandRegistry::build_default();
@@ -2149,6 +2150,14 @@ mod tests {
         }
     }
 
+    /// `format_body` recurses once per
+    /// nested control-flow body. Empirically, unguarded nested `if` bodies
+    /// overflowed the native stack (SIGABRT) between depth 800 and 1200 on
+    /// a 2 MiB thread (`cargo test`'s per-test default). 2000 is
+    /// comfortably past both that crash range and `MAX_FORMAT_DEPTH` (128);
+    /// the assertion is that formatting returns at all, not what it
+    /// returns — past the cap, `format_body` leaves the excess nesting
+    /// unformatted rather than crashing.
     #[test]
     fn deeply_nested_if_survives_formatting() {
         const DEPTH: usize = 2000;

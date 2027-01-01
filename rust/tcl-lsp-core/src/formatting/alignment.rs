@@ -673,9 +673,9 @@ impl<'t> Finder<'t> {
             && first <= self.table.labels
             && run.iter().all(|&row| {
                 cells(row).len() == cells(run[0]).len()
-                    && cells(row)[first..]
-                        .iter()
-                        .all(|cell| cell.content.is_number())
+                    && cells(row)
+                        .get(first..)
+                        .is_some_and(|cells| cells.iter().all(|cell| cell.content.is_number()))
             })
     }
 

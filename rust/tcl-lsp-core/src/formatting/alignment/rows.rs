@@ -27,7 +27,7 @@ use tcl_syntax::list::{find_element, is_list_space, split_list_raw};
 
 use super::{Cell, Content, Finder, Heading, Mark, Row, Spot, State, Table, column_after};
 use crate::formatting::config::{Alignment, FormatterConfig, IndentStyle};
-use crate::formatting::script_layout::{Separator, separators};
+use crate::formatting::script_layout::{Separator, same_words, separators};
 
 /// A cell of a line, before its text is copied.
 struct Cut {
@@ -180,12 +180,14 @@ impl Draft<'_> {
 
     fn row(self, registry: Option<&CommandRegistry>) -> (Row, Vec<Spot>) {
         let mut cuts = self.cut(registry);
-        // No column is known behind a tab in a word.
+        // No column is known behind a tab in a word, so nothing is lined up
+        // there.
         let all = cuts.len() + usize::from(self.special.is_some());
         let tab = cuts
             .iter()
             .position(|cut| self.words.text[cut.text.clone()].contains('\t'));
-        if tab.is_some_and(|at| at + 1 < all) {
+        let unplaced = tab.is_some_and(|at| at + 1 < all);
+        if unplaced {
             cuts = vec![Cut {
                 text: 0..self.words.text.len(),
                 separator: None,
@@ -203,7 +205,10 @@ impl Draft<'_> {
                 Cell::new(text, cut.after, cut.depth > self.brackets.0)
             })
             .collect();
-        if let Some((text, content, spot)) = self.special {
+        if let Some((text, ..)) = self.special.as_ref().filter(|_| unplaced) {
+            let whole = format!("{} {text}", self.words.text);
+            cells = vec![Cell::new(&whole, 0, false)];
+        } else if let Some((text, content, spot)) = self.special {
             let end = spots.last().zip(cells.last());
             let end = end.map_or(0, |(spot, cell)| spot.at + cell.core + cell.after);
             spots.push(spot.unwrap_or(Spot {
@@ -368,6 +373,13 @@ impl<'s> Sheet<'s> {
         self.indent
     }
 
+    /// A command joined the one on the last of `lines`, as in `a; b`. A line
+    /// with several commands is no row.
+    pub(in crate::formatting) fn joined(&mut self, lines: &mut [String], config: &FormatterConfig) {
+        self.entries.pop_if(|entry| entry.0 + 1 == lines.len());
+        self.flush(lines, config);
+    }
+
     /// Take the last of `lines`, a command whose words end at byte `end` of
     /// it. They were at `words` in the source, with a comment at `hash`.
     pub(in crate::formatting) fn command(
@@ -380,11 +392,6 @@ impl<'s> Sheet<'s> {
         let Some(at) = self.last_line(lines, config) else {
             return;
         };
-        // `a; b` on one line: another command joined the last one.
-        if self.entries.pop_if(|entry| entry.0 == at).is_some() {
-            self.flush(lines, config);
-            return;
-        }
         let words_out = self.indent.len()..end;
         if lines[at].get(words_out.clone()).is_none() {
             self.flush(lines, config);
@@ -481,7 +488,10 @@ impl<'s> Sheet<'s> {
         };
         let state = table.settle(state, config);
         for (row, at) in rows.into_iter().enumerate() {
-            lines[at] = table.row_text(row, &state);
+            let text = table.row_text(row, &state);
+            if text != lines[at] && same_words(&text, &lines[at], config.lexer_config()) {
+                lines[at] = text;
+            }
         }
         for ((heading, marks), at) in table.headings.iter().zip(&state.headings).zip(heads) {
             lines[at] = heading.text(marks);
@@ -645,7 +655,8 @@ pub(in crate::formatting) fn keep_continuations(
         .map(|row| table.row_text(row, &state))
         .collect();
     let fits = |line: &String| line.len() <= config.max_line_length;
-    lines.iter().all(fits).then(|| lines.join("\n"))
+    let text = lines.join("\n");
+    (lines.iter().all(fits) && same_words(&text, line, lexer)).then_some(text)
 }
 
 /// A draft for each line of a continued command. `None` where one stands left
@@ -747,6 +758,9 @@ fn number_runs(mut drafts: Vec<Draft<'_>>) -> Vec<Draft<'_>> {
 /// The lines of a run start where the leftmost of them does. What the others
 /// have more is padding.
 fn share_indentation(table: &mut Table, state: &mut State, indent: &str, config: &FormatterConfig) {
+    let tab = super::TAB_STOP;
+    let tabs =
+        config.indent_style == IndentStyle::Tabs && column_after(0, indent).is_multiple_of(tab);
     for run in table
         .rows
         .iter_mut()
@@ -762,8 +776,7 @@ fn share_indentation(table: &mut Table, state: &mut State, indent: &str, config:
         for (row, spots) in run {
             spots[0].gap = row.base - least;
             row.base = least;
-            let tab = super::TAB_STOP;
-            let blanks = if config.indent_style == IndentStyle::Tabs && least % tab == 0 {
+            let blanks = if tabs && least.is_multiple_of(tab) {
                 "\t".repeat(least / tab)
             } else {
                 " ".repeat(least)
