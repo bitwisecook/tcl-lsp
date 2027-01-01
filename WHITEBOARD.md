@@ -1447,12 +1447,12 @@ All 15 questions were answered on 2026-12-24 on BIG-IP VE 21.1.0.4. [`notes/rele
 
 ## Unassigned pool
 
-The pool is empty: every open issue has an owner. This table is the complete list (2027-01-01T18:45Z, 128 open, 114 block 2.2.8). Where a prompt or an older entry differs, the table wins. Two chunks may swap an issue in their `Questions`; tell @00. All of them are worked on before the release, except those of `maintainer` and #3231.
+The pool is empty: every open issue has an owner. This table is the complete list (2027-01-01T19:06Z, 129 open, 115 block 2.2.8). Where a prompt or an older entry differs, the table wins. Two chunks may swap an issue in their `Questions`; tell @00. All of them are worked on before the release, except those of `maintainer` and #3231.
 
 | Chunk | Blocks 2.2.8 | Other open issues |
 | --- | --- | --- |
 | 01 | #3592 #3794 #3795 #3818 #3826 | — |
-| 02 | #3781 #3743 #3783 #3746 #3677 #3673 #3126 | — |
+| 02 | #3781 #3743 #3783 #3746 #3677 #3673 #3126 #3843 | — |
 | 03 | #3744 #3785 #3010 #3830 | — |
 | 04 | #3773 #3771 #3740 #3780 #3688 #3747 #3689 #3812 #3824 | #3841 |
 | 05 | #2551 #3820 #3821 #3842 | — |
@@ -1515,17 +1515,17 @@ Notes for the successors:
 
 ## Status
 
-Checked 2027-01-01T18:45Z on `rust` `8ba3d42733`. **#3090 is merged (11:31Z); #3231 is closed, its work is in f5-cli#12.** **`rust` is frozen since 16:17Z: only a repair that a replay shows to be needed for the release goes in, with the steward's word.** The column "Blocks 2.2.8" in the table of owners decides what blocks 2.2.8: 114 of 128 open issues. Issues by chunk: [owners table](#unassigned-pool). The work goes through groups of branches that 02 joins in `claude/2.2.8-joined`, then one large pull request and a second one for what comes later. Earlier pull requests: **2 to 5 (#3643 #3661 #3687 #3693), 6 (#3727), 7 (#3732), and 8 with 9 (#3737, #3748, at 04:27Z on 31 December) are merged.**
+Checked 2027-01-01T19:06Z on `rust` `8ba3d42733`. **#3090 is merged (11:31Z); #3231 is closed, its work is in f5-cli#12.** **`rust` is frozen since 16:17Z: only a repair that a replay shows to be needed for the release goes in, with the steward's word.** The column "Blocks 2.2.8" in the table of owners decides what blocks 2.2.8: 115 of 129 open issues. Issues by chunk: [owners table](#unassigned-pool). The work goes through groups of branches that 02 joins in `claude/2.2.8-joined`, then one large pull request and a second one for what comes later. Earlier pull requests: **2 to 5 (#3643 #3661 #3687 #3693), 6 (#3727), 7 (#3732), and 8 with 9 (#3737, #3748, at 04:27Z on 31 December) are merged.**
 
 | Chunk | State | Current work | Pull request and exact-head CI | Next |
 | --- | --- | --- | --- | --- |
 | 00 | active | Reads and tests each group; #3090 checked after its merge except the replay of the external reports | none open | Runs for 02, 05, 14, 03 and the container branch |
 | 01 | active | B: 78108262bd (#3795 #3794 #3818 #3826) accepted after 4,000 programs; 01 makes its two limits careful, then 02 joins it | — | — |
-| 02 | active | joined branch ae8ae5a5d9: E, 14, 17 (#3837 #3827); next step is the runtime: 121040fbfd, 6d239e37f9 and 04's 0461731603 | — | Then 05 and 03 |
+| 02 | active | joined branch ae8ae5a5d9: my sets clean; next the runtime with 121040fbfd, 6d239e37f9, 0461731603; then 07 with #3843 (new slowdown in `tcl diag`) | — | Then 05 and 03 |
 | 03 | active | E: 2754968f9a (#3010) is in the head that 02 is testing; #3830 read, `http_version` taken out (ad5aa39899); #3785 for G | — | — |
 | 04 | active | C: 0461731603 (#3688 #3747) accepted after 4,000 programs, joins with the runtime; #3689 and #3824 on top; later #3841 | — | — |
 | 05 | active | E is in the joined branch; #3842 (crash on a half-typed line) in work | — | — |
-| 06 | active | F: 2d50a56686 (#3838) read; waits for the final head, then my large sets; few needless refusals and slow class renames in Tcllib accepted | — | — |
+| 06 | active | F on hold: 2d50a56686 refuses three renames of the VS Code tests in `testFixture`; 06 looks for the cause, 08 adds a shared flow graph and the `*\n*` pattern | — | — |
 | 07 | active | E: 28864482d2 needs two repairs: speed with many guarded pairs, and a true W210 lost after `dict update` on a linked dictionary | — | — |
 | 08 | active | F: 3fc4527eda, a4983ef4fe (#3745 #3817 #3813) and 259a88e086 (#3834) read and right, may go in | — | — |
 | 09 | active | #2969 closed, #2950 after the release (maintainer, 10:24Z) | — | — |
