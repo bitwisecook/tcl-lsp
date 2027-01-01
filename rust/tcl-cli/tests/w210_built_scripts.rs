@@ -214,6 +214,50 @@ fn w210_in_a_test_body_whose_condition_is_known_3743() {
     check(CASES);
 }
 
+/// At the top level the global frame is the program's own, so what a built
+/// script sets there is set; in a procedure it is another frame.
+#[test]
+fn w210_after_a_built_script_in_the_global_frame_3743() {
+    const CASES: &[Case] = &[
+        right("catch {uplevel #0 [list set b 1]}\nputs $b", &[]),
+        right(
+            "catch {uplevel #0 [list array set b {x 1}]}\nputs $b(x)",
+            &[],
+        ),
+        right("catch {uplevel #0 [list foreach b {1 2} {}]}\nputs $b", &[]),
+        right("catch {uplevel #0 [list eval {set b 1}]}\nputs $b", &[]),
+        right("catch {uplevel #0 [list set b] 1}\nputs $b", &[]),
+        right(
+            "catch {foreach i 1 {uplevel #0 [list set b $i]}}\nputs $b",
+            &[],
+        ),
+        right(
+            "foreach k {1 2} {catch {uplevel #0 [list set b 1]}; puts $b}",
+            &[],
+        ),
+        right("set s {set b 1}\ncatch {uplevel #0 $s}\nputs $b", &[]),
+        right(
+            "proc h {} {set ::b 1}\ncatch {uplevel #0 [list h]}\nputs $b",
+            &[],
+        ),
+        right("catch {uplevel #0 [list set z 1]}\nputs $b", &["b"]),
+        right("catch {uplevel #0 [list unset z]}\nputs $b", &["b"]),
+        right(
+            "proc h {} {return 1}\ncatch {uplevel #0 [list h]}\nputs $b",
+            &["b"],
+        ),
+        right(
+            "proc p {} {catch {uplevel #0 [list set b 1]}; puts $b}\np",
+            &["b"],
+        ),
+        right(
+            "proc p {} {global b; catch {uplevel #0 [list set b 1]}; puts $b}\np",
+            &[],
+        ),
+    ];
+    check(CASES);
+}
+
 /// The script of a `try` may be computed: its handlers still bind names.
 #[test]
 fn w210_in_the_handlers_of_a_computed_try_3743() {

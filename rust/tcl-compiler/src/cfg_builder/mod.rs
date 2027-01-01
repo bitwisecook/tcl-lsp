@@ -3317,13 +3317,43 @@ impl<'a> CfgBuilder<'a> {
         if own.opaque {
             return ScriptWrites::Any;
         }
-        own.built
-            .iter()
+        let selected = (own.all_commands())
+            .filter(|_| !self.is_proc_body)
+            .filter_map(|words| self.script_for_the_global_frame(words))
+            .map(|word| word.and_then(|word| built(&word.text)));
+        let Some(selected) = selected.collect::<Option<Vec<_>>>() else {
+            return ScriptWrites::Any;
+        };
+        (own.built.iter().chain(&selected))
             .map(|script| {
                 crate::ir_helpers::commands_of_script(script, self.registry, Some(&heads))
             })
             .map(|run| self.writes_of_commands(&run, bindings))
             .fold(ScriptWrites::default(), ScriptWrites::and)
+    }
+
+    /// The computed script that `words` runs in the global frame (`uplevel #0
+    /// [list set b 1]`), or `None` inside where it is more than one word.
+    fn script_for_the_global_frame<'w>(
+        &self,
+        words: &'w [CommandWord],
+    ) -> Option<Option<&'w CommandWord>> {
+        let (head, args) = words.split_first()?;
+        let spelled: Vec<&str> = args.iter().map(|word| word.text.as_str()).collect();
+        let frame = self.registry.frame_effect(head.literal()?)?;
+        if frame.layout != tcl_registry::FrameArgLayout::ScriptInSelectedFrame
+            || !frame
+                .resolve_in(&spelled, self.registry)
+                .0
+                .is_global_frame()
+        {
+            return None;
+        }
+        let script = args.get(frame.level_word_len(&spelled)..)?;
+        (script
+            .iter()
+            .any(|word| word.literal().is_none() || word.expanded))
+        .then(|| script.first().filter(|_| script.len() == 1))
     }
 
     /// Whether one of the commands `own` may write, unset or link a variable,
