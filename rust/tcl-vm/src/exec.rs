@@ -3062,7 +3062,7 @@ impl Vm {
         {
             c = self.raise_fatal_tail(tail);
         }
-        if ctx.evaluates_word {
+        if ctx.evaluates_word || (ctx.compiled && self.error_is_body_fault()) {
             self.log_compiled_catch(acts, &c);
         }
         self.finish_catch(c, ctx.resvar.as_ref(), ctx.optvar.as_ref())
@@ -3575,16 +3575,26 @@ impl Vm {
                     ..error
                 }),
             ),
-            crate::subst::SubstStep::Bracket(inner) => match self.compile_script_cached(&inner) {
-                Ok(script) => Tick::PushScript {
-                    script,
-                    label: None,
-                    cleanup_proc: None,
-                    fatal_tail: None,
-                    namespace: ScriptNamespace::Inherit,
-                },
-                Err(e) => Tick::Return(err(e.message)),
-            },
+            crate::subst::SubstStep::Bracket(inner) => {
+                let compiled = self.compile_script_cached(&inner).or_else(|error| {
+                    let Some(cut) = tcl_lexer::first_parse_cut(&inner, self.lexer_config()) else {
+                        return Err(error);
+                    };
+                    let st = f.subst.as_mut().expect("subst frame carries scan state");
+                    let runs = st.fail_after(&inner, cut.message, self);
+                    self.compile_script_cached(runs)
+                });
+                match compiled {
+                    Ok(script) => Tick::PushScript {
+                        script,
+                        label: None,
+                        cleanup_proc: None,
+                        fatal_tail: None,
+                        namespace: ScriptNamespace::Inherit,
+                    },
+                    Err(e) => Tick::Return(err(e.message)),
+                }
+            }
         }
     }
 

@@ -525,6 +525,31 @@ impl VarTable {
             .is_some_and(|slot| self.cells[*slot].is_bound())
     }
 
+    /// Whether `name` here is a link to the variable `name` of `home`.
+    pub(crate) fn links_plainly(&self, home: VarHome, name: &[u8]) -> bool {
+        self.slots.get(name).is_some_and(|slot| {
+            let cell = &self.cells[*slot];
+            cell.hold.is_some()
+                && matches!(&cell.var, Some(Var::Link(link))
+                    if link.home == home && link.name == name && link.elem.is_none())
+        })
+    }
+
+    /// How many links name the variable `name` or one of its elements.
+    pub(crate) fn held_links(&self, name: &[u8]) -> usize {
+        let Some(slot) = self.slots.get(name) else {
+            return 0;
+        };
+        let cell = &self.cells[*slot];
+        let whole = cell.holders.as_ref().map_or(0, |h| Rc::strong_count(h) - 1);
+        let elements = cell.array.as_ref().map_or(0, |array| {
+            let array = array.borrow();
+            let links = array.elements.values().map(|e| e.alias.strong_count());
+            links.sum()
+        });
+        whole + elements
+    }
+
     /// Identity of the variable currently bound at `name`.
     pub(crate) fn binding_id(&self, name: &[u8]) -> Option<VarId> {
         let slot = *self.slots.get(name)?;

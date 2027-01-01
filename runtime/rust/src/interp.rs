@@ -56,6 +56,7 @@ use tcl_syntax::folded_lines::FoldedLines;
 
 use crate::arity::{Rewrite, UsageWords};
 use crate::builtins;
+use crate::cmd_trace::VarTraceAction;
 use crate::frame::{FrameStack, Link, VarError, VarHome};
 use crate::namespace::{CommandBinding, Namespaces, NsId, RenameOutcome, GLOBAL};
 use crate::obj::{self, Owned, TclObj};
@@ -372,7 +373,7 @@ pub(crate) struct ChildScript {
 /// prefix, and whether it was registered through the deprecated 8.x
 /// `trace variable` form — which decides the op word its callback receives,
 /// here exactly as on the explicit-unset path.
-type VarTeardownCallback = (Vec<u8>, Vec<u8>, Vec<u8>, bool);
+type VarTeardownCallback = (Vec<u8>, Vec<u8>, VarTraceAction, bool);
 
 /// The outcome of an ensemble `-unknown` handler (`EnsembleUnknownCallback`).
 enum EnsembleUnknown {
@@ -1330,6 +1331,8 @@ pub struct InterpState {
     /// Whether the release compiles the control command whose body
     /// [`Interp::eval_control_body`] runs next, where its caller says.
     compiled_control_body: Cell<Option<bool>>,
+    /// See [`Interp::error_is_body_fault`].
+    error_is_body_fault: Cell<bool>,
     /// Set while a `continue` completes that no loop of its script takes
     /// (`TclVersion::for_step_continues_outer_loop`).
     pub(crate) continue_leaves_script: Cell<bool>,
@@ -1666,6 +1669,7 @@ impl Interp {
             next_proc_body: Cell::new(false),
             next_top_level_file: Cell::new(false),
             compiled_control_body: Cell::new(None),
+            error_is_body_fault: Cell::new(false),
             continue_leaves_script: Cell::new(false),
             eval_depth: Cell::new(0),
             var_trace_epoch: Cell::new(1),
@@ -2329,28 +2333,29 @@ impl Interp {
         namespaces.resolve_generation(GLOBAL, name)
     }
 
-    /// Whether a procedure `name` with `body`, defined here and now, only loads
-    /// what this runtime's own `clock` stands in for.
-    pub(crate) fn proc_loads_clock(&self, name: &[u8], body: &[u8]) -> bool {
-        tcl_syntax::naming::written_command_tail(name) == b"clock"
-            && self
-                .namespaces
-                .borrow_mut()
-                .command_home_ns(self.current_ns.get(), name)
-                == GLOBAL
-            && (self.shipped_builtin_generation(b"clock").is_some()
-                || self.shipped_ensemble_generation(b"clock").is_some())
-            && tcl_registry::shipped_ensembles::makes_clock_loaders(&String::from_utf8_lossy(body))
-    }
-
-    /// Whether the member command `target` loads what this runtime's own
-    /// ensemble stands in for.
-    fn member_loads_script(&self, target: &[u8]) -> bool {
-        matches!(self.namespaces.borrow().resolve(GLOBAL, target), Some(Command::Proc(def))
-        if tcl_registry::shipped_ensembles::loads_clock_script(
-            &String::from_utf8_lossy(target),
-            &String::from_utf8_lossy(&def.body),
-        ))
+    /// Whether a procedure `name` with `body`, defined here and now, is the
+    /// Tcl library's `clock` or a member of it, where this runtime has its own.
+    pub(crate) fn is_clock_library_proc(&self, name: &[u8], body: &[u8]) -> bool {
+        use tcl_registry::shipped_ensembles::{is_clock_library_member, makes_clock_loaders};
+        let tail = tcl_syntax::naming::written_command_tail(name);
+        if !matches!(tail, b"clock" | b"add" | b"format" | b"scan") {
+            return false;
+        }
+        let body = String::from_utf8_lossy(body);
+        let home = {
+            let mut namespaces = self.namespaces.borrow_mut();
+            let home = namespaces.command_home_ns(self.current_ns.get(), name);
+            namespaces.qualified_name(home)
+        };
+        if tail == b"clock" {
+            return home == b"::"
+                && makes_clock_loaders(&body)
+                && (self.shipped_builtin_generation(tail).is_some()
+                    || self.shipped_ensemble_generation(tail).is_some());
+        }
+        let member = [&home, b"::".as_slice(), tail].concat();
+        is_clock_library_member(&String::from_utf8_lossy(&member), &body)
+            && self.shipped_builtin_generation(&member).is_some()
     }
 
     /// An ensemble intrinsic is valid while the shipped map and the builtins
@@ -2366,7 +2371,6 @@ impl Interp {
                     };
                     self.shipped_builtin_generation(target).is_some()
                         || !target.starts_with(b"::tcl::")
-                        || self.member_loads_script(target)
                 })
             })
     }
@@ -2495,7 +2499,7 @@ impl Interp {
         }
         let traces = self.traces.borrow();
         if (domains.contains(GuardDomain::CommandTrace) && !traces.cmd_traces.is_empty())
-            || (domains.contains(GuardDomain::VariableTrace) && !traces.traces.is_empty())
+            || (domains.contains(GuardDomain::VariableTrace) && traces.has_script_var_trace())
         {
             return Err(GuardError::PrerequisiteUnsatisfied);
         }
@@ -3920,12 +3924,12 @@ impl Interp {
     ///
     /// Taken only when nothing can observe the read differently from a plain
     /// cell load: the cell holds a scalar (not a link, which crosses tables and
-    /// is the coordinator's walk), and the interpreter has no variable traces at
-    /// all. `None` means "no fast path" — an unbound slot, an undefined or
+    /// is the coordinator's walk), and no script has a variable trace. A running
+    /// `vwait`'s trace is not for reads. `None` means "no fast path" — an unbound slot, an undefined or
     /// linked cell, or a traced interpreter — and the caller takes the name path,
     /// which owns the link walk, the trace firing, and the error text.
     pub(crate) fn codegen_slot_scalar(&self, slot: usize) -> Option<*mut TclObj> {
-        if !self.traces.borrow().traces.is_empty() {
+        if self.traces.borrow().has_script_var_trace() {
             return None;
         }
         match self.frames.borrow().compiled_slot_var(slot)? {
@@ -5078,6 +5082,11 @@ impl Interp {
         )
     }
 
+    /// Whether a link under another name reaches the variable at `home`.
+    pub(crate) fn links_rename(&self, home: &crate::vars::TraceHome) -> bool {
+        crate::vars::links_rename(&self.frames.borrow(), &self.namespaces.borrow(), home)
+    }
+
     pub(crate) fn discard_trace_binding(&self, name: &[u8]) {
         crate::vars::discard_trace_binding(
             &mut self.frames.borrow_mut(),
@@ -5642,15 +5651,22 @@ impl Interp {
             for id in order {
                 // Still registered? A previous callback in this group may
                 // have removed it from C's live linked-list walk.
-                let Some((cmd, old_style)) = self
+                let Some((action, old_style)) = self
                     .traces
                     .borrow()
                     .traces
                     .iter()
                     .find(|trace| trace.id == id)
-                    .map(|trace| (trace.command.clone(), trace.old_style))
+                    .map(|trace| (trace.action.clone(), trace.old_style))
                 else {
                     continue;
+                };
+                let cmd = match action {
+                    VarTraceAction::Script(command) => command,
+                    VarTraceAction::Wait(changed) => {
+                        changed.set(true);
+                        continue;
+                    }
                 };
                 let op_word = tcl_cmd_core::trace::callback_op_word(&op_name, old_style);
                 let args = crate::list::new_list_obj(&[
@@ -6988,7 +7004,7 @@ impl Interp {
                 (
                     report_name.to_vec(),
                     report_elem.to_vec(),
-                    t.command.clone(),
+                    t.action.clone(),
                     t.old_style,
                 )
             })
@@ -7027,7 +7043,7 @@ impl Interp {
                     fqn.extend_from_slice(e);
                     fqn.push(b')');
                 }
-                victims.push((fqn, Vec::new(), t.command.clone(), t.old_style));
+                victims.push((fqn, Vec::new(), t.action.clone(), t.old_style));
             }
             !hit
         });
@@ -7092,7 +7108,14 @@ impl Interp {
         let saved_options = self.take_return_options();
         // C ends the unwinding of a deleted coroutine for an unset trace.
         let rewinding = self.cancellation.borrow().is_rewinding();
-        for (name, elem, cmd, old_style) in victims {
+        for (name, elem, action, old_style) in victims {
+            let cmd = match action {
+                VarTraceAction::Script(command) => command,
+                VarTraceAction::Wait(changed) => {
+                    changed.set(true);
+                    continue;
+                }
+            };
             // A trace registered the deprecated way is called with the `rwua`
             // letter, not the operation name — the teardown path must honour
             // that exactly as the explicit-unset path does (`TraceVarProc`,
@@ -8131,6 +8154,7 @@ impl Interp {
             Some(i) if !i.is_empty() => (Some(i.to_vec()), true),
             _ => (None, false),
         };
+        self.error_is_body_fault.set(false);
         *self.exc.borrow_mut() = ExceptionState {
             info,
             code: errorcode.unwrap_or(b"NONE").to_vec(),
@@ -8180,6 +8204,7 @@ impl Interp {
         if self.exc.borrow().already_logged {
             return;
         }
+        self.error_is_body_fault.set(false);
         // TIP 348: record this frame's inner context / uplevel boundary into the
         // error stack (the errorStack half of C's `Tcl_LogCommandInfo`).
         self.error_stack_log(cmd_bytes);
@@ -8764,6 +8789,7 @@ impl Interp {
 
     /// Publish + reset, for `catch`/`try` once they have captured the options.
     pub(crate) fn publish_and_reset_error(&mut self) {
+        self.error_is_body_fault.set(false);
         self.publish_error();
     }
 
@@ -9161,7 +9187,11 @@ impl Interp {
     /// release compiles it ([`Self::release_compiles_control`]).
     pub(crate) fn eval_compiled_control_body(&mut self, body: *mut TclObj, compiled: bool) -> Code {
         self.compiled_control_body.set(Some(compiled));
-        self.eval_control_body(body)
+        let code = self.eval_control_body(body);
+        if compiled && code == Code::Error && self.error_is_body_fault() {
+            self.clear_error_logged();
+        }
+        code
     }
 
     /// The body of a `dict` subcommand, which C locates by the word `before` it,
@@ -9618,6 +9648,9 @@ impl Interp {
     /// `Tcl_Obj` identity, so a nested `eval`/`uplevel $bodyVar` still finds the
     /// body's TIP 280 source location.
     fn dispatch_list_obj(&mut self, obj: *mut TclObj, frame: CmdFrame) -> Code {
+        // How the release evaluates this script says nothing of those its
+        // command runs.
+        self.next_evaluation.set(None);
         let elems = match crate::list::list_elements(obj) {
             Ok(e) => e,
             Err(e) => return self.error(e.message()),
@@ -9773,6 +9806,15 @@ impl Interp {
                 fault.frame_end(self.runtime_version(), src.len())
             });
         self.log_command_bytes(line_of(src, cmd.start), &src[cmd.start..end]);
+        self.error_is_body_fault
+            .set(self.runtime_version() >= tcl_dialect::TclVersion::V8_5);
+    }
+
+    /// Whether the error that leaves a body is the body's own parse fault. From
+    /// 8.5 on a command compiles such a body into code that raises it, and the
+    /// command is logged as well.
+    pub(crate) fn error_is_body_fault(&self) -> bool {
+        self.error_is_body_fault.get()
     }
 
     /// Where `words`, those of the current command in `src`, are written.
@@ -10952,7 +10994,7 @@ impl Interp {
         )?;
         let target = map[index].1.first()?;
         // `info object` and `info class` have no member command here.
-        if !target.starts_with(b"::tcl::") || self.member_loads_script(target) {
+        if !target.starts_with(b"::tcl::") {
             return None;
         }
         let dispatched = stepping
@@ -13477,7 +13519,8 @@ impl Interp {
         flags: crate::subst::SubstFlags,
         place: SubstPlace,
     ) -> Result<Vec<u8>, Code> {
-        let body = crate::subst::scan(src, flags, self.lexer_config());
+        let version = self.runtime_version();
+        let body = crate::subst::scan_template(src, flags, self.lexer_config(), version);
         let parts = match &body {
             WordBody::Literal(b) => return Ok(b.to_vec()),
             WordBody::Parts(parts) => parts,

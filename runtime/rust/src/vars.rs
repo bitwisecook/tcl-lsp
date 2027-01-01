@@ -1268,6 +1268,21 @@ pub(crate) fn resolve_var_bytes(
 
 // link installation (global / variable / upvar)
 
+/// Whether a link called otherwise may reach the namespace variable at `home`
+/// or one of its elements. A suspended coroutine's links are out of sight, so
+/// this compares the number of links with those found under the plain name.
+pub(crate) fn links_rename(frames: &FrameStack, ns: &Namespaces, home: &TraceHome) -> bool {
+    let Some(id) = home.ns else {
+        return false;
+    };
+    let levels = (0..).map_while(|level| frames.table(level));
+    let plain = levels
+        .chain(ns.var_tables())
+        .filter(|table| table.links_plainly(VarHome::Namespace(id), &home.base))
+        .count();
+    ns.var_table(id).held_links(&home.base) > plain
+}
+
 /// Keep an alias's element entry alive in either type of variable table.
 /// Scalar frame variables already have stable slots.
 fn hold_target(

@@ -171,6 +171,7 @@ impl SwitchExit {
                     let text = core_switch::arm_frame_text(pattern.to_str().as_bytes(), version);
                     vm.append_frame_line(&String::from_utf8_lossy(&text));
                 }
+                None if vm.error_is_body_fault() => {}
                 None => vm.mark_error_logged(),
             }
         }

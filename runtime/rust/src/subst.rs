@@ -37,6 +37,7 @@
 #![forbid(unsafe_code)]
 
 use tcl_core_types::RecursionLimit;
+use tcl_dialect::TclVersion;
 
 use crate::parse::{WordBody, WordPart};
 use tcl_lexer::{EscapeSyntax, LexerConfig};
@@ -81,20 +82,49 @@ impl Default for SubstFlags {
 /// and its `${…}` close rule both differ by release, so `subst` must read
 /// the template the way that release's parser would.
 pub fn scan(src: &[u8], flags: SubstFlags, config: LexerConfig) -> WordBody<'_> {
-    tcl_lexer::word_parts::decompose(
-        src,
-        tcl_lexer::word_parts::SubstFlags {
-            vars: flags.vars,
-            cmds: flags.cmds,
-            backslashes: flags.backslashes,
-            // Source `subst` reads every `$name` spelling C does, and an
-            // unclosed `[` keeps C's parse error.
-            bare_var_refs: true,
-            tcl_values: true,
-            ..tcl_lexer::word_parts::SubstFlags::default()
-        },
-        config,
-    )
+    tcl_lexer::word_parts::decompose(src, scan_flags(flags), config)
+}
+
+/// [`scan`] for the `subst` command: where a `[…]` has a parse fault, the
+/// commands before it still run.
+pub fn scan_template(
+    src: &[u8],
+    flags: SubstFlags,
+    config: LexerConfig,
+    version: TclVersion,
+) -> WordBody<'_> {
+    let mut body = scan(src, flags, config);
+    let WordBody::Parts(parts) = &mut body else {
+        return body;
+    };
+    let Some(WordPart::ParseError(message)) = parts.last().cloned() else {
+        return body;
+    };
+    let at = tcl_lexer::word_parts::decompose_spanned(src, scan_flags(flags), config)
+        .last()
+        .map_or(src.len(), |part| part.start);
+    if let Some(inner) = src[at..].strip_prefix(b"[") {
+        let inner = std::str::from_utf8(inner).unwrap_or_default();
+        let runs = tcl_lexer::commands_before_fault(inner, config);
+        let message = tcl_cmd_core::subst::bracket_fault(version, message);
+        parts.pop();
+        parts.push(WordPart::Command(runs.as_bytes()));
+        parts.push(WordPart::ParseError(message));
+    }
+    body
+}
+
+fn scan_flags(flags: SubstFlags) -> tcl_lexer::word_parts::SubstFlags {
+    tcl_lexer::word_parts::SubstFlags {
+        vars: flags.vars,
+        cmds: flags.cmds,
+        backslashes: flags.backslashes,
+        // Source `subst` reads every `$name` spelling C does, and an
+        // unclosed `[` keeps C's parse error.
+        bare_var_refs: true,
+        tcl_values: true,
+        ..tcl_lexer::word_parts::SubstFlags::default()
+    }
 }
 
 /// Resolve a scanned [`WordBody`] to bytes. Literals are copied and backslashes

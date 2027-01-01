@@ -29,6 +29,7 @@ use tcl_cmd_core::CmdError;
 use tcl_cmd_core::index::read_c_int;
 use tcl_cmd_core::interp_limit::LimitType;
 use tcl_dialect::TclVersion;
+use tcl_registry::shipped_ensembles;
 use tcl_runtime_api::completion_options::{self as shared_options, ErrorOptions, OptionValue};
 use tcl_runtime_api::error_stack::{ErrorStackValueError, validate_error_stack};
 use tcl_runtime_api::{Code, CommandEvaluation, Completion, NsId, OoId};
@@ -1463,10 +1464,12 @@ fn cmd_proc(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
         Err(e) => return err(e),
     };
     let body_str = body_text.to_str();
-    if reg_name == "clock"
-        && vm.command_is_shipped(&reg_name)
-        && tcl_registry::shipped_ensembles::makes_clock_loaders(&body_str)
-    {
+    let needs_clock_script = if reg_name == "clock" {
+        shipped_ensembles::makes_clock_loaders(&body_str)
+    } else {
+        shipped_ensembles::is_clock_library_member(&reg_name, &body_str)
+    };
+    if needs_clock_script && vm.command_is_shipped(&reg_name) {
         return ok(Value::empty());
     }
     let body = match vm.define_procedure_body(
@@ -2462,7 +2465,17 @@ fn cmd_catch(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     // catch's completion is caught rather than propagated.
     let evaluation = vm.script_evaluation(std::slice::from_ref(script));
     let error_line = vm.error_line();
-    match vm.prepare_script_commands_as(&script.to_str(), evaluation) {
+    let prepared = vm
+        .prepare_script_commands_as(&script.to_str(), evaluation)
+        .and_then(|mut prepared| {
+            // The frame of a compiled `catch` logs it for a fault in its first
+            // command as well.
+            if compiled.is_some() && prepared.prefix.is_none() {
+                prepared.prefix = Some(vm.compile_script_cached_as("", evaluation)?);
+            }
+            Ok(prepared)
+        });
+    match prepared {
         Ok(prepared) if prepared.prefix.is_some() => {
             // A literal script was compiled with the code that holds it, and
             // only compiling a script of its own resets the line.

@@ -240,9 +240,26 @@ pub(crate) struct SubstState {
     bracket_line: u32,
     /// Where that `[` is.
     bracket_at: usize,
+    /// The fault of the `[…]` whose first commands run, raised after them.
+    fault: Option<&'static str>,
 }
 
 impl SubstState {
+    /// The commands of the `[…]` in `inner` that run before its parse fault
+    /// `message` is raised.
+    pub(crate) fn fail_after<'s>(
+        &mut self,
+        inner: &'s str,
+        message: &'static str,
+        vm: &Vm,
+    ) -> &'s str {
+        self.fault = Some(tcl_cmd_core::subst::bracket_fault(
+            vm.runtime_version(),
+            message,
+        ));
+        tcl_lexer::commands_before_fault(inner, vm.lexer_config())
+    }
+
     pub(crate) fn new(
         template: TclText,
         backslashes: bool,
@@ -260,6 +277,7 @@ impl SubstState {
             first_line,
             bracket_line: 0,
             bracket_at: 0,
+            fault: None,
         }
     }
 
@@ -311,6 +329,9 @@ pub(crate) enum SubstStep {
 /// `[…]` arm pauses instead of calling `eval_source`, and a completion that
 /// leaves an index is read as `subst` reads it, not as a word does.
 pub(crate) fn subst_scan_step(vm: &mut Vm, st: &mut SubstState) -> SubstStep {
+    if let Some(message) = st.fault {
+        return SubstStep::Error(TclError::new(message));
+    }
     // Clone the (immutable) template so the scan can borrow it while `st.out`
     // is mutated; restored to `st` before any pause/return.
     let template = st.template.clone();
@@ -333,20 +354,16 @@ pub(crate) fn subst_scan_step(vm: &mut Vm, st: &mut SubstState) -> SubstStep {
                 i = end;
             }
             b'[' if st.commands => {
-                let end = match command_end(b, i, vm.lexer_config()) {
-                    Ok(end) => end,
-                    Err(msg) => {
-                        st.out = out;
-                        st.cursor = i;
-                        return SubstStep::Error(TclError::new(msg));
-                    }
+                let (inner, next) = match command_end(b, i, vm.lexer_config()) {
+                    Ok(end) => (&source[i + 1..end], end + 1),
+                    Err(message) => (st.fail_after(&source[i + 1..], message, vm), n),
                 };
-                let inner = source[i + 1..end].to_owned();
+                let inner = inner.to_owned();
                 let lines = source[st.bracket_at..i].matches('\n').count();
                 st.bracket_line += u32::try_from(lines).unwrap_or(0);
                 st.bracket_at = i;
                 st.out = out;
-                st.cursor = end + 1;
+                st.cursor = next;
                 return SubstStep::Bracket(inner);
             }
             b'$' if st.variables && i + 1 < n => match subst_var(vm, &source, i) {

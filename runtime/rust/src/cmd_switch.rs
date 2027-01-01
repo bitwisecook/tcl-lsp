@@ -273,6 +273,9 @@ fn switch_list_form(
 /// own `invoked from within` frame ([`tcl_cmd_core::switch::arm_frame_text`]).
 fn arm_error_info(interp: &mut Interp, pattern: &[u8], compiled: bool) {
     if compiled {
+        if interp.error_is_body_fault() {
+            interp.clear_error_logged();
+        }
         return;
     }
     let text = tcl_cmd_core::switch::arm_frame_text(pattern, interp.runtime_version());

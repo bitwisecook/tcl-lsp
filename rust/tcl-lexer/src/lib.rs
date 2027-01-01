@@ -87,7 +87,8 @@ pub use highlight::{
 pub use lexer::{LeadingBom, LexError, LexWarning, Lexer, LexerConfig, UTF8_BOM};
 pub use line_index::{LineIndex, normalise_lone_cr};
 pub use parse_cut::{
-    EXTRA_AFTER_CLOSE_QUOTE, ParseCut, first_parse_cut, first_parse_cut_in, parse_cuts_in,
+    EXTRA_AFTER_CLOSE_QUOTE, ParseCut, commands_before_fault, first_parse_cut, first_parse_cut_in,
+    parse_cuts_in,
 };
 pub use ranges::{
     ArrayIndexEnd, ArrayIndexScan, ArrayIndexSubstitution, BracedVarEnd,

@@ -91,3 +91,25 @@ fn the_clock_of_the_library_does_not_replace_ours() {
         "Thu Jan 01 00:00:00 GMT 1970 ::tcl::clock:clock.tcl mine"
     );
 }
+
+/// 8.6's `init.tcl` puts loaders of `clock.tcl` at three members of `clock`,
+/// which a script can call directly (#3769).
+#[test]
+fn the_clock_members_of_the_library_do_not_replace_ours() {
+    let mut interp = Interp::new();
+    interp.set_runtime_version(TclVersion::V8_6);
+    let script = "foreach cmd {add format scan} {\n\
+                      proc ::tcl::clock::$cmd args {source clock.tcl}\n\
+                  }\n\
+                  namespace eval ::tcl::clock {proc scan args {GetSystemTimeZone}}\n\
+                  lappend out [::tcl::clock::format 0 -gmt 1] [clock format 0 -gmt 1]\n\
+                  lappend out [::tcl::clock::scan {1 Jan 2000} -gmt 1]\n\
+                  lappend out [clock add 0 1 day -gmt 1]\n\
+                  proc ::tcl::clock::format args {return mine}\n\
+                  lappend out [clock format 0]";
+    assert_eq!(interp.eval_str(script.as_bytes()), Code::Ok);
+    assert_eq!(
+        String::from_utf8_lossy(&interp.result_bytes()),
+        "{Thu Jan 01 00:00:00 GMT 1970} {Thu Jan 01 00:00:00 GMT 1970} 946684800 86400 mine"
+    );
+}

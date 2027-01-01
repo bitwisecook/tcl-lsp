@@ -42,7 +42,7 @@ use std::time::Duration;
 use tcl_cmd_core::event::{self, EventInfo, TimerResult};
 use tcl_runtime_api::{Code, Completion};
 
-use crate::interp::{Vm, err, ok};
+use crate::interp::{VariableWatch, Vm, err, ok};
 use crate::value::Value;
 
 pub(crate) type EventQueue = event::EventQueue<String, crate::interp::InterpId>;
@@ -182,21 +182,26 @@ fn report_event_info(
     }
 }
 
-/// `vwait varName` — run the event loop until `varName` is written, returning
-/// when its value changes. Returns immediately (after draining) if no events
-/// remain and the variable never changes, so a missing event source cannot hang.
+/// `vwait varName` — run the event loop until the global `varName` is written or
+/// unset. Returns (after draining) if no events remain and the variable was not
+/// touched, so a missing event source cannot hang.
 fn cmd_vwait(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     let [name] = args else {
         return err("wrong # args: should be \"vwait name\"");
     };
-    let name = name.to_str();
-    let before = var_snapshot(vm, &name);
-    loop {
-        if var_snapshot(vm, &name) != before {
-            break;
-        }
+    let watch = match vm.watch_variable(&name.to_str()) {
+        Ok(watch) => watch,
+        Err(refused) => return refused,
+    };
+    let result = wait_for_change(vm, &watch);
+    vm.unwatch_variable(&watch);
+    result
+}
+
+fn wait_for_change(vm: &mut Vm, watch: &VariableWatch) -> Completion<Value> {
+    while !watch.changed() {
         if vm.events.is_empty() && vm.time_until_limit().is_none() {
-            // Nothing left to service and the variable is unchanged: C reports
+            // Nothing left to service and the variable is untouched: C reports
             // "can't wait … would wait forever"; we return so a missing event
             // source does not hang.
             break;
@@ -443,9 +448,4 @@ fn join_args(args: &[Value]) -> String {
 /// The `after#<id>` token C returns for a scheduled event.
 fn after_id(id: u64) -> Value {
     Value::string(event::after_id(id))
-}
-
-/// A variable's current value for `vwait` change detection (`None` = unset).
-fn var_snapshot(vm: &Vm, name: &str) -> Option<String> {
-    vm.get_var(name).map(|v| v.to_str().to_string())
 }

@@ -19,7 +19,7 @@
 //! Changing the value that a variable alone holds in place, as C Tcl changes an
 //! unshared `Tcl_Obj`.
 
-use super::{Vm, elem_ref};
+use super::{VarId, Vm, elem_ref};
 use crate::value::Value;
 use crate::vars::{VarCell, VarState};
 
@@ -44,9 +44,6 @@ impl Vm {
             Some(_) => (name, key),
             None => elem_ref(name).map_or((name, None), |(base, key)| (base, Some(key))),
         };
-        if self.var_trace_may_fire(name) {
-            return None;
-        }
         let level = self.current_level();
         if self.store_confined(name, level) {
             return None;
@@ -62,9 +59,53 @@ impl Vm {
                 self.var_arena.resolve(*elements.get(key)?)?
             }
         };
-        if self.const_vars.contains(&id) || !self.var_arena.element_is_attached(id) {
+        if self.carries_traces(id)
+            || self.const_vars.contains(&id)
+            || !self.var_arena.element_is_attached(id)
+        {
             return None;
         }
         self.var_arena.get_mut(id).and_then(VarCell::scalar_mut)
+    }
+
+    /// Whether the variable `id`, or the array it is an element of, has a trace.
+    fn carries_traces(&self, id: VarId) -> bool {
+        !self.var_traces.is_empty()
+            && (self.var_traces.contains_key(&id)
+                || self
+                    .var_arena
+                    .element_parent(id)
+                    .is_some_and(|(array, _)| self.var_traces.contains_key(&array)))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use tcl_compiler::compile_service::BytecodeCompileService;
+
+    /// The value is in reach for a change in place, whatever else is traced.
+    #[test]
+    fn only_a_trace_on_the_variable_itself_keeps_its_value_out_of_reach() {
+        let mut vm = Vm::new();
+        vm.set_compiler(Box::new(BytecodeCompileService::default()));
+        vm.eval_source(
+            "set l {1 2}; set a(k) 1; set a(t) 1; set b(k) 1; set q 1; \
+             upvar 0 b(k) linked q alias; \
+             foreach v {q a(t) b} {trace add variable $v write list}",
+        )
+        .expect("evaluate");
+        for (name, key) in [("l", None), ("a", Some("k")), ("a(k)", None)] {
+            assert!(vm.held_value(name, key).is_some(), "{name} {key:?}");
+        }
+        for (name, key) in [
+            ("q", None),
+            ("alias", None),
+            ("a", Some("t")),
+            ("b", Some("k")),
+            ("linked", None),
+        ] {
+            assert!(vm.held_value(name, key).is_none(), "{name} {key:?}");
+        }
     }
 }
