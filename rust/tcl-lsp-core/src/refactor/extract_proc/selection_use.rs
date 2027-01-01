@@ -195,6 +195,7 @@ impl SelectionWalk<'_> {
         holes.extend(offsets(
             &self.walk.frame_shifted_regions(self.source, command),
         ));
+        holes.extend(self.braced_operands(command));
         let mut data = Vec::new();
         for (index, token) in command.argv.iter().enumerate() {
             let word = (token.span.start(), token.span.end());
@@ -219,6 +220,33 @@ impl SelectionWalk<'_> {
         for (start, end) in data {
             self.scan(start, end, &holes, false);
         }
+    }
+
+    /// The braced operands of the expressions of `command`, which are text:
+    /// `$x eq {$q}` doesn't read `q`.
+    fn braced_operands(&self, command: &SegmentedCommand) -> Vec<(u32, u32)> {
+        let args = arguments(command);
+        let expressions = self
+            .registry
+            .arg_indices_for_role(command.name(), &args, ArgRole::Expr);
+        let mut operands = Vec::new();
+        for token in expressions
+            .into_iter()
+            .filter_map(|index| command.argv.get(index + 1))
+        {
+            let start = token.span.start() + 1;
+            let text = self.source.get(token.span.as_range());
+            let Some(text) = text.and_then(|word| word.strip_prefix('{')) else {
+                continue;
+            };
+            let parts = tcl_lexer::tokenise_expr_for_profile(text, self.walk.dialect);
+            let braced = parts.iter().filter(|part| part.text.starts_with('{'));
+            operands.extend(braced.map(|part| {
+                let at = |offset: u32| start + offset;
+                (at(part.start), at(part.end) + 1)
+            }));
+        }
+        operands
     }
 
     /// The braced words of `command` in which it substitutes variables itself:

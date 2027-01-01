@@ -67,8 +67,8 @@ them. Splicing the written word into the body changes the value the body sees.
 | An argument's value is not a plain word | Only a value with no whitespace, quotes, braces, brackets, `$`, `\`, `;`, or `#` can be written into the body verbatim and still mean itself. |
 | A parameter used in an `expr` operand is bound to a non-number | `expr {abc * 2}` reads `abc` as a function name, not as the string. |
 | A parameter used more than once is bound to a run-time value | `f [next]` with the body reading the parameter twice would call `next` twice. |
-| The body calls a proc by a name that the namespace of the call resolves differently | `puts [helper]` in `::app::run` calls `::app::helper`; at the top level `helper` is another command, or none. |
-| The body works in the namespace of the proc (`namespace …`, `proc`, `info commands`, `source`) and the call is in another one | `puts [namespace current]` in `::app::run` prints `::app`; at the top level it prints `::`. |
+| The body names a command, class, math function or `sub::variable` that is another one in the namespace of the call | `puts [helper]` in `::app::run` calls `::app::helper`; at the top level `helper` is another command, or none. |
+| The body works in the namespace of the proc (`namespace …`, `proc`, `info commands`, `source`, `{*}[list helper]`) and the call is in another one | `puts [namespace current]` in `::app::run` prints `::app`; at the top level it prints `::`. |
 
 Each of those questions is asked of the body's whole statement tree, not just
 its outermost command. A one-command body can still carry a script — `if {…}
