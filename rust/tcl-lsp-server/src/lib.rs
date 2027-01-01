@@ -66,6 +66,7 @@ pub mod transport_liveness;
 pub use index_persistence::{document_artifact_keys, validate_index_probes};
 const PERSIST_INDEX_SETTING: &str = "/workspaceScan/persistIndex";
 
+mod near_call_sites;
 pub mod uri_norm;
 pub mod vfs;
 mod written_loads;
@@ -5506,6 +5507,21 @@ enum Unfinished {
     Overtaken,
 }
 
+/// The evidence snapshot between two publications. `None` without a project.
+async fn settled_evidence_snapshot(
+    handles: &EvidenceHandles,
+) -> Result<Option<CrossFileEvidenceSnapshot>, Unfinished> {
+    // The writer may need the gates, so wait for it without them.
+    handles.db.writers_done().await;
+    let _rehoming = handles.rehoming_gate.lock().await;
+    let _live_publication = handles.live_publication_gate.lock().await;
+    match capture_cross_file_evidence_snapshot(handles).await {
+        Ok(captured) => Ok(Some(captured)),
+        Err(NoEvidenceSnapshot::NoProject) => Ok(None),
+        Err(NoEvidenceSnapshot::WriterWaits) => Err(Unfinished::Stopped),
+    }
+}
+
 async fn capture_cross_file_evidence_snapshot(
     handles: &EvidenceHandles,
 ) -> Result<CrossFileEvidenceSnapshot, NoEvidenceSnapshot> {
@@ -5725,24 +5741,15 @@ async fn sync_cross_file_evidence(
     // both until one matching Salsa snapshot has captured them. Coverage then
     // comes from that snapshot's own source sites, not the independently-
     // published workspace index. Both gates leave before the project-wide read.
-    let CrossFileEvidenceSnapshot {
+    let Some(CrossFileEvidenceSnapshot {
         snapshot,
         files,
         members,
         project,
         revision,
-    } = {
-        // The writer may need the gates, so wait for it without them.
-        handles.db.writers_done().await;
-        let _rehoming = handles.rehoming_gate.lock().await;
-        let _live_publication = handles.live_publication_gate.lock().await;
-        match capture_cross_file_evidence_snapshot(handles).await {
-            Ok(captured) => captured,
-            Err(NoEvidenceSnapshot::NoProject) => {
-                return Ok(CrossFileEvidenceChanges::default());
-            }
-            Err(NoEvidenceSnapshot::WriterWaits) => return Err(Unfinished::Stopped),
-        }
+    }) = settled_evidence_snapshot(handles).await?
+    else {
+        return Ok(CrossFileEvidenceChanges::default());
     };
     // `AssertUnwindSafe`: the closure only *reads* the database, and a
     // cancellation unwind discards the whole `pending` list without applying
@@ -25518,17 +25525,19 @@ impl Backend {
     /// in other files, as the diagnostics do after an edit. An analysis follows
     /// only the branches that those calls can take, so a rename that reads an
     /// older state can miss a class of a receiver, or refuse without need.
-    async fn settle_call_sites(&self) {
+    /// It reads what runs together with a file that has the word `old`.
+    async fn settle_call_sites(&self, uri: &Uri, old: &str) {
         self.wait_for_workspace_scan().await;
+        let near = Arc::new(self.files_near(uri, old).await);
         let handles = self.evidence_handles().await;
         let mut moved = RescheduleOnDrop {
             slots: Arc::clone(&self.diag_slots),
             documents: Vec::new(),
         };
         for _round in 0..EVIDENCE_SYNC_ROUNDS {
-            match sync_cross_file_evidence(&handles, None).await {
-                Ok(changes) if changes.changed.is_empty() => break,
-                Ok(changes) => moved.documents.extend(changes.changed),
+            match near_call_sites::sync_calls_into(&handles, &near).await {
+                Ok(changed) if changed.is_empty() => break,
+                Ok(changed) => moved.documents.extend(changed),
                 Err(_) => {}
             }
         }
