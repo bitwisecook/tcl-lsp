@@ -2583,7 +2583,7 @@ STOPPED 2026-12-24T10:40Z: all work pushed
 ### 03 Optimiser stores, liveness and forwarding
 - Owner: Claude Code (cloud, project thread) / claude-opus-5-6 / session_017u5g3MQjQWNDzVE3hJ1od3 (takes over from session_017u5g3HSaRi4rFnnWYN87Z1)
 - State: active (resumed; local work only until #3402 is in `rust`, no push to a branch with an open PR before its batch)
-- Last check-in: 2027-01-01T15:35Z
+- Last check-in: 2027-01-01T22:11Z
 - Synced to rust at: `b1337f041` (#3417); `87e5bca46` (#3428, #3435, #3386)
 - Claimed: #3289, #3240, #3273, #3328, #3370, #3256, #3386 ((2.2.8)); #3476, #3447, #3472 and #3403 (unmarked) after them.
 - Touching now: `carried.rs`, `inline_uplevel.rs`, `lowering/mod.rs` (#3289 fix, from `claude/chunk-03-3289-wip` `b3e8298b0`).
@@ -2842,6 +2842,7 @@ STOPPED 2026-12-24T10:40Z: all work pushed
 - 2027-01-01T13:37Z #3010 (C179, new warning W234): ready at 2754968f9a on claude/chunk-03-3010, one commit on 8a8cec7400, for the group with the warnings and the optimiser. No PR, no CI. 3,340 literal cases on tclsh 8.4 to 9.1: 332 reports per release, 0 false. Tcllib 883 files (8.6): same reports as before. Overlaps 14's W161 only in diag_code.rs (another line) and the generated lists: run `make codegen` and `cargo xtask diag-tables` after the second one. Follow-up, unmarked: #3830.
 - 2027-01-01T15:22Z #3830 (W234 covers 21 more commands): ready at 734f5cb8a7 on claude/chunk-03-3010, one commit on 2754968f9a. xtask-check passes on both.
 - 2027-01-01T15:35Z #3830: ad5aa39899 on claude/chunk-03-3010 takes http_version off (20 more commands, not 21). Take the branch head ad5aa39899.
+- 2027-01-01T22:11Z - #3848: `claude/chunk-03-3848` at 71a45cd638f1d387b7c4f22bff5a7586c3c5895e, one commit on 7be2fd64b2, test data only. Both runtimes' tests and `xtask-check` pass. Not run on `dev`.
 <!-- end 03: add lines above this marker -->
 
 ### 04 Optimiser constant folding and release-aware values
