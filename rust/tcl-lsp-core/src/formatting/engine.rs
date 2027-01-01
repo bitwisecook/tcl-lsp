@@ -35,8 +35,8 @@ use super::alignment::{Sheet, align_braced, keep_continuations};
 use super::config::{Alignment, FormatterConfig};
 use super::directives::{Blocks, file_config, is_directive};
 use super::script_layout::{
-    closed_tokens, join_continued_lines, opens_quoted, separator_spaces, trim_end_blanks,
-    trim_line_ends,
+    closed_tokens, join_continued_lines, opens_quoted, separator_spaces, separators,
+    trim_end_blanks, trim_line_ends,
 };
 use tcl_syntax::word_rules::WordValueRules;
 
@@ -952,7 +952,12 @@ fn split_commented_code(
     }
     let cmd_line = format!("{indent}{after_hash}");
     let cont_indent = config.make_indent(indent_level + 1);
-    let split = split_long_line(&cmd_line, &cmd_line, config, &cont_indent)?;
+    let cmd_line = without_padding(&cmd_line, cmd_line.len(), config);
+    let split = if cmd_line.len() < config.max_line_length {
+        cmd_line
+    } else {
+        split_long_line(&cmd_line, &cmd_line, config, &cont_indent)?
+    };
     let mut split_lines: Vec<String> = split.split('\n').map(str::to_owned).collect();
     let first = split_lines[0]
         .strip_prefix(indent)
@@ -1509,15 +1514,37 @@ fn lay_out_command(
         .unwrap_or(split)
 }
 
-/// `line` split where its first line is longer than the limit.
+/// `line` split where its first line is longer than the limit. That line loses
+/// its padding first, or the places where it is split depend on it, and it
+/// would be split elsewhere the next time.
 fn split_command_line(line: &str, config: &FormatterConfig, indent_level: usize) -> Option<String> {
-    let end = line.find('\n').unwrap_or(line.len());
-    let (first, rest) = line.split_at(end);
-    if first.len() <= config.max_line_length {
+    let first_line = |line: &str| line.find('\n').unwrap_or(line.len());
+    if first_line(line) <= config.max_line_length {
         return None;
     }
-    let split = split_long_line(line, first, config, &config.make_indent(indent_level + 1))?;
-    Some(format!("{split}{rest}"))
+    let bare = without_padding(line, first_line(line), config);
+    let (first, rest) = bare.split_at(first_line(&bare));
+    let indent = config.make_indent(indent_level + 1);
+    let split = split_long_line(&bare, first, config, &indent);
+    Some(split.map_or_else(|| bare.clone(), |split| format!("{split}{rest}")))
+}
+
+/// `command` with one blank between the words of its first line, which ends
+/// at `end`.
+fn without_padding(command: &str, end: usize, config: &FormatterConfig) -> String {
+    let start = end - command[..end].trim_start().len();
+    let mut out = String::new();
+    let mut from = 0;
+    for separator in separators(command, config.lexer_config()).unwrap_or_default() {
+        let span = separator.span;
+        if span.start >= start && span.end < end && &command[span.clone()] != " " {
+            out.push_str(&command[from..span.start]);
+            out.push(' ');
+            from = span.end;
+        }
+    }
+    out.push_str(&command[from..]);
+    out
 }
 
 /// Whether the expression text of `arg` reads the same between braces: the
@@ -2091,6 +2118,37 @@ mod tests {
     /// the assertion is that formatting returns at all, not what it
     /// returns — past the cap, `format_body` leaves the excess nesting
     /// unformatted rather than crashing.
+    #[test]
+    fn a_line_too_long_loses_its_padding_before_it_is_split() {
+        let registry = tcl_registry::CommandRegistry::build_default();
+        let config = FormatterConfig {
+            max_line_length: 40,
+            ..FormatterConfig::default()
+        };
+        for (source, expected) in [
+            (
+                "set d [dict create port     23000 ttl      600 beat     1]\n",
+                "set d \\\n    [dict create port 23000 ttl 600 \\\n    beat 1]\n",
+            ),
+            (
+                "set d [dict create port         23000 a 1]\n",
+                "set d [dict create port 23000 a 1]\n",
+            ),
+            (
+                "#set d [dict create port     23000 ttl      600 beat     1]\n",
+                "#set d \\\n    [dict create port 23000 ttl 600 \\\n    beat 1]\n",
+            ),
+            (
+                "set d [dict create port     23000]\n",
+                "set d [dict create port     23000]\n",
+            ),
+        ] {
+            let once = format_tcl(source, &config, &registry);
+            assert_eq!(once, expected);
+            assert_eq!(format_tcl(&once, &config, &registry), once);
+        }
+    }
+
     #[test]
     fn deeply_nested_if_survives_formatting() {
         const DEPTH: usize = 2000;

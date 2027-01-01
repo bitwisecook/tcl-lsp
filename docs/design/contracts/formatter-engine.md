@@ -85,6 +85,10 @@ the formatter's registry lookups agree with the analyser's.
    - `range_formatting` grows a selection over the rows next to it, because one
      row can move the others.
 
+10. **A line that has to be split loses its padding first.** Blanks inside
+    `[…]` otherwise stay as written. The places where a line is split depend on
+    its width, so padding left in it would move them on the next run.
+
 ## File-path anchors
 
 - `rust/tcl-lsp-core/src/formatting/engine.rs` — `format_tcl` and its machinery.
