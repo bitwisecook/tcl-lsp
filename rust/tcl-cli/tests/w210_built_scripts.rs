@@ -723,3 +723,37 @@ fn w210_after_an_if_whose_body_list_builds_3743() {
     ];
     check(CASES);
 }
+
+/// An expanded word inside `list` gives the script its elements.
+#[test]
+fn w210_after_an_expanded_word_of_a_built_script_3783() {
+    const CASES: &[Case] = &[
+        right("proc p {} {{*}[list {*}{set b 1}]; puts $b}\np", &[]),
+        right("proc p {} {eval [list {*}{set b 1}]; puts $b}\np", &[]),
+        right("proc p {} {eval [list set {*}{b 1}]; puts $b}\np", &[]),
+        right("proc p {} {{*}[list set {*}{b 1}]; puts $b}\np", &[]),
+        right(
+            "proc p {} {uplevel 0 [list {*}{} set b 1]; puts $b}\np",
+            &[],
+        ),
+        right(
+            "proc p {} {eval [list {*}{set {b c} 1}]; puts ${b c}}\np",
+            &[],
+        ),
+        right(
+            "proc p {} {set b 1; {*}[list {*}{unset b}]; puts $b}\np",
+            &["b"],
+        ),
+        right(
+            "proc p {} {set b 1; eval [list {*}{unset b}]; puts $b}\np",
+            &["b"],
+        ),
+        right("proc p {} {eval [list {*}{set z 1}]; puts $b}\np", &["b"]),
+        right(
+            "proc p {} {eval [list {*}{set z {b 1}}]; puts $b}\np",
+            &["b"],
+        ),
+    ];
+    check_reports(&["8.5", "8.6", "9.0", "9.1"], CASES);
+    check_runs("8.5", CASES);
+}
