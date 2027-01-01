@@ -390,30 +390,38 @@ impl Scan<'_> {
     pub(super) fn read_all(&mut self, seg: &SegmentedCommand, walk: Walk<'_>) {
         let (scripts, bodies) = (self.later.scripts.len(), self.map.bodies.len());
         let read = (scripts, bodies, self.effective_names.len());
-        let (known, ..) = self.later.read;
-        let same = (known, bodies, self.effective_names.len()) == self.later.read;
         if self.map.reading == Reading::Reports
             || self.later.following_all
             || self.later.read == read
         {
             return;
         }
-        self.later.read = read;
+        let (known_scripts, known_bodies, known_names) =
+            std::mem::replace(&mut self.later.read, read);
+        // What was read before matters again only if it may call a new one.
+        let names = self.effective_names[known_names..].to_vec();
+        let calls_new = |text: &str| {
+            let mut names = names.iter();
+            names.any(|name| super::mentions_word(text, name, |_| true))
+        };
         self.later.following_all = true;
         let following = std::mem::replace(&mut self.later.following, true);
         let calls = std::mem::replace(&mut self.calls, MAX_CALLS);
         let values = std::mem::take(&mut self.values);
         let doubting = std::mem::replace(&mut self.map.doubting, true);
-        let count = u32::try_from(bodies).unwrap_or(u32::MAX);
-        for body in (0..count).filter(|_| !same) {
-            if !self.active.contains(&body) && self.changes_bindings(body) {
+        for at in 0..bodies {
+            let body = u32::try_from(at).unwrap_or(u32::MAX);
+            let to_read = at >= known_bodies || self.body_text(body).is_some_and(calls_new);
+            if to_read && !self.active.contains(&body) && self.changes_bindings(body) {
                 self.may_follow(seg, |scan| scan.body_of(body, Stops::ALL, 0, false));
             }
         }
-        for at in if same { known } else { 0 }..scripts {
-            if let Some(script) = self.later.scripts[at].clone()
+        for at in 0..scripts {
+            if let Some(script) = &self.later.scripts[at]
+                && (at >= known_scripts || calls_new(&script.0))
                 && self.acts(&script.0)
             {
+                let script = script.clone();
                 let walk = Walk { depth: 0, ..walk };
                 self.may_follow(seg, |scan| scan.later_script((&script.0, script.1), walk));
             }

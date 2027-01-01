@@ -1319,6 +1319,7 @@ impl<'a> Scan<'a> {
             return;
         }
         if self.calls >= MAX_CALLS {
+            self.map.cut_off |= self.changes_bindings(body);
             self.doubt_arguments(seg, body);
             self.read_all(seg, walk);
             return;

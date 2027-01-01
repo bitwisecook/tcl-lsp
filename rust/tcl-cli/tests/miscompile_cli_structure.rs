@@ -983,10 +983,15 @@ fn a_call_past_the_limit_may_replace_any_command_3818() {
         .map(|n| format!("go nosuch{n}\n"))
         .collect::<Vec<_>>()
         .concat();
+    let spares = (0..513)
+        .map(|n| format!("proc h{n} {{}} {{rename foo{n} {{}}}}\nproc foo{n} {{}} {{}}\nh{n}\n"))
+        .collect::<Vec<_>>()
+        .concat();
     let deep = format!("{}change{}", "catch {".repeat(17), "}".repeat(17));
     let calls = [
         format!("{spare}{change}{hidden}time change"),
         format!("{spare}{change}{hidden}after 0 change\nupdate"),
+        format!("{change}{spares}change"),
         format!("{go}{plain}go if"),
         format!("{go}{plain}proc pass {{}} {{go if}}\npass"),
         format!("{change}{deep}"),
