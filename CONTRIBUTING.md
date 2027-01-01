@@ -66,6 +66,10 @@ Models used so far: Claude Opus 4.6, Gemini 3.1 Pro, GPT-5.3-Codex.
   such as tree-sitter's `parser.c` and lock files. Also skip test fixtures,
   golden corpora, samples, and `.github/workflows/*`. See `DUAL-LICENSING.md`
   for the licensing model.
+- Keep Tcl's notices with everything taken from Tcl: a `license.terms` in each
+  vendored directory, and below our header the copyright notices and the path
+  of the release's terms (`licences/`) in our own files with a part of Tcl. List
+  such a file in `scripts/release/third_party_notices.py` and run that script.
 
 ## Code reuse and deduplication
 

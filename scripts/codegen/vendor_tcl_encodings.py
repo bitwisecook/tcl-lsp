@@ -323,9 +323,10 @@ def main() -> int:
 
     files, index = collect(args.tcl_src_root)
     wanted = {VENDOR / relative: text for relative, text in files.items()}
-    wanted[VENDOR / "license.terms"] = (
-        args.tcl_src_root / f"tcl{ERAS[-1][0]}/license.terms"
-    ).read_bytes()
+    for release, *_ in ERAS:
+        wanted[VENDOR / release / "license.terms"] = (
+            args.tcl_src_root / f"tcl{release}/license.terms"
+        ).read_bytes()
     wanted[INDEX] = render_index(files, index).encode()
 
     present = {

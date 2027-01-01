@@ -23,6 +23,7 @@
 //! `tcl-registry`) **directly**. The tool set + wire results are kept stable so
 //! existing MCP clients are unaffected.
 
+use std::io::Write as _;
 use std::sync::Arc;
 
 use rmcp::ServiceExt;
@@ -258,6 +259,10 @@ const WORKER_STACK_SIZE: usize = 64 * 1024 * 1024;
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let options = <http::Options as clap::Parser>::parse();
+    if options.licences {
+        std::io::stdout().write_all(tcl_cli::THIRD_PARTY_NOTICES.as_bytes())?;
+        return Ok(());
+    }
     let config = options.validate()?;
     tokio::runtime::Builder::new_multi_thread()
         .enable_all()

@@ -230,6 +230,28 @@ that did attach (`TCL_LSP_NO_VERIFY=1` is the documented escape hatch, and is no
 to recommend).  Fix forward and re-run the failed jobs on the same tag; the
 assets that already uploaded are overwritten in place.
 
+## Third-party notices go with every program
+
+[`THIRD-PARTY-NOTICES.txt`](../../../THIRD-PARTY-NOTICES.txt) has the copyright
+notices and licence terms of the Tcl parts in our programs. Tcl's licence asks
+that they go with every copy, so:
+
+- each VSIX, the JetBrains plugin, and the skills archive have the file in
+  their top directory, the container images in `/usr/share/doc/tcl-lsp/`, and
+  the web pages beside their `.wasm` files;
+- `tcl licences`, `tcl-mcp --licences` and `tcl-lsp-server --licences` print
+  it, because those programs are also released without a package.
+
+`scripts/release/third_party_notices.py` generates the file from every
+`vendor/tcl_*` directory and from the sources it lists in `DERIVED`. Run it
+after you change one of them. Put a `license.terms` in each new vendored
+directory, and add each new source with a part of Tcl to `DERIVED`.
+`make xtask-third-party-notices` fails for a stale file, a vendored directory
+without its terms, and a listed source without its notice.
+
+The packaging targets run the same script with `--packages`. It looks for Tcl's
+data in the finished file, and fails if there is some but not the notices.
+
 ## The pre-release sequence is a program, not a procedure
 
 Step 2 above is the *primitive*.  The `rust` line has work that must happen

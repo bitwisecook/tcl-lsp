@@ -80,6 +80,8 @@ else
     cp "$built" "$out"
 fi
 
+cp "$here/../../THIRD-PARTY-NOTICES.txt" "$dist/"
+
 echo "==> done:"
 ls -lh "$dist"
 raw=$(wc -c <"$out")

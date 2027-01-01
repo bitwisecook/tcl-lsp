@@ -98,6 +98,8 @@ REPORT_PYZ_OS   := $(shell uname -s | tr '[:upper:]' '[:lower:]')
 REPORT_PYZ_ARCH := $(shell uname -m)
 REPORT_PYZ     := $(BUILD_DIR)/f5-report-$(VERSION)-$(REPORT_PYZ_OS)-$(REPORT_PYZ_ARCH).pyz
 LICENSE_SRC    := $(ROOT)LICENSE
+NOTICES_SRC    := $(ROOT)THIRD-PARTY-NOTICES.txt
+CHECK_NOTICES  := python3 $(ROOT)scripts/release/third_party_notices.py --packages
 README_SRC     := $(ROOT)README.md
 SCREENSHOT_DIR := $(ROOT)docs/screenshots
 SCREENSHOTS    := $(wildcard $(SCREENSHOT_DIR)/*.png $(SCREENSHOT_DIR)/*.gif)
@@ -314,7 +316,7 @@ else
 VSIX_WEB_ASSETS_PREREQ := prepare-vsix-web-assets
 endif
 
-$(VSIX_FILE): $(VSIX_WEB_ASSETS_PREREQ) $(if $(VSCE_TARGET),,$(LSP_SERVER_WASI_MODULE)) $(OUT_DIR)/extension.js $(EXT_DIR)/package.json $(EXT_DIR)/.vscodeignore $(LICENSE_SRC) $(README_SRC) $(SCREENSHOTS) $(ROOT)scripts/install/filter-readme.mjs
+$(VSIX_FILE): $(VSIX_WEB_ASSETS_PREREQ) $(if $(VSCE_TARGET),,$(LSP_SERVER_WASI_MODULE)) $(OUT_DIR)/extension.js $(EXT_DIR)/package.json $(EXT_DIR)/.vscodeignore $(LICENSE_SRC) $(NOTICES_SRC) $(README_SRC) $(SCREENSHOTS) $(ROOT)scripts/install/filter-readme.mjs
 	@echo "==> Preparing VSIX staging directory"
 	rm -rf $(STAGE_DIR)
 	mkdir -p $(STAGE_DIR)
@@ -409,6 +411,7 @@ $(VSIX_FILE): $(VSIX_WEB_ASSETS_PREREQ) $(if $(VSCE_TARGET),,$(LSP_SERVER_WASI_M
 			echo "    $(VSIX_WASI_DIR)/$(notdir $(LSP_SERVER_WASI_MODULE)) (+ specs/)"; \
 		fi
 	cp $(LICENSE_SRC) $(STAGE_DIR)/LICENSE.txt
+	cp $(NOTICES_SRC) $(STAGE_DIR)/
 	node $(ROOT)scripts/install/filter-readme.mjs $(README_SRC) --editor "VS Code" -o $(STAGE_DIR)/README.md
 	mkdir -p $(STAGE_DIR)/docs/screenshots
 	cp $(SCREENSHOT_DIR)/*.png $(SCREENSHOT_DIR)/*.gif $(STAGE_DIR)/docs/screenshots/
@@ -421,6 +424,7 @@ $(VSIX_FILE): $(VSIX_WEB_ASSETS_PREREQ) $(if $(VSCE_TARGET),,$(LSP_SERVER_WASI_M
 
 _verify-vsix: $(VSIX_FILE)
 	@echo "==> Verifying VSIX contents"
+	$(CHECK_NOTICES) $(VSIX_FILE)
 	@set -euo pipefail; \
 		BAD_ENTRIES="$$(unzip -Z1 $(VSIX_FILE) | grep -E '^extension/(\.venv/|\.ruff_cache/|\.pytest_cache/|\.mypy_cache/|\.vscode-test/|\.vscode-test-web/|\.stamps/|src/|testFixture/|out/test/|.*__pycache__/|.*\.pyc$$)' || true)"; \
 		if [[ -n "$$BAD_ENTRIES" ]]; then \
@@ -904,7 +908,7 @@ coverage-ext: compile $(NPM_STAMP) ensure-vscode-test-deps ## Run VS Code extens
 # --- Native (cargo xtask) check gates.  These need the Rust toolchain, so CI
 # runs them in the rust-tests-shard matrix and its stable rust-tests aggregate
 # (ci.yml). `xtask-check` is the CI aggregate.
-xtask-check: check-host-lockfiles check-tcl-reference-toolchains check-spectcl-compat-paths check-pr-gate-path check-runtime-rust-paths check-python-ci-paths check-rust-tests-runner check-persistent-cargo-target check-rust-tests-paths check-lsp-e2e-paths check-lsp-e2e-partitions check-lsp-wasi-lto check-already-green check-monitoring-triggers check-smoke-targets check-wasm-cc-env check-session-start check-homebrew-ci check-sign-and-upload check-retired-asset-names check-release-dependency-graph check-vsix-web-assets-contract xtask-workflow-sync xtask-kcs-index-links xtask-licence-headers xtask-diag-tables xtask-diag-emission-check xtask-gen-editor-catalogs xtask-gen-bundled-environments xtask-gen-editor-dialects xtask-gen-irule-test-data xtask-gen-zed-queries xtask-gen-tmlanguage-keywords xtask-gen-editor-settings xtask-gen-vscode-package xtask-gen-jetbrains-catalog xtask-gen-ai-diagnostics xtask-owner-resolution xtask-catalogue-callers xtask-resolution-drift xtask-retired-api-gate xtask-pack-goldens xtask-number-drift xtask-segmentation-drift xtask-value-transfers xtask-registry-axes xtask-command-backing xtask-callback-inventory xtask-option-registry-drift xtask-sslictcl-data xtask-runtime-stdlib xtask-editor-extensions xtask-gen-editor-configs xtask-gen-environment-docs xtask-f5query-builtins-doc xtask-bigip-data-schema xtask-c-api-ownership check-c-extension-wasm xtask-tcl-encoding-tables xtask-dialect-drift check-xtask-gates ## Rust-side check gates (docs index coverage + generated-table/catalog drift)
+xtask-check: check-host-lockfiles check-tcl-reference-toolchains check-spectcl-compat-paths check-pr-gate-path check-runtime-rust-paths check-python-ci-paths check-rust-tests-runner check-persistent-cargo-target check-rust-tests-paths check-lsp-e2e-paths check-lsp-e2e-partitions check-lsp-wasi-lto check-already-green check-monitoring-triggers check-smoke-targets check-wasm-cc-env check-session-start check-homebrew-ci check-sign-and-upload check-retired-asset-names check-release-dependency-graph check-vsix-web-assets-contract xtask-workflow-sync xtask-kcs-index-links xtask-licence-headers xtask-diag-tables xtask-diag-emission-check xtask-gen-editor-catalogs xtask-gen-bundled-environments xtask-gen-editor-dialects xtask-gen-irule-test-data xtask-gen-zed-queries xtask-gen-tmlanguage-keywords xtask-gen-editor-settings xtask-gen-vscode-package xtask-gen-jetbrains-catalog xtask-gen-ai-diagnostics xtask-owner-resolution xtask-catalogue-callers xtask-resolution-drift xtask-retired-api-gate xtask-pack-goldens xtask-number-drift xtask-segmentation-drift xtask-value-transfers xtask-registry-axes xtask-command-backing xtask-callback-inventory xtask-option-registry-drift xtask-sslictcl-data xtask-runtime-stdlib xtask-editor-extensions xtask-gen-editor-configs xtask-gen-environment-docs xtask-f5query-builtins-doc xtask-bigip-data-schema xtask-c-api-ownership check-c-extension-wasm xtask-tcl-encoding-tables xtask-third-party-notices xtask-dialect-drift check-xtask-gates ## Rust-side check gates (docs index coverage + generated-table/catalog drift)
 
 check-host-lockfiles: ## Verify every tracked Cargo.lock matches its manifests (cargo metadata --locked, no build)
 	@bash scripts/dev/test-host-lockfiles.sh
@@ -1151,6 +1155,11 @@ check-c-api-ownership: ## Verify the C-API ownership/error contract: capi.rs exp
 	python3 $(ROOT)scripts/check_c_api_ownership.py --self-test
 	@echo "==> Checking C-API ownership contract coverage (offline)"
 	python3 $(ROOT)scripts/check_c_api_ownership.py $(if $(TCL_SOURCE),--tcl-source $(TCL_SOURCE))
+
+xtask-third-party-notices: ## Verify that every part of Tcl has its licence and THIRD-PARTY-NOTICES.txt is current
+	@echo "==> Checking the third-party notices"
+	python3 $(ROOT)scripts/release/third_party_notices.py --self-test
+	python3 $(ROOT)scripts/release/third_party_notices.py --check
 
 xtask-tcl-encoding-tables: ## Verify the vendored C Tcl encoding and character tables against their generated index (offline; also against tmp/tcl* sources when present)
 	@echo "==> Running the encoding-table generator's own regression tests"
@@ -2038,7 +2047,7 @@ explorer-wasm: ## Build the Rust → WASM compiler-explorer core into the tcl GU
 	@ls -lh $(EXPLORER_STATIC)/tcl_explorer_wasm_bg.wasm
 
 explorer-build: explorer-wasm spec-studio-wasm $(MERMAID_JS) $(ROOT)rust/web-shared/site-update.js ## Build the compiler-explorer GUI bundle (Rust → WASM, offline)
-	cp $(ROOT)rust/web-shared/site-update.js $(EXPLORER_STATIC)/site-update.js
+	cp $(ROOT)rust/web-shared/site-update.js $(NOTICES_SRC) $(EXPLORER_STATIC)/
 	rm -rf $(EXPLORER_STATIC)/editor
 	mkdir -p $(EXPLORER_STATIC)/editor
 	cp -R $(ROOT)rust/tcl-spec-studio-wasm/dist/assets $(EXPLORER_STATIC)/editor/assets
@@ -2060,6 +2069,7 @@ tcl-vm-wasm: ## Build the bytecode VM as a self-contained wasm32 cdylib (the pri
 	@mkdir -p $(BUILD_DIR)/tcl-vm-wasm
 	cp $(TCL_VM_WASM_DIR)/target/wasm32-unknown-unknown/release/tcl_vm_wasm.wasm \
 		$(BUILD_DIR)/tcl-vm-wasm/vm.wasm
+	cp $(NOTICES_SRC) $(BUILD_DIR)/tcl-vm-wasm/
 	@# Best-effort self-check: run a coroutine script through the module under node.
 	@command -v node >/dev/null 2>&1 \
 		&& node $(TCL_VM_WASM_DIR)/verify.mjs $(BUILD_DIR)/tcl-vm-wasm/vm.wasm \
@@ -2189,6 +2199,7 @@ lsp-server-wasi: ## Build the LSP server as a WASI stdio program (Rust → wasm3
 	@rustup target list --installed 2>/dev/null | grep -q wasm32-wasip1 \
 		|| rustup target add wasm32-wasip1
 	bash $(LSP_SERVER_WASI_DIR)/build-wasi.sh
+	$(CHECK_NOTICES) $(LSP_SERVER_WASI_MODULE)
 
 # The universal VSIX's prerequisite on the module, as a FILE rule rather than a
 # dependency on the phony target above.  CI's `build-vsix` downloads the module
@@ -2238,11 +2249,12 @@ claude-skills: $(CLAUDE_SKILLS) ## Build Claude Code skills release zip
 # domain-knowledge prompts live in skills/_prompts/. Layout:
 # tcl-lsp-claude-skills-<v>/skills/<skill>/…, which install.sh extracts into
 # ~/.claude/skills/.
-$(CLAUDE_SKILLS): $(shell find $(ROOT)ai/claude/skills -type f)
+$(CLAUDE_SKILLS): $(LICENSE_SRC) $(NOTICES_SRC) $(shell find $(ROOT)ai/claude/skills -type f)
 	@echo "==> Building Claude skills release zip"
 	@command -v zip >/dev/null 2>&1 || { echo "ERROR: 'zip' not found."; exit 1; }
 	@rm -rf $(BUILD_DIR)/claude-skills-stage
 	@mkdir -p $(BUILD_DIR)/claude-skills-stage/tcl-lsp-claude-skills-$(VERSION)/skills
+	@cp $(LICENSE_SRC) $(NOTICES_SRC) $(BUILD_DIR)/claude-skills-stage/tcl-lsp-claude-skills-$(VERSION)/
 	@cp -R $(ROOT)ai/claude/skills/. \
 		$(BUILD_DIR)/claude-skills-stage/tcl-lsp-claude-skills-$(VERSION)/skills/
 # The spec-author skill's background reading is assembled from the living
@@ -2269,6 +2281,7 @@ $(CLAUDE_SKILLS): $(shell find $(ROOT)ai/claude/skills -type f)
 	@rm -f $@
 	@cd $(BUILD_DIR)/claude-skills-stage && zip -qr $(abspath $@) tcl-lsp-claude-skills-$(VERSION)
 	@rm -rf $(BUILD_DIR)/claude-skills-stage
+	@$(CHECK_NOTICES) $@
 	@echo "==> Built $@"
 
 # A caller cannot opt a public package command into private prepared mode: the
@@ -2424,6 +2437,7 @@ test-jetbrains: ## Run the JetBrains plugin's Kotlin unit tests (downloads the I
 
 verify-jetbrains-resources: $(JB_PLUGIN) ## Fail if the JetBrains plugin is missing a bundled webview or grammar resource
 	@echo "==> Verifying JetBrains plugin bundled resources"
+	$(CHECK_NOTICES) $(JB_PLUGIN)
 	@# The bundled surfaces a user notices the absence of, each of which the
 	@# build once produced best-effort: the compiler explorer webview (which
 	@# shipped missing from every release until the extraction became a hard
@@ -2574,6 +2588,7 @@ $(ST_PACKAGE):
 	fi; \
 	echo "==> Sublime package is a minimal LSP helper with no key bindings, syntax, snippets, specs, or native binary"
 	@echo ""
+	@$(CHECK_NOTICES) $(ST_PACKAGE)
 	@echo "Built: $(ST_PACKAGE)  (ready to install)"
 	@ls -lh $(ST_PACKAGE)
 
@@ -2619,7 +2634,8 @@ verify-standalone-eda: ## Prove a bare release binary with no specs/ beside it s
 		echo "        in rust/tcl-spectcl/src/bundled.rs is broken or was bypassed."; \
 		exit 1; \
 	fi; \
-	echo "==> OK: standalone tcl CLI resolved synth_design with no specs/ present"
+	echo "==> OK: standalone tcl CLI resolved synth_design with no specs/ present"; \
+	$(CHECK_NOTICES) "$$iso/tcl"
 
 # Zed extension
 
@@ -2666,6 +2682,7 @@ $(ZED_ARCHIVE): $(ZED_DIR)/Cargo.toml $(ZED_DIR)/extension.toml $(ZED_DIR)/LICEN
 		exit 1; \
 	fi
 	@echo ""
+	@$(CHECK_NOTICES) $(ZED_ARCHIVE)
 	@echo "Built: $(ZED_ARCHIVE)"
 	@ls -lh $(ZED_ARCHIVE)
 
@@ -2674,7 +2691,7 @@ publish-zed: build-editor-zed ## Publish Zed extension (prep local PR branch for
 
 # Release
 
-release: package-vsix-all claude-skills build-editor-jetbrains build-editor-sublime verify-standalone-eda build-editor-zed release-sums ## Build all release artifacts (parity with tagged CI release jobs)
+release: package-vsix-all claude-skills build-editor-jetbrains build-editor-sublime verify-standalone-eda build-editor-zed release-notices release-sums ## Build all release artifacts (parity with tagged CI release jobs)
 	@echo ""
 	@echo "Built release artifacts in $(BUILD_DIR)"
 
@@ -2683,7 +2700,12 @@ release: package-vsix-all claude-skills build-editor-jetbrains build-editor-subl
 # SHA256SUMS itself and its signature bundle); this target mirrors that
 # selection so developers can compare locally-built SUMS against the
 # published file.
-release-sums: claude-skills package-vsix-all build-editor-jetbrains build-editor-sublime build-editor-zed
+.PHONY: release-notices
+release-notices: ## Put the third-party notices beside the release artifacts
+	@mkdir -p $(BUILD_DIR)
+	cp $(NOTICES_SRC) $(BUILD_DIR)/
+
+release-sums: claude-skills package-vsix-all build-editor-jetbrains build-editor-sublime build-editor-zed release-notices
 	@cd $(BUILD_DIR) && \
 	    if command -v sha256sum >/dev/null 2>&1; then h="sha256sum"; \
 	    else h="shasum -a 256"; fi; \

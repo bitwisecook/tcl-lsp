@@ -27,6 +27,7 @@ version=${version#v}
 cli=tcl-lsp-cli:$version
 dev=tcl-lsp-dev:$version
 
+root=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
 project=$(mktemp -d)
 trap 'rm -rf "$project"' EXIT
 chmod 0755 "$project"
@@ -62,6 +63,14 @@ for image in "$cli" "$dev"; do
         '' | 0 | 0:* | root | root:*) fail "$image runs as root" ;;
     esac
     pass "$image runs as $user"
+    container=$(docker create "$image")
+    for text in LICENSE THIRD-PARTY-NOTICES.txt; do
+        docker cp -q "$container:/usr/share/doc/tcl-lsp/$text" "$project/copied" || true
+        cmp -s "$root/$text" "$project/copied" || fail "$image has no $text, or an old one"
+        rm -f "$project/copied"
+    done
+    docker rm "$container" >/dev/null
+    pass "$image has the licence and the third-party notices"
 done
 
 expect 'cli reports its version' 0 "^tcl .*" "${locked[@]}" "$cli" --version

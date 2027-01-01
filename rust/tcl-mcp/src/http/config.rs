@@ -33,6 +33,10 @@ const LOOPBACK_HOSTS: &[&str] = &["localhost", "127.0.0.1", "[::1]"];
 #[derive(Parser)]
 #[command(about = "Serve Tcl analysis tools over MCP")]
 pub(crate) struct Options {
+    /// Print the notices and licence terms of the third-party code in this program.
+    #[arg(long, visible_alias = "licenses", exclusive = true)]
+    pub(crate) licences: bool,
+
     /// Listen for authenticated HTTP requests on this IP and port.
     #[arg(id = "http_listen", long = "http-listen")]
     listen: Option<SocketAddr>,

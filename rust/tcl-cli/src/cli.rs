@@ -536,6 +536,10 @@ pub enum Command {
     #[command(name = "report")]
     IssueReport(IssueReportArgs),
 
+    /// Print the notices and licence terms of the third-party code in this program.
+    #[command(visible_alias = "licenses")]
+    Licences,
+
     /// Run compiler-explorer views on aggregated input.
     Explore {
         #[command(flatten)]

@@ -101,7 +101,7 @@ for arch in "${arches[@]}"; do
     done
     platforms+=${platforms:+,}linux/$arch
 done
-cp "$root/LICENSE" "$context/LICENSE"
+cp "$root/LICENSE" "$root/THIRD-PARTY-NOTICES.txt" "$context/"
 
 # One timestamp for every layer, so equal inputs give an equal image.
 SOURCE_DATE_EPOCH=$(git -C "$root" log -1 --format=%ct)

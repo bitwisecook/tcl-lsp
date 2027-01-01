@@ -35,6 +35,18 @@ fn runner() -> Command {
 }
 
 #[test]
+fn licences_prints_the_third_party_notices() {
+    let server = std::env::var_os("NEXTEST_BIN_EXE_tcl-lsp-server")
+        .unwrap_or_else(|| env!("CARGO_BIN_EXE_tcl-lsp-server").into());
+    let output = Command::new(server).arg("--licences").output().unwrap();
+    assert!(output.status.success(), "{output:?}");
+    assert_eq!(
+        output.stdout,
+        include_bytes!("../../../../THIRD-PARTY-NOTICES.txt")
+    );
+}
+
+#[test]
 fn runs_the_named_test_of_a_file() {
     let Some(shell) = tcl_test_support::available_tclshs().pop() else {
         return;

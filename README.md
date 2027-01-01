@@ -2195,7 +2195,9 @@ This project is licensed under the [GNU Affero General Public License v3.0](LICE
 which is separately licensed under the
 [GNU General Public License v3.0 or later](editors/zed/LICENSE) to satisfy
 Zed's extension-distribution requirements. The server downloaded by that
-extension remains AGPL-3.0-or-later.
+extension remains AGPL-3.0-or-later. The programs contain parts of Tcl, whose
+copyright notices and licence terms are in
+[`THIRD-PARTY-NOTICES.txt`](THIRD-PARTY-NOTICES.txt).
 
 You are free to use this tool as-is. If you modify the code or incorporate
 portions of it into another project, the AGPL requires that the complete

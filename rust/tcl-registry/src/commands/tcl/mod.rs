@@ -16,6 +16,21 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+// Some descriptions in this directory quote Tcl's manual pages (`doc/*.n` of
+// Tcl 8.4.20 to 9.1.0), under the terms in `licences/tcl-8.4.20.terms`,
+// `licences/tcl-8.5.19.terms` and `licences/tcl-9.0.5.terms`:
+// Copyright (c) 1991-1994 The Regents of the University of California.
+// Copyright (c) 1994-1997 Sun Microsystems, Inc.
+// Copyright (c) 1998-1999 Scriptics Corporation.
+// Copyright (c) 2001 Kevin B. Kenny.
+// Copyright (c) 2002 ActiveState Corporation.
+// Copyright (c) 2004-2018 Donal K. Fellows.
+// Copyright (c) 2006-2008 Joe Mistachkin.
+// Copyright (c) 2015 Christian Werner.
+// Copyright (c) 2015 Jan Nijtmans.
+// Copyright (c) 2015 Sean Woods.
+// Copyright (c) 2025 The TCL Association.
+
 //! Tcl core command specifications — one file per command.
 
 // A few Tcl commands use the `::` namespace separator → double

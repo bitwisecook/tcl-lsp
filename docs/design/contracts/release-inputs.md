@@ -86,6 +86,7 @@ not depend on a rebuild.
 | `tcl-lsp-cli` | `tcl` on Debian distroless (glibc, CA certificates): no shell, no package manager | 65532 |
 | `tcl-lsp-dev` | Ubuntu 26.04 with Bash, Git, Make, curl, Tcl 8.6 and 9.0, Tcllib, `tcl`, `tcl-mcp`, `tcl-lsp-server` | `ubuntu` (1000) |
 
+Both have `LICENSE` and `THIRD-PARTY-NOTICES.txt` in `/usr/share/doc/tcl-lsp/`.
 `f5-query` is in neither: the BIG-IP tooling is released from its own
 repositories.
 
