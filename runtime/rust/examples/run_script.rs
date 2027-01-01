@@ -119,7 +119,7 @@ fn report_completion_to(
 /// large-stack worker thread so the interp — an `Rc` handle, hence single-thread
 /// — is created and used entirely here.
 fn run() -> i32 {
-    let mut args: Vec<String> = std::env::args().collect();
+    let mut args: Vec<std::ffi::OsString> = std::env::args_os().collect();
     // `--init` bootstraps the standard library (TCL_LIBRARY → source init.tcl)
     // before evaluating, like a real `tclsh`. `--quiet` suppresses the final
     // non-empty-result echo (see the module doc comment). Both are recognised
@@ -128,7 +128,7 @@ fn run() -> i32 {
     let mut quiet = false;
     let mut version = None;
     loop {
-        match args.get(1).map(String::as_str) {
+        match args.get(1).and_then(|arg| arg.to_str()) {
             Some("--init") => {
                 init = true;
                 args.remove(1);
@@ -150,7 +150,10 @@ fn run() -> i32 {
                     return 2;
                 };
                 args.remove(1);
-                match tcl_dialect::TclVersion::from_package_version(&raw) {
+                match raw
+                    .to_str()
+                    .and_then(tcl_dialect::TclVersion::from_package_version)
+                {
                     Some(v) => version = Some(v),
                     None => {
                         eprintln!(
@@ -172,7 +175,7 @@ fn run() -> i32 {
         match std::fs::read(path) {
             Ok(bytes) => bytes,
             Err(e) => {
-                eprintln!("run_script: cannot read {path}: {e}");
+                eprintln!("run_script: cannot read {}: {e}", path.to_string_lossy());
                 return 2;
             }
         }
@@ -227,7 +230,7 @@ fn run() -> i32 {
         }
     }
     let completion = match &path {
-        Some(p) => interp.eval_script_file_completion(&src, p.as_bytes()),
+        Some(p) => interp.eval_script_file_completion(&src, p.as_encoded_bytes()),
         // As `tclsh` reads its stdin: a chunk that fails prints its message
         // to stderr, and the next runs.
         None => {

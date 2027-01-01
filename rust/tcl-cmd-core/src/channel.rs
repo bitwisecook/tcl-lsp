@@ -216,6 +216,13 @@ pub fn decode_stdin(bytes: &[u8], version: TclVersion, system: Encoding) -> Opti
     converted.failure.is_none().then_some(converted.value)
 }
 
+/// Decode a word of the command line, which every release reads in the system
+/// encoding, keeping the bytes the encoding has no character for.
+#[must_use]
+pub fn decode_argument(bytes: &[u8], version: TclVersion, system: Encoding) -> TclText {
+    crate::encoding::convert_text_from(bytes, system, version, EncodingProfile::Tcl8).value
+}
+
 /// The profile a file channel starts with.
 const fn default_profile(version: TclVersion) -> EncodingProfile {
     match version {

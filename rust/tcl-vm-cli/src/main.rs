@@ -43,6 +43,7 @@
 //! recursion surfaces as a catchable Tcl error rather than a native stack
 //! overflow.
 
+use std::ffi::{OsStr, OsString};
 use std::io::{IsTerminal, Write};
 use std::sync::{Arc, Mutex};
 
@@ -91,9 +92,9 @@ fn main() {
 #[derive(Debug, PartialEq, Eq)]
 enum Mode {
     /// Run a script file with the given trailing `argv`.
-    File { path: String, argv: Vec<String> },
+    File { path: OsString, argv: Vec<OsString> },
     /// Evaluate an inline script string.
-    Command(String),
+    Command(OsString),
     /// No script given: REPL if stdin is a TTY, else run piped stdin.
     Stdin,
     /// Force the interactive REPL even when stdin is not a TTY (`-i`).
@@ -114,18 +115,18 @@ struct Options {
     persist_warmup: bool,
 }
 
-/// Parse `std::env::args` into a [`Mode`] plus the [`Options`]. Recognises
+/// Parse `std::env::args_os` into a [`Mode`] plus the [`Options`]. Recognises
 /// `--tcl-version <x.y>` (select 8.4–9.1 variable / resolution semantics, like
 /// picking a `tclsh<x.y>` binary), `--static-extensions`, `-c <script>`, `-i`
 /// (force REPL), `-h` / `--help`, and otherwise treats the first non-flag
 /// argument as a script file (everything after it is the script's `argv`,
 /// `tclsh`-style).
 fn parse_args() -> (Mode, Options) {
-    parse_args_from(std::env::args().skip(1))
+    parse_args_from(std::env::args_os().skip(1))
 }
 
 /// [`parse_args`] over an explicit argument list (without the program name).
-fn parse_args_from(mut args: impl Iterator<Item = String>) -> (Mode, Options) {
+fn parse_args_from(mut args: impl Iterator<Item = OsString>) -> (Mode, Options) {
     let mut options = Options::default();
     loop {
         return match args.next() {
@@ -144,6 +145,7 @@ fn parse_args_from(mut args: impl Iterator<Item = String>) -> (Mode, Options) {
                 match args
                     .next()
                     .as_deref()
+                    .and_then(OsStr::to_str)
                     .and_then(TclVersion::from_package_version)
                 {
                     Some(v) => {
@@ -303,12 +305,10 @@ fn init_script_library(vm: &mut Vm) {
 }
 
 /// Seed `argv0` / `argv` / `argc` the way `tclsh` does before running a file.
-fn set_argv(vm: &mut Vm, argv0: &str, argv: &[String]) {
-    let _ = vm.set_var("argv0", Value::string(argv0));
-    let _ = vm.set_var(
-        "argv",
-        Value::list(argv.iter().map(|s| Value::string(s.as_str())).collect()),
-    );
+fn set_argv(vm: &mut Vm, argv0: &OsStr, argv: &[OsString]) {
+    let _ = vm.set_var("argv0", vm.argument(argv0));
+    let words = argv.iter().map(|word| vm.argument(word)).collect();
+    let _ = vm.set_var("argv", Value::list(words));
     let _ = vm.set_var(
         "argc",
         Value::int(i64::try_from(argv.len()).unwrap_or(i64::MAX)),
@@ -378,6 +378,7 @@ fn run() -> i32 {
         }
         Mode::Command(script) => {
             let mut vm = new_vm(&options);
+            let script = vm.argument(&script).to_str();
             run_script(&mut vm, &script)
         }
         Mode::Repl => {
@@ -389,12 +390,13 @@ fn run() -> i32 {
             let src = match std::fs::read(&path) {
                 Ok(s) => s,
                 Err(e) => {
-                    eprintln!("tclvm: cannot read {path}: {e}");
+                    eprintln!("tclvm: cannot read {}: {e}", path.display());
                     return 1;
                 }
             };
             let mut vm = new_vm(&options);
             set_argv(&mut vm, &path, &argv);
+            let path = vm.argument(&path).to_str();
             run_file(&mut vm, &path, &src)
         }
         Mode::Stdin => {
@@ -661,13 +663,13 @@ mod tests {
     }
 
     fn parse(args: &[&str]) -> (Mode, Options) {
-        parse_args_from(args.iter().map(|arg| (*arg).to_owned()))
+        parse_args_from(args.iter().map(OsString::from))
     }
 
     #[test]
     fn the_static_extensions_flag_is_an_option_and_not_a_script_argument() {
         let (mode, options) = parse(&["--static-extensions", "-c", "puts hi"]);
-        assert_eq!(mode, Mode::Command("puts hi".to_owned()));
+        assert_eq!(mode, Mode::Command("puts hi".into()));
         assert!(options.static_extensions);
 
         // `tclsh`-style: after the script file, everything is the script's argv.
@@ -675,8 +677,8 @@ mod tests {
         assert_eq!(
             mode,
             Mode::File {
-                path: "script.tcl".to_owned(),
-                argv: vec!["--static-extensions".to_owned()],
+                path: "script.tcl".into(),
+                argv: vec!["--static-extensions".into()],
             }
         );
         assert!(!options.static_extensions);

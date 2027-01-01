@@ -15889,6 +15889,23 @@ impl Vm {
             .map(|text| text.to_unicode().to_string())
     }
 
+    /// The value of a word of the command line, which C Tcl reads in the system
+    /// encoding with whatever bytes it has.
+    #[must_use]
+    pub fn argument(&self, word: &std::ffi::OsStr) -> Value {
+        #[cfg(unix)]
+        {
+            let bytes = std::os::unix::ffi::OsStrExt::as_bytes(word);
+            Value::text(tcl_cmd_core::channel::decode_argument(
+                bytes,
+                self.runtime_version(),
+                self.system_encoding(),
+            ))
+        }
+        #[cfg(not(unix))]
+        Value::string(word.to_string_lossy().into_owned())
+    }
+
     pub(crate) fn eval_sourced_file(
         &mut self,
         path: &str,
