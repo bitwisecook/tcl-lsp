@@ -69,7 +69,7 @@ pub(crate) enum ControlStep {
 pub(crate) enum Control {
     If(If),
     While(While),
-    For(For),
+    For(Box<For>),
     Word(crate::subst::Word),
 }
 
@@ -119,15 +119,16 @@ fn run_control(vm: &mut Vm, command: Control) -> Completion<Value> {
 
 /// An error leaving a loop's test or body. A loop the release compiles runs
 /// them inline, so the command that failed in them is the one logged and the
-/// loop adds no frame of its own. `word` is the loop's word that failed and
-/// how many it has: the error's line counts from where that word starts.
+/// loop adds no frame of its own ([`Vm::error_is_body_fault`] aside). `word` is
+/// the loop's word that failed and how many it has: the error's line counts from
+/// where that word starts.
 fn loop_error(
     vm: &mut Vm,
     compiled: bool,
     c: Completion<Value>,
     word: (usize, usize),
 ) -> Completion<Value> {
-    if compiled && c.code == Code::Error {
+    if compiled && c.code == Code::Error && !vm.error_is_body_fault() {
         vm.offset_error_line(word.0, word.1);
         vm.mark_error_logged();
     }
@@ -348,12 +349,12 @@ fn cmd_for(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     let frames = [0, 2, 3].map(|word| vm.command_body_frame(args, word, compiled));
     run_control(
         vm,
-        Control::For(For {
+        Control::For(Box::new(For {
             frames,
             words: [start.clone(), test.clone(), next.clone(), body.clone()],
             running: 0,
             compiled,
-        }),
+        })),
     )
 }
 

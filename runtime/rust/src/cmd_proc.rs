@@ -71,7 +71,7 @@ fn proc_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         Ok(p) => p,
         Err(e) => return interp.set_error(&e),
     };
-    if !interp.proc_loads_clock(&name, &obj_bytes(argv[3])) {
+    if !interp.is_clock_library_proc(&name, &obj_bytes(argv[3])) {
         interp.define_proc(&name, params, argv[3]);
     }
     interp.set_result_bytes(b"");
@@ -151,10 +151,7 @@ pub(crate) fn apply_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     };
     // A literal lambda in a sourced file reports `type source` at its body's line
     // (element 1 of the lambda list — TIP 280); a dynamic lambda is body-relative.
-    let (source, body_line_base) = match interp.list_element_location(argv[1], 1) {
-        Some((file, line)) => (Some(file), line.saturating_sub(1)),
-        None => (None, 0),
-    };
+    let origin = interp.list_element_origin(argv[1], 1).unwrap_or_default();
     // `info level N` of a lambda reports the actual invocation words
     // (`apply <lambdaExpr> ?arg ...?`), not the `apply lambdaExpr` usage prefix
     // used for `wrong # args` (C records `objv` verbatim for the lambda frame).
@@ -168,8 +165,7 @@ pub(crate) fn apply_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         CallMeta {
             err: ProcFrame::Lambda(&lambda),
             identity: None,
-            source,
-            body_line_base,
+            origin,
             link_vars: &[],
             keep_loop_codes: false,
             usage_prefix: None,

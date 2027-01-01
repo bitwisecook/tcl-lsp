@@ -701,7 +701,8 @@ fn ns_inscope(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         return missing_namespace(interp, "inscope", &name);
     }
     let script = inscope_script(argv[3], &argv[4..]);
-    interp.ns_inscope(&name, &script, argv)
+    let sole = argv[4..].is_empty().then_some(argv[3]);
+    interp.ns_inscope(&name, &script, sole, argv)
 }
 
 /// Build the script `ns_inscope` evaluates: `Tcl_ConcatObj(script, list(tail))`.

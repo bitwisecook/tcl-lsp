@@ -164,6 +164,24 @@ pub fn first_parse_cut(src: &str, config: LexerConfig) -> Option<ParseCut> {
     first_parse_cut_in(&commands, &tokens, src, config)
 }
 
+/// The commands of `inner`, the text after an unclosed `[`, that Tcl still
+/// parses. `subst` runs them before it raises the fault. Without a fault in a
+/// command, the one that meets the end of the text lacks its `]`.
+#[must_use]
+pub fn commands_before_fault(inner: &str, config: LexerConfig) -> &str {
+    let Some((tokens, commands)) = lex_and_group(inner, config) else {
+        return "";
+    };
+    let failing = match first_parse_cut_in(&commands, &tokens, inner, config) {
+        Some(cut) => commands.get(cut.command),
+        None => commands.last().filter(|last| {
+            last.terminator
+                .is_none_or(|at| tokens[at].span.start() as usize >= inner.len())
+        }),
+    };
+    failing.map_or(inner, |command| &inner[..command.span.start() as usize])
+}
+
 /// [`first_parse_cut`] over a token stream and grouping the caller already
 /// has.
 ///
@@ -634,9 +652,25 @@ fn offset_of(at: usize) -> u32 {
 
 #[cfg(test)]
 mod tests {
-    use super::{EXTRA_AFTER_CLOSE_QUOTE, ParseCut, first_parse_cut};
+    use super::{EXTRA_AFTER_CLOSE_QUOTE, ParseCut, commands_before_fault, first_parse_cut};
     use crate::LexerConfig;
     use tcl_dialect::TclVersion;
+
+    #[test]
+    fn the_commands_before_the_fault_of_an_unclosed_bracket() {
+        for (inner, runs) in [
+            ("set a; set \"b]", "set a; "),
+            ("set a; set b", "set a; "),
+            ("set a;", "set a;"),
+            ("set a; # c", "set a; # c"),
+            ("set a; set {b}c] [set d", "set a; "),
+            ("set \"b]", ""),
+            ("", ""),
+        ] {
+            let found = commands_before_fault(inner, LexerConfig::default());
+            assert_eq!(found, runs, "{inner}");
+        }
+    }
 
     #[test]
     fn a_nested_fault_ends_the_frame_at_the_release_selected_byte() {

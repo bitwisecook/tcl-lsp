@@ -107,7 +107,7 @@ fn time_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     let start = interp.host().clock().now_micros();
     let mut i = count;
     while i > 0 {
-        let code = crate::cmd_coro::without_yield(|| interp.eval_body(&script));
+        let code = crate::cmd_coro::without_yield(|| interp.eval_body_apart(argv[1], &script));
         if code != Code::Ok {
             interp.clear_error_logged();
             return code;
@@ -171,7 +171,9 @@ fn timerate_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     let measured = run(
         &request,
         || host.clock().now_micros(),
-        || match crate::cmd_coro::without_yield(|| interp.eval_body(script)) {
+        || match crate::cmd_coro::without_yield(|| {
+            interp.eval_body_apart(words[request.script], script)
+        }) {
             Code::Ok | Code::Continue => Ok(Iteration::Done),
             Code::Break => Ok(Iteration::Break),
             other => {

@@ -149,7 +149,7 @@ the WASM runtime lacks is a *known gap* when `KNOWN_UNBACKED` in
 | `::tcl::unsupported::corotype` | shipped-builtin | builtin | builtin |  |
 | `::tcl::unsupported::grapheme` | shipped-builtin | builtin | builtin |  |
 | `::tcl::unsupported::representation` | shipped-builtin | builtin | builtin |  |
-| `::tcl::zipfs` | shipped-builtin | absent (known gap) | absent | ZIP virtual filesystem — no runtime implementation yet; pre-existing gap, unrelated to issue #923 |
+| `::tcl::zipfs` | shipped-builtin | absent (known gap) | absent | ZIP virtual filesystem — no runtime implementation yet (#3792) |
 | `<` | none | absent | absent |  |
 | `<<` | none | absent | absent |  |
 | `<=` | none | absent | absent |  |
@@ -420,7 +420,7 @@ the WASM runtime lacks is a *known gap* when `KNOWN_UNBACKED` in
 | `writeFile` | none | absent | absent |  |
 | `yield` | shipped-builtin | builtin | builtin |  |
 | `yieldto` | shipped-builtin | builtin | builtin |  |
-| `zipfs` | shipped-builtin | absent (known gap) | absent | ZIP virtual filesystem — no runtime implementation yet; pre-existing gap, unrelated to issue #923 |
+| `zipfs` | shipped-builtin | absent (known gap) | absent | ZIP virtual filesystem — no runtime implementation yet (#3792) |
 | `zlib` | shipped-builtin | builtin | absent |  |
 | `|` | none | absent | absent |  |
 | `~` | none | absent | absent |  |

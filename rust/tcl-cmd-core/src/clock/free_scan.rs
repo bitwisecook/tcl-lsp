@@ -16,10 +16,36 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use super::format_scan::invalid_field;
+//! Free-form `clock scan` before Tcl 9, after `tclGetDate.y` of 8.x.
+
+use super::native::invalid_field;
 use super::{Civil, ClockArgs, Unit, Zone, add_units, days_from_civil, days_in_month, overflow};
 use crate::error::CmdError;
 use tcl_dialect::TclVersion;
+
+const MONTHS: [&str; 12] = [
+    "January",
+    "February",
+    "March",
+    "April",
+    "May",
+    "June",
+    "July",
+    "August",
+    "September",
+    "October",
+    "November",
+    "December",
+];
+const WEEKDAYS: [&str; 7] = [
+    "Sunday",
+    "Monday",
+    "Tuesday",
+    "Wednesday",
+    "Thursday",
+    "Friday",
+    "Saturday",
+];
 
 #[derive(Clone, Copy)]
 enum Kind<'a> {
@@ -88,9 +114,8 @@ fn duplicate(input: &str, field: &str) -> CmdError {
     )
 }
 
-fn tokenize(input: &str, release: TclVersion) -> Result<Vec<Token<'_>>, CmdError> {
-    // Before 9.0 an error's range starts with the blanks before its token.
-    let counts_blanks = release < TclVersion::V9_0;
+fn tokenize(input: &str) -> Result<Vec<Token<'_>>, CmdError> {
+    // An error's range starts with the blanks before its token.
     let mut blamed_from = 0;
     let mut tokens = Vec::new();
     let mut at = 0;
@@ -136,7 +161,7 @@ fn tokenize(input: &str, release: TclVersion) -> Result<Vec<Token<'_>>, CmdError
         };
         tokens.push(Token {
             kind,
-            blamed_from: if counts_blanks { blamed_from } else { start },
+            blamed_from,
             start,
             end: at - 1,
         });
@@ -146,7 +171,7 @@ fn tokenize(input: &str, release: TclVersion) -> Result<Vec<Token<'_>>, CmdError
 }
 
 fn month(word: &str) -> Option<i64> {
-    super::MONTHS.iter().zip(1..).find_map(|(name, number)| {
+    MONTHS.iter().zip(1..).find_map(|(name, number)| {
         let word = word.strip_suffix('.').unwrap_or(word);
         (word.eq_ignore_ascii_case(name)
             || word.eq_ignore_ascii_case(&name[..3])
@@ -161,7 +186,7 @@ fn weekday(word: &str) -> Option<i64> {
         "tues" => Some(2),
         "wednes" => Some(3),
         "thur" | "thurs" => Some(4),
-        _ => super::WEEKDAYS.iter().zip(0..).find_map(|(name, number)| {
+        _ => WEEKDAYS.iter().zip(0..).find_map(|(name, number)| {
             (word.eq_ignore_ascii_case(name) || word.eq_ignore_ascii_case(&name[..3]))
                 .then_some(number)
         }),
@@ -193,12 +218,8 @@ fn relative_unit(word: &str) -> Option<(usize, i128)> {
 
 pub(super) fn offset(word: &str, release: TclVersion) -> Option<i64> {
     let modern = !matches!(release, TclVersion::V8_4 | TclVersion::V8_5);
-    // 8.6 and 9.1 cut the half hours off in their table.
-    let half = if matches!(release, TclVersion::V8_6 | TclVersion::V9_1) {
-        0
-    } else {
-        30
-    };
+    // 8.6 cuts the half hours off in its table.
+    let half = if release == TclVersion::V8_6 { 0 } else { 30 };
     let minutes = match word {
         "akst" | "akdt" if !modern => return None,
         "gmt" | "ut" | "utc" | "uct" | "wet" => 0,
@@ -554,7 +575,7 @@ fn parse_ordinal(
 }
 
 fn parse(input: &str, release: TclVersion) -> Result<Fields, CmdError> {
-    let tokens = tokenize(input, release)?;
+    let tokens = tokenize(input)?;
     let kinds: Vec<_> = tokens.iter().map(|token| token.kind).collect();
     let mut fields = Fields::default();
     let mut at = 0;
@@ -579,11 +600,8 @@ fn parse(input: &str, release: TclVersion) -> Result<Fields, CmdError> {
     Ok(fields)
 }
 
-fn clock_int(value: i64, release: TclVersion) -> i32 {
-    if release == TclVersion::V9_0 {
-        return i32::try_from(value).unwrap_or(i32::MAX);
-    }
-    // The older parser and the 9.1.0 reference retain only the low 32 bits.
+/// The low 32 bits, which are all that the parser keeps.
+fn clock_int(value: i64) -> i32 {
     let [a, b, c, d, ..] = value.to_le_bytes();
     i32::from_le_bytes([a, b, c, d])
 }
@@ -596,10 +614,10 @@ fn time_error(field: &str, description: &str) -> CmdError {
 }
 
 impl Time {
-    fn seconds(self, validate: bool, release: TclVersion) -> Result<i64, CmdError> {
-        let hour = i64::from(clock_int(self.hour, release));
-        let minute = i64::from(clock_int(self.minute, release));
-        let second = i64::from(clock_int(self.second, release));
+    fn seconds(self, validate: bool) -> Result<i64, CmdError> {
+        let hour = i64::from(clock_int(self.hour));
+        let minute = i64::from(clock_int(self.minute));
+        let second = i64::from(clock_int(self.second));
         if validate {
             let valid_hour = if self.pm.is_some() {
                 (1..=12).contains(&hour)
@@ -636,7 +654,7 @@ pub(super) fn scan(
     let fields = parse(input, release)?;
     let base_local = args
         .base
-        .checked_add(i64::from(zone.offset_at(args.base)))
+        .checked_add(zone.offset_at(args.base))
         .ok_or_else(overflow)?;
     let base = Civil::from_secs(base_local);
     let date_supplied = fields.date.is_some();
@@ -655,16 +673,10 @@ pub(super) fn scan(
             Ok(args.base)
         };
     }
-    let fixed = fields.offset.map(Zone::scan_offset).transpose()?;
+    let fixed = fields.offset.map(Zone::scan_offset);
     let zone = fixed.as_ref().unwrap_or(zone);
-    let local = absolute_local(&fields, &base, args, release)?;
+    let local = absolute_local(&fields, &base, args)?;
     let resolved = zone.to_utc(local)?;
-    if resolved.in_gap && args.validate && release >= TclVersion::V9_0 {
-        return Err(time_error(
-            "out-of-time",
-            " (does not exist in this time-zone)",
-        ));
-    }
     let mut utc = relative_add(resolved.utc, months, Unit::Months, zone)?;
     utc = relative_add(utc, days, Unit::Days, zone)?;
     if let Some((target, count)) = fields.ordinal_month {
@@ -696,12 +708,7 @@ pub(super) fn scan(
     Ok(utc)
 }
 
-fn absolute_local(
-    fields: &Fields,
-    base: &Civil,
-    args: &ClockArgs,
-    release: TclVersion,
-) -> Result<i64, CmdError> {
+fn absolute_local(fields: &Fields, base: &Civil, args: &ClockArgs) -> Result<i64, CmdError> {
     let date_supplied = fields.date.is_some();
     let date = fields.date.unwrap_or_default();
     let mut year = match date.year {
@@ -709,16 +716,15 @@ fn absolute_local(
         None => base.year,
     };
     if date.year.is_some() && year < 100 {
-        let cutoff = if release >= TclVersion::V9_0 { 38 } else { 69 };
-        year += if year >= cutoff { 1900 } else { 2000 };
+        year += if year >= 69 { 1900 } else { 2000 };
     }
     let month = date
         .month
-        .map(|value| clock_int(value, release))
+        .map(clock_int)
         .map_or(i64::from(base.month), i64::from);
     let day = date
         .day
-        .map(|value| clock_int(value, release))
+        .map(clock_int)
         .map_or(i64::from(base.day), i64::from);
     let [months, days, _] = fields.relative;
     if args.validate && !(1..=12).contains(&month) {
@@ -730,7 +736,7 @@ fn absolute_local(
         return Err(invalid_field("day"));
     }
     let tod = match fields.time {
-        Some(time) => time.seconds(args.validate, release)?,
+        Some(time) => time.seconds(args.validate)?,
         None if date_supplied
             || months != 0
             || days != 0
@@ -747,7 +753,7 @@ fn absolute_local(
 }
 
 fn local_civil(utc: i64, zone: &Zone) -> Result<Civil, CmdError> {
-    utc.checked_add(i64::from(zone.offset_at(utc)))
+    utc.checked_add(zone.offset_at(utc))
         .map(Civil::from_secs)
         .ok_or_else(overflow)
 }
@@ -758,83 +764,4 @@ fn relative_add(utc: i64, count: i128, unit: Unit, zone: &Zone) -> Result<i64, C
     }
     let count = i64::try_from(count).map_err(|_| invalid_field("year"))?;
     add_units(utc, count, unit, zone).map_err(|_| invalid_field("year"))
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    fn scan_at_epoch(input: &str, release: TclVersion) -> Result<i64, CmdError> {
-        let args = ClockArgs {
-            base: 0,
-            format: None,
-            gmt: true,
-            locale: None,
-            timezone: None,
-            validate: true,
-        };
-        scan(input, &args, &Zone::gmt(), release)
-    }
-
-    #[test]
-    fn half_hour_zones_follow_the_reference_release() {
-        for (name, tcl90, tcl91) in [
-            ("nft", 55_800, 54_000),
-            ("nst", 55_800, 54_000),
-            ("ndt", 52_200, 50_400),
-            ("it", 30_600, 32_400),
-            ("ist", 23_400, 25_200),
-            ("jt", 16_200, 18_000),
-            ("cast", 9_000, 10_800),
-            ("cadt", 5_400, 7_200),
-        ] {
-            let input = format!("12:00 {name}");
-            assert_eq!(scan_at_epoch(&input, TclVersion::V9_0).unwrap(), tcl90);
-            assert_eq!(scan_at_epoch(&input, TclVersion::V9_1).unwrap(), tcl91);
-        }
-    }
-
-    #[test]
-    fn oversized_fields_cannot_wrap_into_valid_dates_in_tcl90() {
-        for (input, error) in [
-            ("4294967308:00:00", "hour"),
-            ("12:4294967301:00", "minutes"),
-            ("12:00:4294967301", "seconds"),
-            ("4294967297/02/2026", "month"),
-            ("02/4294967297/2026", "day"),
-            ("2026-4294967297-03", "month"),
-            ("Jan 4294967297 2026", "day"),
-            ("02/03/4294969322", "year"),
-            ("4294969322-02-03", "year"),
-            ("3-Feb-4294969322", "year"),
-            ("Feb 3, 4294969322", "year"),
-            ("3 Feb 4294969322", "year"),
-            ("Feb 3 12:00 4294969322", "year"),
-            ("9223372036854775807 years", "year"),
-            ("9223372036854775807 seconds", "year"),
-        ] {
-            let error_code = format!("CLOCK invInpStr {error}");
-            assert_eq!(
-                scan_at_epoch(input, TclVersion::V9_0)
-                    .unwrap_err()
-                    .error_code(),
-                Some(error_code.as_str()),
-                "{input}",
-            );
-        }
-        assert_eq!(
-            scan_at_epoch("4294967308:00:00", TclVersion::V9_1).unwrap(),
-            43_200
-        );
-        assert_eq!(
-            scan_at_epoch("9223372036854775808 seconds", TclVersion::V9_0)
-                .unwrap_err()
-                .error_code(),
-            Some("TCL VALUE DATE PARSE"),
-        );
-        assert_eq!(
-            scan_at_epoch("4294967297 minutes", TclVersion::V9_0).unwrap(),
-            257_698_037_820
-        );
-    }
 }

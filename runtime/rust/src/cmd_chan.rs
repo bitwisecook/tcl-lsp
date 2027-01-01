@@ -103,8 +103,17 @@ impl ChannelTable {
         }
     }
 
-    pub(crate) fn reset_standard_channels_if_owner(&self, version: tcl_dialect::TclVersion) {
+    /// Take the defaults of `version`. `encodings` are the ones the old
+    /// release and the new one start with; one that a script chose stays.
+    pub(crate) fn follow_release_if_owner(
+        &self,
+        version: tcl_dialect::TclVersion,
+        encodings: (Encoding, Encoding),
+    ) {
         if self.owns_process_state {
+            if self.system_encoding.get() == encodings.0 {
+                self.system_encoding.set(encodings.1);
+            }
             *self.standard.borrow_mut() =
                 StandardChannelConfigs::new(version, self.system_encoding.get());
         }
@@ -205,6 +214,9 @@ impl ChannelTable {
             .truncate(access.truncates())
             .create(access.creates())
             .create_new(access.creates() && access.is_exclusive());
+        #[cfg(not(target_arch = "wasm32"))]
+        let mut file = tcl_host_native::open_file(&opts, path)?;
+        #[cfg(target_arch = "wasm32")]
         let mut file = opts.open(path)?;
         // `Tcl_FSOpenFileChannel` starts an appending channel at the end.
         if access.appends() {
@@ -478,6 +490,17 @@ fn not_readable(interp: &mut Interp, id: &[u8]) -> Code {
     m.extend_from_slice(id);
     m.extend_from_slice(b"\" wasn't opened for reading");
     interp.set_error(&m)
+}
+
+/// C's refusal (no `-errorcode`) to write to a channel that has no write side.
+fn not_writable(interp: &mut Interp, id: &[u8]) -> Code {
+    interp.set_error(
+        format!(
+            "channel \"{}\" wasn't opened for writing",
+            String::from_utf8_lossy(id)
+        )
+        .as_bytes(),
+    )
 }
 
 /// Whether `id` names a channel opened only for writing (a write-only file or
@@ -779,7 +802,7 @@ pub(crate) fn puts_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         return no_channel(interp, &chan);
     };
     if chan == b"stdin" {
-        return interp.set_error(b"channel \"stdin\" wasn't opened for writing");
+        return not_writable(interp, &chan);
     }
     let before = config.output;
     let encoded = encode_output_bytes(&string, newline, &mut config);
@@ -788,15 +811,7 @@ pub(crate) fn puts_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     }
     let write_result = match write_channel(interp, &chan, &encoded.bytes) {
         RawWrite::Done(result) => result,
-        RawWrite::NotWritable => {
-            return interp.set_error(
-                format!(
-                    "channel \"{}\" wasn't opened for writing",
-                    String::from_utf8_lossy(&chan)
-                )
-                .as_bytes(),
-            );
-        }
+        RawWrite::NotWritable => return not_writable(interp, &chan),
         RawWrite::NoChannel => return no_channel(interp, &chan),
     };
     if write_result.is_err() {
@@ -836,22 +851,13 @@ fn flush_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         b"stdout" => interp.host().stdio().flush_stdout(),
         b"stderr" => interp.host().stdio().flush_stderr(),
         _ => {
-            let found = {
-                let chan_state = interp.channels.borrow().get(&id);
-                let mut chan_state = chan_state.as_deref().map(RefCell::borrow_mut);
-                match chan_state.as_deref_mut() {
-                    Some(st) => {
-                        if let Some(w) = st.writer.as_mut() {
-                            let _ = w.flush();
-                        }
-                        true
-                    }
-                    None => false,
-                }
+            let chan_state = interp.channels.borrow().get(&id);
+            let mut chan_state = chan_state.as_deref().map(RefCell::borrow_mut);
+            let writer = chan_state.as_deref_mut().and_then(|st| st.writer.as_mut());
+            let Some(writer) = writer else {
+                return not_writable(interp, &id);
             };
-            if !found {
-                return no_channel(interp, &id);
-            }
+            let _ = writer.flush();
         }
     }
     interp.set_result_bytes(b"");

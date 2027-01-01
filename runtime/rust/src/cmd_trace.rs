@@ -43,7 +43,8 @@
 //! dropped them, so the option word is resolved against the option set the
 //! registry declares for the emulated release rather than a fixed list.
 
-use std::rc::Weak;
+use std::cell::Cell;
+use std::rc::{Rc, Weak};
 
 use tcl_cmd_core::trace as core_trace;
 use tcl_dialect::model::surface_admits;
@@ -55,6 +56,27 @@ use crate::obj::TclObj;
 use crate::vars::TraceHome;
 
 /// One registered variable trace.
+#[derive(Clone)]
+pub enum VarTraceAction {
+    /// The command prefix invoked when the trace fires.
+    Script(Vec<u8>),
+    /// C's `VwaitVarProc`: a running `vwait`'s trace, which sets this flag.
+    /// Scripts can neither see nor remove it.
+    Wait(Rc<Cell<bool>>),
+}
+
+/// A running `vwait`'s trace ([`Interp::watch_variable`]).
+pub(crate) struct VariableWatch {
+    name: Vec<u8>,
+    changed: Rc<Cell<bool>>,
+}
+
+impl VariableWatch {
+    pub(crate) fn changed(&self) -> bool {
+        self.changed.get()
+    }
+}
+
 pub struct VarTrace {
     /// This registration's identity, unique for the life of the interpreter.
     ///
@@ -75,8 +97,8 @@ pub struct VarTrace {
     pub elem: Option<Vec<u8>>,
     /// The operation names this trace fires on (`read`/`write`/`unset`/`array`).
     pub ops: Vec<Vec<u8>>,
-    /// The command prefix invoked when the trace fires.
-    pub command: Vec<u8>,
+    /// What runs when the trace fires.
+    pub action: VarTraceAction,
     /// The unset of its variable has taken it: it still runs for that unset,
     /// but nothing reaches it through the variable's name any more.
     pub taken: bool,
@@ -99,6 +121,15 @@ pub struct VarTrace {
     /// the flag out there.
     pub old_style: bool,
     detached: Option<Weak<ElementAlias>>,
+}
+
+impl VarTrace {
+    fn command(&self) -> Option<&[u8]> {
+        match &self.action {
+            VarTraceAction::Script(command) => Some(command),
+            VarTraceAction::Wait(_) => None,
+        }
+    }
 }
 
 /// The operations a command/execution trace fires on, as a bitset (mirrors C's
@@ -297,9 +328,25 @@ pub struct TraceTable {
     /// ever made under a different local name (`upvar #0 env e`). Until then
     /// only a spelling with that tail can reach the traced global.
     pub native_aliased: bool,
+    /// Set while a link under another name reaches a variable a running
+    /// `vwait` waits for.
+    pub wait_aliased: bool,
 }
 
 impl TraceTable {
+    /// Whether a script has a trace on any variable.
+    pub(crate) fn has_script_var_trace(&self) -> bool {
+        self.traces.iter().any(|trace| trace.command().is_some())
+    }
+
+    /// The simple names of the variables running `vwait`s wait for.
+    pub(crate) fn waited_names(&self) -> impl Iterator<Item = &[u8]> {
+        self.traces
+            .iter()
+            .filter(|trace| trace.command().is_none())
+            .map(|trace| trace.base.as_slice())
+    }
+
     /// Whether a command or execution trace walk is in flight — the window in
     /// which a `trace remove` has to be recorded so the walk skips the
     /// registration it unlinked (see [`Self::untraced_cmd_trace_ids`]).
@@ -696,107 +743,165 @@ fn var_trace_apply(
     old_style: bool,
 ) -> Code {
     if is_add {
-        let (base, spelled_elem) = split_array_ref(&name);
-        // An alias for an array *element* (`upvar #0 a(k) e`) is a trace on that
-        // element: C hangs it off the element's `Var`, which the alias and the
-        // spelling `a(k)` share, so `trace add variable e …` and
-        // `trace add variable a(k) …` install one and the same trace and each
-        // spelling's `trace info` reports it. The element is invisible in the
-        // spelling, so it comes from the resolution.
-        let linked_elem = interp.trace_identity(&base).link_elem;
-        if spelled_elem.is_some() && linked_elem.is_some() {
-            return trace_var_error(interp, &name, VarError::IsScalar);
+        let action = VarTraceAction::Script(command);
+        if let Err(error) = add_var_trace(interp, &name, ops, action, old_style) {
+            return trace_var_error(interp, &name, error);
         }
-        let elem = spelled_elem.or(linked_elem);
-        // Tracing an array element vivifies the array as an (undefined) array, so
-        // a later read of a missing element reports "no such element in array"
-        // rather than "no such variable", and whole-array semantics apply
-        // (trace-1.4/1.8/5.x). Tracing an element of an existing *scalar* errors.
-        // Adding through an alias retains the same physical entry as tracing
-        // the explicit element spelling.
-        let vivify = if let Some(key) = elem.as_deref() {
-            interp.ensure_traced_array_element(&base, key)
-        } else {
-            interp.ensure_trace_variable(&base)
-        };
-        if let Err(e) = vivify {
-            return trace_var_error(interp, &name, e);
-        }
-        // Key the trace by the variable it *resolves to*, not by the spelling
-        // used to register it, so `trace add variable ::v write …` fires for a
-        // later `set v X` in the same namespace — and, under the 8.x
-        // namespace-scope fallback, for a write from inside `namespace eval`
-        // that reaches that same global.  C hangs the trace off
-        // the `Var` struct, so every spelling resolving to it fires — including
-        // an `upvar` alias, whose home frame is only visible on the resolved
-        // place.
-        //
-        // `name` keeps the original spelling for diagnostics only; the
-        // `trace info` / `trace remove` match is the same resolved identity,
-        // because C looks the variable up and walks *that* `Var`'s list.
-        let home = interp.trace_identity(&base);
-        let mut table = interp.traces.borrow_mut();
-        let id = table.next_var_trace_id;
-        table.next_var_trace_id += 1;
-        table.traces.retain(|trace| {
-            trace
-                .detached
-                .as_ref()
-                .is_none_or(|alias| alias.strong_count() != 0)
-        });
-        table.traces.push(VarTrace {
-            id,
-            name,
-            base: home.base,
-            elem,
-            ops,
-            taken: false,
-            command,
-            frame_level: home.level.filter(|_| home.detached.is_none()),
-            ns: home.ns.filter(|_| home.detached.is_none()),
-            old_style,
-            detached: home.detached,
-        });
-        drop(table);
-        interp.invalidate_guard_domain(tcl_runtime_api::guard::GuardDomain::VariableTrace);
     } else {
         let Some((home, q_elem)) = var_trace_query(interp, &name) else {
             interp.set_result_bytes(b"");
             return Code::Ok;
         };
-        let pos = interp
-            .traces
-            .borrow()
-            .traces
-            .iter()
-            // Newest-first first match: C breaks at the first hit walking its
-            // list head→tail, and the head is the newest registration. Our Vec
-            // is oldest-first, hence `rposition`. `old_style` is deliberately
-            // absent from the match, as C masks `TCL_TRACE_OLD_STYLE` out
-            // here.
-            .rposition(|t| {
-                same_trace_home(t, &home)
-                    && t.elem == q_elem
-                    && t.ops == ops
-                    && t.command == command
-            });
-        if let Some(i) = pos {
-            let last_trace = {
-                let mut table = interp.traces.borrow_mut();
-                table.traces.remove(i);
-                !table
-                    .traces
-                    .iter()
-                    .any(|trace| trace.elem == q_elem && same_trace_home(trace, &home))
-            };
-            if last_trace {
-                interp.discard_trace_binding(&name);
-            }
-            interp.invalidate_guard_domain(tcl_runtime_api::guard::GuardDomain::VariableTrace);
-        }
+        // `old_style` is deliberately absent from the match, as C masks
+        // `TCL_TRACE_OLD_STYLE` out here.
+        unlink_var_trace(interp, &name, &home, q_elem.as_deref(), |t| {
+            t.ops == ops && t.command() == Some(&command)
+        });
     }
     interp.set_result_bytes(b"");
     Code::Ok
+}
+
+/// Put a trace on the variable `name`, creating the variable undefined if need
+/// be.
+fn add_var_trace(
+    interp: &mut Interp,
+    name: &[u8],
+    ops: Vec<Vec<u8>>,
+    action: VarTraceAction,
+    old_style: bool,
+) -> Result<(), VarError> {
+    let (base, spelled_elem) = split_array_ref(name);
+    // An alias for an array *element* (`upvar #0 a(k) e`) is a trace on that
+    // element: C hangs it off the element's `Var`, which the alias and the
+    // spelling `a(k)` share, so `trace add variable e …` and
+    // `trace add variable a(k) …` install one and the same trace and each
+    // spelling's `trace info` reports it. The element is invisible in the
+    // spelling, so it comes from the resolution.
+    let linked_elem = interp.trace_identity(&base).link_elem;
+    if spelled_elem.is_some() && linked_elem.is_some() {
+        return Err(VarError::IsScalar);
+    }
+    let elem = spelled_elem.or(linked_elem);
+    // Tracing an array element vivifies the array as an (undefined) array, so
+    // a later read of a missing element reports "no such element in array"
+    // rather than "no such variable", and whole-array semantics apply
+    // (trace-1.4/1.8/5.x). Tracing an element of an existing *scalar* errors.
+    // Adding through an alias retains the same physical entry as tracing
+    // the explicit element spelling.
+    if let Some(key) = elem.as_deref() {
+        interp.ensure_traced_array_element(&base, key)?;
+    } else {
+        interp.ensure_trace_variable(&base)?;
+    }
+    // Key the trace by the variable it *resolves to*, not by the spelling
+    // used to register it, so `trace add variable ::v write …` fires for a
+    // later `set v X` in the same namespace — and, under the 8.x
+    // namespace-scope fallback, for a write from inside `namespace eval`
+    // that reaches that same global.  C hangs the trace off
+    // the `Var` struct, so every spelling resolving to it fires — including
+    // an `upvar` alias, whose home frame is only visible on the resolved
+    // place.
+    //
+    // `name` keeps the original spelling for diagnostics only; the
+    // `trace info` / `trace remove` match is the same resolved identity,
+    // because C looks the variable up and walks *that* `Var`'s list.
+    let home = interp.trace_identity(&base);
+    let mut table = interp.traces.borrow_mut();
+    let id = table.next_var_trace_id;
+    table.next_var_trace_id += 1;
+    table.traces.retain(|trace| {
+        trace
+            .detached
+            .as_ref()
+            .is_none_or(|alias| alias.strong_count() != 0)
+    });
+    table.traces.push(VarTrace {
+        id,
+        name: name.to_vec(),
+        base: home.base,
+        elem,
+        ops,
+        taken: false,
+        action,
+        frame_level: home.level.filter(|_| home.detached.is_none()),
+        ns: home.ns.filter(|_| home.detached.is_none()),
+        old_style,
+        detached: home.detached,
+    });
+    drop(table);
+    interp.invalidate_guard_domain(tcl_runtime_api::guard::GuardDomain::VariableTrace);
+    Ok(())
+}
+
+/// Remove the newest trace of the variable at `home` that `is_it` picks: C
+/// breaks at the first hit walking its list head to tail, and the head is the
+/// newest registration. Our Vec is oldest-first, hence `rposition`.
+fn unlink_var_trace(
+    interp: &mut Interp,
+    name: &[u8],
+    home: &TraceHome,
+    elem: Option<&[u8]>,
+    is_it: impl Fn(&VarTrace) -> bool,
+) {
+    let on_variable = |t: &VarTrace| same_trace_home(t, home) && t.elem.as_deref() == elem;
+    let mut table = interp.traces.borrow_mut();
+    let Some(index) = table
+        .traces
+        .iter()
+        .rposition(|t| on_variable(t) && is_it(t))
+    else {
+        return;
+    };
+    table.traces.remove(index);
+    let last_trace = !table.traces.iter().any(on_variable);
+    drop(table);
+    if last_trace {
+        interp.discard_trace_binding(name);
+    }
+    interp.invalidate_guard_domain(tcl_runtime_api::guard::GuardDomain::VariableTrace);
+}
+
+impl Interp {
+    /// Trace the global variable `name` for a `vwait`, as `Tcl_VwaitObjCmd`
+    /// does. The flag is set once the variable is written or unset.
+    pub(crate) fn watch_variable(&mut self, name: &[u8]) -> Result<VariableWatch, Code> {
+        let global = if name.starts_with(b"::") {
+            name.to_vec()
+        } else {
+            [b"::", name].concat()
+        };
+        let changed = Rc::new(Cell::new(false));
+        let ops = vec![b"write".to_vec(), b"unset".to_vec()];
+        let action = VarTraceAction::Wait(Rc::clone(&changed));
+        if let Err(error) = add_var_trace(self, &global, ops, action, false) {
+            return Err(trace_var_error(self, name, error));
+        }
+        let home = self.trace_identity(&split_array_ref(&global).0);
+        if self.links_rename(&home) {
+            self.traces.borrow_mut().wait_aliased = true;
+        }
+        Ok(VariableWatch {
+            name: global,
+            changed,
+        })
+    }
+
+    /// Take a `vwait`'s trace off again.
+    pub(crate) fn unwatch_variable(&mut self, watch: &VariableWatch) {
+        if let Some((home, elem)) = var_trace_query(self, &watch.name) {
+            unlink_var_trace(
+                self,
+                &watch.name,
+                &home,
+                elem.as_deref(),
+                |t| matches!(&t.action, VarTraceAction::Wait(flag) if Rc::ptr_eq(flag, &watch.changed)),
+            );
+        }
+        let mut table = self.traces.borrow_mut();
+        let waiting = table.waited_names().next().is_some();
+        table.wait_aliased &= waiting;
+    }
 }
 
 /// `trace info variable name` — the registered traces, most-recent first, each
@@ -812,12 +917,15 @@ fn trace_var_info(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     };
     let mut entries: Vec<*mut TclObj> = Vec::new();
     for t in interp.traces.borrow().traces.iter().rev() {
-        if !same_trace_home(t, &home) || t.elem != q_elem {
+        let Some(command) = t
+            .command()
+            .filter(|_| same_trace_home(t, &home) && t.elem == q_elem)
+        else {
             continue;
-        }
+        };
         let op_objs: Vec<*mut TclObj> = t.ops.iter().map(|o| new_string(o)).collect();
         let ops_list = crate::list::new_list_obj(&op_objs);
-        let cmd = new_string(&t.command);
+        let cmd = new_string(command);
         entries.push(crate::list::new_list_obj(&[ops_list, cmd]));
     }
     interp.set_result(crate::list::new_list_obj(&entries));
@@ -867,11 +975,14 @@ fn legacy_var_info(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     };
     let mut entries: Vec<*mut TclObj> = Vec::new();
     for t in interp.traces.borrow().traces.iter().rev() {
-        if !same_trace_home(t, &home) || t.elem != q_elem {
+        let Some(command) = t
+            .command()
+            .filter(|_| same_trace_home(t, &home) && t.elem == q_elem)
+        else {
             continue;
-        }
+        };
         let letters = new_string(core_trace::legacy_ops_letters(&t.ops).as_bytes());
-        let cmd = new_string(&t.command);
+        let cmd = new_string(command);
         entries.push(crate::list::new_list_obj(&[letters, cmd]));
     }
     interp.set_result(crate::list::new_list_obj(&entries));

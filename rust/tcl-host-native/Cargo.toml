@@ -46,5 +46,15 @@ tcl-platform = { path = "../tcl-platform" }
 [target.'cfg(unix)'.dependencies]
 nix = { version = "0.32", default-features = false, features = ["fs", "hostname", "signal", "user"] }
 
+# `uname`, for `tcl_platform(osVersion)`.
+[target.'cfg(target_os = "macos")'.dependencies]
+nix = { version = "0.32", default-features = false, features = ["feature"] }
+
+# `RtlGetVersion` and the registry, which the standard library has no safe
+# form of.
+[target.'cfg(windows)'.dependencies]
+windows-registry = "0.101.0"
+windows-version = "0.101.0"
+
 [lints]
 workspace = true

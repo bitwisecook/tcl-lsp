@@ -91,7 +91,10 @@ fn catch_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     // The compiled `catch` evaluates the script word's value (`INST_EVAL_STK`),
     // a script of its own, and an error leaving it logs the `catch` before the
     // range catches it.
-    if code == Code::Error && evaluates_script_word {
+    // So does the fault of a literal script that doesn't parse.
+    let logs_catch = evaluates_script_word
+        || (literal_if_compiled == Some(true) && interp.error_is_body_fault());
+    if code == Code::Error && logs_catch {
         interp.clear_error_logged();
         interp.log_current_command();
     }
@@ -486,6 +489,11 @@ fn try_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     let (body_code, skip_handler) = interp.eval_exception_body(body, literal_if_compiled);
     if skip_handler {
         return body_code;
+    }
+    if body_code == Code::Error && literal_if_compiled == Some(true) && interp.error_is_body_fault()
+    {
+        interp.clear_error_logged();
+        interp.log_current_command();
     }
     let body_result = interp.result_bytes();
     let errorcode = if body_code == Code::Error {

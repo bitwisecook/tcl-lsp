@@ -60,6 +60,17 @@ pub fn option_names(version: TclVersion) -> &'static [&'static str] {
     }
 }
 
+/// How `subst` words the fault `message` of a `[…]` that does not parse. 8.4
+/// evaluates the script there and then, and reports only that it found no `]`.
+#[must_use]
+pub fn bracket_fault(version: TclVersion, message: &'static str) -> &'static str {
+    if version < TclVersion::V8_5 {
+        "missing close-bracket"
+    } else {
+        message
+    }
+}
+
 /// Parse the options preceding the template.
 ///
 /// # Errors

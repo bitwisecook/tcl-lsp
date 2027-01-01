@@ -169,7 +169,7 @@ pub(crate) mod script_mentions;
 pub mod segmenter;
 pub mod semantic_analysis;
 pub mod semantic_optimisation;
-pub(crate) mod sharded;
+pub(crate) mod shared_map;
 pub mod shimmer;
 pub mod side_effects;
 pub mod signature_scan;

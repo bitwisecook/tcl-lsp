@@ -1,0 +1,170 @@
+==== 8.4 file ====
+no info frame
+==== 8.4 stdin ====
+no info frame
+==== 8.5 file ====
+eval 1 0 1
+eval 1 0 1
+eval 1 0 1
+source 18 1 1
+proc 2 0 1
+source 23 1 1
+source 26 1 0
+==== 8.5 stdin ====
+eval 1 0 1
+eval 1 0 1
+eval 1 0 1
+eval 1 0 1
+proc 2 0 1
+eval 1 0 1
+eval 2 0 0
+==== 8.6 file ====
+source 11 1 1
+eval 1 0 1
+source 17 1 1
+source 18 1 1
+proc 2 0 1
+source 23 1 1
+source 26 1 0
+eval 2 0 1
+source 39 1 1
+eval 2 0 1
+source 58 1 1
+a
+proc 1 0 1
+b
+source 40 1 1
+c
+source 50 1 1
+d
+source 54 1 1
+e
+source 59 1 1
+proc 1 0 1
+eval 2 0 1
+proc 1 0 1
+==== 8.6 stdin ====
+eval 1 0 1
+eval 1 0 1
+eval 1 0 1
+eval 1 0 1
+proc 2 0 1
+eval 1 0 1
+eval 2 0 0
+eval 2 0 1
+eval 2 0 1
+eval 2 0 1
+eval 2 0 1
+a
+proc 1 0 1
+b
+proc 1 0 1
+c
+proc 4 0 1
+d
+proc 2 0 1
+e
+proc 1 0 1
+proc 1 0 1
+eval 2 0 1
+proc 1 0 1
+==== 9.0 file ====
+source 11 1 1
+eval 1 0 1
+source 17 1 1
+source 18 1 1
+proc 2 0 1
+source 23 1 1
+source 26 1 0
+eval 2 0 1
+source 39 1 1
+source 44 1 1
+source 58 1 1
+a
+proc 1 0 1
+b
+source 40 1 1
+c
+source 50 1 1
+d
+source 54 1 1
+e
+source 59 1 1
+source 45 1 1
+eval 2 0 1
+proc 1 0 1
+==== 9.0 stdin ====
+eval 1 0 1
+eval 1 0 1
+eval 1 0 1
+eval 1 0 1
+proc 2 0 1
+eval 1 0 1
+eval 2 0 0
+eval 2 0 1
+eval 2 0 1
+eval 3 0 1
+eval 2 0 1
+a
+proc 1 0 1
+b
+proc 1 0 1
+c
+proc 4 0 1
+d
+proc 2 0 1
+e
+proc 1 0 1
+proc 1 0 1
+eval 2 0 1
+proc 1 0 1
+==== 9.1 file ====
+source 11 1 1
+eval 1 0 1
+source 17 1 1
+source 18 1 1
+proc 2 0 1
+source 23 1 1
+source 26 1 0
+eval 2 0 1
+source 39 1 1
+source 44 1 1
+source 58 1 1
+a
+proc 1 0 1
+b
+source 40 1 1
+c
+source 50 1 1
+d
+source 54 1 1
+e
+source 59 1 1
+source 45 1 1
+eval 2 0 1
+proc 1 0 1
+==== 9.1 stdin ====
+eval 1 0 1
+eval 1 0 1
+eval 1 0 1
+eval 1 0 1
+proc 2 0 1
+eval 1 0 1
+eval 2 0 0
+eval 2 0 1
+eval 2 0 1
+eval 3 0 1
+eval 2 0 1
+a
+proc 1 0 1
+b
+proc 1 0 1
+c
+proc 4 0 1
+d
+proc 2 0 1
+e
+proc 1 0 1
+proc 1 0 1
+eval 2 0 1
+proc 1 0 1

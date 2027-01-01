@@ -91,6 +91,21 @@ fn resolve_string_sub<'a>(
     tcl_cmd_core::string::select_subcommand(subs, input.as_bytes(), release).map(|i| subs[i])
 }
 
+/// The result of a `string trim` of `value`: the value itself where the release
+/// compiled the command and nothing is trimmed (`INST_STR_TRIM`).
+fn kept_by_trim(vm: &Vm, value: &Value, trimmed: Value) -> Value {
+    let compiled = vm.runtime_version() >= tcl_dialect::TclVersion::V8_6
+        && vm
+            .command_frame
+            .as_ref()
+            .is_some_and(|frame| frame.runs_compiled_command());
+    if compiled && trimmed.to_text() == value.to_text() {
+        value.clone()
+    } else {
+        trimmed
+    }
+}
+
 fn cmd_string(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     let release = vm.runtime_version();
     let Some((sub, rest)) = args.split_first() else {
@@ -114,6 +129,7 @@ fn cmd_string(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     // `Completion`. Subcommands not yet in the core fall through to the legacy arms.
     if let Some(result) = tcl_cmd_core::string::dispatch_canon_in(vm, canon, rest, release) {
         return match result {
+            Ok(trimmed) if canon.starts_with("trim") => ok(kept_by_trim(vm, &rest[0], trimmed)),
             Ok(v) => ok(v),
             Err(e) => vm.cmd_error(e),
         };

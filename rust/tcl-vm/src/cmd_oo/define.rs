@@ -429,7 +429,7 @@ fn oo_define(vm: &mut Vm, side: Side, args: &[Value]) -> Completion<Value> {
             &written,
         );
     }
-    let location = script_location(vm, words);
+    let location = script_location(vm, words, 2);
     run(
         vm,
         Definition {
@@ -451,11 +451,27 @@ fn called(vm: &Vm, name: &str, args: &[Value]) -> Vec<Value> {
     std::iter::once(name).chain(args.iter().cloned()).collect()
 }
 
-fn script_location(vm: &Vm, words: &[Value]) -> Option<FrameOrigin> {
-    match words {
-        [script] => vm.literal_body_location(script),
-        _ => None,
+/// The word of a `self` or `private` command that C takes for the place of its
+/// script: 8.6 passes the one `oo::define` has.
+fn nested_script_word(vm: &Vm) -> usize {
+    if vm.runtime_version() < tcl_dialect::TclVersion::V9_0 {
+        2
+    } else {
+        1
     }
+}
+
+/// Where the script `words` is given: C reads the line of the word at `index`
+/// of the command that was written, which an alias may have given more words.
+fn script_location(vm: &Vm, words: &[Value], index: usize) -> Option<FrameOrigin> {
+    let [script] = words else {
+        return None;
+    };
+    vm.command_frame
+        .as_ref()
+        .and_then(|frame| frame.literal_argument_at_index(vm.lexer_config(), index, index + 1))
+        .map(|word| vm.located_by(word, script))
+        .or_else(|| vm.folded_script(&script.to_str()))
 }
 
 /// Run `script`, given at `location`, as the definition that `class` is
@@ -507,7 +523,7 @@ fn define_self(vm: &mut Vm, side: Side, args: &[Value]) -> Completion<Value> {
             usage(vm, "self", "arg ?arg ...?")
         };
     }
-    let location = script_location(vm, args);
+    let location = script_location(vm, args, nested_script_word(vm));
     run(
         vm,
         Definition {
@@ -544,7 +560,7 @@ fn define_private(vm: &mut Vm, side: Side, args: &[Value]) -> Completion<Value> 
     };
     if let [script] = args {
         exit.label = Some((side.noun(), display_oo(vm, object)));
-        let location = script_location(vm, args);
+        let location = script_location(vm, args, nested_script_word(vm));
         return vm.enter_script(
             &script.to_str(),
             CommandEvaluation::Compiled,

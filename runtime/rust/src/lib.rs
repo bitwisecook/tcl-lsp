@@ -105,6 +105,7 @@ pub mod cmd_scan;
 // `regexp`/`regsub`, driven by the pure-Rust `tcl-regex` ARE engine. The engine
 // is wasm32-clean (no FFI), so regular expressions work on every target.
 pub mod cmd_regex;
+mod cmd_registry;
 pub mod cmd_string;
 pub mod cmd_switch;
 pub mod cmd_trace;
@@ -147,6 +148,7 @@ pub mod interp;
 pub mod list;
 pub mod namespace;
 pub mod obj;
+mod origin;
 pub mod parse;
 pub mod sandbox;
 pub mod state_traits;

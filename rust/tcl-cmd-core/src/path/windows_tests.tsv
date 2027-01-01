@@ -1,0 +1,781 @@
+pathtype		relative
+split		
+join		
+dirname		.
+tail		
+extension		
+rootname		
+normalize		
+nativename		
+pathtype	a	relative
+split	a	a
+join	a	a
+dirname	a	.
+tail	a	a
+extension	a	
+rootname	a	a
+normalize	a	C:/probe/a
+nativename	a	a
+pathtype	a/b	relative
+split	a/b	a b
+join	a/b	a/b
+dirname	a/b	a
+tail	a/b	b
+extension	a/b	
+rootname	a/b	a/b
+normalize	a/b	C:/probe/a/b
+nativename	a/b	a\b
+pathtype	a\b	relative
+split	a\b	a b
+join	a\b	a/b
+dirname	a\b	a
+tail	a\b	b
+extension	a\b	
+rootname	a\b	a\b
+normalize	a\b	C:/probe/a/b
+nativename	a\b	a\b
+pathtype	a/C:b	relative
+split	a/C:b	a ./C:b
+join	a/C:b	a/C:b
+dirname	a/C:b	a
+tail	a/C:b	./C:b
+extension	a/C:b	
+rootname	a/C:b	a/C:b
+normalize	a/C:b	C:/probe/a/C:b
+nativename	a/C:b	a\C:b
+pathtype	a/~x	relative
+split	a/~x	a ./~x	=	=	a ~x
+join	a/~x	a/~x
+dirname	a/~x	a
+tail	a/~x	./~x	=	=	~x
+extension	a/~x	
+rootname	a/~x	a/~x
+normalize	a/~x	C:/probe/a/~x
+nativename	a/~x	a\~x
+pathtype	a\~x	relative
+split	a\~x	a ./~x	=	=	a ~x
+join	a\~x	a/~x
+dirname	a\~x	a
+tail	a\~x	./~x	=	=	~x
+extension	a\~x	
+rootname	a\~x	a\~x
+normalize	a\~x	C:/probe/a/~x
+nativename	a\~x	a\~x
+pathtype	.	relative
+split	.	.
+join	.	.
+dirname	.	.
+tail	.	.
+extension	.	.
+rootname	.	
+normalize	.	C:/probe
+nativename	.	.
+pathtype	..	relative
+split	..	..
+join	..	..
+dirname	..	.
+tail	..	..
+extension	..	.
+rootname	..	.
+normalize	..	C:/
+nativename	..	..
+pathtype	../a	relative
+split	../a	.. a
+join	../a	../a
+dirname	../a	..
+tail	../a	a
+extension	../a	
+rootname	../a	../a
+normalize	../a	C:/a
+nativename	../a	..\a
+pathtype	a/../b	relative
+split	a/../b	a .. b
+join	a/../b	a/../b
+dirname	a/../b	a/..
+tail	a/../b	b
+extension	a/../b	
+rootname	a/../b	a/../b
+normalize	a/../b	C:/probe/b
+nativename	a/../b	a\..\b
+pathtype	a\..\b	relative
+split	a\..\b	a .. b
+join	a\..\b	a/../b
+dirname	a\..\b	a/..
+tail	a\..\b	b
+extension	a\..\b	
+rootname	a\..\b	a\..\b
+normalize	a\..\b	C:/probe/b
+nativename	a\..\b	a\..\b
+pathtype	a/./b	relative
+split	a/./b	a . b
+join	a/./b	a/./b
+dirname	a/./b	a/.
+tail	a/./b	b
+extension	a/./b	
+rootname	a/./b	a/./b
+normalize	a/./b	C:/probe/a/b
+nativename	a/./b	a\.\b
+pathtype	a.b\c	relative
+split	a.b\c	a.b c
+join	a.b\c	a.b/c
+dirname	a.b\c	a.b
+tail	a.b\c	c
+extension	a.b\c	
+rootname	a.b\c	a.b\c
+normalize	a.b\c	C:/probe/a.b/c
+nativename	a.b\c	a.b\c
+pathtype	a//b	relative
+split	a//b	a b
+join	a//b	a/b
+dirname	a//b	a
+tail	a//b	b
+extension	a//b	
+rootname	a//b	a//b
+normalize	a//b	C:/probe/a/b
+nativename	a//b	a\b
+pathtype	/	volumerelative
+split	/	/
+join	/	/
+dirname	/	/
+tail	/	
+extension	/	
+rootname	/	/
+normalize	/	C:/
+nativename	/	\
+pathtype	/a	volumerelative
+split	/a	/ a
+join	/a	/a
+dirname	/a	/
+tail	/a	a
+extension	/a	
+rootname	/a	/a
+normalize	/a	C:/a
+nativename	/a	\a
+pathtype	/a/../../b	volumerelative
+split	/a/../../b	/ a .. .. b
+join	/a/../../b	/a/../../b
+dirname	/a/../../b	/a/../..
+tail	/a/../../b	b
+extension	/a/../../b	
+rootname	/a/../../b	/a/../../b
+normalize	/a/../../b	C:/b
+nativename	/a/../../b	\a\..\..\b
+pathtype	//	volumerelative
+split	//	/
+join	//	/
+dirname	//	/
+tail	//	
+extension	//	
+rootname	//	//
+normalize	//	C:/
+nativename	//	\
+pathtype	\	volumerelative
+split	\	/
+join	\	/
+dirname	\	/
+tail	\	
+extension	\	
+rootname	\	\
+normalize	\	C:/
+nativename	\	\
+pathtype	\a	volumerelative
+split	\a	/ a
+join	\a	/a
+dirname	\a	/
+tail	\a	a
+extension	\a	
+rootname	\a	\a
+normalize	\a	C:/a
+nativename	\a	\a
+pathtype	\\	volumerelative
+split	\\	/
+join	\\	/
+dirname	\\	/
+tail	\\	
+extension	\\	
+rootname	\\	\\
+normalize	\\	C:/
+nativename	\\	\
+pathtype	C:	volumerelative
+split	C:	C:
+join	C:	C:
+dirname	C:	C:
+tail	C:	
+extension	C:	
+rootname	C:	C:
+normalize	C:	C:/probe
+nativename	C:	C:
+pathtype	C:a	volumerelative
+split	C:a	C: a
+join	C:a	C:a
+dirname	C:a	C:
+tail	C:a	a
+extension	C:a	
+rootname	C:a	C:a
+normalize	C:a	C:/probe/a
+nativename	C:a	C:a
+pathtype	C:../a	volumerelative
+split	C:../a	C: .. a
+join	C:../a	C:../a
+dirname	C:../a	C:..
+tail	C:../a	a
+extension	C:../a	
+rootname	C:../a	C:../a
+normalize	C:../a	C:/a
+nativename	C:../a	C:..\a
+pathtype	c:	volumerelative
+split	c:	c:
+join	c:	c:
+dirname	c:	c:
+tail	c:	
+extension	c:	
+rootname	c:	c:
+normalize	c:	C:/probe
+nativename	c:	c:
+pathtype	C:/	absolute
+split	C:/	C:/
+join	C:/	C:/
+dirname	C:/	C:/
+tail	C:/	
+extension	C:/	
+rootname	C:/	C:/
+normalize	C:/	C:/
+nativename	C:/	C:\
+pathtype	C:/a	absolute
+split	C:/a	C:/ a
+join	C:/a	C:/a
+dirname	C:/a	C:/
+tail	C:/a	a
+extension	C:/a	
+rootname	C:/a	C:/a
+normalize	C:/a	C:/a
+nativename	C:/a	C:\a
+pathtype	C:/a/	absolute
+split	C:/a/	C:/ a
+join	C:/a/	C:/a
+dirname	C:/a/	C:/
+tail	C:/a/	a
+extension	C:/a/	
+rootname	C:/a/	C:/a/
+normalize	C:/a/	C:/a
+nativename	C:/a/	C:\a
+pathtype	C:/../a	absolute
+split	C:/../a	C:/ .. a
+join	C:/../a	C:/../a
+dirname	C:/../a	C:/..
+tail	C:/../a	a
+extension	C:/../a	
+rootname	C:/../a	C:/../a
+normalize	C:/../a	C:/a
+nativename	C:/../a	C:\..\a
+pathtype	C:\	absolute
+split	C:\	C:/
+join	C:\	C:/
+dirname	C:\	C:/
+tail	C:\	
+extension	C:\	
+rootname	C:\	C:\
+normalize	C:\	C:/
+nativename	C:\	C:\
+pathtype	C:\a	absolute
+split	C:\a	C:/ a
+join	C:\a	C:/a
+dirname	C:\a	C:/
+tail	C:\a	a
+extension	C:\a	
+rootname	C:\a	C:\a
+normalize	C:\a	C:/a
+nativename	C:\a	C:\a
+pathtype	C://	absolute
+split	C://	C:/
+join	C://	C:/
+dirname	C://	C:/
+tail	C://	
+extension	C://	
+rootname	C://	C://
+normalize	C://	C:/
+nativename	C://	C:\
+pathtype	C://a	absolute
+split	C://a	C:/ a
+join	C://a	C:/a
+dirname	C://a	C:/
+tail	C://a	a
+extension	C://a	
+rootname	C://a	C://a
+normalize	C://a	C:/a
+nativename	C://a	C:\a
+pathtype	1:a	volumerelative
+split	1:a	1: a
+join	1:a	1:a
+dirname	1:a	1:
+tail	1:a	a
+extension	1:a	
+rootname	1:a	1:a
+normalize	1:a	1:/a
+nativename	1:a	1:a
+pathtype	//h/s	absolute
+split	//h/s	//h/s
+join	//h/s	//h/s
+dirname	//h/s	//h/s
+tail	//h/s	
+extension	//h/s	
+rootname	//h/s	//h/s
+normalize	//h/s	//h/s
+nativename	//h/s	\\h\s
+pathtype	\\h\s	absolute
+split	\\h\s	//h/s
+join	\\h\s	//h/s
+dirname	\\h\s	//h/s
+tail	\\h\s	
+extension	\\h\s	
+rootname	\\h\s	\\h\s
+normalize	\\h\s	//h/s
+nativename	\\h\s	\\h\s
+pathtype	//h/s/a	absolute
+split	//h/s/a	//h/s a
+join	//h/s/a	//h/s/a
+dirname	//h/s/a	//h/s
+tail	//h/s/a	a
+extension	//h/s/a	
+rootname	//h/s/a	//h/s/a
+normalize	//h/s/a	//h/s/a
+nativename	//h/s/a	\\h\s\a
+pathtype	//h/	volumerelative
+split	//h/	/ h
+join	//h/	/h
+dirname	//h/	/
+tail	//h/	h
+extension	//h/	
+rootname	//h/	//h/
+normalize	//h/	C:/h
+nativename	//h/	\h
+pathtype	//h	volumerelative
+split	//h	/ h
+join	//h	/h
+dirname	//h	/
+tail	//h	h
+extension	//h	
+rootname	//h	//h
+normalize	//h	C:/h
+nativename	//h	\h
+pathtype	//h//s	absolute
+split	//h//s	//h/s
+join	//h//s	//h/s
+dirname	//h//s	//h/s
+tail	//h//s	
+extension	//h//s	
+rootname	//h//s	//h//s
+normalize	//h//s	//h/s
+nativename	//h//s	\\h\s
+pathtype	//?/C:/a	absolute
+split	//?/C:/a	//?/C: a	//?/C:/ a
+join	//?/C:/a	//?/C:a	//?/C:/a
+dirname	//?/C:/a	//?/C:	//?/C:/
+tail	//?/C:/a	a
+extension	//?/C:/a	
+rootname	//?/C:/a	//?/C:/a
+normalize	//?/C:/a	//?/C:a	//?/C:/a
+nativename	//?/C:/a	\\?\C:a	\\?\C:\a
+pathtype	//?/C:	absolute	volumerelative
+split	//?/C:	//?/C:
+join	//?/C:	//?/C:
+dirname	//?/C:	//?/C:
+tail	//?/C:	
+extension	//?/C:	
+rootname	//?/C:	//?/C:
+normalize	//?/C:	//?/C:	C://?/C:
+nativename	//?/C:	\\?\C:
+pathtype	//?/UNC/h/s/a	absolute	relative
+split	//?/UNC/h/s/a	//?/UNC h s a	{} h s a
+join	//?/UNC/h/s/a	//?/UNC/h/s/a	?/UNC/h/s/a
+dirname	//?/UNC/h/s/a	//?/UNC/h/s	h/s
+tail	//?/UNC/h/s/a	a
+extension	//?/UNC/h/s/a	
+rootname	//?/UNC/h/s/a	//?/UNC/h/s/a
+normalize	//?/UNC/h/s/a	//?/UNC/h/s/a	C:/probe/?/UNC/h/s/a
+nativename	//?/UNC/h/s/a	\\?\UNC\h\s\a	?\UNC\h\s\a
+pathtype	\\?\C:\a	absolute
+split	\\?\C:\a	//?/C: a	//?/C:/ a
+join	\\?\C:\a	//?/C:a	//?/C:/a
+dirname	\\?\C:\a	//?/C:	//?/C:/
+tail	\\?\C:\a	a
+extension	\\?\C:\a	
+rootname	\\?\C:\a	\\?\C:\a
+normalize	\\?\C:\a	//?/C:a	//?/C:/a
+nativename	\\?\C:\a	\\?\C:a	\\?\C:\a
+pathtype	~	absolute	=	=	relative
+split	~	~
+join	~	~
+dirname	~	C:/home	=	=	.
+tail	~	me	=	=	~
+extension	~	
+rootname	~	~
+normalize	~	C:/home/me	=	=	C:/probe/~
+nativename	~	C:\home\me	=	=	~
+pathtype	~/	absolute	=	=	relative
+split	~/	~
+join	~/	~/	=	=	~
+dirname	~/	C:/home	=	=	.
+tail	~/	me	=	=	~
+extension	~/	
+rootname	~/	~/
+normalize	~/	C:/home/me	=	=	C:/probe/~
+nativename	~/	C:\home\me	=	=	~
+pathtype	~/a	absolute	=	=	relative
+split	~/a	~ a
+join	~/a	~/a
+dirname	~/a	~
+tail	~/a	a
+extension	~/a	
+rootname	~/a	~/a
+normalize	~/a	C:/home/me/a	=	=	C:/probe/~/a
+nativename	~/a	C:\home\me\a	=	=	~\a
+pathtype	~/	absolute	=	=	relative
+split	~/	~
+dirname	~/	C:/home	=	=	.
+tail	~/	me	=	=	~
+normalize	~/	C:/home/me	=	=	C:/probe/~
+pathtype	~/a	absolute	=	=	relative
+split	~/a	~ a
+join	~\a	~\a	=	=	~/a
+dirname	~/a	~
+tail	~/a	a
+extension	~\a	
+rootname	~\a	~\a
+normalize	~/a	C:/home/me/a	=	=	C:/probe/~/a
+nativename	~\a	C:\home\me\a	=	=	~\a
+pathtype	~u/a	absolute	=	=	relative
+split	~u/a	~u a
+join	~u/a	~u/a
+dirname	~u/a	~u
+tail	~u/a	a
+extension	~u/a	
+rootname	~u/a	~u/a
+normalize	~u/a	user "u" doesn't exist	=	=	C:/probe/~u/a
+nativename	~u/a	user "u" doesn't exist	=	=	~u\a
+pathtype	./C:	relative
+split	./C:	. ./C:
+join	./C:	./C:
+dirname	./C:	.
+tail	./C:	./C:
+extension	./C:	
+rootname	./C:	./C:
+normalize	./C:	C:/probe/C:
+nativename	./C:	.\C:
+pathtype	./~a	relative
+split	./~a	. ./~a	=	=	. ~a
+join	./~a	./~a
+dirname	./~a	.
+tail	./~a	./~a	=	=	~a
+extension	./~a	
+rootname	./~a	./~a
+normalize	./~a	C:/probe/~a
+nativename	./~a	.\~a
+pathtype	nul	absolute
+split	nul	nul
+join	nul	nul
+dirname	nul	nul
+tail	nul	
+extension	nul	
+rootname	nul	nul
+normalize	nul	NUL
+nativename	nul	nul
+pathtype	CON	absolute
+split	CON	CON
+join	CON	CON
+dirname	CON	CON
+tail	CON	
+extension	CON	
+rootname	CON	CON
+normalize	CON	CON
+nativename	CON	CON
+pathtype	com1	absolute
+split	com1	com1
+join	com1	com1
+dirname	com1	com1
+tail	com1	
+extension	com1	
+rootname	com1	com1
+normalize	com1	COM1
+nativename	com1	com1
+pathtype	com1:	absolute
+split	com1:	com1:
+join	com1:	com1:
+dirname	com1:	com1:
+tail	com1:	
+extension	com1:	
+rootname	com1:	com1:
+normalize	com1:	COM1
+nativename	com1:	com1:
+pathtype	COM0	relative
+split	COM0	COM0
+join	COM0	COM0
+dirname	COM0	.
+tail	COM0	COM0
+extension	COM0	
+rootname	COM0	COM0
+normalize	COM0	C:/probe/COM0
+nativename	COM0	COM0
+pathtype	lpt1:	absolute
+split	lpt1:	lpt1:
+join	lpt1:	lpt1:
+dirname	lpt1:	lpt1:
+tail	lpt1:	
+extension	lpt1:	
+rootname	lpt1:	lpt1:
+normalize	lpt1:	LPT1
+nativename	lpt1:	lpt1:
+pathtype	nul/	relative
+split	nul/	nul
+join	nul/	nul
+dirname	nul/	.
+tail	nul/	nul
+extension	nul/	
+rootname	nul/	nul/
+normalize	nul/	NUL
+nativename	nul/	nul
+pathtype	nul/a	relative
+split	nul/a	nul a
+join	nul/a	nul/a
+dirname	nul/a	nul
+tail	nul/a	a
+extension	nul/a	
+rootname	nul/a	nul/a
+normalize	nul/a	nul/a	C:/probe/nul/a
+nativename	nul/a	nul\a
+pathtype	//zipfs:/	volumerelative	=	=	absolute
+split	//zipfs:/	/ zipfs:	=	=	//zipfs:/
+join	//zipfs:/	/zipfs:	=	=	//zipfs:/
+dirname	//zipfs:/	/	=	=	//zipfs:/
+tail	//zipfs:/	zipfs:	=	=	
+extension	//zipfs:/	
+rootname	//zipfs:/	//zipfs:/
+normalize	//zipfs:/	C:/zipfs:	=	=	//zipfs:/
+nativename	//zipfs:/	\zipfs:	=	=	\\zipfs:\
+pathtype	//zipfs:/a/../b	absolute
+split	//zipfs:/a/../b	//zipfs:/a .. b	=	=	//zipfs:/ a .. b
+join	//zipfs:/a/../b	//zipfs:/a/../b
+dirname	//zipfs:/a/../b	//zipfs:/a/..
+tail	//zipfs:/a/../b	b
+extension	//zipfs:/a/../b	
+rootname	//zipfs:/a/../b	//zipfs:/a/../b
+normalize	//zipfs:/a/../b	//zipfs:/a/b	=	=	//zipfs:/b
+nativename	//zipfs:/a/../b	\\zipfs:\a\..\b
+pathtype	//zipfs:	volumerelative
+split	//zipfs:	/ zipfs:
+join	//zipfs:	/zipfs:
+dirname	//zipfs:	/
+tail	//zipfs:	zipfs:
+extension	//zipfs:	
+rootname	//zipfs:	//zipfs:
+normalize	//zipfs:	C:/zipfs:
+nativename	//zipfs:	\zipfs:
+join	a + 	a
+join	a + b	a/b
+join	a + /b	/b
+join	a + \b	/b
+join	a + //b	/b
+join	a + C:	C:
+join	a + C:b	C:b
+join	a + C:/b	C:/b
+join	a + D:/b	D:/b
+join	a + \\h\t	//h/t
+join	a + b/	a/b
+join	a + b\c	a/b/c
+join	a + ./C:b	a/C:b
+join	a + ./~b	a/~b	=	=	a/./~b
+join	a + ~	~	=	=	a/~
+join	a + ~/b	~/b	=	=	a/~/b
+join	a + con	con
+join	a + ../b	a/../b
+join	a + //zipfs:/b	//zipfs:/b
+join	a/ + 	a
+join	a/ + b	a/b
+join	a/ + /b	/b
+join	a/ + \b	/b
+join	a/ + //b	/b
+join	a/ + C:	C:
+join	a/ + C:b	C:b
+join	a/ + C:/b	C:/b
+join	a/ + D:/b	D:/b
+join	a/ + \\h\t	//h/t
+join	a/ + b/	a/b
+join	a/ + b\c	a/b/c
+join	a/ + ./C:b	a/C:b
+join	a/ + ./~b	a/~b	=	=	a/./~b
+join	a/ + ~	~	=	=	a/~
+join	a/ + ~/b	~/b	=	=	a/~/b
+join	a/ + con	con
+join	a/ + ../b	a/../b
+join	a/ + //zipfs:/b	//zipfs:/b
+join	/ + 	/
+join	/ + b	/b
+join	/ + /b	/b
+join	/ + \b	/b
+join	/ + //b	/b
+join	/ + C:	C:
+join	/ + C:b	C:b
+join	/ + C:/b	C:/b
+join	/ + D:/b	D:/b
+join	/ + \\h\t	//h/t
+join	/ + b/	/b
+join	/ + b\c	/b/c
+join	/ + ./C:b	/C:b
+join	/ + ./~b	/~b	=	=	/./~b
+join	/ + ~	~	=	=	/~
+join	/ + ~/b	~/b	=	=	/~/b
+join	/ + con	con
+join	/ + ../b	/../b
+join	/ + //zipfs:/b	//zipfs:/b
+join	C: + 	C:
+join	C: + b	C:b
+join	C: + /b	/b
+join	C: + \b	/b
+join	C: + //b	/b
+join	C: + C:	C:
+join	C: + C:b	C:b
+join	C: + C:/b	C:/b
+join	C: + D:/b	D:/b
+join	C: + \\h\t	//h/t
+join	C: + b/	C:b
+join	C: + b\c	C:b/c
+join	C: + ./C:b	C:C:b
+join	C: + ./~b	C:~b	=	=	C:./~b
+join	C: + ~	~	=	=	C:~
+join	C: + ~/b	~/b	=	=	C:~/b
+join	C: + con	con
+join	C: + ../b	C:../b
+join	C: + //zipfs:/b	//zipfs:/b
+join	C:/ + 	C:/
+join	C:/ + b	C:/b
+join	C:/ + /b	/b
+join	C:/ + \b	/b
+join	C:/ + //b	/b
+join	C:/ + C:	C:
+join	C:/ + C:b	C:b
+join	C:/ + C:/b	C:/b
+join	C:/ + D:/b	D:/b
+join	C:/ + \\h\t	//h/t
+join	C:/ + b/	C:/b
+join	C:/ + b\c	C:/b/c
+join	C:/ + ./C:b	C:/C:b
+join	C:/ + ./~b	C:/~b	=	=	C:/./~b
+join	C:/ + ~	~	=	=	C:/~
+join	C:/ + ~/b	~/b	=	=	C:/~/b
+join	C:/ + con	con
+join	C:/ + ../b	C:/../b
+join	C:/ + //zipfs:/b	//zipfs:/b
+join	c:a + 	c:a
+join	c:a + b	c:a/b
+join	c:a + /b	/b
+join	c:a + \b	/b
+join	c:a + //b	/b
+join	c:a + C:	C:
+join	c:a + C:b	C:b
+join	c:a + C:/b	C:/b
+join	c:a + D:/b	D:/b
+join	c:a + \\h\t	//h/t
+join	c:a + b/	c:a/b
+join	c:a + b\c	c:a/b/c
+join	c:a + ./C:b	c:a/C:b
+join	c:a + ./~b	c:a/~b	=	=	c:a/./~b
+join	c:a + ~	~	=	=	c:a/~
+join	c:a + ~/b	~/b	=	=	c:a/~/b
+join	c:a + con	con
+join	c:a + ../b	c:a/../b
+join	c:a + //zipfs:/b	//zipfs:/b
+join	//h/s + 	//h/s
+join	//h/s + b	//h/s/b
+join	//h/s + /b	/b
+join	//h/s + \b	/b
+join	//h/s + //b	/b
+join	//h/s + C:	C:
+join	//h/s + C:b	C:b
+join	//h/s + C:/b	C:/b
+join	//h/s + D:/b	D:/b
+join	//h/s + \\h\t	//h/t
+join	//h/s + b/	//h/s/b
+join	//h/s + b\c	//h/s/b/c
+join	//h/s + ./C:b	//h/s/C:b
+join	//h/s + ./~b	//h/s/~b	=	=	//h/s/./~b
+join	//h/s + ~	~	=	=	//h/s/~
+join	//h/s + ~/b	~/b	=	=	//h/s/~/b
+join	//h/s + con	con
+join	//h/s + ../b	//h/s/../b
+join	//h/s + //zipfs:/b	//zipfs:/b
+join	~ + 	~
+join	~ + b	~/b
+join	~ + /b	/b
+join	~ + \b	/b
+join	~ + //b	/b
+join	~ + C:	C:
+join	~ + C:b	C:b
+join	~ + C:/b	C:/b
+join	~ + D:/b	D:/b
+join	~ + \\h\t	//h/t
+join	~ + b/	~/b
+join	~ + b\c	~/b/c
+join	~ + ./C:b	~/C:b
+join	~ + ./~b	~/~b	=	=	~/./~b
+join	~ + ~	~	=	=	~/~
+join	~ + ~/b	~/b	=	=	~/~/b
+join	~ + con	con
+join	~ + ../b	~/../b
+join	~ + //zipfs:/b	//zipfs:/b
+join	nul + 	nul
+join	nul + b	nul/b
+join	nul + /b	/b
+join	nul + \b	/b
+join	nul + //b	/b
+join	nul + C:	C:
+join	nul + C:b	C:b
+join	nul + C:/b	C:/b
+join	nul + D:/b	D:/b
+join	nul + \\h\t	//h/t
+join	nul + b/	nul/b
+join	nul + b\c	nul/b/c
+join	nul + ./C:b	nul/C:b
+join	nul + ./~b	nul/~b	=	=	nul/./~b
+join	nul + ~	~	=	=	nul/~
+join	nul + ~/b	~/b	=	=	nul/~/b
+join	nul + con	con
+join	nul + ../b	nul/../b
+join	nul + //zipfs:/b	//zipfs:/b
+join	 + 	
+join	 + b	b
+join	 + /b	/b
+join	 + \b	/b
+join	 + //b	/b
+join	 + C:	C:
+join	 + C:b	C:b
+join	 + C:/b	C:/b
+join	 + D:/b	D:/b
+join	 + \\h\t	//h/t
+join	 + b/	b
+join	 + b\c	b/c
+join	 + ./C:b	./C:b
+join	 + ./~b	./~b
+join	 + ~	~
+join	 + ~/b	~/b
+join	 + con	con
+join	 + ../b	../b
+join	 + //zipfs:/b	//zipfs:/b
+join	//zipfs:/ + 	/zipfs:	=	=	//zipfs:/
+join	//zipfs:/ + b	/zipfs:b	=	=	//zipfs:/b
+join	//zipfs:/ + /b	/b
+join	//zipfs:/ + \b	/b
+join	//zipfs:/ + //b	/b
+join	//zipfs:/ + C:	C:
+join	//zipfs:/ + C:b	C:b
+join	//zipfs:/ + C:/b	C:/b
+join	//zipfs:/ + D:/b	D:/b
+join	//zipfs:/ + \\h\t	//h/t
+join	//zipfs:/ + b/	/zipfs:b	=	=	//zipfs:/b
+join	//zipfs:/ + b\c	/zipfs:b/c	=	=	//zipfs:/b\c
+join	//zipfs:/ + ./C:b	/zipfs:C:b	=	=	//zipfs:/./C:b
+join	//zipfs:/ + ./~b	/zipfs:~b	=	=	//zipfs:/./~b
+join	//zipfs:/ + ~	~	=	=	//zipfs:/~
+join	//zipfs:/ + ~/b	~/b	=	=	//zipfs:/~/b
+join	//zipfs:/ + con	con
+join	//zipfs:/ + ../b	/zipfs:../b	=	=	//zipfs:/../b
+join	//zipfs:/ + //zipfs:/b	//zipfs:/b

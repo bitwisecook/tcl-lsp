@@ -52,12 +52,15 @@ use tcl_runtime_api::guard::{
     GuardDomain, GuardDomains, GuardError, GuardIdentity, GuardManager, GuardToken, NamespaceEvent,
 };
 use tcl_runtime_api::{CommandEvaluation, RegisteredBacking};
+use tcl_syntax::folded_lines::FoldedLines;
 
 use crate::arity::{Rewrite, UsageWords};
 use crate::builtins;
+use crate::cmd_trace::VarTraceAction;
 use crate::frame::{FrameStack, Link, VarError, VarHome};
 use crate::namespace::{CommandBinding, Namespaces, NsId, RenameOutcome, GLOBAL};
 use crate::obj::{self, Owned, TclObj};
+use crate::origin::{FoldedLiterals, ScriptOrigin, ScriptPlace};
 use crate::parse::{self, WordBody, WordPart};
 use crate::vars::LinkConflict;
 
@@ -188,12 +191,9 @@ pub(crate) struct CallMeta<'a> {
     /// The proc's [`ProcDef::identity`] — resolves the `info frame` `proc` key
     /// (`None` for a lambda or method).
     pub identity: Option<&'a Rc<()>>,
-    /// The file the body was defined in (`source`d) — makes its `info frame`
-    /// `type source` with this `file`.
-    pub source: Option<Rc<[u8]>>,
-    /// The body's `info frame` line base (file-absolute for a source-defined
-    /// proc, 0 otherwise).
-    pub body_line_base: u32,
+    /// Where the body is written. One a file holds makes its `info frame`
+    /// `type source` with that `file`.
+    pub origin: ScriptOrigin,
     /// `(local, target)` instance-variable links to pre-install into the call
     /// frame: the method's declared variables, where `target` is the namespace
     /// storage name (== `local` for public vars, a mangled name for TIP 500
@@ -240,8 +240,8 @@ pub(crate) enum ExpressionPlace {
 pub(crate) enum SubstPlace {
     /// In the enclosing frame, their lines counted from its own.
     Enclosing,
-    /// In the enclosing frame, the string starting at this file and line.
-    Inline(Option<Rc<[u8]>>, u32),
+    /// In the enclosing frame, the string being written there.
+    Inline(ScriptOrigin),
     /// A level down, as code of its own.
     Own,
 }
@@ -279,13 +279,14 @@ struct CmdFrame {
     /// `info frame` `level` reachability test (TclInfoFrame) walks the caller
     /// chain by this index. `0` is the global frame.
     frame_index: usize,
-    /// Added to a body-relative line to get the reported `line`. `0` for
-    /// top-level / `eval` / eval-defined procs (body-relative, matching tclsh);
-    /// for a proc defined in a `source`d file it is the file line where the body
-    /// began minus one, so its commands report file-absolute lines. An inline
-    /// body (`if`/`while`/`catch`) temporarily re-points this at the sub-body's
-    /// own base while it runs (`eval_shared_located_body`).
-    line_base: u32,
+    /// Where the script is, whose `line_base` is added to a body-relative line
+    /// to get the reported `line`. `0` for top-level / `eval` / eval-defined
+    /// procs (body-relative, matching tclsh); for a proc defined in a
+    /// `source`d file it is the file line where the body began minus one, so
+    /// its commands report file-absolute lines. An inline body
+    /// (`if`/`while`/`catch`) temporarily re-points this at the sub-body's own
+    /// place while it runs (`eval_shared_located_body`).
+    place: ScriptPlace,
     /// The `line_base` of the **enclosing `codePtr->source`** — the proc/lambda/
     /// eval body this frame's commands ultimately belong to — captured at frame
     /// creation and *not* moved by the inline-body `line_base` shifts above. The
@@ -294,9 +295,13 @@ struct CmdFrame {
     /// inline `catch`/`if` body shares with its proc).
     proc_line_base: u32,
     /// The currently-executing command at this level (the `cmd` key) and its
-    /// reported source line (the `line` key).
+    /// source line, which with the lines folded ahead of it is the reported one
+    /// (the `line` key).
     cmd: Vec<u8>,
     line: u32,
+    line_folds: u32,
+    /// Whether that command is in a substitution.
+    substituted: bool,
     /// TclOO method context for `info frame`: `(method-name, declarer-kind,
     /// declarer)` where kind is `class`/`object`. Present for a method
     /// body, where C reports `method`/`class`|`object` instead of `proc`.
@@ -310,8 +315,7 @@ struct CmdFrame {
 /// A TIP 280 literal-argument location (C's `lineLABCPtr` entry).
 struct ArgLoc {
     obj: *mut TclObj,
-    file: Option<Rc<[u8]>>,
-    line: u32,
+    origin: ScriptOrigin,
     /// The original argument vector's end also identifies slices passed on to
     /// definition subcommands.
     argv_end: *const *mut TclObj,
@@ -322,11 +326,45 @@ struct ArgLoc {
     compiled: bool,
 }
 
+/// Where the words of a command are written.
+struct CommandWords<'src> {
+    src: &'src [u8],
+    /// The command's own place, its folds those of the script `src`.
+    place: ScriptPlace,
+    start: usize,
+    file: Option<Rc<[u8]>>,
+    in_procedure: bool,
+    rule: tcl_dialect::BraceBackslashNewline,
+    /// Whether the lines its literals fold stay with their values.
+    notes_folds: bool,
+}
+
+impl CommandWords<'_> {
+    /// The place of `word`, `written` so up to the next one.
+    fn word(&self, word: &parse::Word, written: &[u8]) -> ScriptPlace {
+        let at = word.start.min(self.src.len());
+        let mut place = self.place.clone();
+        place.line_base += count_newlines(&self.src[self.start..at]);
+        let braced = word.kind == parse::WordKind::Braced && !word.expand;
+        let folds = place.folds.take();
+        if let Some(folds) = &folds {
+            place.folded += (folds.before(at) - folds.before(self.start)) as u32;
+        }
+        if braced && (folds.is_some() || written.contains(&b'\\')) {
+            let end = written.iter().rposition(|&byte| byte == b'}').unwrap_or(0);
+            place.folds =
+                FoldedLines::of_braced_word(written.get(1..end).unwrap_or(b""), self.rule)
+                    .or_else(|| folds?.within(at + 1..at + end));
+        }
+        place
+    }
+}
+
 /// A script on its way into an interpreter.
 pub(crate) struct ChildScript {
     text: Vec<u8>,
-    /// The file and line that hold it, if any do.
-    location: Option<(Option<Rc<[u8]>>, u32)>,
+    /// Where it is written, if that is known.
+    origin: Option<ScriptOrigin>,
     evaluation: CommandEvaluation,
 }
 
@@ -335,7 +373,7 @@ pub(crate) struct ChildScript {
 /// prefix, and whether it was registered through the deprecated 8.x
 /// `trace variable` form — which decides the op word its callback receives,
 /// here exactly as on the explicit-unset path.
-type VarTeardownCallback = (Vec<u8>, Vec<u8>, Vec<u8>, bool);
+type VarTeardownCallback = (Vec<u8>, Vec<u8>, VarTraceAction, bool);
 
 /// The outcome of an ensemble `-unknown` handler (`EnsembleUnknownCallback`).
 enum EnsembleUnknown {
@@ -378,14 +416,54 @@ impl CmdFrame {
             level: 0,
             omit_level: false,
             frame_index: 0,
-            line_base: 0,
+            place: ScriptPlace::default(),
             proc_line_base: 0,
             cmd: Vec::new(),
             line: 1,
+            line_folds: 0,
+            substituted: false,
             oo: None,
             lambda: None,
         }
     }
+
+    /// Move the frame to the script at `origin`.
+    fn at(mut self, origin: ScriptOrigin) -> Self {
+        self.kind = match (&origin.file, origin.in_procedure) {
+            (Some(_), _) => FrameKind::Source,
+            (None, true) => FrameKind::Proc,
+            (None, false) => FrameKind::Eval,
+        };
+        self.file = origin.file;
+        self.proc_line_base = origin.place.line_base;
+        self.place = origin.place;
+        self
+    }
+
+    /// Point the frame at a script of its own at `place`, as its commands run.
+    fn enter(&mut self, place: ScriptPlace) -> SavedCommand {
+        SavedCommand {
+            place: std::mem::replace(&mut self.place, place),
+            cmd: std::mem::take(&mut self.cmd),
+            line: self.line,
+            line_folds: self.line_folds,
+        }
+    }
+
+    fn leave(&mut self, saved: SavedCommand) {
+        self.place = saved.place;
+        self.cmd = saved.cmd;
+        self.line = saved.line;
+        self.line_folds = saved.line_folds;
+    }
+}
+
+/// The command of a frame that a nested script shares.
+struct SavedCommand {
+    place: ScriptPlace,
+    cmd: Vec<u8>,
+    line: u32,
+    line_folds: u32,
 }
 
 /// The 1-based source line of byte `offset` in `src` — `1 + count('\n' in
@@ -920,13 +998,10 @@ pub struct ProcDef {
     /// Shared by every relocated copy of one definition, so a running body can
     /// be matched to the command that now holds it.
     pub identity: Rc<()>,
-    /// The file the proc was defined in (`source`d), if any — makes its body
-    /// frame `type source` with this `file` (`info frame`).
-    pub source: Option<Rc<[u8]>>,
-    /// The line base for the body's `info frame` lines: `0` (body-relative) for
-    /// an eval-defined proc, or the defining file line minus one for one defined
-    /// in a `source`d file (so its commands report file-absolute lines).
-    pub body_line_base: u32,
+    /// Where the body is written. One defined in a `source`d file makes its
+    /// body frame `type source` with that `file` and its lines (`info frame`);
+    /// any other counts its own.
+    pub(crate) origin: ScriptOrigin,
     /// The compiled body, when a generated module supplied one
     /// (`tcl_codegen_proc_define_native`). `None` — the only value the `proc`
     /// command ever produces — means the source `body` is the only body.
@@ -1218,6 +1293,7 @@ pub struct InterpState {
     /// procedure with no source file still records the lines of literal
     /// inline control bodies. Entries live for the dispatch of their command.
     arg_locs: RefCell<Vec<ArgLoc>>,
+    folded_literals: FoldedLiterals,
     /// How the emulated release evaluates the commands of the script now
     /// running: compiled, as it does a body, an `eval` or `uplevel` script, a
     /// `source`d file or stdin, or directly, as the script file `tclsh` is
@@ -1255,6 +1331,8 @@ pub struct InterpState {
     /// Whether the release compiles the control command whose body
     /// [`Interp::eval_control_body`] runs next, where its caller says.
     compiled_control_body: Cell<Option<bool>>,
+    /// See [`Interp::error_is_body_fault`].
+    error_is_body_fault: Cell<bool>,
     /// Set while a `continue` completes that no loop of its script takes
     /// (`TclVersion::for_step_continues_outer_loop`).
     pub(crate) continue_leaves_script: Cell<bool>,
@@ -1526,7 +1604,8 @@ impl Interp {
         events: Rc<RefCell<crate::cmd_event::EventQueue>>,
     ) -> Interp {
         let result = obj::new_obj();
-        let system_encoding = host.system_encoding().into();
+        let system_encoding =
+            tcl_cmd_core::encoding::initial_system_encoding(DEFAULT_RUNTIME_VERSION, &*host);
         // SAFETY: `result` is freshly created; the interp takes the owning ref.
         unsafe { obj::incr_ref_count(result) };
         let mut guards = GuardManager::default();
@@ -1579,6 +1658,7 @@ impl Interp {
             oo: RefCell::new(crate::cmd_oo::OoState::default()),
             cmd_frames: RefCell::new(Vec::new()),
             arg_locs: RefCell::new(Vec::new()),
+            folded_literals: FoldedLiterals::default(),
             evaluation: Cell::new(CommandEvaluation::Direct),
             next_evaluation: Cell::new(None),
             replaced_values: RefCell::default(),
@@ -1590,6 +1670,7 @@ impl Interp {
             next_proc_body: Cell::new(false),
             next_top_level_file: Cell::new(false),
             compiled_control_body: Cell::new(None),
+            error_is_body_fault: Cell::new(false),
             continue_leaves_script: Cell::new(false),
             eval_depth: Cell::new(0),
             var_trace_epoch: Cell::new(1),
@@ -1660,12 +1741,14 @@ impl Interp {
     /// a restricted one). Interior-mutable since the interp is shared via `Rc`.
     pub fn set_host(&self, host: Rc<dyn tcl_platform::Host>) {
         self.invalidate_interpreter_policy();
-        let system_encoding = host.system_encoding().into();
+        let system_encoding =
+            tcl_cmd_core::encoding::initial_system_encoding(self.runtime_version(), &*host);
         *self.0.host.borrow_mut() = host;
         self.channels
             .borrow()
             .reset_process_state_if_owner(self.runtime_version(), system_encoding);
         let mut interp = self.clone();
+        crate::cmd_registry::select(&mut interp);
         interp.rebootstrap_host_globals(false);
         if interp.is_safe.get() {
             interp.scrub_host_globals_for_safe();
@@ -1779,10 +1862,13 @@ impl Interp {
         if self.runtime_version() != version {
             self.packages.borrow_mut().repin_loaders(version);
         }
+        let initial =
+            |version| tcl_cmd_core::encoding::initial_system_encoding(version, &*self.host());
+        let encodings = (initial(self.runtime_version()), initial(version));
         self.0.runtime_version.set(version);
         self.channels
             .borrow()
-            .reset_standard_channels_if_owner(version);
+            .follow_release_if_owner(version, encodings);
         {
             let mut namespaces = self.namespaces.borrow_mut();
             namespaces.ns_var_global_fallback = version.namespace_var_global_fallback();
@@ -1793,6 +1879,7 @@ impl Interp {
         // the pre-provided entries were written against the *previous* pin —
         // re-derive them.
         self.packages.borrow_mut().provide_core(version);
+        crate::cmd_registry::select(self);
     }
 
     /// The printing precision, shared with the interpreter's children.
@@ -2253,28 +2340,29 @@ impl Interp {
         namespaces.resolve_generation(GLOBAL, name)
     }
 
-    /// Whether a procedure `name` with `body`, defined here and now, only loads
-    /// what this runtime's own `clock` stands in for.
-    pub(crate) fn proc_loads_clock(&self, name: &[u8], body: &[u8]) -> bool {
-        tcl_syntax::naming::written_command_tail(name) == b"clock"
-            && self
-                .namespaces
-                .borrow_mut()
-                .command_home_ns(self.current_ns.get(), name)
-                == GLOBAL
-            && (self.shipped_builtin_generation(b"clock").is_some()
-                || self.shipped_ensemble_generation(b"clock").is_some())
-            && tcl_registry::shipped_ensembles::makes_clock_loaders(&String::from_utf8_lossy(body))
-    }
-
-    /// Whether the member command `target` loads what this runtime's own
-    /// ensemble stands in for.
-    fn member_loads_script(&self, target: &[u8]) -> bool {
-        matches!(self.namespaces.borrow().resolve(GLOBAL, target), Some(Command::Proc(def))
-        if tcl_registry::shipped_ensembles::loads_clock_script(
-            &String::from_utf8_lossy(target),
-            &String::from_utf8_lossy(&def.body),
-        ))
+    /// Whether a procedure `name` with `body`, defined here and now, is the
+    /// Tcl library's `clock` or a member of it, where this runtime has its own.
+    pub(crate) fn is_clock_library_proc(&self, name: &[u8], body: &[u8]) -> bool {
+        use tcl_registry::shipped_ensembles::{is_clock_library_member, makes_clock_loaders};
+        let tail = tcl_syntax::naming::written_command_tail(name);
+        if !matches!(tail, b"clock" | b"add" | b"format" | b"scan") {
+            return false;
+        }
+        let body = String::from_utf8_lossy(body);
+        let home = {
+            let mut namespaces = self.namespaces.borrow_mut();
+            let home = namespaces.command_home_ns(self.current_ns.get(), name);
+            namespaces.qualified_name(home)
+        };
+        if tail == b"clock" {
+            return home == b"::"
+                && makes_clock_loaders(&body)
+                && (self.shipped_builtin_generation(tail).is_some()
+                    || self.shipped_ensemble_generation(tail).is_some());
+        }
+        let member = [&home, b"::".as_slice(), tail].concat();
+        is_clock_library_member(&String::from_utf8_lossy(&member), &body)
+            && self.shipped_builtin_generation(&member).is_some()
     }
 
     /// An ensemble intrinsic is valid while the shipped map and the builtins
@@ -2290,7 +2378,6 @@ impl Interp {
                     };
                     self.shipped_builtin_generation(target).is_some()
                         || !target.starts_with(b"::tcl::")
-                        || self.member_loads_script(target)
                 })
             })
     }
@@ -2419,7 +2506,7 @@ impl Interp {
         }
         let traces = self.traces.borrow();
         if (domains.contains(GuardDomain::CommandTrace) && !traces.cmd_traces.is_empty())
-            || (domains.contains(GuardDomain::VariableTrace) && !traces.traces.is_empty())
+            || (domains.contains(GuardDomain::VariableTrace) && traces.has_script_var_trace())
         {
             return Err(GuardError::PrerequisiteUnsatisfied);
         }
@@ -3191,17 +3278,13 @@ impl Interp {
         // built list) has no location and stays body-relative (`type proc`),
         // matching C's literal line table rather than a whole-file "am I
         // sourcing" flag.
-        let (source, body_line_base) = match self.arg_loc(body_obj) {
-            Some((file @ Some(_), line)) => (file, line.saturating_sub(1)),
-            _ => (None, 0),
-        };
+        let origin = self.definition_origin(body_obj);
         let def = Rc::new(ProcDef {
             params,
             body,
             ns,
             identity: Rc::default(),
-            source,
-            body_line_base,
+            origin,
             native,
         });
         self.bind_command_replacement(ns, &tail, Command::Proc(def));
@@ -3538,17 +3621,11 @@ impl Interp {
             .cmd_frames
             .borrow()
             .last()
-            .map(|f| (f.line.saturating_sub(f.line_base), f.cmd.clone()))
+            .map(|f| (f.line.saturating_sub(f.place.line_base), f.cmd.clone()))
         else {
             return;
         };
         self.log_command_bytes(line, &cmd);
-    }
-
-    /// The reported `line` of the command currently executing at the top of the
-    /// `info frame` stack (for fixing a source-defined proc's body line base).
-    fn current_cmd_line(&self) -> u32 {
-        self.cmd_frames.borrow().last().map_or(1, |f| f.line)
     }
 
     /// Whether `name` resolves to an ensemble command (`namespace ensemble
@@ -3854,12 +3931,12 @@ impl Interp {
     ///
     /// Taken only when nothing can observe the read differently from a plain
     /// cell load: the cell holds a scalar (not a link, which crosses tables and
-    /// is the coordinator's walk), and the interpreter has no variable traces at
-    /// all. `None` means "no fast path" — an unbound slot, an undefined or
+    /// is the coordinator's walk), and no script has a variable trace. A running
+    /// `vwait`'s trace is not for reads. `None` means "no fast path" — an unbound slot, an undefined or
     /// linked cell, or a traced interpreter — and the caller takes the name path,
     /// which owns the link walk, the trace firing, and the error text.
     pub(crate) fn codegen_slot_scalar(&self, slot: usize) -> Option<*mut TclObj> {
-        if !self.traces.borrow().traces.is_empty() {
+        if self.traces.borrow().has_script_var_trace() {
             return None;
         }
         match self.frames.borrow().compiled_slot_var(slot)? {
@@ -4123,7 +4200,7 @@ impl Interp {
             self.normalised_script_filename()
                 .unwrap_or_else(|| Rc::from(name.as_slice())),
         );
-        frame.line_base = 0;
+        frame.place = ScriptPlace::default();
         self.next_evaluation.set(Some(evaluation));
         let code = self.eval_framed_unpublished(script, frame);
         self.script_filename.replace(previous_filename);
@@ -4289,26 +4366,23 @@ impl Interp {
         self.script_filename.replace(Some(filename));
     }
 
-    /// Evaluate a TclOO definition body. With `src = Some((file, line_base))`
-    /// (the body was defined while sourcing a file) it runs in a `type source`
+    /// Evaluate a TclOO definition body. With an `origin` in a
+    /// file (the body was defined while sourcing one) it runs in a `type source`
     /// frame, so its commands — and the method bodies they define — report
     /// file-absolute `info frame` lines (TIP 280). Otherwise it is a plain
     /// evaluation with lines of its own.
-    pub(crate) fn eval_def_body(&mut self, body: &[u8], src: Option<(Rc<[u8]>, u32)>) -> Code {
+    pub(crate) fn eval_def_body(&mut self, body: &[u8], origin: Option<ScriptOrigin>) -> Code {
         self.clear_return_options();
         let mut frame = self.inherited_cmd_frame();
         frame.oo = None;
         frame.proc = None;
+        frame.omit_level = false;
         {
             let frames = self.frames.borrow();
             frame.level = frames.current_level();
             frame.frame_index = frames.current_frame_index();
         }
-        (frame.kind, frame.file, frame.line_base) = match src {
-            Some((file, line_base)) => (FrameKind::Source, Some(file), line_base),
-            None => (FrameKind::Eval, None, 0),
-        };
-        self.eval_framed(body, frame)
+        self.eval_framed(body, frame.at(origin.unwrap_or_default()))
     }
 
     /// `uplevel`: evaluate `script` in the variable scope **and** namespace of
@@ -4364,7 +4438,8 @@ impl Interp {
         // invoking proc's name and runs at the target call level (with no
         // `level` key, the redirected scope). Matches tclsh, where `uplevel`'s
         // body is not inlined into the proc bytecode.
-        let frame = self.uplevel_frame(target_level);
+        let origin = ScriptOrigin::relative(self.folded_literals.get(script));
+        let frame = self.uplevel_frame(target_level).at(origin);
         let code = self.eval_framed_unpublished(ScriptSource::Bytes(script), frame);
         self.frames.borrow_mut().set_active_level(prev_level);
         self.current_ns.set(prev_ns);
@@ -4380,8 +4455,17 @@ impl Interp {
     }
 
     /// [`Self::ns_eval`] for `namespace inscope`, whose error frame names it.
-    pub(crate) fn ns_inscope(&mut self, name: &[u8], body: &[u8], call: &[*mut TclObj]) -> Code {
-        self.ns_eval_framed(name, body, None, None, Some(("inscope", call)))
+    /// `script` is its sole argument, if it has one.
+    pub(crate) fn ns_inscope(
+        &mut self,
+        name: &[u8],
+        body: &[u8],
+        script: Option<*mut TclObj>,
+        call: &[*mut TclObj],
+    ) -> Code {
+        let folds = script.and_then(|script| self.value_folds(script));
+        let origin = Some(ScriptOrigin::relative(folds));
+        self.ns_eval_framed(name, body, origin, None, Some(("inscope", call)))
     }
 
     /// `namespace eval`-style body evaluation in `name` for callers that supply
@@ -4402,16 +4486,16 @@ impl Interp {
         obj: *mut TclObj,
         call: &[*mut TclObj],
     ) -> Code {
-        let loc = self.arg_loc(obj);
+        let origin = self.script_origin(obj);
         let bytes = obj_bytes(obj);
         let list = crate::list::is_pure_list(obj).then_some(obj);
-        self.ns_eval_framed(name, &bytes, loc, list, Some(("eval", call)))
+        self.ns_eval_framed(name, &bytes, origin, list, Some(("eval", call)))
     }
 
     /// Shared `namespace eval` core: enter `name`, push a namespace var-scope
     /// frame *and* a `CmdFrame` for the body (C's `namespace eval` is its own
     /// `info frame` level — depth and `info level` both advance — with `proc`
-    /// cleared and `level` reported relative to the new scope). `loc` is the
+    /// cleared and `level` reported relative to the new scope). `origin` is the
     /// body's TIP 280 location when it is a located literal (`type source`),
     /// else `None` (`type eval`). A `list` body is that canonical list, one
     /// command dispatched directly (`TclEvalObjEx`).
@@ -4419,7 +4503,7 @@ impl Interp {
         &mut self,
         name: &[u8],
         body: &[u8],
-        loc: Option<(Option<Rc<[u8]>>, u32)>,
+        origin: Option<ScriptOrigin>,
         list: Option<*mut TclObj>,
         invoked: Option<(&'static str, &[*mut TclObj])>,
     ) -> Code {
@@ -4456,28 +4540,16 @@ impl Interp {
                     .borrow_mut()
                     .set_words(call.iter().map(|&word| Owned::share(word)).collect());
             }
-            let (kind, file, line_base) = match loc {
-                Some((file, line)) => (FrameKind::Source, file, line.saturating_sub(1)),
-                None => (FrameKind::Eval, None, 0),
-            };
             let (ns_level, ns_index) = {
                 let f = interp.frames.borrow();
                 (f.current_level(), f.current_frame_index())
             };
             let frame = CmdFrame {
-                kind,
-                file,
-                proc: None,
                 level: ns_level,
-                omit_level: false,
                 frame_index: ns_index,
-                line_base,
-                proc_line_base: line_base,
-                cmd: Vec::new(),
-                line: 1,
-                oo: None,
-                lambda: None,
-            };
+                ..CmdFrame::root()
+            }
+            .at(origin.unwrap_or_default());
             // 8.4 compiles the text of a list here.
             let list = list.filter(|_| interp.runtime_version() >= tcl_dialect::TclVersion::V8_5);
             let code = match list {
@@ -5015,6 +5087,11 @@ impl Interp {
             name,
             key,
         )
+    }
+
+    /// Whether a link under another name reaches the variable at `home`.
+    pub(crate) fn links_rename(&self, home: &crate::vars::TraceHome) -> bool {
+        crate::vars::links_rename(&self.frames.borrow(), &self.namespaces.borrow(), home)
     }
 
     pub(crate) fn discard_trace_binding(&self, name: &[u8]) {
@@ -5581,15 +5658,22 @@ impl Interp {
             for id in order {
                 // Still registered? A previous callback in this group may
                 // have removed it from C's live linked-list walk.
-                let Some((cmd, old_style)) = self
+                let Some((action, old_style)) = self
                     .traces
                     .borrow()
                     .traces
                     .iter()
                     .find(|trace| trace.id == id)
-                    .map(|trace| (trace.command.clone(), trace.old_style))
+                    .map(|trace| (trace.action.clone(), trace.old_style))
                 else {
                     continue;
+                };
+                let cmd = match action {
+                    VarTraceAction::Script(command) => command,
+                    VarTraceAction::Wait(changed) => {
+                        changed.set(true);
+                        continue;
+                    }
                 };
                 let op_word = tcl_cmd_core::trace::callback_op_word(&op_name, old_style);
                 let args = crate::list::new_list_obj(&[
@@ -6927,7 +7011,7 @@ impl Interp {
                 (
                     report_name.to_vec(),
                     report_elem.to_vec(),
-                    t.command.clone(),
+                    t.action.clone(),
                     t.old_style,
                 )
             })
@@ -6966,7 +7050,7 @@ impl Interp {
                     fqn.extend_from_slice(e);
                     fqn.push(b')');
                 }
-                victims.push((fqn, Vec::new(), t.command.clone(), t.old_style));
+                victims.push((fqn, Vec::new(), t.action.clone(), t.old_style));
             }
             !hit
         });
@@ -7031,7 +7115,14 @@ impl Interp {
         let saved_options = self.take_return_options();
         // C ends the unwinding of a deleted coroutine for an unset trace.
         let rewinding = self.cancellation.borrow().is_rewinding();
-        for (name, elem, cmd, old_style) in victims {
+        for (name, elem, action, old_style) in victims {
+            let cmd = match action {
+                VarTraceAction::Script(command) => command,
+                VarTraceAction::Wait(changed) => {
+                    changed.set(true);
+                    continue;
+                }
+            };
             // A trace registered the deprecated way is called with the `rwua`
             // letter, not the operation name — the teardown path must honour
             // that exactly as the explicit-unset path does (`TraceVarProc`,
@@ -8070,6 +8161,7 @@ impl Interp {
             Some(i) if !i.is_empty() => (Some(i.to_vec()), true),
             _ => (None, false),
         };
+        self.error_is_body_fault.set(false);
         *self.exc.borrow_mut() = ExceptionState {
             info,
             code: errorcode.unwrap_or(b"NONE").to_vec(),
@@ -8119,6 +8211,7 @@ impl Interp {
         if self.exc.borrow().already_logged {
             return;
         }
+        self.error_is_body_fault.set(false);
         // TIP 348: record this frame's inner context / uplevel boundary into the
         // error stack (the errorStack half of C's `Tcl_LogCommandInfo`).
         self.error_stack_log(cmd_bytes);
@@ -8130,7 +8223,7 @@ impl Interp {
         // This is the *only* writer of `error_line`; it persists across `catch`
         // and a subsequent `error msg info`.
         let line = self.cmd_frames.borrow().last().map_or(raw_line, |f| {
-            (f.line_base + raw_line)
+            (f.place.line_base + raw_line)
                 .saturating_sub(f.proc_line_base)
                 .max(1)
         });
@@ -8484,7 +8577,10 @@ impl Interp {
         };
         let mut pairs = vec![
             (b"type".to_vec(), f.kind.as_bytes().to_vec()),
-            (b"line".to_vec(), f.line.to_string().into_bytes()),
+            (
+                b"line".to_vec(),
+                (f.line + f.line_folds).to_string().into_bytes(),
+            ),
         ];
         if let Some(file) = &f.file {
             pairs.push((b"file".to_vec(), file.to_vec()));
@@ -8700,6 +8796,7 @@ impl Interp {
 
     /// Publish + reset, for `catch`/`try` once they have captured the options.
     pub(crate) fn publish_and_reset_error(&mut self) {
+        self.error_is_body_fault.set(false);
         self.publish_error();
     }
 
@@ -8919,7 +9016,7 @@ impl Interp {
 
     /// [`Self::eval_framed`] for a body in the bytecode of the script around it.
     fn eval_inlined(&mut self, src: &[u8], mut frame: CmdFrame) -> Code {
-        frame.proc_line_base = frame.line_base;
+        frame.proc_line_base = frame.place.line_base;
         self.eval_script(src, Some(frame))
     }
 
@@ -8931,7 +9028,7 @@ impl Interp {
         // measured from this body's base (an inline `catch`/`if` body, by
         // contrast, shares the enclosing frame via `eval_shared_located_body` and
         // keeps the proc's `proc_line_base`).
-        frame.proc_line_base = frame.line_base;
+        frame.proc_line_base = frame.place.line_base;
         self.eval_script_mode_unpublished(src, Some(frame), false)
     }
 
@@ -9063,9 +9160,9 @@ impl Interp {
     /// override fields ([`eval_uplevel`](Self::eval_uplevel)/
     /// [`eval_sourced`](Self::eval_sourced)).
     fn inherited_cmd_frame(&self) -> CmdFrame {
-        let line_base = self.current_cmd_line().saturating_sub(1);
         let cmd_frames = self.cmd_frames.borrow();
         let top = cmd_frames.last();
+        let line_base = top.map_or(0, |f| f.line.saturating_sub(1));
         CmdFrame {
             kind: top.map_or(FrameKind::Eval, |f| f.kind),
             file: top.and_then(|f| f.file.clone()),
@@ -9078,10 +9175,16 @@ impl Interp {
             // identity so the `info frame` `level` reachability test sees it as
             // the same CallFrame.
             frame_index: top.map_or(0, |f| f.frame_index),
-            line_base,
+            place: ScriptPlace {
+                line_base,
+                folded: top.map_or(0, |f| f.line_folds),
+                folds: None,
+            },
             proc_line_base: line_base,
             cmd: Vec::new(),
             line: 1,
+            line_folds: 0,
+            substituted: false,
             oo: top.and_then(|f| f.oo.clone()),
             lambda: top.and_then(|f| f.lambda.clone()),
         }
@@ -9091,7 +9194,11 @@ impl Interp {
     /// release compiles it ([`Self::release_compiles_control`]).
     pub(crate) fn eval_compiled_control_body(&mut self, body: *mut TclObj, compiled: bool) -> Code {
         self.compiled_control_body.set(Some(compiled));
-        self.eval_control_body(body)
+        let code = self.eval_control_body(body);
+        if compiled && code == Code::Error && self.error_is_body_fault() {
+            self.clear_error_logged();
+        }
+        code
     }
 
     /// The body of a `dict` subcommand, which C locates by the word `before` it,
@@ -9116,7 +9223,7 @@ impl Interp {
     ) -> (Code, bool) {
         let depth = self.cmd_frames.borrow().len();
         let frame = (literal_if_compiled == Some(true)).then(|| {
-            let shares_frame = depth > 0 && self.compiled_arg_line(body).is_some();
+            let shares_frame = depth > 0 && self.is_compiled_literal(body);
             depth + usize::from(!shares_frame)
         });
         let enclosing = self.cancellation_handler_frame.replace(frame);
@@ -9181,7 +9288,10 @@ impl Interp {
         // A compiled literal can advance its enclosing frame even when it
         // has only a procedure-relative line, as on stdin.
         let word = if inline { body } else { word };
-        if let Some((file, line)) = self.own_literal_loc(word, inline) {
+        if let Some(mut origin) = self.own_literal_origin(word) {
+            if word != body {
+                origin.place.folds = self.value_folds(body);
+            }
             // A command the release compiles inline (inside a proc where its
             // caller cannot say) runs its literal body in the **same** `info
             // frame` level — no new frame, the shared frame's line just
@@ -9189,14 +9299,10 @@ impl Interp {
             // runs evaluates the body as its own frame (`TclEvalObjEx`),
             // matching tclsh's `info frame` depth.
             if inline {
-                return self.eval_shared_located_body(&obj_bytes(body), line);
+                return self.eval_shared_located_body(&obj_bytes(body), origin.place);
             }
-            let mut frame = self.inherited_cmd_frame();
-            frame.kind = FrameKind::Source;
-            frame.file = file;
-            frame.line_base = line.saturating_sub(1);
-            let bytes = obj_bytes(body);
-            return self.eval_framed(&bytes, frame);
+            let frame = self.inherited_cmd_frame().at(origin);
+            return self.eval_framed(&obj_bytes(body), frame);
         }
         // As a located body inside a procedure, compiled with the procedure
         // body holding it.
@@ -9210,7 +9316,8 @@ impl Interp {
             // bytecode unit as the enclosing exception range.
             self.cancellation_handler_frame.set(Some(depth + 1));
         }
-        let frame = self.unlocated_frame();
+        let origin = ScriptOrigin::relative(self.value_folds(body));
+        let frame = self.inherited_cmd_frame().at(origin);
         let code = if inline {
             self.eval_inlined(&obj_bytes(body), frame)
         } else {
@@ -9226,52 +9333,34 @@ impl Interp {
     /// the body's commands report their own file-absolute lines, then restored.
     /// The body literal lives in the same source as the enclosing frame, so the
     /// frame's `kind`/`file` already match — only the line mapping changes.
-    pub(crate) fn eval_shared_located_body(&mut self, body: &[u8], line: u32) -> Code {
-        let saved = {
-            let mut frames = self.cmd_frames.borrow_mut();
-            frames.last_mut().map(|top| {
-                let saved = (top.line_base, top.line, std::mem::take(&mut top.cmd));
-                top.line_base = line.saturating_sub(1);
-                saved
-            })
-        };
-        let Some((line_base, line, cmd)) = saved else {
+    pub(crate) fn eval_shared_located_body(&mut self, body: &[u8], place: ScriptPlace) -> Code {
+        let saved = (self.cmd_frames.borrow_mut().last_mut()).map(|top| top.enter(place));
+        let Some(saved) = saved else {
             // No enclosing frame to share (shouldn't happen under `in_proc`) —
             // fall back to a body-relative eval rather than panic.
             return self.eval_unlocated_body(body);
         };
         let code = self.eval_script_mode(body, None, true);
         if let Some(top) = self.cmd_frames.borrow_mut().last_mut() {
-            top.line_base = line_base;
-            top.line = line;
-            top.cmd = cmd;
+            top.leave(saved);
         }
         code
     }
 
-    /// The line the literal word `obj` starts on, in a file or not.
-    #[cfg(have_tommath)]
-    pub(crate) fn arg_line(&self, obj: *mut TclObj) -> Option<u32> {
-        self.literal_arg_loc(obj, true).map(|(_, line)| line)
-    }
-
-    /// The line of a literal word a procedure compiles with its body, which it
-    /// has whether or not a file holds the procedure.
-    pub(crate) fn compiled_arg_line(&self, obj: *mut TclObj) -> Option<u32> {
-        if !self.in_proc() {
-            return None;
-        }
-        self.literal_arg_loc(obj, true).map(|(_, line)| line)
+    /// Whether a literal word a procedure compiles with its body is known to
+    /// be one, which it is whether or not a file holds the procedure.
+    pub(crate) fn is_compiled_literal(&self, obj: *mut TclObj) -> bool {
+        self.in_proc() && self.literal_origin(obj, true).is_some()
     }
 
     /// Locate a literal word by its index in the original call (or its last
     /// word when `index` is `None`). Definition subcommands may receive a
     /// tail of that call's argument vector.
-    pub(crate) fn original_arg_location(
+    pub(crate) fn original_arg_origin(
         &self,
         argv: &[*mut TclObj],
         index: Option<usize>,
-    ) -> Option<(Rc<[u8]>, u32)> {
+    ) -> Option<ScriptOrigin> {
         let argv_end = argv.as_ptr_range().end;
         self.arg_locs
             .borrow()
@@ -9284,50 +9373,47 @@ impl Interp {
                         None => argv.last() == Some(&loc.obj),
                     }
             })
-            .and_then(|loc| loc.file.clone().map(|file| (file, loc.line)))
+            .map(|loc| loc.origin.clone())
     }
 
-    /// Point the current shared frame's `line_base` at `line` (a condition word's
-    /// source line) so command substitutions inside an `if`/`while`/`for`
-    /// expression report their file-absolute line (TIP 280). Returns the previous
-    /// `line_base` to hand back to [`restore_line_base`](Self::restore_line_base).
+    /// Point the current shared frame at `word`, an expression written as a
+    /// literal, so that the command substitutions in it report the line they
+    /// are on (TIP 280). Returns the place to hand back to
+    /// [`restore_place`](Self::restore_place).
     #[cfg(have_tommath)]
-    pub(crate) fn push_cond_line_base(&self, line: u32) -> Option<u32> {
-        self.cmd_frames.borrow_mut().last_mut().map(|top| {
-            let old = top.line_base;
-            top.line_base = line.saturating_sub(1);
-            old
-        })
+    pub(crate) fn enter_expression(&self, word: *mut TclObj) -> Option<ScriptPlace> {
+        let place = self.literal_origin(word, true)?.place;
+        let mut frames = self.cmd_frames.borrow_mut();
+        Some(std::mem::replace(&mut frames.last_mut()?.place, place))
     }
 
     /// Run `evaluate`, which evaluates an operand `lines` below the start of an
-    /// expression, at its own line. An expression not `inline` with its
+    /// expression whose script is at `range` there, at its own line. An expression not `inline` with its
     /// command is code of its own, and its commands run a level down.
     #[cfg(have_tommath)]
     pub(crate) fn eval_expression_operand<T>(
         &mut self,
         lines: u32,
+        range: std::ops::Range<usize>,
         place: ExpressionPlace,
         evaluate: impl FnOnce(&mut Self) -> T,
     ) -> T {
         if place == ExpressionPlace::Inline || self.cmd_frames.borrow().is_empty() {
             let saved = self.cmd_frames.borrow_mut().last_mut().map(|top| {
-                let saved = (top.line_base, top.line, top.cmd.clone());
-                top.line_base += lines;
+                let saved = top.enter(top.place.within(lines, range));
+                top.cmd.clone_from(&saved.cmd);
                 saved
             });
             let result = evaluate(self);
-            if let Some((line_base, line, cmd)) = saved {
+            if let Some(saved) = saved {
                 if let Some(top) = self.cmd_frames.borrow_mut().last_mut() {
-                    top.line_base = line_base;
-                    top.line = line;
-                    top.cmd = cmd;
+                    top.leave(saved);
                 }
             }
             return result;
         }
         let mut frame = self.unlocated_frame();
-        frame.line_base = lines;
+        frame.place.line_base = lines;
         let replaced = match place {
             ExpressionPlace::Replacing => self.cmd_frames.borrow_mut().pop(),
             _ => None,
@@ -9350,45 +9436,34 @@ impl Interp {
         self.eval_script_mode(src, None, true)
     }
 
-    /// Restore a `line_base` saved by [`push_cond_line_base`](Self::push_cond_line_base).
+    /// Restore a place saved by [`enter_expression`](Self::enter_expression).
     #[cfg(have_tommath)]
-    pub(crate) fn restore_line_base(&self, old: u32) {
+    pub(crate) fn restore_place(&self, place: ScriptPlace) {
         if let Some(top) = self.cmd_frames.borrow_mut().last_mut() {
-            top.line_base = old;
+            top.place = place;
         }
     }
 
-    /// The `(file, line)` of list element `index` within the literal `obj` — for
-    /// a body that is a sub-element of a located list literal (an `apply` lambda's
-    /// body, C's `TclListLines`). The element's line is the list word's line plus
-    /// the newlines preceding the element. `None` when `obj` is a dynamic value
-    /// or lacks a file (then the body is body-relative).
-    pub(crate) fn list_element_location(
+    /// Where list element `index` of the literal `obj` is written — for a body
+    /// that is a sub-element of a located list literal (an `apply` lambda's
+    /// body, C's `TclListLines`, which notes none of the lines it folds). `None`
+    /// when `obj` is a dynamic value or lacks a file (then the body is
+    /// body-relative).
+    pub(crate) fn list_element_origin(
         &self,
         obj: *mut TclObj,
         index: usize,
-    ) -> Option<(Rc<[u8]>, u32)> {
-        let (Some(file), line) = self.arg_loc(obj)? else {
-            return None;
-        };
-        let nl = scan_list_offsets(&obj_bytes(obj))?.get(index)?.0;
-        Some((file, line + nl))
+    ) -> Option<ScriptOrigin> {
+        let mut origin = self.arg_loc(obj)?.list_element(&obj_bytes(obj), index)?;
+        origin.place.folds = None;
+        Some(origin)
     }
 
-    /// Evaluate a body whose file-absolute first `line` and `file` were computed
-    /// by the caller (C's `switch`/list-element TIP 280 path, where the body is a
-    /// sub-element of a list literal, so it has no `Tcl_Obj` of its own to carry
-    /// a location). Runs as a line-advancing `type source` frame.
-    pub(crate) fn eval_located_body(
-        &mut self,
-        file: Option<Rc<[u8]>>,
-        line: u32,
-        body: &[u8],
-    ) -> Code {
-        let mut frame = self.inherited_cmd_frame();
-        frame.kind = FrameKind::Source;
-        frame.file = file;
-        frame.line_base = line.saturating_sub(1);
+    /// Evaluate a body whose `origin` was computed by the caller (C's
+    /// `switch`/list-element TIP 280 path, where the body is a sub-element of a
+    /// list literal, so it has no `Tcl_Obj` of its own to carry a location).
+    pub(crate) fn eval_located_body(&mut self, origin: ScriptOrigin, body: &[u8]) -> Code {
+        let frame = self.inherited_cmd_frame().at(origin);
         self.eval_framed(body, frame)
     }
 
@@ -9396,11 +9471,7 @@ impl Interp {
     /// proc/level) — the frame for a body with no source location (a dynamic
     /// script, or a canonical-list body).
     fn unlocated_frame(&self) -> CmdFrame {
-        let mut frame = self.inherited_cmd_frame();
-        frame.kind = FrameKind::Eval;
-        frame.file = None;
-        frame.line_base = 0;
-        frame
+        self.inherited_cmd_frame().at(ScriptOrigin::default())
     }
 
     /// The frame of an `uplevel` body run in the call frame at `target_level`,
@@ -9432,6 +9503,15 @@ impl Interp {
         self.eval_unlocated_body(script)
     }
 
+    /// [`Self::eval_body`] of the value of `word`, which counts its own lines
+    /// wherever it is written.
+    pub(crate) fn eval_body_apart(&mut self, word: *mut TclObj, script: &[u8]) -> Code {
+        self.clear_return_options();
+        self.error_line.set(1);
+        let origin = ScriptOrigin::relative(self.value_folds(word));
+        self.eval_located_body(origin, script)
+    }
+
     /// Evaluate a `[...]` command substitution's inner `script`. A `[cmd]` is
     /// **not** a new `info frame` level (C compiles it into the enclosing
     /// command's bytecode — `info frame` depth is unchanged), but it *does*
@@ -9443,7 +9523,7 @@ impl Interp {
     /// real newlines there, so plain newline counting matches C's TIP 280 result
     /// without C's separate continuation-line `adjust` bookkeeping.
     ///
-    /// The enclosing frame's location (`line_base`/`line`/`cmd`) is saved and
+    /// The enclosing frame's location (`place`/`line`/`cmd`) is saved and
     /// restored around the inner eval so the rest of the enclosing command keeps
     /// reporting its own line once the substitution returns.
     fn eval_command_subst(&mut self, src: &[u8], script: &[u8]) -> Code {
@@ -9463,19 +9543,16 @@ impl Interp {
             let mut frames = self.cmd_frames.borrow_mut();
             match frames.last_mut() {
                 Some(top) if offset <= src.len() => {
-                    let saved = (
-                        top.line_base,
-                        top.line,
-                        std::mem::take(&mut top.cmd),
-                        top.file.clone(),
-                    );
+                    // Shift the body-relative base so the inner script's line 1
+                    // maps to the bracket's file-absolute line.
+                    let lines = line_of(src, offset) - 1;
+                    let place = top.place.within(lines, offset..offset + script.len());
+                    let saved_file = top.file.clone();
                     if let Some(file) = file {
                         top.file = Some(file);
                     }
-                    // Shift the body-relative base so the inner script's line 1
-                    // maps to the bracket's file-absolute line.
-                    top.line_base = (top.line_base + line_of(src, offset)).saturating_sub(1);
-                    Some(saved)
+                    let substituted = std::mem::replace(&mut top.substituted, true);
+                    Some((top.enter(place), saved_file, substituted))
                 }
                 _ => None,
             }
@@ -9488,11 +9565,10 @@ impl Interp {
         if code == Code::Error && self.evaluation.get() == CommandEvaluation::Direct {
             self.clear_error_logged();
         }
-        if let Some((line_base, line, cmd, file)) = saved {
+        if let Some((saved, file, substituted)) = saved {
             if let Some(top) = self.cmd_frames.borrow_mut().last_mut() {
-                top.line_base = line_base;
-                top.line = line;
-                top.cmd = cmd;
+                top.leave(saved);
+                top.substituted = substituted;
                 top.file = file;
             }
         }
@@ -9513,25 +9589,16 @@ impl Interp {
             return self.dispatch_list_obj(obj, frame);
         }
         self.error_line.set(1);
-        let frame = self.script_frame(self.arg_loc(obj));
+        let frame = self.script_frame(self.script_origin(obj));
         let bytes = obj_bytes(obj);
         self.eval_framed(&bytes, frame)
     }
 
-    /// The frame of a script written at `location`, which keeps its file and
-    /// line (`type source`). A dynamic one (`eval $script`) is `type eval`,
-    /// body-relative: it does not inherit the enclosing file's lines (C's
-    /// `TclEvalObjEx`).
-    fn script_frame(&self, location: Option<(Option<Rc<[u8]>>, u32)>) -> CmdFrame {
-        let Some((file, line)) = location else {
-            return self.unlocated_frame();
-        };
-        let mut frame = self.inherited_cmd_frame();
-        frame.kind = FrameKind::Source;
-        frame.file = file;
-        frame.line_base = line.saturating_sub(1);
-        frame.proc_line_base = frame.line_base;
-        frame
+    /// The frame of a script written at `origin`. A dynamic one
+    /// (`eval $script`) is `type eval`, body-relative: it does not inherit the
+    /// enclosing file's lines (C's `TclEvalObjEx`).
+    fn script_frame(&self, origin: Option<ScriptOrigin>) -> CmdFrame {
+        self.inherited_cmd_frame().at(origin.unwrap_or_default())
     }
 
     /// The script that the `words` of an `eval` in an interpreter make. A sole
@@ -9541,17 +9608,25 @@ impl Interp {
         let list = words
             .iter()
             .all(|&word| crate::list::is_pure_list(word) || obj_bytes(word).is_empty());
-        let location = match words {
-            &[script] => self.arg_loc(script).or_else(|| {
+        let origin = match words {
+            &[script] => self.script_origin(script).or_else(|| {
                 let frames = self.cmd_frames.borrow();
                 let command = frames.last().filter(|_| !list)?;
-                Some((Some(command.file.clone()?), command.line))
+                Some(ScriptOrigin {
+                    file: Some(command.file.clone()?),
+                    place: ScriptPlace {
+                        line_base: command.line.saturating_sub(1),
+                        folded: command.line_folds,
+                        folds: None,
+                    },
+                    in_procedure: false,
+                })
             }),
             _ => None,
         };
         ChildScript {
             text: crate::cmd_eval::join_body(words),
-            location,
+            origin,
             evaluation: if list {
                 CommandEvaluation::Direct
             } else {
@@ -9580,6 +9655,9 @@ impl Interp {
     /// `Tcl_Obj` identity, so a nested `eval`/`uplevel $bodyVar` still finds the
     /// body's TIP 280 source location.
     fn dispatch_list_obj(&mut self, obj: *mut TclObj, frame: CmdFrame) -> Code {
+        // How the release evaluates this script says nothing of those its
+        // command runs.
+        self.next_evaluation.set(None);
         let elems = match crate::list::list_elements(obj) {
             Ok(e) => e,
             Err(e) => return self.error(e.message()),
@@ -9594,7 +9672,8 @@ impl Interp {
         // string as the executing command, before dispatching by element identity.
         let mut owned = frame;
         owned.cmd = obj_bytes(obj);
-        owned.line = owned.line_base + 1;
+        owned.line = owned.place.line_base + 1;
+        owned.line_folds = owned.place.folded;
         self.cmd_frames.borrow_mut().push(owned);
         for &e in &elems {
             // SAFETY: live element; take an owning +1 for the call.
@@ -9630,9 +9709,7 @@ impl Interp {
     /// other body is `type eval`, no file.
     pub(crate) fn eval_uplevel_obj(&mut self, target_level: usize, obj: *mut TclObj) -> Code {
         self.clear_return_options();
-        let loc = (self.arg_locs.borrow().iter().rev())
-            .find(|loc| loc.obj == obj && !loc.compiled && loc.file.is_some())
-            .map(|loc| (loc.file.clone(), loc.line));
+        let origin = self.uplevel_origin(obj);
         let prev_level = self.frames.borrow_mut().set_active_level(target_level);
         let prev_ns = self.current_ns.get();
         self.current_ns
@@ -9644,18 +9721,37 @@ impl Interp {
             self.dispatch_list_obj(obj, frame)
         } else {
             self.error_line.set(1);
-            let mut frame = self.uplevel_frame(target_level);
-            if let Some((file, line)) = loc {
-                frame.kind = FrameKind::Source;
-                frame.file = file;
-                frame.line_base = line.saturating_sub(1);
-            }
+            let frame = self.uplevel_frame(target_level).at(origin);
             let bytes = obj_bytes(obj);
             self.eval_framed(&bytes, frame)
         };
         self.frames.borrow_mut().set_active_level(prev_level);
         self.current_ns.set(prev_ns);
         code
+    }
+
+    fn uplevel_origin(&self, body: *mut TclObj) -> ScriptOrigin {
+        let locations = self.arg_locs.borrow();
+        let mut written = locations.iter().rev().filter(|loc| loc.obj == body);
+        let direct = written
+            .clone()
+            .find(|loc| !loc.compiled && loc.origin.file.is_some());
+        if let Some(direct) = direct {
+            return direct.origin.clone();
+        }
+        // A literal compiled with an `uplevel` that the release compiles into a
+        // procedure does not keep the lines it folds.
+        let depth = self.cmd_frames.borrow().len();
+        if let Some(own) = written.next().filter(|loc| loc.depth >= depth) {
+            let version = self.runtime_version();
+            if version >= tcl_dialect::TclVersion::V9_1 && self.compiles_locals() {
+                return ScriptOrigin::default();
+            }
+            if version < tcl_dialect::TclVersion::V8_6 && !own.compiled {
+                return own.origin.clone();
+            }
+        }
+        ScriptOrigin::relative(self.value_folds(body))
     }
 
     /// Evaluate one parsed command, then — if it errored — append its
@@ -9675,7 +9771,8 @@ impl Interp {
             if let Some(line) = line {
                 // `line_base` shifts a source-defined proc's body lines to be
                 // file-absolute; it is 0 elsewhere (body-relative).
-                top.line = top.line_base + line;
+                top.line = top.place.line_base + line;
+                top.line_folds = top.place.folded_before(cmd.start);
             }
             top.cmd = src[cmd.start..cmd.end].to_vec();
         }
@@ -9716,6 +9813,42 @@ impl Interp {
                 fault.frame_end(self.runtime_version(), src.len())
             });
         self.log_command_bytes(line_of(src, cmd.start), &src[cmd.start..end]);
+        self.error_is_body_fault
+            .set(self.runtime_version() >= tcl_dialect::TclVersion::V8_5);
+    }
+
+    /// Whether the error that leaves a body is the body's own parse fault. From
+    /// 8.5 on a command compiles such a body into code that raises it, and the
+    /// command is logged as well.
+    pub(crate) fn error_is_body_fault(&self) -> bool {
+        self.error_is_body_fault.get()
+    }
+
+    /// Where `words`, those of the current command in `src`, are written.
+    fn command_words<'src>(&self, src: &'src [u8], words: &[parse::Word]) -> CommandWords<'src> {
+        let frames = self.cmd_frames.borrow();
+        let frame = frames.last();
+        // 8.5 evaluates the script of an `eval` word by word as well, and
+        // compiles a substitution's literals as it does any other.
+        let notes_folds = frame.is_some_and(|frame| {
+            self.evaluation.get() == CommandEvaluation::Direct
+                || (frame.place.folds.is_none()
+                    && (!frame.substituted
+                        || self.runtime_version() < tcl_dialect::TclVersion::V8_6))
+        });
+        CommandWords {
+            src,
+            place: ScriptPlace {
+                line_base: frame.map_or(0, |frame| frame.line.saturating_sub(1)),
+                folded: frame.map_or(0, |frame| frame.line_folds),
+                folds: frame.and_then(|frame| frame.place.folds.clone()),
+            },
+            start: words.first().map_or(0, |word| word.start.min(src.len())),
+            file: frame.and_then(|frame| frame.file.clone()),
+            in_procedure: frame.is_some_and(|frame| frame.kind == FrameKind::Proc),
+            rule: self.dialect_profile().grammar.brace_backslash_newline,
+            notes_folds,
+        }
     }
 
     /// Substitute each word of a command (with `{*}` expansion), then dispatch.
@@ -9723,16 +9856,13 @@ impl Interp {
         // The command's reported line + source file (for TIP 280 argument-line
         // tracking and the LABC literal-location table), and the first word's
         // offset (to measure each word's line within the command).
-        let cmd_line = self.cmd_frames.borrow().last().map_or(0, |f| f.line);
-        let file = self.cmd_frames.borrow().last().and_then(|f| f.file.clone());
-        let w0 = words.first().map_or(0, |w| w.start);
+        let located = self.command_words(src, words);
 
-        let mut argv: Vec<*mut TclObj> = Vec::new();
-        // Per-**argv-element** file-absolute line (aligned with `argv`, so `{*}`
-        // expansion stays correct), and the argv indices of literal arguments to
-        // record in the LABC table (`eval`/`uplevel`/proc body source locations).
-        let mut arg_lines: Vec<u32> = Vec::new();
-        let mut labc: Vec<usize> = Vec::new();
+        let mut argv: Vec<*mut TclObj> = Vec::with_capacity(words.len());
+        // The argv indices and places of the literal arguments to record in the
+        // LABC table (`eval`/`uplevel`/proc body source locations). The command
+        // word is no script.
+        let mut places: Vec<(usize, ScriptPlace)> = Vec::with_capacity(words.len());
         // The literal words of a command the release compiles. The parser
         // expands a literal `{*}` whose elements are all literal into literal
         // words; any other `{*}` leaves the command to the generic
@@ -9746,8 +9876,11 @@ impl Interp {
             src.get(words[k].start..end).unwrap_or_default()
         };
         for (position, w) in words.iter().enumerate() {
-            let word_line = cmd_line + count_newlines(&src[w0..w.start.min(src.len())]);
-            let is_literal = w.is_literal();
+            let place = located.word(w, written(position));
+            // The release's compiler takes no word with a continuation in it
+            // for a literal.
+            let folds_here = place.folds.is_some() && located.place.folds.is_none();
+            let is_literal = w.is_literal() && !folds_here;
             let obj = match self.substitute_word(src, &w.body) {
                 Ok(o) => o, // owned (+1)
                 Err(code) => {
@@ -9791,9 +9924,13 @@ impl Interp {
                         .and_then(|o| o.get(k))
                         .copied()
                         .unwrap_or((0, false));
-                    arg_lines.push(word_line + nl);
-                    if file.is_some() && lit {
-                        labc.push(idx);
+                    if lit && idx > 0 {
+                        let place = ScriptPlace {
+                            line_base: place.line_base + nl,
+                            folded: place.folded,
+                            folds: None,
+                        };
+                        places.push((idx, place));
                     }
                     literals.push(idx);
                 }
@@ -9802,9 +9939,11 @@ impl Interp {
             } else {
                 let idx = argv.len();
                 argv.push(obj); // already owned (+1)
-                arg_lines.push(word_line);
-                if file.is_some() && w.is_known() {
-                    labc.push(idx);
+                if let Some(folds) = place.folds.as_ref().filter(|_| located.notes_folds) {
+                    self.folded_literals.note(&obj_bytes(obj), folds);
+                }
+                if idx > 0 && w.is_known() {
+                    places.push((idx, place));
                 }
                 if is_literal {
                     literals.push(idx);
@@ -9828,14 +9967,9 @@ impl Interp {
         if !compiled || literals.first() != Some(&0) {
             literals.clear();
         }
-        let located = if file.is_some() {
-            labc.as_slice()
-        } else {
-            literals.as_slice()
-        };
-        let pushed = located.len();
+        let pushed = places.len();
         if pushed > 0 {
-            self.push_arg_locations(&argv, &arg_lines, file.as_ref(), located);
+            self.push_arg_locations(&argv, places, &located);
         }
         let replaced = self.replaced_values.borrow().len();
         self.source_argv.set(Some(argv.as_ptr() as usize));
@@ -9872,18 +10006,20 @@ impl Interp {
     fn push_arg_locations(
         &self,
         argv: &[*mut TclObj],
-        arg_lines: &[u32],
-        file: Option<&Rc<[u8]>>,
-        indices: &[usize],
+        places: Vec<(usize, ScriptPlace)>,
+        located: &CommandWords,
     ) {
         let mut locations = self.arg_locs.borrow_mut();
         let argv_end = argv.as_ptr_range().end;
         let depth = self.cmd_frames.borrow().len();
         let compiled = self.evaluation.get() == CommandEvaluation::Compiled;
-        locations.extend(indices.iter().map(|&index| ArgLoc {
+        locations.extend(places.into_iter().map(|(index, place)| ArgLoc {
             obj: argv[index],
-            file: file.cloned(),
-            line: arg_lines[index],
+            origin: ScriptOrigin {
+                file: located.file.clone(),
+                place,
+                in_procedure: located.in_procedure,
+            },
             argv_end,
             index,
             depth,
@@ -9909,8 +10045,7 @@ impl Interp {
             if argv[1..].contains(&loc.obj) {
                 let forwarded = ArgLoc {
                     obj: loc.obj,
-                    file: loc.file.clone(),
-                    line: loc.line,
+                    origin: loc.origin.clone(),
                     argv_end: target_end,
                     depth: loc.depth,
                     index: loc.index,
@@ -10188,43 +10323,85 @@ impl Interp {
     /// The recorded TIP 280 source location of a script obj (C's `lineLABCPtr`
     /// lookup), or `None` for a dynamic/computed script. Scans newest-first.
     /// A word of an outer call the release compiled has no location.
-    fn arg_loc(&self, obj: *mut TclObj) -> Option<(Option<Rc<[u8]>>, u32)> {
-        self.literal_arg_loc(obj, false)
+    fn arg_loc(&self, obj: *mut TclObj) -> Option<ScriptOrigin> {
+        self.literal_origin(obj, false)
     }
 
     /// [`arg_loc`](Self::arg_loc), which also answers for a word that no file
     /// holds when `include_fileless` is set.
-    pub(crate) fn literal_arg_loc(
+    pub(crate) fn literal_origin(
         &self,
         obj: *mut TclObj,
         include_fileless: bool,
-    ) -> Option<(Option<Rc<[u8]>>, u32)> {
+    ) -> Option<ScriptOrigin> {
         let depth = self.cmd_frames.borrow().len();
         self.arg_locs
             .borrow()
             .iter()
             .rev()
             .filter(|loc| !loc.compiled || loc.depth >= depth)
-            .find(|loc| loc.obj == obj && (include_fileless || loc.file.is_some()))
-            .map(|loc| (loc.file.clone(), loc.line))
+            .find(|loc| loc.obj == obj && (include_fileless || loc.origin.file.is_some()))
+            .map(|loc| loc.origin.clone())
     }
 
-    /// [`Self::literal_arg_loc`] for a word of the command now running. A body
+    /// Where the script `obj` is written, for a command that evaluates it. A
+    /// literal that no file holds counts the lines of the script around it,
+    /// unless it is evaluated directly (8.5's `eval`); any other script counts
+    /// its own.
+    fn script_origin(&self, obj: *mut TclObj) -> Option<ScriptOrigin> {
+        let compiled = self.next_evaluation.get() != Some(CommandEvaluation::Direct);
+        self.arg_loc(obj)
+            .or_else(|| self.own_literal_origin(obj).filter(|_| compiled))
+            .or_else(|| Some(ScriptOrigin::relative(Some(self.value_folds(obj)?))))
+    }
+
+    /// Where the list `obj` that ends the command running now is written, for
+    /// the script that is one of its elements, unless the script counts its own
+    /// lines. In no file, that is so in a procedure and in a command not
+    /// `compiled` with the script around it, and no folded line of the list
+    /// counts.
+    pub(crate) fn list_origin(&self, obj: *mut TclObj, compiled: bool) -> Option<ScriptOrigin> {
+        let mut origin = self.literal_origin(obj, compiled).or_else(|| {
+            self.own_literal_origin(obj).filter(|origin| {
+                !origin.in_procedure
+                    && self.evaluation.get() == CommandEvaluation::Compiled
+                    && self.cmd_frames.borrow().len() > 1
+            })
+        })?;
+        if !compiled && origin.file.is_none() {
+            origin.place.folds = None;
+        }
+        Some(origin)
+    }
+
+    /// Where the body `obj` of a definition is written: C keeps its place in a
+    /// file only.
+    fn definition_origin(&self, obj: *mut TclObj) -> ScriptOrigin {
+        self.arg_loc(obj)
+            .unwrap_or_else(|| ScriptOrigin::relative(self.value_folds(obj)))
+    }
+
+    /// The lines that the script `obj` folded where it is or was a literal.
+    pub(crate) fn value_folds(&self, obj: *mut TclObj) -> Option<FoldedLines> {
+        let locations = self.arg_locs.borrow();
+        let mut written = locations.iter().rev().filter(|loc| loc.obj == obj);
+        written
+            .find_map(|loc| loc.origin.place.folds.clone())
+            .or_else(|| self.folded_literals.get(&obj_bytes(obj)))
+    }
+
+    /// [`Self::literal_origin`] for a word of the command now running. A body
     /// that a variable carried here from an outer call has no location, unlike
     /// a script given to `eval`.
-    fn own_literal_loc(
-        &self,
-        obj: *mut TclObj,
-        include_fileless: bool,
-    ) -> Option<(Option<Rc<[u8]>>, u32)> {
+    fn own_literal_origin(&self, obj: *mut TclObj) -> Option<ScriptOrigin> {
         let depth = self.cmd_frames.borrow().len();
         self.arg_locs
             .borrow()
             .iter()
             .rev()
             .take_while(|loc| loc.depth >= depth)
-            .find(|loc| loc.obj == obj && (include_fileless || loc.file.is_some()))
-            .map(|loc| (loc.file.clone(), loc.line))
+            .find(|loc| loc.obj == obj)
+            .map(|loc| loc.origin.clone())
     }
 
     /// Look up `argv[0]` and invoke it; on a miss, fall to the `unknown` handler
@@ -10824,7 +11001,7 @@ impl Interp {
         )?;
         let target = map[index].1.first()?;
         // `info object` and `info class` have no member command here.
-        if !target.starts_with(b"::tcl::") || self.member_loads_script(target) {
+        if !target.starts_with(b"::tcl::") {
             return None;
         }
         let dispatched = stepping
@@ -11920,6 +12097,7 @@ impl Interp {
         }
         self.channels.borrow_mut().close_standard();
         self.is_safe.set(true);
+        crate::cmd_registry::select(self);
     }
 
     fn scrub_host_globals_for_safe(&mut self) {
@@ -12188,7 +12366,7 @@ impl Interp {
     fn eval_at_path(&mut self, path: &[Vec<u8>], script: ChildScript) -> Code {
         let ChildScript {
             text,
-            location,
+            origin,
             evaluation,
         } = script;
         let reset_descendants = |target: &Self| {
@@ -12200,7 +12378,7 @@ impl Interp {
         };
         if path.is_empty() {
             reset_descendants(self);
-            let frame = Some(self.script_frame(location));
+            let frame = Some(self.script_frame(origin));
             return self.eval_framed_boundary(&text, evaluation, frame, |_, code| code);
         }
         match self.with_child_path(path, |target| {
@@ -12209,7 +12387,7 @@ impl Interp {
             // completion as it leaves (`numLevels == 0`), though it lets an
             // exceptional one through (`Tcl_AllowExceptions`).
             let outermost = target.eval_depth.get() == 0;
-            let frame = Some(target.script_frame(location));
+            let frame = Some(target.script_frame(origin));
             target.eval_framed_boundary(&text, evaluation, frame, |target, code| {
                 let code = if outermost {
                     target.settle_return(code)
@@ -12359,8 +12537,7 @@ impl Interp {
             CallMeta {
                 err: ProcFrame::Proc(&name),
                 identity: Some(&def.identity),
-                source: def.source.clone(),
-                body_line_base: def.body_line_base,
+                origin: def.origin.clone(),
                 link_vars: &[],
                 keep_loop_codes: false,
                 usage_prefix: None,
@@ -12703,23 +12880,17 @@ impl Interp {
             (f.current_level(), f.current_frame_index())
         };
         CmdFrame {
-            kind: if meta.source.is_some() {
-                FrameKind::Source
-            } else {
-                FrameKind::Proc
-            },
-            file: meta.source.take(),
             proc: meta.identity.cloned(),
             level: proc_lvl,
-            omit_level: false,
             frame_index: proc_idx,
-            line_base: meta.body_line_base,
-            proc_line_base: meta.body_line_base,
-            cmd: Vec::new(),
-            line: 1,
             oo,
             lambda,
+            ..CmdFrame::root()
         }
+        .at(ScriptOrigin {
+            in_procedure: true,
+            ..std::mem::take(&mut meta.origin)
+        })
     }
 
     /// Run a proc's **compiled** body in the call frame
@@ -12749,7 +12920,7 @@ impl Interp {
     ) -> Result<Code, Box<CmdFrame>> {
         // A freshly pushed frame is its own `codePtr->source`, so `errorLine`
         // is measured from this body's base (`eval_framed`).
-        frame.proc_line_base = frame.line_base;
+        frame.proc_line_base = frame.place.line_base;
         // The activation the eval loop would hold for this body. A refusal is
         // `eval_script_mode`'s: the error is already set, no activation is
         // held, and nothing has been pushed, so `run_proc`'s ordinary error
@@ -13356,29 +13527,29 @@ impl Interp {
         flags: crate::subst::SubstFlags,
         place: SubstPlace,
     ) -> Result<Vec<u8>, Code> {
-        let body = crate::subst::scan(src, flags, self.lexer_config());
+        let version = self.runtime_version();
+        let body = crate::subst::scan_template(src, flags, self.lexer_config(), version);
         let parts = match &body {
             WordBody::Literal(b) => return Ok(b.to_vec()),
             WordBody::Parts(parts) => parts,
         };
         match place {
             SubstPlace::Enclosing => self.resolve_subst_parts(src, parts, false),
-            SubstPlace::Inline(file, line) => {
-                // Align the enclosing frame to the argument word's file+line, so
+            SubstPlace::Inline(origin) => {
+                // Align the enclosing frame to the argument word's place, so
                 // each `[...]`'s line (computed by `eval_command_subst` against
                 // `src`) is file-absolute. Saved/restored around the resolution.
                 let saved = self.cmd_frames.borrow_mut().last_mut().map(|top| {
-                    let prev = (top.line_base, top.file.clone());
-                    top.line_base = line.saturating_sub(1);
-                    if file.is_some() {
-                        top.file = file;
+                    let file = top.file.clone();
+                    if origin.file.is_some() {
+                        top.file = origin.file;
                     }
-                    prev
+                    (std::mem::replace(&mut top.place, origin.place), file)
                 });
                 let result = self.resolve_subst_parts(src, parts, false);
-                if let Some((line_base, file)) = saved {
+                if let Some((place, file)) = saved {
                     if let Some(top) = self.cmd_frames.borrow_mut().last_mut() {
-                        top.line_base = line_base;
+                        top.place = place;
                         top.file = file;
                     }
                 }

@@ -1,0 +1,7 @@
+# system	case	reason
+windows	hard-link-count	the host interface reads no count of links on Windows
+macos	volumes	tclvm has no //zipfs:/ volume
+macos	attributes-names	tclvm has no macOS file attributes
+macos	attributes-readonly	tclvm has no macOS file attributes
+macos	attributes-hidden	tclvm has no macOS file attributes
+macos	attributes-type	tclvm has no macOS file attributes

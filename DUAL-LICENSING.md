@@ -59,6 +59,10 @@ examples include:
   unmodified `.enc` files of Tcl 8.4.20, 8.6.18 and 9.0.5, under the same Tcl
   license; see
   [`rust/tcl-cmd-core/vendor/tcl_encoding/license.terms`](rust/tcl-cmd-core/vendor/tcl_encoding/license.terms).
+- **Tcl's locales for `clock`** (`rust/tcl-cmd-core/vendor/tcl_clock/`) — the
+  content of the message catalogues of Tcl 9.0.5, under the same Tcl license;
+  see
+  [`rust/tcl-cmd-core/vendor/tcl_clock/license.terms`](rust/tcl-cmd-core/vendor/tcl_clock/license.terms).
 - **Tcl character tables** (`rust/tcl-core-types/src/characters/tables.rs`) —
   packed from `generic/tclUniData.c` of Tcl 8.4.20, 8.5.19, 8.6.18 and 9.0.5,
   under the same Tcl license.
