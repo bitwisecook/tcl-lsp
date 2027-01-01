@@ -25479,6 +25479,62 @@ impl Backend {
         by_dep
     }
 
+    /// Index the closed files that another program changed without an event for
+    /// it yet, or that it deleted. Returns whether there were any.
+    async fn index_files_changed_on_disk(&self) -> bool {
+        const FILES_AT_ONCE: usize = 64;
+        let mut closed: Vec<(Uri, PathBuf, tcl_lsp_db::SourceFile)> = {
+            let files = self.db_files.lock().await;
+            (files.iter())
+                .filter_map(|(uri, &file)| {
+                    Some((uri.clone(), uri.to_file_path()?.into_owned(), file))
+                })
+                .collect()
+        };
+        {
+            let docs = self.documents.lock("index_files_changed_on_disk").await;
+            let unread = self.documents.unread_closes();
+            closed.retain(|(uri, ..)| {
+                !docs.contains_key(uri) && !unread.texts.iter().any(|(closed, _)| closed == uri)
+            });
+        }
+        {
+            let index = self.workspace_index.read().await;
+            closed.retain(|(uri, ..)| index.contains_document(uri.as_str()));
+        }
+        let mut changed: Vec<Uri> = Vec::new();
+        for some in closed.chunks(FILES_AT_ONCE) {
+            let known: Vec<(Uri, PathBuf, String)> = {
+                let db = self.db.lock().await;
+                (some.iter())
+                    .map(|(uri, path, file)| (uri.clone(), path.clone(), file.text(&*db).clone()))
+                    .collect()
+            };
+            let store = Arc::clone(&self.store);
+            let differ = crate::rt::spawn_blocking(move || {
+                (known.into_iter())
+                    .filter(|(_, path, text)| {
+                        !(store.read_source(path))
+                            .is_ok_and(|(now, _)| tcl_lexer::normalise_lone_cr(&now) == *text)
+                    })
+                    .map(|(uri, _, _)| uri)
+                    .collect::<Vec<Uri>>()
+            })
+            .await;
+            changed.extend(differ.unwrap_or_default());
+        }
+        if changed.is_empty() {
+            return false;
+        }
+        let server = self.clone();
+        // A caller that goes away must not leave it half done.
+        let indexed = crate::rt::spawn(async move {
+            let _scan_guard = server.workspace_scan_gate.lock().await;
+            server.batch_reindex_from_disk(&changed).await;
+        });
+        indexed.await.is_ok()
+    }
+
     /// Whether edits made from `settled` still fit the files they are for. No
     /// is worth another attempt. The error is a file that was closed without
     /// saving, whose spans don't fit the text on the disk, or before the index
@@ -25504,6 +25560,9 @@ impl Backend {
                     data: None,
                 });
             }
+        }
+        if self.index_files_changed_on_disk().await {
+            return Ok(false);
         }
         let docs = self.documents.lock("edits_still_hold").await;
         Ok(Self::revisions_in(&docs) == settled.revisions
@@ -30872,6 +30931,7 @@ impl LanguageServer for Backend {
             .map(|u| u.as_str().to_owned())
             .collect();
         let mut by_dep = HashMap::new();
+        self.index_files_changed_on_disk().await;
         for attempt in 0.. {
             let settled = self.settled_workspace().await;
             by_dep = self
@@ -60517,6 +60577,56 @@ proc p {} {
             assert_eq!(line_in_main(rename().await.unwrap()), line);
             assert!(move_library().await.unwrap().is_some());
         }
+    }
+
+    /// Another program changes a closed file, and the editor hasn't said so.
+    #[tokio::test]
+    async fn an_edit_covers_a_closed_file_that_just_changed_on_the_disk() {
+        let ws = TmpWs::new("changed-on-disk");
+        let library = "proc work {} {return 1}\n";
+        ws.write("library.tcl", library);
+        ws.write("main.tcl", "source library.tcl\n");
+        ws.write("other.tcl", "puts other\n");
+        let backend = test_backend();
+        *backend.workspace_folders.lock().await = vec![Uri::from_file_path(&ws.0).unwrap()];
+        backend.scan_workspace_folders().await;
+        let uri = |name: &str| Uri::from_file_path(ws.0.join(name)).unwrap();
+        let library_uri = uri("library.tcl");
+        register(&backend, &library_uri, library).await;
+        let rename = |new_name: &str| {
+            backend.rename(RenameParams {
+                new_name: new_name.to_owned(),
+                ..symbol_rename_params(&library_uri, library, "work")
+            })
+        };
+        let before = backend.settled_workspace().await;
+        assert!(!backend.index_files_changed_on_disk().await);
+
+        ws.write("main.tcl", "source library.tcl\n\nwork\n");
+        assert_eq!(backend.edits_still_hold(&before).await, Ok(false));
+        ws.write("main.tcl", "source library.tcl\n\n\nwork\n");
+        let changes = rename("labour").await.unwrap().unwrap().changes.unwrap();
+        assert_eq!(changes[&uri("main.tcl")][0].range.start.line, 3);
+
+        // A reason to refuse that only the new text has.
+        ws.write("main.tcl", "source library.tcl\nproc labour {} {}\nwork\n");
+        assert!(rename("labour").await.is_err());
+
+        ws.write("main.tcl", "puts main\n");
+        ws.write("other.tcl", "source library.tcl\n");
+        let moved = backend
+            .will_rename_files(RenameFilesParams {
+                files: vec![tower_lsp_server::ls_types::FileRename {
+                    old_uri: library_uri.to_string(),
+                    new_uri: uri("moved.tcl").to_string(),
+                }],
+            })
+            .await;
+        assert!(moved.unwrap().is_some());
+
+        std::fs::remove_file(ws.0.join("main.tcl")).unwrap();
+        assert!(backend.index_files_changed_on_disk().await);
+        assert!(!backend.index_files_changed_on_disk().await);
     }
 
     /// A file that was closed before the index had read it has no records, not

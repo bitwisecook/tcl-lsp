@@ -301,7 +301,12 @@ impl Backend {
             let settled = tokio::select! {
                 biased;
                 _ = stop.asked() => return Err(jsonrpc::Error::request_cancelled()),
-                settled = self.settled_workspace() => settled,
+                settled = async {
+                    if attempt == 1 {
+                        self.index_files_changed_on_disk().await;
+                    }
+                    self.settled_workspace().await
+                } => settled,
             };
             let checking = Instant::now();
             let end = *last_end.get_or_insert(checking + LONGEST_RENAME);
