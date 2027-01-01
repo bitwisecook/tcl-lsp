@@ -123,3 +123,5 @@
 3837	"Find references" and rename stop answering after a cancelled dialect command
 3838	Rename: a file that asks `package provide Tcl` counts as its provider, so a large folder is one program
 3839	Move Tcl 8.6 from 8.6.18 to 8.6.19
+3840	Runtimes: `return -options` with a value that is not a dict has the wrong error
+3841	T100 to T102 miss every use of outside input inside the body of a `catch`

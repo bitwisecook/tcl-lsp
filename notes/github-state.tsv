@@ -1146,3 +1146,5 @@ issue	github_state	state_reason	labels	audit_status
 3837	open		bug,lsp	reported
 3838	open		bug,lsp	reported
 3839	open		enhancement,runtime,tclvm	reported
+3840	open			reported
+3841	open		bug,compiler,security	reported

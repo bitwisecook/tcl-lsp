@@ -8081,5 +8081,19 @@
     "title": "Move Tcl 8.6 from 8.6.18 to 8.6.19",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3839",
     "added_after_initial_inventory": true
+  },
+  {
+    "number": 3840,
+    "state": "open",
+    "title": "Runtimes: `return -options` with a value that is not a dict has the wrong error",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3840",
+    "added_after_initial_inventory": true
+  },
+  {
+    "number": 3841,
+    "state": "open",
+    "title": "T100 to T102 miss every use of outside input inside the body of a `catch`",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3841",
+    "added_after_initial_inventory": true
   }
 ]
