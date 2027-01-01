@@ -126,6 +126,7 @@ mod unset_members;
 mod usage;
 mod validity;
 mod var_command;
+pub(in crate::analyser) use var_command::ComputedDefinition;
 pub(in crate::analyser) mod version_gate;
 pub(in crate::analyser) mod widget_command;
 pub(crate) use widget_command::is_universal_widget_method;

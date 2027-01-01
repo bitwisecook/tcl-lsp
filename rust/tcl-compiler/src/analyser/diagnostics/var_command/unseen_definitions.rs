@@ -24,7 +24,7 @@
 //! one method, so that a mistake the code has nothing to do with stays
 //! reported.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use tcl_registry::definer::{
     DefinerFamily, DefinitionBodyGrammar, MemberEffect, MethodReach, TclOoDefinitionSide,
@@ -38,6 +38,18 @@ use crate::segmenter::segment_commands_with_offset_and_config;
 
 /// How many aliases of aliases are followed.
 const MAX_ALIASES: usize = 8;
+
+/// A definition whose command is not written as the definer's own name.
+#[derive(Debug)]
+pub(in crate::analyser) struct ComputedDefinition {
+    side: TclOoDefinitionSide,
+    grammar: &'static DefinitionBodyGrammar,
+    at: u32,
+    /// What it defines; `None` when `{*}$prefix` may hold that.
+    target: Option<String>,
+    /// The words after the target: a script, or one statement.
+    statement: Vec<String>,
+}
 
 /// The receivers of a call that is checked.
 #[derive(Clone, Copy)]
@@ -70,52 +82,79 @@ impl Analyser {
             || self.is_made_under_a_computed_name(receivers, &words, hierarchy)
             || self.aliased_definition_adds(receivers, &words, hierarchy)
             || self.computed_definition_adds(receivers, &words, hierarchy)
-            || self.definition_by_path_adds(receivers, &words, hierarchy)
             || self.other_name_has(receivers, &words, hierarchy)
     }
 
-    /// Whether a call through a variable, `$define C …` or `{*}$prefix …`, may
-    /// define one of `words`, where the document keeps the name of a definer
-    /// in a value.
+    /// Whether a definition by a computed command, or by a definer found
+    /// through the namespace path, may define one of `words`.
     fn computed_definition_adds(
         &self,
         receivers: Receivers<'_>,
         words: &[&str],
         hierarchy: &ClassHierarchy,
     ) -> bool {
+        let definitions =
+            (self.computed_definitions).get_or_init(|| self.collect_computed_definitions());
+        definitions.iter().any(|definition| {
+            let ComputedDefinition {
+                side,
+                grammar,
+                at,
+                target,
+                statement,
+            } = definition;
+            let concerns = target.as_deref().is_none_or(|target| {
+                self.defines_a_receiver((*side, target, *at), receivers, hierarchy)
+            });
+            concerns && self.definition_names(statement, grammar, words)
+        })
+    }
+
+    fn collect_computed_definitions(&self) -> Vec<ComputedDefinition> {
+        let mut found = self.definitions_through_a_variable();
+        found.extend(self.definitions_by_path());
+        found
+    }
+
+    /// The calls `$define C …` and `{*}$prefix …` that may define something,
+    /// where the document keeps the name of a definer in a value.
+    fn definitions_through_a_variable(&self) -> Vec<ComputedDefinition> {
         let calls =
             || (self.result.command_invocations.iter()).filter(|call| is_dynamic_word(&call.name));
         if calls().next().is_none() {
-            return false;
+            return Vec::new();
         }
         let Some((side, grammar)) = self.definer_in_a_value() else {
-            return false;
+            return Vec::new();
         };
-        calls().any(|call| {
-            let at = call.range.start();
-            let Some(command) = self.command_written_at(at) else {
-                return false;
-            };
-            let arguments = &command.texts[1..];
-            let expands =
-                (self.source.get(..at as usize)).is_some_and(|before| before.ends_with("{*}"));
-            if expands {
-                return match arguments {
-                    [] => false,
-                    [_] => self.definition_names(arguments, grammar, words),
-                    _ => true,
+        let classes: HashSet<&str> = (self.result.all_classes.keys())
+            .map(|class| crate::naming::key_tail(class))
+            .collect();
+        calls()
+            .filter_map(|call| {
+                let at = call.range.start();
+                let mut words = self.command_written_at(at)?.texts;
+                words.remove(0);
+                let expands =
+                    (self.source.get(..at as usize)).is_some_and(|before| before.ends_with("{*}"));
+                let target = if expands {
+                    None
+                } else {
+                    let names_a_class = (words.first()).is_some_and(|target| {
+                        !is_dynamic_word(target)
+                            && classes.contains(crate::naming::key_tail(target))
+                    });
+                    Some(names_a_class.then(|| words.remove(0))?)
                 };
-            }
-            let [target, definition @ ..] = arguments else {
-                return false;
-            };
-            !definition.is_empty()
-                && !is_dynamic_word(target)
-                && self.defines_a_receiver((side, target, at), receivers, hierarchy)
-                && (self.result.all_classes.keys())
-                    .any(|class| crate::naming::key_tail(class) == crate::naming::key_tail(target))
-                && self.definition_names(definition, grammar, words)
-        })
+                (!words.is_empty()).then_some(ComputedDefinition {
+                    side,
+                    grammar,
+                    at,
+                    target,
+                    statement: words,
+                })
+            })
+            .collect()
     }
 
     /// The definer that a word of the document names as a value: `set k
@@ -138,45 +177,36 @@ impl Analyser {
         })
     }
 
-    /// Whether `define C …`, a definer found through the namespace path, may
-    /// define one of `words`.
-    fn definition_by_path_adds(
-        &self,
-        receivers: Receivers<'_>,
-        words: &[&str],
-        hierarchy: &ClassHierarchy,
-    ) -> bool {
-        let Some(registry) = self.registry.as_deref() else {
-            return false;
+    /// The calls `define C …` of a definer found through the namespace path.
+    fn definitions_by_path(&self) -> Vec<ComputedDefinition> {
+        let Some(registry) = (self.registry.as_deref())
+            .filter(|registry| self.looks_commands_up_elsewhere(registry))
+        else {
+            return Vec::new();
         };
-        if !self.looks_commands_up_elsewhere(registry) {
-            return false;
-        }
-        let definers: Vec<(&str, TclOoDefinitionSide)> = registry
-            .command_names()
-            .filter_map(|name| {
-                let side = TclOoDefinitionSide::for_hook(registry.get(name)?.analyser_hook?)?;
-                name.contains("::").then_some((name, side))
+        let definers: HashMap<&str, (TclOoDefinitionSide, &'static DefinitionBodyGrammar)> =
+            (registry.command_names())
+                .filter_map(|name| {
+                    let side = TclOoDefinitionSide::for_hook(registry.get(name)?.analyser_hook?)?;
+                    let grammar = self.definition_grammar(name.trim_start_matches("::"))?;
+                    let (_, tail) = name.rsplit_once("::")?;
+                    Some((tail, (side, grammar)))
+                })
+                .collect();
+        (self.result.command_invocations.iter())
+            .filter_map(|call| {
+                let (side, grammar) = *definers.get(call.name.as_str())?;
+                let at = call.range.start();
+                let mut words = self.command_written_at(at)?.texts.into_iter().skip(1);
+                Some(ComputedDefinition {
+                    side,
+                    grammar,
+                    at,
+                    target: Some(words.next()?),
+                    statement: words.collect(),
+                })
             })
-            .collect();
-        self.result.command_invocations.iter().any(|call| {
-            let Some((name, side)) =
-                (definers.iter()).find(|(name, _)| crate::naming::key_tail(name) == call.name)
-            else {
-                return false;
-            };
-            let at = call.range.start();
-            let found = self
-                .definition_grammar(name.trim_start_matches("::"))
-                .zip(self.command_written_at(at));
-            found.is_some_and(|(grammar, command)| {
-                let [_, target, definition @ ..] = command.texts.as_slice() else {
-                    return false;
-                };
-                self.defines_a_receiver((*side, target, at), receivers, hierarchy)
-                    && self.definition_names(definition, grammar, words)
-            })
-        })
+            .collect()
     }
 
     /// Whether a class of `receivers` is renamed, and a definition under its

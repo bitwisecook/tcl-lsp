@@ -35,6 +35,7 @@
 use std::collections::{HashMap, HashSet};
 use tcl_core_types::DiagCode;
 
+pub(in crate::analyser) use unseen_definitions::ComputedDefinition;
 use unseen_definitions::Receivers;
 
 mod class_object;
@@ -1714,6 +1715,7 @@ impl Analyser {
         // Classes other documents write join the view for the checks below
         // and leave it again at the end (#2613).
         let displaced = self.admit_foreign_classes();
+        self.computed_definitions.take();
         // Aggregate type-lattice knowledge (var name → class qualified names)
         // so W308 can validate methods against the class hierarchy.
         let constructed = self.harvest_constructor_object_types(cu);
