@@ -7229,20 +7229,34 @@ impl ForeignClassLookup<'_> {
     /// `uri` itself holds a record of it, or when it is a superclass or mixin
     /// of a relevant class (resolved owner-aware). Every record of a relevant
     /// class from another document is returned, `oo::define` stubs included,
-    /// so the analyser can join them; `None` when there is none.
+    /// so the analyser can join them; `None` when there is none. A stub that
+    /// extends a class of `uri` and can't run with it has no members, and a
+    /// class may have more members than its record when `uri` loads a file the
+    /// index can't name (#3754).
     #[must_use]
     pub fn defs_for(&self, uri: &str) -> Option<WorkspaceClassDefs> {
         let mut out = WorkspaceClassDefs::new();
-        for (qname, records, evident) in self.classes_met_by(uri, &[]) {
+        let program = LazyCell::new(|| self.index.program_of(uri));
+        for (qname, records, evident) in self.classes_met_by(uri, &[], &program) {
+            let made_here = records.iter().any(|c| c.uri == uri && !c.via_define);
             let foreign: Vec<Arc<ClassDef>> = records
                 .iter()
                 .filter(|c| c.uri != uri)
                 .map(|c| {
-                    if evident || c.via_define {
-                        Arc::clone(&c.record)
-                    } else {
-                        Arc::new(without_verdicts(&c.record))
+                    let placed = program.as_ref().filter(|program| !program.loads_unplaced());
+                    let runs_here = || placed.is_none_or(|p| self.index.in_program(p, &c.uri));
+                    if c.via_define {
+                        if made_here && !runs_here() {
+                            return Arc::new(without_members(&c.record));
+                        }
+                    } else if !evident {
+                        return Arc::new(without_verdicts(&c.record));
+                    } else if program.is_some() && placed.is_none() {
+                        let mut open = (*c.record).clone();
+                        open.member_set_incomplete = true;
+                        return Arc::new(open);
                     }
+                    Arc::clone(&c.record)
                 })
                 .collect();
             if !foreign.is_empty() {
@@ -7256,7 +7270,8 @@ impl ForeignClassLookup<'_> {
     /// names, in the order of their names.
     #[must_use]
     pub fn foreign_records(&self, uri: &str, also: &[String]) -> Vec<&WorkspaceClass> {
-        let mut classes = self.classes_met_by(uri, also);
+        let program = LazyCell::new(|| self.index.program_of(uri));
+        let mut classes = self.classes_met_by(uri, also, &program);
         classes.sort_unstable_by(|a, b| a.0.cmp(&b.0));
         classes
             .into_iter()
@@ -7271,12 +7286,12 @@ impl ForeignClassLookup<'_> {
         &self,
         uri: &str,
         also: &[String],
+        program: &LazyCell<Option<Program>, impl FnOnce() -> Option<Program>>,
     ) -> Vec<(String, Vec<&WorkspaceClass>, bool)> {
         let Some(&slot) = self.index.slots.get(uri) else {
             return Vec::new();
         };
         let doc = &self.index.docs[slot];
-        let program = LazyCell::new(|| self.index.program_of(uri));
         let mut wanted: BTreeSet<String> = doc
             .invocations
             .iter()
@@ -7289,7 +7304,7 @@ impl ForeignClassLookup<'_> {
         let mut queue: Vec<String> = wanted.iter().cloned().collect();
         let mut found = Vec::new();
         while let Some(qname) = queue.pop() {
-            let (records, evident) = self.records_for(uri, &qname, &program);
+            let (records, evident) = self.records_for(uri, &qname, program);
             for c in &records {
                 for written in c.superclasses.iter().chain(&c.mixins) {
                     let resolved = resolve_class_name(
@@ -7393,6 +7408,19 @@ impl ForeignClassLookup<'_> {
     }
 }
 
+/// `record` of an `oo::define` that says only that the class has an extension.
+fn without_members(record: &ClassDef) -> ClassDef {
+    let mut bare = record.clone();
+    bare.methods.clear();
+    bare.class_methods.clear();
+    bare.exports.clear();
+    bare.class_exports.clear();
+    bare.properties.clear();
+    bare.superclasses.clear();
+    bare.mixins.clear();
+    bare
+}
+
 /// `record` as a class that may not be the one a call meets: its members are
 /// known names, but no missing member or argument count is an error.
 fn without_verdicts(record: &ClassDef) -> ClassDef {
@@ -7447,6 +7475,36 @@ mod tests {
             ["::Base", "::Store"]
         );
         assert!(index.foreign_class_defs("file:///lib.tcl").is_none());
+    }
+
+    /// #3754: `oo::define` in another file extends a class made here only when
+    /// both files can run in one interpreter.
+    #[test]
+    fn a_foreign_definition_extends_a_class_of_its_own_program() {
+        let extension = analyse("oo::define C method h {} {}\n");
+        let made = "oo::class create C {method k {} {}}\n";
+        for (app, main, extended) in [
+            ("[C new] h\n", "", false),
+            ("source ext.tcl\n[C new] h\n", "", true),
+            ("[C new] h\n", "source ext.tcl\nsource app.tcl\n", true),
+            ("[C new] h\n", "source app.tcl\n", false),
+            ("source [lindex $argv 0]\n[C new] h\n", "", true),
+        ] {
+            let app_file = analyse(&format!("{made}{app}"));
+            let main_file = analyse(main);
+            let index = WorkspaceIndex::from_documents([
+                ("file:///ext.tcl", &extension),
+                ("file:///app.tcl", &app_file),
+                ("file:///main.tcl", &main_file),
+            ]);
+            let found = index.foreign_class_defs("file:///app.tcl");
+            let adds = found.is_some_and(|defs| {
+                defs["::C"]
+                    .iter()
+                    .any(|class| class.methods.contains_key("h"))
+            });
+            assert_eq!(adds, extended, "{app}{main}");
+        }
     }
 
     #[test]

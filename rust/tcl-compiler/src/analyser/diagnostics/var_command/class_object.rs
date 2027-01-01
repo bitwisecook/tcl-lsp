@@ -165,6 +165,8 @@ impl Analyser {
             .any(|k| self.objdefined_vars.contains(*k));
         objdefined
             || self.objdefine_unresolved_receiver
+            || self.defined_through_a_variable(class_q, method, unknown)
+            || self.unseen_definition_may_add(super::Receivers::Class(class_q), method, hierarchy)
             || !cd.class_object_relations.is_empty()
             || !cd.class_filters.is_empty()
             || cd.class_exports.contains(method)
@@ -177,6 +179,26 @@ impl Analyser {
             )
             || self.class_command_constructs_with(class_q, method)
             || self.metaclass_method_set_open(cd, unknown, hierarchy)
+    }
+
+    /// Whether an `oo::objdefine $c …` whose `$c` is known to hold `class` may
+    /// give the class object `method`.
+    fn defined_through_a_variable(
+        &self,
+        class: &str,
+        method: &str,
+        fallback: Option<&str>,
+    ) -> bool {
+        [class, crate::naming::key_tail(class)]
+            .iter()
+            .filter_map(|name| self.result.object_member_state.get(*name))
+            .flatten()
+            .any(|state| {
+                state.members_unread
+                    || std::iter::once(method).chain(fallback).any(|name| {
+                        state.methods.contains_key(name) || state.exports.contains(name)
+                    })
+            })
     }
 
     /// Whether the methods `cd`'s user metaclass gives its classes cannot be
