@@ -108,6 +108,8 @@ struct Cells<'a> {
     observed: HashSet<String>,
     jim: bool,
     opaque: &'a HashSet<String>,
+    /// The namespace the procedure runs in.
+    namespace: String,
     /// Whether a trace may set a global again.
     may_be_traced: bool,
 }
@@ -124,6 +126,7 @@ impl<'a> Cells<'a> {
                 .collect(),
             observed: HashSet::new(),
             opaque: frame.extra_known_defined,
+            namespace: frame.execution_namespace.to_owned(),
             may_be_traced: frame.trace_evidence == TraceEvidence::Possible,
             jim: registry
                 .own_surface_query()
@@ -144,12 +147,14 @@ impl<'a> Cells<'a> {
     fn existence(&self, name: &str) -> Existence {
         self.target(name).map_or(Existence::MayBound, |name| {
             let fact = self.existence.get(name).copied();
+            let fact = fact.unwrap_or(Existence::Unbound);
+            let known = self.existence.contains_key(name) && fact != Existence::MayBound;
             // Anything may have bound a global.
-            fact.unwrap_or(if name.starts_with("::") {
-                Existence::MayBound
+            if name.starts_with("::") && !known {
+                Existence::Pending
             } else {
-                Existence::Unbound
-            })
+                fact
+            }
         })
     }
 
@@ -308,8 +313,11 @@ impl<'a> Cells<'a> {
                     Some((local, target)) => self.bind(local, target)?,
                     None if self.may_be_traced => return None,
                     None => {
-                        let (local, target) = global_link(alias, registry)?;
+                        let (local, target) = self.global_link(alias, registry)?;
                         self.bind(local, &target)?;
+                        if alias.writes_value {
+                            self.write(local, Existence::Bound(BindingKind::Scalar))?;
+                        }
                     }
                 }
             }
@@ -339,6 +347,39 @@ impl<'a> Cells<'a> {
             }
         }
         Some(())
+    }
+}
+
+impl Cells<'_> {
+    /// The local and the namespace variable that `global name`, `variable name`
+    /// or `upvar #0 name local` links.
+    fn global_link<'a>(
+        &self,
+        alias: &'a tcl_registry::VariableCellAliasTransition,
+        registry: &CommandRegistry,
+    ) -> Option<(&'a str, String)> {
+        let (namespace, variable) = match &alias.target {
+            VariableAliasTarget::CallerSelectedFrame {
+                frame: CallerFrameSelection::Explicit(level),
+                variable,
+            } if FrameLevel::parse_in(level.literal()?, registry)? == FrameLevel::Absolute(0) => {
+                ("::", variable)
+            }
+            VariableAliasTarget::Global { variable } => ("::", variable),
+            VariableAliasTarget::CurrentNamespace { variable } => (&*self.namespace, variable),
+            _ => return None,
+        };
+        let local = alias.local.literal()?;
+        let target = variable.literal()?;
+        let target = if namespace == "::" {
+            crate::naming::root_variable_spelling(target)
+        } else {
+            target
+        };
+        let base = split_element_ref(target).map_or(target, |(base, _)| base);
+        let separator = if namespace == "::" { "" } else { "::" };
+        (local_name(local) && local_name(base))
+            .then(|| (local, format!("{namespace}{separator}{target}")))
     }
 }
 
@@ -372,26 +413,6 @@ fn exact_link<'a>(
     let (local, target) = (alias.local.literal()?, variable.literal()?);
     let base = split_element_ref(target).map_or(target, |(base, _)| base);
     (level.is_current_frame() && local_name(local) && local_name(base)).then_some((local, target))
-}
-
-/// The local and the global that `upvar #0 name local` links.
-fn global_link<'a>(
-    alias: &'a tcl_registry::VariableCellAliasTransition,
-    registry: &CommandRegistry,
-) -> Option<(&'a str, String)> {
-    let VariableAliasTarget::CallerSelectedFrame {
-        frame: CallerFrameSelection::Explicit(level),
-        variable,
-    } = &alias.target
-    else {
-        return None;
-    };
-    let level = FrameLevel::parse_in(level.literal()?, registry)?;
-    let local = alias.local.literal()?;
-    let target = crate::naming::root_variable_spelling(variable.literal()?);
-    let base = split_element_ref(target).map_or(target, |(base, _)| base);
-    (level == FrameLevel::Absolute(0) && local_name(local) && local_name(base))
-        .then(|| (local, format!("::{target}")))
 }
 
 /// `aliases` without the links to a name of this very frame that a script
