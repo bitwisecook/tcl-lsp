@@ -4746,6 +4746,45 @@ fn installed_package_command_without_an_import_is_unknown() {
     let _ = std::fs::remove_dir_all(&libdir);
 }
 
+/// Inside the package's own namespace its commands need no import, and a
+/// command the registry knows needs no installed copy of the package (#3789).
+#[test]
+fn package_command_in_its_own_namespace_needs_no_installed_copy() {
+    use std::sync::atomic::Ordering;
+    let root = std::env::temp_dir().join(format!(
+        "tcl-lsp-e2e-own-namespace-{}-{}",
+        std::process::id(),
+        GUARDED_PKG_N.fetch_add(1, Ordering::Relaxed)
+    ));
+    std::fs::create_dir_all(&root).expect("mk project dir");
+    let unknown = |helper: &str, call: &str| {
+        std::fs::write(root.join("helper.tcl"), helper).expect("write helper.tcl");
+        let text = format!("source helper.tcl\n{call}\n");
+        let caller = root.join("caller.tcl");
+        std::fs::write(&caller, &text).expect("write caller.tcl");
+        let mut lsp = Lsp::with_config_at_root(serde_json::json!({}), &root);
+        lsp.await_log(
+            &["[timing] workspace_folders_scan"],
+            scaled_timeout(Duration::from_secs(30)),
+            0,
+        );
+        let uri = format!("file://{}", caller.to_string_lossy());
+        lsp.open_ready(&uri, &text);
+        has_code(&lsp.pull_diagnostics(&uri), "W123")
+    };
+    let required = "package require tcltest\n";
+    let inside = "namespace eval tcltest {test a-1 {} {} {}}";
+    assert!(!unknown(required, inside));
+    assert!(unknown("set x 1\n", inside), "nothing requires tcltest");
+    assert!(unknown(required, "test a-1 {} {} {}"), "no import");
+    assert!(unknown(
+        required,
+        "namespace eval other {test a-1 {} {} {}}"
+    ));
+    assert!(unknown(required, "namespace eval tcltest {nosuch a-1}"));
+    let _ = std::fs::remove_dir_all(&root);
+}
+
 /// TN — Tcl 9's own core-package index shape: the `package ifneeded` lives
 /// inside `apply {{dir} { … foreach … }} $dir` (the zipfs
 /// `tcl_library/pkgIndex.tcl`).  The declaration is only *conditional* — this
