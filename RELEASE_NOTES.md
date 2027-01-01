@@ -237,7 +237,8 @@ editors, `tcl` and the MCP server as before. (#3090)
 - A rename is still refused for some safe names when the check can't prove them
   safe, for example a word that also stands in a text while the program computes
   names. The message names the line. Opening a smaller folder can help. (#3845)
-- A rename can still miss a name that a program puts together with `append`.
+- A rename can still miss a name that a program first puts together in a
+  variable, or with `format`, `join` or `list`, or with `append` in another file.
 - A rename within about a second of a branch switch can leave out files that were
   just created. Wait a moment, then rename. (#3849)
 - The runtimes don't have sockets, file events, `fcopy` and non-blocking channels
