@@ -41,6 +41,7 @@ use crate::cfg::{
 };
 use crate::command_binding::{ModuleCommandBindings, ResolvedCommandTarget};
 use crate::expr_ast::ExprNode;
+use crate::interprocedural::is_literal_var_name;
 use crate::ir::{CommandBindingSite, CommandTokens, Module, Script, Statement, TryHandler};
 use crate::ir_helpers::{CommandWord, ScriptPlace};
 use crate::naming::normalise_var_name;
@@ -1341,7 +1342,7 @@ impl<'a> CfgBuilder<'a> {
                 .strip_suffix(')')
                 .and_then(|word| word.split_once('('))
                 .map_or(word, |(base, _)| base);
-            if crate::interprocedural::is_literal_var_name(base) {
+            if is_literal_var_name(base) {
                 combined
                     .passed_names
                     .insert(crate::naming::element_var_name(word).to_owned());
@@ -1993,6 +1994,22 @@ impl<'a> CfgBuilder<'a> {
         )
     }
 
+    /// The names `stmt`, a call the module cannot see, is given: it may set
+    /// them through `upvar`.
+    fn names_given_to_unseen(&self, stmt: &Statement) -> Vec<String> {
+        match stmt {
+            Statement::Call { args, .. }
+                if statement_has_literal_head(stmt)
+                    && !self.handed_script_calls.contains(&stmt.span()) =>
+            {
+                (args.iter().filter(|arg| is_literal_var_name(arg)))
+                    .cloned()
+                    .collect()
+            }
+            _ => Vec::new(),
+        }
+    }
+
     /// What the commands of the scripts a statement keeps inside itself do to
     /// this frame, as the statements to put beside it.
     ///
@@ -2051,6 +2068,7 @@ impl<'a> CfgBuilder<'a> {
                         _ if crate::ssa::is_unseen_call_marker(&produced) => {
                             unseen = true;
                             in_text &= self.unseen_in_text.contains(&inner.span());
+                            passed.extend(self.names_given_to_unseen(inner));
                         }
                         _ if crate::var_observability::script_links(&produced)
                             .next()

@@ -757,3 +757,69 @@ fn w210_after_an_expanded_word_of_a_built_script_3783() {
     check_reports(&["8.5", "8.6", "9.0", "9.1"], CASES);
     check_runs("8.5", CASES);
 }
+
+/// A loop whose whole condition is one command, and a command in its body that
+/// no file here defines.
+#[test]
+fn w210_of_a_name_a_command_of_another_file_is_given_3746() {
+    const CASES: &[Case] = &[
+        right(
+            "proc p r {while {[string length $r]} {getString r url; lappend urls $url}}\np {}",
+            &[],
+        ),
+        right(
+            "proc p r {for {set i 0} {[string length $r]} {incr i} {getString r url; lappend urls $url}}\np {}",
+            &[],
+        ),
+        right(
+            "proc p r {while {[string length $r]} {getString r url; set r {}}; list $url}\ncatch {p x}",
+            &[],
+        ),
+    ];
+    check(CASES);
+}
+
+/// The same, where the command is given no such name. Nothing here runs it.
+#[test]
+fn w210_of_a_name_a_command_of_another_file_is_not_given_3746() {
+    const CASES: &[Case] = &[
+        right(
+            "proc p r {while {[string length $r]} {getString r; lappend urls $url}}",
+            &["url"],
+        ),
+        right(
+            "proc p r {list $url; while {[string length $r]} {getString r url}}",
+            &["url"],
+        ),
+    ];
+    check_reports(&["8.6", "9.0"], CASES);
+}
+
+/// Deleting an interpreter, or importing one name by a computed path, leaves
+/// `info` what it is.
+#[test]
+fn w210_behind_a_guard_where_other_names_change_3746() {
+    const CASES: &[Case] = &[
+        right(
+            "proc d c {interp delete $c}\nproc r {l} {unset -nocomplain f; foreach n $l {if {![info exists f]} {set f $n} elseif {$n == $f} {list x}}}\nr {a b}",
+            &[],
+        ),
+        right(
+            "namespace eval q {namespace export e; proc e {} {}}\nnamespace eval q::u {namespace import [namespace parent]::e}\nproc r {l} {unset -nocomplain f; foreach n $l {if {![info exists f]} {set f $n} elseif {$n == $f} {list x}}}\nr {a b}",
+            &[],
+        ),
+        right(
+            "namespace eval q {namespace export e; proc e {} {}}\nnamespace eval q::u {variable n [namespace parent]; namespace import ${n}::e}\nproc r {l} {unset -nocomplain f; foreach n $l {if {![info exists f]} {set f $n} elseif {$n == $f} {list x}}}\nr {a b}",
+            &[],
+        ),
+        right(
+            "namespace eval q {namespace export info; proc info args {return 1}}\nnamespace eval q::u {namespace import [namespace parent]::info; proc r {} {if {[info exists f]} {list $f}}}\nq::u::r",
+            &["f"],
+        ),
+        right(
+            "namespace eval q {namespace export info; proc info args {return 1}}\nnamespace eval q::u {namespace import [namespace parent]::in*; proc r {} {if {[info exists f]} {list $f}}}\nq::u::r",
+            &["f"],
+        ),
+    ];
+    check(CASES);
+}

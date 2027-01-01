@@ -6670,6 +6670,49 @@ fn defines_a_computed_name(transition: &StateTransition) -> bool {
     )
 }
 
+/// The names that `stmt` imports into its own namespace, where only the
+/// namespaces they come from are computed: `[namespace parent]::extract`.
+fn imported_by_computed_path<'a>(
+    stmt: &'a Statement,
+    transitions: &tcl_registry::StateTransitions,
+) -> Option<Vec<&'a str>> {
+    let (Statement::Call {
+        tokens: Some(tokens),
+        ..
+    }
+    | Statement::Barrier {
+        tokens: Some(tokens),
+        ..
+    }) = stmt
+    else {
+        return None;
+    };
+    let patterns = transitions.facts().iter().find_map(|fact| {
+        let StateTransition::Namespace(NamespaceTransition::Import {
+            namespace: tcl_registry::NamespaceTransitionTarget::Current,
+            patterns,
+            ..
+        }) = &fact.transition
+        else {
+            return None;
+        };
+        Some(patterns)
+    })?;
+    let name = |pattern: &TransitionSubject| {
+        let TransitionSubject::Unknown {
+            argument_index,
+            word_kind: tcl_registry::InvocationWordKind::Dynamic,
+        } = pattern
+        else {
+            return None;
+        };
+        let (path, name) = (tokens.argv_texts.get(argument_index + 1)?).rsplit_once("::")?;
+        (path.ends_with([']', '}']) && crate::interprocedural::is_literal_var_name(name))
+            .then_some(name)
+    };
+    patterns.iter().map(name).collect()
+}
+
 /// Record the proc-binding-relevant names touched by a `rename` or `interp
 /// alias` statement: the *source* name (vacated — no longer denotes what it
 /// used to) and, for a static target, the *destination* name (now denoting
@@ -6701,6 +6744,11 @@ fn collect_proc_rebindings(
     if let Some(facts) = invocation_facts(stmt, registry)
         && let Some(transitions) = facts.state_transitions.declared()
     {
+        if let Some(names) = imported_by_computed_path(stmt, transitions) {
+            *resolution = true;
+            rebound.extend((names.iter()).map(|name| nqn(&join_ns(ns_of_site, name))));
+            return;
+        }
         for fact in transitions.facts() {
             match &fact.transition {
                 StateTransition::CommandBinding(transition) => {
