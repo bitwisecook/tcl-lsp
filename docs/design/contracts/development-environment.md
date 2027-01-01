@@ -7,8 +7,8 @@ names are the executable truth.
 ## Prerequisites
 
 - **Rust** — the floating `stable` channel pinned in `rust-toolchain.toml`;
-  `Cargo.toml`'s `rust-version` tracks it (currently 1.100.1, released
-  2026-11-27). CI resolves `stable` at run time, so a fresh release can fail
+  `Cargo.toml`'s `rust-version` tracks it (currently 1.101.0, released
+  2026-12-24). CI resolves `stable` at run time, so a fresh release can fail
   `pr-gate`'s `cargo clippy -D warnings` on untouched code the day it lands:
   `rustup update` before debugging a clippy failure you cannot reproduce.
 - **Node.js 26+** with npm for the VS Code extension. npm is pinned to v12 via
@@ -30,6 +30,10 @@ names are the executable truth.
   The output witnesses compare programs under each of tclsh 8.4 to 9.1 they
   find and report the rest as skipped; set `TCL_LSP_REQUIRE_TCLSH` (`1` for
   all five, or the releases, `8.6,9.0`) to make a missing one fail the test.
+
+Run `make ensure-bigip-control-rs` before invoking Cargo in a fresh checkout.
+It fetches the pinned BIG-IP dependencies, including the
+[iRule simulator](https://github.com/bitwisecook/bigip-irule-testing), into `rust/.deps/`.
 
 ## Remote agent sessions
 
@@ -73,13 +77,12 @@ upstream than `tcl.tk` / SourceForge on every cold session. The hook exports
 | Wasmtime CLI release and tarball SHA-256s (remote and laptop) | `scripts/dev/wasmtime-release.sh`, keyed by asset name; record each hash's source beside it |
 | Binaryen, wasi-sdk, tcllib, Python (remote) | variables at the top of `.claude/hooks/session-start.sh` |
 | wasi-sdk, tcllib (laptop) | variables near the top of `scripts/dev/ensure-test-deps.sh` |
-| Rust dependencies, including standalone WASM/VM/editor/Python crates | every tracked `Cargo.lock`; manifests beside each lockfile. `make check-host-lockfiles` (in `xtask-check`) runs `cargo metadata --locked` beside each, so a lockfile its manifests have moved past fails before anything builds |
+| Rust dependencies, including standalone WASM/VM/editor crates | every tracked `Cargo.lock`; manifests beside each lockfile. `make check-host-lockfiles` (in `xtask-check`) runs `cargo metadata --locked` beside each, so a lockfile its manifests have moved past fails before anything builds |
 | npm dependencies and npm CLI | the three application `package.json` / `package-lock.json` pairs |
 | Python lint/typecheck/test tooling | `Makefile` `RUFF_VERSION`, `TY_VERSION`, `PYRIGHT_VERSION`, `PYTEST_VERSION` |
-| Python packaging tools | `rust/bigip-report-gen/python/deploy/*-build-requirements.in` and their hashed `.txt` locks |
 | Gradle, Kotlin, IntelliJ SDK and verifier targets | `editors/jetbrains/build.gradle.kts`, `settings.gradle.kts`, `gradle/wrapper/gradle-wrapper.properties` |
 | Mermaid | `Makefile` `MERMAID_VERSION`; the browser fallback in `editors/vscode/src/diagramPanelHtml.ts` must match |
-| CI actions and tool binaries | SHA pins and tool versions in `.github/`; canonical report workflows under `rust/bigip-report-gen/python/deploy/` |
+| CI actions and tool binaries | SHA pins and tool versions in `.github/` |
 
 Dependency upgrades preserve host compatibility: `@types/vscode` follows the
 supported VS Code API floor, and the extension's `@types/node` stays on the
@@ -88,8 +91,8 @@ Electron 32 on Node.js 20.18, so `~20.17`). The WASI transport requires
 the Preview 1 `wasi` 0.11 API; the 0.12+ component API is not an in-place
 replacement. Browser crypto requires both the `getrandom` 0.2 `js` and 0.4
 `wasm_js` backends for the dependency generations that consume them. Keep
-wasm-bindgen's exact report/query pins and every CI CLI pin on the same
-release when refreshing all twelve Cargo roots.
+wasm-bindgen's locked crate version and every CI CLI pin on the same
+release when refreshing all nine Cargo roots.
 
 Audit every Rust root with `bash scripts/dev/cargo-deny-all.sh` and each
 application lockfile with `npm audit`. An existing green test run does not
@@ -119,13 +122,13 @@ sharing `CARGO_HOME` is fine are in
 
 | Target | Purpose |
 |---|---|
-| `make rust-check` | Rust fast worker: fmt + Clippy/test for the workspace/default graph and report-WASM x509-only graph, plus xtask drift gates (aggregated by CI `pr-gate`) |
+| `make rust-check` | Rust fast worker: fmt + Clippy/test for the workspace/default graph, plus xtask drift gates (aggregated by CI `pr-gate`) |
 | `make prep-pr` | pre-push gate: format + codegen + lint/typecheck + smoke |
 | `make check-all` | lint + typecheck across TypeScript, Rust, Python |
 | `make smoke`, `make smoke-p P=<crate>` | the smoke tier |
 | `make test` | workspace + extension + runtime port + Zed query check. CI also runs `make test-spectcl-compat` and the browser host (`make lsp-server-wasm`, then `npm run test:web` in `editors/vscode`), which have no umbrella target |
 | `make codegen` | regenerate every generated file via `cargo xtask` |
-| `make rust-server` / `rust-tcl` / `rust-f5` / `rust-mcp` | build one native binary |
+| `make rust-server` / `rust-tcl` / `rust-mcp` | build one native binary |
 | `make build-editor-vsix` | the VS Code package (bundles the native servers + the WASI fallback) |
 
 The four build layers (entry points → `scripts/` helpers → CI → gated

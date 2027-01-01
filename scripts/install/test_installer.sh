@@ -385,6 +385,52 @@ grep -qF 'theme: dark' "$yaml_cfg" || fail "unrelated Hermes root setting was no
 if grep -qF '.pyz' "$yaml_cfg"; then fail "old Hermes zipapp command survived"; fi
 pass "Hermes YAML migration preserves unrelated configuration"
 
+# The `f5` CLI comes from the f5-query release, verified against that
+# release's SHA256SUMS; `tcl` keeps using this repository's release.
+f5q_root="$test_root/f5q"
+mkdir -p "$f5q_root/release" "$f5q_root/prefix" "$f5q_root/work"
+if ! (
+    WORKDIR="$f5q_root/work"
+    PREFIX="$f5q_root/prefix"; INSTALL_SUFFIX=""
+    RESOLVED_TAG=v9.9.9; F5Q_RESOLVED_TAG=v2.2.8
+    host_triple() { printf 'x86_64-unknown-linux-gnu\n'; }
+    have() { [ "$1" != cosign ] && command -v "$1" >/dev/null 2>&1; }
+    fetch() {
+        case "$1" in
+            https://github.com/bitwisecook/f5-cli/releases/download/v2.2.8/*)
+                cp "$f5q_root/release/${1##*/}" "$2" ;;
+            *) printf 'unexpected download: %s\n' "$1" >&2; return 1 ;;
+        esac
+    }
+    download() { fetch "$@"; }
+    try_download() { fetch "$@"; }
+    printf '#!/bin/sh\necho f5-query 2.2.8\n' > "$f5q_root/release/f5-query-x86_64-unknown-linux-gnu"
+    (cd "$f5q_root/release" && sha256sum f5-query-x86_64-unknown-linux-gnu > SHA256SUMS)
+    install_cli f5
+    [ -x "$PREFIX/f5" ] && [ "$("$PREFIX/f5")" = "f5-query 2.2.8" ]
+); then
+    fail "f5 was not installed from the verified f5-query release"
+fi
+if (
+    WORKDIR="$f5q_root/work"; rm -f "$WORKDIR"/SHA256SUMS*
+    PREFIX="$f5q_root/prefix"; INSTALL_SUFFIX=""
+    F5Q_RESOLVED_TAG=v2.2.8
+    host_triple() { printf 'x86_64-unknown-linux-gnu\n'; }
+    have() { [ "$1" != cosign ] && command -v "$1" >/dev/null 2>&1; }
+    download() { printf 'tampered\n' > "$2"; }
+    try_download() { cp "$f5q_root/release/${1##*/}" "$2"; }
+    install_cli f5
+) >/dev/null 2>&1; then
+    fail "a tampered f5-query binary was installed"
+fi
+assert_eq "$(F5Q_RESOLVED_TAG=v2.2.8; asset_url SHA256SUMS f5q)" \
+    "https://github.com/bitwisecook/f5-cli/releases/download/v2.2.8/SHA256SUMS" \
+    "f5-query checksum URL"
+assert_eq "$(RESOLVED_TAG=v9.9.9; asset_url SHA256SUMS)" \
+    "https://github.com/bitwisecook/tcl-lsp/releases/download/v9.9.9/SHA256SUMS" \
+    "tcl-lsp checksum URL"
+pass "f5 installs from the verified f5-query release"
+
 if grep -qE 'plan_python_if_needed|install_python|install_mcp_zipapp|MCP_NATIVE' \
     "$repo_root/scripts/install/install.sh"; then
     fail "retired Python installer path remains"

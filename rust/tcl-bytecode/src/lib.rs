@@ -32,6 +32,7 @@
 pub mod cache;
 pub mod format;
 pub mod layout;
+pub mod tmm;
 
 use std::collections::HashMap;
 use std::fmt;
@@ -141,7 +142,9 @@ impl OperandEncoding {
     }
 }
 
-/// Tcl 9.0.2 bytecode instruction opcodes.
+/// Internal bytecode operations, modelled on Tcl 9.0.2.
+///
+/// Enum discriminants are implementation details. See [`tmm`] for TMM wire IDs.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
 #[allow(non_camel_case_types, missing_docs)]
 pub enum Op {

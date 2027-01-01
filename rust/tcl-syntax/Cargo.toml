@@ -59,7 +59,7 @@ bitflags = "2"
 # Pure-Rust `no_std` libm port — the portable, wasm32-clean source for the
 # few TIP 745 (Tcl 9.1) C99 math functions Rust's `f64` std doesn't expose
 # (`erf`/`erfc`/`gamma`/`lgamma`/`ldexp`/`logb`/`nextafter`/`remainder`/
-# `dim`). Already a workspace precedent in `tcl-bigip-query`.
+# `dim`). Also a dependency of `tcl-cmd-core`.
 libm = "0.2"
 
 [dev-dependencies]
