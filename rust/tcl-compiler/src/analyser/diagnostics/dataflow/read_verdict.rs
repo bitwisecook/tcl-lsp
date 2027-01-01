@@ -553,6 +553,8 @@ impl Analyser {
                         fu,
                         (read.block, read.index),
                         read.name,
+                    ) && !super::joint_existence::exists_beside_a_guarded_name(
+                        fu, frame, read, &code,
                     ) =>
             {
                 Verdict::ReadBeforeSet(fact)

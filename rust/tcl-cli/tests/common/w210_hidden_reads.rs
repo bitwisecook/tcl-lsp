@@ -711,9 +711,8 @@ fn dict_with_opens_a_linked_dictionary_3819() {
 #[test]
 fn a_link_to_a_namespace_variable_hides_no_unset_3819() {
     let program = |body: &str| format!("proc q {{}} {{set ::g 2}}\nproc p {{}} {{\n{body}\n}}\np");
-    let inside = |body: &str| {
-        format!("namespace eval n {{\nvariable w 5\nproc p {{}} {{{body}}}\n}}\nn::p")
-    };
+    let inside =
+        |body: &str| format!("namespace eval n {{\nvariable w 5\nproc p {{}} {{{body}}}\n}}\nn::p");
     check(&[
         (&program("puts $g; global g"), &[(3, 6)]),
         (&program("puts $g; variable g"), &[(3, 6)]),

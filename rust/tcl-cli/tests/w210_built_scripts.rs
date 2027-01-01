@@ -1105,7 +1105,50 @@ fn w210_an_arm_that_list_builds_3800() {
             &[],
         ),
         // A procedure or a script may set any name.
-        missed("proc p {c} {switch $c a [list eval $c]; puts $b}\np 0", &["b"]),
+        missed(
+            "proc p {c} {switch $c a [list eval $c]; puts $b}\np 0",
+            &["b"],
+        ),
     ];
     check(CASES);
+}
+
+/// Where a guard proves one variable to exist, another exists too if nothing
+/// leaves the first without it.
+#[test]
+fn w210_a_variable_set_with_the_guarded_one_3814() {
+    let program = |body: &str, unset: &'static [&'static str]| {
+        let script = format!(
+            "proc r {{l}} {{unset -nocomplain from to; foreach n $l {{{body}}}}}\nr {{a b c}}"
+        );
+        right(script.leak(), unset)
+    };
+    let guarded = |writes: &str, unset| {
+        program(
+            &format!("if {{[info exists from]}} {{puts $to}}; {writes}"),
+            unset,
+        )
+    };
+    check(&[
+        program(
+            "if {![info exists from]} {set to $n; set from $to} else {puts $to}",
+            &[],
+        ),
+        program(
+            "if {![info exists from]} {set from 1; set to 1} else {puts $to; unset from to}",
+            &[],
+        ),
+        program(
+            "if {![info exists from]} {set from 1; set to 1} else {puts $to; unset to}",
+            &["to"],
+        ),
+        guarded("foreach {from to} {1 2} break", &[]),
+        guarded("foreach from {1 2} break; set to 1", &[]),
+        guarded("set from 1", &["to"]),
+        guarded("time {set from 1}", &["to"]),
+        guarded("catch {set from 1; error x; set to 1}", &["to"]),
+        guarded("set to 1; set from 1; set x to; unset $x", &["to"]),
+        guarded("set to 1; set from 1; eval {unset to}", &["to"]),
+        guarded("upvar 0 from z; set z 1", &["to"]),
+    ]);
 }

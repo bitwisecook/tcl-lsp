@@ -291,6 +291,16 @@ it: `if {$c} {set ::x 1}` leaves `$x` to what `x` itself says.
 Rules 1–7 only silence and 8 decides W213, so their relative order matters
 only at 8: every silencing rule above it also silences W213.
 
+## Two variables that are set together
+
+Before a read reports, `joint_existence.rs` follows the variable together with
+each one that an `info exists` in the function tests: which of the two can
+exist, as a set of four cases per block (#3814). A store or an `unset` moves the
+cases, a guard's edge keeps those with its variable, and a failing command leads
+to all four. The read is silent where its variable exists in every case. It
+reports as before where a link, a computed `unset` or a script may change either
+variable unseen.
+
 ## Reads after a same-frame alias write
 
 The replay of a call's words (`ordered_scripts`) follows the variable links
