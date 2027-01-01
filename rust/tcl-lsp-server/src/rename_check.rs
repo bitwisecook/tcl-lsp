@@ -198,13 +198,15 @@ fn may_see_the_rename(
     new_name: &str,
     registry: &CommandRegistry,
 ) -> bool {
+    // All but the members of a class go by their own qualified name.
+    let is_member = old.named_by.iter().any(|name| !name.contains("::"));
     has_word(text, &old.name)
         || has_word(text, new_name)
         || has_a_pattern_for_one(text, &old.name, new_name)
         || old.changes_export && lists_methods(text, registry)
         || old.command.is_none() && runs_unresolved(text, registry)
         || old.named_by.iter().any(|class| has_word(text, class))
-        || !old.named_by.is_empty() && calls_a_computed_member(text)
+        || is_member && calls_a_computed_member(text)
         || old.is_class && uses_a_computed_class(text, registry)
 }
 
@@ -257,34 +259,89 @@ impl File {
             .collect()
     }
 
-    /// Whether one of the edits is at the name of a procedure, class or method
-    /// that the file defines.
-    fn edits_its_definition(&self, changes: &HashMap<Uri, Vec<TextEdit>>) -> bool {
+    /// The procedures and classes of the file with an edit at their name, or in
+    /// the definition of the class but not in the body of a method.
+    fn edited_definitions(&self, changes: &HashMap<Uri, Vec<TextEdit>>) -> HashSet<String> {
         let edits: Vec<u32> = (changes.get(&self.uri).into_iter().flatten())
             .map(|edit| crate::offset_at(&self.doc.text, edit.range.start))
             .collect();
         let is_edited =
             |name: Span| (edits.iter()).any(|at| name.start() <= *at && *at < name.end());
-        let procedures = self
-            .analysis
-            .all_procs
-            .values()
-            .map(|found| found.name_span);
-        let classes = (self.analysis.all_classes.values())
-            .filter(|class| class.creation_offset.is_some())
-            .flat_map(|class| {
+        let procedures = (self.analysis.all_procs.iter())
+            .filter(|(_, procedure)| is_edited(procedure.name_span))
+            .map(|(name, _)| name.clone());
+        let classes = (self.analysis.all_classes.iter())
+            .filter(|(_, class)| class.creation_offset.is_some())
+            .filter(|(_, class)| {
                 let methods = class.methods.values().chain(class.class_methods.values());
-                methods
-                    .map(|method| method.name_span)
-                    .chain([class.name_span])
-            });
-        procedures.chain(classes).any(is_edited)
+                let bodies: Vec<Span> = methods
+                    .chain(&class.constructors)
+                    .chain(&class.destructor)
+                    .map(|method| method.body_span)
+                    .collect();
+                let is_in = |at: u32, span: &Span| span.start() <= at && at < span.end();
+                is_edited(class.name_span)
+                    || (edits.iter()).any(|&at| {
+                        is_in(at, &class.body_span) && !bodies.iter().any(|body| is_in(at, body))
+                    })
+            })
+            .map(|(name, _)| name.clone());
+        procedures.chain(classes).collect()
     }
 
-    /// Whether the file has a definition that it always uses.
-    fn is_self_contained(&self, old: &Renamed) -> bool {
-        let definitions = self.definitions(old);
-        definitions.into_iter().any(|at| self.always_runs(at))
+    /// Whether the file always uses a definition of its own of one of `names`,
+    /// with the classes among them that it inherits from.
+    fn is_self_contained(&self, names: &HashSet<String>) -> bool {
+        let is_here = |name: &str, at: Span| {
+            let word = (self.doc.text).get(at.start() as usize..at.end() as usize);
+            word.is_some_and(|word| has_word(word, key_tail(name))) && self.always_runs(at.start())
+        };
+        let (procedures, classes) = (&self.analysis.all_procs, &self.analysis.all_classes);
+        let makes_class = |name: &str| {
+            (classes.get(name)).is_some_and(|class| {
+                class.creation_offset.is_some() && is_here(name, class.name_span)
+            })
+        };
+        let inherits_here = |name: &str| {
+            let class = classes.get(name);
+            let mut above = (class.into_iter())
+                .flat_map(|class| class.superclasses.iter().chain(&class.mixins));
+            above.all(|above| {
+                let mut same = names.iter().filter(|it| key_tail(it) == key_tail(above));
+                same.all(|it| makes_class(it))
+            })
+        };
+        names.iter().any(|name| {
+            let procedure = procedures.get(name);
+            procedure.is_some_and(|it| is_here(name, it.name_span))
+                || makes_class(name) && inherits_here(name)
+        })
+    }
+
+    /// Whether every edited definition of the file is one of `names`, or a class
+    /// that inherits from its own copy of one.
+    fn edits_only_kin_of(
+        &self,
+        names: &HashSet<String>,
+        changes: &HashMap<Uri, Vec<TextEdit>>,
+    ) -> bool {
+        let mut kin: Vec<&str> = (self.analysis.all_classes.iter())
+            .filter(|(name, class)| names.contains(*name) && class.creation_offset.is_some())
+            .map(|(name, _)| name.as_str())
+            .collect();
+        loop {
+            let below = self.analysis.all_classes.iter().find(|(name, class)| {
+                let mut above = class.superclasses.iter().chain(&class.mixins);
+                !kin.contains(&name.as_str())
+                    && above.any(|above| kin.iter().any(|it| key_tail(it) == key_tail(above)))
+            });
+            let Some((name, _)) = below else {
+                break;
+            };
+            kin.push(name);
+        }
+        let edited = self.edited_definitions(changes);
+        (edited.iter()).all(|name| names.contains(name) || kin.contains(&name.as_str()))
     }
 
     /// Whether loading the file always runs the command with a word at `at`:
@@ -626,28 +683,30 @@ impl Backend {
         let programs = self.programs(index).await;
         let linked = programs.of(&[requested.as_str()]);
         let joined = programs.all_that_run_with(HashSet::from([requested.as_str().to_owned()]));
-        let is_defined_here = files
-            .iter()
-            .any(|file| linked.contains(file.uri.as_str()) && file.is_self_contained(&old));
+        let made_here: HashSet<String> = (files.iter())
+            .filter(|file| linked.contains(file.uri.as_str()))
+            .map(|file| (file, file.edited_definitions(changes)))
+            .filter(|(file, made)| file.is_self_contained(made))
+            .flat_map(|(_, made)| made)
+            .collect();
         // An unrelated script with a definition of its own.
         let is_separate = |file: &File| {
-            is_defined_here && !joined.contains(file.uri.as_str()) && file.is_self_contained(&old)
+            !joined.contains(file.uri.as_str())
+                && !programs.may_join(requested.as_str(), file.uri.as_str())
+                && file.is_self_contained(&made_here)
         };
         let separate: HashSet<String> = (files.iter())
-            .filter(|file| is_separate(file))
-            .filter(|file| file.edits_its_definition(changes))
-            .filter(|file| !programs.may_join(requested.as_str(), file.uri.as_str()))
+            .filter(|file| is_separate(file) && file.edits_only_kin_of(&made_here, changes))
             .map(|file| file.uri.as_str().to_owned())
             .collect();
         programs.leave_out(&separate, requested, changes);
         files.retain(|file| file.uri == *requested || changes.contains_key(&file.uri));
-        let changes = &*changes;
-        files.retain(|file| !is_separate(file));
-        let edited: Vec<&str> = files.iter().map(|file| file.uri.as_str()).collect();
-        let program = programs.of(&edited);
+        let program = programs.of(&Vec::from_iter(files.iter().map(|file| file.uri.as_str())));
+        let runs_with_it = |uri: &Uri| {
+            program.contains(uri.as_str()) || programs.may_join(requested.as_str(), uri.as_str())
+        };
         let is_linked = |uri: &Uri, doc: &DocumentState| {
-            program.contains(uri.as_str())
-                || old.named_by.iter().any(|class| has_word(&doc.text, class))
+            runs_with_it(uri) || old.named_by.iter().any(|class| has_word(&doc.text, class))
         };
         let makers = makers_of(&old, requested, index);
         let registry = self
@@ -657,14 +716,11 @@ impl Backend {
         let resolver = self.package_resolver.read().await.clone();
         let edited: HashSet<&Uri> = files.iter().map(|file| &file.uri).collect();
         let mut candidates = Vec::new();
-        for uri in index.document_uris() {
+        for uri in (index.document_uris().iter()).filter_map(|uri| Uri::from_str(uri).ok()) {
             if stop.why().is_some() {
                 return None;
             }
-            let Ok(uri) = Uri::from_str(&uri) else {
-                continue;
-            };
-            let is_near = program.contains(uri.as_str()) || makers.contains(uri.as_str());
+            let is_near = runs_with_it(&uri) || makers.contains(uri.as_str());
             if !is_near && old.named_by.is_empty() || edited.contains(&uri) {
                 continue;
             }
@@ -1153,6 +1209,25 @@ mod tests {
         ] {
             assert_eq!(lists_methods(text, registry), lists, "{text}");
         }
+    }
+
+    #[test]
+    fn a_computed_member_concerns_only_the_members_of_a_class() {
+        let registry =
+            tcl_lsp_core::registry_for_dialect_profile(tcl_lsp_core::profile_for_dialect("tcl9.0"));
+        let sees = |named_by: &str, command: Option<&str>| {
+            let old = Renamed {
+                name: "speak".to_owned(),
+                named_by: vec![named_by.to_owned()],
+                changes_export: false,
+                command: command.map(str::to_owned),
+                is_class: false,
+            };
+            may_see_the_rename("$pet $member\n", &old, "talk", &registry)
+        };
+        assert!(sees("Pet", None));
+        assert!(!sees("zoo::speak", Some("::zoo::speak")));
+        assert!(!sees("zoo::speak", None));
     }
 
     #[test]

@@ -64,14 +64,19 @@ impl WrittenNames {
         let text: String = (text.split_inclusive('\n'))
             .filter(|line| !line.trim_start().starts_with('#'))
             .collect();
-        let mut parts = text.split("package ifneeded ");
-        let names = names_in(parts.next().unwrap_or_default());
-        let packages: Vec<(String, BTreeSet<Name>)> = parts
-            .filter_map(|part| {
-                let package = part.split_whitespace().next()?;
-                Some((package.to_owned(), names_in(part)))
-            })
-            .collect();
+        let mut names = BTreeSet::new();
+        let mut packages = Vec::new();
+        let mut rest = text.as_str();
+        while let Some((before, after)) = rest.split_once("package ifneeded ") {
+            names.extend(names_in(before));
+            let (command, next) = after.split_at(end_of_command(after));
+            match command.split_whitespace().next() {
+                Some(package) => packages.push((package.to_owned(), names_in(command))),
+                None => names.extend(names_in(command)),
+            }
+            rest = next;
+        }
+        names.extend(names_in(rest));
         let is_partly_written = names
             .iter()
             .any(|name| !matches!(name.file, Written::Plain(_)));
@@ -90,6 +95,30 @@ impl WrittenNames {
     }
 }
 
+/// Where the command that `text` starts in ends, or the script around it.
+fn end_of_command(text: &str) -> usize {
+    let mut depth = 0_usize;
+    let mut is_quoted = false;
+    let mut is_escaped = false;
+    for (at, c) in text.char_indices() {
+        if std::mem::take(&mut is_escaped) {
+            continue;
+        }
+        match c {
+            '\\' => is_escaped = true,
+            '"' if depth == 0 => is_quoted = !is_quoted,
+            '{' | '[' => depth += 1,
+            '}' | ']' if depth == 0 && !is_quoted => return at,
+            '}' | ']' => depth = depth.saturating_sub(1),
+            '\n' | ';' if depth == 0 && !is_quoted => return at,
+            _ => {}
+        }
+    }
+    text.len()
+}
+
+/// The names of scripts in `text`. A package index is none: it loads nothing
+/// before a `package require`.
 fn names_in(text: &str) -> BTreeSet<Name> {
     let is_word = |c: char| c.is_alphanumeric() || c == '_';
     let mut names = BTreeSet::new();
@@ -116,6 +145,9 @@ fn names_in(text: &str) -> BTreeSet<Name> {
             }
         });
         let file = read_part(&text[start..end]);
+        if file == Written::Plain("pkgIndex.tcl".to_owned()) {
+            continue;
+        }
         names.insert(Name { folder, file });
     }
     names
@@ -405,6 +437,10 @@ mod tests {
             ("set in [open $d/a.tcl r]", "a.tcl"),
             ("puts a.tclx; puts a.tcl.old; puts .tcl", ""),
             ("foreach f {x y} {source $f.tcl}", ""),
+            (
+                "if {$new} {package ifneeded one 1 {source c.tcl}}\nuse a.tcl",
+                "a.tcl",
+            ),
         ] {
             assert_eq!(named(text), files, "{text}");
         }
@@ -413,12 +449,14 @@ mod tests {
     #[test]
     fn a_package_has_the_files_of_its_script() {
         let text = "package ifneeded one 1 [list source [file join $dir a.tcl]]\n\
-                    package ifneeded two 1 \"source $dir/a.tcl\\nsource $dir/b.tcl\"\n";
+                    package ifneeded two 1 \"source $dir/a.tcl\\nsource $dir/b.tcl\"\n\
+                    set other [file join $dir pkgIndex.tcl]\n";
         let texts = HashMap::from([
             (
                 "file:///w/pkgIndex.tcl".to_owned(),
                 (0, Arc::new(WrittenNames::of(text))),
             ),
+            ("file:///w/x/pkgIndex.tcl".to_owned(), (0, Arc::default())),
             ("file:///w/a.tcl".to_owned(), (0, Arc::default())),
             ("file:///w/b.tcl".to_owned(), (0, Arc::default())),
         ]);
