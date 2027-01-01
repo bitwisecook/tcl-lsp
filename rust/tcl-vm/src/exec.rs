@@ -724,6 +724,10 @@ impl Frame {
         f
     }
 
+    pub(crate) fn set_script_line_base(&mut self, line_base: u32) {
+        self.script_line_base = line_base;
+    }
+
     /// A **catch** activation: the body runs on the explicit stack (yieldable),
     /// but its completion is absorbed by the catch epilogue rather than delivered
     /// to the parent (see [`Frame::catch`]).

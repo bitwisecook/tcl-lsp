@@ -12448,6 +12448,30 @@ impl Vm {
         origin?.list_element(&list.to_str(), index)
     }
 
+    /// The lines before `args[word]` of the command running now, or before an
+    /// `element` of that list, in the script holding the command: 0 where the
+    /// word is no literal.
+    pub(crate) fn literal_line_base(
+        &self,
+        args: &[Value],
+        word: usize,
+        element: Option<usize>,
+    ) -> u32 {
+        let config = self.lexer_config();
+        let origin = self.command_frame.as_ref().and_then(|frame| {
+            let line = frame.literal_word_line(config, word + 1, args.len() + 1)?;
+            let origin = crate::cmd_frames::FrameOrigin {
+                line_base: line.saturating_sub(1),
+                ..Default::default()
+            };
+            match element {
+                Some(index) => origin.list_element(&args[word].to_str(), index),
+                None => Some(origin),
+            }
+        });
+        origin.map_or(0, |origin| origin.line_base)
+    }
+
     /// Whether the command running now is evaluated straight from its script's
     /// text.
     fn runs_command_directly(&self) -> bool {
@@ -16472,12 +16496,28 @@ impl Vm {
         location: Option<crate::cmd_frames::FrameOrigin>,
         exit: crate::exec::CommandExit,
     ) -> Completion<Value> {
+        self.enter_compiled_script(src, evaluation, location, 0, exit)
+    }
+
+    /// [`Self::enter_script`] for a script whose lines the release counts from
+    /// the one holding it, `line_base` lines further up.
+    pub(crate) fn enter_compiled_script(
+        &mut self,
+        src: &str,
+        evaluation: CommandEvaluation,
+        location: Option<crate::cmd_frames::FrameOrigin>,
+        line_base: u32,
+        exit: crate::exec::CommandExit,
+    ) -> Completion<Value> {
         let location = location.map_or(
             crate::cmd_frames::ScriptFrame::Eval,
             crate::cmd_frames::ScriptFrame::Source,
         );
         let role = crate::exec::ActivationRole::Plain;
-        let start = self.script_activation(src, evaluation, role, None, location);
+        let mut start = self.script_activation(src, evaluation, role, None, location);
+        if let Ok(ScriptStart::Run(activation, _)) = &mut start {
+            activation.set_script_line_base(line_base);
+        }
         self.defer_script(start, exit)
     }
 
