@@ -1084,3 +1084,41 @@ fn issue_3780_a_trace_reaches_a_name_that_is_handed_out() {
                    proc test {n} {\nset i 1\nwatch\nif $i {puts yes}\n}\ntest i";
     check_line(uplevel, "6");
 }
+
+/// A trace on a computed name reaches the locals of a caller whose names the
+/// procedure that sets it knows or lists.
+#[test]
+fn issue_3780_a_trace_may_know_the_name_itself() {
+    let callback = "proc cb {a e op} {upvar 1 $a v; set v [gets stdin]}\n";
+    let set = "trace add variable v$n read cb";
+    for watch in [
+        format!("proc watch {{}} {{foreach n {{i j}} {{upvar 1 $n v$n; {set}}}}}"),
+        format!("proc watch {{{{n j}}}} {{upvar 1 $n v$n; {set}}}"),
+        format!("proc watch {{}} {{global n; upvar 1 $n v$n; {set}}}; set n j"),
+        format!("proc watch {{}} {{foreach n [uplevel 1 info locals] {{upvar 1 $n v$n; {set}}}}}"),
+        "proc other {n} {trace add variable $n read cb}; \
+         proc watch {} {foreach n [uplevel 1 {info vars}] \
+         {uplevel 1 [list trace add variable $n read cb]}}"
+            .to_owned(),
+        "proc other {n} {trace add variable $n read cb}; \
+         proc watch {} {foreach n {i j} {uplevel 1 [list trace add variable $n read cb]}}"
+            .to_owned(),
+    ] {
+        let source = format!(
+            "{callback}{watch}\nproc main {{}} {{set j [lindex {{1}} 0]; watch; eval $j}}\nmain"
+        );
+        check_line(&source, "3");
+    }
+    for watch in [
+        "proc watch {} {foreach n {i j} {variable $n; trace add variable $n read cb}}",
+        "proc watch {} {foreach n {i j} {upvar #0 $n v$n; trace add variable v$n read cb}}",
+        "proc watch {} {global m; foreach n {i j} \
+         {switch $m {a {variable $n; trace add variable $n read cb}}}}; set m a",
+        "proc watch {} {foreach n {i k} {upvar 1 $n v$n; trace add variable v$n read cb}}",
+    ] {
+        let source = format!(
+            "{callback}{watch}\nproc main {{}} {{set j [lindex {{1}} 0]; watch; eval $j}}\nmain"
+        );
+        check(&source, &[]);
+    }
+}

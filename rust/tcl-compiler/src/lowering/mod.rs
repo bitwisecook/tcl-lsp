@@ -5761,11 +5761,7 @@ fn populate_trace_facts(module: &mut Module, registry: &CommandRegistry) {
         module.traced_variables.extend(others);
     }
     if module.stated_variable_traces.any && !module.stated_variable_traces.any_frame {
-        let shared = module.procedures.iter().filter_map(|(name, procedure)| {
-            let names = handed_out::of(procedure, module, registry)?;
-            Some((name.clone(), names))
-        });
-        module.stated_variable_traces.shared = shared.collect();
+        module.stated_variable_traces.shared = handed_out::shared_names(module, registry);
     }
     written_traces::scan(module, registry);
     module.has_dynamic_variable_trace |= links;
