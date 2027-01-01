@@ -409,13 +409,15 @@ impl ScanProbes {
     }
 }
 
+fn is_stub_sidecar(path: &Path) -> bool {
+    path.file_name()
+        .and_then(|name| name.to_str())
+        .is_some_and(|name| name.ends_with(".tcl.stubs"))
+}
+
 impl SourceStore for ScanProbes {
     fn read(&self, path: &Path) -> io::Result<Vec<u8>> {
-        if !path
-            .file_name()
-            .and_then(|name| name.to_str())
-            .is_some_and(|name| name.ends_with(".tcl.stubs"))
-        {
+        if !is_stub_sidecar(path) {
             return self.0.read(path);
         }
         let slot = Arc::clone(
@@ -443,6 +445,16 @@ impl SourceStore for ScanProbes {
 
     fn source_encoding(&self) -> Option<tcl_dialect::DeclaredEncoding> {
         self.0.source_encoding()
+    }
+
+    fn read_source(
+        &self,
+        path: &Path,
+    ) -> io::Result<(String, tcl_lsp_core::source_decode::DecodeReport)> {
+        if is_stub_sidecar(path) {
+            return Ok(self.decode_source(&self.read(path)?));
+        }
+        self.0.read_source(path)
     }
 
     fn read_dir(&self, path: &Path) -> io::Result<Vec<DirEntry>> {

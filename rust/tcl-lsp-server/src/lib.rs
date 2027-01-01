@@ -25568,10 +25568,7 @@ impl Backend {
             let store = Arc::clone(&self.store);
             let differ = crate::rt::spawn_blocking(move || {
                 (known.into_iter())
-                    .filter(|(_, path, text)| {
-                        !(store.read_source(path))
-                            .is_ok_and(|(now, _)| tcl_lexer::normalise_lone_cr(&now) == *text)
-                    })
+                    .filter(|(_, path, text)| !store.still_holds(path, text))
                     .map(|(uri, _, _)| uri)
                     .collect::<Vec<Uri>>()
             })
@@ -34210,6 +34207,13 @@ impl vfs::SourceStore for ScanDirectoryListings<'_> {
 
     fn source_encoding(&self) -> Option<tcl_dialect::DeclaredEncoding> {
         self.store.source_encoding()
+    }
+
+    fn read_source(
+        &self,
+        path: &Path,
+    ) -> std::io::Result<(String, tcl_lsp_core::source_decode::DecodeReport)> {
+        self.store.read_source(path)
     }
 
     fn read_dir(&self, path: &Path) -> std::io::Result<Vec<vfs::DirEntry>> {
@@ -56048,6 +56052,7 @@ proc p {} {
             Ok(vfs::Metadata {
                 is_dir: false,
                 len: u64::try_from(len).unwrap_or(u64::MAX),
+                changed: None,
             })
         }
 
