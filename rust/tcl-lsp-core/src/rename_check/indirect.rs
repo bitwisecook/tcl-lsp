@@ -395,7 +395,8 @@ fn joined_in_a_variable(program: &Program<'_>, file: &File<'_>) -> Option<Span> 
         .collect();
     let mut statements: Vec<&Statement> = program.statements(file).collect();
     statements.sort_by_key(|statement| statement.command.span.start());
-    // The parts that are not empty. `None` if one of them is computed.
+    // The parts that are not empty. `None` if one of them is computed, or if
+    // they are longer than the name, which no later part can change.
     let mut values: HashMap<(Option<u32>, &str), Option<Vec<&str>>> = HashMap::new();
     for statement in statements {
         let spec = registry.get(statement.command.name());
@@ -421,7 +422,8 @@ fn joined_in_a_variable(program: &Program<'_>, file: &File<'_>) -> Option<Span> 
             *value = value
                 .take()
                 .zip(added)
-                .map(|(value, added)| [value, added].concat());
+                .map(|(value, added)| [value, added].concat())
+                .filter(|parts| parts.iter().map(|part| part.len()).sum::<usize>() <= name.len());
             let parts = value.iter().filter(|parts| parts.len() > 1);
             if parts.map(|parts| parts.concat()).any(|text| text == name) {
                 return Some(statement.command.argv[words - 1].span);
