@@ -2331,6 +2331,28 @@ impl<'r> Lowerer<'r> {
         Some(lowered)
     }
 
+    /// `{*}[list unset b]`: one command, whose words `list` spells, for
+    /// analysis. The bytecode expands the word at run time.
+    fn try_lower_spelled_command(
+        &mut self,
+        seg: &SegmentedCommand,
+        namespace: &str,
+    ) -> Option<Statement> {
+        if self.target != CompileTarget::Analysis || seg.expand_word.as_deref() != Some(&[true]) {
+            return None;
+        }
+        let word =
+            (seg.texts.first()?.strip_prefix('[')).and_then(|text| text.strip_suffix(']'))?;
+        let script = eval_list_literal_body(word, self.config)?;
+        Some(Statement::Block {
+            span: seg.span,
+            body: self.lower_carried_script(&script, namespace),
+            namespace: namespace.to_string(),
+            tokens: Some(self.cmd_tokens(seg)),
+            error_context: None,
+        })
+    }
+
     fn lower_eval_structured(
         &mut self,
         seg: &SegmentedCommand,
@@ -2584,6 +2606,10 @@ impl<'r> Lowerer<'r> {
         // resolve).
         if self.target.is_trace_visible() {
             return Some(self.lower_default(seg, namespace));
+        }
+
+        if let Some(block) = self.try_lower_spelled_command(seg, namespace) {
+            return Some(block);
         }
 
         // Try registered lowering hooks first.
@@ -5733,10 +5759,6 @@ fn populate_trace_facts(module: &mut Module, registry: &CommandRegistry) {
         links |= links_a_name_of(body, &module.traced_variables, registry);
         module.traced_variables.extend(others);
     }
-    module.stated_variable_traces = crate::ir::StatedVariableTraces {
-        names: module.traced_variables.clone(),
-        any: module.has_dynamic_variable_trace,
-    };
     written_traces::scan(module, registry);
     module.has_dynamic_variable_trace |= links;
 }
@@ -5783,6 +5805,7 @@ fn walk_for_trace(script: &Script, module: &mut Module, registry: &CommandRegist
                 let command = stmt.canonical_command_or_source();
                 populate_execution_trace_facts(command, args, module, registry);
                 populate_variable_trace_facts(command, args, module, registry);
+                state_variable_traces(command, args, module, registry);
             }
             Statement::If {
                 clauses, else_body, ..
@@ -5956,26 +5979,60 @@ fn populate_variable_trace_facts(
     module: &mut Module,
     registry: &CommandRegistry,
 ) {
-    for idx in variable_trace_write_indices(registry, command, args) {
-        let Some(target) = args.get(idx) else {
-            continue;
-        };
-        if is_literal_trace_target(target) {
-            // `::`-stripped to match the canonical key — mirrors
-            // `traced_commands`'s treatment of an execution-trace
-            // target, so a top-level `set x 5` (chain key `x`) matches
-            // a `trace add variable ::x ...` target the same way an
-            // unqualified `trace add variable x ...` would.
-            let canonical = crate::naming::normalise_var_name(&format!("${target}"))
-                .trim_start_matches("::")
-                .to_string();
-            if !canonical.is_empty() {
-                module.traced_variables.insert(canonical);
+    for target in variable_trace_targets(command, args, registry) {
+        match target {
+            Some(name) => {
+                module.traced_variables.insert(name);
             }
-        } else {
-            module.has_dynamic_variable_trace = true;
+            None => module.has_dynamic_variable_trace = true,
         }
     }
+}
+
+/// Record the variables `command` starts to trace. One that only ends a trace
+/// is no sign that a variable's value comes from a callback (#2577).
+fn state_variable_traces(
+    command: &str,
+    args: &[String],
+    module: &mut Module,
+    registry: &CommandRegistry,
+) {
+    if registry
+        .get(command)
+        .is_some_and(|tracer| written_traces::removes_a_trace(tracer, args, registry))
+    {
+        return;
+    }
+    for target in variable_trace_targets(command, args, registry) {
+        match target {
+            Some(name) => {
+                module.stated_variable_traces.names.insert(name);
+            }
+            None => module.stated_variable_traces.any = true,
+        }
+    }
+}
+
+/// The variables a `trace` call targets, `None` for a name computed at run
+/// time. A leading `::` is stripped to match the canonical key, so a top-level
+/// `set x 5` matches both `trace add variable ::x ...` and the unqualified form.
+fn variable_trace_targets(
+    command: &str,
+    args: &[String],
+    registry: &CommandRegistry,
+) -> Vec<Option<String>> {
+    variable_trace_write_indices(registry, command, args)
+        .into_iter()
+        .filter_map(|index| args.get(index))
+        .map(|target| {
+            is_literal_trace_target(target).then(|| {
+                crate::naming::normalise_var_name(&format!("${target}"))
+                    .trim_start_matches("::")
+                    .to_owned()
+            })
+        })
+        .filter(|name| name.as_ref().is_none_or(|name| !name.is_empty()))
+        .collect()
 }
 
 /// True when a `trace` target word names a static variable literally —
@@ -8210,6 +8267,23 @@ mod tests {
         assert!(m.has_dynamic_variable_trace);
         assert!(!m.stated_variable_traces.any);
         assert!(m.stated_variable_traces.names.contains("x"));
+    }
+
+    #[test]
+    fn a_stated_removal_stops_rewrites_only() {
+        for script in [
+            "trace remove variable $v read cb",
+            "trace remove variable $v {*}$info",
+            "trace vdelete $v r cb",
+        ] {
+            let m = lower_to_ir(&format!("proc h {{v info}} {{{script}}}"), &reg());
+            assert!(m.has_dynamic_variable_trace, "{script}");
+            assert_eq!(
+                m.stated_variable_traces,
+                crate::ir::StatedVariableTraces::default(),
+                "{script}"
+            );
+        }
     }
 
     #[test]

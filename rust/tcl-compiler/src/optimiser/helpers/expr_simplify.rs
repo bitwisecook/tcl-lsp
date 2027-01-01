@@ -58,7 +58,9 @@ use crate::expr_ast::{BinOp, ExprNode, ExprOffset, render_expr, render_result_ex
 use crate::expr_parser::{parse_expr_for_profile, parse_result_expr_for_profile};
 use crate::naming::normalise_var_name;
 use crate::sccp::BuiltinFoldInputs;
-use crate::tcl_expr_eval::{FoldPolicy, leading_zero_is_octal};
+use crate::tcl_expr_eval::{
+    FoldPolicy, TclValue, leading_zero_is_octal, parse_integer_operand_with_policy,
+};
 use crate::types::{TclType, TypeKind, TypeLattice};
 use tcl_registry::value_transfer::ExactValue;
 
@@ -121,6 +123,7 @@ pub type NumericCtx<'a> = Option<&'a OperandTypes>;
 /// neither set: that read raises.
 #[must_use]
 pub fn operand_types(
+    cu: &crate::compilation_unit::CompilationUnit,
     fu: &FunctionUnit,
     dialect: Option<&'static tcl_dialect::DialectProfile>,
 ) -> OperandTypes {
@@ -148,7 +151,10 @@ pub fn operand_types(
             })
             .or_insert((is_num, is_int));
     }
-    let mut out = OperandTypes::default();
+    let mut out = OperandTypes {
+        out_of_range: defaults_out_of_range(cu, fu, dialect),
+        ..OperandTypes::default()
+    };
     for ((symbol, _), value) in &fu.sccp.values {
         if let crate::analyses::LatticeValue::Const(constant) = value
             && super::literals::format_constant(constant)
@@ -174,6 +180,30 @@ pub fn operand_types(
         }
     }
     out
+}
+
+/// The parameters of `fu` whose default a variable reads otherwise than its text
+/// does ([`raises_only_in_a_variable`]).
+fn defaults_out_of_range(
+    cu: &crate::compilation_unit::CompilationUnit,
+    fu: &FunctionUnit,
+    dialect: Option<&'static tcl_dialect::DialectProfile>,
+) -> HashSet<String> {
+    let Some(procedure) = cu.ir_module.procedures.get(&fu.name) else {
+        return HashSet::new();
+    };
+    let escapes = tcl_lexer::LexerConfig::for_profile(dialect).escapes;
+    let parameters = tcl_syntax::list::split_list_in(&procedure.params_raw, escapes);
+    let parameters = parameters.unwrap_or_default();
+    (parameters.iter())
+        .filter_map(|parameter| tcl_syntax::list::split_list_in(parameter, escapes).ok())
+        .filter_map(|words| match words.as_slice() {
+            [name, default] if raises_only_in_a_variable(default, dialect) => {
+                Some(name.clone().into_owned())
+            }
+            _ => None,
+        })
+        .collect()
 }
 
 /// The versions an executed read may find with no typed value: what `unset`
@@ -691,7 +721,8 @@ pub fn is_numeric_literal(text: &str) -> bool {
 /// Whether an expression of `dialect` reads `value` otherwise from a variable
 /// than from its own text. Tcl 8.4 has no infinity and no NaN: `if {$b}`
 /// raises an error where `b` holds `Inf`, and `if {Inf}` does not. The reverse
-/// holds for `1e400`.
+/// holds for `1e400` and an integer past 64 bits, and `"08"` is a string to
+/// `if`, but an error to `&&` where it is written.
 fn raises_only_in_a_variable(
     value: &str,
     dialect: Option<&'static tcl_dialect::DialectProfile>,
@@ -705,6 +736,11 @@ fn raises_only_in_a_variable(
         .parse::<f64>()
         .is_ok_and(|number| !number.is_finite())
         || tcl_syntax::number::is_out_of_range_double(number, numbers)
+        || tcl_syntax::number::stops_at_bad_octal(number)
+        || matches!(
+            parse_integer_operand_with_policy(number, FoldPolicy::for_profile(Some(true), dialect)),
+            Some(TclValue::Big(_))
+        )
 }
 
 /// Whether `value` written bare in an expression is the operand `value`.
@@ -1433,8 +1469,7 @@ fn reduce_unary(
         } = operand
         && matches!(inner_op, UnaryOp::Not | UnaryOp::WordNot)
         && (bool_context || is_boolean_expr(inner_operand))
-        && !matches!((&**inner_operand, numeric), (ExprNode::Var { name, .. }, Some(types))
-            if types.out_of_range.contains(name.as_str()))
+        && !needs_its_operator(inner_operand, numeric)
     {
         return Some((**inner_operand).clone());
     }
@@ -1803,10 +1838,10 @@ fn reduce_logical(
             {
                 return Some(make_int_literal(0));
             }
-            if lit_right == Some(1) {
+            if lit_right == Some(1) && !needs_its_operator(left, numeric) {
                 return Some(normalise_bool(left, bool_context));
             }
-            if lit_left == Some(1) {
+            if lit_left == Some(1) && !needs_its_operator(right, numeric) {
                 return Some(normalise_bool(right, bool_context));
             }
             None
@@ -1818,16 +1853,23 @@ fn reduce_logical(
             {
                 return Some(make_int_literal(1));
             }
-            if lit_right == Some(0) {
+            if lit_right == Some(0) && !needs_its_operator(left, numeric) {
                 return Some(normalise_bool(left, bool_context));
             }
-            if lit_left == Some(0) {
+            if lit_left == Some(0) && !needs_its_operator(right, numeric) {
                 return Some(normalise_bool(right, bool_context));
             }
             None
         }
         _ => None,
     }
+}
+
+/// Whether `node` is a variable whose value the target accepts under some
+/// operators and not under others ([`OperandTypes::out_of_range`]).
+fn needs_its_operator(node: &ExprNode, numeric: NumericCtx<'_>) -> bool {
+    matches!((node, numeric), (ExprNode::Var { name, .. }, Some(types))
+        if types.out_of_range.contains(name.as_str()))
 }
 
 /// Whether evaluating `node` as an operand of `&&` / `||` always succeeds, so

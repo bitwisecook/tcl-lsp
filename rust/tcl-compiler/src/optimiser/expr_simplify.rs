@@ -63,6 +63,7 @@ use tcl_core_types::DiagCode;
 use tcl_lexer::Span;
 
 use super::helpers::expr_simplify::{NumericCtx, try_unwrap_expr_in_expr};
+use super::helpers::literals::variable_name_word;
 use super::{Optimisation, PassContext};
 
 /// `expr`'s value on the shared expression route under `ctx`'s target and
@@ -83,7 +84,7 @@ fn fold_on_the_route(ctx: &PassContext<'_>, expr: &ExprNode) -> Option<String> {
 pub fn run(ctx: &mut PassContext<'_>, cu: &CompilationUnit) {
     use super::helpers::expr_simplify::operand_types;
     let procedures = &cu.ir_module.procedures;
-    let top_numeric = operand_types(&cu.top_level, ctx.dialect);
+    let top_numeric = operand_types(cu, &cu.top_level, ctx.dialect);
     walk_script(
         ctx,
         &cu.ir_module.top_level,
@@ -93,7 +94,7 @@ pub fn run(ctx: &mut PassContext<'_>, cu: &CompilationUnit) {
     );
     for (qname, proc) in &cu.ir_module.procedures {
         let unit = cu.procedures.get(qname);
-        let numeric = unit.map(|unit| operand_types(unit, ctx.dialect));
+        let numeric = unit.map(|unit| operand_types(cu, unit, ctx.dialect));
         walk_script(ctx, &proc.body, numeric.as_ref(), procedures, 0);
     }
 }
@@ -129,9 +130,14 @@ fn walk_statement(
             try_rewrite_expr(ctx, *span, expr, procedures);
         }
         Statement::AssignExpr {
-            span, name, expr, ..
+            span,
+            name,
+            name_braced,
+            expr,
+            ..
         } => {
-            try_rewrite_assign_expr(ctx, *span, name, expr, numeric, procedures);
+            let name = variable_name_word(name, *name_braced);
+            try_rewrite_assign_expr(ctx, *span, &name, expr, numeric, procedures);
         }
         // `return [expr {…}]` gets the same partial simplification as
         // `set v [expr {…}]`: `return [expr {$r ** 2}]` can become

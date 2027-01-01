@@ -541,6 +541,19 @@ impl ModuleCommandBindings {
         self.resolve_head_with_domain(head, namespace, registry, true)
     }
 
+    /// Whether `head` runs a builtin in `namespace`, as far as the code of the
+    /// module tells.
+    pub(crate) fn is_the_builtin(
+        &self,
+        head: &str,
+        namespace: &crate::ir::ExecutionNamespace,
+        registry: &CommandRegistry,
+    ) -> bool {
+        let head = crate::realm::HeadSpelling::Literal(head);
+        self.resolve_head_with_domain(head, namespace, registry, false)
+            .trusted()
+    }
+
     fn resolve_head_with_domain(
         &self,
         head: crate::realm::HeadSpelling<'_>,
@@ -4801,6 +4814,26 @@ pub(crate) enum ConstructorTrust {
     SeenScripts(u8),
 }
 
+/// The words of the command that `concat` joins from `parts`, each a list that
+/// a constructor gives or that is written out, where no word substitutes more
+/// than [`UNKNOWN_VALUE_WORD`].
+fn joined_words(
+    parts: &[Option<String>],
+    rules: tcl_syntax::word_rules::WordValueRules,
+) -> Option<Vec<Option<String>>> {
+    let mut words = Vec::new();
+    for part in parts {
+        for element in rules.split_list(part.as_deref()?).ok()? {
+            words.push(match element.as_ref() {
+                UNKNOWN_VALUE_WORD => None,
+                word if word.contains(['$', '[', ';', '\n', '"', '\\', '#']) => return None,
+                word => Some(word.to_owned()),
+            });
+        }
+    }
+    (!words.is_empty()).then_some(words)
+}
+
 /// The words of the value a [`tcl_registry::Traits::WRAPS_COMMAND_PREFIX`]
 /// command gives for `script`.
 fn wrapped_prefix(namespace: &str, script: Option<String>) -> Vec<Option<String>> {
@@ -4829,15 +4862,26 @@ fn projected_words(
         let script = arguments.get(*bodies.first()?)?.clone();
         return Some(wrapped_prefix(namespace, script));
     }
+    let joins = tcl_registry::value_transfer::EvalRoute::Direct {
+        id: tcl_registry::value_transfer::NativeEvalId::Concat,
+    };
+    if matches!(trust, ConstructorTrust::SeenScripts(_))
+        && invocation.semantics.value.route() == Some(joins)
+    {
+        let rules = tcl_syntax::word_rules::WordValueRules::of_profile(registry.profile());
+        return joined_words(&arguments, rules);
+    }
     let Some(tcl_registry::ReturnElements::ListOfArgs { from }) =
         invocation.semantics.return_elements
     else {
         return None;
     };
     let projected = arguments.get(usize::from(from)..)?.to_vec();
-    let head = projected.first().and_then(Option::as_deref);
-    head.is_some_and(|head| !head.is_empty())
-        .then_some(projected)
+    let named = match projected.first()? {
+        Some(head) => !head.is_empty(),
+        None => matches!(trust, ConstructorTrust::SeenScripts(_)),
+    };
+    named.then_some(projected)
 }
 
 /// The words the constructor returns, `None` for one whose value the source

@@ -818,7 +818,7 @@ impl CfgBuilder<'_> {
 
         // Opaque condition: non-deterministic branch, bar over an empty list.
         // That one has no span, as the entry guard above has none.
-        let never = self.faithful_exceptions && crate::cfg_builder::foreach_never_runs(stmt);
+        let never = self.faithful_exceptions && self.foreach_never_runs(stmt);
         self.block_mut(&header).terminator = Some(Terminator::Branch {
             condition: if never {
                 literal_expr("0")

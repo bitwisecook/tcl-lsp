@@ -2095,7 +2095,7 @@ impl DeferredWrites {
     }
 }
 
-/// The variable traces that commands of the module's bodies install or remove.
+/// The variable traces that commands of the module's bodies install.
 ///
 /// Lowering also finds traces in scripts the module only spells, such as
 /// `uplevel 1 [list trace add variable $v read cb]`. Those stop a rewrite, but

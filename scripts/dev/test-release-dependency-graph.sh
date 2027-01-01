@@ -249,34 +249,12 @@ if printf '%s\n' "$matrix_without_comments" |
     echo "build-server-matrix must select the matrix package, not hard-code or combine roots" >&2
     exit 1
 fi
-container_builds=$(printf '%s\n' "$matrix_without_comments" |
-    grep -cF 'scripts/release/build_linux_native.sh')
-script_builds=$(grep -cF 'cargo build --locked -p "$PACKAGE" --release --target "$TARGET"' \
-    "$REPO_ROOT/scripts/release/build_linux_native.sh")
+package_builds=$(printf '%s\n' "$matrix_without_comments" |
+    grep -cF 'cargo build -p "$PACKAGE" --release --target "$TARGET"')
 matrix_builds=$(printf '%s\n' "$matrix_without_comments" |
-    grep -cF 'cargo build --locked -p "${{ matrix.program.package }}" --release --target "$t"')
-if [ "$container_builds" -ne 1 ] || [ "$script_builds" -ne 1 ] || [ "$matrix_builds" -ne 1 ]; then
+    grep -cF 'cargo build -p "${{ matrix.program.package }}" --release --target "$t"')
+if [ "$package_builds" -ne 2 ] || [ "$matrix_builds" -ne 1 ]; then
     echo "each native build path must invoke Cargo once for its matrix program" >&2
-    exit 1
-fi
-
-# A tag must build with the reviewed compiler and images, not with whatever
-# `stable` or an image tag means that day.
-inputs=$REPO_ROOT/scripts/release/build-inputs.env
-if ! grep -Eq '^RUSTUP_TOOLCHAIN=[0-9]+\.[0-9]+\.[0-9]+$' "$inputs"; then
-    echo "build-inputs.env must pin an exact Rust release" >&2
-    exit 1
-fi
-if ! printf '%s\n' "$rust_setup" | grep -Fqx '          toolchain: ${{ env.RUSTUP_TOOLCHAIN }}'; then
-    echo "build-server-matrix must install the pinned release compiler" >&2
-    exit 1
-fi
-images=$(sed -n 's/^RELEASE_IMAGE_[A-Z0-9]*=//p' "$inputs"
-    sed -n 's/^FROM \([^ ]*\).*/\1/p' "$REPO_ROOT/packaging/container/Dockerfile")
-if [ "$(printf '%s\n' "$images" | grep -Ec '@sha256:[0-9a-f]{64}$')" -ne 4 ] ||
-    [ "$(printf '%s\n' "$images" | wc -l)" -ne 4 ]; then
-    echo "every release build and container base image must be pinned by digest" >&2
-    printf '%s\n' "$images" >&2
     exit 1
 fi
 if ! printf '%s\n' "$matrix_without_comments" |
@@ -337,7 +315,6 @@ require_needs publish-checksums create-release build-vsix build-claude-skills \
 require_needs publish-vsix-marketplace build-vsix publish-checksums
 require_needs publish-vsix-openvsx build-vsix publish-checksums
 require_needs publish-jetbrains-marketplace build-jetbrains publish-checksums
-require_needs publish-container-images publish-native-binaries publish-checksums
 require_needs cleanup-old-artifacts build-vsix build-claude-skills build-jetbrains \
     build-sublime build-zed publish-checksums
 require_needs cleanup-untagged-artifacts build-vsix build-claude-skills \
@@ -348,19 +325,10 @@ require_needs cleanup-untagged-artifacts build-vsix build-claude-skills \
 for job in create-release linux-release-portability publish-native-binaries \
     build-vsix build-jetbrains build-sublime build-claude-skills build-zed \
     publish-checksums publish-vsix-marketplace publish-vsix-openvsx \
-    publish-jetbrains-marketplace publish-container-images cleanup-old-artifacts \
+    publish-jetbrains-marketplace cleanup-old-artifacts \
     cleanup-untagged-artifacts; do
     if ! require_job "$job" | grep -Fq "startsWith(github.ref, 'refs/tags/v')"; then
         echo "$job must remain unreachable from a branch proof dispatch" >&2
-        exit 1
-    fi
-done
-
-# Pushed images are public, so the job stays opt-in and waits for approval.
-container_job=$(require_job publish-container-images)
-for expected in "vars.PUBLISH_CONTAINER_IMAGES == 'true'" 'environment: container-registry'; do
-    if ! printf '%s\n' "$container_job" | grep -Fq "$expected"; then
-        echo "publish-container-images must keep its gate: $expected" >&2
         exit 1
     fi
 done

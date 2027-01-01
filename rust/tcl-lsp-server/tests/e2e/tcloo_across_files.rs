@@ -587,3 +587,34 @@ fn a_helper_file_without_the_name_of_a_class_can_stop_its_rename() {
         assert!(message.contains("cannot rename `C`"), "{helper}{message}");
     }
 }
+
+/// #3758: the file that calls the method writes only the class's own name, a
+/// file between them makes that enough.
+#[test]
+fn a_computed_call_on_a_class_from_another_namespace_stops_a_rename() {
+    let export = "namespace eval app {namespace export A*}\n";
+    let class = "oo::class create ::app::Animal {method §speak {} {return s}}\n";
+    let (library, marks) = unmarked(&format!("{export}{class}"));
+    let (line, character) = marks[0];
+    let main = "# source\nset o [Animal new]\nset p spe\n$o ${p}ak\n";
+    for between in [
+        "namespace import ::app::*",
+        "foreach n {app} {namespace import ::${n}::*}",
+        "namespace eval zoo {namespace import ::app::*; namespace export *}\n\
+         namespace import ::zoo::*",
+        "namespace path ::app",
+        "namespace unknown {apply {args {uplevel 1 ::app::$args}}}",
+        "rename ::app::Animal ::Animal",
+    ] {
+        let between = format!("# source\n{between}\n");
+        let mut program = Opened::new(&[library.clone(), between.clone(), main.to_owned()]);
+        let uri = program.files[0].0.clone();
+        let error = program.lsp.rename_error(&uri, line, character, "fresh");
+        let message = error["message"].as_str().unwrap_or_default();
+        let name = program.files[2].0.rsplit('/').next().expect("a file name");
+        assert!(
+            message.contains(&format!("{name}, line 4")),
+            "{between}{error}"
+        );
+    }
+}
