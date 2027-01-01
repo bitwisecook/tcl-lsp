@@ -93,6 +93,7 @@ object DiagnosticCatalog {
         DiagnosticDef("W159", "warning", "W159: next or nextto has nothing to call", true),
         DiagnosticDef("W160", "warning", "W160: Object or class created under a name that is a comma...", true),
         DiagnosticDef("W161", "warning", "W161: Class or object introspection, or oo::copy, names a ...", true),
+        DiagnosticDef("W162", "warning", "W162: A # tcl-lsp: format comment says something the forma...", true),
         DiagnosticDef("W200", "warning", "W200: Unsigned (u) suffix on a binary format/binary scan f...", true),
         DiagnosticDef("W201", "warning", "W201: Manual path concatenation", true),
         DiagnosticDef("W202", "warning", "W202: binary format/binary scan field letter requires a ne...", true),
