@@ -166,8 +166,9 @@ editors, `tcl` and the MCP server as before. (#3090)
     #3814, #3820) W214 counts a read by such a script as a use of the parameter.
   - W123 and W308 for commands and classes made by a factory, for a built-in
     command that `namespace path` makes available, for a package's command in
-    the package's own namespace, and for a method that another file, a computed
-    command or an alias of `oo::define` adds. W123 on `test` without an import no
+    the package's own namespace when another file requires the package, and for a
+    method that another file, a computed command or an alias of `oo::define`
+    adds. W123 on `test` without an import no
     longer depends on an installed Tcl. (#3749, #3754, #3789, #3825, #3836)
   - E002 and E003 after `rename`, with `{*}`, across unrelated files, and for a
     call of a namespace's own `close` that another file defines. (#3788, #3821)
