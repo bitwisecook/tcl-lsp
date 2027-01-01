@@ -170,6 +170,17 @@ package resolver) is unconditional rather than gated on an opt-in toggle, so
 editor that restores tabs before the scan completes does not keep a stale
 false-positive W120 until the next edit.
 
+## Many open documents at once
+
+Restoring hundreds of tabs, or changing a spec pack under them, makes every open
+document's index analysis out of date together (#2546).
+
+**Turns.** `OpenAnalysisTurns` runs one such analysis per core. A turn is taken
+before the analysis reads its inputs, so none is spent on settings that changed
+while the document queued, and never while holding a lock. An edit takes no
+turn. A document that a request waits for passes the others through a second set
+of the same size, so a hover doesn't wait for every tab.
+
 ## Document snapshots are shared, not copied
 
 Every request handler works from a snapshot: `Backend::read_document` clones the

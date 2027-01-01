@@ -46,6 +46,7 @@ mod index_persistence;
 #[cfg(not(target_family = "wasm"))]
 pub use index_persistence::{IndexActivity, build_library_indexes};
 pub mod issue_report;
+mod open_analysis_turns;
 mod package_navigation;
 pub mod path_glob;
 mod program_objects;
@@ -532,7 +533,7 @@ impl DocumentPublication {
     }
 }
 
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, PartialEq, Eq)]
 enum DocumentReadiness {
     /// The current live bytes have reached Salsa. This is sufficient for the
     /// semantic-token bounded-enrichment/coarse-fallback pipeline.
@@ -1553,6 +1554,7 @@ struct DocumentStore {
     unread_closes: std::sync::Mutex<UnreadCloses>,
     /// The renames that read them.
     running_renames: request_stop::Running,
+    analysis_turns: open_analysis_turns::OpenAnalysisTurns,
     docs: Mutex<HashMap<Uri, DocumentState>>,
     /// Who holds the map, who held it last, and how many times it has been
     /// taken — under **one** lock, deliberately.
@@ -1766,6 +1768,7 @@ impl Default for DocumentStore {
             stale_importers: std::sync::Mutex::default(),
             unread_closes: std::sync::Mutex::default(),
             running_renames: request_stop::Running::default(),
+            analysis_turns: open_analysis_turns::OpenAnalysisTurns::default(),
             docs: Mutex::new(HashMap::new()),
             tracking: std::sync::Mutex::new(DocumentsTracking::default()),
         }
@@ -11688,7 +11691,7 @@ impl Backend {
                 drop(rehoming_guard);
                 drop(analyser_inputs_guard);
                 let refreshed = self
-                    .fresh_analysis_seed(uri, Arc::from(text), dialect.to_owned())
+                    .refreshed_open_seed(uri, Arc::from(text), dialect.to_owned())
                     .await;
                 seed = FreshAnalysisSeed {
                     analysis: refreshed.analysis.into(),
@@ -13016,7 +13019,20 @@ impl Backend {
         dialect: String,
     ) -> FreshAnalysisSeed {
         let inputs = self.fresh_seed_inputs(uri).await;
-        let (result, _) = Self::analyse_fresh_seed(&inputs, uri, text, dialect).await;
+        let (result, _) = Self::analyse_fresh_seed(None, &inputs, uri, text, dialect).await;
+        inputs.with_records(result)
+    }
+
+    /// Analyse an opened file again because its inputs moved.
+    async fn refreshed_open_seed(
+        &self,
+        uri: &Uri,
+        text: Arc<str>,
+        dialect: String,
+    ) -> FreshAnalysisSeed {
+        let turn = self.documents.analysis_turns.take(uri).await;
+        let inputs = self.fresh_seed_inputs(uri).await;
+        let (result, _) = Self::analyse_fresh_seed(Some(turn), &inputs, uri, text, dialect).await;
         inputs.with_records(result)
     }
 
@@ -13033,6 +13049,7 @@ impl Backend {
         if let Some(access) = &access {
             access.wait_for_open_inputs(self).await;
         }
+        let turn = self.documents.analysis_turns.take(uri).await;
         let inputs = self.fresh_seed_inputs(uri).await;
         #[cfg(not(target_family = "wasm"))]
         let cache = if let Some(access) = access {
@@ -13049,7 +13066,8 @@ impl Backend {
             Some((cache, None)) => Some(cache),
             None => None,
         };
-        let (result, hook_free) = Self::analyse_fresh_seed(&inputs, uri, text, dialect).await;
+        let (result, hook_free) =
+            Self::analyse_fresh_seed(Some(turn), &inputs, uri, text, dialect).await;
         #[cfg(not(target_family = "wasm"))]
         if hook_free && let Some(cache) = cache {
             cache.queue(Arc::clone(&result), &self.client);
@@ -13097,7 +13115,10 @@ impl Backend {
         }
     }
 
+    /// The worker keeps `turn` to its end, also when nobody waits for it any
+    /// more.
     async fn analyse_fresh_seed(
+        turn: Option<tokio::sync::OwnedSemaphorePermit>,
         inputs: &FreshSeedInputs,
         uri: &Uri,
         text: Arc<str>,
@@ -13106,6 +13127,7 @@ impl Backend {
         let inputs = inputs.clone();
         let path = uri.to_file_path().map(|path| path.display().to_string());
         crate::rt::spawn_blocking(move || {
+            let _turn = turn;
             let observation = tcl_registry::pack_hooks::HookObservation::begin();
             let analysis_text = tcl_lexer::normalise_lone_cr(&text);
             let mut analyser = inputs.analyser().with_file_path(path);
@@ -13761,6 +13783,7 @@ impl Backend {
         // barrier before a contended store. Preserve revision
         // consistency by waiting only requests for this URI until the store
         // tier their provider needs has caught up.
+        let mut asked = None;
         loop {
             let advanced = self.live_publication_advanced.notified();
             tokio::pin!(advanced);
@@ -13774,6 +13797,9 @@ impl Backend {
                     return Some(doc.normalised_for_analysis());
                 }
                 Some(_) => {
+                    if readiness == DocumentReadiness::Indexed {
+                        asked.get_or_insert_with(|| self.documents.analysis_turns.ask(url));
+                    }
                     crate::transport_liveness::await_outside_request_admission(advanced).await;
                 }
                 None => break,
@@ -54106,6 +54132,126 @@ proc p {} {
             )
             .await;
         }
+    }
+
+    /// A session over `text`, opened as `uri`, before the file's facts are in
+    /// the index.
+    async fn opened_but_not_indexed(uri: &Uri, text: &str) -> Arc<Backend> {
+        let backend = Arc::new(test_backend());
+        backend.documents.lock("test").await.insert(
+            uri.clone(),
+            DocumentState::with_version(text.to_owned(), "tcl8.6".to_owned(), 1)
+                .with_language_id("tcl".to_owned())
+                .with_publication_pending(),
+        );
+        backend
+    }
+
+    /// Opened files take turns, and one that waits for its turn holds no lock
+    /// that another turn, an edit or a database write needs.
+    #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+    async fn an_opened_file_waits_for_its_turn_without_a_lock_2546() {
+        let uri = Uri::from_str("file:///turn-2546.tcl").unwrap();
+        let text = "proc waiting {} {}\n";
+        let backend = opened_but_not_indexed(&uri, text).await;
+        let turns = crate::rt::available_parallelism();
+        let taken = Arc::clone(&backend.documents.analysis_turns.opened)
+            .acquire_many_owned(u32::try_from(turns).unwrap())
+            .await
+            .unwrap();
+        let outdated = FreshAnalysisSeed {
+            analysis: Arc::new(AnalysisResult::default()),
+            analyser_inputs_epoch: backend.diag_inputs_epoch().wrapping_sub(1),
+            class_factory_generation: 0,
+        };
+        let first_analysis = crate::rt::spawn({
+            let (backend, uri) = (Arc::clone(&backend), uri.clone());
+            async move { backend.commit_open_document(&uri, text, "tcl8.6", 1).await }
+        });
+        crate::rt::timeout(std::time::Duration::from_secs(5), async {
+            while !backend.db_files.lock().await.contains_key(&uri) {
+                crate::rt::yield_now().await;
+            }
+        })
+        .await
+        .expect("the source is published without a turn");
+        let repeated_analysis = crate::rt::spawn({
+            let (backend, uri) = (Arc::clone(&backend), uri.clone());
+            async move {
+                backend
+                    .publish_open_index_if_current(&uri, text, "tcl8.6", 1, outdated)
+                    .await
+            }
+        });
+        crate::rt::sleep(std::time::Duration::from_millis(100)).await;
+        assert!(!first_analysis.is_finished() && !repeated_analysis.is_finished());
+
+        let other_document = Uri::from_str("file:///other-2546.tcl").unwrap();
+        crate::rt::timeout(std::time::Duration::from_secs(5), async {
+            drop(backend.analyser_inputs_gate.write().await);
+            drop(backend.rehoming_gate.lock().await);
+            drop(backend.live_publication_gate.lock().await);
+            drop(backend.class_factory_generation.write().await);
+            drop(backend.db.lock().await);
+            drop(backend.db_files.lock().await);
+            drop(backend.documents.lock("test").await);
+            drop(backend.workspace_index.write().await);
+            // An edit and a request are analysed without a turn.
+            backend
+                .fresh_analysis_seed(&other_document, Arc::from(text), "tcl8.6".to_owned())
+                .await;
+        })
+        .await
+        .expect("a file that waits for its turn must hold nothing");
+
+        drop(taken);
+        let published = crate::rt::timeout(std::time::Duration::from_secs(30), async {
+            (
+                first_analysis.await.unwrap(),
+                repeated_analysis.await.unwrap(),
+            )
+        })
+        .await
+        .expect("both analyses finish once a turn is free");
+        assert_eq!(published, (true, true));
+        assert!(
+            backend
+                .workspace_index
+                .read()
+                .await
+                .contains_document(uri.as_str())
+        );
+        assert_eq!(
+            backend.documents.analysis_turns.opened.available_permits(),
+            turns
+        );
+    }
+
+    /// Settings that change while a file waits for its turn are the ones it
+    /// is analysed with, so the turn isn't spent on an outdated answer.
+    #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+    async fn a_file_reads_its_settings_when_its_turn_comes_2546() {
+        let uri = Uri::from_str("file:///turn-settings-2546.tcl").unwrap();
+        let backend = opened_but_not_indexed(&uri, "set x 1\n").await;
+        let turns = crate::rt::available_parallelism();
+        let taken = Arc::clone(&backend.documents.analysis_turns.opened)
+            .acquire_many_owned(u32::try_from(turns).unwrap())
+            .await
+            .unwrap();
+        let waiting = crate::rt::spawn({
+            let (backend, uri) = (Arc::clone(&backend), uri.clone());
+            async move {
+                backend
+                    .open_analysis_seed(&uri, Arc::from("set x 1\n"), "tcl8.6".to_owned())
+                    .await
+                    .analyser_inputs_epoch
+            }
+        });
+        crate::rt::sleep(std::time::Duration::from_millis(50)).await;
+        backend.invalidate_diag_inputs();
+        let current = backend.diag_inputs_epoch();
+        drop(taken);
+        assert_eq!(waiting.await.unwrap(), current);
     }
 
     /// A watched deletion can overtake
