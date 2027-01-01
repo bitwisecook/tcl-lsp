@@ -8,6 +8,10 @@ The Rust interpreters target several backends with different capabilities:
 | wasm/WASI  | `runtime/rust` (wasm32-wasip1) | ✓ | ✗ | ✗ | ✗ | ✓ |
 | eBPF       | `bpf-tcl` (DSL subset → eBPF)   | ✗ | ✗ | ✗ | ✗ | ✗ |
 
+The table says what the platform offers. Neither runtime has sockets yet;
+[channel-fixes-tcl-9.0.5.md](channel-fixes-tcl-9.0.5.md) lists the missing
+channel features.
+
 The upstream Tcl 9 tcltest suite is a fixed contract — we never edit
 `tcltest.tcl`, `init.tcl`, or any `.test` file. A test that needs a capability a
 backend lacks must therefore be **skipped**, not failed, so the backend's

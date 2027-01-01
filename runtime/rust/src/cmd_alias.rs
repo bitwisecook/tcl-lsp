@@ -891,10 +891,10 @@ fn interp_eval(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
 /// hiding the target interpreter's set command does not affect this operation.
 pub(crate) fn interp_set(interp: &mut Interp, path: &[Vec<u8>], args: &[*mut TclObj]) -> Code {
     if path.is_empty() {
-        return crate::builtins::set(interp, args);
+        return crate::cmd_var::set_cmd(interp, args);
     }
     let Some((code, result, error)) = interp.with_child_path(path, |target| {
-        let code = crate::builtins::set(target, args);
+        let code = crate::cmd_var::set_cmd(target, args);
         let result = target.result_obj();
         // The target can be deleted by a trace. Keep its result alive until
         // this interpreter has taken ownership.

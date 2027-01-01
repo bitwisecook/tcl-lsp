@@ -39,7 +39,6 @@ use tcl_runtime_api::error_stack::{validate_error_stack, ErrorStackValueError};
 
 /// Register the starter builtins on a fresh interp.
 pub fn install(interp: &mut Interp) {
-    interp.register_builtin(b"set", set);
     interp.register_builtin(b"incr", incr);
     interp.register_builtin(b"const", const_cmd);
     interp.register_builtin(b"return", ret);
@@ -310,39 +309,6 @@ fn make_constant_error(interp: &mut Interp, name: &[u8], reason: &[u8]) -> Code 
     msg.extend_from_slice(b"\": ");
     msg.extend_from_slice(reason);
     interp.error_with_code(&msg, b"TCL LOOKUP CONST")
-}
-
-// set
-
-/// `set varName ?value?` — write (returns the value) or read (returns it).
-pub(crate) fn set(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
-    match argv.len() {
-        2 => {
-            let name = obj_bytes(argv[1]);
-            let (base, elem) = split_array_ref(&name);
-            interp.read_variable_result(argv, &base, elem.as_deref())
-        }
-        3 => {
-            let name = obj_bytes(argv[1]);
-            let (base, elem) = split_array_ref(&name);
-            let value = argv[2];
-            let stored = match &elem {
-                Some(k) => interp.var_set_elem(&base, k, value),
-                None => interp.var_set(&base, value),
-            };
-            match stored {
-                Ok(()) => {
-                    interp.set_result(value);
-                    Code::Ok
-                }
-                Err(e) => {
-                    let lookup = interp.variable_lookup(argv, 1, &base);
-                    split_store_error(interp, lookup, &name, &base, elem.as_deref(), e)
-                }
-            }
-        }
-        _ => interp.wrong_args(b"set varName ?newValue?"),
-    }
 }
 
 // incr

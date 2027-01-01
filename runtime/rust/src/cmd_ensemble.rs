@@ -88,6 +88,8 @@ const MEMBERS: &[Member] = members! {
         "bytelength" "cat" "compare" "equal" "first" "index" "insert" "is" "last"
         "length" "map" "match" "range" "repeat" "replace" "reverse" "tolower" "toupper"
         "totitle" "trim" "trimleft" "trimright" "wordend" "wordstart";
+    "timer" crate::cmd_event::timer_cmd:
+        "at" "cancel" "idle" "in" "info" "sleep";
     "zlib" crate::cmd_zlib::zlib_cmd:
         "adler32" "compress" "crc32" "decompress" "deflate" "gunzip" "gzip" "inflate"
         "push" "stream";
@@ -204,6 +206,7 @@ mod tests {
             "info class",
             "namespace",
             "string",
+            "timer",
             "zlib",
         ] {
             for (name, _) in tcl_registry::shipped_ensembles::shipped_ensemble_members(ensemble) {

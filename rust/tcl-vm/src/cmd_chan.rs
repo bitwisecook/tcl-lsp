@@ -384,6 +384,11 @@ fn cmd_close(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     }
 }
 
+/// C's refusal (no `-errorcode`) to write to a channel that has no write side.
+fn not_writable(id: &str) -> CmdError {
+    CmdError::new(format!("channel \"{id}\" wasn't opened for writing"))
+}
+
 /// `channel "…" wasn't opened for reading` — C's refusal (no `-errorcode`).
 fn not_readable(id: &str) -> Completion<Value> {
     err(format!("channel \"{id}\" wasn't opened for reading"))
@@ -543,7 +548,11 @@ fn cmd_flush(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     };
     let id = chan.to_str();
     if vm.std_channels.contains(&id) {
-        return ok(Value::empty());
+        return if &*id == "stdin" {
+            completion_from_cmd_error(not_writable(&id))
+        } else {
+            ok(Value::empty())
+        };
     }
     match vm
         .channel(&id)
@@ -555,7 +564,10 @@ fn cmd_flush(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
             let _ = file.flush();
             ok(Value::empty())
         }
-        Some(Channel::Read { .. } | Channel::Pipe { .. }) => ok(Value::empty()),
+        Some(Channel::Pipe { pipe, .. }) if pipe.input.is_some() => ok(Value::empty()),
+        Some(Channel::Read { .. } | Channel::Pipe { .. }) => {
+            completion_from_cmd_error(not_writable(&id))
+        }
         None => completion_from_cmd_error(channel_not_found(&id)),
     }
 }
@@ -734,7 +746,7 @@ pub(crate) fn chan_puts(
         return Err(channel_not_found(id));
     };
     if id == "stdin" {
-        return Err(CmdError::new("channel \"stdin\" wasn't opened for writing"));
+        return Err(not_writable(id));
     }
     let before = config.output;
     let encoded = encode_text_output(text, newline, &mut config);
@@ -776,9 +788,7 @@ fn write_channel(vm: &mut Vm, id: &str, bytes: &[u8]) -> Result<(), CmdError> {
                 .write_all(bytes)
                 .map_err(|error| write_error(id, &error))?,
             Some(Channel::Read { .. } | Channel::Pipe { .. }) => {
-                return Err(CmdError::new(format!(
-                    "channel \"{id}\" wasn't opened for writing"
-                )));
+                return Err(not_writable(id));
             }
             None => {
                 return Err(channel_not_found(id));

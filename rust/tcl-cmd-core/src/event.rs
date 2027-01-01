@@ -172,8 +172,18 @@ impl Deadline {
 struct Event<S, I> {
     interp: I,
     id: Option<u64>,
+    /// Its place in the order of registration, which decides what a [`Round`]
+    /// that is under way may still run.
+    sequence: u64,
     deadline: Option<Deadline>,
     callback: EventCallback<S>,
+}
+
+impl<S, I> Event<S, I> {
+    fn is_due(&self, monotonic: i64, wallclock: i128) -> bool {
+        self.deadline
+            .is_none_or(|deadline| deadline.remaining(monotonic, wallclock).is_zero())
+    }
 }
 
 /// One ready callback from the shared event queue.
@@ -182,6 +192,41 @@ pub enum EventCallback<S> {
     Script(S),
     /// Internal idle callback for an interpreter's pending background errors.
     BackgroundErrors,
+}
+
+/// C's three handler lists, in the order an event loop serves them.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Queue {
+    Monotonic,
+    Wallclock,
+    Idle,
+}
+
+impl Queue {
+    const fn of(deadline: Option<Deadline>) -> Self {
+        match deadline {
+            Some(Deadline::Monotonic(_)) => Self::Monotonic,
+            Some(Deadline::Wallclock(_)) => Self::Wallclock,
+            None => Self::Idle,
+        }
+    }
+}
+
+/// The callbacks one call of C's `Tcl_DoOneEvent` runs: every timer that is
+/// due, or every idle callback where none is. Callbacks registered while a
+/// queue is being served wait for the next round.
+pub struct Round {
+    waiting: std::vec::IntoIter<Queue>,
+    serving: Option<Serving>,
+}
+
+#[derive(Clone, Copy)]
+struct Serving {
+    queue: Queue,
+    /// The first sequence number that is too new for this round.
+    end: u64,
+    monotonic: i64,
+    wallclock: i128,
 }
 
 /// Reports share one idle callback from the first report until the drain ends.
@@ -226,6 +271,7 @@ impl<E> BackgroundErrors<E> {
 pub struct EventQueue<S, I> {
     pending: Vec<Event<S, I>>,
     next_id: u64,
+    next_sequence: u64,
 }
 
 impl<S: Clone + PartialEq, I: PartialEq> EventQueue<S, I> {
@@ -235,29 +281,38 @@ impl<S: Clone + PartialEq, I: PartialEq> EventQueue<S, I> {
         Self {
             pending: Vec::new(),
             next_id: first_id,
+            next_sequence: 0,
         }
+    }
+
+    fn push(
+        &mut self,
+        interp: I,
+        id: Option<u64>,
+        deadline: Option<Deadline>,
+        callback: EventCallback<S>,
+    ) {
+        let sequence = self.next_sequence;
+        self.next_sequence += 1;
+        self.pending.push(Event {
+            interp,
+            id,
+            sequence,
+            deadline,
+            callback,
+        });
     }
 
     fn schedule(&mut self, interp: I, deadline: Option<Deadline>, script: S) -> u64 {
         let id = self.next_id;
         self.next_id += 1;
-        self.pending.push(Event {
-            interp,
-            id: Some(id),
-            deadline,
-            callback: EventCallback::Script(script),
-        });
+        self.push(interp, Some(id), deadline, EventCallback::Script(script));
         id
     }
 
     /// Schedule the internal background-error handler without allocating a Tcl event ID.
     pub fn schedule_background_errors(&mut self, interp: I) {
-        self.pending.push(Event {
-            interp,
-            id: None,
-            deadline: None,
-            callback: EventCallback::BackgroundErrors,
-        });
+        self.push(interp, None, None, EventCallback::BackgroundErrors);
     }
 
     /// Schedule an `after` script or idle callback.
@@ -363,37 +418,69 @@ impl<S: Clone + PartialEq, I: PartialEq> EventQueue<S, I> {
             .min()
     }
 
-    /// Pop a ready event, taking monotonic timers before wall-clock timers
-    /// and breaking deadline ties in registration order.
-    pub fn pop_ready(&mut self, wallclock: i128) -> Option<(I, EventCallback<S>)> {
+    /// Start a round over the timers that are due, or over the idle callbacks
+    /// where none is.
+    #[must_use]
+    pub fn round(&self, wallclock: i128) -> Round {
         let monotonic = monotonic_now();
-        let due = self
-            .pending
-            .iter()
-            .enumerate()
-            .filter_map(|(index, event)| {
-                let deadline = event.deadline?;
-                deadline
-                    .remaining(monotonic, wallclock)
-                    .is_zero()
-                    .then_some((deadline, index))
+        let timers: Vec<_> = [Queue::Monotonic, Queue::Wallclock]
+            .into_iter()
+            .filter(|&queue| {
+                self.first(queue)
+                    .is_some_and(|index| self.pending[index].is_due(monotonic, wallclock))
             })
-            .min();
-        let Some((_, index)) = due else {
-            return self.pop_idle();
-        };
-        let event = self.pending.remove(index);
-        Some((event.interp, event.callback))
+            .collect();
+        if timers.is_empty() {
+            return Self::idle_round();
+        }
+        Round {
+            waiting: timers.into_iter(),
+            serving: None,
+        }
     }
 
-    /// Pop the oldest idle callback without servicing timers.
-    pub fn pop_idle(&mut self) -> Option<(I, EventCallback<S>)> {
-        let index = self
-            .pending
+    /// Start a round over the idle callbacks without servicing timers.
+    #[must_use]
+    pub fn idle_round() -> Round {
+        Round {
+            waiting: vec![Queue::Idle].into_iter(),
+            serving: None,
+        }
+    }
+
+    /// Take the next callback of `round`. Each queue reads its clock once, as
+    /// the round comes to it.
+    pub fn next(&mut self, round: &mut Round, wallclock: i128) -> Option<(I, EventCallback<S>)> {
+        loop {
+            let serving = match round.serving {
+                Some(serving) => serving,
+                None => *round.serving.insert(Serving {
+                    queue: round.waiting.next()?,
+                    end: self.next_sequence,
+                    monotonic: monotonic_now(),
+                    wallclock,
+                }),
+            };
+            if let Some(index) = self.first(serving.queue)
+                && self.pending[index].sequence < serving.end
+                && self.pending[index].is_due(serving.monotonic, serving.wallclock)
+            {
+                let event = self.pending.remove(index);
+                return Some((event.interp, event.callback));
+            }
+            round.serving = None;
+        }
+    }
+
+    /// Where the callback `queue` runs first is pending. Equal deadlines keep
+    /// the order of registration.
+    fn first(&self, queue: Queue) -> Option<usize> {
+        self.pending
             .iter()
-            .position(|event| event.deadline.is_none())?;
-        let event = self.pending.remove(index);
-        Some((event.interp, event.callback))
+            .enumerate()
+            .filter(|(_, event)| Queue::of(event.deadline) == queue)
+            .min_by_key(|(_, event)| event.deadline)
+            .map(|(index, _)| index)
     }
 }
 
@@ -415,7 +502,8 @@ pub fn after_id(id: u64) -> String {
 
 /// The milliseconds `after`'s first argument `word`, no subcommand, delays
 /// by, `read` being its integer read. 8.4 reads one that starts with a sign
-/// or a digit, passing its refusal on, and later releases any.
+/// or a digit, passing its refusal on, and later releases any. 9.1 refuses a
+/// delay whose end its clock can't hold.
 ///
 /// # Errors
 /// Returns the release's refusal of a `word` that is no delay.
@@ -433,7 +521,7 @@ pub fn after_delay(
             )))
         };
     }
-    read.map_err(|_| {
+    let delay = read.map_err(|_| {
         let message = format!("bad argument \"{word}\": must be cancel, idle, info, or an integer");
         if release == TclVersion::V8_5 {
             CmdError::new(message)
@@ -443,7 +531,12 @@ pub fn after_delay(
                 join_list(["TCL", "LOOKUP", "INDEX", "argument", word]),
             )
         }
-    })
+    })?;
+    if release >= TclVersion::V9_1 {
+        let micros = duration_us(delay, None, MICROS_PER_MILLISECOND)?;
+        monotonic_deadline(micros)?;
+    }
+    Ok(delay)
 }
 
 /// Interpret a printable callback ID from the shared queue.
@@ -501,15 +594,19 @@ fn duration_us(time: i64, unit: Option<&str>, default_scale: i64) -> Result<i64,
     Ok(time * scale)
 }
 
+fn monotonic_deadline(time_us: i64) -> Result<Deadline, CmdError> {
+    monotonic_now()
+        .checked_add(time_us)
+        .map(Deadline::Monotonic)
+        .ok_or_else(too_far)
+}
+
 fn deadline(time_us: i64, monotonic: bool) -> Result<Deadline, CmdError> {
     if monotonic {
         if !CAN_WAIT && time_us != 0 {
             return Err(unsupported());
         }
-        monotonic_now()
-            .checked_add(time_us)
-            .map(Deadline::Monotonic)
-            .ok_or_else(too_far)
+        monotonic_deadline(time_us)
     } else {
         Ok(Deadline::Wallclock(time_us))
     }
