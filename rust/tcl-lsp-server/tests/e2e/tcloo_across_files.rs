@@ -618,3 +618,42 @@ fn a_computed_call_on_a_class_from_another_namespace_stops_a_rename() {
         );
     }
 }
+
+/// In the calling file `§` marks the cursor, in the library the definition.
+#[test]
+fn a_definition_finds_the_class_that_another_file_changes() {
+    for (library, main) in [
+        (
+            "oo::class create Dog {method §old {q} {}}\n",
+            "oo::define Dog renamemethod §old new\n",
+        ),
+        (
+            "oo::class create Dog {method §old {q} {}}\n",
+            "oo::define Dog {\n    deletemethod §old\n}\n",
+        ),
+        (
+            "oo::class create Base {classmethod §mk {kind} {}}\n",
+            "Base §mk z\noo::define Base method more {} {}\n",
+        ),
+        (
+            "oo::class create Base {self method §mk {kind} {}}\n",
+            "Base §mk z\noo::define Base method more {} {}\n",
+        ),
+        (
+            "oo::class create Base {classmethod §mk {kind} {}}\n",
+            "oo::class create Kid {superclass Base}\nKid §mk z\noo::define Kid method more {} {}\n",
+        ),
+    ] {
+        let (library, declared) = unmarked(library);
+        let (main, cursor) = unmarked(main);
+        let mut lsp = Lsp::tcl();
+        let (library_uri, main_uri) = (unique_uri("tcl"), unique_uri("tcl"));
+        lsp.open_ready(&library_uri, &library);
+        lsp.open_ready(&main_uri, &main);
+        let found = locations(&lsp.definition(&main_uri, cursor[0].0, cursor[0].1));
+        assert_eq!(found.len(), 1, "{main}: {found:?}");
+        assert_eq!(found[0].uri, library_uri, "{main}");
+        let start = json!({"line": declared[0].0, "character": declared[0].1});
+        assert_eq!(found[0].range["start"], start, "{main}");
+    }
+}

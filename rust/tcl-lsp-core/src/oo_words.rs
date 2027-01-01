@@ -19,13 +19,13 @@
 //! The words of a `TclOO` program that no class of the document declares as
 //! a method, or that name a member in another way than by a call: `C new`,
 //! `$o destroy`, `my varname`, `self object`, `$o configure -size`,
-//! `renamemethod old new` and `classvariable count`.
+//! `deletemethod old`, `renamemethod old new` and `classvariable count`.
 
 use std::fmt::Write as _;
 
 use tcl_compiler::analyser::class_hierarchy::{CONSTRUCTOR_MEMBER, class_member_def};
 use tcl_compiler::analyser::types::RenamedMember;
-use tcl_compiler::analyser::{AnalysisResult, MemberSide, MethodDef};
+use tcl_compiler::analyser::{Analyser, AnalysisResult, MemberSide, MethodDef};
 use tcl_lexer::Span;
 use tcl_registry::definer::{BuiltinMethodReceiver, MemberVisibility, TCLOO_GRAMMAR};
 use tcl_registry::{ArgValue, CommandRegistry, MethodDispatchKind, Traits};
@@ -50,6 +50,15 @@ pub enum NamedMember {
         /// The name, without the `-` of the option.
         name: String,
     },
+    /// The method that `deletemethod m` or `renamemethod m n` takes away.
+    Retracted {
+        /// The class that the statement changes.
+        class: String,
+        /// The side of the class that has the method.
+        side: MemberSide,
+        /// The name of the method.
+        name: String,
+    },
 }
 
 impl NamedMember {
@@ -57,7 +66,9 @@ impl NamedMember {
     #[must_use]
     pub fn class(&self) -> &str {
         match self {
-            Self::Constructor { class } | Self::Property { class, .. } => class,
+            Self::Constructor { class }
+            | Self::Property { class, .. }
+            | Self::Retracted { class, .. } => class,
         }
     }
 
@@ -70,6 +81,13 @@ impl NamedMember {
                 class_member_def(class, CONSTRUCTOR_MEMBER).map(constructor_span)
             }
             Self::Property { name, .. } => class.properties.get(name).map(|found| found.name_span),
+            Self::Retracted { side, name, .. } => {
+                let methods = match side {
+                    MemberSide::Instance => &class.methods,
+                    MemberSide::ClassObject => &class.class_methods,
+                };
+                methods.get(name).map(|method| method.name_span)
+            }
         }
     }
 
@@ -78,7 +96,9 @@ impl NamedMember {
     #[must_use]
     pub fn at(source: &str, line: u32, character: u32, analysis: &AnalysisResult) -> Option<Self> {
         let at = position(source, line, character, analysis);
-        constructor_called(at).or_else(|| property_named(at))
+        constructor_called(at)
+            .or_else(|| property_named(at))
+            .or_else(|| retracted(at))
     }
 }
 
@@ -210,21 +230,64 @@ pub(crate) fn named_word_definition(
     if analysis.all_classes.is_empty() {
         return None;
     }
-    if let Some(member) = NamedMember::at(source, line, character, analysis) {
-        return member.declared_in(analysis);
-    }
     let at = position(source, line, character, analysis);
-    renamed_method(at).or_else(|| class_variable(at))
+    match NamedMember::at(source, line, character, analysis) {
+        Some(member @ NamedMember::Retracted { .. }) => {
+            renamed_method(at, &member).or_else(|| declared_before(at, &member))
+        }
+        Some(member) => member.declared_in(analysis),
+        None => class_variable(at),
+    }
+}
+
+/// `m` in `deletemethod m`, or in `renamemethod m n`.
+fn retracted(at: DefinitionPosition<'_>) -> Option<NamedMember> {
+    let (name, _, _) = crate::hover::find_word_span_at_position(at.source, at.line, at.character)?;
+    let (class, bucket) = at.retracted_member(&name)?;
+    let side = match bucket {
+        MethodBucket::Instance => MemberSide::Instance,
+        MethodBucket::Class => MemberSide::ClassObject,
+    };
+    Some(NamedMember::Retracted { class, side, name })
+}
+
+/// Where the document declares `member` before the statement at the cursor
+/// takes it away: where it is declared without that word.
+fn declared_before(at: DefinitionPosition<'_>, member: &NamedMember) -> Option<Span> {
+    let NamedMember::Retracted { name, .. } = member else {
+        return None;
+    };
+    let cursor = at.offset as usize;
+    let start = (cursor.saturating_sub(name.len())..=cursor)
+        .find(|&start| (at.source.get(start..)).is_some_and(|text| text.starts_with(name)))?;
+    let mut without = at.source.to_owned();
+    without.replace_range(start..start + name.len(), &" ".repeat(name.len()));
+    loop {
+        let mut analyser = Analyser::new().structure_only();
+        let declared = member.declared_in(&analyser.analyse(&without, at.profile.name))?;
+        if declared.start() < at.offset {
+            return Some(declared);
+        }
+        // A later statement declares it again.
+        let other = if name.starts_with('_') { "x" } else { "_" };
+        let again = declared.start() as usize..declared.end() as usize;
+        if without.get(again.clone()) != Some(name.as_str()) {
+            return None;
+        }
+        without.replace_range(again, &other.repeat(name.len()));
+    }
 }
 
 /// The declaration of `old` in `renamemethod old new`.
-fn renamed_method(at: DefinitionPosition<'_>) -> Option<Span> {
-    let (name, _, _) = crate::hover::find_word_span_at_position(at.source, at.line, at.character)?;
-    let (class, bucket) = at.moved_member(&name)?;
-    let class = at.analysis.all_classes.get(&class)?;
-    let (side, methods) = match bucket {
-        MethodBucket::Instance => (MemberSide::Instance, &class.methods),
-        MethodBucket::Class => (MemberSide::ClassObject, &class.class_methods),
+fn renamed_method(at: DefinitionPosition<'_>, member: &NamedMember) -> Option<Span> {
+    let NamedMember::Retracted { class, side, name } = member else {
+        return None;
+    };
+    let (side, name) = (*side, name.as_str());
+    let class = at.analysis.all_classes.get(class)?;
+    let methods = match side {
+        MemberSide::Instance => &class.methods,
+        MemberSide::ClassObject => &class.class_methods,
     };
     let moves: Vec<&RenamedMember> = class
         .renamed_members
@@ -247,7 +310,7 @@ fn renamed_method(at: DefinitionPosition<'_>) -> Option<Span> {
     let body = methods.get(&moves[here].destination)?.body_span;
     crate::expr_context::command_word_spans_at(at.source, body.start() as usize)?
         .into_iter()
-        .rfind(|&(start, end)| at.source.get(start..end) == Some(name.as_str()))
+        .rfind(|&(start, end)| at.source.get(start..end) == Some(name))
         .and_then(|(start, end)| {
             Some(Span::new(
                 u32::try_from(start).ok()?,

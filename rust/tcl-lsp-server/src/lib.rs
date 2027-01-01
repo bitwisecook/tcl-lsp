@@ -17668,17 +17668,16 @@ impl Backend {
         {
             let index = self.workspace_index.read().await;
             // A class command is looked up by name, and another file can
-            // define a nearer candidate than the class this document knows.
-            let nearer = local.2.then(|| {
-                core_rename::method_target_with_access_in_workspace(
-                    source,
-                    pos.line,
-                    pos.character,
-                    analysis,
-                    Some((&index, uri.as_str())),
-                )
-            });
-            let target = nearer.flatten().unwrap_or(local);
+            // define a nearer candidate than the class this document knows,
+            // or the class method that its `oo::define` here leaves out.
+            let target = core_rename::method_target_with_access_in_workspace(
+                source,
+                pos.line,
+                pos.character,
+                analysis,
+                Some((&index, uri.as_str())),
+            )
+            .unwrap_or(local);
             if is_recorded_member(&index, analysis, &target) {
                 return Some(target);
             }
