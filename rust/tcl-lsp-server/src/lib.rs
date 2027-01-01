@@ -853,8 +853,12 @@ impl<T> Drop for DbSnapshot<T> {
 /// publication cannot acquire `db` or `db_files`, the stall line can name the
 /// current (or last) holder and the oldest queued waiter instead of merely
 /// reporting that `try_lock` failed.
+pub(crate) fn trial(c: char) -> bool {
+    std::env::var("TRY").is_ok_and(|v| v.contains(c))
+}
+
 struct TrackedMutex<T> {
-    value: Mutex<T>,
+    value: Arc<Mutex<T>>,
     name: &'static str,
     tracking: std::sync::Mutex<TrackedMutexState>,
     snapshots: Arc<SnapshotCensus>,
@@ -891,9 +895,30 @@ impl Drop for TrackedMutexWaiter<'_> {
 }
 
 struct TrackedMutexGuard<'a, T> {
-    value: tokio::sync::MutexGuard<'a, T>,
+    _holding: Holding<'a>,
+    value: tokio::sync::OwnedMutexGuard<T>,
+}
+
+struct Holding<'a> {
     tracking: &'a std::sync::Mutex<TrackedMutexState>,
     holder_id: u64,
+}
+
+impl TrackedMutexGuard<'_, tcl_lsp_db::TclDatabase> {
+    async fn without_readers(self) -> Self {
+        if !trial('b') {
+            return self;
+        }
+        let Self { _holding, value } = self;
+        let value = crate::rt::spawn_blocking(move || {
+            let mut value = value;
+            salsa::Database::trigger_cancellation(&mut *value);
+            value
+        })
+        .await
+        .expect("the wait for database readers does not panic");
+        Self { _holding, value }
+    }
 }
 
 impl<T> std::ops::Deref for TrackedMutexGuard<'_, T> {
@@ -910,7 +935,7 @@ impl<T> std::ops::DerefMut for TrackedMutexGuard<'_, T> {
     }
 }
 
-impl<T> Drop for TrackedMutexGuard<'_, T> {
+impl Drop for Holding<'_> {
     fn drop(&mut self) {
         let mut tracking = self
             .tracking
@@ -928,7 +953,7 @@ impl<T> Drop for TrackedMutexGuard<'_, T> {
 impl<T> TrackedMutex<T> {
     fn new(name: &'static str, value: T) -> Self {
         Self {
-            value: Mutex::new(value),
+            value: Arc::new(Mutex::new(value)),
             name,
             tracking: std::sync::Mutex::new(TrackedMutexState::default()),
             snapshots: Arc::new(SnapshotCensus::default()),
@@ -993,7 +1018,7 @@ impl<T> TrackedMutex<T> {
     fn lock(&self) -> impl Future<Output = TrackedMutexGuard<'_, T>> {
         let site = std::panic::Location::caller();
         async move {
-            if let Ok(value) = self.value.try_lock() {
+            if let Ok(value) = Arc::clone(&self.value).try_lock_owned() {
                 return self.record_holder(value, site);
             }
             let waiter = {
@@ -1016,7 +1041,7 @@ impl<T> TrackedMutex<T> {
                     id,
                 }
             };
-            let value = self.value.lock().await;
+            let value = Arc::clone(&self.value).lock_owned().await;
             drop(waiter);
             self.record_holder(value, site)
         }
@@ -1025,14 +1050,14 @@ impl<T> TrackedMutex<T> {
     #[track_caller]
     fn try_lock(&self) -> Result<TrackedMutexGuard<'_, T>, tokio::sync::TryLockError> {
         let site = std::panic::Location::caller();
-        self.value
-            .try_lock()
+        Arc::clone(&self.value)
+            .try_lock_owned()
             .map(|value| self.record_holder(value, site))
     }
 
     fn record_holder<'a>(
         &'a self,
-        value: tokio::sync::MutexGuard<'a, T>,
+        value: tokio::sync::OwnedMutexGuard<T>,
         site: &'static std::panic::Location<'static>,
     ) -> TrackedMutexGuard<'a, T> {
         let mut tracking = self
@@ -1047,9 +1072,11 @@ impl<T> TrackedMutex<T> {
             since: crate::rt::Instant::now(),
         });
         TrackedMutexGuard {
+            _holding: Holding {
+                tracking: &self.tracking,
+                holder_id: id,
+            },
             value,
-            tracking: &self.tracking,
-            holder_id: id,
         }
     }
 
@@ -4343,6 +4370,9 @@ fn with_pack_hooks<R>(work: impl FnOnce() -> R) -> R {
 async fn sync_evaluator_epoch(db: &TrackedMutex<tcl_lsp_db::TclDatabase>) {
     let epoch = tcl_registry::pack_hooks::evaluator_epoch();
     let mut db = db.lock().await;
+    if tcl_lsp_db::EvaluatorEpoch::try_get(&*db).is_some_and(|held| held.generation(&*db) != epoch) {
+        db = db.without_readers().await;
+    }
     tcl_lsp_db::set_evaluator_epoch(&mut db, epoch);
 }
 
@@ -4356,6 +4386,9 @@ async fn sync_evaluator_epoch(db: &TrackedMutex<tcl_lsp_db::TclDatabase>) {
 async fn sync_overlay_epoch(db: &TrackedMutex<tcl_lsp_db::TclDatabase>) {
     let epoch = tcl_registry::overlay_epoch();
     let mut db = db.lock().await;
+    if tcl_lsp_db::OverlayEpoch::try_get(&*db).is_some_and(|held| held.generation(&*db) != epoch) {
+        db = db.without_readers().await;
+    }
     tcl_lsp_db::set_overlay_epoch(&mut db, epoch);
 }
 
@@ -9002,6 +9035,7 @@ pub struct BackendState {
     /// would hold only per-warm. A `std::sync::Mutex`: locked only briefly (swap +
     /// abort) from the sync `spawn_workspace_warm`, never across an await.
     warm_task: std::sync::Mutex<Option<crate::rt::AbortHandle>>,
+    fresh_seed_permits: Arc<Semaphore>,
     /// Sequences the document-sync notification handlers (`did_open` /
     /// `did_change` / `did_close`) so their buffer mutations apply in the exact
     /// order the client sent them. See [`EditOrder`].
@@ -9248,12 +9282,16 @@ impl EditOrder {
     /// it, and [`EditTicket::drop`] records the abandonment rather than leaving
     /// the sequence stuck on a number nobody will ever release.
     async fn wait_turn<'a>(&'a self, mut ticket: EditTicket<'a>) -> EditTurn<'a> {
+        let mut fresh = true;
         loop {
             let advanced = self.advanced.notified();
             tokio::pin!(advanced);
             // Register before re-reading, so a turn granted between the check and
             // the await cannot be missed.
             advanced.as_mut().enable();
+            if trial('c') && std::mem::take(&mut fresh) {
+                tokio::task::yield_now().await;
+            }
             if self.now_serving.load(std::sync::atomic::Ordering::Acquire) == ticket.ticket {
                 // The turn is ours; the guard below now owns the release, so the
                 // reservation must not also account for it.
@@ -10657,6 +10695,7 @@ impl Backend {
             semantic_tokens_refresh_pending: Arc::new(std::sync::atomic::AtomicU8::new(0)),
             semantic_tokens_convergence: Arc::new(std::sync::Mutex::new(HashMap::new())),
             warm_task: std::sync::Mutex::new(None),
+            fresh_seed_permits: Arc::new(Semaphore::new(if trial('a') { crate::rt::available_parallelism() } else { 9999 })),
             edit_order: EditOrder::default(),
             watched_file_change_gate: Arc::new(Mutex::new(())),
             disk_publication_gate: Mutex::new(()),
@@ -10794,7 +10833,7 @@ impl Backend {
     async fn invalidate_sidecar_stubs(&self) {
         use salsa::Setter as _;
         let tracked: Vec<Uri> = {
-            let mut db = self.db.lock().await;
+            let mut db = self.db.lock().await.without_readers().await;
             let files = self.db_files.lock().await;
             let mut uris = Vec::with_capacity(files.len());
             for (uri, file) in files.iter() {
@@ -10824,7 +10863,7 @@ impl Backend {
     ) {
         use salsa::Setter as _;
 
-        let mut db = self.db.lock().await;
+        let mut db = self.db.lock().await.without_readers().await;
         let files = self.db_files.lock().await;
         for uri in uris {
             if let Some(&file) = files.get(uri) {
@@ -10838,7 +10877,7 @@ impl Backend {
     /// order is `db` → `db_files` → `db_tombstones` →
     /// `db_project_members` → `db_project`, matching [`Self::db_set_source`].
     async fn db_remove_source(&self, uri: &Uri) {
-        let mut db = self.db.lock().await;
+        let mut db = self.db.lock().await.without_readers().await;
         let mut files = self.db_files.lock().await;
         let retired = {
             let mut tombstones = self.db_tombstones.lock().await;
@@ -12640,7 +12679,7 @@ impl Backend {
             .map(|(_, handle)| *handle)
             .collect();
         let config = *self.db_config.lock().await;
-        let mut db = self.db.lock().await;
+        let mut db = self.db.lock().await.without_readers().await;
         config.set_disabled_diagnostics(&mut *db).to(disabled);
         config.set_non_ascii_mode(&mut *db).to(mode);
         config.set_spec_pack_key(&mut *db).to(pack_key);
@@ -12997,8 +13036,9 @@ impl Backend {
         text: Arc<str>,
         dialect: String,
     ) -> FreshAnalysisSeed {
+        let permit = self.seed_permit().await;
         let inputs = self.fresh_seed_inputs(uri).await;
-        let (result, _) = Self::analyse_fresh_seed(&inputs, uri, text, dialect).await;
+        let (result, _) = self.analyse_fresh_seed(permit, &inputs, uri, text, dialect).await;
         inputs.with_records(result)
     }
 
@@ -13015,6 +13055,7 @@ impl Backend {
         if let Some(access) = &access {
             access.wait_for_open_inputs(self).await;
         }
+        let permit = self.seed_permit().await;
         let inputs = self.fresh_seed_inputs(uri).await;
         #[cfg(not(target_family = "wasm"))]
         let cache = if let Some(access) = access {
@@ -13031,7 +13072,7 @@ impl Backend {
             Some((cache, None)) => Some(cache),
             None => None,
         };
-        let (result, hook_free) = Self::analyse_fresh_seed(&inputs, uri, text, dialect).await;
+        let (result, hook_free) = self.analyse_fresh_seed(permit, &inputs, uri, text, dialect).await;
         #[cfg(not(target_family = "wasm"))]
         if hook_free && let Some(cache) = cache {
             cache.queue(Arc::clone(&result), &self.client);
@@ -13079,7 +13120,16 @@ impl Backend {
         }
     }
 
+    async fn seed_permit(&self) -> Option<tokio::sync::OwnedSemaphorePermit> {
+        if !trial('p') {
+            return None;
+        }
+        Arc::clone(&self.fresh_seed_permits).acquire_owned().await.ok()
+    }
+
     async fn analyse_fresh_seed(
+        &self,
+        permit: Option<tokio::sync::OwnedSemaphorePermit>,
         inputs: &FreshSeedInputs,
         uri: &Uri,
         text: Arc<str>,
@@ -13087,7 +13137,12 @@ impl Backend {
     ) -> (Arc<AnalysisResult>, bool) {
         let inputs = inputs.clone();
         let path = uri.to_file_path().map(|path| path.display().to_string());
+        let permit = match permit {
+            Some(permit) => Ok(permit),
+            None => Arc::clone(&self.fresh_seed_permits).acquire_owned().await,
+        };
         crate::rt::spawn_blocking(move || {
+            let _permit = permit;
             let observation = tcl_registry::pack_hooks::HookObservation::begin();
             let analysis_text = tcl_lexer::normalise_lone_cr(&text);
             let mut analyser = inputs.analyser().with_file_path(path);
@@ -14764,6 +14819,7 @@ impl Backend {
             class_factory_generation: _,
             semantic_tokens_refresh_pending: _,
             warm_task: _,
+            fresh_seed_permits: _,
             edit_order: _,
             watched_file_change_gate: _,
             disk_publication_gate: _,
@@ -28057,6 +28113,9 @@ impl LanguageServer for Backend {
     }
 
     async fn did_change_configuration(&self, params: DidChangeConfigurationParams) {
+        if trial('c') {
+            tokio::task::yield_now().await;
+        }
         // Accept ``{"tclLsp": {"dialect": "<name>"}}`` in either the
         // VS Code-style nested shape or the flat ``{"dialect":
         // "<name>"}`` shape (used by the MCP bridge). Update the
@@ -28304,6 +28363,9 @@ impl LanguageServer for Backend {
     }
 
     async fn did_change_watched_files(&self, params: DidChangeWatchedFilesParams) {
+        if trial('c') {
+            tokio::task::yield_now().await;
+        }
         // tower-lsp-server dispatches notification handlers concurrently.
         // Preserve watched-event transaction order so an older deletion cannot
         // finish its index/Salsa removal after a newer create has revived the
@@ -40711,6 +40773,7 @@ mod tests {
             semantic_tokens_refresh_pending: Arc::new(std::sync::atomic::AtomicU8::new(0)),
             semantic_tokens_convergence: Arc::new(std::sync::Mutex::new(HashMap::new())),
             warm_task: std::sync::Mutex::new(None),
+            fresh_seed_permits: Arc::new(Semaphore::new(if trial('a') { crate::rt::available_parallelism() } else { 9999 })),
             edit_order: EditOrder::default(),
             watched_file_change_gate: Arc::new(Mutex::new(())),
             disk_publication_gate: Mutex::new(()),

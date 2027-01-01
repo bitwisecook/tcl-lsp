@@ -195,8 +195,8 @@ impl<S> Service<Request> for DeferredConcurrency<S>
 where
     S: Service<Request>,
     S::Future: Send + 'static,
-    S::Response: 'static,
-    S::Error: 'static,
+    S::Response: Send + 'static,
+    S::Error: Send + 'static,
 {
     type Response = S::Response;
     type Error = S::Error;
@@ -224,7 +224,7 @@ where
             .as_ref()
             .map(crate::index_persistence::IndexActivity::enter);
         let future = self.inner.call(request);
-        Box::pin(async move {
+        let work = async move {
             #[cfg(not(target_family = "wasm"))]
             let _activity = activity;
             let permit = if is_notification {
@@ -242,7 +242,29 @@ where
             } else {
                 future.await
             }
+        };
+        if !crate::trial('c') {
+            return Box::pin(work);
+        }
+        Box::pin(async move {
+            let mut work = Box::pin(work);
+            if is_notification
+                && let Poll::Ready(done) =
+                    std::future::poll_fn(|cx| Poll::Ready(work.as_mut().poll(cx))).await
+            {
+                return done;
+            }
+            let mut task = AbortOnDrop(tokio::spawn(work));
+            (&mut task.0).await.expect("handler panicked")
         })
+    }
+}
+
+struct AbortOnDrop<T>(tokio::task::JoinHandle<T>);
+
+impl<T> Drop for AbortOnDrop<T> {
+    fn drop(&mut self) {
+        self.0.abort();
     }
 }
 
