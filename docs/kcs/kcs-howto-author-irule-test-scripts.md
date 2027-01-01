@@ -33,3 +33,6 @@ Create iRule scripts that are realistic enough for diagnostics and flow analysis
 
 - Put reusable analyser fixtures under `samples/irules/`, or the owning crate's `tests/fixtures/`.
 - Keep generated or third-party corpora separated from hand-curated canonical fixtures.
+
+To run an iRule against simulated events, start with the
+[standalone testing harness](https://github.com/bitwisecook/bigip-irule-testing#generate-and-run-tests).

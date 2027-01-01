@@ -3,9 +3,9 @@
  *
  * Styles for the command-registry spec studio (web/studio.js).
  *
- * The design tokens, card/brand/footer treatment, and control styling are the
- * BIG-IP report builder's (rust/bigip-report-gen/frontend/src/styles/input.css)
- * so the two tools read as one family. What is added here is the studio's own
+ * The design tokens, card/brand/footer treatment, and control styling match
+ * the BIG-IP report builder (bitwisecook/bigip-report) so the tools read as one
+ * family. What is added here is the studio's own
  * furniture: the browser/editor split, the field grid, and the output panes. */
 :root {
   --bg: #f6f8fa; --card: #ffffff; --fg: #1f2328; --muted: #656d76;

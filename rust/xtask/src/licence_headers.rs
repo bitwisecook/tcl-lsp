@@ -28,8 +28,8 @@
 //! mostly test input, corpora and probe iRules run or uploaded verbatim, so a
 //! Tcl file is held to the header only when that block marks it generated
 //! (`@generated` or "do not edit"). Exempt: vendored code, test fixtures,
-//! corpora, samples, the files a third-party tool writes (tree-sitter's
-//! grammar sources), and [`THIRD_PARTY`]. Kinds whose files carry no header
+//! corpora, samples, and the files a third-party tool writes (tree-sitter's
+//! grammar sources). Kinds whose files carry no header
 //! here (JSON, Markdown, Zed queries) are not checked.
 
 use std::process::{Command, ExitCode};
@@ -62,12 +62,6 @@ const EXEMPT_SEGMENTS: &[&str] = &[
     "vendor",
 ];
 
-/// Third-party code outside a `vendor` directory, which keeps its own notices.
-const THIRD_PARTY: &[&str] = &[
-    // The Eclipse Layout Kernel, bundled for the report's diagrams.
-    "rust/bigip-report-gen/assets/elk.bundled.js",
-];
-
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 enum Rule {
     Always,
@@ -91,9 +85,8 @@ fn rule(path: &str) -> Option<Rule> {
 
 fn is_exempt(path: &str) -> bool {
     let segments: Vec<&str> = path.split('/').collect();
-    THIRD_PARTY.contains(&path)
-        || segments
-            .iter()
+    segments
+        .iter()
             .any(|s| EXEMPT_SEGMENTS.contains(s) || s.starts_with("testFixture"))
         || segments.windows(2).any(|w| w == ["tests", "data"])
         // tree-sitter writes everything under a grammar's `src/`.
@@ -292,12 +285,12 @@ mod tests {
             Some(Rule::Always)
         );
         assert_eq!(
-            rule("rust/tcl-irule-test/tcl/runner.tcl"),
+            rule("samples/generated/_event_data.tcl"),
             Some(Rule::WhenGenerated)
         );
         assert_eq!(rule("editors/vscode/src/generated/iruleEvents.json"), None);
         assert!(is_exempt("runtime/rust/vendor/tcl_library/init.tcl"));
-        assert!(is_exempt("rust/f5-cli/tests/fixtures/a.rs"));
+        assert!(is_exempt("rust/tcl-cli/tests/fixtures/a.rs"));
         assert!(is_exempt("rust/tcl-dialect/tests/data/oracle.tcl"));
         assert!(is_exempt("editors/vscode/testFixture/a.tcl"));
         assert!(is_exempt("grammars/tree-sitter-apl/src/parser.c"));

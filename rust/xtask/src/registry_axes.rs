@@ -122,14 +122,28 @@ const CLEAN_FILES: &[&str] = &[
 /// run. A count may only fall: a pin is lowered beside the review that
 /// removes or waives its sites, and is never raised or added.
 const RATCHET: &[(&str, usize)] = &[
-    ("rust/tcl-bigip/src/apl/iapp_diagnostics.rs", 1),
-    ("rust/tcl-bigip/src/apl/parser.rs", 3),
-    ("rust/tcl-bigip/src/apl/tokens.rs", 5),
-    ("rust/tcl-bigip/src/conf_tokens.rs", 10),
-    ("rust/tcl-bigip/src/graph.rs", 33),
-    ("rust/tcl-bigip/src/grep.rs", 3),
-    ("rust/tcl-bigip/src/irule_context.rs", 6),
-    ("rust/tcl-bigip/src/lint.rs", 6),
+    (
+        "rust/.deps/bigip-conf-rs/crates/bigip-conf/src/apl/iapp_diagnostics.rs",
+        1,
+    ),
+    (
+        "rust/.deps/bigip-conf-rs/crates/bigip-conf/src/apl/parser.rs",
+        3,
+    ),
+    (
+        "rust/.deps/bigip-conf-rs/crates/bigip-conf/src/apl/tokens.rs",
+        5,
+    ),
+    (
+        "rust/.deps/bigip-conf-rs/crates/bigip-conf/src/conf_tokens.rs",
+        10,
+    ),
+    ("rust/.deps/bigip-conf-rs/crates/bigip-conf/src/grep.rs", 3),
+    (
+        "rust/.deps/bigip-conf-rs/crates/bigip-conf/src/irule_context.rs",
+        6,
+    ),
+    ("rust/.deps/bigip-conf-rs/crates/bigip-conf/src/lint.rs", 6),
     (
         "rust/.deps/bigip-conf-tree-rs/crates/bigip-conf-tree/src/model/gen/dispatch.rs",
         16,
@@ -142,13 +156,31 @@ const RATCHET: &[(&str, usize)] = &[
         "rust/.deps/bigip-conf-tree-rs/crates/bigip-conf-tree/src/parser/driver.rs",
         13,
     ),
-    ("rust/tcl-bigip/src/pcap_enrich.rs", 3),
-    ("rust/tcl-bigip/src/policy_eval.rs", 9),
-    ("rust/tcl-bigip/src/redact.rs", 3),
-    ("rust/tcl-bigip/src/secrets.rs", 1),
-    ("rust/tcl-bigip/src/tls.rs", 10),
-    ("rust/tcl-bigip/src/tmsh_emit.rs", 26),
-    ("rust/tcl-bigip/src/validator.rs", 4),
+    (
+        "rust/.deps/bigip-conf-rs/crates/bigip-conf/src/pcap_enrich.rs",
+        3,
+    ),
+    (
+        "rust/.deps/bigip-conf-rs/crates/bigip-conf/src/policy_eval.rs",
+        9,
+    ),
+    (
+        "rust/.deps/bigip-conf-rs/crates/bigip-conf/src/redact.rs",
+        3,
+    ),
+    (
+        "rust/.deps/bigip-conf-rs/crates/bigip-conf/src/secrets.rs",
+        1,
+    ),
+    ("rust/.deps/bigip-conf-rs/crates/bigip-conf/src/tls.rs", 10),
+    (
+        "rust/.deps/bigip-conf-rs/crates/bigip-conf/src/tmsh_emit.rs",
+        26,
+    ),
+    (
+        "rust/.deps/bigip-conf-rs/crates/bigip-conf/src/validator.rs",
+        4,
+    ),
     (
         "rust/.deps/bigip-conf-tree-rs/crates/bigip-conf-tree/src/value/attachments.rs",
         2,
@@ -189,7 +221,10 @@ const RATCHET: &[(&str, usize)] = &[
         "rust/.deps/bigip-conf-tree-rs/crates/bigip-conf-tree/src/value/snat_mode.rs",
         4,
     ),
-    ("rust/tcl-bigip/src/wireshark_profile.rs", 7),
+    (
+        "rust/.deps/bigip-conf-rs/crates/bigip-conf/src/wireshark_profile.rs",
+        7,
+    ),
     ("rust/tcl-cli/src/commands/diff.rs", 1),
     ("rust/tcl-cli/src/commands/graphs.rs", 1),
     ("rust/tcl-cli/src/commands/help.rs", 1),
@@ -604,6 +639,33 @@ fn upstream_waiver(rel: &str, snippet: &str) -> Option<Result<Waiver, String>> {
             "rust/.deps/bigip-conf-tree-rs/crates/bigip-conf-tree/src/objects.rs",
             r#"if name.starts_with('/') || name == "none" || name.is_empty() {"#,
         ) => "irreducible — tmsh unset object link value; until never",
+        (
+            "rust/.deps/bigip-conf-rs/crates/bigip-conf/src/hide.rs",
+            r#""key" => matches!(kind, "sys dynad key" | "sys/dynad/key"),"#
+            | r#""key","#
+            | r#""keys","#
+            | r#""pass","#
+            | r#""pwd","#
+            | r#""key" => matches!(kind, "gtm persist" | "ltm persistence persist-records"),"#
+            | r#"if matches!(value, "" | "none" | HIDDEN) {"#
+            | r#""none" | "yes" | "no" | "enabled" | "disabled" | "true" | "false" | "default" | HIDDEN"#
+            | r#"settings.filter(|one| matches!(one.key.as_str(), "send" | "args" | "run"));"#,
+        ) => "irreducible — names and values of BIG-IP fields that can hold a secret; until never",
+        (
+            "rust/.deps/bigip-conf-rs/crates/bigip-conf/src/view_text.rs",
+            r#""snat" => object.kind().as_str() == "ltm virtual","#
+            | r#""snatpool" => translation,"#
+            | r#"(FieldState::Opaque(text), _) if text.trim() != "none" => {"#
+            | r#"let from_name = object.parent().is_some() && &*field.name == "node";"#
+            | r#"&& ["session", "state"].contains(&field)"#
+            | r#"ValueKind::List => !matches!(text, "" | "none" | "true") && !text.starts_with(['{', '[']),"#
+            | r#"const IDENTITY: &[&str] = &["name", "partition", "subPath", "fullPath", "generation"];"#
+            | r#"Json::String(side) if name == "context" && side == "all" => None,"#,
+        ) => "irreducible — names and values of BIG-IP fields; until never",
+        (
+            "rust/.deps/bigip-conf-tree-rs/crates/bigip-conf-tree/src/objects.rs",
+            r#"if many && !value.starts_with('{') && value != "none" {"#,
+        ) => "irreducible — tmsh unset value; until never",
         _ => return None,
     };
     Some(parse_waiver(reason))
