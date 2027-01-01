@@ -80,3 +80,5 @@ tcl-dialect = { path = "../tcl-dialect" }
 tcl-irules = { path = "../tcl-irules" }
 tcl-lexer = { path = "../tcl-lexer" }
 tcl-registry = { path = "../tcl-registry" }
+tcl-sslictcl = { path = "../tcl-sslictcl" }
+tcl-syntax = { path = "../tcl-syntax" }

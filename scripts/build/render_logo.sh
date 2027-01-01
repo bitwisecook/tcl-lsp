@@ -130,15 +130,10 @@ done
 # favicons to the places that consume a logo directly:
 #   * the Sphinx docs theme (furo light/dark logo + favicon)
 #   * the compiler-explorer web GUI (browser-tab favicon)
-#   * the BIG-IP report generator, which inlines them into every report
 SPHINX_STATIC="docs/sphinx/_static"
 # The explorer GUI moved out of the retired tooling/explorer/static tree into
 # the tcl-cli crate, where build.rs embeds it into the `tcl` binary.
 EXPLORER_STATIC="rust/tcl-cli/gui"
-# The report generator's vendored assets: render.rs `include_str!`s these, and
-# frontend/build.mjs syncs them into the Python `f5report` package, so both
-# backends inline the same marks into the report they emit.
-REPORT_ASSETS="rust/bigip-report-gen/assets"
 
 if [ -d "docs/sphinx" ]; then
     mkdir -p "$SPHINX_STATIC"
@@ -155,14 +150,4 @@ if [ -d "$EXPLORER_STATIC" ]; then
     report "$EXPLORER_STATIC/favicon.png"
 fi
 
-if [ -d "$REPORT_ASSETS" ]; then
-    cp docs/f5q-logo.svg          "$REPORT_ASSETS/logo-f5q.svg"
-    cp docs/tcl-lsp-logo.svg      "$REPORT_ASSETS/logo-tcl-lsp.svg"
-    cp docs/tcl-lsp-logo-dark.svg "$REPORT_ASSETS/logo-tcl-lsp-dark.svg"
-    for f in logo-f5q logo-tcl-lsp logo-tcl-lsp-dark; do
-        svg="$REPORT_ASSETS/$f.svg"
-        printf '  %-44s svg (%s bytes)\n' "$svg" "$(wc -c <"$svg" | tr -d ' ')"
-    done
-fi
-
-echo "logo: rendered ${#SIZES[@]} sizes × ${#TARGETS[@]} variants from docs/*.svg (+ sphinx/explorer/report assets)"
+echo "logo: rendered ${#SIZES[@]} sizes × ${#TARGETS[@]} variants from docs/*.svg (+ sphinx/explorer assets)"

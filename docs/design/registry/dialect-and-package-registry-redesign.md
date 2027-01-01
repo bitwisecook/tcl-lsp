@@ -318,7 +318,7 @@ the model rejects explicitly rather than misdescribes.
 | the six EDA shells | pack-declared environments (`specs/eda_*.tclspec`) | identity, extensions, keyed tool pins and `help_terms` are `environment` blocks; a generated seed (`rust/tcl-dialect/src/model/bundled_environments.rs`, `cargo xtask gen-bundled-environments`) lets them resolve before any pack is published |
 | `spectcl`, `bpf` | environments over tcl@9.0, compiled as Rust catalogue profiles | grammar is `GRAMMAR_TCL9X` verbatim; each is a closed-world command surface (`rust/tcl-registry/src/commands/spectcl/`, `commands/bpf/`) |
 | `sslictcl` | environment = tcl@9.0 + sslictcl pack (package surface) | `GRAMMAR_TCL9X` verbatim; the declaration vocabulary (`rust/tcl-registry/src/commands/sslictcl/`) exists inside a `.sslictcl` document and nowhere else, and evaluates nothing — [sslictcl-vocabulary.md](../f5/sslictcl-vocabulary.md) |
-| `f5-bigip` | **neither** — a separate language surface | own tokeniser (`rust/tcl-bigip/src/conf_tokens.rs`), own tree-sitter grammar; keeps its identity/routing entry and stays off the Tcl availability axis (`f5-bigip` in an `available` row is an error) |
+| `f5-bigip` | **neither** — a separate language surface | own tokeniser ([`bigip-conf/src/conf_tokens.rs`](https://github.com/bitwisecook/bigip-conf-rs/blob/main/crates/bigip-conf/src/conf_tokens.rs)), own tree-sitter grammar; keeps its identity/routing entry and stays off the Tcl availability axis (`f5-bigip` in an `available` row is an error) |
 
 ## 3. The three concepts
 

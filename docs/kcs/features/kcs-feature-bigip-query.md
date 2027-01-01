@@ -38,7 +38,7 @@ The DSL carries its own offline help screens:
 - `--help-manual` — grammar, builtins, and cookbook in one document.
 - `--help-renderers` / `--help-inputs` — the registered `--render` plugins and `--input` formats.
 
-Per-function prose lives in [`docs/references/f5_query/builtins.md`](../../references/f5_query/builtins.md), generated from the registry so it cannot drift from the runtime.  For grammar and architectural background see [`docs/references/f5_query/dsl.md`](../../references/f5_query/dsl.md).
+Per-function prose lives in [`docs/references/f5_query/builtins.md`](https://github.com/bitwisecook/f5q-rs/blob/main/docs/references/f5_query/builtins.md), generated from the registry so it cannot drift from the runtime.  For grammar and architectural background see [`docs/references/f5_query/dsl.md`](https://github.com/bitwisecook/f5q-rs/blob/main/docs/references/f5_query/dsl.md).
 
 Complex worked examples live in KCS How-Tos:
 
@@ -225,4 +225,4 @@ even when stdout is redirected.
 - [BIG-IP Related-Object Grep](kcs-feature-bigip-grep.md) — uses the same reference graph for "which objects touch X?" queries.
 - [BIG-IP Config Cleanup](kcs-feature-bigip-cleanup.md) — pairs with `f5 query --scf` to emit a tidy projection.
 - [F5 CLI](kcs-feature-f5-cli.md) — the umbrella verb catalogue.
-- [F5 query DSL design](../../references/f5_query/dsl.md) — grammar, value model, and edit pipeline internals.
+- [F5 query DSL design](https://github.com/bitwisecook/f5q-rs/blob/main/docs/references/f5_query/dsl.md) — grammar, value model, and edit pipeline internals.

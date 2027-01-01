@@ -41,11 +41,13 @@ tcl-registry = { path = "../tcl-registry" }
 # into the per-profile cached registry (docs/design/registry/spec-packs.md).
 tcl-spectcl = { path = "../tcl-spectcl" }
 tcl-compiler = { path = "../tcl-compiler" }
-tcl-bigip = { path = "../tcl-bigip", features = ["vex-export"] }
+bigip-conf = { path = "../.deps/bigip-conf-rs/crates/bigip-conf", features = ["vex-export"] }
+# The view behind the linked-objects and cleanup commands.
+bigip-object = { path = "../.deps/bigip-conf-tree-rs/crates/bigip-object" }
 # Without `probes`: those builtins pull a socket and TLS stack the server has
 # no use for and the wasm hosts cannot link. The rename rewrite is offline.
-tcl-bigip-query = { path = "../tcl-bigip-query", default-features = false }
-f5-xc = { path = "../f5-xc" }
+f5q-query = { path = "../.deps/f5q-rs/crates/f5q-query", default-features = false }
+f5-xc = { path = "../.deps/f5-xc-rs/crates/f5-xc" }
 tcl-lsp-core = { path = "../tcl-lsp-core" }
 tcl-lsp-db = { path = "../tcl-lsp-db" }
 # Powers the `tcl-lsp.compilerExplorer` workspace command (same pipeline +

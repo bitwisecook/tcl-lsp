@@ -7,8 +7,8 @@ Start here, then follow the reference links.
 
 Live, in-browser demos (nothing installed, nothing uploaded):
 **[compiler explorer](https://bitwisecook.github.io/tcl-lsp/compiler-explorer/)** ·
-**[BIG-IP report generator](https://bitwisecook.github.io/tcl-lsp/bigip-report-generator/)** ·
-**[example BIG-IP report](https://bitwisecook.github.io/tcl-lsp/bigip-report-demo/)** ·
+**[BIG-IP report generator](https://bitwisecook.github.io/bigip-report/bigip-report-generator/)** ·
+**[example BIG-IP report](https://bitwisecook.github.io/bigip-report/bigip-report-demo/)** ·
 **[spec studio](https://bitwisecook.github.io/tcl-lsp/spec-studio/)**
 
 ---
@@ -21,20 +21,20 @@ report generator built on it.
 | Surface | How |
 |---------|-----|
 | **CLI** | `f5 query '.ltm.virtual[].name' device.ucs` (alias `f5 q`). Renderers: `f5 q --render mermaid …`. Help: `f5 query --help-manual \| --help-dsl \| --help-builtins`. |
-| **Python** | `import f5report; html = f5report.build_report(f5report.load_paths(["dev.ucs"]))`; ad-hoc `f5report.query('.ltm.pool[]', sources)`. |
+| **Python** | `import f5report; html = f5report.build_report(f5report.load_paths(["dev.ucs"]))`; ad-hoc `f5report.query('.ltm.pool[]', sources)` ([bigip-report](https://github.com/bitwisecook/bigip-report/tree/main/bindings/python)). |
 | **Web** | the in-browser report generator (above); every generated report embeds a live f5-query **console** and the **full manual**. |
-| **Server** | `f5-report-web` — upload a config, get a report server-side (`rust/bigip-report-gen/python`). |
+| **Server** | `f5-report-web` — upload a config, get a report server-side ([bigip-report](https://github.com/bitwisecook/bigip-report/tree/main/bindings/python)). |
 
 **Enrichment / side-inputs** — a query (and the report) can bind external tables to
 `$name`: `--input csv nat=nat.csv`, `--input zone dns=example.com.zone` (RFC 1035 DNS
 zone files), `--input json`/`jsonl`/`f5log`. The report's
 **topology + enrichment DSL** (the architecture manifest) declares devices, tiers,
 links, network **zones**, device **interfaces**, **DNS zones**, and CIDR/service/NAT
-maps in one place — see `rust/tcl-bigip-query/src/architecture.rs`.
+maps in one place — see [`f5q-query/src/architecture.rs`](https://github.com/bitwisecook/f5q-rs/blob/main/crates/f5q-query/src/architecture.rs).
 
 Reference: **[docs/references/f5_query/](references/f5_query/)** (`manual.md`, `dsl.md`,
 `builtins.md`), how-tos in **[docs/kcs/](kcs/)** (`kcs-howto-*query*`), internals in
-`docs/design/f5/f5-query-engine-internals.md`. Crate: `rust/tcl-bigip-query`.
+`docs/design/f5/f5-query-engine-internals.md`. Crate: `f5q-query` in [f5q-rs](https://github.com/bitwisecook/f5q-rs).
 
 ---
 

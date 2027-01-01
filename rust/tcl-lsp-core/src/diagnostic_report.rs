@@ -40,8 +40,8 @@
 use std::collections::BTreeSet;
 use std::sync::Arc;
 
-use tcl_bigip::rule_extract::{EmbeddedRule, find_embedded_rules};
-use tcl_bigip::validator::{ConfigDiagnostic, validate_bigip_source};
+use bigip_conf::rule_extract::{EmbeddedRule, find_embedded_rules};
+use bigip_conf::validator::{ConfigDiagnostic, validate_bigip_source};
 use tcl_compiler::analyser::types::{StubCommandDef, build_declared_surface};
 use tcl_compiler::analyser::{Analyser, AnalysisResult, bidi_control_diagnostics};
 use tcl_compiler::compilation_unit::{CompilationUnit, UnitBuildOptions};

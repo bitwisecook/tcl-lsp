@@ -185,14 +185,13 @@ require_line "$web_frontends" "$web_frontends_condition" \
 [ "$(printf '%s\n' "$web_frontends" | grep -Ec '^      RUN_WEB_FRONTENDS:' || true)" = 1 ] ||
     fail 'web-frontends must define exactly one run condition'
 web_if_lines=$(printf '%s\n' "$web_frontends" | grep -Ec "^        if: env.RUN_WEB_FRONTENDS == 'true'" || true)
-[ "$web_if_lines" = 6 ] ||
-    fail 'all six conditional web-frontends steps must use the exact run condition'
+[ "$web_if_lines" = 5 ] ||
+    fail 'all five conditional web-frontends steps must use the exact run condition'
 for web_step_name in \
     'Set up Node' \
     'Enable Corepack (pin npm via packageManager)' \
     'Cache npm registry' \
-    'Install both front-end dependency trees' \
-    'Shared report front-end (typecheck + lint + asset drift)' \
+    'Install spec studio dependencies' \
     'Spec studio front-end (typecheck + lint + build + unit tests)'; do
     web_step=$(step_block "$web_frontends" "$web_step_name")
     require_line "$web_step" "        if: env.RUN_WEB_FRONTENDS == 'true'" \
@@ -200,11 +199,6 @@ for web_step_name in \
     [ "$(printf '%s\n' "$web_step" | grep -Ec '^        if:' || true)" = 1 ] ||
         fail "web-frontends step must define exactly one condition: $web_step_name"
 done
-report_web_step=$(step_block "$web_frontends" 'Shared report front-end (typecheck + lint + asset drift)')
-require_line "$report_web_step" '        run: make typecheck-report-ts lint-report-ts check-report-assets' \
-    'web-frontends must retain the complete report validation command'
-[ "$(printf '%s\n' "$report_web_step" | grep -Ec '^        run:' || true)" = 1 ] ||
-    fail 'report front-end validation must define exactly one command'
 studio_web_step=$(step_block "$web_frontends" 'Spec studio front-end (typecheck + lint + build + unit tests)')
 require_line "$studio_web_step" '        run: make typecheck-spec-studio-ts lint-spec-studio-ts spec-studio-assets spec-studio-test' \
     'web-frontends must retain the complete Spec Studio validation command'
@@ -353,7 +347,7 @@ if [ "${PR_GATE_CONTRACT_NEGATIVE:-true}" = true ]; then
     expect_rejected spectcl-gate-continue-on-error "$candidate"
 
     candidate=$tmp/web-frontends-step-continue-on-error.yml
-    insert_after '      - name: Shared report front-end (typecheck + lint + asset drift)' \
+    insert_after '      - name: Spec studio front-end (typecheck + lint + build + unit tests)' \
         '        continue-on-error: true' "$WORKFLOW" > "$candidate"
     expect_rejected web-frontends-step-continue-on-error "$candidate"
 
@@ -383,7 +377,7 @@ if [ "${PR_GATE_CONTRACT_NEGATIVE:-true}" = true ]; then
     expect_rejected web-frontends-step-skip "$candidate"
 
     candidate=$tmp/web-frontends-noop.yml
-    sed '/^        run: make typecheck-report-ts lint-report-ts check-report-assets$/s//        run: true/' \
+    sed '/^        run: make typecheck-spec-studio-ts lint-spec-studio-ts spec-studio-assets spec-studio-test$/s//        run: true/' \
         "$WORKFLOW" > "$candidate"
     expect_rejected web-frontends-noop "$candidate"
 
