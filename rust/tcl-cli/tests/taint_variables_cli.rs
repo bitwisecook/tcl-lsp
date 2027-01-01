@@ -1591,7 +1591,10 @@ fn a_global_set_to_a_constant_is_clean_after_a_procedure_that_returns_input() {
         ("set ::exe [gets stdin]\nreturn 1", "6"),
         ("global exe\nset exe [gets stdin]", "6"),
         ("set ::exe ls\nuplevel #0 {set exe [gets stdin]}", "6"),
-        ("set ::exe ls\nset ::$::n [gets stdin]\nreturn [gets stdin]", "7"),
+        (
+            "set ::exe ls\nset ::$::n [gets stdin]\nreturn [gets stdin]",
+            "7",
+        ),
     ] {
         for call in ["f", "puts [f]"] {
             let source = format!("proc f {{}} {{\n{body}\n}}\n{call}\nexec $::exe x");
