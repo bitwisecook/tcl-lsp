@@ -8067,5 +8067,19 @@
     "title": "\"Find references\" and rename stop answering after a cancelled dialect command",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3837",
     "added_after_initial_inventory": true
+  },
+  {
+    "number": 3838,
+    "state": "open",
+    "title": "Rename: a file that asks `package provide Tcl` counts as its provider, so a large folder is one program",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3838",
+    "added_after_initial_inventory": true
+  },
+  {
+    "number": 3839,
+    "state": "open",
+    "title": "Move Tcl 8.6 from 8.6.18 to 8.6.19",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3839",
+    "added_after_initial_inventory": true
   }
 ]

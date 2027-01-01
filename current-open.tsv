@@ -121,3 +121,5 @@
 3835	`tcl format` moves a stray quotation mark in a word that Tcl refuses
 3836	W123 on a built-in command found through `namespace path ::oo`
 3837	"Find references" and rename stop answering after a cancelled dialect command
+3838	Rename: a file that asks `package provide Tcl` counts as its provider, so a large folder is one program
+3839	Move Tcl 8.6 from 8.6.18 to 8.6.19
