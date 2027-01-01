@@ -483,7 +483,7 @@ impl CaughtStep {
 }
 
 /// The frame a body runs in.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
 pub(crate) enum BodyFrame {
     /// A procedure's own, or one the build does not know.
     #[default]

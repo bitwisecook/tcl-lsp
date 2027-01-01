@@ -26,7 +26,7 @@
 use std::borrow::Cow;
 use std::collections::{BTreeSet, HashMap, HashSet};
 use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::{Arc, Mutex, OnceLock, PoisonError};
+use std::sync::{Arc, Mutex, OnceLock, PoisonError, Weak};
 
 use rustc_hash::{FxHashMap, FxHashSet};
 use tcl_lexer::Span;
@@ -39,7 +39,7 @@ use super::{
 };
 use crate::analyses::LatticeValue;
 use crate::cell_reads::CellRead;
-use crate::cfg::{BlockId, Function as CfgFunction, Terminator};
+use crate::cfg::{BlockId, BodyFrame, Function as CfgFunction, Terminator};
 use crate::depth_guard::MAX_BRACKET_TEXT_DEPTH;
 use crate::ir::{Script, Statement, TryHandler};
 use crate::ir_helpers::{WordStep, script_word_steps, statement_word_steps};
@@ -63,6 +63,88 @@ pub(crate) struct NestedCache {
     shared: OnceLock<FxHashSet<Symbol>>,
     /// Where the definition point of each condition or dispatch is.
     markers: OnceLock<FxHashMap<Span, (BlockId, usize)>>,
+    /// The scripts already solved for the function around them all.
+    built: BuiltScripts,
+}
+
+/// The scripts built for one function and for the scripts inside it, by text.
+/// A script inside another is met once for each way into the one around it, so
+/// without this a text at depth `n` is built about 2ⁿ times.
+type ScriptTable = Mutex<FxHashMap<ScriptKey, BuiltScript>>;
+
+/// What one text was built into.
+struct BuiltScript {
+    /// The names of its function.
+    names: Vec<String>,
+    /// The solved scripts, by what was known where each starts.
+    by_entry: Vec<(EntryFacts, Arc<NestedScript>)>,
+}
+
+/// The function owns the table, and the scripts in it only refer to it.
+enum BuiltScripts {
+    Owned(Arc<ScriptTable>),
+    Shared(Weak<ScriptTable>),
+}
+
+impl Default for BuiltScripts {
+    fn default() -> Self {
+        Self::Owned(Arc::default())
+    }
+}
+
+impl BuiltScripts {
+    fn table(&self) -> Option<Arc<ScriptTable>> {
+        match self {
+            Self::Owned(table) => Some(Arc::clone(table)),
+            Self::Shared(table) => table.upgrade(),
+        }
+    }
+
+    /// The script `key` names, where it was built with the same facts `known`.
+    fn get(&self, key: &ScriptKey, known: &Known<'_>) -> Option<Arc<NestedScript>> {
+        let table = self.table()?;
+        let table = table.lock().unwrap_or_else(PoisonError::into_inner);
+        let built = table.get(key)?;
+        let facts = known.on_entry(&built.names);
+        let mut scripts = built.by_entry.iter();
+        scripts
+            .find(|(entered, _)| *entered == facts)
+            .map(|(_, script)| Arc::clone(script))
+    }
+
+    fn insert(&self, key: ScriptKey, entered: EntryFacts, script: &Arc<NestedScript>) {
+        let Some(table) = self.table() else {
+            return;
+        };
+        let mut table = table.lock().unwrap_or_else(PoisonError::into_inner);
+        let built = table.entry(key).or_insert_with(|| BuiltScript {
+            names: script.ssa.var_names().to_vec(),
+            by_entry: Vec::new(),
+        });
+        built.by_entry.push((entered, Arc::clone(script)));
+    }
+
+    fn share(&self) -> Self {
+        Self::Shared(match self {
+            Self::Owned(table) => Arc::downgrade(table),
+            Self::Shared(table) => Weak::clone(table),
+        })
+    }
+}
+
+/// What a script is built from, bar what is known where it starts.
+#[derive(Clone, PartialEq, Eq, Hash)]
+struct ScriptKey {
+    /// The script, then the command that reads the names.
+    source: String,
+    /// How much of `source` is the script.
+    len: usize,
+    may_skip: bool,
+    tested: bool,
+    caught: bool,
+    top_level: bool,
+    frame: BodyFrame,
+    namespace: Option<String>,
 }
 
 impl NestedCache {
@@ -144,7 +226,7 @@ impl std::fmt::Debug for NestedCache {
 
 /// The scripts inside one statement's substitutions, in evaluation order.
 pub(super) struct NestedScripts {
-    scripts: Vec<NestedScript>,
+    scripts: Vec<Arc<NestedScript>>,
     /// The names the scripts may write where they cannot be solved, which
     /// leaves `scripts` empty: each keeps the taint it had.
     kept: BTreeSet<String>,
@@ -191,13 +273,14 @@ struct NestedScript {
     unseen: BTreeSet<String>,
     /// The loop variables it leaves as they were where a loop runs no step.
     unbound: BTreeSet<String>,
-    solved: Mutex<Option<Solved>>,
+    solved: Mutex<(u64, Vec<Solved>)>,
 }
 
-/// The last solution of a script, with the solve and the entry it is for.
+/// A solution of a script in one solve of the function, with the entry and the
+/// statement of the function it is for.
 struct Solved {
-    pass: u64,
     entry: Vec<TaintLattice>,
+    position: Option<u32>,
     left: Vec<(String, TaintLattice)>,
     result: bool,
 }
@@ -302,9 +385,9 @@ impl Known<'_> {
             .or_else(|| sccp.existence_before(block, index + 1, var))
     }
 
-    /// The constants and the set or unset places among `ssa`'s names.
-    fn on_entry(&self, ssa: &SsaFunction) -> EntryFacts {
-        let names = ssa.var_names().iter();
+    /// The constants and the set or unset places among `names`.
+    fn on_entry(&self, names: &[String]) -> EntryFacts {
+        let names = names.iter();
         (
             names
                 .clone()
@@ -728,6 +811,9 @@ impl NestedScripts {
         ctx: TaintCtx<'_>,
         words: impl FnOnce() -> Option<Words>,
     ) -> Option<Arc<Self>> {
+        if MAX_BRACKET_TEXT_DEPTH.exceeded(ctx.depth) {
+            return None;
+        }
         let cache = &known.host.ssa.nested.scripts;
         let solved = cache
             .lock()
@@ -735,9 +821,7 @@ impl NestedScripts {
             .get(&at)
             .cloned();
         solved.unwrap_or_else(|| {
-            let scripts = (!MAX_BRACKET_TEXT_DEPTH.exceeded(ctx.depth))
-                .then(words)
-                .flatten()
+            let scripts = words()
                 .map(|words| Self::build(words, known, ctx))
                 .map(Arc::new);
             cache
@@ -886,7 +970,7 @@ impl NestedScripts {
 /// Whether the scripts write a place that they or the statement also name
 /// another way (`upvar 0 a b`): a script's own function knows of no such link.
 fn names_a_place_twice(
-    (scripts, written): (&[NestedScript], &BTreeSet<String>),
+    (scripts, written): (&[Arc<NestedScript>], &BTreeSet<String>),
     reads: &[OwnRead],
     own: &BTreeSet<String>,
     ssa: &SsaFunction,
@@ -1170,7 +1254,7 @@ impl NestedScript {
         (may_skip, tested, caught): (bool, bool, bool),
         known: &Known<'_>,
         ctx: TaintCtx<'_>,
-    ) -> Option<Self> {
+    ) -> Option<Arc<Self>> {
         let registry = ctx.registry;
         let dialect = registry.profile();
         let config = tcl_lexer::LexerConfig::for_profile(dialect);
@@ -1192,8 +1276,22 @@ impl NestedScript {
             source.push_str(name);
             source.push('}');
         }
+        let key = ScriptKey {
+            len: text.len(),
+            source,
+            may_skip,
+            tested,
+            caught,
+            top_level: known.host.cfg.top_level,
+            frame: known.host.cfg.frame,
+            namespace: known.host.cfg.variable_namespace.clone(),
+        };
+        let built = &known.host.ssa.nested.built;
+        if let Some(script) = built.get(&key, known) {
+            return Some(script);
+        }
         let mut module =
-            crate::lowering::lower_to_ir_with_dialect(&source, registry, config, dialect);
+            crate::lowering::lower_to_ir_with_dialect(&key.source, registry, config, dialect);
         if caught {
             catch_before_last(&mut module.top_level);
         }
@@ -1206,12 +1304,13 @@ impl NestedScript {
             return None;
         }
         let mut ssa = crate::ssa::build_ssa_for_entry(&cfg, registry, config, None);
-        let entered = known.on_entry(&ssa);
+        ssa.nested.built = built.share();
+        let facts = known.on_entry(ssa.var_names());
         let mutations = crate::command_binding::scan_module_command_mutations(&module, registry);
         let sccp = solve_constants(
             (&module, &mutations),
             (&cfg, &ssa),
-            &entered,
+            &facts,
             registry,
             config,
         );
@@ -1258,7 +1357,7 @@ impl NestedScript {
         };
         let index = TaintIndex::new(&cfg, &ssa);
         entered.extend(unbound.iter().cloned());
-        Some(Self {
+        let script = Arc::new(Self {
             cfg,
             ssa,
             sccp,
@@ -1271,8 +1370,10 @@ impl NestedScript {
             may_skip,
             unseen,
             unbound,
-            solved: Mutex::new(None),
-        })
+            solved: Mutex::default(),
+        });
+        built.insert(key, facts, &script);
+        Some(script)
     }
 
     /// What the script leaves in the names it writes, entered with `entry`,
@@ -1282,15 +1383,14 @@ impl NestedScript {
         entry: &[TaintLattice],
         ctx: TaintCtx<'_>,
     ) -> (Vec<(String, TaintLattice)>, bool) {
-        if let Some(solved) = self
-            .solved
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner)
-            .as_ref()
-            && solved.pass == ctx.pass
-            && solved.entry == entry
         {
-            return (solved.left.clone(), solved.result);
+            let known = self.solved.lock().unwrap_or_else(PoisonError::into_inner);
+            let mut solved = known.1.iter().filter(|_| known.0 == ctx.pass);
+            if let Some(solved) = solved
+                .find(|solved| solved.position == ctx.source_position && solved.entry == entry)
+            {
+                return (solved.left.clone(), solved.result);
+            }
         }
         let Some(left) = &self.left else {
             // Nothing reads what the script stored.
@@ -1332,9 +1432,13 @@ impl NestedScript {
             ..ctx
         };
         let result = self.last.iter().any(|&at| self.gives(at, &taints, ctx));
-        *self.solved.lock().unwrap_or_else(PoisonError::into_inner) = Some(Solved {
-            pass: ctx.pass,
+        let mut known = self.solved.lock().unwrap_or_else(PoisonError::into_inner);
+        if known.0 != ctx.pass {
+            *known = (ctx.pass, Vec::new());
+        }
+        known.1.push(Solved {
             entry: entry.to_vec(),
+            position: ctx.source_position,
             left: left.clone(),
             result,
         });
