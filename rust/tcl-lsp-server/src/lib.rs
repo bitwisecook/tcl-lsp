@@ -61517,6 +61517,15 @@ proc p {} {
                 true,
             ),
             ("puts [string match wor* $argv0]\n", given, false),
+            ("set x rk\nputs [wo$x]\n", given, true),
+            (
+                "set x rk\nputs [wo$x]\n",
+                "source a.tcl\nsource b.tcl\n",
+                true,
+            ),
+            ("set x rk\nputs [za$x]\n", given, false),
+            ("set x rk\nputs wo$x\n", given, false),
+            ("set x rk\nputs [wo$x]\n", named, false),
             (
                 "if {[info commands $x] eq {}} {puts [string match wor* $x]}\n",
                 given,
