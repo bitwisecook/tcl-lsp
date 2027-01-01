@@ -1090,9 +1090,9 @@ impl<'a> CfgBuilder<'a> {
         walk: impl FnOnce(
             crate::ir_helpers::EmbeddedHeadResolver<'_>,
             crate::ir_helpers::EmbeddedCommandObserver<'_>,
-        ) -> crate::ir_helpers::EvaluatedCommandSubstitutions,
+        ) -> Rc<crate::ir_helpers::EvaluatedCommandSubstitutions>,
     ) -> (
-        crate::ir_helpers::EvaluatedCommandSubstitutions,
+        Rc<crate::ir_helpers::EvaluatedCommandSubstitutions>,
         EmbeddedReplay,
     ) {
         let bindings = self
@@ -1109,7 +1109,7 @@ impl<'a> CfgBuilder<'a> {
                     .borrow()
                     .resolved_embedded_head(head, &self.invocation_namespace)
             },
-            &|words: &[CommandWord], reach: crate::ir_helpers::CommandReach| {
+            &|words: &Rc<Vec<CommandWord>>, reach: crate::ir_helpers::CommandReach| {
                 self.observe_in_source_order(&state, &replay, words, reach);
             },
         );
@@ -1706,7 +1706,7 @@ impl<'a> CfgBuilder<'a> {
     fn substitutions_of(
         &self,
         stmt: &Statement,
-    ) -> crate::ir_helpers::EvaluatedCommandSubstitutions {
+    ) -> Rc<crate::ir_helpers::EvaluatedCommandSubstitutions> {
         let resolve = self.embedded_head_resolver();
         crate::ir_helpers::evaluated_command_substitutions_with_replay(
             stmt,
@@ -3668,7 +3668,7 @@ impl<'a> CfgBuilder<'a> {
         let unseen = replay.unseen.get();
         let nested = replay.nested();
         let receivers = replay.receivers_alone();
-        let (written, rebound) = replay.into_effects(replayed.as_ref().unwrap_or(embedded));
+        let (written, rebound) = replay.into_effects(replayed.as_deref().unwrap_or(embedded));
         let receivers = self.only_receivers(receivers, embedded, &written, rebound.as_ref());
         let rebound = rebound.unwrap_or_default();
         let writes = crate::ir_helpers::variable_write_effects_from_commands(

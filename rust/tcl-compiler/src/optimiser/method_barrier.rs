@@ -442,7 +442,7 @@ fn collect_dispatches(
             facts.anywhere = true;
             return;
         }
-        for words in embedded.commands {
+        for words in &embedded.commands {
             let Some(command) = words
                 .first()
                 .and_then(crate::ir_helpers::CommandWord::literal)

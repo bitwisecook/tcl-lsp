@@ -1112,7 +1112,7 @@ pub(super) fn written_names(text: &str, registry: &CommandRegistry) -> Vec<Strin
 fn script_commands(
     text: &str,
     registry: &CommandRegistry,
-) -> crate::ir_helpers::EvaluatedCommandSubstitutions {
+) -> std::rc::Rc<crate::ir_helpers::EvaluatedCommandSubstitutions> {
     crate::ir_helpers::text_command_substitutions(&format!("[{text}]"), registry)
 }
 

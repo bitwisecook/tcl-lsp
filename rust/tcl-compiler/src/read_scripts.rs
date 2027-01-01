@@ -24,6 +24,7 @@
 //! and lowers each text once. A clone shares the tables.
 
 use std::cell::{OnceCell, RefCell};
+use std::hash::{Hash as _, Hasher as _};
 use std::ops::Range;
 use std::rc::Rc;
 
@@ -32,7 +33,11 @@ use tcl_lexer::{LexerConfig, SourceMap, TokenType};
 use tcl_registry::CommandRegistry;
 
 use crate::ir::Module;
-use crate::ir_helpers::{CommandWord, tokenise_command_words_afresh};
+use crate::ir_helpers::{
+    CommandReach, CommandSurface, CommandWord, EmbeddedCommandObserver, EmbeddedHeadResolver,
+    EvaluatedCommandSubstitutionSurfaces, EvaluatedCommandSubstitutions, ResolvedEmbeddedHead,
+    SurfaceSource, tokenise_command_words_afresh,
+};
 
 /// The commands of a text, each as its words.
 pub(crate) type SplitCommands = Rc<[Rc<Vec<CommandWord>>]>;
@@ -183,6 +188,180 @@ fn lex_substitutions(text: &str, config: LexerConfig) -> Option<Rc<[Substitution
         });
     }
     Some(found.into())
+}
+
+/// The commands that the substitutions of a few words run, kept for each
+/// registry by its generation, which no two registries share.
+#[derive(Default)]
+struct Walks {
+    newer: Kepts,
+    older: Kepts,
+    bytes: usize,
+}
+
+/// A walk by its registry and the hash of its start. Of two with one hash, the
+/// later stays.
+type Kepts = FxHashMap<(u64, u64), Rc<Walk>>;
+
+struct Walk {
+    start: OwnedStart,
+    /// What the walk asked of its caller, and told it, in order.
+    asked: Vec<Asked>,
+    found: Rc<EvaluatedCommandSubstitutions>,
+}
+
+enum Asked {
+    /// The command a head reaches.
+    Head(Box<str>, Option<ResolvedEmbeddedHead>),
+    /// A command of the walk was complete.
+    Command(Rc<Vec<CommandWord>>, CommandReach),
+}
+
+/// What a walk asks of its caller, and tells it.
+#[derive(Clone, Copy)]
+pub(crate) struct Outside<'a> {
+    pub(crate) heads: Option<EmbeddedHeadResolver<'a>>,
+    pub(crate) observe: Option<EmbeddedCommandObserver<'a>>,
+}
+
+impl Outside<'_> {
+    /// Tell the caller of each command in `asked`. `Err` with the steps that
+    /// went the same, once a head reaches another command than it did.
+    fn replay(self, asked: &[Asked]) -> Result<(), &[Asked]> {
+        for (at, step) in asked.iter().enumerate() {
+            match step {
+                Asked::Head(head, reached) => {
+                    if self.heads.is_some_and(|heads| heads(head) != *reached) {
+                        return Err(&asked[..at]);
+                    }
+                }
+                Asked::Command(words, reach) => {
+                    if let Some(observe) = self.observe {
+                        observe(words, *reach);
+                    }
+                }
+            }
+        }
+        Ok(())
+    }
+}
+
+struct OwnedStart {
+    words: Vec<(OwnedSource, bool)>,
+    flags: [bool; 6],
+}
+
+enum OwnedSource {
+    Word(Box<str>),
+    MathCall(Box<str>, usize),
+}
+
+impl OwnedStart {
+    fn of(surfaces: &EvaluatedCommandSubstitutionSurfaces<'_>, trusts: bool, kind: (bool, bool)) -> Self {
+        let owned = |surface: &CommandSurface<'_>| {
+            let source = match surface.source {
+                SurfaceSource::Word(text) => OwnedSource::Word(text.into()),
+                SurfaceSource::MathCall { function, arity } => {
+                    OwnedSource::MathCall(function.into(), arity)
+                }
+            };
+            (source, surface.may_skip)
+        };
+        Self {
+            words: surfaces.surfaces.iter().map(owned).collect(),
+            flags: [surfaces.opaque, surfaces.conditional, surfaces.target, trusts, kind.0, kind.1],
+        }
+    }
+
+    fn is(&self, surfaces: &EvaluatedCommandSubstitutionSurfaces<'_>, trusts: bool, kind: (bool, bool)) -> bool {
+        self.flags == [surfaces.opaque, surfaces.conditional, surfaces.target, trusts, kind.0, kind.1]
+            && self.words.len() == surfaces.surfaces.len()
+            && self.words.iter().zip(&surfaces.surfaces).all(|((source, may_skip), surface)| {
+                *may_skip == surface.may_skip
+                    && match (source, surface.source) {
+                        (OwnedSource::Word(own), SurfaceSource::Word(text)) => **own == *text,
+                        (OwnedSource::MathCall(own, of), SurfaceSource::MathCall { function, arity }) => {
+                            **own == *function && *of == arity
+                        }
+                        _ => false,
+                    }
+            })
+    }
+}
+
+thread_local! {
+    static WALKS: RefCell<Walks> = RefCell::default();
+}
+
+/// What `walk` finds from `surfaces`, which is run only where no earlier walk
+/// of them asked `outside` the same and had the same answers.
+pub(crate) fn walk_once(
+    surfaces: &EvaluatedCommandSubstitutionSurfaces<'_>,
+    (registry, trusts): (&CommandRegistry, bool),
+    outside: Outside<'_>,
+    walk: impl FnOnce(Outside<'_>) -> EvaluatedCommandSubstitutions,
+) -> Rc<EvaluatedCommandSubstitutions> {
+    let kind = (outside.heads.is_some(), outside.observe.is_some());
+    let mut hasher = rustc_hash::FxHasher::default();
+    (surfaces, trusts, kind).hash(&mut hasher);
+    let key = (registry.generation(), hasher.finish());
+    let known = WALKS.with_borrow(|walks| {
+        let find = |kept: &Kepts| {
+            let walk = kept.get(&key)?;
+            walk.start.is(surfaces, trusts, kind).then(|| Rc::clone(walk))
+        };
+        find(&walks.newer).or_else(|| find(&walks.older))
+    });
+    // The steps of an earlier walk that this one has taken already.
+    let mut taken: &[Asked] = &[];
+    if let Some(walk) = &known {
+        match outside.replay(&walk.asked) {
+            Ok(()) => return Rc::clone(&walk.found),
+            Err(same) => taken = same,
+        }
+    }
+    let asked = RefCell::new(Vec::new());
+    let found = {
+        let heads = |head: &str| {
+            let step = taken.get(asked.borrow().len());
+            let reached = if let Some(Asked::Head(_, reached)) = step {
+                reached.clone()
+            } else {
+                outside.heads.and_then(|heads| heads(head))
+            };
+            asked.borrow_mut().push(Asked::Head(head.into(), reached.clone()));
+            reached
+        };
+        let observe = |words: &Rc<Vec<CommandWord>>, reach: CommandReach| {
+            if asked.borrow().len() >= taken.len()
+                && let Some(observe) = outside.observe
+            {
+                observe(words, reach);
+            }
+            asked.borrow_mut().push(Asked::Command(Rc::clone(words), reach));
+        };
+        Rc::new(walk(Outside {
+            heads: outside.heads.map(|_| &heads as EmbeddedHeadResolver<'_>),
+            observe: outside.observe.map(|_| &observe as EmbeddedCommandObserver<'_>),
+        }))
+    };
+    let asked = asked.into_inner();
+    let text: usize = surfaces.words().map(str::len).sum();
+    let size = text + found.bytes() + asked.len() * size_of::<Asked>();
+    let walk = Walk {
+        start: OwnedStart::of(surfaces, trusts, kind),
+        asked,
+        found: Rc::clone(&found),
+    };
+    WALKS.with_borrow_mut(|walks| {
+        if walks.bytes + size > Kept::HALF {
+            walks.older = std::mem::take(&mut walks.newer);
+            walks.bytes = 0;
+        }
+        walks.bytes += size;
+        walks.newer.insert(key, Rc::new(walk));
+    });
+    found
 }
 
 /// The modules lowered for one procedure name, by body.

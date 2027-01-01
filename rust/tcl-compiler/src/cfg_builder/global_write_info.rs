@@ -49,6 +49,7 @@
 
 use rustc_hash::{FxHashMap, FxHashSet};
 use std::collections::{BTreeMap, BTreeSet, HashMap, VecDeque};
+use std::rc::Rc;
 use tcl_registry::frame_effect::FrameLevel;
 
 use crate::cfg::ScriptWrites;
@@ -76,7 +77,7 @@ use crate::var_observability::{EscapeFlag, State, stmt_gen};
 // that share a span. Namespace and alias resolution remain in each pass.
 pub(super) struct BodySubstitutions<'a> {
     pub(super) registry: &'a tcl_registry::CommandRegistry,
-    entries: FxHashMap<*const Statement, EvaluatedCommandSubstitutions>,
+    entries: FxHashMap<*const Statement, Rc<EvaluatedCommandSubstitutions>>,
     links: Option<CallerLinks<'a>>,
     read: Option<ReadScripts>,
     /// How many applied lambdas enclose the body.

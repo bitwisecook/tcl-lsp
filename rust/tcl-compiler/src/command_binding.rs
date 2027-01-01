@@ -3772,7 +3772,7 @@ fn apply_embedded_transitions(
     let state = std::cell::RefCell::new(bindings);
     let timeline = std::cell::RefCell::new(context.timeline.as_deref_mut());
     let resolve = |head: &str| state.borrow().resolved_embedded_head(head, namespace);
-    let observe = |words: &[crate::ir_helpers::CommandWord],
+    let observe = |words: &std::rc::Rc<Vec<crate::ir_helpers::CommandWord>>,
                    reach: crate::ir_helpers::CommandReach| {
         if let Some(timeline) = timeline.borrow_mut().as_deref_mut()
             && let Some(head) = words

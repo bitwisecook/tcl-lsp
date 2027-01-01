@@ -500,7 +500,9 @@ file; this call falls through to the 'unknown' handler."
                     collect_expr_command_texts(expr, &mut cmd_texts);
                     cmd_texts.extend(
                         crate::ir_helpers::expression_command_substitutions(expr, registry, None)
-                            .in_frame_texts,
+                            .in_frame_texts
+                            .iter()
+                            .cloned(),
                     );
                 }
             }
@@ -508,7 +510,9 @@ file; this call falls through to the 'unknown' handler."
                 collect_expr_command_texts(condition, &mut cmd_texts);
                 cmd_texts.extend(
                     crate::ir_helpers::expression_command_substitutions(condition, registry, None)
-                        .in_frame_texts,
+                        .in_frame_texts
+                        .iter()
+                        .cloned(),
                 );
             }
         }
@@ -3211,7 +3215,7 @@ fn terminator_expression_statement(
 fn plain_body_commands(
     stmt: &crate::ir::Statement,
     registry: &tcl_registry::CommandRegistry,
-) -> crate::ir_helpers::EvaluatedCommandSubstitutions {
+) -> std::rc::Rc<crate::ir_helpers::EvaluatedCommandSubstitutions> {
     use crate::ir::Statement;
     let (Statement::Call {
         command,
@@ -3226,7 +3230,7 @@ fn plain_body_commands(
         ..
     }) = stmt
     else {
-        return crate::ir_helpers::EvaluatedCommandSubstitutions::default();
+        return std::rc::Rc::default();
     };
     let words: Vec<&str> = args.iter().map(String::as_str).collect();
     let structural = crate::ssa::structural_body_indices(command, args, tokens.as_ref(), registry);

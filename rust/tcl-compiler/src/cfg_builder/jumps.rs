@@ -993,7 +993,7 @@ impl CfgBuilder<'_> {
     pub(super) fn condition_commands(
         &self,
         condition: &crate::expr_ast::ExprNode,
-    ) -> crate::ir_helpers::EvaluatedCommandSubstitutions {
+    ) -> std::rc::Rc<crate::ir_helpers::EvaluatedCommandSubstitutions> {
         let resolve = self.embedded_head_resolver();
         crate::ir_helpers::expression_command_substitutions(
             condition,
