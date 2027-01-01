@@ -1,0 +1,66 @@
+name: Repeat build
+
+# Builds one released program twice from separate clean checkouts and compares
+# the bytes. Started by hand only: it is two full release builds per platform.
+on:
+  workflow_dispatch:
+    inputs:
+      program:
+        description: "Program to build twice"
+        type: choice
+        options: [tcl, tcl-mcp, tcl-lsp-server]
+        default: tcl
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  repeat-build:
+    name: ${{ inputs.program }} ${{ matrix.target }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-24.04
+            target: x86_64-unknown-linux-gnu
+          - os: ubuntu-24.04-arm
+            target: aarch64-unknown-linux-gnu
+          - os: macos-latest
+            target: aarch64-apple-darwin
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 1
+
+      - name: Load pinned release build inputs
+        run: grep -E '^[A-Z0-9_]+=' scripts/release/build-inputs.env >> "$GITHUB_ENV"
+
+      - name: Set up Rust
+        uses: actions-rust-lang/setup-rust-toolchain@3f76200202540b8520e0c156f4476e06c333d410 # v2.0.2
+        with:
+          toolchain: ${{ env.RUSTUP_TOOLCHAIN }}
+          cache: false
+
+      - name: Build twice and compare
+        env:
+          PROGRAM: ${{ inputs.program }}
+          TARGET: ${{ matrix.target }}
+          REPEAT_BUILD_KEEP: ${{ github.workspace }}/differing
+        run: |
+          package=$PROGRAM
+          [[ "$PROGRAM" != tcl ]] || package=tcl-cli
+          scripts/release/check_repeat_build.sh "$package" "$PROGRAM" "$TARGET"
+
+      - name: Keep both binaries when they differ
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: differing-${{ inputs.program }}-${{ matrix.target }}
+          path: differing
+          if-no-files-found: ignore
+          retention-days: 7

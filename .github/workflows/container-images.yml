@@ -1,0 +1,40 @@
+name: Container images
+
+# Builds and tests both container images when their recipe changes. Nothing is
+# pushed: the tag run of ci.yml does that. The binaries are the newest
+# release's, so no program is compiled here.
+on:
+  workflow_dispatch:
+  pull_request:
+    branches: [rust]
+    paths:
+      - packaging/container/**
+      - scripts/release/build-inputs.env
+      - scripts/release/container_images.sh
+      - scripts/release/test_container_images.sh
+      - .github/workflows/container-images.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 1
+
+      - name: Build and test both images
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag=$(gh release view --json tagName --jq .tagName)
+          gh release download "$tag" --dir dist \
+            --pattern SHA256SUMS --pattern '*-x86_64-unknown-linux-gnu'
+          scripts/release/container_images.sh build "$tag" dist
+          scripts/release/test_container_images.sh "$tag"

@@ -154,6 +154,8 @@ and `COPY` the result in.
 
 - [KCS index](README.md)
 - [Glossary](../GLOSSARY.md)
+- [kcs-howto-lint-in-a-container.md](kcs-howto-lint-in-a-container.md) — run
+  `tcl` in CI from a ready-made image.
 - [kcs-howto-manage-tcl-packages.md](kcs-howto-manage-tcl-packages.md) —
   declare, resolve, and lock the dependencies this image installs.
 - [tcl pkg feature page](features/kcs-feature-tcl-pkg.md)

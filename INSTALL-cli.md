@@ -68,6 +68,21 @@ install -m 0755 f5-query-aarch64-apple-darwin  ~/.local/bin/f5
 
 The MCP server is published the same way, as `tcl-mcp-<triple>`.
 
+## Container images
+
+Each release has two images for x86-64 and arm64, tagged with the version:
+
+- `ghcr.io/bitwisecook/tcl-lsp-cli:X.Y.Z` holds only `tcl`, runs as a non-root
+  user, and has no shell.
+- `ghcr.io/bitwisecook/tcl-lsp-dev:X.Y.Z` adds Bash, Git, Tcl 8.6 and 9.0,
+  Tcllib, `tcl-mcp`, and `tcl-lsp-server`.
+
+```sh
+docker run --rm -v "$PWD:/work:ro" ghcr.io/bitwisecook/tcl-lsp-cli:2.2.8 lint src
+```
+
+See [how to lint in a container](docs/kcs/kcs-howto-lint-in-a-container.md).
+
 ## No prebuilt binary for your platform?
 
 The `tcl`, `f5-query`, and `tcl-mcp` CLIs are native-only — build them from

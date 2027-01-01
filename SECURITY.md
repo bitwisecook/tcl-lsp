@@ -87,3 +87,12 @@ Each release asset is signed and attested:
   with:
 
       gh attestation verify --owner bitwisecook <artefact>
+
+- The container images carry the same attestation in the registry.  Verify
+  with:
+
+      gh attestation verify --owner bitwisecook \
+        oci://ghcr.io/bitwisecook/tcl-lsp-cli:<version>
+
+- To rebuild a native binary and compare it with the published one, see
+  [release-inputs.md](docs/design/contracts/release-inputs.md).
