@@ -696,11 +696,10 @@ impl Load<'_> {
             if name == ancestor {
                 return true;
             }
-            if let Some(Thing::Class { superclasses }) = self.known.get(&name).map(|k| &k.thing) {
+            if let Some(Thing::Class { superclasses }) = self.known.get(&name).map(|k| &k.thing)
+                && seen.insert(name)
+            {
                 open.extend(superclasses.iter().cloned());
-            }
-            if !seen.insert(name) {
-                return false;
             }
         }
         false
