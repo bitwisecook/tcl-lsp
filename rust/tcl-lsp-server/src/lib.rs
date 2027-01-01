@@ -10544,6 +10544,26 @@ fn describe_variable_collision(cell: &str, new_cell: &str, colliding: &[String])
     ))
 }
 
+/// Run the rest of a command that has begun to change the session, to its end.
+///
+/// `$/cancelRequest` drops the handler of a request at its next `await`. A
+/// document left there on its way to the index holds up references and rename
+/// until it is edited or closed. So a cancel only drops the answer. Make the
+/// change itself before this call, in the handler: that keeps two commands in
+/// the order in which they came.
+async fn outlive_the_request<F>(work: F) -> jsonrpc::Result<F::Output>
+where
+    F: Future<Output: Send + Unpin> + Send + 'static,
+{
+    crate::transport_liveness::await_outside_request_admission(crate::rt::spawn(work))
+        .await
+        .map_err(|err| jsonrpc::Error {
+            code: jsonrpc::ErrorCode::InternalError,
+            message: format!("command panicked: {err}").into(),
+            data: None,
+        })
+}
+
 impl Backend {
     /// Build a fresh backend wrapping the given client.
     ///
@@ -21154,10 +21174,17 @@ impl Backend {
                 "error": unknown_dialect_error(dialect),
             })));
         }
-        *self.default_dialect.lock().await = dialect.to_owned();
-        *self.default_dialect_explicit.lock().await = true;
-        *self.default_dialect_configured.lock().await = false;
-        self.reresolve_open_document_dialects().await;
+        {
+            // All three or none: the request can be dropped at each `await`.
+            let mut configured = self.default_dialect_configured.lock().await;
+            let mut default = self.default_dialect.lock().await;
+            let mut explicit = self.default_dialect_explicit.lock().await;
+            dialect.clone_into(&mut default);
+            *explicit = true;
+            *configured = false;
+        }
+        let server = self.clone();
+        outlive_the_request(async move { server.reresolve_open_document_dialects().await }).await?;
         Ok(Some(
             serde_json::json!({ "success": true, "dialect": dialect }),
         ))
@@ -21192,7 +21219,8 @@ impl Backend {
             })));
         }
         *self.session_dialect_override.lock().await = requested.map(str::to_owned);
-        self.reresolve_open_document_dialects().await;
+        let server = self.clone();
+        outlive_the_request(async move { server.reresolve_open_document_dialects().await }).await?;
         Ok(Some(
             serde_json::json!({ "success": true, "dialect": requested }),
         ))
@@ -21251,7 +21279,9 @@ impl Backend {
                 }
             }
         }
-        self.reresolve_open_document_dialect(&uri).await;
+        let (server, document) = (self.clone(), uri.clone());
+        outlive_the_request(async move { server.reresolve_open_document_dialect(&document).await })
+            .await?;
         Ok(Some(serde_json::json!({
             "success": true,
             "uri": uri.as_str(),
@@ -26021,24 +26051,30 @@ impl Backend {
         self.scan_workspace(false).await;
     }
 
-    async fn rebuild_workspace_index(&self) -> usize {
+    async fn rebuild_workspace_index(&self) -> jsonrpc::Result<usize> {
         self.wait_for_workspace_scan().await;
         // An older watcher batch must finish before the rebuild snapshots disk.
         let _watched_change = self.watched_file_change_gate.lock().await;
         #[cfg(not(target_family = "wasm"))]
         if self.index_write_permission().await.is_some() {
-            self.reload_spec_packs(ReloadTrigger::RebuildIndex).await;
+            // A cancelled scan publishes nothing, but the packs are replaced
+            // step by step.
+            let server = self.clone();
+            outlive_the_request(async move {
+                server.reload_spec_packs(ReloadTrigger::RebuildIndex).await
+            })
+            .await?;
         }
         let files = self.scan_workspace(true).await;
         self.reschedule_all_open_documents().await;
-        files
+        Ok(files)
     }
 
     async fn rebuild_workspace_index_command(
         &self,
         args: &[serde_json::Value],
     ) -> jsonrpc::Result<Option<serde_json::Value>> {
-        let files = self.rebuild_workspace_index().await;
+        let files = self.rebuild_workspace_index().await?;
         let noun = if files == 1 { "file" } else { "files" };
         let message = format!("Rebuilt the workspace index. Scanned {files} closed {noun}.");
         #[cfg(not(target_family = "wasm"))]
@@ -43534,6 +43570,67 @@ mod tests {
         .await;
         assert!(retired, "the leader must run the reload and then retire");
         assert_eq!(*backend.default_dialect.lock().await, "tcl9.0");
+    }
+
+    /// A command that is cancelled half-way leaves nothing behind that
+    /// references and rename wait for.
+    #[tokio::test]
+    async fn a_cancelled_command_strands_no_document() {
+        for (command, arguments) in [
+            ("setDialect", vec!["tcl9.0"]),
+            ("setSessionDialectOverride", vec!["tcl9.0"]),
+            (
+                "setDocumentDialectOverride",
+                vec!["file:///cancelled.tcl", "tcl9.0"],
+            ),
+            ("rebuildWorkspaceIndex", vec![]),
+        ] {
+            let backend = test_backend();
+            let uri = Uri::from_str("file:///cancelled.tcl").unwrap();
+            register(&backend, &uri, "proc p {} {}\n").await;
+            let indexed = async |backend: &Backend| {
+                backend.documents.lock("test").await[&uri]
+                    .publication
+                    .indexed()
+            };
+            assert!(indexed(&backend).await);
+            if command == "rebuildWorkspaceIndex" {
+                // The first packs of the session send each document through its
+                // dialect again.
+                *backend.workspace_scan_persist_index.lock().await =
+                    Some(Arc::new(std::sync::atomic::AtomicBool::new(true)));
+                *backend.session_dialect_override.lock().await = Some("tcl9.0".to_owned());
+            }
+            let publication = backend.live_publication_gate.lock().await;
+            let handler = crate::rt::spawn({
+                let backend = backend.clone();
+                let arguments = arguments.into_iter().map(Into::into).collect();
+                async move {
+                    let params = ExecuteCommandParams {
+                        command: format!("tcl-lsp.{command}"),
+                        arguments,
+                        ..Default::default()
+                    };
+                    backend.execute_command(params).await
+                }
+            });
+            crate::rt::timeout(std::time::Duration::from_secs(30), async {
+                while indexed(&backend).await {
+                    crate::rt::sleep(std::time::Duration::from_millis(1)).await;
+                }
+            })
+            .await
+            .expect("the command marks the document");
+            handler.abort();
+            drop(publication);
+            crate::rt::timeout(std::time::Duration::from_secs(10), async {
+                while !indexed(&backend).await {
+                    crate::rt::sleep(std::time::Duration::from_millis(5)).await;
+                }
+            })
+            .await
+            .expect("the document reaches the index again");
+        }
     }
 
     /// A deliberate session override outranks the configured default and
