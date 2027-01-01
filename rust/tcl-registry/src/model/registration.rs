@@ -696,7 +696,8 @@ mod tests {
 
     /// The source channel replaces the whole source-keyed state, so two
     /// tests driving it concurrently would retire each other's sources.
-    /// Every test that syncs takes this first.
+    /// Every test that syncs or registers takes this first: both move the one
+    /// generation.
     static SYNCING: Mutex<()> = Mutex::new(());
     use tcl_dialect::model::{
         CoreProfileSelector, DetectionFacts, EnvironmentId, EnvironmentKind, EnvironmentPolicy,
@@ -750,6 +751,9 @@ mod tests {
     /// declared facts, at a bumped generation.
     #[test]
     fn a_registered_environment_resolves_with_its_facts() {
+        let _syncing = SYNCING
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
         let before = live_environments().generation();
         let generation = register_environments(
             vec![definition("registration-probe-env", Provenance::User)],
@@ -786,6 +790,9 @@ mod tests {
     /// another environment selects.
     #[test]
     fn the_live_registry_refuses_the_claims_it_cannot_resolve_one_way() {
+        let _syncing = SYNCING
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
         use tcl_dialect::model::EditorLanguageIdentityId;
         let claiming = |id: &str, edit: fn(&mut EnvironmentDefinition)| {
             let mut claimant = definition(id, Provenance::User);
@@ -843,6 +850,9 @@ mod tests {
     /// environment appears in it, and the lenient sink never does.
     #[test]
     fn a_registered_environment_joins_the_live_selectable_set() {
+        let _syncing = SYNCING
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
         register_environments(
             vec![definition("selectable-probe-env", Provenance::User)],
             Vec::new(),
@@ -1114,6 +1124,9 @@ mod tests {
     /// lands additively and idempotently.
     #[test]
     fn extensions_respect_the_trust_lattice() {
+        let _syncing = SYNCING
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
         let untrusted = EnvironmentExtension {
             base: "expect".to_owned(),
             file_extensions: Vec::new(),
@@ -1274,6 +1287,9 @@ mod tests {
     /// cache keys a fresh generation.
     #[test]
     fn registration_bumps_the_resolved_generation() {
+        let _syncing = SYNCING
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
         let before = resolve_environment("tcl9.0").identity.generation;
         register_environments(
             vec![definition(
