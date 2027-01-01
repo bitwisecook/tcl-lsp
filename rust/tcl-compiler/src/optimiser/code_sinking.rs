@@ -1053,6 +1053,7 @@ fn may_read_a_body_as_data(decision: &Statement) -> bool {
     let Some(at) = raw_args.iter().position(|word| word == subject) else {
         return true;
     };
+    // registry-axis-ok: irreducible — reads the option words of the `switch` that lowering made this node of; until never
     !raw_args[..at].iter().any(|word| word == "--")
         && (raw_args.len() - at == 3 || *mode == SwitchMode::Regexp)
 }

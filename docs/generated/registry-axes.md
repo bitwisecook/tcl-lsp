@@ -14,7 +14,7 @@ Every site outside `tcl-registry` that compares a word the registry declares —
 | definition_body | 0 |
 | options | 2 |
 | special_vars | 0 |
-| irreducible | 99 |
+| irreducible | 100 |
 
 | Axis | Until | Site | Waiver | Reason |
 |---|---|---|---|---|
@@ -69,6 +69,7 @@ Every site outside `tcl-registry` that compares a word the registry declares —
 | irreducible | never | `rust/tcl-compiler/src/analyser/handlers.rs:2222` | site | the variadic `args` formal is Tcl's proc grammar (`VAR_IS_ARGS` on the last formal, `tclProc.c`), no registry fact |
 | irreducible | never | `rust/tcl-compiler/src/analyser/recovery.rs:349` | site | this whole function is a switch-specific parser-repair heuristic (splicing orphaned pattern/body segments into a switch's argv when the source is missing its opening brace); no registry fact picks which command's *malformed* source this repair applies to more abstractly than its own name, and every other command's malformed source is left unrepaired |
 | irreducible | never | `rust/tcl-compiler/src/cfg_builder/jumps.rs:184` | site | the command's name is computed, so no spec says what its words are, and these two give a `return` its code |
+| irreducible | never | `rust/tcl-compiler/src/optimiser/code_sinking.rs:1057` | site | reads the option words of the `switch` that lowering made this node of |
 | irreducible | never | `rust/tcl-compiler/src/optimiser/helpers/expr_simplify.rs:595` | site | O115 unwraps `expr`'s own argument, whose text is the expression around it |
 | irreducible | never | `rust/tcl-compiler/src/optimiser/helpers/expr_simplify.rs:1373` | site | O117 rewrites `string length` itself into the `eq ""` it stands for |
 | irreducible | never | `rust/tcl-compiler/src/taint/by_name.rs:410` | site | the variadic `args` formal is Tcl's proc grammar (`VAR_IS_ARGS` on the last formal, `tclProc.c`), no registry fact |
