@@ -41,6 +41,7 @@ use tower_lsp_server::jsonrpc;
 use tower_lsp_server::ls_types::{Range, RenameParams, TextEdit, Uri, WorkspaceEdit};
 
 use crate::package_navigation::Navigation;
+use crate::program_objects::MOST_READERS;
 use crate::request_stop::{Stop, Why};
 use crate::rt::Instant;
 use crate::{
@@ -136,6 +137,34 @@ fn uses_a_computed_class(text: &str, registry: &CommandRegistry) -> bool {
                 .any(|index| args.get(index).is_some_and(|word| word.starts_with('$')))
         })
     })
+}
+
+/// Whether `text` seems to ask for the names of methods.
+fn lists_methods(text: &str, registry: &CommandRegistry) -> bool {
+    let is_edge = |c: char| matches!(c, '{' | '}' | '[' | ']' | '"' | ';');
+    let words: Vec<&str> = text
+        .split_whitespace()
+        .filter_map(|word| word.trim_matches(is_edge).rsplit(is_edge).next())
+        .filter(|word| *word != "\\")
+        .collect();
+    words
+        .windows(3)
+        .any(|call| registry.lists_member_names(call[0], &call[1..]))
+}
+
+/// Whether a file with `text` can use what is renamed or its new name.
+fn may_see_the_rename(
+    text: &str,
+    old: &Renamed,
+    new_name: &str,
+    registry: &CommandRegistry,
+) -> bool {
+    has_word(text, &old.name)
+        || has_word(text, new_name)
+        || has_a_pattern_for_one(text, &old.name, new_name)
+        || old.changes_export && lists_methods(text, registry)
+        || old.command.is_none() && runs_unresolved(text, registry)
+        || old.is_class && uses_a_computed_class(text, registry)
 }
 
 impl File {
@@ -514,6 +543,7 @@ impl Backend {
             .await;
         // A copy, because a writer that waits for the lock keeps readers out.
         let resolver = self.package_resolver.read().await.clone();
+        let mut candidates = Vec::new();
         for uri in index.document_uris() {
             if stop.why().is_some() {
                 return None;
@@ -527,36 +557,43 @@ impl Backend {
             }
             if let Some(doc) = self.read_document(&uri).await
                 && (is_near || is_linked(&uri, &doc))
-                && (old.changes_export
-                    || [&old.name, &params.new_name]
-                        .iter()
-                        .any(|name| has_word(&doc.text, name))
-                    || has_a_pattern_for_one(&doc.text, &old.name, &params.new_name)
-                    || old.command.is_none() && runs_unresolved(&doc.text, &registry)
-                    || old.is_class && uses_a_computed_class(&doc.text, &registry))
+                && may_see_the_rename(&doc.text, &old, &params.new_name, &registry)
             {
-                let file = self.checked_file(&uri, doc, &class_names, index).await;
-                let is_in_it = is_linked(&uri, &file.doc) || !file.definitions(&old).is_empty();
-                if !is_in_it || is_separate(&file) {
-                    continue;
+                candidates.push((uri, doc));
+            }
+        }
+        for (at, (uri, doc)) in candidates.iter().enumerate() {
+            if stop.why().is_some() {
+                return None;
+            }
+            if at % MOST_READERS == 0 {
+                let next = candidates[at..].iter().take(MOST_READERS);
+                let next = next.map(|(uri, _)| uri.clone());
+                self.analyse_together(next, &class_names, index).await;
+            }
+            let file = self
+                .checked_file(uri, doc.clone(), &class_names, index)
+                .await;
+            let is_in_it = is_linked(uri, &file.doc) || !file.definitions(&old).is_empty();
+            if !is_in_it || is_separate(&file) {
+                continue;
+            }
+            let is_other = match &old.command {
+                Some(command) => {
+                    self.uses_another_release(
+                        (command, &old.name),
+                        &files[0],
+                        params,
+                        &file,
+                        (index, &resolver),
+                        stop,
+                    )
+                    .await
                 }
-                let is_other = match &old.command {
-                    Some(command) => {
-                        self.uses_another_release(
-                            (command, &old.name),
-                            &files[0],
-                            params,
-                            &file,
-                            (index, &resolver),
-                            stop,
-                        )
-                        .await
-                    }
-                    None => false,
-                };
-                if !is_other {
-                    files.push(file);
-                }
+                None => false,
+            };
+            if !is_other {
+                files.push(file);
             }
         }
         let documents: Vec<_> = files.iter().map(|file| file.renamed(changes)).collect();
@@ -742,6 +779,23 @@ mod tests {
             index.replace_document(uri, &analysis);
         }
         index
+    }
+
+    #[test]
+    fn a_list_of_methods_is_found_in_any_place() {
+        let registry =
+            tcl_lsp_core::registry_for_dialect_profile(tcl_lsp_core::profile_for_dialect("tcl9.0"));
+        for (text, lists) in [
+            ("puts [info class methods C]", true),
+            ("if {[info object methods $o -all] eq {}} {}", true),
+            ("set a 1;info class methods C", true),
+            ("proc p {} {info class \\\n  methods C}", true),
+            ("\"info\" class methods C", true),
+            ("info class superclasses C", false),
+            ("# the info about methods", false),
+        ] {
+            assert_eq!(lists_methods(text, registry), lists, "{text}");
+        }
     }
 
     #[test]

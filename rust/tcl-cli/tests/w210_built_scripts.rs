@@ -538,3 +538,24 @@ fn w210_after_a_loop_over_an_empty_list_3471() {
     ];
     check(CASES);
 }
+
+#[test]
+fn w210_after_a_script_an_own_list_builds() {
+    const EXPANDED: &[Case] = &[right(
+        "namespace eval o {proc list args {return {set b 1}}}\nproc p {} {set b 1; {*}[list unset b]; puts $b}\np",
+        &["b"],
+    )];
+    const CASES: &[Case] = &[
+        right(
+            "namespace eval n {proc list args {return {set b 1}}; proc p {} {eval [list unset b]; puts $b}}\nn::p",
+            &[],
+        ),
+        right(
+            "namespace eval o {proc list args {return {set b 1}}}\nproc p {} {set b 1; eval [list unset b]; puts $b}\np",
+            &["b"],
+        ),
+    ];
+    check(CASES);
+    check_reports(&["8.5", "8.6", "9.0", "9.1"], EXPANDED);
+    check_runs("8.5", EXPANDED);
+}

@@ -541,6 +541,19 @@ impl ModuleCommandBindings {
         self.resolve_head_with_domain(head, namespace, registry, true)
     }
 
+    /// Whether `head` runs a builtin in `namespace`, as far as the code of the
+    /// module tells.
+    pub(crate) fn is_the_builtin(
+        &self,
+        head: &str,
+        namespace: &crate::ir::ExecutionNamespace,
+        registry: &CommandRegistry,
+    ) -> bool {
+        let head = crate::realm::HeadSpelling::Literal(head);
+        self.resolve_head_with_domain(head, namespace, registry, false)
+            .trusted()
+    }
+
     fn resolve_head_with_domain(
         &self,
         head: crate::realm::HeadSpelling<'_>,

@@ -2043,7 +2043,8 @@ impl<'a> CfgBuilder<'a> {
                 let exits = leaves_the_procedure
                     && flow_facts_stmt_with_classes(inner, &self.command_classes).1
                         == Completion::ProcExit;
-                for produced in self.apply_upvar_invalidation(inner.clone()) {
+                let run = (self.unread_built_script(inner)).unwrap_or_else(|| inner.clone());
+                for produced in self.apply_upvar_invalidation(run) {
                     match &produced {
                         _ if crate::ssa::is_unseen_call_marker(&produced) => {
                             unseen = true;
@@ -5205,6 +5206,9 @@ impl<'a> CfgBuilder<'a> {
                 Some(next)
             }
             Statement::Return { .. } => Some(self.lower_return_statement(stmt, current)),
+            Statement::Block { .. } if let Some(unread) = self.unread_built_script(stmt) => {
+                Some(self.push_jumping_statement(&unread, current))
+            }
             // Inline block: flatten the body's statements into the current
             // control-flow stream so SSA / codegen see them as plain inline
             // statements. Preserve any registry-described Tcl error context
@@ -5261,6 +5265,39 @@ impl<'a> CfgBuilder<'a> {
             }
             other => Some(self.push_jumping_statement(other, current)),
         }
+    }
+
+    /// The command `stmt` itself where lowering read it as the script `list`
+    /// builds (`eval [list set x 1]`, `{*}[list set x 1]`), but `list` may be
+    /// another command than the builtin: what it runs is not known.
+    fn unread_built_script(&self, stmt: &Statement) -> Option<Statement> {
+        let Statement::Block {
+            span,
+            tokens: Some(tokens),
+            ..
+        } = stmt
+        else {
+            return None;
+        };
+        if !self.faithful_exceptions {
+            return None;
+        }
+        let (command, args) = tokens.argv_texts.split_first()?;
+        let built = tokens.argv_texts.last()?;
+        let script = built.strip_prefix('[')?.strip_suffix(']')?;
+        let bindings = self.bindings_before_call(*span);
+        crate::ir_helpers::commands_of_script(script, self.registry, None)
+            .all_commands()
+            .filter_map(|words| words.first()?.literal())
+            .any(|head| !bindings.is_the_builtin(head, &self.invocation_namespace, self.registry))
+            .then(|| Statement::Barrier {
+                span: *span,
+                reason: "a script that another command than `list` may build".to_owned(),
+                command: command.clone(),
+                canonical_command: None,
+                args: args.to_vec(),
+                tokens: Some(tokens.clone()),
+            })
     }
 
     /// Whether this build lowers the `switch` `stmt` to a chain of branches
