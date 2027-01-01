@@ -67,6 +67,7 @@ const PERSIST_INDEX_SETTING: &str = "/workspaceScan/persistIndex";
 
 pub mod uri_norm;
 pub mod vfs;
+mod written_loads;
 
 /// The truth table's LSP and code-action passes.
 #[cfg(test)]
@@ -1564,6 +1565,8 @@ struct DocumentStore {
     unread_closes: std::sync::Mutex<UnreadCloses>,
     /// The renames that read them.
     running_renames: request_stop::Running,
+    /// The files that each text names, for the rename check.
+    written_names: std::sync::Mutex<written_loads::KeptNames>,
     docs: Mutex<HashMap<Uri, DocumentState>>,
     /// Who holds the map, who held it last, and how many times it has been
     /// taken — under **one** lock, deliberately.
@@ -1784,6 +1787,7 @@ impl Default for DocumentStore {
             stale_importers: std::sync::Mutex::default(),
             unread_closes: std::sync::Mutex::default(),
             running_renames: request_stop::Running::default(),
+            written_names: std::sync::Mutex::default(),
             docs: Mutex::new(HashMap::new()),
             tracking: std::sync::Mutex::new(DocumentsTracking::default()),
         }
@@ -60987,43 +60991,119 @@ proc p {} {
         });
     }
 
-    /// The lines that the same rename changes in several new servers, or why it
-    /// is refused.
-    async fn answers_of_new_servers(files: &[(&str, &str)], place: Position) -> Vec<String> {
-        const SERVERS: usize = 12;
-        let ws = TmpWs::new("same-answer");
+    /// The lines that a rename in the first file changes in a new server, or
+    /// why it is refused.
+    async fn answer_of_a_new_server(files: &[(&str, &str)], place: Position) -> String {
+        let ws = TmpWs::new("rename-answer");
         for (name, text) in files {
             ws.write(name, text);
         }
+        let backend = test_backend();
+        *backend.workspace_folders.lock().await = vec![Uri::from_file_path(&ws.0).unwrap()];
+        backend.scan_workspace_folders().await;
+        for (name, text) in files {
+            let uri = Uri::from_file_path(ws.0.join(name)).unwrap();
+            register(&backend, &uri, text).await;
+        }
         let asked = Uri::from_file_path(ws.0.join(files[0].0)).unwrap();
+        let mut params = symbol_rename_params(&asked, files[0].1, "");
+        params.text_document_position.position = place;
+        match backend.rename(params).await {
+            Ok(edit) => {
+                let changes = edit.and_then(|edit| edit.changes).unwrap_or_default();
+                let mut places: Vec<String> = (changes.iter())
+                    .flat_map(|(uri, edits)| {
+                        let name = uri.as_str().rsplit('/').next().unwrap();
+                        let lines = edits.iter().map(|edit| edit.range.start.line);
+                        lines.map(move |line| format!("{name}:{line}"))
+                    })
+                    .collect();
+                places.sort_unstable();
+                places.join(" ")
+            }
+            Err(refused) => refused.message.to_string(),
+        }
+    }
+
+    async fn answers_of_new_servers(files: &[(&str, &str)], place: Position) -> Vec<String> {
+        const SERVERS: usize = 12;
         let mut answers = std::collections::BTreeSet::new();
         for _ in 0..SERVERS {
-            let backend = test_backend();
-            *backend.workspace_folders.lock().await = vec![Uri::from_file_path(&ws.0).unwrap()];
-            backend.scan_workspace_folders().await;
-            for (name, text) in files {
-                let uri = Uri::from_file_path(ws.0.join(name)).unwrap();
-                register(&backend, &uri, text).await;
-            }
-            let mut params = symbol_rename_params(&asked, files[0].1, "");
-            params.text_document_position.position = place;
-            answers.insert(match backend.rename(params).await {
-                Ok(edit) => {
-                    let changes = edit.and_then(|edit| edit.changes).unwrap_or_default();
-                    let mut places: Vec<String> = (changes.iter())
-                        .flat_map(|(uri, edits)| {
-                            let name = uri.as_str().rsplit('/').next().unwrap();
-                            let lines = edits.iter().map(|edit| edit.range.start.line);
-                            lines.map(move |line| format!("{name}:{line}"))
-                        })
-                        .collect();
-                    places.sort_unstable();
-                    places.join(" ")
-                }
-                Err(refused) => refused.message.to_string(),
-            });
+            answers.insert(answer_of_a_new_server(files, place).await);
         }
         answers.into_iter().collect()
+    }
+
+    #[tokio::test]
+    async fn a_rename_leaves_a_separate_script_as_it_is() {
+        let class = "oo::class create C {method work {} {return 1}}\n";
+        let uses_helper = "source helper.tcl\nwork\n";
+        let answer = "one.tcl:0 one.tcl:1";
+        for (one, other, place) in [
+            (
+                "proc work {} {puts w}\nwork\n",
+                "proc work {} {puts o}\nforeach c {work} {$c}\n",
+                Position::new(0, 6),
+            ),
+            (
+                &format!("{class}puts [[C new] work]\n"),
+                &format!("{class}set m work\nputs [[C new] $m]\n"),
+                Position::new(0, 29),
+            ),
+            (
+                "proc work {} {puts w}\nwork\n",
+                uses_helper,
+                Position::new(0, 6),
+            ),
+        ] {
+            let files = [
+                ("one.tcl", one),
+                ("two.tcl", other),
+                ("helper.tcl", "proc work {} {puts h}\n"),
+            ];
+            let found = answer_of_a_new_server(&files, place).await;
+            assert_eq!(found, answer, "{other}");
+        }
+    }
+
+    /// What one file loads can use the names of the other.
+    #[tokio::test]
+    async fn a_rename_reads_the_files_that_a_script_loads_by_a_computed_name() {
+        let index = ["a", "b"].map(|name| {
+            format!("package ifneeded {name} 1 [list source [file join $dir {name}.tcl]]\n")
+        });
+        let both = "package ifneeded ab 1 \"source $dir/a.tcl\\nsource $dir/b.tcl\"\n";
+        for (main, packages) in [
+            ("foreach f {a b} {source [file join $here $f.tcl]}\n", ""),
+            (
+                "foreach f {a.tcl b.tcl} {source [file join $here $f]}\n",
+                "",
+            ),
+            ("foreach f [glob -directory $here *.tcl] {source $f}\n", ""),
+            (
+                "proc load {name} {uplevel #0 [list source $::here/$name.tcl]}\nload a\nload b\n",
+                "",
+            ),
+            (
+                "foreach f {a b} {set c [open $here/$f.tcl]; eval [read $c]}\n",
+                "",
+            ),
+            (
+                "set i [interp create]\nforeach f {a b} {$i eval [list source $here/$f.tcl]}\n",
+                "",
+            ),
+            ("package require a\npackage require b\n", &index.concat()),
+            ("package require ab\n", both),
+        ] {
+            let files = [
+                ("a.tcl", "package provide a 1\nproc work {} {puts w}\n"),
+                ("b.tcl", "package provide b 1\nforeach c {work} {$c}\n"),
+                ("main.tcl", main),
+                ("pkgIndex.tcl", packages),
+            ];
+            let found = answer_of_a_new_server(&files, Position::new(1, 6)).await;
+            assert!(found.contains("(b.tcl, line 2)"), "{main}: {found}");
+        }
     }
 
     #[tokio::test]
