@@ -1223,7 +1223,7 @@ mod tests {
                 command: command.map(str::to_owned),
                 is_class: false,
             };
-            may_see_the_rename("$pet $member\n", &old, "talk", &registry)
+            may_see_the_rename("$pet $member\n", &old, "talk", registry)
         };
         assert!(sees("Pet", None));
         assert!(!sees("zoo::speak", Some("::zoo::speak")));

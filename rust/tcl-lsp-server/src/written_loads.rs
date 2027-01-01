@@ -67,9 +67,11 @@ impl WrittenNames {
         let mut names = BTreeSet::new();
         let mut packages = Vec::new();
         let mut rest = text.as_str();
-        while let Some((before, after)) = rest.split_once("package ifneeded ") {
+        let declares = "package ifneeded ";
+        while let Some((before, after)) = rest.split_once(declares) {
             names.extend(names_in(before));
-            let (command, next) = after.split_at(end_of_command(after));
+            let until_next = &after[..after.find(declares).unwrap_or(after.len())];
+            let (command, next) = after.split_at(end_of_command(until_next));
             match command.split_whitespace().next() {
                 Some(package) => packages.push((package.to_owned(), names_in(command))),
                 None => names.extend(names_in(command)),
@@ -97,10 +99,13 @@ impl WrittenNames {
 
 /// Where the command that `text` starts in ends, or the script around it.
 fn end_of_command(text: &str) -> usize {
+    let end = tcl_lexer::command_boundaries(text)
+        .first()
+        .map_or(text.len(), |end| *end as usize);
     let mut depth = 0_usize;
     let mut is_quoted = false;
     let mut is_escaped = false;
-    for (at, c) in text.char_indices() {
+    for (at, c) in text[..end].char_indices() {
         if std::mem::take(&mut is_escaped) {
             continue;
         }
@@ -110,11 +115,10 @@ fn end_of_command(text: &str) -> usize {
             '{' | '[' => depth += 1,
             '}' | ']' if depth == 0 && !is_quoted => return at,
             '}' | ']' => depth = depth.saturating_sub(1),
-            '\n' | ';' if depth == 0 && !is_quoted => return at,
             _ => {}
         }
     }
-    text.len()
+    end
 }
 
 /// The names of scripts in `text`. A package index is none: it loads nothing
