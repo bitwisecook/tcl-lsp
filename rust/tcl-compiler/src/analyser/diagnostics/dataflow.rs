@@ -48,12 +48,14 @@ use crate::unseen_effects::Policy;
 
 mod body_writes;
 mod caught_scripts;
+pub(super) mod failed_catch;
 mod ordered_guards;
 mod ordered_links;
 mod ordered_scripts;
 mod other_frame_scripts;
 mod read_verdict;
 pub(super) mod same_frame_links;
+pub(super) mod write_traces;
 
 pub(super) use ordered_guards::GuardCache;
 pub(crate) use other_frame_scripts::NamespaceVariables;

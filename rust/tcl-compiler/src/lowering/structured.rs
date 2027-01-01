@@ -469,10 +469,11 @@ impl Lowerer<'_> {
     /// noise word and fall-through marker is compared as Tcl compares it
     /// (`\-` is `try`'s marker, `{\-}` is not). `None` when the head resolves
     /// no grammar at this release; `Err` where a computed word stands where
-    /// the walk compares one.
+    /// the walk compares one. `built` is [`Self::built_bodies`], if read.
     fn clause_walk_of(
         &self,
         seg: &SegmentedCommand,
+        built: &[Option<String>],
     ) -> Option<Result<ClausePlan, ClauseAbstention>> {
         let tokens = self.cmd_tokens(seg);
         let values = effective_command_arguments(
@@ -480,10 +481,15 @@ impl Lowerer<'_> {
             &self.config,
             WordValueRules::from_config(&self.config),
         );
-        let words: Vec<InvocationWord<'_>> = values
+        let mut words: Vec<InvocationWord<'_>> = values
             .iter()
             .map(EffectiveInvocationWord::as_registry_word)
             .collect();
+        for (word, built) in words.iter_mut().zip(built) {
+            if let Some(script) = built {
+                *word = InvocationWord::Literal(script);
+            }
+        }
         self.registry
             .resolve_structured_invocation(
                 InvocationWords::structured(InvocationWord::Literal(seg.name()), &words),
@@ -498,7 +504,8 @@ impl Lowerer<'_> {
     /// an [`IfClause`], the default clause the `else` body. Keywords and the
     /// `then` noise word are the plan's; nothing here compares a spelling.
     pub(super) fn lower_if(&mut self, seg: &SegmentedCommand, namespace: &str) -> Statement {
-        let Some(walk) = self.clause_walk_of(seg) else {
+        let built = self.built_bodies(seg);
+        let Some(walk) = self.clause_walk_of(seg, &built) else {
             return self.barrier(seg, "malformed if");
         };
         // A computed word where a keyword could stand (`if $c {a} $w {b}`)
@@ -551,7 +558,8 @@ impl Lowerer<'_> {
             // script — which the runtime `if` command does. Bail the whole
             // construct to that command rather than mis-parsing the unsubstituted
             // word as a literal script at compile time.
-            if !super::seg_word_is_simple(seg, body_idx + 1) {
+            let built = built.get(body_idx).and_then(Option::as_ref);
+            if built.is_none() && !super::seg_word_is_simple(seg, body_idx + 1) {
                 return self.barrier(seg, "if with non-literal body");
             }
             let body_tok = arg_tokens.get(body_idx);
@@ -565,7 +573,10 @@ impl Lowerer<'_> {
                 if dead {
                     self.dead_code_depth += 1;
                 }
-                else_body = Some(self.lower_body_from_tok(&args[body_idx], body_tok, namespace));
+                else_body = Some(match built {
+                    Some(script) => self.lower_carried_script(script, namespace),
+                    None => self.lower_body_from_tok(&args[body_idx], body_tok, namespace),
+                });
                 if dead {
                     self.dead_code_depth -= 1;
                 }
@@ -578,7 +589,10 @@ impl Lowerer<'_> {
             if clause_dead {
                 self.dead_code_depth += 1;
             }
-            let body = self.lower_body_from_tok(&args[body_idx], body_tok, namespace);
+            let body = match built {
+                Some(script) => self.lower_carried_script(script, namespace),
+                None => self.lower_body_from_tok(&args[body_idx], body_tok, namespace),
+            };
             if clause_dead {
                 self.dead_code_depth -= 1;
             }
@@ -615,6 +629,45 @@ impl Lowerer<'_> {
             else_body,
             else_span,
         }
+    }
+
+    /// For analysis, the command that runs the script which each argument builds
+    /// from literal words: `eval [list set b 1]` for the body `[list set b 1]`.
+    /// Not where a procedure or a script runs: what one may do to the frame
+    /// counts for the whole function.
+    fn built_bodies(&self, seg: &SegmentedCommand) -> Vec<Option<String>> {
+        let built = |index: usize| {
+            if self.target != super::CompileTarget::Analysis
+                || !*seg.single_token_word.get(index)?
+                || seg.argv.get(index)?.kind != TokenType::Cmd
+            {
+                return None;
+            }
+            let word = seg.texts.get(index)?;
+            let script = word.strip_prefix('[')?.strip_suffix(']')?;
+            let command = super::eval_list_literal_body(script, self.config)?;
+            self.runs_no_script(&command)
+                .then(|| format!("eval {word}"))
+        };
+        (1..seg.argv.len()).map(built).collect()
+    }
+
+    /// Whether `command` is one of Tcl's own, none of whose words is a script.
+    fn runs_no_script(&self, command: &str) -> bool {
+        let commands =
+            crate::segmenter::segment_commands_with_offset_and_config(command, 0, self.config);
+        let [command] = commands.as_slice() else {
+            return false;
+        };
+        let args: Vec<&str> = command.args().iter().map(String::as_str).collect();
+        self.registry.get(command.name()).is_some()
+            && [ArgRole::Body, ArgRole::OpaqueScript, ArgRole::CommandPrefix]
+                .into_iter()
+                .all(|role| {
+                    self.registry
+                        .arg_indices_for_role(command.name(), &args, role)
+                        .is_empty()
+                })
     }
 
     /// Whether testing each condition of `plan` only when the ones before it
@@ -1018,7 +1071,7 @@ impl Lowerer<'_> {
         if args.is_empty() {
             return self.barrier(seg, "malformed try");
         }
-        let Some(walk) = self.clause_walk_of(seg) else {
+        let Some(walk) = self.clause_walk_of(seg, &[]) else {
             return self.barrier(seg, "malformed try");
         };
         // A computed word where a keyword or the marker could stand leaves

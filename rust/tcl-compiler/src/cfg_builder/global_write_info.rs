@@ -645,6 +645,8 @@ pub(super) struct OuterLinks {
     /// Each local with the full names it may have out there, or `None` where
     /// the source does not state one.
     cells: BTreeMap<String, Option<BTreeSet<String>>>,
+    /// The variables out there that the procedure unsets by their full names.
+    unset: BTreeSet<String>,
     /// A local whose name is computed is a link too.
     any_local: bool,
 }
@@ -689,14 +691,20 @@ impl OuterLinks {
             let known = written.into_iter().map(qualified).collect();
             cells.entry(local).or_insert(known);
         }
+        let mut unset = BTreeSet::new();
+        crate::ir::for_each_statement(body, &mut |stmt| {
+            let names = super::destroyed_names(stmt, registry).into_iter().flatten();
+            unset.extend(names.filter(|name| name.starts_with("::")));
+        });
         Self {
             cells,
+            unset,
             any_local: found.dynamic_local_opaque || !found.dynamic_local_targets.is_empty(),
         }
     }
 
     pub(super) fn is_empty(&self) -> bool {
-        self.cells.is_empty() && !self.any_local
+        self.cells.is_empty() && self.unset.is_empty() && !self.any_local
     }
 
     /// The locals that `writes`, those of a script in the global frame, may
@@ -708,18 +716,33 @@ impl OuterLinks {
         if self.any_local {
             return ScriptWrites::Any;
         }
-        let same = |cell: &String| match writes {
-            ScriptWrites::Any | ScriptWrites::Unseen => true,
-            ScriptWrites::Names(names) => names.iter().any(|name| {
-                let name = crate::naming::split_array_name(name).0;
-                name == cell
-                    || !name.starts_with("::")
-                        && tcl_syntax::naming::key_tail(name) == tcl_syntax::naming::key_tail(cell)
-            }),
-        };
-        let reached = (self.cells.iter())
-            .filter(|(_, cells)| cells.as_ref().is_none_or(|cells| cells.iter().any(same)));
+        let reached = (self.cells.iter()).filter(|(_, cells)| {
+            cells
+                .as_ref()
+                .is_none_or(|cells| cells.iter().any(|cell| reaches(writes, cell)))
+        });
         ScriptWrites::Names(reached.map(|(local, _)| local.clone()).collect())
+    }
+
+    /// Those of the variables the procedure unset by their full names that
+    /// `writes` may set again.
+    pub(super) fn set_again(&self, writes: &ScriptWrites) -> BTreeSet<String> {
+        let names = self.unset.iter().filter(|name| reaches(writes, name));
+        names.cloned().collect()
+    }
+}
+
+/// Whether `writes`, those of a script in the global frame, may set the
+/// variable with the full name `cell`.
+fn reaches(writes: &ScriptWrites, cell: &str) -> bool {
+    match writes {
+        ScriptWrites::Any | ScriptWrites::Unseen => true,
+        ScriptWrites::Names(names) => names.iter().any(|name| {
+            let name = crate::naming::split_array_name(name).0;
+            name == cell
+                || !name.starts_with("::")
+                    && tcl_syntax::naming::key_tail(name) == tcl_syntax::naming::key_tail(cell)
+        }),
     }
 }
 

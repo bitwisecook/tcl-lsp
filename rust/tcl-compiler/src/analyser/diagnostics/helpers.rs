@@ -33,6 +33,8 @@ use tcl_dialect::model::SurfaceQuery;
 
 use rustc_hash::{FxHashMap, FxHashSet};
 
+use super::dataflow::failed_catch::{FailedCatches, mark_failed_catches};
+use super::dataflow::write_traces::mark_writes_a_trace_undoes;
 use crate::cfg::BlockId;
 use crate::unseen_effects::{Policy, UnseenView};
 
@@ -1495,6 +1497,8 @@ pub(super) struct UndefSuppression {
     /// read of one is read-before-set; the def-use pass can't express this
     /// because the read targets the *phi* version, not a version-0 origin.
     pub(super) can_undef: FxHashSet<(String, crate::ssa::Version)>,
+    /// The branches taken where a `catch` in their condition caught an error.
+    pub(super) failed_catches: FailedCatches,
     /// The definitions of [`Self::can_undef`] whose statement left their
     /// place untouched ([`crate::sccp::SccpResult::preserved`]): the solver
     /// proved no substitution wrote them, so the name-level
@@ -1557,7 +1561,11 @@ impl UndefSuppression {
     /// [`Self::suppresses`] for a read of the version `key`, but for a link to
     /// the name ([`Self::links_to`]).
     pub(super) fn suppresses_read(&self, key: &(String, crate::ssa::Version)) -> bool {
-        self.suppresses_unlinked(&key.0) || self.dict_with_blanket(&key.0)
+        let (name, version) = key;
+        // A dictionary that nothing set, and that no other holds as a key.
+        let unset = *version == 0 && self.dict_vars.len() == 1 && self.dict_vars.contains(name);
+        self.may_be_set_unseen(name)
+            || (!unset && (self.dict_supplies(name) || self.dict_with_blanket(name)))
     }
 
     /// Whether another name of the root frame is linked to `name`.
@@ -1707,18 +1715,22 @@ impl UndefSuppression {
     }
 
     fn suppresses_unlinked(&self, name: &str) -> bool {
-        if self.alias_tails.contains(name)
-            || self.dict_vars.contains(name)
+        self.may_be_set_unseen(name) || self.dict_supplies(name)
+    }
+
+    fn may_be_set_unseen(&self, name: &str) -> bool {
+        self.alias_tails.contains(name)
             || self.script_concat_writes.contains(name)
             || self
                 .root_frame_peers
                 .contains(crate::naming::normalise_var_name(name))
-        {
-            return true;
-        }
-        self.has_dict_with
-            && !self.explicitly_defined.contains(name)
-            && self.dict_with_known_keys.contains_key(name)
+    }
+
+    fn dict_supplies(&self, name: &str) -> bool {
+        self.dict_vars.contains(name)
+            || (self.has_dict_with
+                && !self.explicitly_defined.contains(name)
+                && self.dict_with_known_keys.contains_key(name))
     }
 }
 
@@ -2164,6 +2176,10 @@ pub(super) fn build_undef_suppression(
     } = semantics;
     let commands = registry.unwrap_or_else(|| tcl_registry::default_registry());
     let call_steps = call_steps(fu, considered, module, commands);
+    let unseen = w210_unseen(fu, considered, initial_global);
+    let mut maps = build_phi_undef_index(fu, considered, registry, &call_steps, module);
+    mark_writes_a_trace_undoes(fu, (module, commands), &mut maps);
+    let failed_catches = mark_failed_catches(fu, (module, commands), unseen, &mut maps);
     let UndefIndexMaps {
         phi_def,
         phi_block,
@@ -2171,7 +2187,7 @@ pub(super) fn build_undef_suppression(
         may_defs,
         binding_arms,
         elsewhere,
-    } = build_phi_undef_index(fu, considered, registry, &call_steps, module);
+    } = maps;
     // Phi versions that can reach an undef origin on some executable path —
     // a statement read of one is read-before-set. The per-use existence
     // guard + suppression set still apply in the emitter loop.
@@ -2191,7 +2207,7 @@ pub(super) fn build_undef_suppression(
         ssa: &fu.ssa,
         finally_exits: &fu.cfg.finally_exits,
         preserved: &fu.sccp.preserved,
-        unseen: w210_unseen(fu, considered, initial_global),
+        unseen,
     };
     let mut can_undef: FxHashSet<(String, crate::ssa::Version)> = FxHashSet::default();
     // One memo for the whole sweep and the loop-entry fixpoint below: both run
@@ -2248,6 +2264,7 @@ pub(super) fn build_undef_suppression(
         may_defs,
         binding_arms,
         elsewhere,
+        failed_catches,
         can_undef,
         preserved_undef,
         loop_entry_only_undef,

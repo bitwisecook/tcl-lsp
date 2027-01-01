@@ -132,7 +132,9 @@ the skipped-entry route. Reachable breaks carry their own existence facts.
 A loop that is not proven to run is taken to, as rule 5 takes a CFG loop: a
 place every pass binds is unproven, not missing, on the route that skips it.
 A `break` is taken to end a later pass than the first in the same way, unless a
-literal list gives the loop one pass.
+literal list gives the loop one pass or the first pass may reach the `break`:
+the values of a literal list say so (`FirstPass`), or the condition asks
+only what nothing in the program decides, such as `[clock seconds]` (`is_steady`).
 A condition the literals set before it make false gets no such reading, nor
 does a loop that is a command substitution's own command (`[while {$c} {…}]`).
 An isolated top-level script can omit the normal successor of a direct
@@ -304,6 +306,10 @@ straight-line start of a procedure, a constant `if` included, the link facts of 
 the state of a linked name before the call. Elsewhere a name an earlier
 statement may have written through a link is `Pending`, and silent.
 
+Those facts also cover the reads before a link (`puts $w; set v 1; upvar 0 v w`)
+and a link to a global (`upvar #0 g w; unset ::g`), where the module has no
+trace. What holds of a global ends at any call that may run other code (#3677).
+
 ## Errors a script caught
 
 A command that fails sets `errorInfo` and `errorCode`
@@ -335,6 +341,16 @@ replaces the first one for the globals those scripts write, and for nothing else
 A name is left out where a frame command that cannot be written in place
 mentions it, or where a `namespace eval` script spells it without `::`.
 
+Where the condition is the answer of a `catch` itself and a command that may fail
+stands ahead of the write, `dataflow/failed_catch.rs` gives the name the value
+from before the condition on the branch taken after an error. Only a read that
+either answer leads to sees it, and a write in a loop, of a procedure, or one a
+success may skip too, still counts as made (#3673).
+
+The first write after `trace add variable x write` counts as an `unset` where the
+trace's command surely unsets `x` and only builtins stand between the two
+(`dataflow/write_traces.rs`, #3126).
+
 The control flow takes the writes in the `catch` of a condition to happen. Where
 the command that holds that `catch` does nothing that matters to a read
 (`if {[catch {…}]} {puts bad}`, `Guards::idle_host`), the read that was reported
@@ -353,6 +369,11 @@ reads that need the same commands reduced (`PlainForm::bare_texts`): the number
 of analyses does not grow with the number of scripts. A `regexp` on unknown text
 counts as a write only in the plain script, so names that only such commands
 write are asked of the command as written, too.
+
+In a test, the walk runs the body of `dict with` or `dict update` itself where it
+knows the dictionary (`dictionary_body`): the keys are bound, and a variable that
+`dict update` names for a missing key is unset. A stub with `-frame none` writes
+only the variables it is given (`declared_command`).
 
 ## Bodies that always run
 

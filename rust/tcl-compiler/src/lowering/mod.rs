@@ -745,6 +745,7 @@ fn set_literal_body(seg: &SegmentedCommand) -> Option<(String, String)> {
 /// re-braced in the synthesised body so list-canonicalisation
 /// stays correct (we trust the segmenter's `single_token_word`
 /// flag plus the absence of `$` / `[` in `Esc` text).
+/// An expanded word gives its elements.
 fn eval_list_literal_body(cmd_text: &str, config: tcl_lexer::LexerConfig) -> Option<String> {
     let inner = segment_commands_with_offset_and_config(cmd_text, 0, config);
     if inner.len() != 1 {
@@ -779,7 +780,16 @@ fn eval_list_literal_body(cmd_text: &str, config: tcl_lexer::LexerConfig) -> Opt
     let mut parts: Vec<String> = Vec::with_capacity(argv.len());
     for (i, tok) in argv.iter().enumerate() {
         let text = &texts[i];
-        if tok.kind == TokenType::Str {
+        if inner_cmd.expand_word.as_ref().is_some_and(|e| e[i + 1]) {
+            let value = match tok.kind {
+                TokenType::Esc if text.contains('\\') => return None,
+                _ => text,
+            };
+            let elements = WordValueRules::from_config(&config).split_list(value);
+            parts.extend(
+                (elements.ok()?.iter()).map(|element| tcl_syntax::list::list_element(element)),
+            );
+        } else if tok.kind == TokenType::Str {
             parts.push(format!("{{{text}}}"));
         } else {
             parts.push(text.clone());
@@ -5930,7 +5940,7 @@ pub(crate) fn variable_trace_write_indices(
 }
 
 /// The traces the registry says `command` installs or removes.
-fn trace_transitions(
+pub(crate) fn trace_transitions(
     command: &str,
     args: &[String],
     registry: &CommandRegistry,

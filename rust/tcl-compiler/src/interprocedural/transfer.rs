@@ -366,6 +366,11 @@ impl<'a> ModuleProcedures<'a> {
         self.mutations
     }
 
+    /// The procedure of the module with this qualified name.
+    pub(crate) fn procedure(&self, qname: &str) -> Option<&'a crate::ir::Procedure> {
+        self.procedures.get(qname)
+    }
+
     pub(crate) const fn alias_write_may_be_traced(&self) -> bool {
         self.mutations.alias_write_may_be_traced()
     }

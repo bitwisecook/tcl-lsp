@@ -153,6 +153,38 @@ fn an_alias_of_one_command_is_still_evaluated() {
     }
 }
 
+/// Tcl's own command does not come back when the interpreter an alias points
+/// into goes, and a delete trace on the alias may replace any other.
+#[test]
+fn a_name_an_alias_took_stays_unknown_after_its_interpreter_goes_3746() {
+    const KID: &str = "interp create kid\ninterp eval kid {proc my args {return my}}\n";
+    const READ: &str = "proc p {} {return [string length abc]}\n";
+    for delete in ["interp delete kid", "set k kid\ninterp delete $k"] {
+        let gone = format!(
+            "{KID}interp alias {{}} string kid my\n{READ}puts [p]\n{delete}\nputs [catch p m]$m\n"
+        );
+        let traced = format!(
+            "{KID}interp alias {{}} bar kid my\n{READ}puts [p]\nproc gone args {{proc ::string args {{return new}}}}\ntrace add command bar delete gone\n{delete}\nputs [p]\n"
+        );
+        assert_rewrites_behave_alike(&[("8.4", gone.as_str()), ("8.4", traced.as_str())]);
+    }
+}
+
+#[test]
+fn an_import_by_a_computed_path_may_take_a_builtin_3746() {
+    for pattern in [
+        "[namespace parent]::other",
+        "-force [namespace parent]::string",
+        "[namespace parent]::string",
+        "[namespace parent]::*",
+    ] {
+        let source = format!(
+            "namespace eval q {{namespace export string other; proc string args {{return q}}; proc other {{}} {{}}}}\nnamespace eval q::u {{namespace import {pattern}; proc p {{}} {{return [string length abc]}}}}\nputs [q::u::p]\n"
+        );
+        assert_rewrites_behave_alike(&[("8.4", source.as_str())]);
+    }
+}
+
 /// Not turned into a loop: the second call of each reaches another command.
 #[test]
 fn a_procedure_that_is_replaced_while_it_runs_keeps_its_self_call_3385() {

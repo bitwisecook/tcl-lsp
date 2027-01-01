@@ -436,8 +436,7 @@ impl Analyser {
             same_frame_links::ReadFacts::build(
                 fu,
                 self.registry.as_deref(),
-                &frame.params,
-                frame.extra_known_defined,
+                frame,
                 &self.head_identities,
             )
         } else {
@@ -699,6 +698,8 @@ impl Analyser {
         read: &Read<'_>,
     ) -> Option<NameFacts> {
         let reached = version_read_in(fu, read.name, read.version, read.block);
+        let failed = &frame.supp.failed_catches;
+        let reached = failed.version_read_in(fu, read.name, reached, read.block);
         let key = (
             read.name.to_owned(),
             read.version,
