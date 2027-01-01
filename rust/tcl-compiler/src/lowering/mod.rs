@@ -53,6 +53,7 @@ use tcl_syntax::word_rules::WordValueRules;
 
 mod handed_out;
 pub(crate) mod hooks;
+mod linked_traces;
 mod loop_constants;
 // `pub(crate)` for one item: `structured::parse_switch_options`, which the
 // dispatch chain's lowering asks where a `switch`'s options end, and whether
@@ -5763,6 +5764,7 @@ fn populate_trace_facts(module: &mut Module, registry: &CommandRegistry) {
     if module.stated_variable_traces.any && !module.stated_variable_traces.any_frame {
         module.stated_variable_traces.shared = handed_out::shared_names(module, registry);
     }
+    module.stated_variable_traces.linked = linked_traces::handed_names(module, registry);
     written_traces::scan(module, registry);
     module.has_dynamic_variable_trace |= links;
 }

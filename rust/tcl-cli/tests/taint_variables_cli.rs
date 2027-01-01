@@ -1471,3 +1471,30 @@ fn issue_3689_what_a_loop_brings_to_its_next_round_is_followed() {
         "2",
     );
 }
+
+/// The trace is set on a link, by the procedure that makes it or by one it calls.
+#[test]
+fn issue_3824_a_trace_on_a_link_reaches_the_variable_it_stands_for() {
+    let callback = "proc cb {name args} {upvar 1 $name v; set v [gets stdin]}";
+    let trace = "trace add variable v read cb";
+    for link in [
+        format!("proc link {{n}} {{upvar 1 $n v; {trace}}}"),
+        format!(
+            "proc watch {{}} {{uplevel 1 {{{trace}}}}}; proc link {{n}} {{upvar 1 $n v; watch}}"
+        ),
+    ] {
+        let source = |read: &str| {
+            format!(
+                "{callback}\n{link}\nproc p {{}} {{\nset x 1; set y 1\nlink x\neval ${read}\n}}\n\
+                 proc q {{}} {{set x 1; eval $x}}\np\nq"
+            )
+        };
+        check_line(&source("x"), "6");
+        check(&source("y"), &[]);
+    }
+    let ended = "proc link {n} {upvar 1 $n v; trace remove variable v read cb}";
+    check(
+        &format!("{callback}\n{ended}\nproc p {{}} {{set x 1; link x; eval $x}}\np"),
+        &[],
+    );
+}
