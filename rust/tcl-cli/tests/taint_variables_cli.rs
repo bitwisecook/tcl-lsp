@@ -1498,3 +1498,23 @@ fn issue_3824_a_trace_on_a_link_reaches_the_variable_it_stands_for() {
         &[],
     );
 }
+
+/// Tk puts the typed character for `%A`. The name of the widget and the key's
+/// own name hold no free text.
+#[test]
+fn issue_3812_the_character_that_a_binding_passes_is_input() {
+    let source = |script: &str| {
+        format!("package require Tk\nproc key {{k}} {{\neval $k\n}}\nbind . <Key> {script}")
+    };
+    check_line(&source("{key %A}"), "3");
+    check_line(&source("[list key %A]"), "3");
+    check_line(&source("{set k %A; eval $k}"), "5");
+    for script in [
+        "{key %W}",
+        "{key %K}",
+        "{key 1}",
+        "{if {[string length %A]} {bell}}",
+    ] {
+        check(&source(script), &[]);
+    }
+}

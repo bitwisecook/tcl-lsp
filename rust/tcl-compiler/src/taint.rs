@@ -3653,7 +3653,7 @@ fn callback_taint_inputs_at_call(
 // Candidate discovery, bounded materialisation, and source-span remapping are
 // one safety transaction; keeping them adjacent makes the replay cap auditable.
 #[allow(clippy::too_many_lines)]
-fn find_callback_substitution_warnings(
+pub(crate) fn find_callback_substitution_warnings(
     cu: &crate::compilation_unit::CompilationUnit,
     registry: &CommandRegistry,
     dialect: Option<&'static tcl_dialect::DialectProfile>,
@@ -3858,6 +3858,13 @@ fn find_callback_substitution_warnings(
                 })
             {
                 if warning.variable == input_var {
+                    // Tk puts the text in as one list element, which the words
+                    // of an expression's commands keep whole.
+                    let sink = warning.sink_command.as_str();
+                    let reads = registry.arg_indices_for_role(sink, &["1"], ArgRole::Expr);
+                    if !reads.is_empty() {
+                        continue;
+                    }
                     let synthetic_name = format!("Tainted variable ${input_var}");
                     warning.variable.clone_from(callback_input_label);
                     warning.message =
