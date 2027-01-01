@@ -1,0 +1,27 @@
+files 600 alone 32 ms
+0 asked 0.00 s after the report, answered 0.08: wrong places 0, files left out 300
+0 asked 0.13 s after the report, answered 0.21: wrong places 0, files left out 300
+0 asked 0.23 s after the report, answered 0.32: wrong places 0, files left out 300
+0 asked 0.34 s after the report, answered 0.44: wrong places 0, files left out 300
+0 asked 0.47 s after the report, answered 0.54: wrong places 0, files left out 300
+0 asked 0.59 s after the report, answered 0.70: wrong places 0, files left out 300
+0 asked 0.73 s after the report, answered 0.85: wrong places 0, files left out 300
+0 asked 0.89 s after the report, answered 0.97: wrong places 0, files left out 300
+0 asked 1.00 s after the report, answered 1.05: wrong places 0, files left out 300
+0 asked 1.09 s after the report, answered 1.17: wrong places 0, files left out 300
+0 asked 1.22 s after the report, answered 1.30: wrong places 0, files left out 300
+0 asked 1.32 s after the report, answered 1.38: wrong places 0, files left out 300
+0 asked 1.40 s after the report, answered 1.55: wrong places 0, files left out 300
+0 asked 1.59 s after the report, answered 1.70: wrong places 0, files left out 300
+0 asked 1.72 s after the report, answered 1.81: wrong places 0, files left out 0
+1 asked 0.00 s after the report, answered 0.14: wrong places 0, files left out 300
+1 asked 0.19 s after the report, answered 0.31: wrong places 0, files left out 300
+1 asked 0.37 s after the report, answered 0.44: wrong places 0, files left out 300
+1 asked 0.52 s after the report, answered 0.61: wrong places 0, files left out 300
+1 asked 0.69 s after the report, answered 0.94: wrong places 0, files left out 300
+1 asked 0.99 s after the report, answered 1.12: wrong places 0, files left out 300
+1 asked 1.18 s after the report, answered 1.39: wrong places 0, files left out 300
+1 asked 1.44 s after the report, answered 1.64: wrong places 0, files left out 300
+1 asked 1.70 s after the report, answered 2.01: wrong places 0, files left out 300
+1 asked 2.07 s after the report, answered 2.43: wrong places 0, files left out 300
+1 asked 2.50 s after the report, answered 2.89: wrong places 0, files left out 0

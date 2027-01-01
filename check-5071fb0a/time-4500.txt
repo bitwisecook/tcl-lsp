@@ -1,0 +1,16 @@
+== p10f46
+files 4522 first rename with the scan 8.6 s only 1 files
+rename alone: median 364 ms, longest 367 {'only 1 files'}
+move alone: median 42 ms, longest 45 {'only 0 files'}
+== p10f50
+files 4522 first rename with the scan 8.5 s only 1 files
+rename alone: median 433 ms, longest 442 {'only 1 files'}
+move alone: median 68 ms, longest 72 {'only 0 files'}
+== p10f46
+files 4522 first rename with the scan 8.2 s only 1 files
+rename alone: median 369 ms, longest 373 {'only 1 files'}
+move alone: median 43 ms, longest 47 {'only 0 files'}
+== p10f50
+files 4522 first rename with the scan 8.3 s only 1 files
+rename alone: median 431 ms, longest 448 {'only 1 files'}
+move alone: median 68 ms, longest 72 {'only 0 files'}

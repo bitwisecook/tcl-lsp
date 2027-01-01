@@ -1,0 +1,15 @@
+files 816 first rename with the scan 85.0 s right
+rename alone: median 872 ms, longest 917 {'right'}
+move alone: median 36 ms, longest 43 {'right'}
+a change of "other" each 1 s, rename: {'refused: the workspace changed while the rename was computed': 3, 'right': 3} median 10.07 s, longest 18.68
+a change of "other" each 1 s, move: {'right': 6} median 0.04 s, longest 0.44
+   quiet again, 56 changes: 0.86 s right
+a change of "user" each 1 s, rename: {'right': 6} median 0.96 s, longest 2.67
+a change of "user" each 1 s, move: {'right': 6} median 0.04 s, longest 0.45
+   quiet again, 10 changes: 0.86 s right
+a change of "other" each 0.2 s, rename: {'refused: the workspace changed while the rename was computed': 6} median 10.22 s, longest 11.28
+a change of "other" each 0.2 s, move: {'refused: the workspace changed while the rename was computed': 6} median 3.46 s, longest 3.59
+   quiet again, 417 changes: 0.92 s right
+a change of "user" each 0.2 s, rename: {'refused: cannot rename `zqwork` to `zqother`: the old name stands her': 6} median 1.39 s, longest 1.52
+a change of "user" each 0.2 s, move: {'refused: the workspace changed while the rename was computed': 6} median 3.60 s, longest 3.67
+   quiet again, 151 changes: 0.93 s right
