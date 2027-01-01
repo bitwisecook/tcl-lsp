@@ -1,0 +1,22 @@
+p10c8 1662 files {'diag': 583, 'opt': 623, 'minify': 223, 'format': 254} CPU s; not the same twice: 0
+p10r8 1662 files {'diag': 569, 'opt': 590, 'minify': 221, 'format': 255} CPU s; not the same twice: 16
+new diag exit codes {1: 1239, 0: 423}
+new opt exit codes {0: 1662}
+new minify exit codes {0: 1662}
+new format exit codes {0: 1662}
+new again exit codes {0: 1662}
+old diag exit codes {1: 1239, 0: 423}
+old opt exit codes {0: 1662}
+old minify exit codes {0: 1662}
+old format exit codes {0: 1662}
+old again exit codes {0: 1662}
+== diag: 1662 files, CPU 583 s against 569, largest memory 318 MB against 322, 15 files differ, exit code differs []
+   slower by 0.3 s and 30%: []
+== opt: 1662 files, CPU 623 s against 590, largest memory 1024 MB against 1020, 0 files differ, exit code differs []
+   slower by 0.3 s and 30%: [(1.4765625, 1.89, 1.28, 'modules/clay/clay.test.tcl'), (1.4740740740740739, 1.99, 1.35, 'modules/math/optimize.tcl'), (1.4591439688715955, 3.75, 2.57, 'modules/struct/graph_tcl.tcl'), (1.4210526315789476, 1.62, 1.14, 'modules/struct/tree1.tcl'), (1.4176470588235295, 2.41, 1.7, 'modules/struct/graph1.tcl'), (1.4090909090909092, 2.48, 1.76, 'modules/math/exact.tcl'), (1.401315789473684, 2.13, 1.52, 'modules/struct/list.tcl'), (1.4000000000000001, 1.33, 0.95, 'modules/docstrip/docstrip_util.tcl'), (1.3979057591623036, 2.67, 1.91, 'modules/struct/tree_tcl.tcl'), (1.3761755485893417, 4.39, 3.19, 'modules/snit/main2.tcl'), (1.329842931937173, 5.08, 3.82, 'modules/ftp/ftp.tcl')]
+== minify: 1662 files, CPU 223 s against 221, largest memory 110 MB against 110, 0 files differ, exit code differs []
+   slower by 0.3 s and 30%: [(3.0, 0.48, 0.16, 'modules/snit/main2.tcl'), (2.875, 0.46, 0.16, 'modules/ftp/ftp.tcl'), (2.8235294117647056, 0.48, 0.17, 'modules/snit/main1.tcl')]
+== format: 1662 files, CPU 254 s against 255, largest memory 110 MB against 110, 41 files differ, exit code differs []
+   slower by 0.3 s and 30%: []
+format not the same twice, new: 0 [] old: 16
+T4DONE

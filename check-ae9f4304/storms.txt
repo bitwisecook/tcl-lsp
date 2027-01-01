@@ -1,0 +1,11 @@
+tcl-lsp-server-p10c8 seed 802: 137 steps {'open': 21, 'dropclose': 4, 'pack': 11, 'edit': 107, 'command': 3, 'answers': 66, 'errors': 0, 'close': 7, 'conf': 2} open 60
+  probe median/p95/max 0.01 0.14 52.66 | requests 68.88 151.72 158.05
+  panics 0 []  unanswered 0 0
+  at rest after 42 s, fresh one 62 s
+  RESULT 540 asked, different 0 {}
+tcl-lsp-server-p10c8 seed 803: 185 steps {'close': 17, 'edit': 179, 'answers': 98, 'errors': 0, 'open': 26, 'conf': 6, 'pack': 12, 'dropclose': 2, 'command': 4} open 57
+  probe median/p95/max 0.01 0.06 54.86 | requests 68.21 199.87 286.20
+  panics 0 []  unanswered 0 0
+  at rest after 19 s, fresh one 58 s
+  RESULT 522 asked, different 0 {}
+DONE

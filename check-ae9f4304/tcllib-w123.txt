@@ -1,0 +1,18 @@
+p10c8 vs p10r8 REMOVED examples/dns/tk_sample.tcl 65 T100 Tainted variable $URL(host) flows into eval; possible code injection
+p10c8 vs p10r8 ADDED examples/httpd/httpd.tcl 28 T100 Tainted variable $::fossil_exe flows into exec; possible code injection
+p10c8 vs p10r8 REMOVED installer.tcl 343 T101 Tainted variable $config(valid) flows into puts; output may contain injected content
+p10c8 vs p10r8 ADDED modules/amazon-s3/S3.tcl 461 W210 Variable 'inchan' is read before it is set
+p10c8 vs p10r8 REMOVED modules/docstrip/docstrip_util.tcl 529 W210 Variable 'from' is read before it is set
+p10c8 vs p10r8 REMOVED modules/docstrip/docstrip_util.tcl 532 W210 Variable 'to' is read before it is set
+p10c8 vs p10r8 REMOVED modules/dtplite/dtplite.tcl 1524 T102 Tainted variable $base in option position of 'file copy' without '--' terminator; risk of option injection
+p10c8 vs p10r8 REMOVED modules/dtplite/dtplite.tcl 1524 T102 Tainted variable $style in option position of 'file copy' without '--' terminator; risk of option injection
+p10c8 vs p10r8 REMOVED modules/dtplite/dtplite.tcl 842 T101 Tainted variable $input flows into puts; output may contain injected content
+p10c8 vs p10r8 REMOVED modules/ftpd/ftpd.tcl 1548 T100 Tainted variable $data flows into expr operand; numeric coercion may misinterpret value (use Tcl numeric-valid
+p10c8 vs p10r8 REMOVED modules/ftpd/ftpd.tcl 2061 T100 Tainted variable $data flows into expr operand; numeric coercion may misinterpret value (use Tcl numeric-valid
+p10c8 vs p10r8 REMOVED modules/ident/ident.tcl 80 T101 Tainted variable $peer_port flows into puts; output may contain injected content
+p10c8 vs p10r8 REMOVED modules/ldap/ldap.tcl 1546 W210 Variable 'url' is read before it is set; did you mean 'urls'?
+p10c8 vs p10r8 REMOVED modules/ldap/ldap.tcl 700 T100 Tainted variable $cmd flows into eval; possible code injection
+p10c8 vs p10r8 REMOVED modules/nettool/build/build.tcl 72 T100 Tainted variable $endport flows into expr operand; numeric coercion may misinterpret value (use Tcl numeric-va
+p10c8 vs p10r8 REMOVED modules/nettool/build/build.tcl 72 T100 Tainted variable $i flows into expr operand; numeric coercion may misinterpret value (use Tcl numeric-validati
+p10c8 vs p10r8 REMOVED modules/yaml/yaml.tcl 178 T100 Tainted variable $buffer flows into open; possible code injection
+== p10c8 against p10r8 {('REMOVED', 'T100'): 7, ('ADDED', 'T100'): 1, ('REMOVED', 'T101'): 3, ('ADDED', 'W210'): 1, ('REMOVED', 'W210'): 3, ('REMOVED', 'T102'): 2} totals 48503 48516 882 files

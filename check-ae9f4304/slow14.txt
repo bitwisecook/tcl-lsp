@@ -1,0 +1,17 @@
+opt    clay/clay.test           p10c8 1.75 p10r8 1.31 v227 2.00 1.33x
+opt    math/optimize            p10c8 1.86 p10r8 1.37 v227 1.24 1.35x
+opt    struct/graph_tcl         p10c8 3.51 p10r8 2.61 v227 2.23 1.35x
+opt    struct/tree1             p10c8 1.56 p10r8 1.18 v227 1.09 1.33x
+opt    struct/graph1            p10c8 2.36 p10r8 1.77 v227 1.45 1.34x
+opt    math/exact               p10c8 2.40 p10r8 1.73 v227 1.74 1.39x
+opt    struct/list              p10c8 2.13 p10r8 1.56 v227 1.53 1.36x
+opt    docstrip/docstrip_util   p10c8 1.31 p10r8 0.93 v227 0.93 1.41x
+opt    struct/tree_tcl          p10c8 2.53 p10r8 1.86 v227 1.64 1.35x
+opt    snit/main2               p10c8 3.96 p10r8 3.20 v227 2.61 1.24x
+opt    ftp/ftp                  p10c8 4.71 p10r8 3.75 v227 1.99 1.26x
+minify snit/main2               p10c8 0.44 p10r8 0.16 v227 0.41 2.70x
+minify ftp/ftp                  p10c8 0.41 p10r8 0.16 v227 0.41 2.55x
+minify snit/main1               p10c8 0.43 p10r8 0.17 v227 0.41 2.57x
+diag   snit/main2               p10c8 3.91 p10r8 3.73 v227 5.98 1.05x
+diag   ftp/ftp                  p10c8 2.80 p10r8 2.44 v227 2.69 1.15x
+diag   struct/graph_tcl         p10c8 2.43 p10r8 2.41 v227 3.30 1.01x

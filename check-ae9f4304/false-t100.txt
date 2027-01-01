@@ -1,0 +1,31 @@
+--- 3.tcl
+proc f {} {
+  if {![info exists ::e]} { set ::e fossil }
+  return [exec $::e]
+}
+f
+p10c8: /tmp/r/h/3.tcl:3:3: warning T100     Tainted variable $::e flows into exec; possible code injection
+p10f50: 
+p10r8: 
+v227: 
+--- h.tcl
+proc f {} {
+  variable e
+  if {![info exists e]} { set e fossil }
+  return [exec $e]
+}
+f
+p10c8: /tmp/r/h/h.tcl:4:3: warning T100     Tainted variable $e flows into exec; possible code injection
+p10f50: 
+p10r8: 
+v227: 
+--- i.tcl
+proc f {} {
+  if {$::q} { set ::e fossil }
+  return [exec $::e]
+}
+f
+p10c8: /tmp/r/h/i.tcl:3:3: warning T100     Tainted variable $::e flows into exec; possible code injection
+p10f50: 
+p10r8: 
+v227: 

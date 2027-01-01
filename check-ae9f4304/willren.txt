@@ -1,0 +1,11 @@
+files 600 alone 66 ms
+4 create answer 2.4 ms after the change ['new.tcl']
+19 create answer 16.8 ms after the change ['new.tcl']
+22 create answer 13.1 ms after the change ['new.tcl']
+  1 change answered first
+  9 change right
+  3 create WRONG
+  2 create answered first
+  5 create right
+  3 delete answered first
+  7 delete right

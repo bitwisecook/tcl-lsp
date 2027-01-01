@@ -1,0 +1,138 @@
+--- old/modules/ldap/ldap.tcl
++++ new/modules/ldap/ldap.tcl
+@@ -3,5 +3,4 @@
+ /tmp/steward/tcllib-src/modules/ldap/ldap.tcl:549:1: hint    W112     Trailing whitespace
+ /tmp/steward/tcllib-src/modules/ldap/ldap.tcl:578:1: hint    W112     Trailing whitespace
+-/tmp/steward/tcllib-src/modules/ldap/ldap.tcl:700:10: warning T100     Tainted variable $cmd flows into eval; possible code injection
+ /tmp/steward/tcllib-src/modules/ldap/ldap.tcl:700:10: warning W101     eval with substituted arguments risks code injection. Prefer direct invocation or {*}$cmdList to preserve argument boundaries.
+ /tmp/steward/tcllib-src/modules/ldap/ldap.tcl:807:38: warning W212     'namespace which' expects a variable name, got substitution ($handle). Did you mean 'handle'?
+@@ -13,5 +12,4 @@
+ /tmp/steward/tcllib-src/modules/ldap/ldap.tcl:1537:1: hint    W112     Trailing whitespace
+ /tmp/steward/tcllib-src/modules/ldap/ldap.tcl:1543:3: hint    W112     Trailing whitespace
+-/tmp/steward/tcllib-src/modules/ldap/ldap.tcl:1546:2: warning W210     Variable 'url' is read before it is set; did you mean 'urls'?
+ /tmp/steward/tcllib-src/modules/ldap/ldap.tcl:1548:23: hint    W112     Trailing whitespace
+ /tmp/steward/tcllib-src/modules/ldap/ldap.tcl:1550:43: hint    W112     Trailing whitespace
+--- old/modules/amazon-s3/S3.tcl
++++ new/modules/amazon-s3/S3.tcl
+@@ -16,4 +16,5 @@
+ /tmp/steward/tcllib-src/modules/amazon-s3/S3.tcl:389:6: hint    W302     catch without a result variable silently swallows errors. Consider capturing the result: catch {…} result
+ /tmp/steward/tcllib-src/modules/amazon-s3/S3.tcl:457:31: warning W103     open with a dynamic argument (variable or command substitution): if the value starts with "|", it will execute a command pipeline. Validate input or use explicit I/O commands.
++/tmp/steward/tcllib-src/modules/amazon-s3/S3.tcl:461:13: warning W210     Variable 'inchan' is read before it is set
+ /tmp/steward/tcllib-src/modules/amazon-s3/S3.tcl:473:31: warning W103     open with a dynamic argument (variable or command substitution): if the value starts with "|", it will execute a command pipeline. Validate input or use explicit I/O commands.
+ /tmp/steward/tcllib-src/modules/amazon-s3/S3.tcl:533:29: hint    W110     Use 'ne' instead of '!=' for string comparison in expressions to avoid ambiguous numeric/string coercion.
+--- old/modules/ftpd/ftpd.tcl
++++ new/modules/ftpd/ftpd.tcl
+@@ -56,5 +56,4 @@
+ /tmp/steward/tcllib-src/modules/ftpd/ftpd.tcl:1503:34: hint    W214     Parameter 'list' of proc '::ftpd::command::SYST' is unused
+ /tmp/steward/tcllib-src/modules/ftpd/ftpd.tcl:1538:1: hint    W112     Trailing whitespace
+-/tmp/steward/tcllib-src/modules/ftpd/ftpd.tcl:1548:8: warning T100     Tainted variable $data flows into expr operand; numeric coercion may misinterpret value (use Tcl numeric-validation guards)
+ /tmp/steward/tcllib-src/modules/ftpd/ftpd.tcl:1548:22: hint    W110     Use 'ne' instead of '!=' for string comparison in expressions to avoid ambiguous numeric/string coercion.
+ /tmp/steward/tcllib-src/modules/ftpd/ftpd.tcl:1573:19: hint    W110     Use 'eq' instead of '==' for string comparison in expressions to avoid ambiguous numeric/string coercion.
+@@ -84,5 +83,4 @@
+ /tmp/steward/tcllib-src/modules/ftpd/ftpd.tcl:2013:34: hint    W214     Parameter 'argument' of proc '::ftpd::command::PASV' is unused
+ /tmp/steward/tcllib-src/modules/ftpd/ftpd.tcl:2030:1: hint    W112     Trailing whitespace
+-/tmp/steward/tcllib-src/modules/ftpd/ftpd.tcl:2061:8: warning T100     Tainted variable $data flows into expr operand; numeric coercion may misinterpret value (use Tcl numeric-validation guards)
+ /tmp/steward/tcllib-src/modules/ftpd/ftpd.tcl:2061:22: hint    W110     Use 'ne' instead of '!=' for string comparison in expressions to avoid ambiguous numeric/string coercion.
+ /tmp/steward/tcllib-src/modules/ftpd/ftpd.tcl:2062:19: warning W216     `${sock}(sock2)` is parsed as scalar `${sock}` followed by literal text `(sock2)`; did you mean `$sock(sock2)` for array element access?
+--- old/modules/dtplite/dtplite.tcl
++++ new/modules/dtplite/dtplite.tcl
+@@ -9,9 +9,6 @@
+ /tmp/steward/tcllib-src/modules/dtplite/dtplite.tcl:772:39: hint    W214     Parameter 'label' of proc '::dtplite::CheckPresence' is unused
+ /tmp/steward/tcllib-src/modules/dtplite/dtplite.tcl:774:14: warning W212     'variable' expects a variable name, got substitution ($option). Did you mean 'option'?
+-/tmp/steward/tcllib-src/modules/dtplite/dtplite.tcl:842:18: warning T101     Tainted variable $input flows into puts; output may contain injected content
+ /tmp/steward/tcllib-src/modules/dtplite/dtplite.tcl:1095:15: hint    W110     Use 'eq' instead of '==' for string comparison in expressions to avoid ambiguous numeric/string coercion.
+-/tmp/steward/tcllib-src/modules/dtplite/dtplite.tcl:1524:22: warning T102     Tainted variable $style in option position of 'file copy' without '--' terminator; risk of option injection
+ /tmp/steward/tcllib-src/modules/dtplite/dtplite.tcl:1524:22: info    W304     'file copy' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk.
+-/tmp/steward/tcllib-src/modules/dtplite/dtplite.tcl:1524:29: warning T102     Tainted variable $base in option position of 'file copy' without '--' terminator; risk of option injection
+ /tmp/steward/tcllib-src/modules/dtplite/dtplite.tcl:1566:9: warning W216     `${t}($md(section))` is parsed as scalar `${t}` followed by literal text `($md(section))`; did you mean `$t($md(section))` for array element access?
+ /tmp/steward/tcllib-src/modules/dtplite/dtplite.tcl:1577:6: warning S102     'keys' oscillates between string and list across loop iterations (thunking)
+--- old/modules/yaml/yaml.tcl
++++ new/modules/yaml/yaml.tcl
+@@ -1,4 +1,3 @@
+ /tmp/steward/tcllib-src/modules/yaml/yaml.tcl:130:26: hint    W214     Parameter 'argv' of proc '::yaml::setOptions' is unused
+-/tmp/steward/tcllib-src/modules/yaml/yaml.tcl:178:9: warning T100     Tainted variable $buffer flows into open; possible code injection
+ /tmp/steward/tcllib-src/modules/yaml/yaml.tcl:178:22: warning W103     open with a dynamic argument (variable or command substitution): if the value starts with "|", it will execute a command pipeline. Validate input or use explicit I/O commands.
+ /tmp/steward/tcllib-src/modules/yaml/yaml.tcl:247:19: warning W307     Non-literal command name — cannot statically analyse
+--- old/modules/docstrip/docstrip_util.tcl
++++ new/modules/docstrip/docstrip_util.tcl
+@@ -46,6 +46,4 @@
+ /tmp/steward/tcllib-src/modules/docstrip/docstrip_util.tcl:489:13: warning S101     'repl' merges string and list at control-flow join
+ /tmp/steward/tcllib-src/modules/docstrip/docstrip_util.tcl:489:13: warning S101     'repl' merges string and list at control-flow join
+-/tmp/steward/tcllib-src/modules/docstrip/docstrip_util.tcl:529:22: warning W210     Variable 'from' is read before it is set
+-/tmp/steward/tcllib-src/modules/docstrip/docstrip_util.tcl:532:43: warning W210     Variable 'to' is read before it is set
+ /tmp/steward/tcllib-src/modules/docstrip/docstrip_util.tcl:561:23: warning W101     eval with substituted arguments risks code injection. Prefer direct invocation or {*}$cmdList to preserve argument boundaries.
+ /tmp/steward/tcllib-src/modules/docstrip/docstrip_util.tcl:589:16: warning W103     open with a dynamic argument (variable or command substitution): if the value starts with "|", it will execute a command pipeline. Validate input or use explicit I/O commands.
+--- old/apps/page.tcl
++++ new/apps/page.tcl
+@@ -4,4 +4,6 @@
+ /tmp/steward/tcllib-wide/apps/page.tcl:411:17: warning T101     Tainted variable $argv0 flows into puts; output may contain injected content
+ /tmp/steward/tcllib-wide/apps/page.tcl:411:17: warning T101     Tainted variable $text flows into puts; output may contain injected content
++/tmp/steward/tcllib-wide/apps/page.tcl:443:5: warning W210     Variable 'po' is read before it is set
++/tmp/steward/tcllib-wide/apps/page.tcl:474:5: warning W210     Variable 'po' is read before it is set
+ /tmp/steward/tcllib-wide/apps/page.tcl:505:9: warning W210     Variable 'po' is read before it is set
+ /tmp/steward/tcllib-wide/apps/page.tcl:511:24: warning W210     Variable 'id' is read before it is set
+--- old/installer.tcl
++++ new/installer.tcl
+@@ -31,5 +31,4 @@
+ /tmp/steward/tcllib-src/installer.tcl:221:32: warning T102     Tainted variable $adst in option position of 'file copy' without '--' terminator; risk of option injection
+ /tmp/steward/tcllib-src/installer.tcl:298:11: hint    W302     catch without a result variable silently swallows errors. Consider capturing the result: catch {…} result
+-/tmp/steward/tcllib-src/installer.tcl:343:6: warning T101     Tainted variable $config(valid) flows into puts; output may contain injected content
+ /tmp/steward/tcllib-src/installer.tcl:343:11: warning T101     Tainted variable $config flows into puts; output may contain injected content
+ /tmp/steward/tcllib-src/installer.tcl:386:18: hint    W110     Use 'eq' instead of '==' for string comparison in expressions to avoid ambiguous numeric/string coercion.
+--- old/examples/oreilly-oscon2001/oscon.tcl
++++ new/examples/oreilly-oscon2001/oscon.tcl
+@@ -2,4 +2,5 @@
+ /tmp/steward/tcllib-wide/examples/oreilly-oscon2001/oscon.tcl:43:15: hint    W110     Use 'eq' instead of '==' for string comparison in expressions to avoid ambiguous numeric/string coercion.
+ /tmp/steward/tcllib-wide/examples/oreilly-oscon2001/oscon.tcl:62:10: warning T101     Tainted variable $argv0 flows into puts; output may contain injected content
++/tmp/steward/tcllib-wide/examples/oreilly-oscon2001/oscon.tcl:87:5: warning T100     Tainted variable $htmlfile flows into open; possible code injection
+ /tmp/steward/tcllib-wide/examples/oreilly-oscon2001/oscon.tcl:87:34: warning W103     open with a dynamic argument (variable or command substitution): if the value starts with "|", it will execute a command pipeline. Validate input or use explicit I/O commands.
+ /tmp/steward/tcllib-wide/examples/oreilly-oscon2001/oscon.tcl:111:18: hint    W110     Use 'ne' instead of '!=' for string comparison in expressions to avoid ambiguous numeric/string coercion.
+--- old/examples/httpd/httpd.tcl
++++ new/examples/httpd/httpd.tcl
+@@ -1,2 +1,3 @@
++/tmp/steward/tcllib-src/examples/httpd/httpd.tcl:28:3: warning T100     Tainted variable $::fossil_exe flows into exec; possible code injection
+ /tmp/steward/tcllib-src/examples/httpd/httpd.tcl:28:16: info    W304     'exec' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk.
+ /tmp/steward/tcllib-src/examples/httpd/httpd.tcl:37:9: hint    W211     Variable 'prefix' is set but never used
+--- old/modules/nettool/build/build.tcl
++++ new/modules/nettool/build/build.tcl
+@@ -12,6 +12,4 @@
+   }]}
+ /tmp/steward/tcllib-src/modules/nettool/build/build.tcl:59:7: hint    W302     catch without a result variable silently swallows errors. Consider capturing the result: catch {…} result
+-/tmp/steward/tcllib-src/modules/nettool/build/build.tcl:72:30: warning T100     Tainted variable $endport flows into expr operand; numeric coercion may misinterpret value (use Tcl numeric-validation guards)
+-/tmp/steward/tcllib-src/modules/nettool/build/build.tcl:72:30: warning T100     Tainted variable $i flows into expr operand; numeric coercion may misinterpret value (use Tcl numeric-validation guards)
+ /tmp/steward/tcllib-src/modules/nettool/build/build.tcl:82:16: warning W103     open with a dynamic argument (variable or command substitution): if the value starts with "|", it will execute a command pipeline. Validate input or use explicit I/O commands.
+ /tmp/steward/tcllib-src/modules/nettool/build/build.tcl:92:7: hint    W211     Variable 'avail' is set but never used
+--- old/examples/nntp/postnews.tcl
++++ new/examples/nntp/postnews.tcl
+@@ -7,4 +7,5 @@
+ /tmp/steward/tcllib-wide/examples/nntp/postnews.tcl:37:17: warning T101     Tainted variable $argv0 flows into puts; output may contain injected content
+ /tmp/steward/tcllib-wide/examples/nntp/postnews.tcl:37:17: warning T101     Tainted variable $articlefile flows into puts; output may contain injected content
++/tmp/steward/tcllib-wide/examples/nntp/postnews.tcl:44:1: warning T100     Tainted variable $articlefile flows into open; possible code injection
+ /tmp/steward/tcllib-wide/examples/nntp/postnews.tcl:44:42: warning W103     open with a dynamic argument (variable or command substitution): if the value starts with "|", it will execute a command pipeline. Validate input or use explicit I/O commands.
+ /tmp/steward/tcllib-wide/examples/nntp/postnews.tcl:46:6: warning T101     Tainted variable $spoolpath flows into puts; output may contain injected content
+--- old/examples/nntp/pullnews.tcl
++++ new/examples/nntp/pullnews.tcl
+@@ -2,4 +2,8 @@
+ /tmp/steward/tcllib-wide/examples/nntp/pullnews.tcl:61:17: warning T101     Tainted variable $argv0 flows into puts; output may contain injected content
+ /tmp/steward/tcllib-wide/examples/nntp/pullnews.tcl:89:11: warning T100     Tainted variable $lasthandled flows into expr operand; numeric coercion may misinterpret value (use Tcl numeric-validation guards)
++/tmp/steward/tcllib-wide/examples/nntp/pullnews.tcl:107:2: warning T100     Tainted variable $args flows into exec; possible code injection
++/tmp/steward/tcllib-wide/examples/nntp/pullnews.tcl:107:2: warning T100     Tainted variable $storecommand flows into exec; possible code injection
++/tmp/steward/tcllib-wide/examples/nntp/pullnews.tcl:109:2: warning T100     Tainted variable $args flows into exec; possible code injection
++/tmp/steward/tcllib-wide/examples/nntp/pullnews.tcl:109:2: warning T100     Tainted variable $storecommand flows into exec; possible code injection
+ /tmp/steward/tcllib-wide/examples/nntp/pullnews.tcl:109:18: info    W304     'exec' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk.
+ /tmp/steward/tcllib-wide/examples/nntp/pullnews.tcl:114:17: hint    W112     Trailing whitespace
+--- old/modules/ident/ident.tcl
++++ new/modules/ident/ident.tcl
+@@ -2,4 +2,3 @@
+ /tmp/steward/tcllib-src/modules/ident/ident.tcl:60:10: warning W101     eval with substituted arguments risks code injection. Prefer direct invocation or {*}$cmdList to preserve argument boundaries.
+ /tmp/steward/tcllib-src/modules/ident/ident.tcl:67:1: hint    W112     Trailing whitespace
+-/tmp/steward/tcllib-src/modules/ident/ident.tcl:80:16: warning T101     Tainted variable $peer_port flows into puts; output may contain injected content
+ /tmp/steward/tcllib-src/modules/ident/ident.tcl:88:6: hint    W112     Trailing whitespace
+--- old/examples/dns/tk_sample.tcl
++++ new/examples/dns/tk_sample.tcl
+@@ -15,5 +15,4 @@
+ /tmp/steward/tcllib-src/examples/dns/tk_sample.tcl:63:32: hint    W110     Use 'eq' instead of '==' for string comparison in expressions to avoid ambiguous numeric/string coercion.
+ /tmp/steward/tcllib-src/examples/dns/tk_sample.tcl:65:13: warning T100     Tainted variable $URL flows into eval; possible code injection
+-/tmp/steward/tcllib-src/examples/dns/tk_sample.tcl:65:13: warning T100     Tainted variable $URL(host) flows into eval; possible code injection
+ /tmp/steward/tcllib-src/examples/dns/tk_sample.tcl:65:27: warning W120     "uri::join" requires `package require uri`
+ /tmp/steward/tcllib-src/examples/dns/tk_sample.tcl:65:37: warning W101     eval with substituted arguments risks code injection. Prefer direct invocation or {*}$cmdList to preserve argument boundaries.

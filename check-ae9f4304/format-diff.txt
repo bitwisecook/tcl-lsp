@@ -1,0 +1,794 @@
+--- old/modules/snit/main1.tcl
++++ new/modules/snit/main1.tcl
+@@ -739,7 +739,6 @@
+     # contain the macros defined below.
+     set defscript \
+-        [Expand $defscript %TYPE%         $type %IVARDECS%     $compile(ivprocdec) %TVARDECS%     $compile(tvprocdec) \
+-        %TCONSTBODY%   $compile(typeconstructor) %INSTANCEVARS% $compile(instancevars) %TYPEVARS%     \
+-        $compile(typevars) ]
++        [Expand $defscript %TYPE% $type %IVARDECS% $compile(ivprocdec) %TVARDECS% $compile(tvprocdec) %TCONSTBODY% \
++        $compile(typeconstructor) %INSTANCEVARS% $compile(instancevars) %TYPEVARS% $compile(typevars) ]
+ 
+     array unset compile
+--- old/modules/snit/main2.tcl
++++ new/modules/snit/main2.tcl
+@@ -557,7 +557,6 @@
+     # contain the macros defined below.
+     set defscript \
+-        [Expand $defscript %TYPE%         $type %IVARDECS%     $compile(ivprocdec) %TVARDECS%     $compile(tvprocdec) \
+-        %TCONSTBODY%   $compile(typeconstructor) %INSTANCEVARS% $compile(instancevars) %TYPEVARS%     \
+-        $compile(typevars) ]
++        [Expand $defscript %TYPE% $type %IVARDECS% $compile(ivprocdec) %TVARDECS% $compile(tvprocdec) %TCONSTBODY% \
++        $compile(typeconstructor) %INSTANCEVARS% $compile(instancevars) %TYPEVARS% $compile(typevars) ]
+ 
+     array unset compile
+--- old/modules/mime/mime.tcl
++++ new/modules/mime/mime.tcl
+@@ -1189,6 +1189,5 @@
+         {} {
+             array set properties \
+-                [list content  $state(content) encoding $state(encoding) params   $state(params) size     \
+-                [getsize $token]]
++                [list content $state(content) encoding $state(encoding) params $state(params) size [getsize $token]]
+             if {[info exists state(parts)]} {
+                 set properties(parts) $state(parts)
+@@ -2539,7 +2538,7 @@
+ 
+         lappend result \
+-            [list address  $address comment  $state(comment) domain   $state(domain) error    $state(error) friendly \
+-            $friendly group    $state(group) local    $state(local) memberP  $state(memberP) phrase   $state(phrase) \
+-            proper   $proper route    $state(route)]
++            [list address $address comment $state(comment) domain $state(domain) error $state(error) friendly \
++            $friendly group $state(group) local $state(local) memberP $state(memberP) phrase $state(phrase) proper \
++            $proper route $state(route)]
+     }
+ 
+--- old/modules/ldap/ldap.tcl
++++ new/modules/ldap/ldap.tcl
+@@ -1138,10 +1138,9 @@
+     if {$credentials ne {}} {
+         set request \
+-            [  asnApplicationConstr 0 [asnInteger 3] [asnOctetString $name] \
++            [ asnApplicationConstr 0 [asnInteger 3] [asnOctetString $name] \
+             [asnChoiceConstr 3 [asnOctetString $mech] [asnOctetString $credentials] ] ]
+     } else {
+         set request \
+-            [   asnApplicationConstr 0 [asnInteger 3] [asnOctetString $name] \
+-            [asnChoiceConstr 3 [asnOctetString $mech] ] ]
++            [ asnApplicationConstr 0 [asnInteger 3] [asnOctetString $name] [asnChoiceConstr 3 [asnOctetString $mech] ] ]
+     }
+     return $request
+@@ -1383,6 +1382,6 @@
+     set request \
+         [asnApplicationConstr 3 [asnOctetString $baseObject] [asnEnumeration $scope] [asnEnumeration $derefAliases] \
+-        [asnInteger     $sizeLimit] [asnInteger     $timeLimit] [asnBoolean     $attrsOnly] $berFilter \
+-        [asnSequence    $berAttributes] ]
++        [asnInteger $sizeLimit] [asnInteger $timeLimit] [asnBoolean $attrsOnly] $berFilter \
++        [asnSequence $berAttributes] ]
+ }
+ 
+@@ -1761,10 +1760,9 @@
+     #----------------------------------------------------------
+     if {[string equal $newSuperior "!"]} then {
+-        set request \
+-            [asnApplicationConstr 12 [asnOctetString $dn ] [asnOctetString $newrdn ] [asnBoolean     $deleteOld ] ]
++        set request [asnApplicationConstr 12 [asnOctetString $dn ] [asnOctetString $newrdn ] [asnBoolean $deleteOld ] ]
+     } else {
+         set request \
+-            [asnApplicationConstr 12 [asnOctetString $dn ] [asnOctetString $newrdn ] [asnBoolean     $deleteOld ] \
+-            [asnContext     0 $newSuperior] ]
++            [asnApplicationConstr 12 [asnOctetString $dn ] [asnOctetString $newrdn ] [asnBoolean $deleteOld ] \
++            [asnContext 0 $newSuperior] ]
+     }
+     set messageId [SendMessage $handle $request]
+--- old/sak.tcl
++++ new/sak.tcl
+@@ -810,6 +810,5 @@
+     set out [file join $distribution ${package_name}.spec]
+ 
+-    write_out $out \
+-        [string map [list @PACKAGE_VERSION@ $package_version @PACKAGE_NAME@    $package_name] [get_input $in]]
++    write_out $out [string map [list @PACKAGE_VERSION@ $package_version @PACKAGE_NAME@ $package_name] [get_input $in]]
+     return
+ }
+@@ -823,6 +822,5 @@
+     set out [file join $distribution ${package_name}.yml]
+ 
+-    write_out $out \
+-        [string map [list @PACKAGE_VERSION@ $package_version @PACKAGE_NAME@    $package_name] [get_input $in]]
++    write_out $out [string map [list @PACKAGE_VERSION@ $package_version @PACKAGE_NAME@ $package_name] [get_input $in]]
+     return
+ }
+--- old/modules/ftpd/ftpd.tcl
++++ new/modules/ftpd/ftpd.tcl
+@@ -36,6 +36,6 @@
+     if {![info exists cfg]} {
+         array set cfg \
+-            [list closeCmd    {} authIpCmd   {} authUsrCmd  {::ftpd::anonAuth} authFileCmd {::ftpd::fileAuth} logCmd   \
+-               {::ftpd::logStderr} fsCmd       {::ftpd::fsFile::fs} xferDoneCmd {}]
++            [list closeCmd {} authIpCmd {} authUsrCmd {::ftpd::anonAuth} authFileCmd {::ftpd::fileAuth} logCmd \
++            {::ftpd::logStderr} fsCmd {::ftpd::fsFile::fs} xferDoneCmd {}]
+     }
+ 
+@@ -43,24 +43,22 @@
+     if {![info exists commands]} {
+         array set commands \
+-            [list ABOR       {ABOR (abort operation)} ACCT       {(specify account); unimplemented.} ALLO       \
+-            {(allocate storage - vacuously); unimplemented.} APPE       {APPE <sp> file-name} CDUP       \
+-            {CDUP (change to parent directory)} CWD        {CWD [ <sp> directory-name ]} DELE       \
+-            {DELE <sp> file-name} HELP       {HELP [ <sp> <string> ]} LIST       {LIST [ <sp> path-name ]} NLST       \
+-            {NLST [ <sp> path-name ]} MAIL       {(mail to user); unimplemented.} MDTM       {MDTM <sp> path-name} MKD \
+-                   {MKD <sp> path-name} MLFL       {(mail file); unimplemented.} MODE       \
+-            {(specify transfer mode); unimplemented.} MRCP       {(mail recipient); unimplemented.} MRSQ       \
+-            {(mail recipient scheme question); unimplemented.} MSAM       \
+-            {(mail send to terminal and mailbox); unimplemented.} MSND       {(mail send to terminal); unimplemented.} \
+-            MSOM       {(mail send to terminal or mailbox); unimplemented.} NOOP       {NOOP} PASS       \
+-            {PASS <sp> password} PASV       {(set server in passive mode); unimplemented.} PORT       \
+-            {PORT <sp> b0, b1, b2, b3, b4, b5} PWD        {PWD (return current directory)} QUIT       \
+-            {QUIT (terminate service)} REIN       {REIN (reinitialize server state)} REST       \
+-            {(restart command); unimplemented.} RETR       {RETR <sp> file-name} RMD        {RMD <sp> path-name} RNFR  \
+-                 {RNFR <sp> file-name} RNTO       {RNTO <sp> file-name} SIZE       {SIZE <sp> path-name} SMNT       \
+-            {(structure mount); unimplemented.} STOR       {STOR <sp> file-name} STOU       {STOU <sp> file-name} STRU \
+-                  {(specify file structure); unimplemented.} SYST       {SYST (get type of operating system)} TYPE     \
+-              {TYPE <sp> [ A | E | I | L ]} USER       {USER <sp> username} XCUP       \
+-            {XCUP (change to parent directory)} XCWD       {XCWD [ <sp> directory-name ]} XMKD       \
+-            {XMKD <sp> path-name} XPWD       {XPWD (return current directory)} XRMD       {XRMD <sp> path-name}]
++            [list ABOR {ABOR (abort operation)} ACCT {(specify account); unimplemented.} ALLO \
++            {(allocate storage - vacuously); unimplemented.} APPE {APPE <sp> file-name} CDUP \
++            {CDUP (change to parent directory)} CWD {CWD [ <sp> directory-name ]} DELE {DELE <sp> file-name} HELP \
++            {HELP [ <sp> <string> ]} LIST {LIST [ <sp> path-name ]} NLST {NLST [ <sp> path-name ]} MAIL \
++            {(mail to user); unimplemented.} MDTM {MDTM <sp> path-name} MKD {MKD <sp> path-name} MLFL \
++            {(mail file); unimplemented.} MODE {(specify transfer mode); unimplemented.} MRCP \
++            {(mail recipient); unimplemented.} MRSQ {(mail recipient scheme question); unimplemented.} MSAM \
++            {(mail send to terminal and mailbox); unimplemented.} MSND {(mail send to terminal); unimplemented.} MSOM \
++            {(mail send to terminal or mailbox); unimplemented.} NOOP {NOOP} PASS {PASS <sp> password} PASV \
++            {(set server in passive mode); unimplemented.} PORT {PORT <sp> b0, b1, b2, b3, b4, b5} PWD \
++            {PWD (return current directory)} QUIT {QUIT (terminate service)} REIN {REIN (reinitialize server state)} \
++            REST {(restart command); unimplemented.} RETR {RETR <sp> file-name} RMD {RMD <sp> path-name} RNFR \
++            {RNFR <sp> file-name} RNTO {RNTO <sp> file-name} SIZE {SIZE <sp> path-name} SMNT \
++            {(structure mount); unimplemented.} STOR {STOR <sp> file-name} STOU {STOU <sp> file-name} STRU \
++            {(specify file structure); unimplemented.} SYST {SYST (get type of operating system)} TYPE \
++            {TYPE <sp> [ A | E | I | L ]} USER {USER <sp> username} XCUP {XCUP (change to parent directory)} XCWD \
++            {XCWD [ <sp> directory-name ]} XMKD {XMKD <sp> path-name} XPWD {XPWD (return current directory)} XRMD \
++            {XRMD <sp> path-name}]
+     }
+ 
+@@ -111,10 +109,10 @@
+     array set cfg \
+         [cmdline::getoptions args \
+-        [list [list closeCmd.arg    $cfg(closeCmd)    {Callback when a connection is closed.}] \
+-        [list authIpCmd.arg   $cfg(authIpCmd)   {Callback to authenticate new connections based on the ip-address of the peer. Optional}] [list authUsrCmd.arg  $cfg(authUsrCmd)  {Callback to authenticate new connections based on the user logging in.}] \
++        [list [list closeCmd.arg $cfg(closeCmd) {Callback when a connection is closed.}] \
++        [list authIpCmd.arg $cfg(authIpCmd) {Callback to authenticate new connections based on the ip-address of the peer. Optional}] [list authUsrCmd.arg $cfg(authUsrCmd) {Callback to authenticate new connections based on the user logging in.}] \
+         [list authFileCmd.arg $cfg(authFileCmd) {Callback to accept or deny a users access to read and write to a specific path or file.}] \
+-        [list logCmd.arg      $cfg(logCmd)      {Callback for log information generated by the FTP engine.}] \
++        [list logCmd.arg $cfg(logCmd) {Callback for log information generated by the FTP engine.}] \
+         [list xferDoneCmd.arg $cfg(xferDoneCmd) {Callback for transfer completion notification. Optional}] \
+-        [list fsCmd.arg       $cfg(fsCmd)       {Callback to connect the engine to the filesystem it operates on.}]]]
++        [list fsCmd.arg $cfg(fsCmd) {Callback to connect the engine to the filesystem it operates on.}]]]
+     return
+ }
+@@ -430,7 +428,5 @@
+     }
+ 
+-    array set data \
+-        [list access          0 ip              $ipaddr state		command buffering	line cwd		"$cwd" mode		binary sock2a  \
+-                "" sock2           ""]
++    array set data [list access 0 ip $ipaddr state command buffering line cwd "$cwd" mode binary sock2a "" sock2 ""]
+ 
+     fconfigure $sock -buffering line
+@@ -1106,7 +1102,5 @@
+ 
+     # Reinitialize the user and connection data.
+-    array set data \
+-        [list access          0 state		command buffering	line cwd		"$::ftpd::cwd" mode		binary sock2a          "" \
+-        sock2           ""]
++    array set data [list access 0 state command buffering line cwd "$::ftpd::cwd" mode binary sock2a "" sock2 ""]
+ 
+     return
+--- old/modules/fileutil/fileutil.tcl
++++ new/modules/fileutil/fileutil.tcl
+@@ -203,10 +203,10 @@
+     set res \
+         [lsort -unique \
+-        [concat [glob -nocomplain -directory $current -types f          -- *] \
++        [concat [glob -nocomplain -directory $current -types f -- *] \
+         [glob -nocomplain -directory $current -types {hidden f} -- *]]]
+ 
+     # Look for broken links (They are reported as neither file nor directory).
+     foreach l \
+-        [lsort -unique [concat [glob -nocomplain -directory $current -types l          -- *] [glob -nocomplain -directory $current -types {hidden l} -- *]]] \
++        [lsort -unique [concat [glob -nocomplain -directory $current -types l -- *] [glob -nocomplain -directory $current -types {hidden l} -- *]]] \
+         {
+         if {[file isfile      $l]} continue
+@@ -224,5 +224,5 @@
+ 
+     lsort -unique \
+-        [concat [glob -nocomplain -directory $current -types d          -- *] \
++        [concat [glob -nocomplain -directory $current -types d -- *] \
+         [glob -nocomplain -directory $current -types {hidden d} -- *]]
+ }
+--- old/modules/math/calculus.tcl
++++ new/modules/math/calculus.tcl
+@@ -259,7 +259,6 @@
+ 
+     set dpoints \
+-        [list $alpha    $alpha    $alpha $alpha    $alpha    $minalpha $alpha    $minalpha $alpha $alpha    $minalpha \
+-        $minalpha $minalpha $alpha    $alpha $minalpha $alpha    $minalpha $minalpha $minalpha $alpha $minalpha \
+-        $minalpha $minalpha ]
++        [list $alpha $alpha $alpha $alpha $alpha $minalpha $alpha $minalpha $alpha $alpha $minalpha $minalpha \
++        $minalpha $alpha $alpha $minalpha $alpha $minalpha $minalpha $minalpha $alpha $minalpha $minalpha $minalpha ]
+ 
+     set xdelta [expr {($xend-$xbegin)/double($xnumber)}]
+--- old/modules/comm/comm.tcl
++++ new/modules/comm/comm.tcl
+@@ -1065,7 +1065,5 @@
+             set ser [lindex $s 0]
+             if {[info exists comm($chan,return,$ser)]} {
+-                set args \
+-                    [list -id       $id -serial    $ser -chan      $chan -code      -1 -errorcode NONE -errorinfo "" \
+-                    -result    $reason ]
++                set args [list -id $id -serial $ser -chan $chan -code -1 -errorcode NONE -errorinfo "" -result $reason ]
+                 if {[catch {uplevel \#0 $comm($chan,return,$ser) $args} err]} {
+                     commBgerror $err
+@@ -1349,6 +1347,6 @@
+             # string map the optional %-subs
+             set args \
+-                [list -id       $id -serial    $ser -chan      $chan -code      $return(-code) -errorcode \
+-                $return(-errorcode) -errorinfo $return(-errorinfo) -result    $ret ]
++                [list -id $id -serial $ser -chan $chan -code $return(-code) -errorcode $return(-errorcode) -errorinfo \
++                $return(-errorinfo) -result $ret ]
+             set code [catch {uplevel \#0 $comm($chan,return,$ser) $args} err]
+             catch { unset comm($chan,return,$ser) }
+--- old/modules/pt/pt_peg_to_cparam.tcl
++++ new/modules/pt/pt_peg_to_cparam.tcl
+@@ -74,8 +74,7 @@
+     if {[llength $args] == 0} {
+         return \
+-            [list -comments        $comments -file            $file -fun-qualifier   $def -indent          $indent \
+-            -insert-command  $insertcmd -main            $main -name            $name -namespace       $ns \
+-            -self-command    $self -state-decl      $statedecl -state-ref       $stateref -string-varname  $strings \
+-            -template        $template -user            $user ]
++            [list -comments $comments -file $file -fun-qualifier $def -indent $indent -insert-command $insertcmd -main \
++            $main -name $name -namespace $ns -self-command $self -state-decl $statedecl -state-ref $stateref \
++            -string-varname $strings -template $template -user $user ]
+     } elseif {[llength $args] == 1} {
+         lassign $args option
+--- old/modules/counter/counter.tcl
++++ new/modules/counter/counter.tcl
+@@ -736,6 +736,6 @@
+ 
+     array set options \
+-        [list -title  $tag -unit   "" -images /images -gif    Blue.gif -ongif  Red.gif -max    -1 -height 100 -width  \
+-        4 -skip   4 -format %.2f -text   0
++        [list -title $tag -unit "" -images /images -gif Blue.gif -ongif Red.gif -max -1 -height 100 -width 4 -skip 4 \
++        -format %.2f -text 0
+     ]
+     array set options $args
+--- old/modules/struct/list.test.tcl
++++ new/modules/struct/list.test.tcl
+@@ -831,42 +831,40 @@
+     set ijms [list [list 0 foo   0 bagel] [list 0 bar   0 bagel] [list 1 snarf 1 snatz] [list 1 rim   1 snatz] ]
+     set ijmm \
+-        [list [list 0 foo   0 bagel] [list 0 foo   0 loaf] [list 0 bar   0 bagel] [list 0 bar   0 loaf] \
+-        [list 1 snarf 1 snatz] [list 1 snarf 1 grid] [list 1 rim   1 snatz] [list 1 rim   1 grid] ]
++        [list [list 0 foo 0 bagel] [list 0 foo 0 loaf] [list 0 bar 0 bagel] [list 0 bar 0 loaf] [list 1 snarf 1 snatz] \
++        [list 1 snarf 1 grid] [list 1 rim 1 snatz] [list 1 rim 1 grid] ]
+ 
+     set ljss [list [list 0 foo   0 bagel] [list 1 snarf 1 snatz] [list 2 blue {} {}] ]
+     set ljsm \
+-        [list [list 0 foo   0 bagel] [list 0 foo   0 loaf] [list 1 snarf 1 snatz] [list 1 snarf 1 grid] \
++        [list [list 0 foo 0 bagel] [list 0 foo 0 loaf] [list 1 snarf 1 snatz] [list 1 snarf 1 grid] \
+         [list 2 blue {} {}] ]
+     set ljms \
+-        [list [list 0 foo   0 bagel] [list 0 bar   0 bagel] [list 1 snarf 1 snatz] [list 1 rim   1 snatz] \
+-        [list 2 blue {} {}] [list 2 dog  {} {}] ]
++        [list [list 0 foo 0 bagel] [list 0 bar 0 bagel] [list 1 snarf 1 snatz] [list 1 rim 1 snatz] \
++        [list 2 blue {} {}] [list 2 dog {} {}] ]
+     set ljmm \
+-        [list [list 0 foo   0 bagel] [list 0 foo   0 loaf] [list 0 bar   0 bagel] [list 0 bar   0 loaf] \
+-        [list 1 snarf 1 snatz] [list 1 snarf 1 grid] [list 1 rim   1 snatz] [list 1 rim   1 grid] [list 2 blue {} {}] \
+-        [list 2 dog  {} {}] ]
++        [list [list 0 foo 0 bagel] [list 0 foo 0 loaf] [list 0 bar 0 bagel] [list 0 bar 0 loaf] [list 1 snarf 1 snatz] \
++        [list 1 snarf 1 grid] [list 1 rim 1 snatz] [list 1 rim 1 grid] [list 2 blue {} {}] [list 2 dog {} {}] ]
+ 
+     set rjss [list [list 0 foo   0 bagel] [list 1 snarf 1 snatz] [list {} {}   3 driver] ]
+     set rjsm \
+-        [list [list 0 foo   0 bagel] [list 0 foo   0 loaf] [list 1 snarf 1 snatz] [list 1 snarf 1 grid] \
+-        [list {} {}   3 driver] [list {} {}   3 tcl] ]
++        [list [list 0 foo 0 bagel] [list 0 foo 0 loaf] [list 1 snarf 1 snatz] [list 1 snarf 1 grid] \
++        [list {} {} 3 driver] [list {} {} 3 tcl] ]
+     set rjms \
+-        [list [list 0 foo   0 bagel] [list 0 bar   0 bagel] [list 1 snarf 1 snatz] [list 1 rim   1 snatz] \
+-        [list {} {}   3 driver] ]
++        [list [list 0 foo 0 bagel] [list 0 bar 0 bagel] [list 1 snarf 1 snatz] [list 1 rim 1 snatz] \
++        [list {} {} 3 driver] ]
+     set rjmm \
+-        [list [list 0 foo   0 bagel] [list 0 foo   0 loaf] [list 0 bar   0 bagel] [list 0 bar   0 loaf] \
+-        [list 1 snarf 1 snatz] [list 1 snarf 1 grid] [list 1 rim   1 snatz] [list 1 rim   1 grid] \
+-        [list {} {}   3 driver] [list {} {}   3 tcl] ]
++        [list [list 0 foo 0 bagel] [list 0 foo 0 loaf] [list 0 bar 0 bagel] [list 0 bar 0 loaf] [list 1 snarf 1 snatz] \
++        [list 1 snarf 1 grid] [list 1 rim 1 snatz] [list 1 rim 1 grid] [list {} {} 3 driver] [list {} {} 3 tcl] ]
+ 
+     set fjss [list [list 0 foo   0 bagel] [list 1 snarf 1 snatz] [list 2 blue {} {}] [list {} {}   3 driver] ]
+     set fjsm \
+-        [list [list 0 foo   0 bagel] [list 0 foo   0 loaf] [list 1 snarf 1 snatz] [list 1 snarf 1 grid] \
+-        [list 2 blue {} {}] [list {} {}   3 driver] [list {} {}   3 tcl] ]
++        [list [list 0 foo 0 bagel] [list 0 foo 0 loaf] [list 1 snarf 1 snatz] [list 1 snarf 1 grid] \
++        [list 2 blue {} {}] [list {} {} 3 driver] [list {} {} 3 tcl] ]
+     set fjms \
+-        [list [list 0 foo   0 bagel] [list 0 bar   0 bagel] [list 1 snarf 1 snatz] [list 1 rim   1 snatz] \
+-        [list 2 blue {} {}] [list 2 dog  {} {}] [list {} {}   3 driver] ]
++        [list [list 0 foo 0 bagel] [list 0 bar 0 bagel] [list 1 snarf 1 snatz] [list 1 rim 1 snatz] \
++        [list 2 blue {} {}] [list 2 dog {} {}] [list {} {} 3 driver] ]
+     set fjmm \
+-        [list [list 0 foo   0 bagel] [list 0 foo   0 loaf] [list 0 bar   0 bagel] [list 0 bar   0 loaf] \
+-        [list 1 snarf 1 snatz] [list 1 snarf 1 grid] [list 1 rim   1 snatz] [list 1 rim   1 grid] [list 2 blue {} {}] \
+-        [list 2 dog  {} {}] [list {} {}   3 driver] [list {} {}   3 tcl] ]
++        [list [list 0 foo 0 bagel] [list 0 foo 0 loaf] [list 0 bar 0 bagel] [list 0 bar 0 loaf] [list 1 snarf 1 snatz] \
++        [list 1 snarf 1 grid] [list 1 rim 1 snatz] [list 1 rim 1 grid] [list 2 blue {} {}] [list 2 dog {} {}] \
++        [list {} {} 3 driver] [list {} {} 3 tcl] ]
+ 
+     set ijmmm {
+--- old/modules/pt/pt_peg_to_tclparam.tcl
++++ new/modules/pt/pt_peg_to_tclparam.tcl
+@@ -66,7 +66,6 @@
+     if {[llength $args] == 0} {
+         return \
+-            [list -indent          $indent -runtime-command $runtime -self-command    $self -proc-command    $def \
+-            -namespace       $ns -main            $main -file            $file -name            $name -template        \
+-            $template -user            $user]
++            [list -indent $indent -runtime-command $runtime -self-command $self -proc-command $def -namespace $ns \
++            -main $main -file $file -name $name -template $template -user $user]
+     } elseif {[llength $args] == 1} {
+         lassign $args option
+@@ -194,9 +193,7 @@
+     }
+ 
++    set code [string map [list @user@ $user @format@ Tcl/PARAM @file@ $file @name@ $name @code@ $code] $template]
+     set code \
+-        [string map [list @user@   $user @format@ Tcl/PARAM @file@   $file @name@   $name @code@   $code] $template]
+-    set code \
+-        [string map \
+-        [list {@runtime@ } $run { @prelude@} $pre {@self@ }    $slf @def@     $def @ns@      $ns @main@    $main] $code]
++        [string map [list {@runtime@ } $run { @prelude@} $pre {@self@ } $slf @def@ $def @ns@ $ns @main@ $main] $code]
+ 
+     return $code
+--- old/examples/mime/mbot/personal.tcl
++++ new/examples/mime/mbot/personal.tcl
+@@ -943,7 +943,7 @@
+     catch {
+         smtp::sendmessage \
+-            [mime::initialize -canonical text/plain -param  {charset us-ascii} -string "$result\n\nerrorCode: $ecode\n\n$einfo"] -originator \
+-            "" -header [list From    [id user]@[info hostname]] -header [list To      operator@[info hostname]] \
+-            -header [list Subject "[info hostname] fatal $program"]
++            [mime::initialize -canonical text/plain -param {charset us-ascii} -string "$result\n\nerrorCode: $ecode\n\n$einfo"] -originator \
++            "" -header [list From [id user]@[info hostname]] -header [list To operator@[info hostname]] -header \
++            [list Subject "[info hostname] fatal $program"]
+     }
+ 
+--- old/modules/doctools2idx/parse.tcl
++++ new/modules/doctools2idx/parse.tcl
+@@ -532,6 +532,5 @@
+         }
+ 
+-        set serial \
+-            [list doctools::idx [list label      $label keywords   $keywords references $references title      $title]]
++        set serial [list doctools::idx [list label $label keywords $keywords references $references title $title]]
+ 
+ 
+--- old/modules/mkdoc/mkdoc.tcl
++++ new/modules/mkdoc/mkdoc.tcl
+@@ -108,13 +108,13 @@
+ #'
+ #' > If the file extension of the outfile is either html or htm a HTML file is created. If the output file has other
+-#'   file extension the documentation after _#'_ comments is simply extracted and stored in the given _outfile_, \
+-    *-mode* flag  (one of -html, -md, -pandoc) is not given, the output format is taken from the file extension of the \
+-    output file, either *.html* for HTML or *.md* for Markdown format. This deduction from the filetype can be \
+-    overwritten giving either `-html` or `-md` as command line flags. If as mode `-pandoc` is given, the Markdown \
+-    markup code as well contains the YAML header.
+-#'   If infile has the extension .md (Markdown) or -man (Doctools) than conversion to html will be performed, outfile \
++#' file extension the documentation after _#'_ comments is simply extracted and stored in the given _outfile_, *-mode* \
++    flag (one of -html, -md, -pandoc) is not given, the output format is taken from the file extension of the output \
++    file, either *.html* for HTML or *.md* for Markdown format. This deduction from the filetype can be overwritten \
++    giving either `-html` or `-md` as command line flags. If as mode `-pandoc` is given, the Markdown markup code as \
++    well contains the YAML header.
++#' If infile has the extension .md (Markdown) or -man (Doctools) than conversion to html will be performed, outfile \
+     file extension
+-#'   In this case must be .html. If output is html a *-css* flag can be given to use the given stylesheet file instead \
+-    of the default style sheet embedded within the mkdoc code.
++#' In this case must be .html. If output is html a *-css* flag can be given to use the given stylesheet file instead of \
++    the default style sheet embedded within the mkdoc code.
+ #'
+ #' > Example:
+@@ -279,6 +279,6 @@
+         close $infh
+         set yamldict \
+-            [dict create title  "Documentation [file tail [file rootname $filename]]" author NN date   \
+-            [clock format [clock seconds] -format "%Y-%m-%d"] css    mkdoc.css]
++            [dict create title "Documentation [file tail [file rootname $filename]]" author NN date \
++            [clock format [clock seconds] -format "%Y-%m-%d"] css mkdoc.css]
+ 
+         hook call mkdoc::mkdoc Header/Defaults $yamldict
+@@ -430,5 +430,5 @@
+ #'
+ #' Title and author can be set at the beginning of the documentation in a so called YAML header.
+-#' This header will be as well used by the document converter [pandoc](https://pandoc.org)  to handle various options \
++#' This header will be as well used by the document converter [pandoc](https://pandoc.org) to handle various options \
+     for later processing if you extract not HTML but Markdown code from your documentation.
+ #'
+@@ -648,5 +648,5 @@
+ #' - 2020-02-26 Making standalone file using pkgDeps and mk_tm
+ #' - 2020-02-26 Release 0.3 to fossil
+-#' - 2020-02-27 support for \_\_DATE\_\_, \_\_PKGNAME\_\_, \_\_PKGVERSION\_\_ macros  in Tcl code based on package \
++#' - 2020-02-27 support for \_\_DATE\_\_, \_\_PKGNAME\_\_, \_\_PKGVERSION\_\_ macros in Tcl code based on package \
+     provide line
+ #' - 2020-09-01 Roxygen2 plugin
+@@ -658,12 +658,11 @@
+ #'      - parsing yaml header
+ #'      - workaround for images
+-#'      - making standalone using tpack.tcl \
+-    [mkdoc-0.6.bin](https://github.com/mittelmark/DGTcl/blob/master/bin/mkdoc-0.6.bin)
++#'      - making standalone using tpack.tcl [mkdoc-0.6.bin](https://github.com/mittelmark/DGTcl/blob/master/bin/mkdoc-0.6.bin)
+ #'      - terminal help update and cleanup
+ #'      - moved to Github in Wiki
+ #'      - code cleanup
+ #' - 2022-04-XX Release 0.7.0
+-#'      - removing features to simplify the code, so removed plugin support, underline placeholder and sorting \
+-    facilitites to reduce code size
++#' - removing features to simplify the code, so removed plugin support, underline placeholder and sorting facilitites \
++    to reduce code size
+ #'      - creating tcllib compatible manual page
+ #'
+--- old/modules/pt/pt_peg_to_param.tcl
++++ new/modules/pt/pt_peg_to_param.tcl
+@@ -53,7 +53,5 @@
+ 
+     if {[llength $args] == 0} {
+-        return \
+-            [list -inline   $inline -compact  $compact -file     $file -name     $name -template $template -user     \
+-            $user]
++        return [list -inline $inline -compact $compact -file $file -name $name -template $template -user $user]
+     } elseif {[llength $args] == 1} {
+         lassign $args option
+@@ -143,7 +141,5 @@
+     # At last retrieve the fully assembled result and integrate with
+     # the chosen template.
+-    return \
+-        [string map [list @user@   $user @format@ PEG @file@   $file @name@   $name @code@   [text::write get]] \
+-        $template]
++    return [string map [list @user@ $user @format@ PEG @file@ $file @name@ $name @code@ [text::write get]] $template]
+     # ### ### ### ######### ######### #########
+ }
+--- old/modules/page/gen_peg_me.tcl
++++ new/modules/page/gen_peg_me.tcl
+@@ -185,5 +185,5 @@
+     # contents may insert additional instances of these placeholders.
+     $t set root TEXT \
+-        [string map [list @NAME@ $gname @PKG@  $gpackage @COPY@ $gcopyright] \
++        [string map [list @NAME@ $gname @PKG@ $gpackage @COPY@ $gcopyright] \
+         [string map [list @MATCH@ $match @RULES@ $crules ] $template]]
+     return
+--- old/modules/doctools2base/tcl_parse.tcl
++++ new/modules/doctools2base/tcl_parse.tcl
+@@ -642,5 +642,5 @@
+ 
+         Note \
+-            Peek($pattern)----|[string map [list "\n" "\\n"  "\t" "\\t"] \
++            Peek($pattern)----|[string map [list "\n" "\\n" "\t" "\\t"] \
+             [string range $mydata $mypos [expr {$mypos + 30}]]]|
+ 
+--- old/modules/csv/csv.tcl
++++ new/modules/csv/csv.tcl
+@@ -509,5 +509,5 @@
+         set line \
+             [string map \
+-            [list $sepChar${delChar}${delChar}${delChar} $sepChar\0${delChar} ${delChar}${delChar}${delChar}$sepChar ${delChar}\0$sepChar ${delChar}${delChar}           ${delChar} ${delChar}             \0 ] \
++            [list $sepChar${delChar}${delChar}${delChar} $sepChar\0${delChar} ${delChar}${delChar}${delChar}$sepChar ${delChar}\0$sepChar ${delChar}${delChar} ${delChar} ${delChar} \0 ] \
+             $line]
+ 
+--- old/modules/simulation/annealing.tcl
++++ new/modules/simulation/annealing.tcl
+@@ -145,5 +145,5 @@
+     proc FindMin {} \
+         [string map \
+-        [list PARAMETERS $ann_option(-parameters) CODE  $ann_option(-code) INIT  $ann_option(-init) FINAL $ann_option(-final)] \
++        [list PARAMETERS $ann_option(-parameters) CODE $ann_option(-code) INIT $ann_option(-init) FINAL $ann_option(-final)] \
+         {
+         #
+@@ -356,5 +356,5 @@
+     #
+     proc FindCombMin {params} \
+-        [string map [list CODE  $ann_option(-code) INIT  $ann_option(-init) FINAL $ann_option(-final)] {
++        [string map [list CODE $ann_option(-code) INIT $ann_option(-init) FINAL $ann_option(-final)] {
+ 
+         set _trials_      [getOption trials]
+--- old/modules/profiler/profiler.tcl
++++ new/modules/profiler/profiler.tcl
+@@ -457,7 +457,7 @@
+         lappend result $name \
+             [list callCount $callCount($name) callerDist [array get thisCallers] compileTime $compileTime($name) \
+-            totalRuntime $totalRuntime($name) averageRuntime $avgRuntime stddevRuntime  $sigmaRuntime \
+-            covpercentRuntime $covRuntime descendantTime $descendantTime($name) averageDescendantTime $avgDesTime \
+-            descendants $descendantList]
++            totalRuntime $totalRuntime($name) averageRuntime $avgRuntime stddevRuntime $sigmaRuntime covpercentRuntime \
++            $covRuntime descendantTime $descendantTime($name) averageDescendantTime $avgDesTime descendants \
++            $descendantList]
+     }
+     return $result
+--- old/modules/page/pluginmgr.tcl
++++ new/modules/page/pluginmgr.tcl
+@@ -309,6 +309,6 @@
+     variable reader_api
+     variable reader \
+-        [pluginmgr RD -setup   ::page::pluginmgr::InitializeReaderIp -pattern page::reader::* -api     $reader_api \
+-        -cmdip   {} -cmds    $commands]
++        [pluginmgr RD -setup ::page::pluginmgr::InitializeReaderIp -pattern page::reader::* -api $reader_api -cmdip {} \
++        -cmds $commands]
+ 
+ 
+@@ -337,6 +337,6 @@
+     variable writer_api
+     variable writer \
+-        [pluginmgr WR -setup   ::page::pluginmgr::InitializeWriterIp -pattern page::writer::* -api     $writer_api \
+-        -cmdip   {} -cmds    $commands]
++        [pluginmgr WR -setup ::page::pluginmgr::InitializeWriterIp -pattern page::writer::* -api $writer_api -cmdip {} \
++        -cmds $commands]
+ 
+ 
+@@ -366,6 +366,6 @@
+     variable transform_api
+     variable transform \
+-        [pluginmgr TR -setup   ::page::pluginmgr::InitializeTransformIp -pattern page::transform::* -api     \
+-        $transform_api -cmdip   {} -cmds    $commands]
++        [pluginmgr TR -setup ::page::pluginmgr::InitializeTransformIp -pattern page::transform::* -api $transform_api \
++        -cmdip {} -cmds $commands]
+ 
+ 
+--- old/examples/mime/mbot/impersonal.tcl
++++ new/examples/mime/mbot/impersonal.tcl
+@@ -514,7 +514,7 @@
+     catch {
+         smtp::sendmessage \
+-            [mime::initialize -canonical text/plain -param  {charset us-ascii} -string "$result\n\nerrorCode: $ecode\n\n$einfo"] -originator \
+-            "" -header [list From    [id user]@[info hostname]] -header [list To      operator@[info hostname]] \
+-            -header [list Subject "[info hostname] fatal $program"]
++            [mime::initialize -canonical text/plain -param {charset us-ascii} -string "$result\n\nerrorCode: $ecode\n\n$einfo"] -originator \
++            "" -header [list From [id user]@[info hostname]] -header [list To operator@[info hostname]] -header \
++            [list Subject "[info hostname] fatal $program"]
+     }
+ 
+--- old/modules/bench/bench.tcl
++++ new/modules/bench/bench.tcl
+@@ -431,6 +431,6 @@
+ 
+     set cmd \
+-        [list $ip [file join $self libbench.tcl] -match   $match -rmatch  $rmatch -iters   $iters -interp  $ip -errors \
+-         $errors -threads $threads -pkgdir  $pkgdir ]
++        [list $ip [file join $self libbench.tcl] -match $match -rmatch $rmatch -iters $iters -interp $ip -errors \
++        $errors -threads $threads -pkgdir $pkgdir ]
+ 
+     # Determine elapsed time per file, logged.
+--- old/modules/pt/tests/common.tcl
++++ new/modules/pt/tests/common.tcl
+@@ -27,6 +27,5 @@
+         set expected [string trim [fileutil::cat -translation binary -encoding utf-8 $exp]]
+         set expected \
+-            [string map [list @sak   @sak @line  @line {@ %d} {@ %d} {@ %p} {@ %p} @ $::tcltest::testsDirectory] \
+-            $expected]
++            [string map [list @sak @sak @line @line {@ %d} {@ %d} {@ %p} {@ %p} @ $::tcltest::testsDirectory] $expected]
+ 
+         regexp -- {^([0-9]+)} $srcname -> n
+--- old/modules/fileutil/traverse.tcl
++++ new/modules/fileutil/traverse.tcl
+@@ -344,10 +344,10 @@
+     set res \
+         [lsort -unique \
+-        [concat [glob -nocomplain -directory $current -types f          -- *] \
++        [concat [glob -nocomplain -directory $current -types f -- *] \
+         [glob -nocomplain -directory $current -types {hidden f} -- *]]]
+ 
+     # Look for broken links (They are reported as neither file nor directory).
+     foreach l \
+-        [lsort -unique [concat [glob -nocomplain -directory $current -types l          -- *] [glob -nocomplain -directory $current -types {hidden l} -- *]]] \
++        [lsort -unique [concat [glob -nocomplain -directory $current -types l -- *] [glob -nocomplain -directory $current -types {hidden l} -- *]]] \
+         {
+         if {[file isfile      $l]} continue
+@@ -365,5 +365,5 @@
+ 
+     lsort -unique \
+-        [concat [glob -nocomplain -directory $current -types d          -- *] \
++        [concat [glob -nocomplain -directory $current -types d -- *] \
+         [glob -nocomplain -directory $current -types {hidden d} -- *]]
+ }
+--- old/examples/mime/mbot/mbox.tcl
++++ new/examples/mime/mbot/mbox.tcl
+@@ -300,7 +300,5 @@
+     switch -- $property {
+         "" {
+-            return \
+-                [list count    $state(count) first    $state(first) last     $state(last) messages \
+-                [mbox::getmessages $token]]
++            return [list count $state(count) first $state(first) last $state(last) messages [mbox::getmessages $token]]
+         }
+         -names {
+--- old/modules/pt/pt_peg_to_peg.tcl
++++ new/modules/pt/pt_peg_to_peg.tcl
+@@ -119,7 +119,5 @@
+     # At last retrieve the fully assembled result and integrate with
+     # the chosen template.
+-    return \
+-        [string map [list @user@   $user @format@ PEG @file@   $file @name@   $name @code@   [text::write get]] \
+-        $template]
++    return [string map [list @user@ $user @format@ PEG @file@ $file @name@ $name @code@ [text::write get]] $template]
+     # ### ### ### ######### ######### #########
+ }
+--- old/modules/oauth/oauth.tcl
++++ new/modules/oauth/oauth.tcl
+@@ -236,6 +236,5 @@
+     http::config -proxyhost $oauth(-proxyhost) -proxyport $oauth(-proxyport) -useragent $oauth(-useragent)
+ 
+-    set token \
+-        [http::geturl $baseURL -headers $header -query   $requestBody -method  $httpMethod -timeout $oauth(-timeout)]
++    set token [http::geturl $baseURL -headers $header -query $requestBody -method $httpMethod -timeout $oauth(-timeout)]
+     set ncode [http::ncode $token]
+     set data [http::data $token]
+--- old/modules/pt/pt_peg_to_container.tcl
++++ new/modules/pt/pt_peg_to_container.tcl
+@@ -122,5 +122,5 @@
+     return \
+         [string map \
+-        [list @user@   $user @format@ CONTAINER @file@   $file @name@   $name @mode@   $mode @code@   [text::write get]] \
++        [list @user@ $user @format@ CONTAINER @file@ $file @name@ $name @mode@ $mode @code@ [text::write get]] \
+         $template]
+     # ### ### ### ######### ######### #########
+--- old/modules/page/gen_peg_mecpu.tcl
++++ new/modules/page/gen_peg_mecpu.tcl
+@@ -136,5 +136,5 @@
+     puts $chan \
+         [string map \
+-        [list @NAME@ $gname @PKG@  $package @COPY@ $copyright @CODE@ $mcode @INSN@ $minsn @FNSN@ $fminsn @POOL@ $mpool @FPOL@ $fmpool @TMAP@ $mtmap @ASMP@ $asmp ] \
++        [list @NAME@ $gname @PKG@ $package @COPY@ $copyright @CODE@ $mcode @INSN@ $minsn @FNSN@ $fminsn @POOL@ $mpool @FPOL@ $fmpool @TMAP@ $mtmap @ASMP@ $asmp ] \
+         [mecpu::Template]]
+     return
+--- old/modules/bibtex/bibtex.test.tcl
++++ new/modules/bibtex/bibtex.test.tcl
+@@ -84,5 +84,5 @@
+     [list \
+     [list book krasner83 \
+-    [list title     {Smalltalk-80: Bits of History, Words of Advice} publisher Addison-Wesley year      1983 editor    \
++    [list title {Smalltalk-80: Bits of History, Words of Advice} publisher Addison-Wesley year 1983 editor \
+     {Glen Krasner} ]]]
+ 
+@@ -90,13 +90,12 @@
+     [list \
+     [list inproceedings Carberry90 \
+-    [list author    {Sandra Carberry} title     {Incorporating default inferences into plan recognition} booktitle \
+-    aaai90 year      1990 pages     471--478 address   {Boston, MA} ]]]
++    [list author {Sandra Carberry} title {Incorporating default inferences into plan recognition} booktitle aaai90 \
++    year 1990 pages 471--478 address {Boston, MA} ]]]
+ 
+ set pennfull \
+     [list \
+     [list inproceedings Carberry90 \
+-    [list author    {Sandra Carberry} title     {Incorporating default inferences into plan recognition} booktitle \
+-    {Proc. National Conference on Artificial Intelligence, Boston} year      1990 pages     471--478 address   \
+-    {Boston, MA} ]]]
++    [list author {Sandra Carberry} title {Incorporating default inferences into plan recognition} booktitle \
++    {Proc. National Conference on Artificial Intelligence, Boston} year 1990 pages 471--478 address {Boston, MA} ]]]
+ 
+ 
+--- old/examples/smtpd/tk_smtpd.tcl
++++ new/examples/smtpd/tk_smtpd.tcl
+@@ -34,6 +34,6 @@
+     set dir [file dirname [info script]]
+     array set options \
+-        [list loglevel   debug interface  0.0.0.0 port       2525 usetls     1 require    0 request    1 certfile      \
+-             [file join $dir server-public.pem] keyfile            [file join $dir server-private.key] ]
++        [list loglevel debug interface 0.0.0.0 port 2525 usetls 1 require 0 request 1 certfile \
++        [file join $dir server-public.pem] keyfile [file join $dir server-private.key] ]
+ }
+ 
+--- old/modules/md5crypt/md5crypt.test.tcl
++++ new/modules/md5crypt/md5crypt.test.tcl
+@@ -98,5 +98,5 @@
+ # -------------------------------------------------------------------------
+ foreach {n salt passwd expected} \
+-    [list 1    {a}  {}  {$1$a$8CfZSfErbeskipdhZHtvu.} 2    {a}  {a} {$1$a$44cUw6Nm5bX0muHWNIwub0} 3    {a}  [string repeat a  100] {$1$a$vTAcWEblAgdUlX6KBz0NM.} 4    {a}  [string repeat a  200] {$1$a$kC.K4D6mvUznpkjWJK8Tm0} 5    {a}  [string repeat a  400] {$1$a$nBvNVTsAryOnHlW7L/gzf/} 6    {a}  [string repeat a 1000] {$1$a$yhNnTV4IKHbl8oEB/eJaj0} ] \
++    [list 1 {a} {} {$1$a$8CfZSfErbeskipdhZHtvu.} 2 {a} {a} {$1$a$44cUw6Nm5bX0muHWNIwub0} 3 {a} [string repeat a 100] {$1$a$vTAcWEblAgdUlX6KBz0NM.} 4 {a} [string repeat a 200] {$1$a$kC.K4D6mvUznpkjWJK8Tm0} 5 {a} [string repeat a 400] {$1$a$nBvNVTsAryOnHlW7L/gzf/} 6 {a} [string repeat a 1000] {$1$a$yhNnTV4IKHbl8oEB/eJaj0} ] \
+     {
+     test md5passwd-4.${n} {md5crypt check passwd} {
+@@ -114,5 +114,5 @@
+ # -------------------------------------------------------------------------
+ foreach {n salt passwd expected} \
+-    [list 1    {883.....}  {a}  {$apr1$883.....$wCU4E7Fv9tHAzFEm5D.mp/} 2    {XA3.....}  {a}  {$apr1$XA3.....$kp5j/oX/OCrpKdKhmUqTu1} ] \
++    [list 1 {883.....} {a} {$apr1$883.....$wCU4E7Fv9tHAzFEm5D.mp/} 2 {XA3.....} {a} {$apr1$XA3.....$kp5j/oX/OCrpKdKhmUqTu1} ] \
+     {
+     test md5passwd-6.${n} {aprcrypt check passwd} {
+--- old/modules/doctools2toc/export_json.tcl
++++ new/modules/doctools2toc/export_json.tcl
+@@ -87,6 +87,5 @@
+     return \
+         [JsonObject doctools::toc \
+-        [JsonObject items  [ProcessDivision $toc(items)] label  [JsonString      $toc(label)] title  \
+-        [JsonString      $toc(title)]]]
++        [JsonObject items [ProcessDivision $toc(items)] label [JsonString $toc(label)] title [JsonString $toc(title)]]]
+     # ### ### ### ######### ######### #########
+ }
+@@ -102,6 +101,5 @@
+             reference {
+                 set edata \
+-                    [JsonObject desc  [JsonString $toc(desc)] id    [JsonString $toc(id)] label \
+-                    [JsonString $toc(label)]]
++                    [JsonObject desc [JsonString $toc(desc)] id [JsonString $toc(id)] label [JsonString $toc(label)]]
+             }
+             division {
+--- old/modules/doctools2idx/export_json.tcl
++++ new/modules/doctools2idx/export_json.tcl
+@@ -111,6 +111,6 @@
+     return \
+         [JsonObject doctools::idx \
+-        [JsonObject label      [JsonString $idx(label)] keywords   [JsonObjectDict $keywords] references \
+-        [JsonObjectDict $references] title      [JsonString $idx(title)]]]
++        [JsonObject label [JsonString $idx(label)] keywords [JsonObjectDict $keywords] references \
++        [JsonObjectDict $references] title [JsonString $idx(title)]]]
+     # ### ### ### ######### ######### #########
+ }
+--- old/modules/fumagic/fumagic.testsupport.tcl
++++ new/modules/fumagic/fumagic.testsupport.tcl
+@@ -31,10 +31,10 @@
+ ## for various file formats.
+ set filedata \
+-    [dict create Empty  {} Bin    "\u0000" Elf    \
+-    [cat "\x7F" "ELF" "\x01\x01\x01\x00\x00" "\x00\x00\x00\x00\x00\x00\x00" "\x02\x00"] Bzip   \
+-    "BZh91AY&SY\x01\x01\x01\x00\x00" Gzip   "\x1f\x8b\x01\x01\x01\x00\x00" Jpeg   \
+-    [cat "\xFF\xD8\xFF\xE0\x00\x10JFIF" "\x00\x01\x02\x01\x01\x2c\x01\x3c"] Jpeg2   \
+-    [cat "\xFF\xD8\xFF\xE0\x00\x10JFIF" "\x00\x01\x02\x01\x01\x2c\x01\x3c\x80\x70"] Gif    \
+-    "GIF89a\x2b\x00\x40\x00\xf7\xff\x00" Mp3    [binary format Hu* [join [string trim {
++    [dict create Empty {} Bin "\u0000" Elf \
++    [cat "\x7F" "ELF" "\x01\x01\x01\x00\x00" "\x00\x00\x00\x00\x00\x00\x00" "\x02\x00"] Bzip \
++    "BZh91AY&SY\x01\x01\x01\x00\x00" Gzip "\x1f\x8b\x01\x01\x01\x00\x00" Jpeg \
++    [cat "\xFF\xD8\xFF\xE0\x00\x10JFIF" "\x00\x01\x02\x01\x01\x2c\x01\x3c"] Jpeg2 \
++    [cat "\xFF\xD8\xFF\xE0\x00\x10JFIF" "\x00\x01\x02\x01\x01\x2c\x01\x3c\x80\x70"] Gif \
++    "GIF89a\x2b\x00\x40\x00\xf7\xff\x00" Mp3 [binary format Hu* [join [string trim {
+ 		    4944 3303 0000 0000 0000 fffb 9240
+ 		}] {}]] Png    "\x89PNG\x0D\x0A\x1A\x0A\x00\x00\x00\x0DIHDR" PngMalformed "\x89PNG\x00\x01\x02\x01\x01\x2c" Tiff   "MM\x00\*\x00\x01\x02\x01\x01\x2c" Pdf    "%PDF-1.2 \x00\x01\x02\x01\x01\x2c" Pdf2   {%PDF-1.3
+--- old/modules/pt/tools/regenerate_parsers.tcl
++++ new/modules/pt/tools/regenerate_parsers.tcl
+@@ -57,12 +57,12 @@
+     puts ...Tcl
+     set tcl \
+-        [pt::pgen peg  $spec snit -name    $name -user    $me -file    [file tail $specification] -class   \
+-        ${class}_tcl -package ${class}_tcl -version $version ]
++        [pt::pgen peg $spec snit -name $name -user $me -file [file tail $specification] -class ${class}_tcl -package \
++        ${class}_tcl -version $version ]
+ 
+     # Generate critcl-based C parser for the PEG grammar.
+     puts ...Critcl
+     set ctcl \
+-        [pt::pgen peg  $spec critcl -name    $name -user    $me -file    [file tail $specification] -class   $class \
+-        -package [string map {:: _} $class]_c -version $version ]
++        [pt::pgen peg $spec critcl -name $name -user $me -file [file tail $specification] -class $class -package \
++        [string map {:: _} $class]_c -version $version ]
+ } trap {PT RDE SYNTAX} {e o} {
+     puts [pt::util error2readable $e $spec]
+--- old/examples/mime/maildemo.tcl
++++ new/examples/mime/maildemo.tcl
+@@ -49,6 +49,6 @@
+     set tok [mime::initialize -canonical text/plain -string $msg]
+     set args \
+-        [list -debug 1 -servers   [list $server] -ports     [list $port] -usetls    1 -tlspolicy [list policy $tok] \
+-        -header    [list From "$from"] -header    [list To "$to"] -header    [list Subject "RFC 2554 test"] -header    \
++        [list -debug 1 -servers [list $server] -ports [list $port] -usetls 1 -tlspolicy [list policy $tok] -header \
++        [list From "$from"] -header [list To "$to"] -header [list Subject "RFC 2554 test"] -header \
+         [list Date "[clock format [clock seconds]]"]]
+     if {[info exists ::USERNAME] && [string length $::USERNAME] > 0} {
+--- old/modules/practcl/practcl.test.tcl
++++ new/modules/practcl/practcl.test.tcl
+@@ -2,5 +2,5 @@
+ # -------------------------------------------------------------------------
+ #source \
+-    [file join  #	[file dirname [file dirname [file dirname [file join [pwd] [info script]]]]]  #	compat devtools \
++    [file join # [file dirname [file dirname [file dirname [file join [pwd] [info script]]]]] # compat devtools \
+     testutilities.tcl]
+ set TestPwd [file dirname [file join [pwd] [info script]]]
