@@ -1445,7 +1445,7 @@ All 15 questions were answered on 2026-12-24 on BIG-IP VE 21.1.0.4. [`notes/rele
 
 ## Unassigned pool
 
-The pool is empty: every open issue has an owner. This table is the complete list (2027-01-01T08:49Z, 93 open, 72 block 2.2.8). Where a prompt or an older entry differs, the table wins. Two chunks may swap an issue in their `Questions`; tell @00. All of them are worked on before the release, except those of `maintainer` and #3231.
+The pool is empty: every open issue has an owner. This table is the complete list (2027-01-01T08:49Z, 95 open, 69 block 2.2.8). Where a prompt or an older entry differs, the table wins. Two chunks may swap an issue in their `Questions`; tell @00. All of them are worked on before the release, except those of `maintainer` and #3231.
 
 | Chunk | Blocks 2.2.8 | Other open issues |
 | --- | --- | --- |
@@ -1454,11 +1454,11 @@ The pool is empty: every open issue has an owner. This table is the complete lis
 | 03 | #3744 #3785 | — |
 | 04 | #3773 #3771 #3740 #3780 #3688 #3747 #3689 | — |
 | 05 | #2551 | — |
-| 06 | #3761 #3758 #3762 #3763 #3764 #3759 #3768 #3755 | — |
+| 06 | #3761 #3762 #3763 #3764 #3759 #3768 #3755 | — |
 | 07 | #3093 | — |
 | 08 | #3731 #3745 | — |
-| 09 | #2950 #2969 | — |
-| 10 | #3769 #3778 #3779 #3750 | — |
+| 09 | — | #2950 |
+| 10 | #3769 #3778 #3779 #3750 | #3803 #3804 #3805 |
 | 11 | #3008 #3659 | #3786 #3796 |
 | 12 | #3701 #2758 | — |
 | 13 | #3772 #3722 #3749 #3767 | #3787 #3789 |
@@ -1466,7 +1466,7 @@ The pool is empty: every open issue has an owner. This table is the complete lis
 | 15 | #2744 | #3797 #3798 #3799 |
 | 16 | #2978 #3625 | — |
 | 17 | #2546 | — |
-| 18 | #3231 #2723 | — |
+| 18 | #3231 #2723 | #3802 |
 | TclOO | — | — |
 | tcltest | #2752 #2754 #2750 | #3790 #3791 #3792 #3793 |
 | maintainer | #2740 #2741 #2742 #2743 #2745 #2746 #2747 #2748 #2749 #2751 #2753 #2755 #2756 #2757 #2759 | #2559 #3203 #3739 #3741 #3742 |
@@ -1512,26 +1512,26 @@ Notes for the successors:
 
 ## Status
 
-Checked 2027-01-01T08:46Z on `rust` `8a8cec7400`. **`rust` is frozen since 16:17Z: only a repair that a replay shows to be needed for the release goes in, with the steward's word.** The column "Blocks 2.2.8" in the table of owners decides what blocks 2.2.8: 72 of 93 open issues. Issues by chunk: [owners table](#unassigned-pool). Numbers 2 to 10 are the pull requests. **2 to 5 (#3643 #3661 #3687 #3693), 6 (#3727), 7 (#3732), and 8 with 9 (#3737, #3748, at 04:27Z on 31 December) are merged. 10 is next, and 11 is the last one, for the rest of TclOO.**
+Checked 2027-01-01T10:30Z on `rust` `8a8cec7400`. **`rust` is frozen since 16:17Z: only a repair that a replay shows to be needed for the release goes in, with the steward's word.** The column "Blocks 2.2.8" in the table of owners decides what blocks 2.2.8: 69 of 95 open issues. Issues by chunk: [owners table](#unassigned-pool). Numbers 2 to 10 are the pull requests. **2 to 5 (#3643 #3661 #3687 #3693), 6 (#3727), 7 (#3732), and 8 with 9 (#3737, #3748, at 04:27Z on 31 December) are merged. 10 is next, and 11 is the last one, for the rest of TclOO.**
 
 | Chunk | State | Current work | Pull request and exact-head CI | Next |
 | --- | --- | --- | --- | --- |
-| 00 | active | C merged. 2.2.8 waits for #3090, then D with #2723 | #3784 merged | Replays #3761 and #3758; checks `rust` after #3090 |
-| 01 | active | — | — | — |
-| 02 | active | Own-`list` repair `9df400fe6b` for C. Later: #3743 (rest), #3781, #3783, #3126, #3673, #3677, #3746, #3749 | — | — |
-| 03 | active | #3675, #3751, #3718 closed | — | — |
+| 00 | active | Reads and tests each group | none open | #3761 (waits for three more runs); `rust` after #3090 |
+| 01 | active | #3592 | — | — |
+| 02 | active | E: f5b40a1ff7 (#3781, #3743) read, steward sets run on it; #3783 next | — | Joins the groups into `claude/2.2.8-joined` |
+| 03 | active | E: 62ea6391f1 (#3744) read, ready; #3785 for G | — | — |
 | 04 | active | #2577 closed. #3771, #3773, #3688 and #3747 later | — | — |
-| 05 | active | — | — | — |
-| 06 | active | C is merged. #3755, #3759, #3762 to #3764, #3767, #3768 after the release | #3784 merged | Repeats #3761 and #3758 on `rust` |
-| 07 | active | — | — | — |
+| 05 | active | #2551 | — | — |
+| 06 | active | F: #3762 #3763 #3764 #3759 #3768; takes 13 in | — | — |
+| 07 | active | #3093 | — | — |
 | 08 | active | — | — | — |
-| 09 | active | — | — | — |
-| 10, 12, 16 | active | #3738 closed. #2978 (loading) and #3769 after the release | — | — |
-| 11 | active | — | — | — |
-| 13 | active | #3709 and #3713 closed. #3772 after the release | — | — |
+| 09 | active | #2969 closed, #2950 after the release (maintainer, 10:24Z) | — | — |
+| 10, 12, 16 | active | G: 41e8a68b60 (#3778 #3779 #3769 #3750) with the steward; 16: #2978, H: #3625 | — | — |
+| 11 | active | G: ba8e09d368 (#3659, #3008), collects G | — | Replay of #3659 with #3785 |
+| 13 | active | F: 8c913db6ff (#3772 #3722 #3767 #3749) read, ready | — | — |
 | 14 | active | #3757 closed. #2551, #3010, #3745, #3752, #3754 and #3760 later | — | — |
-| 15 | active | — | — | — |
-| 17 | active | #2969 stays open; #2546 and #2950 after the release | — | — |
+| 15 | active | G: 6b4547ff65 (#2744) read, steward run on it | — | — |
+| 17 | active | #2546: design accepted, two commits | — | — |
 | 18 | active | #3231 to `f5q-rs` or `f5-cli` | #3090: worked on elsewhere, hands off | — |
 | tcltest | active | — | — | — |
 | TclOO | active | #3617 closed. #3731 after the release | — | — |
