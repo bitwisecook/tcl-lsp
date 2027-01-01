@@ -263,6 +263,7 @@ const EXPECTED_DIAGNOSTIC_STAGES: &[(&str, &str)] = &[
     ("W231", "const-fold"),
     ("W232", "const-fold"),
     ("W233", "sccp"),
+    ("W234", "command-walk"),
     ("W240", "dataflow"),
     ("W241", "dataflow"),
     ("W242", "dataflow"),

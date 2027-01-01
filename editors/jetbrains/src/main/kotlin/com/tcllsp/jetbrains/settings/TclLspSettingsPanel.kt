@@ -276,6 +276,7 @@ class TclLspSettingsPanel {
     private val diagW231 = JBCheckBox("W231: Constant list index out of range")
     private val diagW232 = JBCheckBox("W232: Constant string index out of range")
     private val diagW233 = JBCheckBox("W233: Division or modulo by a provably-zero divisor")
+    private val diagW234 = JBCheckBox("W234: Operand of a prefix operator (!, not, -, +, ~) is a ...")
     private val diagW240 = JBCheckBox("W240: Loop condition is a constant false")
     private val diagW241 = JBCheckBox("W241: Loop is provably infinite")
     private val diagW250 = JBCheckBox("W250: Instantiating an oo::abstract class")
@@ -627,8 +628,9 @@ class TclLspSettingsPanel {
                     diagW143, diagW144, diagW145, diagW146, diagW147, diagW148,
                     diagW149, diagW150, diagW151, diagW152, diagW153, diagW159,
                     diagW160, diagW200, diagW201, diagW202, diagW230, diagW231,
-                    diagW232, diagW233, diagW240, diagW241, diagW250, diagW308,
-                    diagW314, diagW315, diagW316, diagW317, diagW318, diagW320,
+                    diagW232, diagW233, diagW234, diagW240, diagW241, diagW250,
+                    diagW308, diagW314, diagW315, diagW316, diagW317, diagW318,
+                    diagW320,
                 ),
             ),
         )
@@ -931,6 +933,7 @@ class TclLspSettingsPanel {
             diagW231.isSelected != s.diagnosticW231 ||
             diagW232.isSelected != s.diagnosticW232 ||
             diagW233.isSelected != s.diagnosticW233 ||
+            diagW234.isSelected != s.diagnosticW234 ||
             diagW240.isSelected != s.diagnosticW240 ||
             diagW241.isSelected != s.diagnosticW241 ||
             diagW250.isSelected != s.diagnosticW250 ||
@@ -1264,6 +1267,7 @@ class TclLspSettingsPanel {
         s.diagnosticW231 = diagW231.isSelected
         s.diagnosticW232 = diagW232.isSelected
         s.diagnosticW233 = diagW233.isSelected
+        s.diagnosticW234 = diagW234.isSelected
         s.diagnosticW240 = diagW240.isSelected
         s.diagnosticW241 = diagW241.isSelected
         s.diagnosticW250 = diagW250.isSelected
@@ -1642,6 +1646,7 @@ class TclLspSettingsPanel {
         diagW231.isSelected = s.diagnosticW231
         diagW232.isSelected = s.diagnosticW232
         diagW233.isSelected = s.diagnosticW233
+        diagW234.isSelected = s.diagnosticW234
         diagW240.isSelected = s.diagnosticW240
         diagW241.isSelected = s.diagnosticW241
         diagW250.isSelected = s.diagnosticW250

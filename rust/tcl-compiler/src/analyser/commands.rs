@@ -3652,6 +3652,7 @@ impl Analyser {
                 self.emit_expr_function_dialect_diagnostics(*tok);
                 self.emit_irules_regex_expr_diagnostics(*tok);
                 self.emit_w114_redundant_nested_expr(text, tok.span);
+                self.emit_w234_prefix_operand(*tok);
             }
         }
     }
