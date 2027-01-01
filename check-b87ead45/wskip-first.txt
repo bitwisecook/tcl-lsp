@@ -1,0 +1,7 @@
+TOTAL 216
+   ('p10c2', 'made', 'BREAKS') 50
+   ('p10c2', 'made', 'same') 58
+   ('p10c2', 'refused', '') 108
+   ('p10r2', 'made', 'BREAKS') 50
+   ('p10r2', 'made', 'same') 58
+   ('p10r2', 'refused', '') 108

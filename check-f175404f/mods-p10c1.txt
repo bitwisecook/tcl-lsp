@@ -1,0 +1,32 @@
+WRONG clay nextuuid uuid.tcl 79 32 '    set s [irmmd5 "$type [incr nextuuid(type)] [generate_tcl_machinfo]"]'
+WRONG clay nextuuid uuid.tcl 87 30 '  set r [irmmd5 "$type [incr nextuuid(type)] [generate_tcl_machinfo]"]'
+WRONG clay nextuuid uuid.tcl 96 38 '    md5::MD5Update $tok "$type [incr nextuuid($type)] [generate_tcl_machinfo]"'
+WRONG clay nextuuid uuid.tcl 79 32 '    set s [irmmd5 "$type [incr nextuuid(type)] [generate_tcl_machinfo]"]'
+WRONG clay nextuuid uuid.tcl 87 30 '  set r [irmmd5 "$type [incr nextuuid(type)] [generate_tcl_machinfo]"]'
+WRONG clay nextuuid uuid.tcl 96 38 '    md5::MD5Update $tok "$type [incr nextuuid($type)] [generate_tcl_machinfo]"'
+== clay {'n': 10, 'made': 8, 'refused': 2, 'WRONG': 6}
+== doctools2idx {'n': 20, 'made': 10, 'refused': 10, 'WRONG': 6}
+== doctools2toc {'n': 30, 'made': 13, 'refused': 17, 'WRONG': 6}
+== fileutil {'n': 40, 'made': 14, 'refused': 26, 'WRONG': 6}
+== grammar_fa {'n': 50, 'made': 17, 'refused': 33, 'WRONG': 6}
+== grammar_me {'n': 60, 'made': 19, 'refused': 41, 'WRONG': 6}
+== grammar_peg {'n': 70, 'made': 22, 'refused': 48, 'WRONG': 6}
+== httpd {'n': 80, 'made': 24, 'refused': 56, 'WRONG': 6}
+== ldap {'n': 90, 'made': 25, 'refused': 65, 'WRONG': 6}
+== map {'n': 100, 'made': 29, 'refused': 71, 'WRONG': 6}
+WRONG nns data server.tcl 100 22 '    if {[info exists data($name)]} {'
+WRONG nns data server.tcl 106 13 '    set     data($name) $cdata'
+WRONG nns data server.tcl 143 22 '\t    lappend gone $n $data($n)'
+WRONG nns data server.tcl 144 19 '\t    catch {unset data($n)}'
+WRONG nns data server.tcl 100 22 '    if {[info exists data($name)]} {'
+WRONG nns data server.tcl 106 13 '    set     data($name) $cdata'
+WRONG nns data server.tcl 143 22 '\t    lappend gone $n $data($n)'
+WRONG nns data server.tcl 144 19 '\t    catch {unset data($n)}'
+== nns {'n': 110, 'made': 35, 'refused': 75, 'WRONG': 14}
+== oometa {'n': 120, 'made': 40, 'refused': 80, 'WRONG': 14}
+WRONG practcl nextuuid practcl.tcl 359 32 '    set s [irmmd5 "$type [incr nextuuid(type)] [generate_tcl_machinfo]"]'
+WRONG practcl nextuuid practcl.tcl 367 30 '  set r [irmmd5 "$type [incr nextuuid(type)] [generate_tcl_machinfo]"]'
+WRONG practcl nextuuid practcl.tcl 376 38 '    md5::MD5Update $tok "$type [incr nextuuid($type)] [generate_tcl_machinfo]"'
+WRONG practcl nextuuid practcl.tcl 359 32 '    set s [irmmd5 "$type [incr nextuuid(type)] [generate_tcl_machinfo]"]'
+WRONG practcl nextuuid practcl.tcl 367 30 '  set r [irmmd5 "$type [incr nextuuid(type)] [generate_tcl_machinfo]"]'
+WRONG practcl nextuuid practcl.tcl 376 38 '    md5::MD5Update $tok "$type [incr nextuuid($type)] [generate_tcl_machinfo]"'

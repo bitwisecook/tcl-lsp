@@ -1,0 +1,2 @@
+DIFFERENT arg-inherit-0-two ('a.tcl', 2, 9, 'sum', 'zfresh') ['refused', 'refused', 'edits'] LSP error -32600: cannot rename `sum`: `sum` is dispatched here on a receiver whose class is not tracked, so the rename can neither prove this call reaches `sum` nor prove it does not. Rewriting only 
+SAME 270 programs 3 times {'asked': 750, 'DIFFERENT': 1}

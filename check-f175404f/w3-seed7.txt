@@ -1,0 +1,26 @@
+p10c1 proc fails False 223
+p10c1 proc fails True 75
+p10c1 proc runs False 198
+p10c1 proc runs True 4
+p10c1 test fails False 192
+p10c1 test fails True 44
+p10c1 test runs False 255
+p10c1 test runs True 9
+p10c1 top fails False 205
+p10c1 top fails True 82
+p10c1 top runs False 208
+p10c1 top runs True 5
+p10r2 proc fails False 223
+p10r2 proc fails True 75
+p10r2 proc runs False 198
+p10r2 proc runs True 4
+p10r2 test fails False 192
+p10r2 test fails True 44
+p10r2 test runs False 255
+p10r2 test runs True 9
+p10r2 top fails False 205
+p10r2 top fails True 82
+p10r2 top runs False 208
+p10r2 top runs True 5
+{'lost': 0, 'newfalse': 0, 'gained': 0, 'fixedfalse': 0}
+of lost, also silent in p10c1 0 ; of newfalse, also in p10c1 0

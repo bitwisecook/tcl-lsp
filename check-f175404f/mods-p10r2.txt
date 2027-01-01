@@ -1,0 +1,81 @@
+WRONG clay nextuuid uuid.tcl 79 32 '    set s [irmmd5 "$type [incr nextuuid(type)] [generate_tcl_machinfo]"]'
+WRONG clay nextuuid uuid.tcl 87 30 '  set r [irmmd5 "$type [incr nextuuid(type)] [generate_tcl_machinfo]"]'
+WRONG clay nextuuid uuid.tcl 96 38 '    md5::MD5Update $tok "$type [incr nextuuid($type)] [generate_tcl_machinfo]"'
+WRONG clay nextuuid uuid.tcl 79 32 '    set s [irmmd5 "$type [incr nextuuid(type)] [generate_tcl_machinfo]"]'
+WRONG clay nextuuid uuid.tcl 87 30 '  set r [irmmd5 "$type [incr nextuuid(type)] [generate_tcl_machinfo]"]'
+WRONG clay nextuuid uuid.tcl 96 38 '    md5::MD5Update $tok "$type [incr nextuuid($type)] [generate_tcl_machinfo]"'
+== clay {'n': 10, 'made': 8, 'refused': 2, 'WRONG': 6}
+== doctools2idx {'n': 20, 'made': 10, 'refused': 10, 'WRONG': 6}
+== doctools2toc {'n': 30, 'made': 13, 'refused': 17, 'WRONG': 6}
+== fileutil {'n': 40, 'made': 14, 'refused': 26, 'WRONG': 6}
+== grammar_fa {'n': 50, 'made': 17, 'refused': 33, 'WRONG': 6}
+== grammar_me {'n': 60, 'made': 19, 'refused': 41, 'WRONG': 6}
+== grammar_peg {'n': 70, 'made': 22, 'refused': 48, 'WRONG': 6}
+LATE httpd method log top httpd.tcl 
+  early refused LSP error -32600: cannot rename `log` to `zfresh`: the old name stands in a text, and the program takes names or calls from values that it computes, so it can use this one (httpd.tcl, line 499). 
+  calm refused LSP error -32600: cannot rename `log` to `zfresh`: the old name stands in a text, and the program takes names or calls from values that it computes, so it can use this one (httpd.test, line 27).
+== httpd {'n': 80, 'made': 24, 'refused': 56, 'WRONG': 6, 'LATE': 1}
+== ldap {'n': 90, 'made': 25, 'refused': 65, 'WRONG': 6, 'LATE': 1}
+== map {'n': 100, 'made': 29, 'refused': 71, 'WRONG': 6, 'LATE': 1}
+WRONG nns data server.tcl 100 22 '    if {[info exists data($name)]} {'
+WRONG nns data server.tcl 106 13 '    set     data($name) $cdata'
+WRONG nns data server.tcl 143 22 '\t    lappend gone $n $data($n)'
+WRONG nns data server.tcl 144 19 '\t    catch {unset data($n)}'
+WRONG nns data server.tcl 100 22 '    if {[info exists data($name)]} {'
+WRONG nns data server.tcl 106 13 '    set     data($name) $cdata'
+WRONG nns data server.tcl 143 22 '\t    lappend gone $n $data($n)'
+WRONG nns data server.tcl 144 19 '\t    catch {unset data($n)}'
+== nns {'n': 110, 'made': 35, 'refused': 75, 'WRONG': 14, 'LATE': 1}
+== oometa {'n': 120, 'made': 40, 'refused': 80, 'WRONG': 14, 'LATE': 1}
+WRONG practcl nextuuid practcl.tcl 359 32 '    set s [irmmd5 "$type [incr nextuuid(type)] [generate_tcl_machinfo]"]'
+WRONG practcl nextuuid practcl.tcl 367 30 '  set r [irmmd5 "$type [incr nextuuid(type)] [generate_tcl_machinfo]"]'
+WRONG practcl nextuuid practcl.tcl 376 38 '    md5::MD5Update $tok "$type [incr nextuuid($type)] [generate_tcl_machinfo]"'
+WRONG practcl nextuuid practcl.tcl 359 32 '    set s [irmmd5 "$type [incr nextuuid(type)] [generate_tcl_machinfo]"]'
+WRONG practcl nextuuid practcl.tcl 367 30 '  set r [irmmd5 "$type [incr nextuuid(type)] [generate_tcl_machinfo]"]'
+WRONG practcl nextuuid practcl.tcl 376 38 '    md5::MD5Update $tok "$type [incr nextuuid($type)] [generate_tcl_machinfo]"'
+== practcl {'n': 130, 'made': 41, 'refused': 89, 'WRONG': 20, 'LATE': 1}
+== pt {'n': 140, 'made': 46, 'refused': 94, 'WRONG': 20, 'LATE': 1}
+== struct {'n': 150, 'made': 49, 'refused': 101, 'WRONG': 20, 'LATE': 1}
+== tie {'n': 160, 'made': 49, 'refused': 111, 'WRONG': 20, 'LATE': 1}
+== transfer {'n': 170, 'made': 56, 'refused': 114, 'WRONG': 20, 'LATE': 1}
+== treeql {'n': 180, 'made': 62, 'refused': 118, 'WRONG': 20, 'LATE': 1}
+== virtchannel_base {'n': 190, 'made': 67, 'refused': 123, 'WRONG': 20, 'LATE': 1}
+== virtchannel_core {'n': 200, 'made': 70, 'refused': 130, 'WRONG': 20, 'LATE': 1}
+WRONG virtchannel_transform options crc32.tcl 87 6 '\tif {$options($o) eq ""} return'
+WRONG virtchannel_transform options crc32.tcl 88 11 '\tupvar #0 $options($o) crc'
+WRONG virtchannel_transform options crc32.tcl 94 6 '\tif {$options($o) eq ""} return'
+WRONG virtchannel_transform options crc32.tcl 95 11 '\tupvar #0 $options($o) crc'
+WRONG virtchannel_transform options crc32.tcl 87 6 '\tif {$options($o) eq ""} return'
+WRONG virtchannel_transform options crc32.tcl 88 11 '\tupvar #0 $options($o) crc'
+WRONG virtchannel_transform options crc32.tcl 94 6 '\tif {$options($o) eq ""} return'
+WRONG virtchannel_transform options crc32.tcl 95 11 '\tupvar #0 $options($o) crc'
+== virtchannel_transform {'n': 210, 'made': 79, 'refused': 131, 'WRONG': 28, 'LATE': 1}
+LATE wip method def gone wip2.tcl 
+  early refused LSP error -32600: cannot rename `def`: `def` is dispatched here on a receiver whose class is not tracked, so the rename can neither prove this call reaches `def` nor prove it does not. Rewriting only the declaration would leave this call naming a member that no longer exists (wip.tcl, line 1 
+  calm refused LSP error -32600: cannot rename `def`: `def` is dispatched here on a receiver whose class is not tracked, so the rename can neither prove this call reaches `def` nor prove it does not. Rewriting only the declaration would leave this call naming a member that no longer exists (wip.tcl, line 2
+== wip {'n': 220, 'made': 85, 'refused': 135, 'WRONG': 28, 'LATE': 2}
+== yaml {'n': 230, 'made': 86, 'refused': 144, 'WRONG': 28, 'LATE': 2}
+WRONG zip vhost decode.tcl 570 18 '    return [list $vhost($u) ${major}.$minor]'
+WRONG zip vhost decode.tcl 570 18 '    return [list $vhost($u) ${major}.$minor]'
+== zip {'n': 240, 'made': 90, 'refused': 150, 'WRONG': 30, 'LATE': 2}
+== term {'n': 250, 'made': 95, 'refused': 155, 'WRONG': 30, 'LATE': 2}
+WRONG tool timer_event tool.tcl 1426 9 '    set timer_event($id) {}'
+WRONG tool timer_event tool.tcl 1535 20 '  if {[info exists timer_event($self:$handle)]} {'
+WRONG tool timer_event tool.tcl 1539 20 '    ::after cancel $timer_event($self:$handle)'
+WRONG tool timer_event tool.tcl 1542 7 '  set timer_event($self:$handle) [::after $interval [list ::tool::event::process $self $ha'
+WRONG tool timer_event tool.tcl 1426 9 '    set timer_event($id) {}'
+WRONG tool timer_event tool.tcl 1535 20 '  if {[info exists timer_event($self:$handle)]} {'
+WRONG tool timer_event tool.tcl 1539 20 '    ::after cancel $timer_event($self:$handle)'
+WRONG tool timer_event tool.tcl 1542 7 '  set timer_event($self:$handle) [::after $interval [list ::tool::event::process $self $ha'
+== tool {'n': 260, 'made': 98, 'refused': 162, 'WRONG': 38, 'LATE': 2}
+== snit {'n': 270, 'made': 98, 'refused': 172, 'WRONG': 38, 'LATE': 2}
+== valtype {'n': 280, 'made': 100, 'refused': 180, 'WRONG': 38, 'LATE': 2}
+== math {'n': 290, 'made': 102, 'refused': 188, 'WRONG': 38, 'LATE': 2}
+== comm {'n': 300, 'made': 104, 'refused': 196, 'WRONG': 38, 'LATE': 2}
+== doctools {'n': 310, 'made': 107, 'refused': 203, 'WRONG': 38, 'LATE': 2}
+== dns {'n': 320, 'made': 112, 'refused': 208, 'WRONG': 38, 'LATE': 2}
+== interp {'n': 324, 'made': 112, 'refused': 212, 'WRONG': 38, 'LATE': 2}
+== page {'n': 334, 'made': 116, 'refused': 218, 'WRONG': 38, 'LATE': 2}
+== stringprep {'n': 344, 'made': 123, 'refused': 221, 'WRONG': 38, 'LATE': 2}
+== textutil {'n': 354, 'made': 132, 'refused': 222, 'WRONG': 38, 'LATE': 2}
+TOTAL p10r2 {'n': 354, 'made': 132, 'refused': 222, 'WRONG': 38, 'LATE': 2}

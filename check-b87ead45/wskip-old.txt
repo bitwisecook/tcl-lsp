@@ -1,0 +1,70 @@
+both src.make2.mcat BREAKS 's\n' -> '' unknown method "speak": must be destroy, other or zfresh
+both src.make2ret.mcat BREAKS 's\n' -> '' unknown method "speak": must be destroy, other or zfresh
+both src.make3.mcat BREAKS 's\n' -> '' unknown method "speak": must be destroy, other or zfresh
+both src.inns.mcat BREAKS 's\n' -> '' unknown method "speak": must be destroy, other or zfresh
+both src.nsvar.mcat BREAKS 's\n' -> '' unknown method "speak": must be destroy, other or zfresh
+both src.nsvar2.mcat BREAKS 's\n' -> '' unknown method "speak": must be destroy, other or zfresh
+both src.globvia.mcat BREAKS 's\n' -> '' unknown method "speak": must be destroy, other or zfresh
+both src.named.mcat BREAKS 's\n' -> '' unknown method "speak": must be destroy, other or zfresh
+both src.named2.mcat BREAKS 's\n' -> '' unknown method "speak": must be destroy, other or zfresh
+both src.impq.mcat BREAKS 's\n' -> '' unknown method "speak": must be destroy, other or zfresh
+both src.alias.mcat BREAKS 's\n' -> '' unknown method "speak": must be destroy, other or zfresh
+both src.aliasc.mcat BREAKS 's\n' -> '' unknown method "speak": must be destroy, other or zfresh
+both src.ren.mcat BREAKS 's\n' -> '' unknown method "speak": must be destroy, other or zfresh
+both src.fac3.mcat BREAKS 's\n' -> '' unknown method "speak": must be destroy, other or zfresh
+both src.fac3v.mcat BREAKS 's\n' -> '' unknown method "speak": must be destroy, other or zfresh
+both src.facp.mcat BREAKS 's\n' -> '' unknown method "speak": must be destroy, other or zfresh
+both src.single.mcat BREAKS 's\n' -> '' unknown method "speak": must be destroy, other or zfresh
+both src.clsv.mcat BREAKS 's\n' -> '' unknown method "speak": must be destroy, other or zfresh
+both src.clsp.mcat BREAKS 's\n' -> '' unknown method "speak": must be destroy, other or zfresh
+both src.objmix.mcat BREAKS 's\n' -> '' unknown method "speak": must be destroy, other or zfresh
+both src.dict.mcat BREAKS 's\n' -> '' unknown method "speak": must be destroy, other or zfresh
+both src.list.mcat BREAKS 's\n' -> '' unknown method "speak": must be destroy, other or zfresh
+both src.esc.mcat BREAKS 's\n' -> '' unknown method "speak": must be destroy, other or zfresh
+both src.path.mcat BREAKS 's\n' -> '' unknown method "speak": must be destroy, other or zfresh
+both src.impn.mcat BREAKS 's\n' -> '' unknown method "speak": must be destroy, other or zfresh
+both src.al3.mcat BREAKS 's\n' -> '' unknown method "speak": must be destroy, other or zfresh
+both src.al3n.mcat BREAKS 's\n' -> '' unknown method "speak": must be destroy, other or zfresh
+both src.alch.mcat BREAKS 's\n' -> '' unknown method "speak": must be destroy, other or zfresh
+both src.ren3.mcat BREAKS 's\n' -> '' unknown method "speak": must be destroy, other or zfresh
+both src.renv.mcat BREAKS 's\n' -> '' unknown method "speak": must be destroy, other or zfresh
+both src.cpc.mcat BREAKS 's\n' -> '' unknown method "speak": must be destroy, other or zfresh
+both src.cpc3.mcat BREAKS 's\n' -> '' unknown method "speak": must be destroy, other or zfresh
+both src.cpo.mcat BREAKS 's\n' -> '' unknown method "speak": must be destroy, other or zfresh
+both src.cpo3.mcat BREAKS 's\n' -> '' unknown method "speak": must be destroy, other or zfresh
+both src.cpn.mcat BREAKS 's\n' -> '' unknown method "speak": must be destroy, other or zfresh
+both src.ioc.mcat BREAKS 's\n' -> '' unknown method "speak": must be destroy, other or zfresh
+both src.ioc3.mcat BREAKS 's\n' -> '' unknown method "speak": must be destroy, other or zfresh
+both src.iocn.mcat BREAKS 's\n' -> '' unknown method "speak": must be destroy, other or zfresh
+both src.selfc.mcat BREAKS 's\n' -> '' unknown method "speak": must be destroy, kid, other or zfresh
+both src.selfo.mcat BREAKS 's\n' -> '' unknown method "speak": must be destroy, kid, other or zfresh
+both src.selfs.mcat BREAKS 's\n' -> '' unknown method "speak": must be destroy, other or zfresh
+both src.selfm3.mcat BREAKS 's\n' -> '' unknown method "speak": must be destroy, other or zfresh
+both src.nsunk.mcat BREAKS 's\n' -> '' unknown method "speak": must be destroy, other or zfresh
+both src.rt1.mcat BREAKS 's\n' -> '' unknown method "speak": must be destroy, other or zfresh
+both src.rt2.mcat BREAKS 's\n' -> '' unknown method "speak": must be destroy, other or zfresh
+both src.rt3.mcat BREAKS 's\n' -> '' unknown method "speak": must be destroy, other or zfresh
+both src.rt4.mcat BREAKS 's\n' -> '' unknown method "speak": must be destroy, other or zfresh
+both src.rt5.mcat BREAKS 's\n' -> '' unknown method "speak": must be destroy, other or zfresh
+both src.rt6.mcat BREAKS 's\n' -> '' unknown method "speak": must be destroy, other or zfresh
+both src.rt7.mcat BREAKS 's\n' -> '' unknown method "speak": must be destroy, other or zfresh
+both src.rt8.mcat BREAKS 's\n' -> '' unknown method "speak": must be destroy, other or zfresh
+both src.rt9.mcat BREAKS 's\n' -> '' unknown method "speak": must be destroy, other or zfresh
+both src.subs.mcat BREAKS 's\n' -> '' unknown method "speak": must be destroy, other or zfresh
+both src.inst.mcat BREAKS 's\n' -> '' unknown method "speak": must be destroy, other or zfresh
+both src.impas.mcat BREAKS 's\n' -> '' unknown method "speak": must be destroy, other or zfresh
+both src.impal.mcat BREAKS 's\n' -> '' unknown method "speak": must be destroy, other or zfresh
+both src.pnest.mcat BREAKS 's\n' -> '' unknown method "speak": must be destroy, other or zfresh
+both src.infor.mcat BREAKS 's\n' -> '' unknown method "speak": must be destroy, other or zfresh
+both src.nsv3.mcat BREAKS 's\n' -> '' unknown method "speak": must be destroy, other or zfresh
+both src.upv.mcat BREAKS 's\n' -> '' unknown method "speak": must be destroy, other or zfresh
+both src.glv.mcat BREAKS 's\n' -> '' unknown method "speak": must be destroy, other or zfresh
+both src.cor.mcat BREAKS 's\n' -> '' unknown method "speak": must be destroy, other or zfresh
+both src.ens.mcat BREAKS 's\n' -> '' unknown method "speak": must be destroy, other or zfresh
+both src.arg.mcat BREAKS 's\n' -> '' unknown method "speak": must be destroy, other or zfresh
+both src.cb.mcat BREAKS 's\n' -> '' unknown method "speak": must be destroy, other or zfresh
+TOTAL 83
+   ('p10c2', 'made', 'BREAKS') 65
+   ('p10c2', 'refused', '') 18
+   ('p10r2', 'made', 'BREAKS') 65
+   ('p10r2', 'refused', '') 18

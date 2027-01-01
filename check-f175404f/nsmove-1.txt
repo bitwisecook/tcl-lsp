@@ -1,0 +1,19 @@
+BREAK plain-awayin-procin-two sum free=zfresh lib.tcl:1:28 (('8.6', '0:o\n1:unknown method "sum": must be destroy or zfresh\n'), ['lib.tcl:1:28'])
+BREAK plain-awayin-procin-two sum free=zfresh lib.tcl:2:50 (('8.6', '0:o\n1:unknown method "zfresh": must be destroy or sum\n'), ['lib.tcl:2:50', 'lib.tcl:3:43'])
+BREAK plain-destroyin-procin-two sum free=zfresh lib.tcl:1:28 (('8.6', '0:o\n1:unknown method "sum": must be destroy or zfresh\n'), ['lib.tcl:1:28'])
+BREAK plain-destroyin-procin-two sum free=zfresh lib.tcl:2:50 (('8.6', '0:o\n1:unknown method "zfresh": must be destroy or sum\n'), ['lib.tcl:2:50', 'lib.tcl:3:43'])
+BREAK plain-proc-procin-two sum free=zfresh lib.tcl:1:28 (('8.6', '0:o\n1:unknown method "sum": must be destroy or zfresh\n'), ['lib.tcl:1:28'])
+BREAK plain-proc-procin-two sum free=zfresh lib.tcl:2:50 (('8.6', '0:o\n1:unknown method "zfresh": must be destroy or sum\n'), ['lib.tcl:2:50', 'lib.tcl:3:43'])
+BREAK plain-if-procin-two sum free=zfresh lib.tcl:1:28 (('8.6', '0:o\n1:unknown method "sum": must be destroy or zfresh\n'), ['lib.tcl:1:28'])
+BREAK plain-if-procin-two sum free=zfresh lib.tcl:2:50 (('8.6', '0:o\n1:unknown method "zfresh": must be destroy or sum\n'), ['lib.tcl:2:50', 'lib.tcl:3:43'])
+BREAK plain-moveup-procg-two sum free=zfresh lib.tcl:1:28 (('8.6', '0:g\n1:unknown method "zfresh": must be destroy or sum\n'), ['lib.tcl:1:28', 'lib.tcl:3:21'])
+BREAK plain-moveup-procg-two sum free=zfresh lib.tcl:2:50 (('8.6', '0:g\n1:unknown method "sum": must be destroy or zfresh\n'), ['lib.tcl:2:50'])
+BREAK plain-moveup-meth-two sum free=zfresh lib.tcl:1:28 (('8.6', '0:g\n1:unknown method "zfresh": must be destroy or sum\n'), ['lib.tcl:1:28', 'lib.tcl:3:65'])
+BREAK plain-moveup-meth-two sum free=zfresh lib.tcl:2:50 (('8.6', '0:g\n1:unknown method "sum": must be destroy or zfresh\n'), ['lib.tcl:2:50'])
+TOTAL 242 programs {'ok': 125, 'none': 154, 'refused': 491, 'BREAK': 12}
+REFUSED to a free name; True: a plain replacement of the word everywhere keeps the output
+{True: 491, False: 0}
+383 True LSP error -N: cannot rename Q to Q: this gives a class a name that another class has at another time, so a call can reach either of them (main.tcl, li | plain-away-in-pre sum main.tcl:1:28 LSP error -32600: cannot rename `sum` to `zfresh`: this gives a class a name that another class has at another time, so a call can reach either of them (main.tc
+61 True LSP error -N: cannot rename Q to Q: nothing proves that this call reaches another method (main.tcl, line N). | plain-away-ret sum main.tcl:1:28 LSP error -32600: cannot rename `sum` to `zfresh`: nothing proves that this call reaches another method (main.tcl, line 4).
+45 True LSP error -N: cannot rename Q: nothing proves which class Q has, so this call may run the method (main.tcl, line N). | plain-awayrel-retv sum main.tcl:1:28 LSP error -32600: cannot rename `sum`: nothing proves which class `[set o [other::mk]]` has, so this call may run the method (main.tcl, line 4).
+2 True LSP error -N: cannot rename Q: nothing proves which class Q has, so this call may run the method (lib.tcl, line N). | plain-gawayrel-procs-two sum lib.tcl:1:28 LSP error -32600: cannot rename `sum`: nothing proves which class `[S new]` has, so this call may run the method (lib.tcl, line 3).

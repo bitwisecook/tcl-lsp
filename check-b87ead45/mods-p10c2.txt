@@ -1,0 +1,43 @@
+== clay {'n': 10, 'made': 8, 'refused': 2}
+== doctools2idx {'n': 20, 'made': 10, 'refused': 10}
+== doctools2toc {'n': 30, 'made': 13, 'refused': 17}
+== fileutil {'n': 40, 'made': 14, 'refused': 26}
+== grammar_fa {'n': 50, 'made': 17, 'refused': 33}
+== grammar_me {'n': 60, 'made': 19, 'refused': 41}
+== grammar_peg {'n': 70, 'made': 22, 'refused': 48}
+LATE httpd method log top httpd.tcl 
+  early refused LSP error -32600: cannot rename `log` to `zfresh`: the old name stands in a text, and the program takes names or calls from values that it computes, so it can use this one (httpd.test, line 27). 
+  calm refused LSP error -32600: cannot rename `log` to `zfresh`: the old name stands in a text, and the program takes names or calls from values that it computes, so it can use this one (httpd.tcl, line 499).
+== httpd {'n': 80, 'made': 24, 'refused': 56, 'LATE': 1}
+== ldap {'n': 90, 'made': 25, 'refused': 65, 'LATE': 1}
+== map {'n': 100, 'made': 29, 'refused': 71, 'LATE': 1}
+== nns {'n': 110, 'made': 35, 'refused': 75, 'LATE': 1}
+== oometa {'n': 120, 'made': 40, 'refused': 80, 'LATE': 1}
+== practcl {'n': 130, 'made': 41, 'refused': 89, 'LATE': 1}
+== pt {'n': 140, 'made': 46, 'refused': 94, 'LATE': 1}
+== struct {'n': 150, 'made': 49, 'refused': 101, 'LATE': 1}
+== tie {'n': 160, 'made': 49, 'refused': 111, 'LATE': 1}
+== transfer {'n': 170, 'made': 56, 'refused': 114, 'LATE': 1}
+== treeql {'n': 180, 'made': 62, 'refused': 118, 'LATE': 1}
+== virtchannel_base {'n': 190, 'made': 67, 'refused': 123, 'LATE': 1}
+== virtchannel_core {'n': 200, 'made': 70, 'refused': 130, 'LATE': 1}
+== virtchannel_transform {'n': 210, 'made': 79, 'refused': 131, 'LATE': 1}
+LATE wip method def gone wip2.tcl 
+  early refused LSP error -32600: cannot rename `def`: `def` is dispatched here on a receiver whose class is not tracked, so the rename can neither prove this call reaches `def` nor prove it does not. Rewriting only the declaration would leave this call naming a member that no longer exists (wip.tcl, line 2 
+  calm refused LSP error -32600: cannot rename `def`: `def` is dispatched here on a receiver whose class is not tracked, so the rename can neither prove this call reaches `def` nor prove it does not. Rewriting only the declaration would leave this call naming a member that no longer exists (wip.tcl, line 1
+== wip {'n': 220, 'made': 85, 'refused': 135, 'LATE': 2}
+== yaml {'n': 230, 'made': 86, 'refused': 144, 'LATE': 2}
+== zip {'n': 240, 'made': 90, 'refused': 150, 'LATE': 2}
+== term {'n': 250, 'made': 95, 'refused': 155, 'LATE': 2}
+== tool {'n': 260, 'made': 98, 'refused': 162, 'LATE': 2}
+== snit {'n': 270, 'made': 98, 'refused': 172, 'LATE': 2}
+== valtype {'n': 280, 'made': 100, 'refused': 180, 'LATE': 2}
+== math {'n': 290, 'made': 102, 'refused': 188, 'LATE': 2}
+== comm {'n': 300, 'made': 104, 'refused': 196, 'LATE': 2}
+== doctools {'n': 310, 'made': 107, 'refused': 203, 'LATE': 2}
+== dns {'n': 320, 'made': 112, 'refused': 208, 'LATE': 2}
+== interp {'n': 324, 'made': 112, 'refused': 212, 'LATE': 2}
+== page {'n': 334, 'made': 116, 'refused': 218, 'LATE': 2}
+== stringprep {'n': 344, 'made': 123, 'refused': 221, 'LATE': 2}
+== textutil {'n': 354, 'made': 132, 'refused': 222, 'LATE': 2}
+TOTAL p10c2 {'n': 354, 'made': 132, 'refused': 222, 'LATE': 2}

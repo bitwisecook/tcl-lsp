@@ -1,0 +1,156 @@
+DIFF src.imp.m 
+   new [('lib.tcl', 2, 8, 13, 'zfresh')] same output 
+   old refused LSP error -32600: cannot rename `speak`: a member name computed at run time is dispatched here on a receiver of this class, so no edit can keep this call consistent with the renamed declaration (main.tcl, line 4). 
+DIFF src.imp.mcat 
+   new [('lib.tcl', 2, 8, 13, 'zfresh')] BREAKS 's\n' -> '' unknown method "speak": must be destroy, other or zfresh 
+   old refused LSP error -32600: cannot rename `speak`: a member name computed at run time is dispatched here on a receiver of this class, so no edit can keep this call consistent with the renamed declaration (main.tcl, line 4). 
+DIFF src.imp.fmt 
+   new [('lib.tcl', 2, 8, 13, 'zfresh')] BREAKS 's\n' -> '' unknown method "speak": must be destroy, other or zfresh 
+   old refused LSP error -32600: cannot rename `speak`: a member name computed at run time is dispatched here on a receiver of this class, so no edit can keep this call consistent with the renamed declaration (main.tcl, line 3). 
+DIFF src.imp.glob 
+   new [('lib.tcl', 2, 8, 13, 'zfresh')] BREAKS 's\n' -> ''  
+   old refused LSP error -32600: cannot rename `speak`: a member name computed at run time is dispatched here on a receiver of this class, so no edit can keep this call consistent with the renamed declaration (main.tcl, line 3). 
+DIFF src.imp.mm 
+   new [('lib.tcl', 2, 8, 13, 'zfresh')] same output 
+   old refused LSP error -32600: cannot rename `speak`: a member name computed at run time is dispatched here on a receiver of this class, so no edit can keep this call consistent with the renamed declaration (main.tcl, line 3). 
+DIFF src.imp.sw 
+   new [('lib.tcl', 2, 8, 13, 'zfresh')] BREAKS 's\n' -> ''  
+   old refused LSP error -32600: cannot rename `speak`: a member name computed at run time is dispatched here on a receiver of this class, so no edit can keep this call consistent with the renamed declaration (main.tcl, line 3). 
+DIFF src.imp.read 
+   new [('lib.tcl', 2, 8, 13, 'zfresh')] BREAKS 's\n' -> '' unknown method "speak": must be destroy, other or zfresh 
+   old refused LSP error -32600: cannot rename `speak`: a member name computed at run time is dispatched here on a receiver of this class, so no edit can keep this call consistent with the renamed declaration (main.tcl, line 4). 
+DIFF src.imp.rev 
+   new [('lib.tcl', 2, 8, 13, 'zfresh')] BREAKS 's\n' -> '' unknown method "speak": must be destroy, other or zfresh 
+   old refused LSP error -32600: cannot rename `speak`: a member name computed at run time is dispatched here on a receiver of this class, so no edit can keep this call consistent with the renamed declaration (main.tcl, line 3). 
+DIFF src.pth2.m 
+   new [('lib.tcl', 2, 8, 13, 'zfresh')] same output 
+   old refused LSP error -32600: cannot rename `speak`: a member name computed at run time is dispatched here on a receiver of this class, so no edit can keep this call consistent with the renamed declaration (main.tcl, line 4). 
+DIFF src.pth2.mcat 
+   new [('lib.tcl', 2, 8, 13, 'zfresh')] BREAKS 's\n' -> '' unknown method "speak": must be destroy, other or zfresh 
+   old refused LSP error -32600: cannot rename `speak`: a member name computed at run time is dispatched here on a receiver of this class, so no edit can keep this call consistent with the renamed declaration (main.tcl, line 4). 
+DIFF src.pth2.fmt 
+   new [('lib.tcl', 2, 8, 13, 'zfresh')] BREAKS 's\n' -> '' unknown method "speak": must be destroy, other or zfresh 
+   old refused LSP error -32600: cannot rename `speak`: a member name computed at run time is dispatched here on a receiver of this class, so no edit can keep this call consistent with the renamed declaration (main.tcl, line 3). 
+DIFF src.pth2.glob 
+   new [('lib.tcl', 2, 8, 13, 'zfresh')] BREAKS 's\n' -> ''  
+   old refused LSP error -32600: cannot rename `speak`: a member name computed at run time is dispatched here on a receiver of this class, so no edit can keep this call consistent with the renamed declaration (main.tcl, line 3). 
+DIFF src.pth2.mm 
+   new [('lib.tcl', 2, 8, 13, 'zfresh')] same output 
+   old refused LSP error -32600: cannot rename `speak`: a member name computed at run time is dispatched here on a receiver of this class, so no edit can keep this call consistent with the renamed declaration (main.tcl, line 3). 
+DIFF src.pth2.sw 
+   new [('lib.tcl', 2, 8, 13, 'zfresh')] BREAKS 's\n' -> ''  
+   old refused LSP error -32600: cannot rename `speak`: a member name computed at run time is dispatched here on a receiver of this class, so no edit can keep this call consistent with the renamed declaration (main.tcl, line 3). 
+DIFF src.pth2.read 
+   new [('lib.tcl', 2, 8, 13, 'zfresh')] BREAKS 's\n' -> '' unknown method "speak": must be destroy, other or zfresh 
+   old refused LSP error -32600: cannot rename `speak`: a member name computed at run time is dispatched here on a receiver of this class, so no edit can keep this call consistent with the renamed declaration (main.tcl, line 4). 
+DIFF src.pth2.rev 
+   new [('lib.tcl', 2, 8, 13, 'zfresh')] BREAKS 's\n' -> '' unknown method "speak": must be destroy, other or zfresh 
+   old refused LSP error -32600: cannot rename `speak`: a member name computed at run time is dispatched here on a receiver of this class, so no edit can keep this call consistent with the renamed declaration (main.tcl, line 3). 
+DIFF src.impv.m 
+   new [('lib.tcl', 2, 8, 13, 'zfresh')] same output 
+   old refused LSP error -32600: cannot rename `speak`: a member name computed at run time is dispatched here on a receiver of this class, so no edit can keep this call consistent with the renamed declaration (main.tcl, line 4). 
+DIFF src.impv.mcat 
+   new [('lib.tcl', 2, 8, 13, 'zfresh')] BREAKS 's\n' -> '' unknown method "speak": must be destroy, other or zfresh 
+   old refused LSP error -32600: cannot rename `speak`: a member name computed at run time is dispatched here on a receiver of this class, so no edit can keep this call consistent with the renamed declaration (main.tcl, line 4). 
+DIFF src.impv.fmt 
+   new [('lib.tcl', 2, 8, 13, 'zfresh')] BREAKS 's\n' -> '' unknown method "speak": must be destroy, other or zfresh 
+   old refused LSP error -32600: cannot rename `speak`: a member name computed at run time is dispatched here on a receiver of this class, so no edit can keep this call consistent with the renamed declaration (main.tcl, line 3). 
+DIFF src.impv.glob 
+   new [('lib.tcl', 2, 8, 13, 'zfresh')] BREAKS 's\n' -> ''  
+   old refused LSP error -32600: cannot rename `speak`: a member name computed at run time is dispatched here on a receiver of this class, so no edit can keep this call consistent with the renamed declaration (main.tcl, line 3). 
+DIFF src.impv.mm 
+   new [('lib.tcl', 2, 8, 13, 'zfresh')] same output 
+   old refused LSP error -32600: cannot rename `speak`: a member name computed at run time is dispatched here on a receiver of this class, so no edit can keep this call consistent with the renamed declaration (main.tcl, line 3). 
+DIFF src.impv.sw 
+   new [('lib.tcl', 2, 8, 13, 'zfresh')] BREAKS 's\n' -> ''  
+   old refused LSP error -32600: cannot rename `speak`: a member name computed at run time is dispatched here on a receiver of this class, so no edit can keep this call consistent with the renamed declaration (main.tcl, line 3). 
+DIFF src.impv.read 
+   new [('lib.tcl', 2, 8, 13, 'zfresh')] BREAKS 's\n' -> '' unknown method "speak": must be destroy, other or zfresh 
+   old refused LSP error -32600: cannot rename `speak`: a member name computed at run time is dispatched here on a receiver of this class, so no edit can keep this call consistent with the renamed declaration (main.tcl, line 4). 
+DIFF src.impv.rev 
+   new [('lib.tcl', 2, 8, 13, 'zfresh')] BREAKS 's\n' -> '' unknown method "speak": must be destroy, other or zfresh 
+   old refused LSP error -32600: cannot rename `speak`: a member name computed at run time is dispatched here on a receiver of this class, so no edit can keep this call consistent with the renamed declaration (main.tcl, line 3). 
+DIFF inc.imp.m 
+   new [('lib.tcl', 2, 8, 13, 'zfresh')] same output 
+   old refused LSP error -32600: cannot rename `speak`: a member name computed at run time is dispatched here on a receiver of this class, so no edit can keep this call consistent with the renamed declaration (use.tcl, line 3). 
+DIFF inc.imp.mcat 
+   new [('lib.tcl', 2, 8, 13, 'zfresh')] BREAKS 's\n' -> '' unknown method "speak": must be destroy, other or zfresh 
+   old refused LSP error -32600: cannot rename `speak`: a member name computed at run time is dispatched here on a receiver of this class, so no edit can keep this call consistent with the renamed declaration (use.tcl, line 3). 
+DIFF inc.imp.fmt 
+   new [('lib.tcl', 2, 8, 13, 'zfresh')] BREAKS 's\n' -> '' unknown method "speak": must be destroy, other or zfresh 
+   old refused LSP error -32600: cannot rename `speak`: a member name computed at run time is dispatched here on a receiver of this class, so no edit can keep this call consistent with the renamed declaration (use.tcl, line 2). 
+DIFF inc.imp.glob 
+   new [('lib.tcl', 2, 8, 13, 'zfresh')] BREAKS 's\n' -> ''  
+   old refused LSP error -32600: cannot rename `speak`: a member name computed at run time is dispatched here on a receiver of this class, so no edit can keep this call consistent with the renamed declaration (use.tcl, line 2). 
+DIFF inc.imp.mm 
+   new [('lib.tcl', 2, 8, 13, 'zfresh')] same output 
+   old refused LSP error -32600: cannot rename `speak`: a member name computed at run time is dispatched here on a receiver of this class, so no edit can keep this call consistent with the renamed declaration (use.tcl, line 2). 
+DIFF inc.imp.sw 
+   new [('lib.tcl', 2, 8, 13, 'zfresh')] BREAKS 's\n' -> ''  
+   old refused LSP error -32600: cannot rename `speak`: a member name computed at run time is dispatched here on a receiver of this class, so no edit can keep this call consistent with the renamed declaration (use.tcl, line 2). 
+DIFF inc.imp.read 
+   new [('lib.tcl', 2, 8, 13, 'zfresh')] BREAKS 's\n' -> '' unknown method "speak": must be destroy, other or zfresh 
+   old refused LSP error -32600: cannot rename `speak`: a member name computed at run time is dispatched here on a receiver of this class, so no edit can keep this call consistent with the renamed declaration (use.tcl, line 3). 
+DIFF inc.imp.rev 
+   new [('lib.tcl', 2, 8, 13, 'zfresh')] BREAKS 's\n' -> '' unknown method "speak": must be destroy, other or zfresh 
+   old refused LSP error -32600: cannot rename `speak`: a member name computed at run time is dispatched here on a receiver of this class, so no edit can keep this call consistent with the renamed declaration (use.tcl, line 2). 
+DIFF inc.pth2.m 
+   new [('lib.tcl', 2, 8, 13, 'zfresh')] same output 
+   old refused LSP error -32600: cannot rename `speak`: a member name computed at run time is dispatched here on a receiver of this class, so no edit can keep this call consistent with the renamed declaration (use.tcl, line 3). 
+DIFF inc.pth2.mcat 
+   new [('lib.tcl', 2, 8, 13, 'zfresh')] BREAKS 's\n' -> '' unknown method "speak": must be destroy, other or zfresh 
+   old refused LSP error -32600: cannot rename `speak`: a member name computed at run time is dispatched here on a receiver of this class, so no edit can keep this call consistent with the renamed declaration (use.tcl, line 3). 
+DIFF inc.pth2.fmt 
+   new [('lib.tcl', 2, 8, 13, 'zfresh')] BREAKS 's\n' -> '' unknown method "speak": must be destroy, other or zfresh 
+   old refused LSP error -32600: cannot rename `speak`: a member name computed at run time is dispatched here on a receiver of this class, so no edit can keep this call consistent with the renamed declaration (use.tcl, line 2). 
+DIFF inc.pth2.glob 
+   new [('lib.tcl', 2, 8, 13, 'zfresh')] BREAKS 's\n' -> ''  
+   old refused LSP error -32600: cannot rename `speak`: a member name computed at run time is dispatched here on a receiver of this class, so no edit can keep this call consistent with the renamed declaration (use.tcl, line 2). 
+DIFF inc.pth2.mm 
+   new [('lib.tcl', 2, 8, 13, 'zfresh')] same output 
+   old refused LSP error -32600: cannot rename `speak`: a member name computed at run time is dispatched here on a receiver of this class, so no edit can keep this call consistent with the renamed declaration (use.tcl, line 2). 
+DIFF inc.pth2.sw 
+   new [('lib.tcl', 2, 8, 13, 'zfresh')] BREAKS 's\n' -> ''  
+   old refused LSP error -32600: cannot rename `speak`: a member name computed at run time is dispatched here on a receiver of this class, so no edit can keep this call consistent with the renamed declaration (use.tcl, line 2). 
+DIFF inc.pth2.read 
+   new [('lib.tcl', 2, 8, 13, 'zfresh')] BREAKS 's\n' -> '' unknown method "speak": must be destroy, other or zfresh 
+   old refused LSP error -32600: cannot rename `speak`: a member name computed at run time is dispatched here on a receiver of this class, so no edit can keep this call consistent with the renamed declaration (use.tcl, line 3). 
+DIFF inc.pth2.rev 
+   new [('lib.tcl', 2, 8, 13, 'zfresh')] BREAKS 's\n' -> '' unknown method "speak": must be destroy, other or zfresh 
+   old refused LSP error -32600: cannot rename `speak`: a member name computed at run time is dispatched here on a receiver of this class, so no edit can keep this call consistent with the renamed declaration (use.tcl, line 2). 
+DIFF inc.impv.m 
+   new [('lib.tcl', 2, 8, 13, 'zfresh')] same output 
+   old refused LSP error -32600: cannot rename `speak`: a member name computed at run time is dispatched here on a receiver of this class, so no edit can keep this call consistent with the renamed declaration (use.tcl, line 3). 
+DIFF inc.impv.mcat 
+   new [('lib.tcl', 2, 8, 13, 'zfresh')] BREAKS 's\n' -> '' unknown method "speak": must be destroy, other or zfresh 
+   old refused LSP error -32600: cannot rename `speak`: a member name computed at run time is dispatched here on a receiver of this class, so no edit can keep this call consistent with the renamed declaration (use.tcl, line 3). 
+DIFF inc.impv.fmt 
+   new [('lib.tcl', 2, 8, 13, 'zfresh')] BREAKS 's\n' -> '' unknown method "speak": must be destroy, other or zfresh 
+   old refused LSP error -32600: cannot rename `speak`: a member name computed at run time is dispatched here on a receiver of this class, so no edit can keep this call consistent with the renamed declaration (use.tcl, line 2). 
+DIFF inc.impv.glob 
+   new [('lib.tcl', 2, 8, 13, 'zfresh')] BREAKS 's\n' -> ''  
+   old refused LSP error -32600: cannot rename `speak`: a member name computed at run time is dispatched here on a receiver of this class, so no edit can keep this call consistent with the renamed declaration (use.tcl, line 2). 
+DIFF inc.impv.mm 
+   new [('lib.tcl', 2, 8, 13, 'zfresh')] same output 
+   old refused LSP error -32600: cannot rename `speak`: a member name computed at run time is dispatched here on a receiver of this class, so no edit can keep this call consistent with the renamed declaration (use.tcl, line 2). 
+DIFF inc.impv.sw 
+   new [('lib.tcl', 2, 8, 13, 'zfresh')] BREAKS 's\n' -> ''  
+   old refused LSP error -32600: cannot rename `speak`: a member name computed at run time is dispatched here on a receiver of this class, so no edit can keep this call consistent with the renamed declaration (use.tcl, line 2). 
+DIFF inc.impv.read 
+   new [('lib.tcl', 2, 8, 13, 'zfresh')] BREAKS 's\n' -> '' unknown method "speak": must be destroy, other or zfresh 
+   old refused LSP error -32600: cannot rename `speak`: a member name computed at run time is dispatched here on a receiver of this class, so no edit can keep this call consistent with the renamed declaration (use.tcl, line 3). 
+DIFF inc.impv.rev 
+   new [('lib.tcl', 2, 8, 13, 'zfresh')] BREAKS 's\n' -> '' unknown method "speak": must be destroy, other or zfresh 
+   old refused LSP error -32600: cannot rename `speak`: a member name computed at run time is dispatched here on a receiver of this class, so no edit can keep this call consistent with the renamed declaration (use.tcl, line 2). 
+TOTAL 1980
+   DIFF 48
+   ('DIFF', 'refused', 'made', 'BREAKS') 36
+   ('DIFF', 'refused', 'made', 'same') 12
+   ('p10b2', 'made', 'BREAKS') 759
+   ('p10b2', 'made', 'program') 90
+   ('p10b2', 'made', 'same') 507
+   ('p10b2', 'refused', '') 624
+   ('p10c1', 'made', 'BREAKS') 795
+   ('p10c1', 'made', 'program') 90
+   ('p10c1', 'made', 'same') 519
+   ('p10c1', 'refused', '') 576
