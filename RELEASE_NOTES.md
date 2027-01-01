@@ -44,7 +44,8 @@ editors, `tcl` and the MCP server as before. (#3090)
   [bigip-report](https://github.com/bitwisecook/bigip-report).
 - **The iRule test framework** is in
   [bigip-irule-testing](https://github.com/bitwisecook/bigip-irule-testing). The
-  MCP server still writes its tests.
+  MCP server still writes its tests; set `IRULE_TEST_LIB` to the `tcl` directory
+  of that repository to run them.
 - **The iRules-to-XC translator** is developed in
   [f5-xc-rs](https://github.com/bitwisecook/f5-xc-rs). The editors still offer
   it.
@@ -68,6 +69,9 @@ editors, `tcl` and the MCP server as before. (#3090)
 - The BIG-IP features are built on the published `bigip-*` crates and their
   traffic maps, and read past a lone `"` in an iRule.
 - The Vivado dialect knows `set_property -dict`.
+- Every program, package and container image that contains files from Tcl now
+  carries Tcl's licence. `tcl licences`, `tcl-mcp --licences` and
+  `tcl-lsp-server --licences` print it. (#3802)
 
 ## Bug fixes
 
