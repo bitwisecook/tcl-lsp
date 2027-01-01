@@ -34,16 +34,35 @@ fn runner() -> Command {
     command
 }
 
-#[test]
-fn licences_prints_the_third_party_notices() {
+fn licences() -> Command {
     let server = std::env::var_os("NEXTEST_BIN_EXE_tcl-lsp-server")
         .unwrap_or_else(|| env!("CARGO_BIN_EXE_tcl-lsp-server").into());
-    let output = Command::new(server).arg("--licences").output().unwrap();
+    let mut command = Command::new(server);
+    command.arg("--licences");
+    command
+}
+
+#[test]
+fn licences_prints_the_third_party_notices() {
+    let output = licences().output().unwrap();
     assert!(output.status.success(), "{output:?}");
     assert_eq!(
         output.stdout,
         include_bytes!("../../../../THIRD-PARTY-NOTICES.txt")
     );
+}
+
+#[test]
+fn licences_ends_quietly_when_its_reader_has_enough() {
+    let mut child = licences()
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .unwrap();
+    drop(child.stdout.take());
+    let output = child.wait_with_output().unwrap();
+    assert!(output.status.success(), "{output:?}");
+    assert!(output.stderr.is_empty(), "{output:?}");
 }
 
 #[test]

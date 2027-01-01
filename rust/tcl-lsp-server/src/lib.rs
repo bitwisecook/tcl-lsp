@@ -29,7 +29,6 @@
 #![deny(missing_docs)]
 #![forbid(unsafe_code)]
 
-pub use tcl_core_types::THIRD_PARTY_NOTICES;
 /// The INI parse and the three-layer merge, shared with every surface
 /// through `tcl-lsp-core`.
 pub use tcl_lsp_core::config_ini;
@@ -48,6 +47,7 @@ mod index_persistence;
 #[cfg(not(target_family = "wasm"))]
 pub use index_persistence::{IndexActivity, build_library_indexes};
 pub mod issue_report;
+mod notices;
 mod package_navigation;
 pub mod path_glob;
 mod program_objects;
@@ -64,6 +64,7 @@ mod test_names;
 pub mod transport_liveness;
 #[cfg(not(target_family = "wasm"))]
 pub use index_persistence::{document_artifact_keys, validate_index_probes};
+pub use notices::print_third_party_notices;
 const PERSIST_INDEX_SETTING: &str = "/workspaceScan/persistIndex";
 
 pub mod uri_norm;

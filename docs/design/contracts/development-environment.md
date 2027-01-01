@@ -81,7 +81,7 @@ upstream than `tcl.tk` / SourceForge on every cold session. The hook exports
 | npm dependencies and npm CLI | the three application `package.json` / `package-lock.json` pairs |
 | Python lint/typecheck/test tooling | `Makefile` `RUFF_VERSION`, `TY_VERSION`, `PYRIGHT_VERSION`, `PYTEST_VERSION` |
 | Gradle, Kotlin, IntelliJ SDK and verifier targets | `editors/jetbrains/build.gradle.kts`, `settings.gradle.kts`, `gradle/wrapper/gradle-wrapper.properties` |
-| Mermaid | `Makefile` `MERMAID_VERSION`; the browser fallback in `editors/vscode/src/diagramPanelHtml.ts` must match (`make xtask-third-party-notices` checks it) |
+| Mermaid | `Makefile` `MERMAID_VERSION` and `MERMAID_SHA256` (from the package in npm); the browser fallback in `editors/vscode/src/diagramPanelHtml.ts` must match (`make xtask-third-party-notices` checks it) |
 | CI actions and tool binaries | SHA pins and tool versions in `.github/` |
 
 Dependency upgrades preserve host compatibility: `@types/vscode` follows the

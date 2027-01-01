@@ -417,8 +417,7 @@ fn splice_json_match(
     ))
 }
 
-/// Patch the two (byte-for-byte identical in this section) `.tmLanguage.json`
-/// grammars: VS Code's and the `JetBrains` copy. The `keyword` repository
+/// Patch VS Code's `.tmLanguage.json` grammar. The `keyword` repository
 /// entry is immediately followed by `operator`, which bounds the block.
 fn render_tmlanguage_json(original: &str, b: &Buckets) -> Result<String> {
     let mut text = original.to_owned();
@@ -479,10 +478,6 @@ fn render_tmlanguage_json(original: &str, b: &Buckets) -> Result<String> {
 const VSCODE_GRAMMAR: &str = "editors/vscode/syntaxes/tcl.tmLanguage.json";
 const JETBRAINS_GRAMMAR: &str = "editors/jetbrains/src/main/resources/syntaxes/tcl.tmLanguage.json";
 
-/// A per-target grammar renderer: original file content + the classified
-/// buckets in, patched content out.
-type RenderFn = fn(&str, &Buckets) -> Result<String>;
-
 /// Write (or, with `check`, verify) the two `TextMate` grammar files and print a
 /// coverage report to stderr.
 pub fn run(check: bool) -> Result<ExitCode> {
@@ -498,17 +493,17 @@ pub fn run(check: bool) -> Result<ExitCode> {
         b.builtin.len(),
     );
 
-    let targets: &[(&str, RenderFn)] = &[
-        (VSCODE_GRAMMAR, render_tmlanguage_json),
-        (JETBRAINS_GRAMMAR, render_tmlanguage_json),
-    ];
+    let source = root.join(VSCODE_GRAMMAR);
+    let source =
+        fs::read_to_string(&source).with_context(|| format!("reading {}", source.display()))?;
+    let content = render_tmlanguage_json(&source, &b)
+        .with_context(|| format!("rendering {VSCODE_GRAMMAR}"))?;
 
     let mut drift = Vec::new();
-    for &(rel, render) in targets {
+    for rel in [VSCODE_GRAMMAR, JETBRAINS_GRAMMAR] {
         let path = root.join(rel);
         let original =
             fs::read_to_string(&path).with_context(|| format!("reading {}", path.display()))?;
-        let content = render(&original, &b).with_context(|| format!("rendering {rel}"))?;
         if check {
             if content != original {
                 drift.push(rel);
@@ -637,14 +632,10 @@ mod tests {
         let root = repo_root();
         let reg = CommandRegistry::build_default();
         let b = classify(&reg);
-        for (rel, render) in [
-            (VSCODE_GRAMMAR, render_tmlanguage_json as RenderFn),
-            (JETBRAINS_GRAMMAR, render_tmlanguage_json),
-        ] {
-            let path = root.join(rel);
-            let original = fs::read_to_string(&path)
-                .unwrap_or_else(|e| panic!("reading {}: {e}", path.display()));
-            let content = render(&original, &b).unwrap_or_else(|e| panic!("rendering {rel}: {e}"));
+        let source = fs::read_to_string(root.join(VSCODE_GRAMMAR)).unwrap();
+        let content = render_tmlanguage_json(&source, &b).unwrap();
+        for rel in [VSCODE_GRAMMAR, JETBRAINS_GRAMMAR] {
+            let original = fs::read_to_string(root.join(rel)).unwrap();
             assert_eq!(
                 content, original,
                 "{rel} is stale — run `cargo xtask gen-tmlanguage-keywords`"
@@ -697,12 +688,9 @@ mod tests {
         let root = repo_root();
         let b = classify(&CommandRegistry::build_default());
         let lexical = lexical_regexes();
-        for (rel, render) in [
-            (VSCODE_GRAMMAR, render_tmlanguage_json as RenderFn),
-            (JETBRAINS_GRAMMAR, render_tmlanguage_json),
-        ] {
+        for rel in [VSCODE_GRAMMAR, JETBRAINS_GRAMMAR] {
             let original = fs::read_to_string(root.join(rel)).unwrap();
-            let rendered = render(&original, &b).unwrap();
+            let rendered = render_tmlanguage_json(&original, &b).unwrap();
             assert_eq!(rendered, original, "{rel} is stale");
             // The logical TextMate fragment is present directly in YAML, but
             // JSON doubles every backslash. Check owner-specific bodies whose

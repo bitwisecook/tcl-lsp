@@ -24,7 +24,7 @@
 //! committed golden/snapshot fixtures.
 
 use std::path::PathBuf;
-use std::process::{Command, Output};
+use std::process::{Command, Output, Stdio};
 
 fn fixtures_dir() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures")
@@ -87,6 +87,20 @@ fn licences_prints_the_third_party_notices() {
     let expected = include_bytes!("../../../THIRD-PARTY-NOTICES.txt");
     assert_eq!(run_tcl(&["licences"]), expected);
     assert_eq!(run_tcl(&["licenses"]), expected);
+}
+
+#[test]
+fn licences_ends_quietly_when_its_reader_has_enough() {
+    let mut child = tcl()
+        .arg("licences")
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .unwrap();
+    drop(child.stdout.take());
+    let output = child.wait_with_output().unwrap();
+    assert!(output.status.success(), "{output:?}");
+    assert!(output.stderr.is_empty(), "{output:?}");
 }
 
 #[test]
