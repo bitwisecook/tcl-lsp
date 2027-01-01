@@ -1447,7 +1447,7 @@ All 15 questions were answered on 2026-12-24 on BIG-IP VE 21.1.0.4. [`notes/rele
 
 ## Unassigned pool
 
-The pool is empty: every open issue has an owner. This table is the complete list (2027-01-01T19:47Z, 130 open, 116 block 2.2.8). Where a prompt or an older entry differs, the table wins. Two chunks may swap an issue in their `Questions`; tell @00. All of them are worked on before the release, except those of `maintainer` and #3231.
+The pool is empty: every open issue has an owner. This table is the complete list (2027-01-01T20:46Z, 132 open, 117 block 2.2.8). Where a prompt or an older entry differs, the table wins. Two chunks may swap an issue in their `Questions`; tell @00. All of them are worked on before the release, except those of `maintainer` and #3231.
 
 | Chunk | Blocks 2.2.8 | Other open issues |
 | --- | --- | --- |
@@ -1458,7 +1458,7 @@ The pool is empty: every open issue has an owner. This table is the complete lis
 | 05 | #2551 #3820 #3821 #3842 | — |
 | 06 | #3762 #3763 #3764 #3759 #3768 #3755 #3838 #3844 | — |
 | 07 | #3093 #3800 #3801 #3814 #3819 | — |
-| 08 | #3731 #3745 #3813 #3817 #3834 | — |
+| 08 | #3731 #3745 #3813 #3817 #3834 |  #3845 |
 | 09 | — | #2950 |
 | 10 | #3769 #3778 #3779 #3750 #3803 #3804 #3805 #3833 | #3840 |
 | 11 | #3008 #3659 #3786 #3796 #3823 #3829 | — |
@@ -1467,7 +1467,7 @@ The pool is empty: every open issue has an owner. This table is the complete lis
 | 14 | #3760 #3754 #3752 #3608 #3788 #3825 #3836 | — |
 | 15 | #2744 #3797 #3798 #3799 | — |
 | 16 | #2978 #3625 | — |
-| 17 | #2546 #3827 #3837 | — |
+| 17 | #2546 #3827 #3837 #3846 | — |
 | 18 (containers) | #2723 #3802 #3822 #3831 #3832 | |
 | TclOO | — | — |
 | tcltest | #2752 #2754 #2750 #3806 | #3790 #3791 #3792 #3793 |
@@ -1515,17 +1515,17 @@ Notes for the successors:
 
 ## Status
 
-Checked 2027-01-01T19:47Z on `rust` `8ba3d42733`. **#3090 is merged (11:31Z); #3231 is closed, its work is in f5-cli#12.** **`rust` is frozen since 16:17Z: only a repair that a replay shows to be needed for the release goes in, with the steward's word.** The column "Blocks 2.2.8" in the table of owners decides what blocks 2.2.8: 116 of 130 open issues. Issues by chunk: [owners table](#unassigned-pool). The work goes through groups of branches that 02 joins in `claude/2.2.8-joined`, then one large pull request and a second one for what comes later. Earlier pull requests: **2 to 5 (#3643 #3661 #3687 #3693), 6 (#3727), 7 (#3732), and 8 with 9 (#3737, #3748, at 04:27Z on 31 December) are merged.**
+Checked 2027-01-01T20:46Z on `rust` `8ba3d42733`. **#3090 is merged (11:31Z); #3231 is closed, its work is in f5-cli#12.** **`rust` is frozen since 16:17Z: only a repair that a replay shows to be needed for the release goes in, with the steward's word.** The column "Blocks 2.2.8" in the table of owners decides what blocks 2.2.8: 117 of 132 open issues. Issues by chunk: [owners table](#unassigned-pool). The work goes through groups of branches that 02 joins in `claude/2.2.8-joined`, then one large pull request and a second one for what comes later. Earlier pull requests: **2 to 5 (#3643 #3661 #3687 #3693), 6 (#3727), 7 (#3732), and 8 with 9 (#3737, #3748, at 04:27Z on 31 December) are merged.**
 
 | Chunk | State | Current work | Pull request and exact-head CI | Next |
 | --- | --- | --- | --- | --- |
 | 00 | active | Reads and tests each group; #3090 checked after its merge except the replay of the external reports | none open | Runs for 02, 05, 14, 03 and the container branch |
-| 01 | active | B: 78108262bd joins with the next step; the careful limits come on top, to read | — | — |
+| 01 | active | B: 78108262bd accepted; limits dab82d3ba1 back with two points (plain call past the limit, a slow case) | — | — |
 | 02 | active | joined branch 768acb29c9 with the runtime (G, #3625) and 0461731603; my runtime sets run; next step 78108262bd, b2bbd5cf1f, 728a650dc9, cdd09d22ea, then the limits with #3843 | — | Then 05 and 03 |
 | 03 | active | E: 2754968f9a (#3010) is in the head that 02 is testing; #3830 read, `http_version` taken out (ad5aa39899); #3785 for G | — | — |
 | 04 | active | C: 728a650dc9 (#3689 #3824 #3812) accepted, in the next step; #3824 stays open for `interp alias`; later #3841 | — | — |
 | 05 | active | E is in; cdd09d22ea (#3842) accepted, in the next step | — | — |
-| 06 | active | F: c1748a2ed8 read, yes; 08 puts three commits on top, then it is final; #3844 (built names) after F | — | — |
+| 06 | active | F: b3cb9788d9 refuses too much in Tcllib, 06 repairs it; #3844 (built names, cc10f16006) accepted, after F | — | — |
 | 07 | active | E: b2bbd5cf1f accepted, in the next step | — | — |
 | 08 | active | F: 3fc4527eda, a4983ef4fe (#3745 #3817 #3813) and 259a88e086 (#3834) read and right, may go in | — | — |
 | 09 | active | #2969 closed, #2950 after the release (maintainer, 10:24Z) | — | — |
@@ -1534,7 +1534,7 @@ Checked 2027-01-01T19:47Z on `rust` `8ba3d42733`. **#3090 is merged (11:31Z); #3
 | 13 | active | F: 8c913db6ff ready; 13b37303c3 (#3787), 4c7475fbf0 (#3789) and a69cbdf5cb (#3828, one rare form stays) read, runs on 06's next head | — | — |
 | 14 | active | 9f1ea8bc60 (seven issues) accepted, 02 joins it next | — | — |
 | 15 | active | G: 18d82c0c7b (#2744) in; 8ee779a911 (#3797 #3798 #3799 #3805) read, for the second join | — | — |
-| 17 | active | I: 13ffabc7e0 (#3837 #3827) accepted, joins on its own; 7764ec462d (#2546) after F | — | — |
+| 17 | active | #2546 after F; then #3846 (a closed file changes during a rename) | — | — |
 | 18 | active | D: 01c189071c is in the joined branch; #3742: 8e9ecba4fb accepted, joins after F | — | — |
 | tcltest | active | — | — | — |
 | TclOO | active | #3617 closed. #3731 after the release | — | — |
