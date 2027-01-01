@@ -55,6 +55,7 @@ mod ordered_scripts;
 mod other_frame_scripts;
 mod read_verdict;
 pub(super) mod same_frame_links;
+pub(super) mod write_traces;
 
 pub(super) use ordered_guards::GuardCache;
 pub(crate) use other_frame_scripts::NamespaceVariables;

@@ -5903,7 +5903,7 @@ pub(crate) fn variable_trace_write_indices(
 }
 
 /// The traces the registry says `command` installs or removes.
-fn trace_transitions(
+pub(crate) fn trace_transitions(
     command: &str,
     args: &[String],
     registry: &CommandRegistry,

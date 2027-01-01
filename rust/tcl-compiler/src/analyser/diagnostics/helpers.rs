@@ -34,6 +34,7 @@ use tcl_dialect::model::SurfaceQuery;
 use rustc_hash::{FxHashMap, FxHashSet};
 
 use super::dataflow::failed_catch::{FailedCatches, mark_failed_catches};
+use super::dataflow::write_traces::mark_writes_a_trace_undoes;
 use crate::cfg::BlockId;
 use crate::unseen_effects::{Policy, UnseenView};
 
@@ -2177,6 +2178,7 @@ pub(super) fn build_undef_suppression(
     let call_steps = call_steps(fu, considered, module, commands);
     let unseen = w210_unseen(fu, considered, initial_global);
     let mut maps = build_phi_undef_index(fu, considered, registry, &call_steps, module);
+    mark_writes_a_trace_undoes(fu, (module, commands), &mut maps);
     let failed_catches = mark_failed_catches(fu, (module, commands), unseen, &mut maps);
     let UndefIndexMaps {
         phi_def,

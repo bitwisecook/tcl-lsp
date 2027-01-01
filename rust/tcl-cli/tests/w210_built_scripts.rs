@@ -930,3 +930,58 @@ fn w210_after_a_branch_on_a_caught_error_3673() {
     ];
     check(CASES);
 }
+
+#[test]
+fn w210_after_a_write_that_a_trace_undoes_3126() {
+    const CASES: &[Case] = &[
+        right(
+            "proc t {args} {upvar 1 x x; unset x}\nproc p {} {trace add variable x write t; set x 1; list $x}\np",
+            &["x"],
+        ),
+        right(
+            "proc p {} {trace add variable x write {unset x ;#}; set x 1; list $x}\np",
+            &["x"],
+        ),
+        right(
+            "proc t {a b c} {upvar 1 $a v; unset v}\nproc p {} {trace add variable x write t; incr x; list $x}\np",
+            &["x"],
+        ),
+        right(
+            "proc t {args} {upvar 1 x x; unset x}\ntrace add variable x write t\nset x 1\nputs $x",
+            &["x"],
+        ),
+        right(
+            "proc t {args} {upvar 1 x x; unset x}\nproc p {} {trace add variable x write t; set x 1; set x 2; list $x}\np",
+            &[],
+        ),
+        right(
+            "proc t {args} {upvar 1 x x; unset x}\nproc p {} {trace add variable x write t; trace remove variable x write t; set x 1; list $x}\np",
+            &[],
+        ),
+        right(
+            "proc t {args} {upvar 1 x x; unset x}\nproc p {} {trace add variable x unset {set x 5 ;#}; trace add variable x write t; set x 1; list $x}\np",
+            &[],
+        ),
+        right(
+            "proc t {args} {upvar 1 x x; unset x}\nproc p {} {trace add variable x write t; set x 1; if {[info exists x]} {list $x}}\np",
+            &[],
+        ),
+        right(
+            "proc t {args} {upvar 1 x x; unset x; set x 3}\nproc p {} {trace add variable x write t; set x 1; list $x}\np",
+            &[],
+        ),
+        right(
+            "proc t {args} {upvar 1 x x; if {$x > 5} {unset x}}\nproc p {} {trace add variable x write t; set x 1; list $x}\np",
+            &[],
+        ),
+        right(
+            "proc t {args} {upvar 1 y x; unset x}\nproc p {} {set y 1; trace add variable x write t; set x 1; list $x}\np",
+            &[],
+        ),
+        right(
+            "proc t {args} {upvar 1 x x; unset x}\nproc p {} {trace add variable x read t; set x 1; list b}\np",
+            &[],
+        ),
+    ];
+    check(CASES);
+}

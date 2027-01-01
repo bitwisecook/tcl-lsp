@@ -341,6 +341,16 @@ replaces the first one for the globals those scripts write, and for nothing else
 A name is left out where a frame command that cannot be written in place
 mentions it, or where a `namespace eval` script spells it without `::`.
 
+Where the condition is the answer of a `catch` itself and a command that may fail
+stands ahead of the write, `dataflow/failed_catch.rs` gives the name the value
+from before the condition on the branch taken after an error. Only a read that
+either answer leads to sees it, and a write in a loop, of a procedure, or one a
+success may skip too, still counts as made (#3673).
+
+The first write after `trace add variable x write` counts as an `unset` where the
+trace's command surely unsets `x` and only builtins stand between the two
+(`dataflow/write_traces.rs`, #3126).
+
 The control flow takes the writes in the `catch` of a condition to happen. Where
 the command that holds that `catch` does nothing that matters to a read
 (`if {[catch {…}]} {puts bad}`, `Guards::idle_host`), the read that was reported
