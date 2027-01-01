@@ -82,7 +82,7 @@ impl Analyser {
     }
 
     /// The classes this document makes an object of.
-    fn classes_with_objects(&self) -> HashSet<String> {
+    pub(super) fn classes_with_objects(&self) -> HashSet<String> {
         self.pending_ctor_arity
             .iter()
             .filter_map(|call| {

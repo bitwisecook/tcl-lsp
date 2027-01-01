@@ -142,6 +142,23 @@ impl Analyser {
             })
     }
 
+    /// Whether `word` deletes every object of `class`: it is the root object's
+    /// destructive method, and nothing between the two answers it.
+    pub(super) fn deletes_every_object_of(&self, class: &str, word: &str) -> bool {
+        let result = &self.result;
+        let Some((registry, class)) = (self.registry.as_deref()).zip(result.all_classes.get(class))
+        else {
+            return false;
+        };
+        let tails = super::class_hierarchy::build_tail_index(result.all_classes.keys());
+        registry
+            .object_command_method(word)
+            .is_some_and(|method| method.destructive && method.name == word)
+            && !root_class_may_answer(result, registry, word)
+            && !chain_may_answer(result, &tails, class, word)
+            && !chain_is_open(result, &tails, registry, class)
+    }
+
     fn torn_down_commands(&self, teardown: &ObjectTeardown, family: &ClassFamily) -> Vec<String> {
         let at = teardown.offset;
         let Some(registry) = self.registry.as_deref() else {
