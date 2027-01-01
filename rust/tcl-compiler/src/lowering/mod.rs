@@ -2331,6 +2331,28 @@ impl<'r> Lowerer<'r> {
         Some(lowered)
     }
 
+    /// `{*}[list unset b]`: one command, whose words `list` spells, for
+    /// analysis. The bytecode expands the word at run time.
+    fn try_lower_spelled_command(
+        &mut self,
+        seg: &SegmentedCommand,
+        namespace: &str,
+    ) -> Option<Statement> {
+        if self.target != CompileTarget::Analysis || seg.expand_word.as_deref() != Some(&[true]) {
+            return None;
+        }
+        let word =
+            (seg.texts.first()?.strip_prefix('[')).and_then(|text| text.strip_suffix(']'))?;
+        let script = eval_list_literal_body(word, self.config)?;
+        Some(Statement::Block {
+            span: seg.span,
+            body: self.lower_carried_script(&script, namespace),
+            namespace: namespace.to_string(),
+            tokens: Some(self.cmd_tokens(seg)),
+            error_context: None,
+        })
+    }
+
     fn lower_eval_structured(
         &mut self,
         seg: &SegmentedCommand,
@@ -2584,6 +2606,10 @@ impl<'r> Lowerer<'r> {
         // resolve).
         if self.target.is_trace_visible() {
             return Some(self.lower_default(seg, namespace));
+        }
+
+        if let Some(block) = self.try_lower_spelled_command(seg, namespace) {
+            return Some(block);
         }
 
         // Try registered lowering hooks first.

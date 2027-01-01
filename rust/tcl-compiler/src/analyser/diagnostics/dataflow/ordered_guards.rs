@@ -546,7 +546,10 @@ impl<'a> Guards<'a> {
             let site = site.as_range();
             let mut inside = elsewhere
                 .iter()
-                .filter(|command| site.contains(&(command.start() as usize)))
+                .filter(|command| {
+                    // One that a loop runs after the read is too late for the first pass.
+                    site.contains(&(command.start() as usize)) && command.start() < read
+                })
                 .peekable();
             inside.peek().is_some()
                 && precedes()

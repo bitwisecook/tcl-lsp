@@ -1835,14 +1835,30 @@ impl<'a> CfgBuilder<'a> {
         };
         let role_indices = |role| self.registry.arg_indices_for_role(head, &spellings, role);
         let bodies = role_indices(tcl_registry::ArgRole::Body);
+        let clause_list =
+            crate::script_binds::case_list_clause_index(self.registry, head, &spellings);
+        let clauses_reach = |list: &str| {
+            let falls_through = (self.registry.get(head))
+                .and_then(|spec| spec.case_list)
+                .and_then(|case| case.fallthrough_body);
+            crate::script_binds::case_list_arm_scripts(self.registry, head, &spellings, list)
+                .iter()
+                .any(|script| Some(script.as_str()) != falls_through && reaches(script))
+        };
         // A computed list of clauses (`switch $x $clauses`) states no body.
-        let unread_clauses = bodies.is_empty()
+        let unread_clauses = clause_list.is_none()
+            && bodies.is_empty()
             && words.iter().skip(1).any(|word| word.substituted)
-            && self
-                .registry
-                .get(head)
-                .is_some_and(|spec| spec.case_list.is_some());
-        if unread_clauses || bodies.into_iter().any(|index| runs(index, &reaches)) {
+            && (self.registry.get(head)).is_some_and(|spec| spec.case_list.is_some());
+        if unread_clauses
+            || bodies.into_iter().any(|index| {
+                if clause_list == Some(index) {
+                    runs(index, &clauses_reach)
+                } else {
+                    runs(index, &reaches)
+                }
+            })
+        {
             return true;
         }
         // A lambda literal is a list of its parameters, its body and a namespace.
@@ -3326,76 +3342,121 @@ impl<'a> CfgBuilder<'a> {
             .is_some()
     }
 
+    /// The script that `words` hands to a procedure that only runs it in this
+    /// frame: `incr z` in `run {incr z}` with `proc run {s} {uplevel 1 $s}`.
+    fn script_run_here(
+        &self,
+        words: &[CommandWord],
+        bindings: &ModuleCommandBindings,
+    ) -> Option<String> {
+        let [head, script] = words else {
+            return None;
+        };
+        let head = head.literal()?;
+        let script = script.literal().filter(|_| !script.expanded)?;
+        let namespace = self.invocation_namespace.for_head(head)?;
+        let targets = bindings.targets(head, namespace);
+        let runs_it = |target: &ResolvedCommandTarget| {
+            let info = self.called.upvar_procs.get(&target.command);
+            !target.registry_backed
+                && target.prepended.is_empty()
+                && info.is_some_and(|info| info.passthrough_param.is_some())
+        };
+        (!targets.is_empty() && targets.iter().all(runs_it)).then(|| script.to_owned())
+    }
+
     /// The variables of this frame that the commands `own`, or the code they
     /// reach, may write or link: one that they only unset is no less unset
-    /// after them. As where the commands stand by themselves, a command the module does not hold reaches a procedure's
-    /// variables only by the names it is given.
+    /// after them. As where the commands stand by themselves, a command the
+    /// module does not hold, or a computed one, reaches a procedure's variables
+    /// only by the names it is given.
     fn writes_of_commands(
         &self,
         own: &crate::ir_helpers::EvaluatedCommandSubstitutions,
         bindings: &ModuleCommandBindings,
     ) -> ScriptWrites {
+        if own.opaque {
+            return ScriptWrites::Any;
+        }
+        let heads = self.embedded_head_resolver();
+        let (scripts, commands): (Vec<_>, Vec<_>) = own
+            .all_commands()
+            .map(|words| (self.script_run_here(words, bindings), words))
+            .partition(|(script, _)| script.is_some());
+        let commands: Vec<_> = commands.into_iter().map(|(_, words)| words).collect();
+        let elsewhere = commands
+            .iter()
+            .filter(|_| !self.is_proc_body)
+            .filter_map(|words| crate::ir_helpers::script_run_elsewhere(words, self.registry));
+        let scripts: Vec<_> = (scripts.into_iter().filter_map(|(script, _)| script))
+            .chain(elsewhere)
+            .collect();
+        scripts
+            .iter()
+            .map(|script| {
+                crate::ir_helpers::commands_of_script(script, self.registry, Some(&heads))
+            })
+            .map(|run| self.writes_of_commands(&run, bindings))
+            .fold(
+                self.writes_of_plain_commands(&commands, bindings),
+                ScriptWrites::and,
+            )
+    }
+
+    /// [`Self::writes_of_commands`] without the scripts they hand on.
+    fn writes_of_plain_commands(
+        &self,
+        commands: &[&Vec<CommandWord>],
+        bindings: &ModuleCommandBindings,
+    ) -> ScriptWrites {
+        let (named, computed): (Vec<_>, Vec<_>) = (commands.iter().copied())
+            .partition(|words| words.first().is_some_and(|head| head.literal().is_some()));
         let writes = crate::ir_helpers::variable_write_effects_from_commands(
-            own.all_commands(),
+            named.iter().copied(),
             self.registry,
         );
-        let callers = self.upvar_effects_from_commands(own.all_commands());
-        let global = self.global_effects_from_commands(own.all_commands());
-        let several = own.all_commands().nth(1).is_some();
+        let callers = self.upvar_effects_from_commands(named.iter().copied());
+        let global = self.global_effects_from_commands(named.iter().copied());
+        let several = commands.len() > 1;
         let global_frame = !self.is_proc_body;
-        let another_command = |words: &Vec<CommandWord>| {
-            words
-                .first()
-                .and_then(CommandWord::literal)
-                .is_none_or(|head| {
-                    (several && self.changes_the_command_table(words))
-                        || rebound_command(bindings, &self.invocation_namespace, words, head)
-                            .is_some_and(|command| command.may_be_a_builtin())
-                })
+        let another_command = |words: &&Vec<CommandWord>| {
+            let head = words[0].literal().unwrap_or_default();
+            (several && self.changes_the_command_table(words))
+                || rebound_command(bindings, &self.invocation_namespace, words, head)
+                    .is_some_and(|command| command.may_be_a_builtin())
         };
-        if own.opaque
-            || writes.opaque
+        if writes.opaque
             || callers.alias_observations.has_opaque_scope_alias
             || callers.writes_unspelled()
             || callers.frame_barrier.writes
             || callers.frame_barrier.destroys
             || callers.unplaced_target != UnplacedTarget::None
-            || own.all_commands().any(another_command)
+            || named.iter().any(another_command)
         {
             return ScriptWrites::Any;
         }
         let least = self.least_unseen();
         let unseen =
-            |words: &Vec<CommandWord>| self.command_reaches_unseen(bindings, words, least, 0);
-        if global_frame && (global.opaque_global_frame || own.all_commands().any(unseen)) {
+            |words: &&&Vec<CommandWord>| self.command_reaches_unseen(bindings, words, least, 0);
+        let unseen: Vec<_> = named.iter().filter(unseen).chain(&computed).collect();
+        if global_frame && (global.opaque_global_frame || !unseen.is_empty()) {
             return ScriptWrites::Unseen;
         }
-        let given = own.all_commands().filter(|words| unseen(words));
-        let given = given.flat_map(|words| words[1..].iter().filter_map(CommandWord::literal));
-        let given: Vec<String> = given.map(str::to_owned).collect();
+        let given = unseen.iter().flat_map(|words| words.iter().skip(1));
+        let given = given.filter_map(CommandWord::literal).map(str::to_owned);
         let outer = global.names.into_iter();
         let outer = outer.filter(|name| self.outer_write_reaches(name));
-        let unbound = crate::ir_helpers::unbind_only_variables(own.all_commands(), self.registry);
-        let names = writes.names.into_iter();
-        let names = names.filter(|name| !unbound.contains(name));
-        let names = ScriptWrites::Names(
-            (names.chain(callers.defs))
+        let unbound =
+            crate::ir_helpers::unbind_only_variables(named.iter().copied(), self.registry);
+        let own = writes.names.into_iter();
+        let own = own.filter(|name| !unbound.contains(name));
+        ScriptWrites::Names(
+            (own.chain(callers.reached_defs))
                 .chain(callers.passed_names)
                 .chain(outer)
                 .chain(given)
                 .collect(),
-        );
-        if !global_frame {
-            return names;
-        }
-        own.all_commands()
-            .filter_map(|words| crate::ir_helpers::script_run_elsewhere(words, self.registry))
-            .map(|script| {
-                let heads = self.embedded_head_resolver();
-                crate::ir_helpers::commands_of_script(&script, self.registry, Some(&heads))
-            })
-            .map(|run| self.writes_of_commands(&run, bindings))
-            .fold(names, ScriptWrites::and)
+        )
     }
 
     /// The embedded-substitution half of [`Self::upvar_invalidated`]: the
@@ -3740,15 +3801,13 @@ impl<'a> CfgBuilder<'a> {
         span: Span,
         words: impl FnOnce(&CommandRegistry) -> Vec<crate::ir_helpers::WordStep>,
     ) {
-        let reaches_a_writer = || {
-            let effects = self.upvar_effects_from_commands(embedded.all_commands());
-            !effects.reached_defs.is_empty()
-        };
-        let in_body = embedded.writes_in_body(self.registry) || reaches_a_writer();
+        let effects = self.upvar_effects_from_commands(embedded.all_commands());
+        let in_body = embedded.writes_in_body(self.registry) || !effects.reached_defs.is_empty();
         if in_body {
             self.body_script_words.insert(span);
         }
-        if in_body || embedded.writes(self.registry) {
+        // A callee that only links the name defines it here too.
+        if in_body || !effects.defs.is_empty() || embedded.writes(self.registry) {
             self.script_words.insert(span, words(self.registry));
         }
     }
@@ -4083,6 +4142,42 @@ impl<'a> CfgBuilder<'a> {
         }
     }
 
+    /// The code with which `eval [list error $x]` or `uplevel 1 [list return]`
+    /// certainly leaves the code it stands in: an error or a return.
+    fn leaving_built_script(
+        &self,
+        stmt: &Statement,
+    ) -> Option<tcl_registry::completion::CompletionCode> {
+        use tcl_registry::FrameArgLayout::{ScriptInCurrentFrame, ScriptInSelectedFrame};
+        use tcl_registry::completion::CompletionCode::{Error, Return};
+        if !self.faithful_exceptions {
+            return None;
+        }
+        let words = crate::ir_helpers::statement_command_words(stmt)?;
+        let (head, args) = words.split_first()?;
+        let bindings = self.bindings_before_call(stmt.span());
+        let target = |head: &CommandWord| {
+            (bindings.resolved_embedded_head(head.literal()?, &self.invocation_namespace))
+                .filter(|target| target.prepended.is_empty())
+        };
+        let args: Vec<&str> = args.iter().map(|word| word.text.as_str()).collect();
+        let [script] = self
+            .registry
+            .frame_effect(&target(head)?.command)
+            .filter(|effect| matches!(effect.layout, ScriptInCurrentFrame | ScriptInSelectedFrame))?
+            .resolve_in(&args, self.registry)
+            .1
+        else {
+            return None;
+        };
+        let script = self.built_script(script, bindings)?;
+        let run = crate::ir_helpers::commands_of_script(&script, self.registry, None);
+        let (head, args) = run.all_commands().last()?.split_first()?;
+        let args: Vec<_> = args.iter().map(CommandWord::invocation_word).collect();
+        (self.exact_completion(&target(head)?.command, &args))
+            .filter(|code| matches!(code, Error | Return))
+    }
+
     /// Push a non-control-flow statement into `current` (after upvar
     /// invalidation), promoting `error` / `throw` / `exit` (and, in analysis
     /// builds, `tailcall`) to a `Return` terminator so any following statements
@@ -4126,7 +4221,9 @@ impl<'a> CfgBuilder<'a> {
             // `error`/`exit`.  Promote it only in analysis builds
             // (`faithful_exceptions`) so the codegen / non-faithful CFG shape
             // stays byte-identical — codegen leaves the call as a fall-through.
-            let exits_proc = raises || self.ends_the_block(command, canon);
+            let left = self.leaving_built_script(stmt);
+            let raises = raises || left == Some(tcl_registry::completion::CompletionCode::Error);
+            let exits_proc = raises || left.is_some() || self.ends_the_block(command, canon);
             if exits_proc {
                 // A catchable `error` / `throw` (not `exit` / `tailcall`, which
                 // leave the process / pop the frame) is a throw point: record
@@ -4949,6 +5046,12 @@ impl<'a> CfgBuilder<'a> {
                 error_context,
                 ..
             } => {
+                // The statements of a script that `list` builds stand here.
+                if (body.statements.first())
+                    .is_some_and(|first| crate::carried::is_carried(first.span()))
+                {
+                    self.built_elsewhere.insert(*span);
+                }
                 if let Some(context) = error_context {
                     self.inline_body_error_sites
                         .push(crate::cfg::InlineBodyErrorSite {
@@ -5734,6 +5837,8 @@ fn collect_procedure_upvars(
         alias_trace,
     );
     info.script_params.clone_from(&body.script_params);
+    info.passthrough_param =
+        crate::inline_uplevel::param_body_passthrough_param(procedure, registry);
     if body.scripts.applies_an_unread_lambda(&procedure.params) {
         info.note_called_command(ComputedCommand::InText);
     }

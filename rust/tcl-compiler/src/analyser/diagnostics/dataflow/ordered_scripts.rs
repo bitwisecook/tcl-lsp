@@ -240,7 +240,6 @@ impl Flow {
         }
     }
 
-    /// Whether the first run of the script may not come this way.
     fn offered(&self) -> FxHashMap<String, bool> {
         (self.normal.as_ref()).map_or_else(FxHashMap::default, |facts| facts.offered.clone())
     }
@@ -252,6 +251,15 @@ impl Flow {
         }
     }
 
+    /// Only the words, or operands, since `around` read what was offered in
+    /// them: a script of the command may run because it is unset.
+    fn read_no_later(&mut self, around: &FxHashMap<String, bool>) {
+        for (name, later) in self.normal.iter_mut().flat_map(|facts| &mut facts.offered) {
+            *later &= around.get(name) == Some(&true);
+        }
+    }
+
+    /// Whether the first run of the script may not come this way.
     fn is_conditional(&self) -> bool {
         self.normal.as_ref().is_some_and(|facts| facts.conditional)
     }
@@ -283,6 +291,13 @@ struct Condition {
     edges: EdgeFacts,
     /// The facts where it holds, and where it does not.
     split: Option<[Option<Facts>; 2]>,
+}
+
+impl Condition {
+    /// What it is the first time.
+    fn at_first(&self) -> Option<bool> {
+        self.truth.or(self.first)
+    }
 }
 
 /// Where the paths through an expression meet.
@@ -327,6 +342,9 @@ struct Reads<'a> {
     complete: bool,
     may_have_trace: bool,
     unbind_evidence: UnbindEvidence,
+    /// Whether the code around the scripts, or a script replayed so far, may
+    /// have installed a variable trace.
+    traced: bool,
     work_left: usize,
     guards: &'a Guards<'a>,
     /// Whether an earlier pass of a loop around the host binds a name.
@@ -348,6 +366,8 @@ struct Around {
     catches: bool,
     /// Whether the script names its frame (`uplevel #0`).
     names_frame: bool,
+    /// Whether a loop may run the script again.
+    repeats: bool,
 }
 
 impl Around {
@@ -586,10 +606,7 @@ impl Reads<'_> {
         for word in words {
             self.word(word, base, flow, depth);
         }
-        // Only the words read it: a script of the command may run because it is unset.
-        for (name, later) in flow.normal.iter_mut().flat_map(|facts| &mut facts.offered) {
-            *later &= around.get(name) == Some(&true);
-        }
+        flow.read_no_later(&around);
     }
 
     fn word(&mut self, word: &WordExpr, base: u32, flow: &mut Flow, depth: u32) {
@@ -843,6 +860,7 @@ impl Reads<'_> {
             entered: flow.is_conditional(),
             ..ExpressionPaths::default()
         };
+        let around = flow.offered();
         crate::var_refs::visit_expression_paths_before_error(expr, policy, &mut |step| {
             match step {
                 ExpressionStep::Operand { node, .. } => {
@@ -858,7 +876,9 @@ impl Reads<'_> {
                         }
                         ExprNode::Command { text, start, .. } => {
                             self.caught = None;
+                            let around = flow.offered();
                             self.substitution(text, base + start, flow, depth);
+                            flow.read_later(&around);
                             let caught = self.caught.take();
                             paths.caught = caught
                                 .filter(|&(at, _)| at == depth + 1)
@@ -873,17 +893,27 @@ impl Reads<'_> {
                     }
                     return flow.normal.is_none();
                 }
-                step => self.meet(step, &mut paths, (base, reading), flow),
+                step => {
+                    // The operand that follows may run because the name is unset.
+                    if matches!(
+                        step,
+                        ExpressionStep::Fork { .. } | ExpressionStep::Rhs { .. }
+                    ) {
+                        flow.read_no_later(&around);
+                    }
+                    self.meet(step, &mut paths, (base, reading), flow);
+                }
             }
             false
         });
+        flow.read_no_later(&around);
         let split = self.split(expr, &mut paths, (base, reading), flow);
         if !dispatch_uncertain && self.divides_by_zero(expr, policy, flow.normal.as_ref()) {
             self.fail(flow, Some("ARITH DIVZERO {divide by zero}".to_owned()));
         }
         Condition {
             truth: constant_condition(expr, policy),
-            first: self.first_truth(expr, policy, flow.normal.as_ref()),
+            first: self.first_truth(expr, reading, flow.normal.as_ref()),
             edges: local_predicate_edges(expr, reading, flow.normal.as_ref()),
             split: Some(split),
         }
@@ -990,20 +1020,82 @@ impl Reads<'_> {
     fn first_truth(
         &self,
         expr: &ExprNode,
-        policy: crate::tcl_expr_eval::FoldPolicy,
+        reading: ConditionReading<'_>,
         facts: Option<&Facts>,
     ) -> Option<bool> {
-        let env = self.known_values(expr, facts?);
-        if env.is_empty() {
+        let facts = facts?;
+        let env = self.known_values(expr, facts);
+        let folded = self.fold_brackets(expr, reading, facts);
+        if env.is_empty() && folded.is_none() {
             return None;
         }
-        eval_tcl_expr_with_policy(expr, &env, policy).map(|value| value.is_truthy())
+        let expr = folded.as_ref().unwrap_or(expr);
+        eval_tcl_expr_with_policy(expr, &env, reading.policy).map(|value| value.is_truthy())
+    }
+
+    /// `expr` with the value of each bracket that `facts` decide, if there is one.
+    fn fold_brackets(
+        &self,
+        expr: &ExprNode,
+        reading: ConditionReading<'_>,
+        facts: &Facts,
+    ) -> Option<ExprNode> {
+        if facts.opaque || brackets(expr).is_empty() {
+            return None;
+        }
+        let context = crate::const_subst::ConstSubstCtx {
+            registry: self.registry,
+            resolution_namespace: self.execution_namespace,
+            version: self.analyser.profile.const_fold_version(),
+            defining_class: None,
+            trusts: reading.trusted,
+            lookup_var: &|name| {
+                let known = facts.values.get(&*facts.place(name));
+                known.filter(|_| self.knows_values()).cloned()
+            },
+            availability: None,
+            source_encoding: self.analyser.source_encoding,
+        };
+        let (mut folded, mut found) = (expr.clone(), false);
+        let mut pending = vec![&mut folded];
+        while let Some(node) = pending.pop() {
+            let value = match &*node {
+                ExprNode::Command { text, .. } => (text.strip_prefix('['))
+                    .and_then(|text| text.strip_suffix(']'))
+                    .and_then(|script| context.fold_cmd_subst(script)),
+                _ => None,
+            };
+            if let Some(text) = value {
+                found = true;
+                *node = ExprNode::CompiledWord { text, braced: true };
+                continue;
+            }
+            match node {
+                ExprNode::Unary { operand, .. } => pending.push(operand),
+                ExprNode::Binary { left, right, .. } => pending.extend([&mut **left, right]),
+                ExprNode::Ternary {
+                    condition,
+                    true_branch,
+                    false_branch,
+                    ..
+                } => pending.extend([&mut **condition, true_branch, false_branch]),
+                ExprNode::Call { args, .. } => pending.extend(args),
+                _ => {}
+            }
+        }
+        found.then_some(folded)
+    }
+
+    /// Whether a variable still holds the literal it was last given: no trace
+    /// may have changed it.
+    fn knows_values(&self) -> bool {
+        self.unbind_evidence != UnbindEvidence::TracePossible || !self.traced
     }
 
     /// The literals the variables of `expr` hold, where no trace may say
     /// otherwise.
     fn known_values(&self, expr: &ExprNode, facts: &Facts) -> Env {
-        if self.unbind_evidence == UnbindEvidence::TracePossible || facts.values.is_empty() {
+        if !self.knows_values() || facts.values.is_empty() {
             return Env::new();
         }
         self.variables(expr)
@@ -1636,9 +1728,7 @@ impl Reads<'_> {
         // Whether the first run is known to have passed over each clause so far.
         let mut passed_over = true;
         for clause in &plan.clauses {
-            if clause.timing == ClauseTiming::Always {
-                Self::widen_conditional_bindings(call, clause, flow);
-            }
+            Self::widen_conditional_bindings(call, clause, flow);
             let expression = clause
                 .operand(ArgRole::Expr)
                 .and_then(|index| args.get(index));
@@ -1659,6 +1749,8 @@ impl Reads<'_> {
                 continue;
             }
             let truth = condition.truth.or(loop_condition.truth);
+            // Outside a loop the first time is the only one.
+            let first_truth = condition.first.filter(|_| !self.around.repeats);
             if truth == Some(false)
                 || (clause.timing == ClauseTiming::PerIteration && list_loop_runs == Some(false))
             {
@@ -1673,10 +1765,10 @@ impl Reads<'_> {
                 body.set_conditional(
                     entered
                         || (list_loop_runs != Some(true)
-                            && loop_condition.truth.or(loop_condition.first) != Some(true)),
+                            && loop_condition.at_first() != Some(true)),
                 );
             } else if clause.timing == ClauseTiming::Selected {
-                let known = condition.truth.or(condition.first);
+                let known = condition.at_first();
                 Self::assume(&mut body.normal, &condition, true);
                 let certain = passed_over && (clause.is_default || known == Some(true));
                 body.set_conditional(entered || !certain);
@@ -1700,9 +1792,11 @@ impl Reads<'_> {
                     flow.normal = body.normal;
                 }
                 ClauseTiming::Selected => {
-                    self.join(&mut alternative, body.normal);
-                    self.join_stopped(flow, body.stopped);
-                    if condition.truth == Some(true) || clause.is_default {
+                    if first_truth != Some(false) {
+                        self.join(&mut alternative, body.normal);
+                        self.join_stopped(flow, body.stopped);
+                    }
+                    if clause.is_default || condition.truth.or(first_truth) == Some(true) {
                         flow.normal = None;
                         break;
                     }
@@ -1736,6 +1830,7 @@ impl Reads<'_> {
     ) {
         let around = self.around;
         self.around.catches |= timing == ClauseTiming::Protected;
+        self.around.repeats |= timing == ClauseTiming::PerIteration;
         self.script_word(word, base, body, depth);
         self.around = around;
     }
@@ -1827,7 +1922,8 @@ impl Reads<'_> {
         clause: &tcl_registry::clause_grammar::ResolvedClause,
         flow: &mut Flow,
     ) {
-        let Some(facts) = flow.normal.as_mut() else {
+        let always = clause.timing == ClauseTiming::Always;
+        let Some(facts) = flow.normal.as_mut().filter(|_| always) else {
             return;
         };
         for (index, slot) in &clause.operands {
@@ -2099,7 +2195,7 @@ impl Reads<'_> {
             })
             .peekable();
         lists.peek().is_some()
-            && self.unbind_evidence != UnbindEvidence::TracePossible
+            && self.knows_values()
             && lists.all(|list| {
                 let text = call.words.arguments().literal_at(list).or_else(|| {
                     let WordExpr::Variable { spelling, .. } = args.get(list)? else {
@@ -2523,6 +2619,7 @@ impl Reads<'_> {
             crate::command_binding::may_establish_alias_trace(&fact.transition, traits)
         });
         self.may_have_trace |= establishes_trace;
+        self.traced |= establishes_trace;
         if establishes_trace {
             self.unbind_evidence = UnbindEvidence::TracePossible;
         } else if self.unbind_evidence == UnbindEvidence::ExactCompletion
@@ -3209,6 +3306,15 @@ impl ProjectionCall<'_> {
     fn start(&self) -> (BlockId, i32) {
         let start = i32::try_from(self.prelude.start).expect("projection index");
         (self.block, start)
+    }
+
+    /// The word that states what may skip the scripts.
+    fn guard(&self, base: u32) -> Option<Span> {
+        let Projection::Phases(phases) = self.projection else {
+            return None;
+        };
+        let word = self.args.get(phases.guard?)?;
+        Some(absolute_span(word.source().span, base))
     }
 
     fn entry_existence(
@@ -3957,13 +4063,70 @@ impl Hosts<'_> {
         links
     }
 
+    /// Whether the scripts that the guard `later` admits run only where those
+    /// of `earlier` did: it names the same constraints, and maybe more, and
+    /// nothing between the two but another guard mentions one of them.
+    fn admits_both(&self, earlier: Span, later: Span) -> bool {
+        let plain = |c: char| c.is_ascii_alphanumeric() || "_.- ".contains(c);
+        let text = |from: u32, to: u32| self.analyser.source.get(from as usize..to as usize);
+        let names = |guard: Span| -> Option<FxHashSet<&str>> {
+            let text = text(guard.start(), guard.end())?;
+            let text = text.trim_matches(['{', '}', '"', ' ']);
+            text.chars()
+                .all(plain)
+                .then(|| text.split_whitespace().collect())
+        };
+        let (Some(before), Some(own)) = (names(earlier), names(later)) else {
+            return false;
+        };
+        let mut guards: Vec<Span> = (self.calls.iter())
+            .filter_map(|call| call.guard(self.base))
+            .filter(|guard| guard.start() > earlier.end() && guard.end() < later.start())
+            .collect();
+        guards.sort_unstable_by_key(|guard| guard.start());
+        let mut from = earlier.end();
+        let mut between = Vec::new();
+        for guard in guards.into_iter().chain([later]) {
+            between.extend(text(from, guard.start()));
+            from = guard.end();
+        }
+        before.is_subset(&own)
+            && earlier.end() <= later.start()
+            && !(between.iter())
+                .flat_map(|text| text.split(|c| !plain(c) || c == ' '))
+                .any(|word| before.contains(word))
+    }
+
+    /// Whether a script before the one that `guard` admits left `name` for it.
+    fn inherits(&self, inherited: &ScriptBindings, guard: Option<Span>, name: &str) -> bool {
+        inherited.get(name).is_some_and(|earlier| {
+            earlier.is_none_or(|earlier| guard.is_some_and(|own| self.admits_both(earlier, own)))
+        })
+    }
+
+    /// Whether another script, or one in another frame, may have bound `name`
+    /// for the host at `at`.
+    fn bound_elsewhere(
+        &self,
+        projected: &Replays,
+        guards: &Guards<'_>,
+        at: (BlockId, i32),
+        name: &str,
+    ) -> bool {
+        let (fu, supp) = (self.fu, &self.frame.supp);
+        let version = supp.made_here(&fu.ssa, name, version_before(fu, at, name));
+        projected.may_have_bound(fu, self.registry, &supp.killed, at, (name, version))
+            || (version == 0 && guards.script_elsewhere_may_set(fu, at, name))
+            || guards.caught_link_may_set(fu, at, name)
+    }
+
     /// The names the script `prior` left for the host at `at`.
     fn inherited(
         &self,
-        prior: Option<&(BlockId, i32, FxHashSet<String>)>,
+        prior: Option<&(BlockId, i32, ScriptBindings)>,
         at: (BlockId, i32),
-    ) -> FxHashSet<String> {
-        prior.map_or_else(FxHashSet::default, |prior| {
+    ) -> ScriptBindings {
+        prior.map_or_else(ScriptBindings::default, |prior| {
             prior_script_writes(self.analyser, self.fu, self.registry, at, prior)
         })
     }
@@ -3997,28 +4160,74 @@ impl Hosts<'_> {
             .collect();
         let mut own = FxHashSet::default();
         for word in call.args.iter() {
-            let word = match word {
-                WordExpr::Expand { word, .. } => word,
-                word => word,
-            };
-            match word {
-                WordExpr::Variable { source, .. } => {
-                    own.insert(base + source.span.start());
-                }
-                WordExpr::Template { parts, .. } => {
-                    own.extend(parts.iter().filter_map(|part| match part {
-                        WordPart::Variable { source, .. } => Some(base + source.span.start()),
-                        _ => None,
-                    }));
-                }
-                _ => {}
-            }
+            self.substituted_variables(word, base, &mut own, 0);
         }
         found.retain(|name, span| {
             own.contains(&span.start())
                 && written.contains(name)
                 && entry(name) == Existence::Unbound
         });
+    }
+
+    /// Where `word` substitutes a variable, itself or in its brackets, but not
+    /// in a script that a command there runs.
+    fn substituted_variables(
+        &self,
+        word: &WordExpr,
+        base: u32,
+        out: &mut FxHashSet<u32>,
+        depth: u32,
+    ) {
+        match word {
+            WordExpr::Expand { word, .. } => self.substituted_variables(word, base, out, depth),
+            WordExpr::Variable { source, .. } => {
+                out.insert(base + source.span.start());
+            }
+            WordExpr::CommandSubstitution { source, spelling } => {
+                self.bracketed_variables(spelling, base + source.span.start(), out, depth);
+            }
+            WordExpr::Template { parts, .. } => {
+                for part in parts {
+                    match part {
+                        WordPart::Variable { source, .. } => {
+                            out.insert(base + source.span.start());
+                        }
+                        WordPart::CommandSubstitution { source, spelling } => {
+                            self.bracketed_variables(
+                                spelling,
+                                base + source.span.start(),
+                                out,
+                                depth,
+                            );
+                        }
+                        _ => {}
+                    }
+                }
+            }
+            _ => {}
+        }
+    }
+
+    /// The same for the commands of the bracket `spelling`, which starts at `start`.
+    fn bracketed_variables(
+        &self,
+        spelling: &str,
+        start: u32,
+        out: &mut FxHashSet<u32>,
+        depth: u32,
+    ) {
+        let script = (spelling.strip_prefix('[')).and_then(|text| text.strip_suffix(']'));
+        let Some(script) = script.filter(|_| !MAX_BRACKET_TEXT_DEPTH.exceeded(depth)) else {
+            return;
+        };
+        let (start, config) = (start + 1, self.analyser.lexer_config());
+        let document = self.analyser.cached_source_map();
+        let map = map_of(&document, script, start);
+        for command in segment_commands_with_offset_and_config(script, start, config) {
+            for word in &CommandTokens::from_segmented(&map, config, &command).word_exprs {
+                self.substituted_variables(word, 0, out, depth + 1);
+            }
+        }
     }
 
     /// Whether a script that is run-time data may have set `name` before `at`,
@@ -4058,29 +4267,25 @@ impl Hosts<'_> {
         };
         let mut previous = None;
         let mut replayed = Replayed::default();
+        let mut traced =
+            frame.trace_evidence == TraceEvidence::Possible || self.host_count > self.calls.len();
         for call in self.calls {
             let (at, projection) = ((call.block, call.index), call.projection);
             let (block, index) = at;
             let selected_script = matches!(projection, Projection::Phases(_));
             let inherited = self.inherited(previous.as_ref().filter(|_| selected_script), at);
+            let own_guard = call.guard(base);
             let links = self.links_at(&projected.links, at, selected_script);
             let entry = |name: &str| {
                 if let Some(fact) = self.proven.at(fu.cfg.block_name(block), index, name) {
                     return fact;
                 }
                 let fact = call.entry_existence(analyser, fu, frame, registry, name, &replayed);
-                let bound_elsewhere = || {
-                    let version = version_before(fu, at, name);
-                    let version = frame.supp.made_here(&fu.ssa, name, version);
-                    projected.may_have_bound(fu, registry, &frame.supp.killed, at, (name, version))
-                        || (version == 0 && guards.script_elsewhere_may_set(fu, at, name))
-                        || guards.caught_link_may_set(fu, at, name)
-                };
                 if matches!(fact, Existence::Unbound | Existence::MayBound)
                     && (self.data_may_have_set(call.start(), name, &replayed)
-                        || inherited.contains(name)
+                        || self.inherits(&inherited, own_guard, name)
                         || links.may_have_written(fu, registry, call.start(), name)
-                        || (selected_script && bound_elsewhere()))
+                        || (selected_script && self.bound_elsewhere(&projected, &guards, at, name)))
                 {
                     Existence::Pending
                 } else {
@@ -4107,14 +4312,19 @@ impl Hosts<'_> {
                 complete: true,
                 may_have_trace,
                 unbind_evidence,
+                traced,
                 work_left: call.work(),
                 guards: &guards,
                 rebinds: &rebinds,
                 guard: None,
                 caught: None,
-                around: Around::default(),
+                around: Around {
+                    repeats: self.loops.get(&block).is_some_and(HostLoop::repeats),
+                    ..Around::default()
+                },
             };
             let flow = call.replay(&mut reads, (links.clone(), values), base);
+            traced |= reads.traced || flow.is_none();
             if flow.is_some() {
                 self.keep_reads_beside_bodies(&mut ordered, call, &entry);
                 keep_first(first, ordered);
@@ -4130,7 +4340,7 @@ impl Hosts<'_> {
                     }
                     let certain = flow.normal.filter(Facts::is_certain);
                     previous = certain.map(|facts| {
-                        let writes = completed_script_writes(inherited, facts, phases);
+                        let writes = completed_script_writes(inherited, facts, call.guard(base));
                         (block, index, writes)
                     });
                 }
@@ -4166,10 +4376,10 @@ fn prior_script_writes(
     fu: &FunctionUnit,
     registry: &CommandRegistry,
     (block, index): (BlockId, i32),
-    (prior_block, prior_index, names): &(BlockId, i32, FxHashSet<String>),
-) -> FxHashSet<String> {
+    (prior_block, prior_index, names): &(BlockId, i32, ScriptBindings),
+) -> ScriptBindings {
     if block != *prior_block {
-        return FxHashSet::default();
+        return ScriptBindings::default();
     }
     let from = usize::try_from(prior_index + 1).expect("projection index");
     let to = usize::try_from(index).expect("projection index");
@@ -4186,7 +4396,7 @@ fn prior_script_writes(
     let between = &statements[from + own..to];
     names
         .iter()
-        .filter(|name| {
+        .filter(|(name, _)| {
             let base =
                 crate::naming::split_element_ref(name).map_or(name.as_str(), |(base, _)| base);
             between.iter().all(|statement| {
@@ -4197,7 +4407,7 @@ fn prior_script_writes(
                     } else {
                         written
                     };
-                    written == *name || written == base
+                    written == name.as_str() || written == base
                 }) && !crate::sccp::may_clobber_existence(
                     &statement.statement,
                     (&fu.ssa, &fu.cfg),
@@ -4207,16 +4417,20 @@ fn prior_script_writes(
                 )
             })
         })
-        .cloned()
+        .map(|(name, guard)| (name.clone(), *guard))
         .collect()
 }
 
+/// The names the scripts of earlier hosts bound, each with the guard that may
+/// have skipped them.
+type ScriptBindings = FxHashMap<String, Option<Span>>;
+
 fn completed_script_writes(
-    mut earlier: FxHashSet<String>,
+    mut earlier: ScriptBindings,
     facts: Facts,
-    phases: OrderedCallerScripts,
-) -> FxHashSet<String> {
-    earlier.retain(|name| {
+    guard: Option<Span>,
+) -> ScriptBindings {
+    earlier.retain(|name, _| {
         // `incr n` leaves an unproven place unproven.
         let kept = facts.places.get(name) == Some(&Existence::Pending)
             && !facts.unbound.contains(globalless(name));
@@ -4224,13 +4438,10 @@ fn completed_script_writes(
             && crate::naming::split_element_ref(name)
                 .is_none_or(|(array, _)| !facts.written.contains(array))
     });
-    if phases.guard.is_none() {
-        earlier.extend(
-            facts
-                .written
-                .into_iter()
-                .filter(|name| matches!(facts.places.get(name), Some(Existence::Bound(_)))),
-        );
+    for name in facts.written {
+        if matches!(facts.places.get(&name), Some(Existence::Bound(_))) {
+            earlier.entry(name).or_insert(guard);
+        }
     }
     earlier
 }

@@ -22,7 +22,7 @@ mod common;
 #[path = "common/unset_reads.rs"]
 mod unset_reads;
 
-use unset_reads::{Case, check, missed, right};
+use unset_reads::{Case, check, check_reports, check_runs, missed, right};
 
 /// The words of `return` are read in the order they run, whatever they set.
 #[test]
@@ -57,4 +57,193 @@ fn w210_a_read_in_return_after_another_command_3774() {
         missed("proc p {} {return [puts x; expr {$r}]}\np", &["r"]),
     ];
     check(CASES);
+}
+
+#[test]
+fn w210_after_a_script_a_command_word_builds_3743() {
+    const CASES: &[Case] = &[
+        right(
+            "proc run s {uplevel 1 $s}\nproc p {} {catch [list run {append z 1}]; puts $b}\np",
+            &["b"],
+        ),
+        right(
+            "proc run s {uplevel 1 $s}\nproc p {} {catch [list run {set b 1}]; puts $b}\np",
+            &[],
+        ),
+        right(
+            "proc log args {return 0}\nproc p c {catch [list [namespace which log] $c]; puts $b}\np x",
+            &["b"],
+        ),
+        right(
+            "namespace eval nn {proc g n {upvar 1 $n v; info exists v}}\nproc p {} {catch [list ::nn::g b]; puts $b}\np",
+            &["b"],
+        ),
+        right(
+            "proc g n {upvar 1 $n v; set v 2}\nproc p {} {catch [list g b]; puts $b}\np",
+            &[],
+        ),
+        right(
+            "set c 1\ncatch [list switch $c [list 0 {list 3}]]\nputs $b",
+            &["b"],
+        ),
+        right(
+            "set c 1\ncatch [list switch $c [list 1 {set b 3}]]\nputs $b",
+            &[],
+        ),
+        right(
+            "proc p c {catch [concat [list puts $c]]; puts $b}\np 1",
+            &["b"],
+        ),
+        right(
+            "proc p c {eval [concat [list set b] [list $c]]; puts $b}\np 1",
+            &[],
+        ),
+        right(
+            "foreach k {1 2} {uplevel 0 [list append z 1]; puts $b}",
+            &["b"],
+        ),
+        right(
+            "foreach k {1 2} {uplevel #0 [list append z 1]; puts $b}",
+            &["b"],
+        ),
+        right(
+            "foreach k {1 2} {uplevel 0 [list append b 1]; puts $b}",
+            &[],
+        ),
+        right(
+            "proc run s {catch {uplevel #0 $s}; puts $t}\nrun {append ::t 1}",
+            &["t"],
+        ),
+        right(
+            "proc run s {uplevel #0 $s; puts $t}\nrun {append ::t 1}",
+            &["t"],
+        ),
+        right(
+            "proc run s {global t; uplevel #0 $s; puts $t}\nrun {append ::t 1}",
+            &[],
+        ),
+        right("proc p c {eval [list error $c]; puts $b}\ncatch {p x}", &[]),
+        right("proc p c {uplevel 1 [list return $c]; puts $b}\np x", &[]),
+        // Limits: a branch a command builds is not read, and `linsert` not evaluated.
+        missed("proc p c {if {$c} [list set b 1]; puts $b}\np 0", &["b"]),
+        missed(
+            "proc p c {catch [linsert [list append w] end $c]; puts $b}\np 1",
+            &["b"],
+        ),
+    ];
+    check(CASES);
+}
+
+#[test]
+fn w210_after_an_expanded_command_3743() {
+    const CASES: &[Case] = &[
+        right("proc p {} {incr b; {*}[list unset b]; puts $b}\np", &["b"]),
+        right(
+            "proc p {} {{*}[list incr b]; {*}[list unset b]; puts $b}\np",
+            &["b"],
+        ),
+        right("proc p {} {{*}[list incr b]; puts $b}\np", &[]),
+        right(
+            "proc p {} {{*}[list upvar 1 x b]; puts $b}\nset x 1; p",
+            &[],
+        ),
+        right("proc p {} {{*}[list global b]; puts $b}\nset b 1; p", &[]),
+        right("if 1 {incr b; {*}[list unset b]}; puts $b", &["b"]),
+        missed("set n b; incr b; {*}[list unset $n]; puts $b", &["b"]),
+    ];
+    check_reports(&["8.5", "8.6", "9.0", "9.1"], CASES);
+    check_runs("8.5", CASES);
+}
+
+#[test]
+fn w210_in_the_order_the_words_of_a_command_run_3743() {
+    const CASES: &[Case] = &[
+        right(
+            "proc p c {puts [list [if {$c eq {b}} {scan $c %c r}] $r]}\np a",
+            &["r"],
+        ),
+        right(
+            "proc p c {puts [list [if {$c eq {b}} {set r 1} else {set r 2}] $r]}\np a",
+            &[],
+        ),
+        right("proc p c {return [expr {[scan $c %c r] + $r}]}\np a", &[]),
+        right("proc p c {if {[scan $c %c r] + $r} {}}\np a", &[]),
+        right(
+            "proc p c {return [expr {$r + [scan $c %c r]}]}\np a",
+            &["r"],
+        ),
+        right(
+            "proc p c {return [expr {[string length $c] + $r}]}\np a",
+            &["r"],
+        ),
+        right("proc p c {expr {![scan $c %d r] && $r}}\np a", &["r"]),
+        // As in the words of a command, what `regexp` is given counts as set.
+        missed("proc p c {puts [expr {[regexp b $c r] + $r}]}\np a", &["r"]),
+    ];
+    check(CASES);
+}
+
+#[test]
+fn w210_in_a_test_body_whose_condition_is_known_3743() {
+    const CASES: &[Case] = &[
+        right(
+            "package require tcltest\ntcltest::test a {} -body {set l {1 2}; if {[llength $l] > 1} {lappend r 1}; set r} -result 1",
+            &[],
+        ),
+        right(
+            "package require tcltest\ntcltest::test a {} -body {set l 3; if {$l > 1} {lappend r 1}; set r} -result 1",
+            &[],
+        ),
+        right(
+            "package require tcltest\ntcltest::test a {} -body {set l {1 2}; if {[llength $l] > 2} {lappend r 1}; set r} -result 1",
+            &["r"],
+        ),
+        right(
+            "package require tcltest\ntcltest::test a {} -body {set l {1 2}; if {[llength $l] > 3} {} elseif {[llength $l] > 1} {lappend r 1}; set r} -result 1",
+            &[],
+        ),
+        right(
+            "package require tcltest\ntcltest::testConstraint c 1\ntcltest::test a {} -constraints c -body {set u 1} -result 1\ntcltest::test b {} -constraints c -body {set v $u} -result 1",
+            &[],
+        ),
+        right(
+            "package require tcltest\ntcltest::testConstraint c 1\ntcltest::testConstraint d 0\ntcltest::test a {} -constraints d -body {set u 1} -result 1\ntcltest::test b {} -constraints c -body {set v $u} -result 1",
+            &["u"],
+        ),
+    ];
+    check(CASES);
+}
+
+/// The script of a `try` may be computed: its handlers still bind names.
+#[test]
+fn w210_in_the_handlers_of_a_computed_try_3743() {
+    const CASES: &[Case] = &[
+        right(
+            "proc p c {try $c on error {t d} {puts $t}}\np {error a}",
+            &[],
+        ),
+        right(
+            "proc p c {try [list error $c] trap {} {t d} {puts $t$d}}\np a",
+            &[],
+        ),
+        right(
+            "proc p c {try $c on error t {puts $t} on ok r {puts $r}}\np {error a}",
+            &[],
+        ),
+        right(
+            "proc p c {try $c on error {t d} {puts $z}}\np {error a}",
+            &["z"],
+        ),
+        right(
+            "proc p c {try $c on ok {} {puts $t} on error t {puts $t}}\np {set x 1}",
+            &["t"],
+        ),
+        right(
+            "proc p c {try $c on error t {puts $t} finally {puts $t}}\np {set x 1}",
+            &["t"],
+        ),
+        right("proc p c {try $c finally {puts $t}}\np {set x 1}", &["t"]),
+    ];
+    check_reports(&["8.6", "9.0", "9.1"], CASES);
+    check_runs("8.6", CASES);
 }

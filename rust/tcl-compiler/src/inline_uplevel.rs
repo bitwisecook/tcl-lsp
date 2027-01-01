@@ -157,7 +157,10 @@ fn static_passthrough_body(proc: &Procedure, registry: &CommandRegistry) -> Opti
 /// The actual frame-reach check still runs on the *callsite's*
 /// inlined body inside the rewriter — at detector time we only
 /// confirm the dispatcher's surface shape.
-fn param_body_passthrough_param(proc: &Procedure, registry: &CommandRegistry) -> Option<String> {
+pub(crate) fn param_body_passthrough_param(
+    proc: &Procedure,
+    registry: &CommandRegistry,
+) -> Option<String> {
     if proc.params.len() != 1 {
         return None;
     }

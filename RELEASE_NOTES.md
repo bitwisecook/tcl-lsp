@@ -109,17 +109,14 @@ faster and closer to C Tcl.
   inside `if` or `catch`, by a helper or in a loop, or is renamed first (#3752),
   and it is false when a second sourced file adds the method, as in 2.2.7.
   (#3754)
-- W210 is no longer given for a read after `catch {uplevel #0 $script}` (#3743).
-  It can be false after an unknown command in `while {[command]}`, and beside
+- W210 can be false after an unknown command in `while {[command]}`, and beside
   `info exists` in a file that uses `interp delete`. (#3746)
 - Tcltest files can show more taint warnings (T100 to T104), because the bodies
   of the tests are analysed now. In every file they can be false for a socket
   handle that is kept in a global, namespace or array variable, for example
   `if {$s != ""} {close $s}`. (#3688)
 - W210 now covers the bodies of tcltest tests too, by the same rule as for a
-  procedure: a variable that is set only under an `if` is reported. It can be
-  false in two tests with the same constraint, where the second reads what the
-  first sets. (#3743)
+  procedure: a variable that is set only under an `if` is reported.
 - `tcl diag` and `tcl opt` stop with an internal error on an unclosed `[` with a
   no-break space after an open brace, as in 2.2.7. (#3757)
 
