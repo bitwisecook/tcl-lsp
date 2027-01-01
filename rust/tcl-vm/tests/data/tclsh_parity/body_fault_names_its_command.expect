@@ -1,0 +1,2834 @@
+==== 8.4 file ====
+missing "
+    while compiling
+"append ::log "b"
+    ("while" body line 1)
+    invoked from within
+"while 1 {append ::log a; append ::log "b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while compiling
+"append ::log "b"
+    ("for" body line 1)
+    invoked from within
+"for {} 1 {} {append ::log a; append ::log "b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while compiling
+"append ::log "b"
+    ("for" initial command)
+    invoked from within
+"for {append ::log a; append ::log "b} 1 {} {}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while compiling
+"append ::log "b"
+    ("for" loop-end command)
+    invoked from within
+"for {} {[incr ::i] < 3} {append ::log a; append ::log "b} {}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while compiling
+"append ::log "b"
+    invoked from within
+"if 1 {append ::log a; append ::log "b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while compiling
+"append ::log "b"
+    invoked from within
+"if 0 {} else {append ::log a; append ::log "b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while compiling
+"append ::log "b"
+    invoked from within
+"if 0 {} elseif 1 {append ::log a; append ::log "b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while compiling
+"append ::log "b"
+    ("a" arm line 1)
+    invoked from within
+"switch a {a {append ::log a; append ::log "b}}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while compiling
+"append ::log "b"
+    ("a" arm line 1)
+    invoked from within
+"switch -- a a {append ::log a; append ::log "b} b {}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while compiling
+"append ::log "b"
+    ("if" then script line 1)
+    while compiling
+"if 1 {append ::log a; append ::log "b}"
+    ("while" body line 1)
+    invoked from within
+"while 1 {if 1 {append ::log a; append ::log "b}}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while compiling
+"append ::log "b"
+    ("while" body line 1)
+    while compiling
+"while 1 {append ::log a; append ::log "b}"
+    invoked from within
+"if 1 {while 1 {append ::log a; append ::log "b}}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while executing
+"append ::log "b"
+    ("eval" body line 1)
+    invoked from within
+"eval {append ::log a; append ::log "b}"
+    ("while" body line 1)
+    invoked from within
+"while 1 {eval {append ::log a; append ::log "b}}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while compiling
+"append ::log "b"
+    ("while" body line 3)
+    while compiling
+"while 1 {
+            set y 1
+            append ::log a; append ::log "b}"
+    (compiling body of proc "p", line 2)
+    invoked from within
+"p"
+    ("uplevel" body line 6)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while compiling
+"append ::log "b"
+    ("while" body line 1)
+    invoked from within
+"while 1 {append ::log "b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while compiling
+"append ::log "b"
+    ("for" body line 1)
+    invoked from within
+"for {} 1 {} {append ::log "b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while compiling
+"append ::log "b"
+    ("for" initial command)
+    invoked from within
+"for {append ::log "b} 1 {} {}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while compiling
+"append ::log "b"
+    ("for" loop-end command)
+    invoked from within
+"for {} {[incr ::i] < 3} {append ::log "b} {}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while compiling
+"append ::log "b"
+    invoked from within
+"if 1 {append ::log "b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while compiling
+"append ::log "b"
+    invoked from within
+"if 0 {} else {append ::log "b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while compiling
+"append ::log "b"
+    invoked from within
+"if 0 {} elseif 1 {append ::log "b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while compiling
+"append ::log "b"
+    ("a" arm line 1)
+    invoked from within
+"switch a {a {append ::log "b}}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while compiling
+"append ::log "b"
+    ("a" arm line 1)
+    invoked from within
+"switch -- a a {append ::log "b} b {}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while compiling
+"append ::log "b"
+    ("if" then script line 1)
+    while compiling
+"if 1 {append ::log "b}"
+    ("while" body line 1)
+    invoked from within
+"while 1 {if 1 {append ::log "b}}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while compiling
+"append ::log "b"
+    ("while" body line 1)
+    while compiling
+"while 1 {append ::log "b}"
+    invoked from within
+"if 1 {while 1 {append ::log "b}}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while executing
+"append ::log "b"
+    ("eval" body line 1)
+    invoked from within
+"eval {append ::log "b}"
+    ("while" body line 1)
+    invoked from within
+"while 1 {eval {append ::log "b}}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while compiling
+"append ::log "b"
+    ("while" body line 3)
+    while compiling
+"while 1 {
+            set y 1
+            append ::log "b}"
+    (compiling body of proc "p", line 2)
+    invoked from within
+"p"
+    ("uplevel" body line 6)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while compiling
+"append ::log "b"
+    ("while" body line 1)
+    invoked from within
+"while 1 {error e; append ::log "b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while compiling
+"append ::log "b"
+    ("for" body line 1)
+    invoked from within
+"for {} 1 {} {error e; append ::log "b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while compiling
+"append ::log "b"
+    ("if" then script line 1)
+    while compiling
+"if 1 {append ::log a; append ::log "b}"
+    invoked from within
+"catch $s"
+missing "
+    while compiling
+"append ::log "b"
+    ("if" then script line 1)
+    while compiling
+"if 1 {append ::log a; append ::log "b}"
+    invoked from within
+"catch $s"
+==== 8.4 stdin ====
+missing "
+    while compiling
+"append ::log "b"
+    ("while" body line 1)
+    invoked from within
+"while 1 {append ::log a; append ::log "b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while compiling
+"append ::log "b"
+    ("for" body line 1)
+    invoked from within
+"for {} 1 {} {append ::log a; append ::log "b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while compiling
+"append ::log "b"
+    ("for" initial command)
+    invoked from within
+"for {append ::log a; append ::log "b} 1 {} {}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while compiling
+"append ::log "b"
+    ("for" loop-end command)
+    invoked from within
+"for {} {[incr ::i] < 3} {append ::log a; append ::log "b} {}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while compiling
+"append ::log "b"
+    invoked from within
+"if 1 {append ::log a; append ::log "b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while compiling
+"append ::log "b"
+    invoked from within
+"if 0 {} else {append ::log a; append ::log "b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while compiling
+"append ::log "b"
+    invoked from within
+"if 0 {} elseif 1 {append ::log a; append ::log "b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while compiling
+"append ::log "b"
+    ("a" arm line 1)
+    invoked from within
+"switch a {a {append ::log a; append ::log "b}}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while compiling
+"append ::log "b"
+    ("a" arm line 1)
+    invoked from within
+"switch -- a a {append ::log a; append ::log "b} b {}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while compiling
+"append ::log "b"
+    ("if" then script line 1)
+    while compiling
+"if 1 {append ::log a; append ::log "b}"
+    ("while" body line 1)
+    invoked from within
+"while 1 {if 1 {append ::log a; append ::log "b}}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while compiling
+"append ::log "b"
+    ("while" body line 1)
+    while compiling
+"while 1 {append ::log a; append ::log "b}"
+    invoked from within
+"if 1 {while 1 {append ::log a; append ::log "b}}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while executing
+"append ::log "b"
+    ("eval" body line 1)
+    invoked from within
+"eval {append ::log a; append ::log "b}"
+    ("while" body line 1)
+    invoked from within
+"while 1 {eval {append ::log a; append ::log "b}}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while compiling
+"append ::log "b"
+    ("while" body line 3)
+    while compiling
+"while 1 {
+            set y 1
+            append ::log a; append ::log "b}"
+    (compiling body of proc "p", line 2)
+    invoked from within
+"p"
+    ("uplevel" body line 6)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while compiling
+"append ::log "b"
+    ("while" body line 1)
+    invoked from within
+"while 1 {append ::log "b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while compiling
+"append ::log "b"
+    ("for" body line 1)
+    invoked from within
+"for {} 1 {} {append ::log "b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while compiling
+"append ::log "b"
+    ("for" initial command)
+    invoked from within
+"for {append ::log "b} 1 {} {}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while compiling
+"append ::log "b"
+    ("for" loop-end command)
+    invoked from within
+"for {} {[incr ::i] < 3} {append ::log "b} {}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while compiling
+"append ::log "b"
+    invoked from within
+"if 1 {append ::log "b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while compiling
+"append ::log "b"
+    invoked from within
+"if 0 {} else {append ::log "b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while compiling
+"append ::log "b"
+    invoked from within
+"if 0 {} elseif 1 {append ::log "b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while compiling
+"append ::log "b"
+    ("a" arm line 1)
+    invoked from within
+"switch a {a {append ::log "b}}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while compiling
+"append ::log "b"
+    ("a" arm line 1)
+    invoked from within
+"switch -- a a {append ::log "b} b {}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while compiling
+"append ::log "b"
+    ("if" then script line 1)
+    while compiling
+"if 1 {append ::log "b}"
+    ("while" body line 1)
+    invoked from within
+"while 1 {if 1 {append ::log "b}}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while compiling
+"append ::log "b"
+    ("while" body line 1)
+    while compiling
+"while 1 {append ::log "b}"
+    invoked from within
+"if 1 {while 1 {append ::log "b}}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while executing
+"append ::log "b"
+    ("eval" body line 1)
+    invoked from within
+"eval {append ::log "b}"
+    ("while" body line 1)
+    invoked from within
+"while 1 {eval {append ::log "b}}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while compiling
+"append ::log "b"
+    ("while" body line 3)
+    while compiling
+"while 1 {
+            set y 1
+            append ::log "b}"
+    (compiling body of proc "p", line 2)
+    invoked from within
+"p"
+    ("uplevel" body line 6)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while compiling
+"append ::log "b"
+    ("while" body line 1)
+    invoked from within
+"while 1 {error e; append ::log "b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while compiling
+"append ::log "b"
+    ("for" body line 1)
+    invoked from within
+"for {} 1 {} {error e; append ::log "b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while compiling
+"append ::log "b"
+    ("if" then script line 1)
+    while compiling
+"if 1 {append ::log a; append ::log "b}"
+    invoked from within
+"catch $s"
+missing "
+    while compiling
+"append ::log "b"
+    ("if" then script line 1)
+    while compiling
+"if 1 {append ::log a; append ::log "b}"
+    invoked from within
+"catch $s"
+==== 8.5 file ====
+missing "
+    while executing
+"append ::log "b"
+    invoked from within
+"while 1 {append ::log a; append ::log "b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while executing
+"append ::log "b"
+    invoked from within
+"for {} 1 {} {append ::log a; append ::log "b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while executing
+"append ::log "b"
+    invoked from within
+"for {append ::log a; append ::log "b} 1 {} {}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while executing
+"append ::log "b"
+    invoked from within
+"for {} {[incr ::i] < 3} {append ::log a; append ::log "b} {}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while executing
+"append ::log "b"
+    invoked from within
+"if 1 {append ::log a; append ::log "b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while executing
+"append ::log "b"
+    invoked from within
+"if 0 {} else {append ::log a; append ::log "b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while executing
+"append ::log "b"
+    invoked from within
+"if 0 {} elseif 1 {append ::log a; append ::log "b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while executing
+"append ::log "b"
+    invoked from within
+"switch a {a {append ::log a; append ::log "b}}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while executing
+"append ::log "b"
+    invoked from within
+"switch -- a a {append ::log a; append ::log "b} b {}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while executing
+"append ::log "b"
+    invoked from within
+"if 1 {append ::log a; append ::log "b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while executing
+"append ::log "b"
+    invoked from within
+"while 1 {append ::log a; append ::log "b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while executing
+"append ::log "b"
+    ("eval" body line 1)
+    invoked from within
+"eval {append ::log a; append ::log "b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while executing
+"append ::log "b"
+    invoked from within
+"while 1 {
+            set y 1
+            append ::log a; append ::log "b}"
+    (procedure "p" line 2)
+    invoked from within
+"p"
+    ("uplevel" body line 6)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while executing
+"append ::log "b"
+    invoked from within
+"while 1 {append ::log "b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while executing
+"append ::log "b"
+    invoked from within
+"for {} 1 {} {append ::log "b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while executing
+"append ::log "b"
+    invoked from within
+"for {append ::log "b} 1 {} {}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while executing
+"append ::log "b"
+    invoked from within
+"for {} {[incr ::i] < 3} {append ::log "b} {}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while executing
+"append ::log "b"
+    invoked from within
+"if 1 {append ::log "b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while executing
+"append ::log "b"
+    invoked from within
+"if 0 {} else {append ::log "b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while executing
+"append ::log "b"
+    invoked from within
+"if 0 {} elseif 1 {append ::log "b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while executing
+"append ::log "b"
+    invoked from within
+"switch a {a {append ::log "b}}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while executing
+"append ::log "b"
+    invoked from within
+"switch -- a a {append ::log "b} b {}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while executing
+"append ::log "b"
+    invoked from within
+"if 1 {append ::log "b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while executing
+"append ::log "b"
+    invoked from within
+"while 1 {append ::log "b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while executing
+"append ::log "b"
+    ("eval" body line 1)
+    invoked from within
+"eval {append ::log "b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while executing
+"append ::log "b"
+    invoked from within
+"while 1 {
+            set y 1
+            append ::log "b}"
+    (procedure "p" line 2)
+    invoked from within
+"p"
+    ("uplevel" body line 6)
+    invoked from within
+"uplevel #0 $script"
+--
+e
+    while executing
+"error e"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+e
+    while executing
+"error e"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while executing
+"append ::log "b"
+    invoked from within
+"if 1 {append ::log a; append ::log "b}"
+    invoked from within
+"catch $s"
+missing "
+    while executing
+"append ::log "b"
+    invoked from within
+"if 1 {append ::log a; append ::log "b}"
+    invoked from within
+"catch $s"
+==== 8.5 stdin ====
+missing "
+    while executing
+"append ::log "b"
+    invoked from within
+"while 1 {append ::log a; append ::log "b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while executing
+"append ::log "b"
+    invoked from within
+"for {} 1 {} {append ::log a; append ::log "b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while executing
+"append ::log "b"
+    invoked from within
+"for {append ::log a; append ::log "b} 1 {} {}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while executing
+"append ::log "b"
+    invoked from within
+"for {} {[incr ::i] < 3} {append ::log a; append ::log "b} {}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while executing
+"append ::log "b"
+    invoked from within
+"if 1 {append ::log a; append ::log "b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while executing
+"append ::log "b"
+    invoked from within
+"if 0 {} else {append ::log a; append ::log "b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while executing
+"append ::log "b"
+    invoked from within
+"if 0 {} elseif 1 {append ::log a; append ::log "b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while executing
+"append ::log "b"
+    invoked from within
+"switch a {a {append ::log a; append ::log "b}}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while executing
+"append ::log "b"
+    invoked from within
+"switch -- a a {append ::log a; append ::log "b} b {}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while executing
+"append ::log "b"
+    invoked from within
+"if 1 {append ::log a; append ::log "b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while executing
+"append ::log "b"
+    invoked from within
+"while 1 {append ::log a; append ::log "b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while executing
+"append ::log "b"
+    ("eval" body line 1)
+    invoked from within
+"eval {append ::log a; append ::log "b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while executing
+"append ::log "b"
+    invoked from within
+"while 1 {
+            set y 1
+            append ::log a; append ::log "b}"
+    (procedure "p" line 2)
+    invoked from within
+"p"
+    ("uplevel" body line 6)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while executing
+"append ::log "b"
+    invoked from within
+"while 1 {append ::log "b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while executing
+"append ::log "b"
+    invoked from within
+"for {} 1 {} {append ::log "b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while executing
+"append ::log "b"
+    invoked from within
+"for {append ::log "b} 1 {} {}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while executing
+"append ::log "b"
+    invoked from within
+"for {} {[incr ::i] < 3} {append ::log "b} {}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while executing
+"append ::log "b"
+    invoked from within
+"if 1 {append ::log "b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while executing
+"append ::log "b"
+    invoked from within
+"if 0 {} else {append ::log "b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while executing
+"append ::log "b"
+    invoked from within
+"if 0 {} elseif 1 {append ::log "b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while executing
+"append ::log "b"
+    invoked from within
+"switch a {a {append ::log "b}}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while executing
+"append ::log "b"
+    invoked from within
+"switch -- a a {append ::log "b} b {}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while executing
+"append ::log "b"
+    invoked from within
+"if 1 {append ::log "b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while executing
+"append ::log "b"
+    invoked from within
+"while 1 {append ::log "b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while executing
+"append ::log "b"
+    ("eval" body line 1)
+    invoked from within
+"eval {append ::log "b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while executing
+"append ::log "b"
+    invoked from within
+"while 1 {
+            set y 1
+            append ::log "b}"
+    (procedure "p" line 2)
+    invoked from within
+"p"
+    ("uplevel" body line 6)
+    invoked from within
+"uplevel #0 $script"
+--
+e
+    while executing
+"error e"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+e
+    while executing
+"error e"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while executing
+"append ::log "b"
+    invoked from within
+"if 1 {append ::log a; append ::log "b}"
+    invoked from within
+"catch $s"
+missing "
+    while executing
+"append ::log "b"
+    invoked from within
+"if 1 {append ::log a; append ::log "b}"
+    invoked from within
+"catch $s"
+==== 8.6 file ====
+missing "
+    while executing
+"append ::log ""
+    invoked from within
+"while 1 {append ::log a; append ::log "b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while executing
+"append ::log ""
+    invoked from within
+"for {} 1 {} {append ::log a; append ::log "b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while executing
+"append ::log ""
+    invoked from within
+"for {append ::log a; append ::log "b} 1 {} {}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while executing
+"append ::log ""
+    invoked from within
+"for {} {[incr ::i] < 3} {append ::log a; append ::log "b} {}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while executing
+"append ::log ""
+    invoked from within
+"if 1 {append ::log a; append ::log "b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while executing
+"append ::log ""
+    invoked from within
+"if 0 {} else {append ::log a; append ::log "b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while executing
+"append ::log ""
+    invoked from within
+"if 0 {} elseif 1 {append ::log a; append ::log "b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while executing
+"append ::log ""
+    invoked from within
+"switch a {a {append ::log a; append ::log "b}}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while executing
+"append ::log ""
+    invoked from within
+"switch -- a a {append ::log a; append ::log "b} b {}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while executing
+"append ::log ""
+    invoked from within
+"if 1 {append ::log a; append ::log "b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while executing
+"append ::log ""
+    invoked from within
+"while 1 {append ::log a; append ::log "b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while executing
+"append ::log ""
+    ("eval" body line 1)
+    invoked from within
+"eval {append ::log a; append ::log "b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while executing
+"append ::log ""
+    invoked from within
+"while 1 {
+            set y 1
+            append ::log a; append ::log "b}"
+    (procedure "p" line 2)
+    invoked from within
+"p"
+    ("uplevel" body line 6)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while executing
+"append ::log ""
+    invoked from within
+"while 1 {append ::log "b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while executing
+"append ::log ""
+    invoked from within
+"for {} 1 {} {append ::log "b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while executing
+"append ::log ""
+    invoked from within
+"for {append ::log "b} 1 {} {}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while executing
+"append ::log ""
+    invoked from within
+"for {} {[incr ::i] < 3} {append ::log "b} {}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while executing
+"append ::log ""
+    invoked from within
+"if 1 {append ::log "b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while executing
+"append ::log ""
+    invoked from within
+"if 0 {} else {append ::log "b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while executing
+"append ::log ""
+    invoked from within
+"if 0 {} elseif 1 {append ::log "b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while executing
+"append ::log ""
+    invoked from within
+"switch a {a {append ::log "b}}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while executing
+"append ::log ""
+    invoked from within
+"switch -- a a {append ::log "b} b {}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while executing
+"append ::log ""
+    invoked from within
+"if 1 {append ::log "b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while executing
+"append ::log ""
+    invoked from within
+"while 1 {append ::log "b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while executing
+"append ::log ""
+    ("eval" body line 1)
+    invoked from within
+"eval {append ::log "b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while executing
+"append ::log ""
+    invoked from within
+"while 1 {
+            set y 1
+            append ::log "b}"
+    (procedure "p" line 2)
+    invoked from within
+"p"
+    ("uplevel" body line 6)
+    invoked from within
+"uplevel #0 $script"
+--
+e
+    while executing
+"error e"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+e
+    while executing
+"error e"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while executing
+"append ::log ""
+    invoked from within
+"if 1 {append ::log a; append ::log "b}"
+    invoked from within
+"catch $s"
+missing "
+    while executing
+"append ::log ""
+    invoked from within
+"if 1 {append ::log a; append ::log "b}"
+    invoked from within
+"catch $s"
+==== 8.6 stdin ====
+missing "
+    while executing
+"append ::log ""
+    invoked from within
+"while 1 {append ::log a; append ::log "b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while executing
+"append ::log ""
+    invoked from within
+"for {} 1 {} {append ::log a; append ::log "b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while executing
+"append ::log ""
+    invoked from within
+"for {append ::log a; append ::log "b} 1 {} {}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while executing
+"append ::log ""
+    invoked from within
+"for {} {[incr ::i] < 3} {append ::log a; append ::log "b} {}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while executing
+"append ::log ""
+    invoked from within
+"if 1 {append ::log a; append ::log "b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while executing
+"append ::log ""
+    invoked from within
+"if 0 {} else {append ::log a; append ::log "b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while executing
+"append ::log ""
+    invoked from within
+"if 0 {} elseif 1 {append ::log a; append ::log "b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while executing
+"append ::log ""
+    invoked from within
+"switch a {a {append ::log a; append ::log "b}}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while executing
+"append ::log ""
+    invoked from within
+"switch -- a a {append ::log a; append ::log "b} b {}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while executing
+"append ::log ""
+    invoked from within
+"if 1 {append ::log a; append ::log "b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while executing
+"append ::log ""
+    invoked from within
+"while 1 {append ::log a; append ::log "b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while executing
+"append ::log ""
+    ("eval" body line 1)
+    invoked from within
+"eval {append ::log a; append ::log "b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while executing
+"append ::log ""
+    invoked from within
+"while 1 {
+            set y 1
+            append ::log a; append ::log "b}"
+    (procedure "p" line 2)
+    invoked from within
+"p"
+    ("uplevel" body line 6)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while executing
+"append ::log ""
+    invoked from within
+"while 1 {append ::log "b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while executing
+"append ::log ""
+    invoked from within
+"for {} 1 {} {append ::log "b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while executing
+"append ::log ""
+    invoked from within
+"for {append ::log "b} 1 {} {}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while executing
+"append ::log ""
+    invoked from within
+"for {} {[incr ::i] < 3} {append ::log "b} {}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while executing
+"append ::log ""
+    invoked from within
+"if 1 {append ::log "b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while executing
+"append ::log ""
+    invoked from within
+"if 0 {} else {append ::log "b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while executing
+"append ::log ""
+    invoked from within
+"if 0 {} elseif 1 {append ::log "b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while executing
+"append ::log ""
+    invoked from within
+"switch a {a {append ::log "b}}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while executing
+"append ::log ""
+    invoked from within
+"switch -- a a {append ::log "b} b {}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while executing
+"append ::log ""
+    invoked from within
+"if 1 {append ::log "b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while executing
+"append ::log ""
+    invoked from within
+"while 1 {append ::log "b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while executing
+"append ::log ""
+    ("eval" body line 1)
+    invoked from within
+"eval {append ::log "b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while executing
+"append ::log ""
+    invoked from within
+"while 1 {
+            set y 1
+            append ::log "b}"
+    (procedure "p" line 2)
+    invoked from within
+"p"
+    ("uplevel" body line 6)
+    invoked from within
+"uplevel #0 $script"
+--
+e
+    while executing
+"error e"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+e
+    while executing
+"error e"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while executing
+"append ::log ""
+    invoked from within
+"if 1 {append ::log a; append ::log "b}"
+    invoked from within
+"catch $s"
+missing "
+    while executing
+"append ::log ""
+    invoked from within
+"if 1 {append ::log a; append ::log "b}"
+    invoked from within
+"catch $s"
+==== 9.0 file ====
+missing "
+    while executing
+"append ::log ""
+    invoked from within
+"while 1 {append ::log a; append ::log "b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while executing
+"append ::log ""
+    invoked from within
+"for {} 1 {} {append ::log a; append ::log "b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while executing
+"append ::log ""
+    invoked from within
+"for {append ::log a; append ::log "b} 1 {} {}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while executing
+"append ::log ""
+    invoked from within
+"for {} {[incr ::i] < 3} {append ::log a; append ::log "b} {}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while executing
+"append ::log ""
+    invoked from within
+"if 1 {append ::log a; append ::log "b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while executing
+"append ::log ""
+    invoked from within
+"if 0 {} else {append ::log a; append ::log "b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while executing
+"append ::log ""
+    invoked from within
+"if 0 {} elseif 1 {append ::log a; append ::log "b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while executing
+"append ::log ""
+    invoked from within
+"switch a {a {append ::log a; append ::log "b}}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while executing
+"append ::log ""
+    invoked from within
+"switch -- a a {append ::log a; append ::log "b} b {}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while executing
+"append ::log ""
+    invoked from within
+"if 1 {append ::log a; append ::log "b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while executing
+"append ::log ""
+    invoked from within
+"while 1 {append ::log a; append ::log "b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while executing
+"append ::log ""
+    ("eval" body line 1)
+    invoked from within
+"eval {append ::log a; append ::log "b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while executing
+"append ::log ""
+    invoked from within
+"while 1 {
+            set y 1
+            append ::log a; append ::log "b}"
+    (procedure "p" line 2)
+    invoked from within
+"p"
+    ("uplevel" body line 6)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while executing
+"append ::log ""
+    invoked from within
+"while 1 {append ::log "b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while executing
+"append ::log ""
+    invoked from within
+"for {} 1 {} {append ::log "b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while executing
+"append ::log ""
+    invoked from within
+"for {append ::log "b} 1 {} {}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while executing
+"append ::log ""
+    invoked from within
+"for {} {[incr ::i] < 3} {append ::log "b} {}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while executing
+"append ::log ""
+    invoked from within
+"if 1 {append ::log "b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while executing
+"append ::log ""
+    invoked from within
+"if 0 {} else {append ::log "b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while executing
+"append ::log ""
+    invoked from within
+"if 0 {} elseif 1 {append ::log "b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while executing
+"append ::log ""
+    invoked from within
+"switch a {a {append ::log "b}}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while executing
+"append ::log ""
+    invoked from within
+"switch -- a a {append ::log "b} b {}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while executing
+"append ::log ""
+    invoked from within
+"if 1 {append ::log "b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while executing
+"append ::log ""
+    invoked from within
+"while 1 {append ::log "b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while executing
+"append ::log ""
+    ("eval" body line 1)
+    invoked from within
+"eval {append ::log "b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while executing
+"append ::log ""
+    invoked from within
+"while 1 {
+            set y 1
+            append ::log "b}"
+    (procedure "p" line 2)
+    invoked from within
+"p"
+    ("uplevel" body line 6)
+    invoked from within
+"uplevel #0 $script"
+--
+e
+    while executing
+"error e"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+e
+    while executing
+"error e"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while executing
+"append ::log ""
+    invoked from within
+"if 1 {append ::log a; append ::log "b}"
+    invoked from within
+"catch $s"
+missing "
+    while executing
+"append ::log ""
+    invoked from within
+"if 1 {append ::log a; append ::log "b}"
+    invoked from within
+"catch $s"
+==== 9.0 stdin ====
+missing "
+    while executing
+"append ::log ""
+    invoked from within
+"while 1 {append ::log a; append ::log "b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while executing
+"append ::log ""
+    invoked from within
+"for {} 1 {} {append ::log a; append ::log "b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while executing
+"append ::log ""
+    invoked from within
+"for {append ::log a; append ::log "b} 1 {} {}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while executing
+"append ::log ""
+    invoked from within
+"for {} {[incr ::i] < 3} {append ::log a; append ::log "b} {}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while executing
+"append ::log ""
+    invoked from within
+"if 1 {append ::log a; append ::log "b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while executing
+"append ::log ""
+    invoked from within
+"if 0 {} else {append ::log a; append ::log "b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while executing
+"append ::log ""
+    invoked from within
+"if 0 {} elseif 1 {append ::log a; append ::log "b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while executing
+"append ::log ""
+    invoked from within
+"switch a {a {append ::log a; append ::log "b}}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while executing
+"append ::log ""
+    invoked from within
+"switch -- a a {append ::log a; append ::log "b} b {}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while executing
+"append ::log ""
+    invoked from within
+"if 1 {append ::log a; append ::log "b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while executing
+"append ::log ""
+    invoked from within
+"while 1 {append ::log a; append ::log "b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while executing
+"append ::log ""
+    ("eval" body line 1)
+    invoked from within
+"eval {append ::log a; append ::log "b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while executing
+"append ::log ""
+    invoked from within
+"while 1 {
+            set y 1
+            append ::log a; append ::log "b}"
+    (procedure "p" line 2)
+    invoked from within
+"p"
+    ("uplevel" body line 6)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while executing
+"append ::log ""
+    invoked from within
+"while 1 {append ::log "b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while executing
+"append ::log ""
+    invoked from within
+"for {} 1 {} {append ::log "b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while executing
+"append ::log ""
+    invoked from within
+"for {append ::log "b} 1 {} {}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while executing
+"append ::log ""
+    invoked from within
+"for {} {[incr ::i] < 3} {append ::log "b} {}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while executing
+"append ::log ""
+    invoked from within
+"if 1 {append ::log "b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while executing
+"append ::log ""
+    invoked from within
+"if 0 {} else {append ::log "b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while executing
+"append ::log ""
+    invoked from within
+"if 0 {} elseif 1 {append ::log "b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while executing
+"append ::log ""
+    invoked from within
+"switch a {a {append ::log "b}}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while executing
+"append ::log ""
+    invoked from within
+"switch -- a a {append ::log "b} b {}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while executing
+"append ::log ""
+    invoked from within
+"if 1 {append ::log "b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while executing
+"append ::log ""
+    invoked from within
+"while 1 {append ::log "b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while executing
+"append ::log ""
+    ("eval" body line 1)
+    invoked from within
+"eval {append ::log "b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while executing
+"append ::log ""
+    invoked from within
+"while 1 {
+            set y 1
+            append ::log "b}"
+    (procedure "p" line 2)
+    invoked from within
+"p"
+    ("uplevel" body line 6)
+    invoked from within
+"uplevel #0 $script"
+--
+e
+    while executing
+"error e"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+e
+    while executing
+"error e"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while executing
+"append ::log ""
+    invoked from within
+"if 1 {append ::log a; append ::log "b}"
+    invoked from within
+"catch $s"
+missing "
+    while executing
+"append ::log ""
+    invoked from within
+"if 1 {append ::log a; append ::log "b}"
+    invoked from within
+"catch $s"
+==== 9.1 file ====
+missing "
+    while executing
+"append ::log ""
+    invoked from within
+"while 1 {append ::log a; append ::log "b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while executing
+"append ::log ""
+    invoked from within
+"for {} 1 {} {append ::log a; append ::log "b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while executing
+"append ::log ""
+    invoked from within
+"for {append ::log a; append ::log "b} 1 {} {}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while executing
+"append ::log ""
+    invoked from within
+"for {} {[incr ::i] < 3} {append ::log a; append ::log "b} {}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while executing
+"append ::log ""
+    invoked from within
+"if 1 {append ::log a; append ::log "b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while executing
+"append ::log ""
+    invoked from within
+"if 0 {} else {append ::log a; append ::log "b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while executing
+"append ::log ""
+    invoked from within
+"if 0 {} elseif 1 {append ::log a; append ::log "b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while executing
+"append ::log ""
+    invoked from within
+"switch a {a {append ::log a; append ::log "b}}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while executing
+"append ::log ""
+    invoked from within
+"switch -- a a {append ::log a; append ::log "b} b {}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while executing
+"append ::log ""
+    invoked from within
+"if 1 {append ::log a; append ::log "b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while executing
+"append ::log ""
+    invoked from within
+"while 1 {append ::log a; append ::log "b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while executing
+"append ::log ""
+    ("eval" body line 1)
+    invoked from within
+"eval {append ::log a; append ::log "b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while executing
+"append ::log ""
+    invoked from within
+"while 1 {
+            set y 1
+            append ::log a; append ::log "b}"
+    (procedure "p" line 2)
+    invoked from within
+"p"
+    ("uplevel" body line 6)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while executing
+"append ::log ""
+    invoked from within
+"while 1 {append ::log "b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while executing
+"append ::log ""
+    invoked from within
+"for {} 1 {} {append ::log "b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while executing
+"append ::log ""
+    invoked from within
+"for {append ::log "b} 1 {} {}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while executing
+"append ::log ""
+    invoked from within
+"for {} {[incr ::i] < 3} {append ::log "b} {}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while executing
+"append ::log ""
+    invoked from within
+"if 1 {append ::log "b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while executing
+"append ::log ""
+    invoked from within
+"if 0 {} else {append ::log "b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while executing
+"append ::log ""
+    invoked from within
+"if 0 {} elseif 1 {append ::log "b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while executing
+"append ::log ""
+    invoked from within
+"switch a {a {append ::log "b}}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while executing
+"append ::log ""
+    invoked from within
+"switch -- a a {append ::log "b} b {}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while executing
+"append ::log ""
+    invoked from within
+"if 1 {append ::log "b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while executing
+"append ::log ""
+    invoked from within
+"while 1 {append ::log "b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while executing
+"append ::log ""
+    ("eval" body line 1)
+    invoked from within
+"eval {append ::log "b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while executing
+"append ::log ""
+    invoked from within
+"while 1 {
+            set y 1
+            append ::log "b}"
+    (procedure "p" line 2)
+    invoked from within
+"p"
+    ("uplevel" body line 6)
+    invoked from within
+"uplevel #0 $script"
+--
+e
+    while executing
+"error e"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+e
+    while executing
+"error e"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while executing
+"append ::log ""
+    invoked from within
+"if 1 {append ::log a; append ::log "b}"
+    invoked from within
+"catch $s"
+missing "
+    while executing
+"append ::log ""
+    invoked from within
+"if 1 {append ::log a; append ::log "b}"
+    invoked from within
+"catch $s"
+==== 9.1 stdin ====
+missing "
+    while executing
+"append ::log ""
+    invoked from within
+"while 1 {append ::log a; append ::log "b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while executing
+"append ::log ""
+    invoked from within
+"for {} 1 {} {append ::log a; append ::log "b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while executing
+"append ::log ""
+    invoked from within
+"for {append ::log a; append ::log "b} 1 {} {}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while executing
+"append ::log ""
+    invoked from within
+"for {} {[incr ::i] < 3} {append ::log a; append ::log "b} {}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while executing
+"append ::log ""
+    invoked from within
+"if 1 {append ::log a; append ::log "b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while executing
+"append ::log ""
+    invoked from within
+"if 0 {} else {append ::log a; append ::log "b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while executing
+"append ::log ""
+    invoked from within
+"if 0 {} elseif 1 {append ::log a; append ::log "b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while executing
+"append ::log ""
+    invoked from within
+"switch a {a {append ::log a; append ::log "b}}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while executing
+"append ::log ""
+    invoked from within
+"switch -- a a {append ::log a; append ::log "b} b {}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while executing
+"append ::log ""
+    invoked from within
+"if 1 {append ::log a; append ::log "b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while executing
+"append ::log ""
+    invoked from within
+"while 1 {append ::log a; append ::log "b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while executing
+"append ::log ""
+    ("eval" body line 1)
+    invoked from within
+"eval {append ::log a; append ::log "b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while executing
+"append ::log ""
+    invoked from within
+"while 1 {
+            set y 1
+            append ::log a; append ::log "b}"
+    (procedure "p" line 2)
+    invoked from within
+"p"
+    ("uplevel" body line 6)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while executing
+"append ::log ""
+    invoked from within
+"while 1 {append ::log "b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while executing
+"append ::log ""
+    invoked from within
+"for {} 1 {} {append ::log "b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while executing
+"append ::log ""
+    invoked from within
+"for {append ::log "b} 1 {} {}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while executing
+"append ::log ""
+    invoked from within
+"for {} {[incr ::i] < 3} {append ::log "b} {}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while executing
+"append ::log ""
+    invoked from within
+"if 1 {append ::log "b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while executing
+"append ::log ""
+    invoked from within
+"if 0 {} else {append ::log "b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while executing
+"append ::log ""
+    invoked from within
+"if 0 {} elseif 1 {append ::log "b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while executing
+"append ::log ""
+    invoked from within
+"switch a {a {append ::log "b}}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while executing
+"append ::log ""
+    invoked from within
+"switch -- a a {append ::log "b} b {}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while executing
+"append ::log ""
+    invoked from within
+"if 1 {append ::log "b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while executing
+"append ::log ""
+    invoked from within
+"while 1 {append ::log "b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while executing
+"append ::log ""
+    ("eval" body line 1)
+    invoked from within
+"eval {append ::log "b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while executing
+"append ::log ""
+    invoked from within
+"while 1 {
+            set y 1
+            append ::log "b}"
+    (procedure "p" line 2)
+    invoked from within
+"p"
+    ("uplevel" body line 6)
+    invoked from within
+"uplevel #0 $script"
+--
+e
+    while executing
+"error e"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+e
+    while executing
+"error e"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"
+--
+missing "
+    while executing
+"append ::log ""
+    invoked from within
+"if 1 {append ::log a; append ::log "b}"
+    invoked from within
+"catch $s"
+missing "
+    while executing
+"append ::log ""
+    invoked from within
+"if 1 {append ::log a; append ::log "b}"
+    invoked from within
+"catch $s"

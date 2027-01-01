@@ -1056,6 +1056,19 @@ struct DebugSeams {
     last_key: Option<u64>,
 }
 
+/// What set [`InterpState::error_line`].
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+enum ErrorLineSource {
+    /// A previous error.
+    #[default]
+    Previous,
+    /// A command of the current error.
+    Command,
+    /// The parse fault of the body the current error leaves
+    /// ([`Vm::error_is_body_fault`]).
+    BodyFault,
+}
+
 /// C's `ERR_ALREADY_LOGGED` for the current error.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 enum ErrorLogged {
@@ -1438,8 +1451,8 @@ pub struct InterpState {
     /// `errorInfo` trace (C's `iPtr->errorLine`) — the line the `(procedure …
     /// line N)` / `("while" body line N)` frames report.
     error_line: u32,
-    /// Whether a command of the current error set [`Self::error_line`].
-    error_line_logged: bool,
+    /// What set [`Self::error_line`].
+    error_line_source: ErrorLineSource,
     /// The word a builtin was invoked under (the source `objv[0]`, before
     /// namespace-path resolution). Lets a builtin report its invocation name in
     /// error messages — e.g. `::tcl::mathop::!` reached via `namespace path` says
@@ -2653,7 +2666,7 @@ impl InterpState {
             error_logged: ErrorLogged::No,
             error_stack: ErrorStack::default(),
             error_line: 1,
-            error_line_logged: false,
+            error_line_source: ErrorLineSource::default(),
             invoked_name: None,
             invoked_sidecar: None,
             channels: HashMap::new(),
@@ -15035,7 +15048,9 @@ impl Vm {
         // line N)` / `("while" body line N)` frames (C's `iPtr->errorLine`).
         if line != 0 {
             self.error_line = line;
-            self.error_line_logged = true;
+        }
+        if line != 0 || self.error_is_body_fault() {
+            self.error_line_source = ErrorLineSource::Command;
         }
         let started = self.error_info.is_some();
         let info = self.error_info.get_or_insert_with(|| msg.to_string());
@@ -15243,7 +15258,7 @@ impl Vm {
     /// Whether a command of the current error set the error line, which
     /// otherwise is a previous error's.
     pub(crate) fn error_line_logged(&self) -> bool {
-        self.error_line_logged
+        self.error_line_source != ErrorLineSource::Previous
     }
 
     /// Set the innermost error line directly.
@@ -15329,16 +15344,23 @@ impl Vm {
             self.error_logged = ErrorLogged::No;
             if tail.line != 0 {
                 self.error_line = tail.line;
-                self.error_line_logged = true;
+                self.error_line_source = ErrorLineSource::Command;
             }
         } else if tail.command_text.is_empty() {
             self.seed_error_info(tail.message.clone());
         } else {
-            self.log_command_info_only(&tail.command_text, &tail.message, tail.line);
+            self.log_fatal_tail(&tail);
         }
         match tail.error_code {
             Some(code) => err_with_code(tail.message, &code),
             None => err(tail.message),
+        }
+    }
+
+    fn log_fatal_tail(&mut self, tail: &FatalTail) {
+        self.log_command_info_only(&tail.command_text, &tail.message, tail.line);
+        if self.runtime_version() >= tcl_dialect::TclVersion::V8_5 {
+            self.error_line_source = ErrorLineSource::BodyFault;
         }
     }
 
@@ -15354,10 +15376,17 @@ impl Vm {
         completion
     }
 
+    /// Whether the error that leaves a body is the body's own parse fault. From
+    /// 8.5 on a command compiles such a body into code that raises it, and the
+    /// command is logged as well.
+    pub(crate) fn error_is_body_fault(&self) -> bool {
+        self.error_line_source == ErrorLineSource::BodyFault
+    }
+
     pub(crate) fn seed_error_info(&mut self, info: String) {
         self.error_info = Some(info);
         self.error_logged = ErrorLogged::Yes;
-        self.error_line_logged = false;
+        self.error_line_source = ErrorLineSource::default();
     }
 
     /// Borrow the accumulated `errorInfo` without consuming the error episode.
@@ -15448,14 +15477,14 @@ impl Vm {
         self.error_info = None;
         self.error_logged = ErrorLogged::No;
         self.error_line = 1;
-        self.error_line_logged = false;
+        self.error_line_source = ErrorLineSource::default();
     }
 
     /// Take the accumulated `errorInfo` trace (if any) and reset it for the next
     /// error — used when `catch` reports an error.
     pub(crate) fn take_error_info(&mut self) -> Option<String> {
         self.error_logged = ErrorLogged::No;
-        self.error_line_logged = false;
+        self.error_line_source = ErrorLineSource::default();
         self.error_stack.mark_reset();
         self.error_info.take()
     }
@@ -16372,7 +16401,7 @@ impl Vm {
             if tail.compile_info.is_some() {
                 let _ = self.raise_fatal_tail(tail);
             } else if !tail.command_text.is_empty() {
-                self.log_command_info_only(&tail.command_text, &tail.message, tail.line);
+                self.log_fatal_tail(&tail);
             }
             return Err(TclError::new(message));
         }

@@ -1256,6 +1256,8 @@ pub struct InterpState {
     /// Whether the release compiles the control command whose body
     /// [`Interp::eval_control_body`] runs next, where its caller says.
     compiled_control_body: Cell<Option<bool>>,
+    /// See [`Interp::error_is_body_fault`].
+    error_is_body_fault: Cell<bool>,
     /// Set while a `continue` completes that no loop of its script takes
     /// (`TclVersion::for_step_continues_outer_loop`).
     pub(crate) continue_leaves_script: Cell<bool>,
@@ -1591,6 +1593,7 @@ impl Interp {
             next_proc_body: Cell::new(false),
             next_top_level_file: Cell::new(false),
             compiled_control_body: Cell::new(None),
+            error_is_body_fault: Cell::new(false),
             continue_leaves_script: Cell::new(false),
             eval_depth: Cell::new(0),
             var_trace_epoch: Cell::new(1),
@@ -8090,6 +8093,7 @@ impl Interp {
             Some(i) if !i.is_empty() => (Some(i.to_vec()), true),
             _ => (None, false),
         };
+        self.error_is_body_fault.set(false);
         *self.exc.borrow_mut() = ExceptionState {
             info,
             code: errorcode.unwrap_or(b"NONE").to_vec(),
@@ -8139,6 +8143,7 @@ impl Interp {
         if self.exc.borrow().already_logged {
             return;
         }
+        self.error_is_body_fault.set(false);
         // TIP 348: record this frame's inner context / uplevel boundary into the
         // error stack (the errorStack half of C's `Tcl_LogCommandInfo`).
         self.error_stack_log(cmd_bytes);
@@ -8720,6 +8725,7 @@ impl Interp {
 
     /// Publish + reset, for `catch`/`try` once they have captured the options.
     pub(crate) fn publish_and_reset_error(&mut self) {
+        self.error_is_body_fault.set(false);
         self.publish_error();
     }
 
@@ -9111,7 +9117,11 @@ impl Interp {
     /// release compiles it ([`Self::release_compiles_control`]).
     pub(crate) fn eval_compiled_control_body(&mut self, body: *mut TclObj, compiled: bool) -> Code {
         self.compiled_control_body.set(Some(compiled));
-        self.eval_control_body(body)
+        let code = self.eval_control_body(body);
+        if compiled && code == Code::Error && self.error_is_body_fault() {
+            self.clear_error_logged();
+        }
+        code
     }
 
     /// The body of a `dict` subcommand, which C locates by the word `before` it,
@@ -9600,6 +9610,9 @@ impl Interp {
     /// `Tcl_Obj` identity, so a nested `eval`/`uplevel $bodyVar` still finds the
     /// body's TIP 280 source location.
     fn dispatch_list_obj(&mut self, obj: *mut TclObj, frame: CmdFrame) -> Code {
+        // How the release evaluates this script says nothing of those its
+        // command runs.
+        self.next_evaluation.set(None);
         let elems = match crate::list::list_elements(obj) {
             Ok(e) => e,
             Err(e) => return self.error(e.message()),
@@ -9736,6 +9749,15 @@ impl Interp {
                 fault.frame_end(self.runtime_version(), src.len())
             });
         self.log_command_bytes(line_of(src, cmd.start), &src[cmd.start..end]);
+        self.error_is_body_fault
+            .set(self.runtime_version() >= tcl_dialect::TclVersion::V8_5);
+    }
+
+    /// Whether the error that leaves a body is the body's own parse fault. From
+    /// 8.5 on a command compiles such a body into code that raises it, and the
+    /// command is logged as well.
+    pub(crate) fn error_is_body_fault(&self) -> bool {
+        self.error_is_body_fault.get()
     }
 
     /// Substitute each word of a command (with `{*}` expansion), then dispatch.
@@ -13376,7 +13398,8 @@ impl Interp {
         flags: crate::subst::SubstFlags,
         place: SubstPlace,
     ) -> Result<Vec<u8>, Code> {
-        let body = crate::subst::scan(src, flags, self.lexer_config());
+        let version = self.runtime_version();
+        let body = crate::subst::scan_template(src, flags, self.lexer_config(), version);
         let parts = match &body {
             WordBody::Literal(b) => return Ok(b.to_vec()),
             WordBody::Parts(parts) => parts,

@@ -2456,7 +2456,17 @@ fn cmd_catch(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     // catch's completion is caught rather than propagated.
     let evaluation = vm.script_evaluation(std::slice::from_ref(script));
     let error_line = vm.error_line();
-    match vm.prepare_script_commands_as(&script.to_str(), evaluation) {
+    let prepared = vm
+        .prepare_script_commands_as(&script.to_str(), evaluation)
+        .and_then(|mut prepared| {
+            // The frame of a compiled `catch` logs it for a fault in its first
+            // command as well.
+            if compiled.is_some() && prepared.prefix.is_none() {
+                prepared.prefix = Some(vm.compile_script_cached_as("", evaluation)?);
+            }
+            Ok(prepared)
+        });
+    match prepared {
         Ok(prepared) if prepared.prefix.is_some() => {
             // A literal script was compiled with the code that holds it, and
             // only compiling a script of its own resets the line.
