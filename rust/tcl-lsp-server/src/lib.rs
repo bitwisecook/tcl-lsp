@@ -60882,6 +60882,71 @@ proc p {} {
         }
     }
 
+    /// A script whose loads can't be read may load the other file too.
+    #[tokio::test]
+    async fn a_rename_checks_the_scripts_that_it_edits() {
+        let files = [
+            ("a.tcl", "proc work {} {return 1}\n"),
+            (
+                "other.tcl",
+                "proc work {} {return 2}\nset c work\nputs [{*}$c]\n",
+            ),
+            (
+                "main.tcl",
+                "set end tcl\nforeach f {a} {source $here/$f.$end}\n",
+            ),
+        ];
+        let found = answer_of_a_new_server(&files, Position::new(0, 6)).await;
+        assert!(found.contains("(other.tcl, line 2)"), "{found}");
+    }
+
+    /// A rename reads the calls of fewer files than the diagnostics do.
+    #[tokio::test]
+    async fn the_calls_into_a_few_files_are_those_of_the_whole_project() {
+        let ws = TmpWs::new("calls-into");
+        for (name, text) in [
+            (
+                "lib.tcl",
+                "proc lib::make {kind} {return $kind}\nproc lib::plain {a} {return $a}\n",
+            ),
+            ("main.tcl", "source lib.tcl\nlib::make dog\n"),
+            ("relay.tcl", "proc relay {} {lib::make cat}\n"),
+            ("top.tcl", "relay\n"),
+            ("computed.tcl", "source main.tcl\n[gets stdin] bird\n"),
+            ("other.tcl", "proc unused {x} {return $x}\nunused 1\n"),
+        ] {
+            ws.write(name, text);
+        }
+        let backend = test_backend();
+        *backend.workspace_folders.lock().await = vec![Uri::from_file_path(&ws.0).unwrap()];
+        backend.scan_workspace_folders().await;
+        let evidence = async || {
+            let (db, files) = (backend.db.lock().await, backend.db_files.lock().await);
+            let of = |name: &str| {
+                let uri = Uri::from_file_path(ws.0.join(name)).unwrap();
+                files[&uri].external_call_sites(&*db).clone()
+            };
+            (of("lib.tcl"), of("relay.tcl"))
+        };
+        let handles = backend.evidence_handles().await;
+        sync_cross_file_evidence(&handles, None).await.unwrap();
+        let whole = evidence().await;
+        assert!(whole.0.as_ref().is_some_and(|calls| !calls.is_empty()));
+        {
+            use salsa::Setter as _;
+            let mut db = backend.db.lock().await;
+            for &file in backend.db_files.lock().await.values() {
+                let empty = Arc::new(tcl_compiler::unit_scope::CallSiteEvidence::default());
+                file.set_external_call_sites(&mut *db).to(Some(empty));
+            }
+        }
+        let uri = Uri::from_file_path(ws.0.join("lib.tcl")).unwrap();
+        backend.settle_call_sites(&uri, "make").await;
+        let near = evidence().await;
+        assert_eq!(near.0, whole.0);
+        assert!(near.1.is_none_or(|calls| calls.is_empty()), "not asked for");
+    }
+
     /// What one file loads can use the names of the other.
     #[tokio::test]
     async fn a_rename_reads_the_files_that_a_script_loads_by_a_computed_name() {
@@ -60896,6 +60961,7 @@ proc p {} {
                 "",
             ),
             ("foreach f [glob -directory $here *.tcl] {source $f}\n", ""),
+            ("set end tcl\nforeach f {a b} {source $here/$f.$end}\n", ""),
             (
                 "proc load {name} {uplevel #0 [list source $::here/$name.tcl]}\nload a\nload b\n",
                 "",
