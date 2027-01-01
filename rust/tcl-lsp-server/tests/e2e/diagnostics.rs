@@ -4734,6 +4734,10 @@ fn installed_package_command_without_an_import_is_unknown() {
     assert!(unknown("", "test a-1 {} {} {}"), "nothing imports `test`");
     for (setup, call) in [
         ("namespace import ::tcltest::*\n", "test a-1 {} {} {}"),
+        (
+            "set n tcltest\nnamespace import ::${n}::*\n",
+            "test a-1 {} {} {}",
+        ),
         ("", "namespace eval tcltest {test a-1 {} {} {}}"),
         ("", "mine"),
     ] {
