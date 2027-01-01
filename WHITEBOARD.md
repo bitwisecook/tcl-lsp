@@ -1120,6 +1120,7 @@ The list and release watch notes of 21 December that stood here are finished; th
   - Then the checks of #2740 to #2759 are repeated on it. The maintainer agrees to close #2740 to #2743, #2745 to #2749, #2751, #2753, #2755 to #2757 and #2759, each only if the repeat confirms it.
   - Read and tested by the steward for B and C: #2577 `1c7574119a` (read only), #3675 #3751 #3718 `7f20f4740f`, #3757 `c4416c6133` (read only), #3761 `821da38092`.
 - 2027-01-01T04:05Z **B is tested, not open yet.** All steward sets are clean on `297757bf39` and the W210 sets were repeated on `ad3e499329`. 02 still repairs two new false W210: a read after `unset` of a linked global that `uplevel #0` sets again, and a guard such as `[info exists b]` after a helper that unsets. After that only the W210 sets are repeated. C: #3761 `821da38092` and #3758 `88e925346c` are accepted; 06 merges `rust` once after B.
+- 2027-01-01T05:55Z **B is merged: `rust` is `8ed02eb4e9` (#3782).** Closed after both replays: #2577, #3471, #3675, #3718, #3751, #3757, #3774. #3743 is mostly repaired; its remaining forms wait for after the release and it is no longer marked. New and unmarked: #3781, #3783 (02).
 
 ## Decisions (steward and maintainer only)
 
@@ -1446,9 +1447,9 @@ The pool is empty: every open issue has an owner. This table is the complete lis
 | Chunk | Blocks 2.2.8 | Other open issues |
 | --- | --- | --- |
 | 01 | — | #3592 |
-| 02 | #3471 #3743 #3774 | #3126 #3673 #3677 #3739 #3746 #3749 #3781 |
-| 03 | #3675 #3751 #3718 | — |
-| 04 | #2577 | #3688 #3689 #3740 #3747 #3771 #3773 #3780 |
+| 02 | — | #3743 #3783 #3126 #3673 #3677 #3739 #3746 #3749 #3781 |
+| 03 | — | — |
+| 04 | — | #3688 #3689 #3740 #3747 #3771 #3773 #3780 |
 | 05 | — | #3608 |
 | 06 | #3761 #3758 #2723 | #3755 #3759 #3762 #3763 #3764 #3767 #3768 |
 | 07 | — | #3093 |
@@ -1458,7 +1459,7 @@ The pool is empty: every open issue has an owner. This table is the complete lis
 | 11 | — | #3008 #3659 |
 | 12 | — | #3701 #3769 #3778 |
 | 13 | — | #3014 #3772 |
-| 14 | #3757 | #2551 #3010 #3745 #3752 #3754 #3760 |
+| 14 | — | #2551 #3010 #3745 #3752 #3754 #3760 |
 | 15 | — | — |
 | 16 | — | #2978 #3625 #3750 #3779 |
 | 17 | — | #2546 #2950 #2969 |
@@ -1508,24 +1509,24 @@ Notes for the successors:
 
 ## Status
 
-Checked 2027-01-01T04:48Z on `rust` `fa08d6236c`. **`rust` is frozen since 16:17Z: only a repair that a replay shows to be needed for the release goes in, with the steward's word.** The titles with "(2.2.8)" decide what blocks 2.2.8: 11 of 81 open issues. Issues by chunk: [owners table](#unassigned-pool). Numbers 2 to 10 are the pull requests. **2 to 5 (#3643 #3661 #3687 #3693), 6 (#3727), 7 (#3732), and 8 with 9 (#3737, #3748, at 04:27Z on 31 December) are merged. 10 is next, and 11 is the last one, for the rest of TclOO.**
+Checked 2027-01-01T05:55Z on `rust` `8ed02eb4e9`. **`rust` is frozen since 16:17Z: only a repair that a replay shows to be needed for the release goes in, with the steward's word.** The titles with "(2.2.8)" decide what blocks 2.2.8: 3 of 77 open issues. Issues by chunk: [owners table](#unassigned-pool). Numbers 2 to 10 are the pull requests. **2 to 5 (#3643 #3661 #3687 #3693), 6 (#3727), 7 (#3732), and 8 with 9 (#3737, #3748, at 04:27Z on 31 December) are merged. 10 is next, and 11 is the last one, for the rest of TclOO.**
 
 | Chunk | State | Current work | Pull request and exact-head CI | Next |
 | --- | --- | --- | --- | --- |
-| 00 | active | 2.2.8 is held for 11 issues and #3090. Order: B, C, #3090, D (see Broadcasts) | — | Checks and merges B |
+| 00 | active | 2.2.8 is held for #3761, #3758, #2723 and #3090. Order: C, #3090, D (see Broadcasts) | B merged: #3782 | Checks C's head, then merges it |
 | 01 | active | — | — | — |
-| 02 | active | Collects B: #3471, #3743, #3774, #2577, #3675, #3751, #3718, #3757 | — | Branch only, until the release question is answered |
-| 03 | active | #3675, #3751, #3718 | — | Branch only, until the release question is answered |
-| 04 | active | #2577. #3771, #3773, #3688 and #3747 later | — | Branch only, until the release question is answered |
+| 02 | active | Own-`list` repair `9df400fe6b` for C. Later: #3743 (rest), #3781, #3783, #3126, #3673, #3677, #3746, #3749 | — | — |
+| 03 | active | #3675, #3751, #3718 closed | — | — |
+| 04 | active | #2577 closed. #3771, #3773, #3688 and #3747 later | — | — |
 | 05 | active | — | — | — |
-| 06 | active | Collects C: #3761 and #3758. #3755, #3759, #3762 to #3764, #3767, #3768 later | — | Branch only, until the release question is answered |
+| 06 | active | Collects C: #3761, #3758 and the own-`list` repair of 02, on `rust` `8ed02eb4e9` | — | Sends @00 the head before the pull request opens |
 | 07 | active | — | — | — |
 | 08 | active | — | — | — |
 | 09 | active | — | — | — |
 | 10, 12, 16 | active | #3738 closed. #2978 (loading) and #3769 after the release | — | — |
 | 11 | active | — | — | — |
 | 13 | active | #3709 and #3713 closed. #3772 after the release | — | — |
-| 14 | active | #3757. #2551, #3010, #3745, #3752, #3754 and #3760 later | — | Branch only, until the release question is answered |
+| 14 | active | #3757 closed. #2551, #3010, #3745, #3752, #3754 and #3760 later | — | — |
 | 15 | active | — | — | — |
 | 17 | active | #2969 stays open; #2546 and #2950 after the release | — | — |
 | 18 | active | #3231 to `f5q-rs` or `f5-cli` | #3090: worked on elsewhere, hands off | — |
