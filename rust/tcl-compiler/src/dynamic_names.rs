@@ -1128,6 +1128,14 @@ fn scan_frame_effect(
             {
                 return;
             }
+            // Where only the variables of this frame count, the global ones are
+            // others in a procedure; the bindings of `global` say which it links.
+            if level.is_global_frame()
+                && commands.links.is_some()
+                && (!commands.global_frame || commands.spelled_scripts)
+            {
+                return;
+            }
             if script_words_are_opaque(script, arg_braced, taken) {
                 *barrier = barrier.union(DynamicNameBarrier::OPAQUE_SCRIPT);
             }

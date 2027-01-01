@@ -47,7 +47,7 @@ use crate::ir::{Script, Statement};
 use crate::naming::normalise_var_name;
 use crate::types::{TclType, TypeKind, TypeLattice};
 
-use super::helpers::literals::{is_safe_word, is_static_var_word};
+use super::helpers::literals::{is_safe_word, is_static_var_word, variable_name_word};
 use super::helpers::spans::{full_rewrite_span, statement_delete_rewrite_range};
 use super::{Optimisation, PassContext};
 
@@ -322,9 +322,14 @@ fn walk_statement(
     let used = pack.map(|_| LastValue::Used);
     match stmt {
         Statement::AssignExpr {
-            span, name, expr, ..
+            span,
+            name,
+            name_braced,
+            expr,
+            ..
         } => {
-            if let Some(replacement) = try_incr_idiom(name, expr, int_vars)
+            let word = variable_name_word(name, *name_braced);
+            if let Some(replacement) = try_incr_idiom(name, &word, expr, int_vars)
                 && !ctx.may_run_another_command(stmt)
             {
                 ctx.report(Optimisation::new(
@@ -405,6 +410,7 @@ fn walk_statement(
 /// but got "1.5"* — so without an integer proof the rewrite is unsound.
 fn try_incr_idiom(
     target_name: &str,
+    target_word: &str,
     expr: &ExprNode,
     int_vars: &HashSet<String>,
 ) -> Option<String> {
@@ -421,7 +427,7 @@ fn try_incr_idiom(
                 return None;
             }
             let n = parse_int_literal(lit)?;
-            Some(format_incr(target_name, n))
+            Some(format_incr(target_word, n))
         }
         BinOp::Sub => {
             // Subtraction is not commutative — demand $x - N.
@@ -438,7 +444,7 @@ fn try_incr_idiom(
             // `$x - N` → `incr x -N`. Use checked_neg to guard
             // against i64::MIN (whose negation overflows).
             let negated = n.checked_neg()?;
-            Some(format_incr(target_name, negated))
+            Some(format_incr(target_word, negated))
         }
         _ => None,
     }

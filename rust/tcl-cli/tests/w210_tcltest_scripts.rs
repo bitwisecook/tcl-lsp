@@ -19,93 +19,11 @@
 //! pinned tclshs find them, beside what `tcl diag` reports.
 
 mod common;
+#[path = "common/unset_reads.rs"]
+mod unset_reads;
 
-use common::{RELEASES, run_tcl, run_tclsh_file, tclshs_from};
-
-/// A program, the variables it fails to read, and those W210 reports.
-struct Case {
-    script: &'static str,
-    unset: &'static [&'static str],
-    reported: &'static [&'static str],
-}
-
-/// A program W210 reads as Tcl does.
-const fn right(script: &'static str, unset: &'static [&'static str]) -> Case {
-    Case {
-        script,
-        unset,
-        reported: unset,
-    }
-}
-
-/// A failing read W210 leaves out: a limit of the analysis, by design.
-const fn missed(script: &'static str, unset: &'static [&'static str]) -> Case {
-    Case {
-        script,
-        unset,
-        reported: &[],
-    }
-}
-
-/// The variables named between `before` and `after` in `text`, once each.
-fn names(text: &str, before: &str, after: char) -> Vec<String> {
-    let mut found: Vec<String> = text
-        .split(before)
-        .skip(1)
-        .filter_map(|rest| rest.split(after).next())
-        .map(|name| name.trim_start_matches("::").to_owned())
-        .collect();
-    found.sort();
-    found.dedup();
-    found
-}
-
-fn check(cases: &[Case]) {
-    check_from("8.4", cases);
-}
-
-/// [`check`], with Tcl's own verdict from release `first` on.
-fn check_from(first: &str, cases: &[Case]) {
-    check_reports(&RELEASES, cases);
-    check_runs(first, cases);
-}
-
-fn check_reports(releases: &[&str], cases: &[Case]) {
-    for release in releases {
-        let dialect = format!("tcl{release}");
-        let mut args = vec!["diag", "--json", "--fail-on", "none", "--enable", "W210"];
-        args.extend(["--dialect", &dialect]);
-        for case in cases {
-            args.extend(["--source", case.script]);
-        }
-        let reports: Vec<serde_json::Value> =
-            serde_json::from_str(&run_tcl(&args)).expect("diag JSON");
-        assert_eq!(reports.len(), cases.len(), "{dialect}");
-        for (case, report) in cases.iter().zip(&reports) {
-            let messages: String = report["diagnostics"]
-                .as_array()
-                .expect("diagnostics")
-                .iter()
-                .filter(|diagnostic| diagnostic["code"] == "W210")
-                .filter_map(|diagnostic| diagnostic["message"].as_str())
-                .collect();
-            let found = names(&messages, "Variable '", '\'');
-            assert_eq!(found, case.reported, "{dialect}: {}", case.script);
-        }
-    }
-}
-
-fn check_runs(first: &str, cases: &[Case]) {
-    for (series, tclsh) in tclshs_from(first) {
-        for case in cases {
-            let run =
-                run_tclsh_file(std::path::Path::new(&tclsh), case.script).expect("run the control");
-            let printed = [&run.stdout[..], &run.stderr[..]].concat();
-            let failed = names(&String::from_utf8_lossy(&printed), "can't read \"", '"');
-            assert_eq!(failed, case.unset, "tclsh{series}: {}", case.script);
-        }
-    }
-}
+use common::{RELEASES, run_tcl};
+use unset_reads::{Case, check, check_from, check_reports, check_runs, missed, right};
 
 const CASES_3106: &[Case] = &[
     right(

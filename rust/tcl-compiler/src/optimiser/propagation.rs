@@ -71,7 +71,7 @@ use tcl_registry::CommandRegistry;
 use super::helpers::expr_simplify::{
     NumericCtx, operand_types, sole_expr_body, try_unwrap_expr_in_expr,
 };
-use super::helpers::literals::{is_safe_word, is_static_var_word, quoted_text};
+use super::helpers::literals::{is_safe_word, is_static_var_word, quoted_text, variable_name_word};
 use super::helpers::spans::{full_quoted_string_span, full_rewrite_span, line_delete_span};
 use super::{Optimisation, PassContext};
 
@@ -1378,7 +1378,7 @@ fn run_function(
     // (below) is the one exception that still needs its own check, since it
     // runs an independent def-use-chain scan that never consults `fu.sccp`.
     let constants = constants_with_builtin_folds(ctx, cu, fu, extra_escaping);
-    let numeric = operand_types(fu, ctx.dialect);
+    let numeric = operand_types(cu, fu, ctx.dialect);
     walk_script(
         ctx,
         cu,
@@ -1549,18 +1549,9 @@ fn walk_statement(
                 &cu.ir_module.procedures,
             );
         }
-        Statement::AssignExpr {
-            span, name, expr, ..
-        } => {
-            try_substitute_assign_expr(
-                ctx,
-                *span,
-                name,
-                expr,
-                constants,
-                numeric,
-                &cu.ir_module.procedures,
-            );
+        Statement::AssignExpr { .. } => {
+            let procedures = &cu.ir_module.procedures;
+            try_substitute_assign_expr(ctx, stmt, constants, numeric, procedures);
         }
         Statement::If {
             clauses, else_body, ..
@@ -2046,9 +2037,7 @@ fn try_fold_return_terminator(
 /// orphan delimiters.
 fn try_substitute_assign_expr(
     ctx: &mut PassContext<'_>,
-    span: tcl_lexer::Span,
-    name: &str,
-    expr: &crate::expr_ast::ExprNode,
+    stmt: &Statement,
     constants: &std::collections::HashMap<String, String>,
     numeric: NumericCtx<'_>,
     procedures: &std::collections::HashMap<String, crate::ir::Procedure>,
@@ -2060,6 +2049,17 @@ fn try_substitute_assign_expr(
     use crate::expr_parser::parse_result_expr_for_profile;
     use crate::tcl_expr_eval::leading_zero_is_octal;
 
+    let Statement::AssignExpr {
+        span,
+        name,
+        name_braced,
+        expr,
+        ..
+    } = stmt
+    else {
+        return;
+    };
+    let (span, name) = (*span, variable_name_word(name, *name_braced));
     if matches!(expr, crate::expr_ast::ExprNode::Raw { .. }) || ctx.keeps_the_expression_at(span) {
         return;
     }

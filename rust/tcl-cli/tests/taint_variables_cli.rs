@@ -884,3 +884,44 @@ fn issue_3736_input_given_to_another_interpreter_is_followed() {
         assert_eq!(lines(&script), [""; 0], "{script}");
     }
 }
+
+/// Ending a trace says nothing of where a variable's value comes from (#2577).
+#[test]
+fn issue_2577_the_end_of_a_trace_taints_nothing() {
+    let loops = "proc test {} {\n\
+                 for {set i 0} {$i < 10} {incr i} { }\n\
+                 for {set i 10} {$i > 0} {incr i} { }\n}";
+    for body in [
+        "set vinfo [lindex [trace info variable [lindex $args 0]] 0 1]\n\
+         trace remove variable [lindex $args 0] read [list {*}$vinfo]\n return {}",
+        "lassign $args n c; trace remove variable $n read $c",
+        "lassign $args n c; trace remove variable $n {*}$c",
+        "trace remove variable {*}$args",
+        "lassign $args n c; ::trace rem var $n read $c",
+        "trace remove variable i read cb",
+    ] {
+        check(&format!("proc test2 {{args}} {{\n{body}\n}}\n{loops}"), &[]);
+    }
+    let legacy = format!("proc test2 {{n c}} {{\ntrace vdelete $n r $c\n}}\n{loops}");
+    assert!(t100(&legacy, "tcl8.6").is_empty(), "{legacy}");
+}
+
+/// A trace that is set may still write input, also where another one ends.
+#[test]
+fn issue_2577_a_trace_that_is_set_still_taints() {
+    for body in [
+        "trace add variable $n read cb",
+        "trace add variable $n {*}$c",
+        "trace variable $n r cb",
+        "trace add variable i read cb",
+        "trace remove variable $n read cb; trace add variable $n read cb",
+        "trace remove variable i read cb; trace add variable i read cb",
+    ] {
+        let source = format!(
+            "proc cb args {{upvar #0 i i; gets stdin i}}\n\
+             proc watch {{n c}} {{{body}}}\n\
+             set i 1\nwatch i {{read cb}}\nif $i {{puts a}}"
+        );
+        assert!(!t100(&source, "tcl8.6").is_empty(), "{body}");
+    }
+}

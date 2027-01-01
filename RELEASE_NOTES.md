@@ -74,7 +74,8 @@ faster and closer to C Tcl.
   and dead stores in files with computed procedure names.
 - **Hangs and crashes**: completion after `\;` or a `;` in a brace, a file
   closed during a request, letters such as é beside a name, an unmatched brace,
-  and two programs on which `tcl diag` never ended.
+  a no-break space after an unclosed `[`, and two programs on which `tcl diag`
+  never ended.
 - **Runtimes**: a script that changed the list or dictionary it was walking
   made the standalone runtime use freed memory; v2.2.7 has this fault too.
   `break`, `continue`, `return` and `yield` in nested scripts, error messages
@@ -87,9 +88,7 @@ faster and closer to C Tcl.
 - `f5-query fetch` and `f5-query push` don't work over iControl REST in this
   release; both worked in 2.2.7. Fetch with `--transport ssh` instead; `pull`
   still works over REST. (#3231)
-- `tcl opt` can still change rare programs, as in 2.2.7. One of them: with
-  `--dialect tcl8.4` it can replace a variable that a command of a Tcllib
-  package changes. (#3592, #3675, #3718, #3744, #3751)
+- `tcl opt` can still change rare programs, as in 2.2.7. (#3592, #3675, #3744)
 - In a file that takes seconds to read, such as Tcllib's `practcl.tcl`, a hover
   can wait up to 20 seconds while you type without a pause; in 2.2.7 it was 16.
   (#3761)
@@ -112,20 +111,14 @@ faster and closer to C Tcl.
   inside `if` or `catch`, by a helper or in a loop, or is renamed first (#3752),
   and it is false when a second sourced file adds the method, as in 2.2.7.
   (#3754)
-- W210 is no longer given for a read after `catch {uplevel #0 $script}` (#3743)
-  and for a later command in a `return [set q 1; string length $r]` (#3774).
-  It can be false after an unknown command in `while {[command]}`, and beside
+- W210 can be false after an unknown command in `while {[command]}`, and beside
   `info exists` in a file that uses `interp delete`. (#3746)
 - Tcltest files can show more taint warnings (T100 to T104), because the bodies
   of the tests are analysed now. In every file they can be false for a socket
   handle that is kept in a global, namespace or array variable, for example
   `if {$s != ""} {close $s}`. (#3688)
 - W210 now covers the bodies of tcltest tests too, by the same rule as for a
-  procedure: a variable that is set only under an `if` is reported. It can be
-  false in two tests with the same constraint, where the second reads what the
-  first sets. (#3743)
-- `tcl diag` and `tcl opt` stop with an internal error on an unclosed `[` with a
-  no-break space after an open brace, as in 2.2.7. (#3757)
+  procedure: a variable that is set only under an `if` is reported.
 
 # v2.2.7
 

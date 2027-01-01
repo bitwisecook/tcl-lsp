@@ -421,10 +421,16 @@ fn a_store_a_package_command_is_given_by_name_is_kept_3514() {
         ("set a {-v f}", "cmdline::getKnownOpt a {v} o p; puts $a"),
     ] {
         let source = format!("proc p {{}} {{{store}; {body}}}\np\n");
-        let optimised = run_tcl(&["opt", "--source", &source, "--dialect", "tcl8.6"]);
-        assert!(optimised.contains(store), "{source}\n{optimised}");
-        assert!(!optimised.contains("puts 101"), "{source}\n{optimised}");
-        assert!(!optimised.contains("puts {-v f}"), "{source}\n{optimised}");
+        // Tcllib 2.0 is for 8.5 and later, and older ones run on 8.4.
+        for dialect in ["tcl8.4", "tcl8.6"] {
+            let optimised = run_tcl(&["opt", "--source", &source, "--dialect", dialect]);
+            assert!(
+                optimised.contains(store),
+                "{dialect}\n{source}\n{optimised}"
+            );
+            assert!(!optimised.contains("puts 101"), "{source}\n{optimised}");
+            assert!(!optimised.contains("puts {-v f}"), "{source}\n{optimised}");
+        }
     }
     // A name the call is not given, and a value, are as they were.
     for body in ["cmdline::getopt argv {v} o", "textutil::trim::trim $x"] {
@@ -553,6 +559,42 @@ fn a_double_out_of_range_stays_in_its_variable_on_tcl_84() {
     assert!(optimised.contains("1.5 >"), "{source}\n{optimised}");
 }
 
+/// #3751: Tcl 8.4 reads an integer past 64 bits, or `08`, otherwise from a
+/// variable than from the text, and a parameter may hold its default.
+#[test]
+fn a_number_tcl_84_cannot_read_stays_in_its_variable_3751() {
+    let big = "99999999999999999999";
+    for (program, kept) in [
+        (
+            format!("proc p {{}} {{set b {big}; return [expr {{$b * 1}}]}}\n"),
+            "$b * 1",
+        ),
+        (
+            format!("proc p {{}} {{set b {big}; if {{$b == $b}} {{return yes}}; return no}}\n"),
+            "{$b == $b}",
+        ),
+        (
+            "proc p {{b Inf}} {if {!!$b} {return yes}; return no}\n".to_owned(),
+            "{!!$b}",
+        ),
+        (
+            "proc p {} {set b 08; for {set i 0} {$i < 1 && (!!$b)} {incr i} {return in}}\n"
+                .to_owned(),
+            "&& !!$b}",
+        ),
+        (
+            "proc p {} {set b 08; for {set i 0} {$i < 1 && ($b && 1)} {incr i} {return in}}\n"
+                .to_owned(),
+            "$b && 1",
+        ),
+    ] {
+        let optimised = run_tcl(&["opt", "--source", &program, "--dialect", "tcl8.4"]);
+        assert!(optimised.contains(kept), "{program}\n{optimised}");
+        let optimised = run_tcl(&["opt", "--source", &program, "--dialect", "tcl9.0"]);
+        assert!(!optimised.contains(kept), "{program}\n{optimised}");
+    }
+}
+
 /// #3506: the brackets of a quoted `subst` template may be escaped.
 #[test]
 fn a_command_in_an_escaped_template_writes_3506() {
@@ -665,6 +707,38 @@ fn a_name_that_needs_quoting_is_kept_as_written_3400() {
     let source = "proc p {} {set {a b} 4; puts ${a b}}\nproc q {} {set c 6; puts $c}\n";
     let optimised = run_tcl(&["opt", "--source", source, "--dialect", "tcl8.6"]);
     assert!(optimised.contains("puts 6"), "{optimised}");
+}
+
+/// #3718: a rewrite of a `set` keeps the braces of a name that needs them.
+#[test]
+fn a_rewritten_store_keeps_the_braces_of_its_name_3718() {
+    let names = [
+        "a$b", "a$i", "a($i)", "a([f])", "a[f]", "a[", "$i", "::a$b", "",
+    ];
+    let bodies = [
+        "set @ [expr {1+2}]; puts [set @]",
+        "set @ [expr {$p+0}]; puts [set @]",
+        "set @ [expr {$p*8}]; puts [set @]",
+        "set @ 4; set @ [expr {[set @] + 1}]; puts [set @]",
+        "set @ 4; set @ [expr {${#} + 1}]; puts ${#}",
+        "set @ 4; set @ [expr {${#} - 3}]; puts ${#}",
+        "set n 7; set @ 4; set @ [expr {${#} + $n}]; puts ${#}",
+        "while {$p < 3} {incr p; set @ [expr {$p+0}]}; puts ${#}",
+        "set @ [expr {1+2}]; unset @; puts [info exists @]",
+    ];
+    let programs: Vec<String> = names
+        .iter()
+        .flat_map(|name| {
+            bodies.map(|body| {
+                let body = body.replace('@', &format!("{{{name}}}")).replace('#', name);
+                format!("proc f {{}} {{return k}}\nproc q {{p}} {{set i 7; {body}}}\nq 1\n")
+            })
+        })
+        .collect();
+    behave_alike("8.4", &programs);
+    let source = "proc p {} {set {a$b} [expr {1+2}]; puts [set {a$b}]}\np\n";
+    let optimised = run_tcl(&["opt", "--source", source, "--dialect", "tcl8.6"]);
+    assert!(optimised.contains("set {a$b} 3"), "{optimised}");
 }
 
 /// Scripts that set `name` in branches on `$n`, some after a first store.

@@ -85,7 +85,7 @@ use super::{Optimisation, PassContext};
 pub fn run(ctx: &mut PassContext<'_>, cu: &CompilationUnit) {
     for fu in cu.analysable_functions() {
         fold_constant_branches(ctx, fu);
-        propagate_into_branches(ctx, fu);
+        propagate_into_branches(ctx, cu, fu);
     }
 }
 
@@ -93,7 +93,7 @@ pub fn run(ctx: &mut PassContext<'_>, cu: &CompilationUnit) {
 /// per-function lattice into a constants map and try to rewrite
 /// the condition text via [`substitute_expr_constants`]. Emits
 /// `O100` on any text change.
-fn propagate_into_branches(ctx: &mut PassContext<'_>, fu: &FunctionUnit) {
+fn propagate_into_branches(ctx: &mut PassContext<'_>, cu: &CompilationUnit, fu: &FunctionUnit) {
     // Note: `constants` may be empty — the cascade (strength-reduce, streq,
     // instcombine) and the O115 redundant-`expr` unwrap still apply to a
     // branch condition with no propagable constants; this does not gate on a
@@ -107,7 +107,7 @@ fn propagate_into_branches(ctx: &mut PassContext<'_>, fu: &FunctionUnit) {
     let constants = sccp_constants_for(fu);
     // Numeric-type context so identity rewrites (`$x + 0` → `$x`, etc.) on a
     // branch condition fire only when the dropped operand is provably numeric.
-    let numeric = operand_types(fu, ctx.dialect);
+    let numeric = operand_types(cu, fu, ctx.dialect);
     // A `Selected` fact is no branch: its block holds a statement, and the
     // terminator it ends in is some other condition's to fold.
     let folded: HashSet<String> = fu

@@ -48,8 +48,10 @@
 //! barriers rather than a second command-specific parser here.
 
 use rustc_hash::{FxHashMap, FxHashSet};
-use std::collections::{BTreeSet, HashMap, VecDeque};
+use std::collections::{BTreeMap, BTreeSet, HashMap, VecDeque};
 use tcl_registry::frame_effect::FrameLevel;
+
+use crate::cfg::ScriptWrites;
 
 use super::upvar_info::{
     UpvarInfo, compose_frame, ir_frame_level, lower_frame_body, selected_frame_context,
@@ -634,6 +636,91 @@ pub(super) fn linked_locals(
             .chain(renamed_aliases.opaque_locals)
             .collect(),
     )
+}
+
+/// The variables of the global frame and the namespaces that the locals of a
+/// procedure may be links to.
+#[derive(Default)]
+pub(super) struct OuterLinks {
+    /// Each local with the full names it may have out there, or `None` where
+    /// the source does not state one.
+    cells: BTreeMap<String, Option<BTreeSet<String>>>,
+    /// A local whose name is computed is a link too.
+    any_local: bool,
+}
+
+impl OuterLinks {
+    /// The links that the procedure `body` of `namespace` makes, as
+    /// [`linked_locals`] reads them.
+    pub(super) fn of(
+        body: &Script,
+        registry: &tcl_registry::CommandRegistry,
+        aliases: &ModuleCommandBindings,
+        namespace: &ExecutionNamespace,
+    ) -> Self {
+        let mut state = State::default();
+        let mut found = OuterAliasProjection::default();
+        accumulate_state(
+            body,
+            &mut state,
+            &mut found,
+            &mut BodySubstitutions::new(registry),
+            aliases,
+            namespace,
+            true,
+        );
+        found.follow_local_links(&state);
+        let declared = (state.into_iter())
+            .filter(|(_, flag)| !flag.is_empty())
+            .map(|(name, _)| name);
+        let unstated = declared
+            .chain(found.targets.into_keys())
+            .filter(|local| !found.cells.contains_key(local))
+            .chain(found.opaque_locals);
+        let mut cells: BTreeMap<_, _> = unstated.map(|local| (local, None)).collect();
+        for (local, written) in found.cells {
+            let qualified = |cell: String| {
+                if cell.starts_with("::") {
+                    return Some(cell);
+                }
+                let within = namespace.for_head("")?;
+                Some(tcl_syntax::naming::qualify(within, &cell))
+            };
+            let known = written.into_iter().map(qualified).collect();
+            cells.entry(local).or_insert(known);
+        }
+        Self {
+            cells,
+            any_local: found.dynamic_local_opaque || !found.dynamic_local_targets.is_empty(),
+        }
+    }
+
+    pub(super) fn is_empty(&self) -> bool {
+        self.cells.is_empty() && !self.any_local
+    }
+
+    /// The locals that `writes`, those of a script in the global frame, may
+    /// set: full names, and those a callee spells by the tail alone.
+    pub(super) fn reached_by(&self, writes: &ScriptWrites) -> ScriptWrites {
+        if writes.is_none() {
+            return ScriptWrites::default();
+        }
+        if self.any_local {
+            return ScriptWrites::Any;
+        }
+        let same = |cell: &String| match writes {
+            ScriptWrites::Any | ScriptWrites::Unseen => true,
+            ScriptWrites::Names(names) => names.iter().any(|name| {
+                let name = crate::naming::split_array_name(name).0;
+                name == cell
+                    || !name.starts_with("::")
+                        && tcl_syntax::naming::key_tail(name) == tcl_syntax::naming::key_tail(cell)
+            }),
+        };
+        let reached = (self.cells.iter())
+            .filter(|(_, cells)| cells.as_ref().is_none_or(|cells| cells.iter().any(same)));
+        ScriptWrites::Names(reached.map(|(local, _)| local.clone()).collect())
+    }
 }
 
 /// Whether `body` applies a lambda that is computed or that reaches the frame
@@ -1530,6 +1617,24 @@ pub(super) fn runs_in_another_frame(stmt: &Statement) -> bool {
     level.is_global_frame() || matches!(level, FrameLevel::Relative(1..))
 }
 
+/// The variables that `stmt` names to write in the script it runs in the
+/// global frame.
+pub(super) fn written_in_the_global_frame(stmt: &Statement) -> Vec<String> {
+    match stmt {
+        Statement::UpFrame {
+            absolute,
+            frame_shift,
+            body,
+            ..
+        } if ir_frame_level(*absolute, *frame_shift).is_global_frame() => {
+            crate::ir_helpers::defs_from_ir_script(body)
+                .into_iter()
+                .collect()
+        }
+        _ => Vec::new(),
+    }
+}
+
 fn accumulate_state(
     script: &Script,
     state: &mut State,
@@ -1621,6 +1726,9 @@ struct OuterAliasProjection {
     /// Links between two locals (`upvar 0 n m`), each as the new name and the
     /// one it is linked to.
     local_links: BTreeSet<(String, String)>,
+    /// The cells of `targets` with the namespace the link selects: one without
+    /// is in that of the procedure.
+    cells: HashMap<String, BTreeSet<String>>,
 }
 
 impl OuterAliasProjection {
@@ -1638,6 +1746,12 @@ impl OuterAliasProjection {
                     .is_some_and(|flag| flag.writes_outer_scope())
                 {
                     outers.insert(source.clone());
+                }
+                if let Some(cells) = self.cells.get(source).cloned() {
+                    let known = self.cells.entry(local.clone()).or_default();
+                    let before = known.len();
+                    known.extend(cells);
+                    changed |= known.len() != before;
                 }
                 if !outers.is_empty() {
                     let known = self.targets.entry(local.clone()).or_default();
@@ -1674,6 +1788,27 @@ fn collect_renamed_outer_alias(
     for invocation in aliases.resolve_statement(stmt, registry, namespace) {
         collect_renamed_outer_alias_facts(&invocation.facts, renamed_aliases, registry);
     }
+}
+
+/// The cell a link names, in full unless it is one of the procedure's namespace.
+fn stated_cell(target: &tcl_registry::VariableAliasTarget) -> Option<String> {
+    use tcl_registry::VariableAliasTarget as Target;
+    let (namespace, variable) = match target {
+        Target::CurrentNamespace { variable } => {
+            return variable
+                .literal()
+                .map(|name| normalise_var_name(name).to_owned());
+        }
+        Target::Global { variable } | Target::CallerSelectedFrame { variable, .. } => {
+            ("::", variable)
+        }
+        Target::Namespace {
+            namespace,
+            variable,
+        } => (namespace.literal()?, variable),
+    };
+    let name = normalise_var_name(variable.literal()?);
+    Some(tcl_syntax::naming::qualify(namespace, name))
 }
 
 fn collect_renamed_outer_alias_facts(
@@ -1749,6 +1884,10 @@ fn collect_renamed_outer_alias_facts(
                         })
                 }
             };
+            if let (Some(local), Some(cell)) = (alias.local.literal(), stated_cell(&alias.target)) {
+                let local = normalise_var_name(local).to_owned();
+                renamed_aliases.cells.entry(local).or_default().insert(cell);
+            }
             match (alias.local.literal(), outer) {
                 (Some(local), OuterAliasTarget::Exact(outer)) => {
                     let local = normalise_var_name(local);

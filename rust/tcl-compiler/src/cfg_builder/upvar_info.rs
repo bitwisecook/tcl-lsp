@@ -110,13 +110,14 @@ use crate::command_binding::{
 use crate::ir::{CommandTokens, ExecutionNamespace, Script, Statement};
 use crate::signature_scan::arity::is_variadic_formal_name;
 
-/// Where a procedure first certainly leaves.
+/// Where a procedure first certainly leaves, or ends.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
 pub enum FirstExit {
-    /// Past a command that may write to the caller, or at its end.
+    /// Past a command that may write to the caller.
     #[default]
     AfterWrites,
-    /// Before any: `proc p n {upvar 1 $n v; error no; set v 1}`.
+    /// Before any: `proc p n {upvar 1 $n v; error no; set v 1}`, or
+    /// `proc p n {upvar 1 $n v; info exists v}`.
     BeforeWrites,
 }
 
@@ -268,6 +269,9 @@ pub struct UpvarInfo {
     /// (`proc run {s} {eval $s}`). A script passed for one reaches its caller
     /// one level up, as the body of a lambda applied there does.
     pub script_params: BTreeSet<String>,
+    /// Its one parameter, where all it does is run that as a script in its
+    /// caller's frame (`proc run {s} {uplevel 1 $s}`).
+    pub passthrough_param: Option<String>,
 }
 
 /// Whether a procedure runs a command whose name is computed
@@ -767,9 +771,8 @@ pub(super) fn leaves_before_writing(
 ) -> bool {
     use tcl_registry::Traits;
     let statements = &procedure.body.statements;
-    let Some(at) = statements.iter().position(leaves) else {
-        return false;
-    };
+    let at = statements.iter().position(leaves);
+    let at = at.unwrap_or(statements.len());
     let traits = |command: &str| registry.get(command).map(|spec| spec.traits);
     let runs_no_script = |command: &str| {
         traits(command).is_some_and(|traits| !traits.contains(Traits::CREATES_BARRIER))
