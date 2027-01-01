@@ -5746,6 +5746,7 @@ name = "tcl-host-native"
 version = "0.1.0"
 dependencies = [
  "nix 0.32.0",
+ "rustix",
  "tcl-platform",
  "windows-registry",
  "windows-version",

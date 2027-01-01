@@ -22,9 +22,10 @@
 //! its reading of `~` and repeated separators.
 
 use tcl_dialect::TclVersion;
-use tcl_platform::{Access, Env, Filesystem, Host, HostError, Metadata};
+use tcl_platform::{Access, Env, Filesystem, FinderFiles, Host, HostError, Metadata};
 
 use crate::error::CmdError;
+use crate::files::finder::{FinderInfo, os_type};
 use crate::files::{attribute, posix_error, type_name};
 use crate::path::{PathReading, home_directory, translate};
 use crate::prefix::OptionTable;
@@ -49,6 +50,9 @@ struct Types {
     access: Vec<Access>,
     readonly: bool,
     hidden: bool,
+    /// A type and a creator of classic Mac OS, which only macOS tests.
+    mac_type: Option<String>,
+    mac_creator: Option<String>,
 }
 
 impl Types {
@@ -61,7 +65,6 @@ impl Types {
             return Ok(None);
         }
         let mut types = Self::default();
-        let (mut mac_type, mut mac_creator) = (false, false);
         for word in words.iter().rev() {
             let word: &str = word;
             match word {
@@ -78,21 +81,19 @@ impl Types {
                 "p" => types.kinds.push("fifo"),
                 "s" => types.kinds.push("socket"),
                 _ => {
-                    // A type or creator of classic Mac OS, which only macOS
-                    // would test.
-                    let seen = match mac_code(word) {
-                        Some(MacCode::Type) => &mut mac_type,
-                        Some(MacCode::Creator) => &mut mac_creator,
+                    let (seen, code) = match mac_code(word) {
+                        Some((MacCode::Type, code)) => (&mut types.mac_type, code),
+                        Some((MacCode::Creator, code)) => (&mut types.mac_creator, code),
                         None => {
-                            return Err(coded(
+                            return Err(CmdError::coded_from_8_6(
                                 format!("bad argument to \"-types\": {word}"),
                                 "TCL ARGUMENT BAD",
                                 release,
                             ));
                         }
                     };
-                    if std::mem::replace(seen, true) {
-                        return Err(coded(
+                    if seen.replace(code).is_some() {
+                        return Err(CmdError::coded_from_8_6(
                             "only one MacOS type or creator argument to \"-types\" allowed",
                             "TCL ARGUMENT BAD",
                             release,
@@ -110,27 +111,18 @@ enum MacCode {
     Creator,
 }
 
-fn mac_code(word: &str) -> Option<MacCode> {
+fn mac_code(word: &str) -> Option<(MacCode, String)> {
     if word.len() == 4 {
-        return Some(MacCode::Type);
+        return Some((MacCode::Type, word.to_owned()));
     }
     let words = tcl_syntax::list::split_list(word).ok()?;
     match words.as_slice() {
-        [system, kind, _] if *system == "macintosh" => match &**kind {
-            "type" => Some(MacCode::Type),
-            "creator" => Some(MacCode::Creator),
+        [system, kind, code] if *system == "macintosh" => match &**kind {
+            "type" => Some((MacCode::Type, code.to_string())),
+            "creator" => Some((MacCode::Creator, code.to_string())),
             _ => None,
         },
         _ => None,
-    }
-}
-
-/// An error whose code came with 8.6.
-fn coded(message: impl Into<String>, code: &str, release: TclVersion) -> CmdError {
-    if release >= TclVersion::V8_6 {
-        CmdError::with_error_code(message, code)
-    } else {
-        CmdError::new(message)
     }
 }
 
@@ -166,7 +158,7 @@ impl Request {
             at += 1;
             let value = || {
                 words.get(at).map(AsRef::as_ref).ok_or_else(|| {
-                    coded(
+                    CmdError::coded_from_8_6(
                         format!("missing argument to \"{option}\""),
                         "TCL ARGUMENT MISSING",
                         release,
@@ -200,7 +192,7 @@ impl Request {
             return Err(CmdError::wrong_args("glob ?switches? name ?name ...?"));
         }
         if request.tails && request.prefix.is_none() {
-            return Err(coded(
+            return Err(CmdError::coded_from_8_6(
                 "\"-tails\" must be used with either \"-directory\" or \"-path\"",
                 "TCL OPERATION GLOB BADOPTIONCOMBINATION",
                 release,
@@ -257,7 +249,7 @@ fn second_root(option: &str, path_given: bool, release: TclVersion) -> CmdError 
     } else {
         "\"-directory\" cannot be used with \"-path\"".to_owned()
     };
-    coded(message, "TCL OPERATION GLOB BADOPTIONCOMBINATION", release)
+    CmdError::coded_from_8_6(message, "TCL OPERATION GLOB BADOPTIONCOMBINATION", release)
 }
 
 /// `glob ?option ...? ?pattern ...?`, given the words after `glob`: the names
@@ -320,7 +312,7 @@ pub fn glob<W: AsRef<str>>(
             let words: Vec<&str> = words.iter().map(AsRef::as_ref).collect();
             words.join(" ")
         };
-        return Err(coded(
+        return Err(CmdError::coded_from_8_6(
             format!("no files matched glob pattern{plural} \"{given}\""),
             "TCL OPERATION GLOB NOMATCH",
             release,
@@ -331,6 +323,13 @@ pub fn glob<W: AsRef<str>>(
 
 const fn reads_windows(release: TclVersion) -> bool {
     matches!(PathReading::of_release(release), PathReading::Windows(_))
+}
+
+/// Whether the last element of `path` starts with a dot.
+fn is_dotted(path: &str) -> bool {
+    path.rsplit('/')
+        .next()
+        .is_some_and(|name| name.starts_with('.'))
 }
 
 /// `name` in `directory`.
@@ -542,7 +541,7 @@ impl Search<'_> {
                 } else {
                     tcl_syntax::list::join_list(["TCL", "LOOKUP", "USER", user_name])
                 };
-                coded(error.into_message(), &code, self.release)
+                CmdError::coded_from_8_6(error.into_message(), &code, self.release)
             })?;
         Ok([
             String::from_utf8_lossy(&home).into_owned(),
@@ -685,7 +684,7 @@ impl Search<'_> {
     /// braces.
     fn element(&self, pattern: &str) -> Result<Element, CmdError> {
         let unmatched = |which: &str| {
-            coded(
+            CmdError::coded_from_8_6(
                 format!("unmatched {which}-brace in file name"),
                 "TCL OPERATION GLOB BALANCE",
                 self.release,
@@ -733,17 +732,18 @@ impl Search<'_> {
             .fs
             .read_dir(&native)
             .map_err(|error| self.unreadable(named, &native, &error))?;
-        let hidden = types.is_some_and(|types| types.hidden)
-            || pattern.starts_with('.')
-            || pattern.starts_with("\\.");
+        let dotted = pattern.starts_with('.') || pattern.starts_with("\\.");
+        let hidden = dotted || types.is_some_and(|types| types.hidden);
         let own = [".", ".."].map(str::to_owned);
         for name in own.into_iter().chain(entries) {
             // On Windows only an attribute hides a file.
+            // macOS has a flag as well.
             let listed = name.starts_with('.') == hidden
+                || hidden && !dotted && self.finder().is_some()
                 || self.windows && !matches!(name.as_str(), "." | "..");
             if listed
                 && tcl_syntax::glob::string_case_match(pattern, &name, self.nocase)
-                && self.is_listed(&self.entry(&native, &name), types)
+                && self.is_listed(&self.entry(&native, &name), types)?
             {
                 found.push(self.entry(named, &name));
             }
@@ -774,7 +774,7 @@ impl Search<'_> {
     /// there and of the types asked for.
     fn keep(&self, found: &mut Vec<String>, name: String) -> Result<(), CmdError> {
         let native = self.native(&name)?;
-        if self.is_listed(&native, self.types)
+        if self.is_listed(&native, self.types)?
             && (self.types.is_some() || self.fs.symlink_metadata(&native).is_ok())
         {
             found.push(name);
@@ -782,11 +782,55 @@ impl Search<'_> {
         Ok(())
     }
 
-    fn is_listed(&self, native: &str, types: Option<&Types>) -> bool {
+    fn is_listed(&self, native: &str, types: Option<&Types>) -> Result<bool, CmdError> {
         if self.windows {
-            return self.is_of_on_windows(native, types);
+            return Ok(self.is_of_on_windows(native, types));
         }
-        types.is_none_or(|types| self.is_of(native, types))
+        let Some(types) = types else {
+            return Ok(true);
+        };
+        Ok(self.is_of(native, types)
+            && match self.finder() {
+                Some(finder) => self.is_of_on_macos(finder, native, types)?,
+                None => true,
+            })
+    }
+
+    /// The Finder's view of the files, which 8.4 doesn't know.
+    fn finder(&self) -> Option<&dyn FinderFiles> {
+        self.fs
+            .finder()
+            .filter(|_| self.release >= TclVersion::V8_5)
+    }
+
+    /// `TclMacOSXMatchType`.
+    fn is_of_on_macos(
+        &self,
+        finder: &dyn FinderFiles,
+        native: &str,
+        types: &Types,
+    ) -> Result<bool, CmdError> {
+        let codes = [&types.mac_type, &types.mac_creator];
+        if !types.hidden && codes.iter().all(|code| code.is_none()) {
+            return Ok(true);
+        }
+        let Ok(meta) = self.fs.metadata(native) else {
+            return Ok(false);
+        };
+        let Ok(info) = FinderInfo::read(finder, native) else {
+            return Ok(false);
+        };
+        if types.hidden && !info.is_invisible() && !is_dotted(native) {
+            return Ok(false);
+        }
+        for (code, present) in codes.into_iter().zip([info.kind(), info.creator()]) {
+            if let Some(code) = code
+                && (meta.is_dir || os_type(code, self.release)? != present)
+            {
+                return Ok(false);
+            }
+        }
+        Ok(true)
     }
 
     /// `NativeMatchType` of `tclWinFile.c`, which goes by the attributes.
@@ -826,9 +870,8 @@ impl Search<'_> {
         let meta = self.fs.metadata(native);
         if types.readonly || types.hidden || !types.access.is_empty() {
             let Ok(meta) = &meta else { return false };
-            let name = native.rsplit('/').next().unwrap_or_default();
             if types.readonly && self.is_writable(native, meta)
-                || types.hidden && !name.starts_with('.')
+                || types.hidden && self.finder().is_none() && !is_dotted(native)
                 || !types
                     .access
                     .iter()
@@ -849,7 +892,12 @@ impl Search<'_> {
     /// Whether anyone may write the file, or on a host without modes the
     /// interpreter.
     fn is_writable(&self, native: &str, meta: &Metadata) -> bool {
-        if meta.mode == 0 {
+        if self
+            .finder()
+            .is_some_and(|finder| finder.is_immutable(native).unwrap_or(false))
+        {
+            false
+        } else if meta.mode == 0 {
             self.fs.accessible(native, Access::Write)
         } else {
             meta.mode & 0o222 != 0

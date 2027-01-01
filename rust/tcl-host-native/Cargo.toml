@@ -46,9 +46,11 @@ tcl-platform = { path = "../tcl-platform" }
 [target.'cfg(unix)'.dependencies]
 nix = { version = "0.32", default-features = false, features = ["fs", "hostname", "signal", "user"] }
 
-# `uname`, for `tcl_platform(osVersion)`.
+# `uname`, for `tcl_platform(osVersion)`, and the extended attribute that holds
+# a file's type, creator and invisible flag.
 [target.'cfg(target_os = "macos")'.dependencies]
 nix = { version = "0.32", default-features = false, features = ["feature"] }
+rustix = { version = "1", features = ["fs"] }
 
 # `RtlGetVersion` and the registry, which the standard library has no safe
 # form of.

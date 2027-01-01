@@ -377,6 +377,42 @@ impl SystemEncoding {
     }
 }
 
+/// What macOS keeps for a file besides what every Unix has. Each call follows
+/// links.
+pub trait FinderFiles {
+    /// The 32 bytes of `ATTR_CMN_FNDRINFO`: a type and a creator of four bytes
+    /// each, then the flags. They are zero where nothing was set.
+    ///
+    /// # Errors
+    /// The file cannot be read.
+    fn info(&self, path: &str) -> Result<[u8; 32], HostError>;
+    /// Write what [`Self::info`] reads.
+    ///
+    /// # Errors
+    /// The file cannot be changed.
+    fn set_info(&self, path: &str, info: &[u8; 32]) -> Result<(), HostError>;
+    /// The length of the resource fork, zero where there is none.
+    ///
+    /// # Errors
+    /// The file cannot be read.
+    fn resource_fork_size(&self, path: &str) -> Result<u64, HostError>;
+    /// Strip the resource fork.
+    ///
+    /// # Errors
+    /// The file cannot be changed.
+    fn empty_resource_fork(&self, path: &str) -> Result<(), HostError>;
+    /// Whether the user's immutable flag is set.
+    ///
+    /// # Errors
+    /// The file cannot be read.
+    fn is_immutable(&self, path: &str) -> Result<bool, HostError>;
+    /// Set or clear the user's immutable flag.
+    ///
+    /// # Errors
+    /// The file cannot be changed.
+    fn set_immutable(&self, path: &str, immutable: bool) -> Result<(), HostError>;
+}
+
 /// Whole-file and directory access. Streaming channels (the per-fd table,
 /// buffering, encoding) layer on top separately; this is the stateless
 /// surface the path/`glob`/`file` commands need.
@@ -422,6 +458,10 @@ pub trait Filesystem {
     /// [`Self::attribute_bits`].
     fn set_read_only(&self, _path: &str, _read_only: bool) -> Result<(), HostError> {
         Err(HostError::Unsupported)
+    }
+    /// What only macOS keeps for a file, on macOS.
+    fn finder(&self) -> Option<&dyn FinderFiles> {
+        None
     }
     /// Metadata for `path`, following symlinks (so a link reports its target's
     /// kind). Backs `file stat`/`size`/`isdirectory`/`isfile`.
