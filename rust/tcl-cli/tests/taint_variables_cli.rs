@@ -1122,3 +1122,127 @@ fn issue_3780_a_trace_may_know_the_name_itself() {
         check(&source, &[]);
     }
 }
+
+/// The lines of the findings T100 to T106.
+fn taint_lines(source: &str) -> Vec<String> {
+    let codes = ["T100", "T101", "T102", "T103", "T104", "T105", "T106"];
+    let found = codes
+        .iter()
+        .flat_map(|code| findings(code, source, "tcl8.6"));
+    found
+        .filter_map(|at| at.split(':').next().map(str::to_owned))
+        .collect()
+}
+
+/// Tcl makes up the name of a socket; only what is read from it is input.
+#[test]
+fn issue_3688_the_handle_of_a_socket_is_no_input() {
+    let procs = "proc id {x} {return $x}\n";
+    let own =
+        |body: &str| format!("{procs}proc p {{c}} {{\nset s [socket localhost 9]\n{body}\n}}\np 1");
+    let global = |body: &str| {
+        format!(
+            "{procs}proc mk {{}} {{global s; set s [socket localhost 9]}}\nmk\n\
+             proc p {{c}} {{\nglobal s\n{body}\n}}\np 1"
+        )
+    };
+    for body in [
+        "eval \"puts $s hello\"",
+        "set cmd \"puts $s hello\"; eval $cmd",
+        "set l [list $s]; eval \"puts $l\"",
+        "append cmd \"puts $s\"; eval $cmd",
+        "set d(h) $s; eval \"puts $d(h)\"",
+        "if {$s != \"\"} {close $s}",
+        "puts \"opened $s\"",
+        "exec cat <@$s",
+        "regexp $s a",
+        "socket localhost [lindex [fconfigure $s -sockname] 2]",
+        "foreach {ip host port} [fconfigure $s -peername] break; puts $port",
+    ] {
+        for source in [own(body), global(body)] {
+            let found = taint_lines(&source);
+            assert!(found.is_empty(), "{found:?}\n{source}");
+        }
+    }
+    for body in [
+        "eval [gets $s]",
+        "puts \"got [gets $s]\"",
+        "set l [read $s]; eval $l",
+        "gets $s l; eval $l",
+        "set s [gets $s]; eval $s",
+        "set x $s; if {$c} {set x [gets $s]}; eval $x",
+        "set x $s; append x [gets $s]; eval $x",
+        "eval \"$s [gets stdin]\"",
+        "set x [unknown $s]; eval $x",
+        "puts \"peer [fconfigure $s -peername]\"",
+        "set a [fconfigure $s]; puts \"all $a\"",
+        "foreach {ip host port} [fconfigure $s -peername] break; puts $host",
+    ] {
+        assert_eq!(taint_lines(&own(body)), ["4"], "{body}");
+    }
+}
+
+#[test]
+fn issue_3688_a_checked_number_is_no_input() {
+    let read = "set n [gets stdin]; set m [gets stdin]\n";
+    for body in [
+        "if {![string is integer -strict $n]} {error bad}\neval \"after $n\"",
+        "if {[string is integer -strict $n]} {eval \"after $n\"}",
+        "if {[string is double -strict $n]} {set c \"after $n\"; eval $c}",
+        "if {[string is integer -strict $n] && [string is integer -strict $m]} {\n\
+         for {set i $n} {$i <= $m} {incr i} {puts $i}\n}",
+    ] {
+        check(&format!("{read}{body}"), &[]);
+    }
+    for body in [
+        "if {[string is integer -strict $n]} {error bad}\neval \"after $n\"",
+        "if {![string is integer $n]} {error bad}\neval \"after $n\"",
+        "if {![string is list $n]} {error bad}\neval \"after $n\"",
+        "if {![string is integer -strict $n]} {puts bad}\neval \"after $n\"",
+        "if {![string is integer -strict $n] && $m eq {}} {error bad}\neval \"after $n\"",
+        "if {![string is integer -strict $n]} {error bad}\neval \"after $m\"",
+        "if {![string is integer -strict $n]} {error bad}; gets stdin n\neval \"after $n\"",
+        "if {[string is integer -strict $n]} {\n} else {eval \"after $n\"}",
+    ] {
+        check_line(&format!("{read}{body}"), "3");
+    }
+    let own = "proc string args {return 1}\n";
+    check_line(
+        &format!("{own}{read}if {{[string is integer -strict $n]}} {{eval $n}}"),
+        "3",
+    );
+}
+
+#[test]
+fn issue_3688_a_parameter_called_argv_is_not_the_global() {
+    for source in [
+        "proc p argv {\nforeach {name} $argv break\nopen $name r\n}\np /etc/hostname",
+        "proc p {x {argv {}}} {eval $argv}\np 1",
+        "proc p argv {eval $argv}\ncatch {p 1}\nputs $argc",
+        "proc p argv {\ncatch {p $argv}\neval $argv\n}\np 1",
+    ] {
+        check(source, &[]);
+    }
+    for source in [
+        "set x 1\nproc p argv {open $argv r}\np $argv",
+        "set x 1\nproc p argv {open $argv r}\np [gets stdin]",
+        "set x 1\nproc p argv {eval $::argv}\np 1",
+        "set x 1\nproc p x {global argv; eval $argv}\np 1",
+        "set x 1\nproc p argv {eval $argv}\nif {[catch {p $argv} r]} {puts $r}",
+        "set x 1\nproc p argv {eval $argv}\nif [catch { p [lrange $::argv 1 end] } r] {puts $r}",
+        "set x 1\nproc p argv {eval $argv}\nafter 0 [list p $argv]",
+        "# see [p] for the program\nproc p argv {eval $argv}\nnamespace export p",
+    ] {
+        check_line(source, "2");
+    }
+}
+
+/// `$c($key,path)` was also reported as `$c(valid)`.
+#[test]
+fn issue_3688_another_element_is_not_named() {
+    let source = "proc show {key} {\nglobal c\nif {[llength $c($key,path)] == 0} {\n\
+                  set c(valid) 0\n} else {\nputs \"path $c($key,path)\"\n}\n}\n\
+                  proc browse {key} {global c; set c($key) [gets stdin]}\nbrowse a; show a";
+    let found = findings("T101", source, "tcl8.6");
+    assert_eq!(found.len(), 1, "{found:?}");
+}
