@@ -149,7 +149,7 @@ use rustc_hash::{FxHashMap, FxHashSet};
 use tcl_compiler::analyser::AnalysisResult;
 use tcl_compiler::ir::MethodKind;
 use tcl_lexer::LineIndex;
-use tcl_registry::definer::DeclaredMemberVisibility;
+use tcl_registry::definer::{DeclaredMemberVisibility, TclOoDefinitionSide};
 
 use crate::definition::LspRange;
 use crate::hover::find_word_span_at_position;
@@ -2198,7 +2198,12 @@ fn method_references_with_inherited_bodies(
     // renamed method unexported and every call to it fails (tclsh 9.0.4 /
     // 8.6.16 alike).
     call_spans.extend(member_reference_spans(
-        source, dialect, analysis, class_def, method,
+        source,
+        dialect,
+        analysis,
+        class_def,
+        method,
+        WordSides::of_member(class_def, method, is_classmethod),
     ));
     let member = crate::member_sites::Member {
         class_q,
@@ -2667,7 +2672,14 @@ pub fn method_reference_spans_in_document(
         }
         // A document that only extends the class (`oo::define Cls export m`
         // apart from `m`'s declaration) still names the member (#2595).
-        None => member_reference_spans_for_class(source, dialect, analysis, class_q, method),
+        None => member_reference_spans_for_class(
+            source,
+            dialect,
+            analysis,
+            class_q,
+            method,
+            is_classmethod,
+        ),
     }
 }
 
@@ -5417,6 +5429,9 @@ impl<'a> DispatchScan<'a> {
 /// [`crate::oo_body::member_ref_indices`]), so this walker names no member
 /// keyword and works for `TclOO`, snit, and itcl alike.
 ///
+/// A class can declare one name on both sides, for its instances and for
+/// itself, so only the words on `sides` count.
+///
 /// Regions scanned: the class's own recorded body, plus every definition-body
 /// argument in the document whose definer call names this class (an
 /// `oo::define Cls { export m }` block written apart from the class's own
@@ -5427,16 +5442,68 @@ pub(crate) fn member_reference_spans(
     analysis: &AnalysisResult,
     class_def: &tcl_compiler::analyser::types::ClassDef,
     method: &str,
+    sides: WordSides,
 ) -> Vec<tcl_lexer::Span> {
-    let registry = crate::registry_for_dialect_profile(dialect);
-    let Some(grammar) = registry
-        .get(&class_def.metaclass)
-        .and_then(|spec| spec.definition_body)
-    else {
+    let document = crate::member_sites::Document::new(source, dialect, analysis);
+    let Some(grammar) = document.grammar(&class_def.qualified_name) else {
         return Vec::new();
     };
     let statements = class_definition_statements(source, dialect, analysis, class_def);
-    member_word_spans(dialect, grammar, &statements, method)
+    let scan = MemberWordScan {
+        source,
+        dialect,
+        grammar,
+        method,
+        sides,
+    };
+    scan.spans(&statements, TclOoDefinitionSide::Class)
+}
+
+/// The sides of a class whose definition words name a method: the words that
+/// act on its instances (`export m`), and those that act on the class itself
+/// (`self export m`).
+#[derive(Clone, Copy)]
+pub(crate) struct WordSides {
+    /// Also the words that delete or rename a method, which act on the class's
+    /// own methods only.
+    pub(crate) retractions: bool,
+    pub(crate) instance: bool,
+    pub(crate) class_object: bool,
+}
+
+impl WordSides {
+    /// The words that name a method `class_def` declares. A `classmethod` can
+    /// be called on an instance too, so the words for instances name it unless
+    /// they have a method of that name themselves.
+    pub(crate) fn of_member(
+        class_def: &tcl_compiler::analyser::types::ClassDef,
+        method: &str,
+        is_classmethod: bool,
+    ) -> Self {
+        if !is_classmethod {
+            return Self {
+                retractions: true,
+                instance: true,
+                class_object: false,
+            };
+        }
+        let only_on_class = class_def
+            .class_methods
+            .get(method)
+            .is_some_and(|declared| declared.is_self_method);
+        Self {
+            retractions: true,
+            instance: !only_on_class && !class_def.methods.contains_key(method),
+            class_object: true,
+        }
+    }
+
+    const fn admits(self, side: TclOoDefinitionSide) -> bool {
+        match side {
+            TclOoDefinitionSide::Class => self.instance,
+            TclOoDefinitionSide::Object => self.class_object,
+        }
+    }
 }
 
 /// The statements that define `class_def` in this document: its own body, and
@@ -5447,13 +5514,6 @@ pub(crate) fn class_definition_statements(
     analysis: &AnalysisResult,
     class_def: &tcl_compiler::analyser::types::ClassDef,
 ) -> Vec<MemberStatement> {
-    let mut regions: Vec<(usize, usize)> = Vec::new();
-    if !class_def.body_span.is_empty() {
-        let (start, end) = strip_outer_braces(source, class_def.body_span);
-        if start < end {
-            regions.push((start, end));
-        }
-    }
     let recorded: FxHashSet<u32> = analysis
         .class_body_spans
         .iter()
@@ -5461,6 +5521,14 @@ pub(crate) fn class_definition_statements(
         .map(|(_, span)| span.start())
         .collect();
     let sites = definer_sites_naming(source, dialect, &recorded);
+    let mut regions: Vec<(usize, usize)> = Vec::new();
+    // The recorded span of `oo::define C …` starts at `C`, so it is no body.
+    if !class_def.body_span.is_empty() && !sites.matched.contains(&class_def.body_span.start()) {
+        let (start, end) = strip_outer_braces(source, class_def.body_span);
+        if start < end {
+            regions.push((start, end));
+        }
+    }
     regions.extend(sites.regions.into_iter().map(|(region, _)| region));
     // Each statement paired with the argv index of its member keyword: 0 for
     // a statement inside a definition body, 2 for the spread
@@ -5493,16 +5561,25 @@ pub(crate) fn object_member_reference_spans(
 ) -> (Vec<tcl_lexer::Span>, FxHashSet<u32>) {
     let sites = definer_sites_naming(source, dialect, block_offsets);
     let mut out: Vec<tcl_lexer::Span> = Vec::new();
+    let scan = |grammar| MemberWordScan {
+        source,
+        dialect,
+        grammar,
+        method,
+        sides: WordSides {
+            retractions: true,
+            instance: false,
+            class_object: true,
+        },
+    };
     for (region, grammar) in sites.regions {
         let statements = definition_statements(source, dialect, region);
-        out.extend(member_word_spans(dialect, grammar, &statements, method));
+        out.extend(scan(grammar).spans(&statements, TclOoDefinitionSide::Object));
     }
     for (statement, grammar) in sites.spread {
-        out.extend(member_word_spans(
-            dialect,
-            grammar,
+        out.extend(scan(grammar).spans(
             std::slice::from_ref(&statement),
-            method,
+            TclOoDefinitionSide::Object,
         ));
     }
     out.sort_by_key(|span| (span.start(), span.end()));
@@ -5530,26 +5607,66 @@ pub(crate) fn definition_statements(
     .collect()
 }
 
-/// The words of `statements` that name `method` as a method under
+/// A search of definition statements for the words that name `method` under
 /// `grammar`: the registry's [`tcl_registry::definer::MemberRefKind::Method`]
 /// slots, and the word after a `forward NAME my` self-dispatch prefix.
-fn member_word_spans(
+struct MemberWordScan<'a> {
+    source: &'a str,
     dialect: &'static tcl_dialect::DialectProfile,
-    grammar: &tcl_registry::definer::DefinitionBodyGrammar,
-    statements: &[MemberStatement],
-    method: &str,
-) -> Vec<tcl_lexer::Span> {
-    let mut out: Vec<tcl_lexer::Span> = Vec::new();
-    let mut seen: FxHashSet<(u32, u32)> = FxHashSet::default();
-    let mut push = |tok: &tcl_lexer::Token| {
-        if seen.insert((tok.span.start(), tok.span.end())) {
-            out.push(tok.span);
+    grammar: &'static tcl_registry::definer::DefinitionBodyGrammar,
+    method: &'a str,
+    sides: WordSides,
+}
+
+impl MemberWordScan<'_> {
+    /// The words in `statements`, which are written on `side`.
+    fn spans(
+        &self,
+        statements: &[MemberStatement],
+        side: TclOoDefinitionSide,
+    ) -> Vec<tcl_lexer::Span> {
+        let mut out = Vec::new();
+        for (command, keyword) in statements {
+            self.statement(command, *keyword, side, &mut out);
         }
-    };
-    for (cmd, kw) in statements {
-        let Some(keyword) = cmd.texts.get(*kw) else {
-            continue;
+        let mut seen: FxHashSet<(u32, u32)> = FxHashSet::default();
+        out.retain(|span: &tcl_lexer::Span| seen.insert((span.start(), span.end())));
+        out
+    }
+
+    fn statement(
+        &self,
+        cmd: &tcl_compiler::segmenter::SegmentedCommand,
+        kw: usize,
+        side: TclOoDefinitionSide,
+        out: &mut Vec<tcl_lexer::Span>,
+    ) {
+        let Some(keyword) = cmd.texts.get(kw) else {
+            return;
         };
+        let member = self.grammar.member_named(keyword, None);
+        if let Some(wrapper) =
+            member.filter(|member| member.kind == tcl_registry::definer::MemberKind::Wrapper)
+        {
+            let inner = side.wrapped_by(wrapper);
+            let block = cmd.argv.get(kw + 1).filter(|token| {
+                cmd.argv.len() == kw + 2 && token.kind == tcl_lexer::TokenType::Str
+            });
+            if let Some(block) = block {
+                let region = strip_outer_braces(self.source, block.span);
+                for (nested, at) in definition_statements(self.source, self.dialect, region) {
+                    self.statement(&nested, at, inner, out);
+                }
+            } else {
+                self.statement(cmd, kw + 1, inner, out);
+            }
+            return;
+        }
+        let retracts = member
+            .is_some_and(|member| member.effect == tcl_registry::definer::MemberEffect::Retraction);
+        if !self.sides.admits(side) || retracts && !self.sides.retractions {
+            return;
+        }
         let args: Vec<&str> = cmd.texts.iter().skip(kw + 1).map(String::as_str).collect();
         // An expanded word shifts every later word, so a candidate counts only
         // when nothing up to and including it is `{*}`-expanded.
@@ -5558,37 +5675,37 @@ fn member_word_spans(
                 .then(|| cmd.argv.get(kw + 1 + idx))
                 .flatten()
         };
-        if let Some((kind, indices)) = crate::oo_body::member_ref_indices(grammar, keyword, &args)
+        if let Some((kind, indices)) =
+            crate::oo_body::member_ref_indices(self.grammar, keyword, &args)
             && kind == tcl_registry::definer::MemberRefKind::Method
         {
             for idx in indices {
-                if args.get(idx) == Some(&method)
+                if args.get(idx) == Some(&self.method)
                     && let Some(tok) = arg_token(idx)
                 {
-                    push(tok);
+                    out.push(tok.span);
                 }
             }
         }
         // `forward NAME my METHOD …` delegates to the self-dispatch keyword,
         // so its next word is a method of this object (tclsh 8.6.16 / 9.0.4:
         // `forward f2 my Start` then `$o f2` runs the unexported `Start`).
-        if let Some(member) = grammar.member_named(keyword, None)
+        if let Some(member) = member
             && let tcl_registry::definer::MemberEffect::Forward { prefix_slot, .. } = member.effect
         {
             let prefix = usize::from(prefix_slot);
             if args.get(prefix).is_some_and(|w| {
-                crate::definition::method_dispatch_keyword_in(dialect, w)
+                crate::definition::method_dispatch_keyword_in(self.dialect, w)
                     == Some(tcl_registry::MethodDispatchKind::SelfDispatch)
-            }) && args.get(prefix + 1) == Some(&method)
+            }) && args.get(prefix + 1) == Some(&self.method)
                 && let Some(tok) = arg_token(prefix + 1)
                 && tok.kind == tcl_lexer::TokenType::Esc
                 && !tok.in_quote
             {
-                push(tok);
+                out.push(tok.span);
             }
         }
     }
-    out
 }
 
 /// The member-reference words for `method` (`export m`, `filter m`,
@@ -5608,12 +5725,14 @@ pub fn member_reference_spans_for_class(
     analysis: &AnalysisResult,
     class_q: &str,
     method: &str,
+    is_classmethod: bool,
 ) -> Vec<tcl_lexer::Span> {
     analysis
         .all_classes
         .get(class_q)
         .map_or_else(Vec::new, |class_def| {
-            member_reference_spans(source, dialect, analysis, class_def, method)
+            let sides = WordSides::of_member(class_def, method, is_classmethod);
+            member_reference_spans(source, dialect, analysis, class_def, method, sides)
         })
 }
 

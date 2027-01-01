@@ -983,7 +983,14 @@ impl Programs {
             .map(|source| source.uri.clone())
             .collect();
         let mut providers: HashMap<&str, Vec<&str>> = HashMap::new();
+        let mut asked = written.asked;
         for provide in index.package_provides() {
+            // The index doesn't tell a question from a package that is provided.
+            let questions = asked.get_mut(&(provide.uri.clone(), provide.name.clone()));
+            if let Some(left) = questions.filter(|left| **left > 0) {
+                *left -= 1;
+                continue;
+            }
             providers
                 .entry(&provide.name)
                 .or_default()
@@ -1212,6 +1219,32 @@ mod tests {
     }
 
     #[test]
+    fn a_file_that_asks_for_a_package_does_not_provide_it() {
+        let files = [
+            (
+                "file:///a/one.tcl",
+                "package require Tcl 8.5\nproc one {} {}\n",
+            ),
+            (
+                "file:///a/two.tcl",
+                "puts [package provide Tcl]\nproc two {} {}\n",
+            ),
+            (
+                "file:///a/lib.tcl",
+                "if {[package provide lib] ne {}} return\npackage provide lib 1\n",
+            ),
+            ("file:///a/user.tcl", "package require lib\n"),
+        ];
+        let names =
+            files.map(|(uri, text)| (uri.to_owned(), (0, Arc::new(WrittenNames::of(text)))));
+        let programs = Programs::of_index(&index(&files), WrittenLoads::of(&names.into()));
+        let of = |uri: &str| programs.of(&[uri]).len();
+        assert_eq!(of("file:///a/two.tcl"), 1);
+        assert_eq!(of("file:///a/one.tcl"), 1);
+        assert_eq!(of("file:///a/lib.tcl"), 2);
+    }
+
+    #[test]
     fn a_computed_member_concerns_only_the_members_of_a_class() {
         let registry =
             tcl_lsp_core::registry_for_dialect_profile(tcl_lsp_core::profile_for_dialect("tcl9.0"));
@@ -1223,7 +1256,7 @@ mod tests {
                 command: command.map(str::to_owned),
                 is_class: false,
             };
-            may_see_the_rename("$pet $member\n", &old, "talk", &registry)
+            may_see_the_rename("$pet $member\n", &old, "talk", registry)
         };
         assert!(sees("Pet", None));
         assert!(!sees("zoo::speak", Some("::zoo::speak")));
