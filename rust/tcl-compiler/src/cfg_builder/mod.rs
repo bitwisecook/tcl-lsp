@@ -3320,7 +3320,10 @@ impl<'a> CfgBuilder<'a> {
         let selected = (own.all_commands())
             .filter(|_| !self.is_proc_body)
             .filter_map(|words| self.script_for_the_global_frame(words))
-            .map(|word| word.and_then(|word| built(&word.text)));
+            .map(|script| match script {
+                [word] => built(&word.text),
+                _ => None,
+            });
         let Some(selected) = selected.collect::<Option<Vec<_>>>() else {
             return ScriptWrites::Any;
         };
@@ -3332,12 +3335,12 @@ impl<'a> CfgBuilder<'a> {
             .fold(ScriptWrites::default(), ScriptWrites::and)
     }
 
-    /// The computed script that `words` runs in the global frame (`uplevel #0
-    /// [list set b 1]`), or `None` inside where it is more than one word.
+    /// The words of the computed script that `words` runs in the global frame:
+    /// `[list set b 1]` in `uplevel #0 [list set b 1]`.
     fn script_for_the_global_frame<'w>(
         &self,
         words: &'w [CommandWord],
-    ) -> Option<Option<&'w CommandWord>> {
+    ) -> Option<&'w [CommandWord]> {
         let (head, args) = words.split_first()?;
         let spelled: Vec<&str> = args.iter().map(|word| word.text.as_str()).collect();
         let frame = self.registry.frame_effect(head.literal()?)?;
@@ -3353,7 +3356,7 @@ impl<'a> CfgBuilder<'a> {
         (script
             .iter()
             .any(|word| word.literal().is_none() || word.expanded))
-        .then(|| script.first().filter(|_| script.len() == 1))
+        .then_some(script)
     }
 
     /// Whether one of the commands `own` may write, unset or link a variable,
