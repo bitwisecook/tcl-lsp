@@ -33,14 +33,57 @@ const MAX_SPELLINGS: usize = 64;
 /// The values the text shows for the variables of one frame, each since it was
 /// first written there.
 #[derive(Clone, Default)]
-pub(super) struct Values(FxHashMap<String, Vec<String>>);
+pub(super) struct Values(FxHashMap<String, Known<String>>);
+
+/// What something may be.
+#[derive(Clone)]
+struct Known<T> {
+    values: Vec<T>,
+    /// There are more than are kept.
+    more: bool,
+}
+
+impl<T> Default for Known<T> {
+    fn default() -> Self {
+        Self {
+            values: Vec::new(),
+            more: false,
+        }
+    }
+}
 
 impl Values {
-    fn add(&mut self, name: &str, value: String) {
+    fn add(&mut self, name: &str, given: Known<String>) {
         let known = self.0.entry(name.to_owned()).or_default();
-        if known.len() < MAX_SPELLINGS && !known.contains(&value) {
-            known.push(value);
+        known.more |= given.more;
+        for value in given.values {
+            if known.values.contains(&value) {
+                continue;
+            }
+            if known.values.len() == MAX_SPELLINGS {
+                known.more = true;
+                return;
+            }
+            known.values.push(value);
         }
+    }
+
+    /// All values, and whether there are more.
+    pub(super) fn all(self) -> (Vec<String>, bool) {
+        let more = self.0.values().any(|known| known.more);
+        let values = self.0.into_values().flat_map(|known| known.values);
+        (values.collect(), more)
+    }
+
+    fn add_one(&mut self, name: &str, value: &str) {
+        let values = vec![value.to_owned()];
+        self.add(
+            name,
+            Known {
+                values,
+                more: false,
+            },
+        );
     }
 }
 
@@ -60,10 +103,11 @@ impl Scan<'_> {
             .registry
             .get(resolved)
             .is_some_and(|spec| spec.assigns_variable_at == Some(0) && spec.subcommands.is_empty());
-        if let (true, Some(name)) = (assigns, literal_word(seg, 1)) {
-            for value in self.values_of(seg, 2) {
-                self.values.add(name, value);
-            }
+        if assigns
+            && let Some(name) = literal_word(seg, 1)
+            && let Some(given) = self.values_of(seg, 2)
+        {
+            self.values.add(name, given);
         }
     }
 
@@ -84,11 +128,17 @@ impl Scan<'_> {
             else {
                 continue;
             };
-            for list in self.values_of(seg, list + 1) {
-                let items = split_list_in(&list, self.config.escapes).unwrap_or_default();
+            let Some(lists) = self.values_of(seg, list + 1) else {
+                continue;
+            };
+            for list in &lists.values {
+                let items = split_list_in(list, self.config.escapes).unwrap_or_default();
                 for (item, name) in items.iter().zip(names.iter().cycle()) {
-                    self.values.add(name, item.to_string());
+                    self.values.add_one(name, item);
                 }
+            }
+            for name in names.iter().filter(|_| lists.more) {
+                self.values.0.entry(name.to_string()).or_default().more = true;
             }
         }
     }
@@ -114,11 +164,11 @@ impl Scan<'_> {
             let parts = split_list_in(parameter, self.config.escapes).unwrap_or_default();
             let Some(name) = parts.first() else { continue };
             if at + 1 < seg.texts.len() {
-                for value in self.values_of(seg, at + 1) {
-                    values.add(name, value);
+                if let Some(given) = self.values_of(seg, at + 1) {
+                    values.add(name, given);
                 }
             } else if let Some(default) = parts.get(1) {
-                values.add(name, default.to_string());
+                values.add_one(name, default);
             }
         }
         values
@@ -137,7 +187,10 @@ impl Scan<'_> {
             return;
         }
         let words: Vec<usize> = (1..seg.texts.len()).collect();
-        for (pass, args) in self.spellings(seg, &words).into_iter().enumerate() {
+        let Some(spellings) = self.spellings(seg, &words) else {
+            return;
+        };
+        for (pass, args) in spellings.values.into_iter().enumerate() {
             let transitions = command_table_transitions(self.registry, &seg.texts[0], &args);
             self.may_run(seg, |scan| {
                 for transition in transitions.command_bindings() {
@@ -152,25 +205,57 @@ impl Scan<'_> {
                 }
             });
         }
+        if spellings.more {
+            let patterns: Vec<(String, String)> = words
+                .iter()
+                .filter_map(|&word| self.around_variables(seg, word))
+                .collect();
+            self.give_up(seg.argv[0].span.start(), |name| {
+                let name = name.trim_start_matches(':');
+                let fits = |(before, after): &(String, String)| {
+                    name.starts_with(before) && name.ends_with(after)
+                };
+                patterns.iter().any(fits)
+            });
+        }
+    }
+
+    /// The text before the first and after the last variable of `word`.
+    fn around_variables(&self, seg: &SegmentedCommand, word: usize) -> Option<(String, String)> {
+        let parts = self.parts(seg, word)?;
+        if !parts.iter().any(|part| matches!(part, Part::Variable(_))) {
+            return None;
+        }
+        let text = |part: Option<&Part<'_>>| match part {
+            Some(Part::Text(text)) => text.trim_start_matches(':').to_owned(),
+            _ => String::new(),
+        };
+        Some((text(parts.first()), text(parts.last())))
     }
 
     fn reads_values(&self) -> bool {
         self.follows && self.map.reading == Reading::Rewrites
     }
 
-    /// The values that `word` may have, none where the text does not show them.
-    fn values_of(&self, seg: &SegmentedCommand, word: usize) -> Vec<String> {
+    /// The values that `word` may have, where the text shows them.
+    fn values_of(&self, seg: &SegmentedCommand, word: usize) -> Option<Known<String>> {
         if let Some(text) = literal_word(seg, word) {
-            return vec![text.to_owned()];
+            return Some(Known {
+                values: vec![text.to_owned()],
+                more: false,
+            });
         }
-        let spellings = self.spellings(seg, &[word]);
-        spellings.into_iter().flatten().collect()
+        let Known { values, more } = self.spellings(seg, &[word])?;
+        Some(Known {
+            values: values.into_iter().flatten().collect(),
+            more,
+        })
     }
 
     /// `words` with each variable in them replaced by what it may hold, each
     /// variable by the same value in all of them. A word with anything else to
     /// substitute stays as it is; none where no word changes.
-    fn spellings(&self, seg: &SegmentedCommand, words: &[usize]) -> Vec<Vec<String>> {
+    fn spellings(&self, seg: &SegmentedCommand, words: &[usize]) -> Option<Known<Vec<String>>> {
         let parts: Vec<Option<Vec<Part<'_>>>> =
             words.iter().map(|&word| self.parts(seg, word)).collect();
         let mut names: Vec<&str> = Vec::new();
@@ -182,11 +267,14 @@ impl Scan<'_> {
             }
         }
         if names.is_empty() {
-            return Vec::new();
+            return None;
         }
-        let choices: Vec<&[String]> = names.iter().map(|name| &self.values.0[*name][..]).collect();
-        let count = choices.iter().map(|values| values.len()).product::<usize>();
-        (0..count.min(MAX_SPELLINGS))
+        let known: Vec<&Known<String>> = names.iter().map(|name| &self.values.0[*name]).collect();
+        let choices: Vec<&[String]> = known.iter().map(|known| &known.values[..]).collect();
+        let count = choices
+            .iter()
+            .fold(1_usize, |count, values| count.saturating_mul(values.len()));
+        let values = (0..count.min(MAX_SPELLINGS))
             .map(|mut pick| {
                 let mut chosen: FxHashMap<&str, &str> = FxHashMap::default();
                 for (name, values) in names.iter().zip(&choices) {
@@ -206,7 +294,11 @@ impl Scan<'_> {
                     })
                     .collect()
             })
-            .collect()
+            .collect();
+        Some(Known {
+            values,
+            more: count > MAX_SPELLINGS || known.iter().any(|known| known.more),
+        })
     }
 
     /// The parts of a word that only substitutes variables with known values.

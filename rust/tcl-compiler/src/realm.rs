@@ -335,6 +335,12 @@ pub struct CommandBindingRealm {
     cursor: Option<Cursor>,
     /// Who reads the facts.
     reading: Reading,
+    /// A statement that may change a binding is nested too deeply to read.
+    pub(crate) cut_off: bool,
+    /// The commands that are not certain any more, as the scan came to a limit.
+    doubts: FxHashSet<String>,
+    /// What is stated now joins them.
+    doubting: bool,
 }
 
 /// What a binding that is not certain counts for.
@@ -905,6 +911,14 @@ impl CommandBindingRealm {
         if head.is_empty() {
             return;
         }
+        if self.doubting && !self.doubts.contains(head) {
+            self.doubts.insert(head.to_owned());
+        }
+        let binding = if self.doubts.contains(head) {
+            FactBinding::Ambiguous
+        } else {
+            binding
+        };
         let document = [(None, from)];
         let (written, conditional) = match &mut self.cursor {
             Some(cursor) => (cursor.writes(head, scope, from), cursor.is_conditional()),

@@ -19,13 +19,15 @@
 //! of a case list, a lambda, a script for another frame and one that runs at
 //! a time the document does not show.
 
+use std::collections::BTreeSet;
+
 use tcl_registry::frame_effect::{FrameEffectSpec, FrameLevel};
 use tcl_registry::hover::ScriptTiming;
 use tcl_registry::{ArgRole, Traits};
 use tcl_syntax::case_list::{CaseListShape, split_case_list};
-use tcl_syntax::list::find_element;
+use tcl_syntax::list::{find_element, split_list_in};
 
-use super::super::{Reading, is_static_name};
+use super::super::{FactBinding, Reading, is_static_name};
 use super::{
     Arm, MAX_CALLS, Next, Scan, Stops, Walk, Written, literal_word, script_of, script_word,
 };
@@ -216,12 +218,22 @@ impl Scan<'_> {
         // Such as the command that `lsort` compares with.
         let prefixes = self.registry.command_prefixes(resolved, args);
         let now = self.run_now(resolved, args);
-        if (words.is_empty() && prefixes.is_empty() && now.is_empty())
-            || crate::alias::command_table_transitions(self.registry, resolved, seg.args())
+        let traits =
+            self.registry
+                .invocation_traits(resolved, args, self.registry.own_surface_query());
+        if traits.contains(Traits::PERFORMS_SUBSTITUTION)
+            && let Some(text) = literal_word(seg, args.len())
+        {
+            let at = seg.argv[0].span.start();
+            self.may_run(seg, |scan| scan.substituted(text, walk, at));
+        }
+        // One such as `interp alias` runs nothing, one such as `coroutine` does.
+        let only_binds = !traits.contains(Traits::INVOKES_TRAILING_WORDS)
+            && crate::alias::command_table_transitions(self.registry, resolved, seg.args())
                 .command_bindings()
                 .next()
-                .is_some()
-        {
+                .is_some();
+        if only_binds || (words.is_empty() && prefixes.is_empty() && now.is_empty()) {
             return;
         }
         let known = self.later.scripts.len();
@@ -258,7 +270,11 @@ impl Scan<'_> {
     /// Follow the scripts registered for later, from number `next` on. After a
     /// change of the procedures that is all of them, as they may call it.
     pub(super) fn run_later(&mut self, mut next: usize, seg: &SegmentedCommand, walk: Walk<'_>) {
-        if self.later.following || self.later.calls >= MAX_CALLS {
+        if self.later.following || next >= self.later.scripts.len() {
+            return;
+        }
+        if self.later.calls >= MAX_CALLS {
+            self.read_all(seg, walk);
             return;
         }
         self.later.following = true;
@@ -269,26 +285,58 @@ impl Scan<'_> {
                 self.any_procedure(seg, walk);
                 continue;
             };
-            let acts = self
-                .mutators
-                .iter()
-                .any(|mutator| mutator.acts_in(&text, self.registry))
-                || self
-                    .effective_names
-                    .iter()
-                    .any(|name| super::mentions_word(&text, name, |_| true));
-            if acts {
-                self.may_run(seg, |scan| {
-                    let walk = Walk {
-                        placed: false,
-                        stops: Stops::ALL,
-                        ..walk
-                    };
-                    scan.in_namespace("::", start, (&text, start), walk);
-                });
+            if self.acts(&text) {
+                self.may_run(seg, |scan| scan.later_script((&text, start), walk));
             }
         }
         self.later.following = false;
+    }
+
+    fn later_script(&mut self, script: Written<'_>, walk: Walk<'_>) {
+        let walk = Walk {
+            placed: false,
+            stops: Stops::ALL,
+            ..walk
+        };
+        self.in_namespace("::", script.1, script, walk);
+    }
+
+    fn acts(&self, text: &str) -> bool {
+        self.rebinds_in(text)
+            || self
+                .effective_names
+                .iter()
+                .any(|name| super::mentions_word(text, name, |_| true))
+    }
+
+    /// The words that each call in `text` gives a command that may change a
+    /// binding, up to a script.
+    fn named_by_rebinding<'t>(&self, text: &'t str) -> Vec<&'t str> {
+        let heads = self.mutators.iter().map(|mutator| &mutator.name[..]);
+        let mut named = Vec::new();
+        // A procedure rebinds what it is given only under a computed name.
+        let callers = self.effective_names.iter().filter(|_| self.computes_names);
+        for head in heads.chain(callers.map(String::as_str)) {
+            super::mentions_word(text, head, |rest| {
+                let before = &text[..text.len() - rest.len() - head.len()];
+                let before = before.trim_end_matches([' ', '\t', ':']);
+                if !before.is_empty() && !before.ends_with(['{', '[', ';', '"', '\n']) {
+                    return false;
+                }
+                let line = rest.split(['\n', ';', ']']).next().unwrap_or_default();
+                let words = line.split_whitespace();
+                let plain = words.take_while(|word| !word.starts_with('{') || word.ends_with('}'));
+                named.extend(plain.map(|word| word.trim_matches(['{', '}', '"'])));
+                false
+            });
+        }
+        named
+    }
+
+    fn rebinds_in(&self, text: &str) -> bool {
+        self.mutators
+            .iter()
+            .any(|mutator| mutator.acts_in(text, self.registry))
     }
 
     /// `seg` runs a command that the text does not show. For a rewrite it may
@@ -296,9 +344,12 @@ impl Scan<'_> {
     pub(super) fn any_procedure(&mut self, seg: &SegmentedCommand, walk: Walk<'_>) {
         if self.map.reading == Reading::Reports
             || self.later.following_all
-            || self.later.calls >= MAX_CALLS
             || self.later.all_at == Some(self.map.stated)
         {
+            return;
+        }
+        if self.later.calls >= MAX_CALLS {
+            self.read_all(seg, walk);
             return;
         }
         self.later.following_all = true;
@@ -325,13 +376,141 @@ impl Scan<'_> {
         if outermost {
             self.calls = self.later.calls;
         }
-        if self.calls < MAX_CALLS {
-            self.calls += 1;
-            self.may_follow(seg, run);
-        }
+        self.calls = (self.calls + 1).min(MAX_CALLS);
+        self.may_follow(seg, run);
         if outermost {
             self.later.calls = std::mem::replace(&mut self.calls, calls);
             self.later.counting = false;
+        }
+    }
+
+    /// No more calls are followed. For a rewrite, all that changes a binding
+    /// may run at `seg` and from there on, so read each once without the calls
+    /// in it.
+    pub(super) fn read_all(&mut self, seg: &SegmentedCommand, walk: Walk<'_>) {
+        let (scripts, bodies) = (self.later.scripts.len(), self.map.bodies.len());
+        let read = (scripts, bodies, self.effective_names.len());
+        if self.map.reading == Reading::Reports
+            || self.later.following_all
+            || self.later.read == read
+        {
+            return;
+        }
+        let (known_scripts, known_bodies, known_names) =
+            std::mem::replace(&mut self.later.read, read);
+        // What was read before matters again only if it may call a new one.
+        let names = self.effective_names[known_names..].to_vec();
+        let calls_new = |text: &str| {
+            let mut names = names.iter();
+            names.any(|name| super::mentions_word(text, name, |_| true))
+        };
+        self.later.following_all = true;
+        let following = std::mem::replace(&mut self.later.following, true);
+        let calls = std::mem::replace(&mut self.calls, MAX_CALLS);
+        let values = std::mem::take(&mut self.values);
+        let doubting = std::mem::replace(&mut self.map.doubting, true);
+        for at in 0..bodies {
+            let body = u32::try_from(at).unwrap_or(u32::MAX);
+            let to_read = at >= known_bodies || self.body_text(body).is_some_and(calls_new);
+            if to_read && !self.active.contains(&body) && self.changes_bindings(body) {
+                self.may_follow(seg, |scan| scan.body_of(body, Stops::ALL, 0, false));
+            }
+        }
+        for at in 0..scripts {
+            if let Some(script) = &self.later.scripts[at]
+                && (at >= known_scripts || calls_new(&script.0))
+                && self.acts(&script.0)
+            {
+                let script = script.clone();
+                let walk = Walk { depth: 0, ..walk };
+                self.may_follow(seg, |scan| scan.later_script((&script.0, script.1), walk));
+            }
+        }
+        self.values = values;
+        self.calls = calls;
+        self.later.following = following;
+        self.later.following_all = false;
+        self.map.doubting = doubting;
+    }
+
+    /// The call `seg` of `body` isn't followed, and may rebind what it names.
+    pub(super) fn doubt_arguments(&mut self, seg: &SegmentedCommand, body: u32) {
+        if !self.computes_names || !self.changes_bindings(body) {
+            return;
+        }
+        let at = seg.argv[0].span.start();
+        let (values, more) = self.arguments(seg, body).all();
+        if more {
+            self.give_up(at, |_| true);
+        }
+        for value in values {
+            let names = split_list_in(&value, self.config.escapes).unwrap_or_default();
+            self.doubt(names.iter().map(AsRef::as_ref), at);
+        }
+    }
+
+    /// Any registry command among `names` may be another one from `at` on.
+    fn doubt<'n>(&mut self, names: impl Iterator<Item = &'n str>, at: u32) {
+        for name in names.map(|name| name.trim_start_matches(':')) {
+            if self.registry.get(name).is_none() {
+                continue;
+            }
+            self.map.record(name, FactBinding::Ambiguous, at);
+            for name in [name.to_owned(), format!("::{name}")] {
+                self.map
+                    .record_in_scope(&name, FactBinding::Ambiguous, at, None);
+                self.map.doubts.insert(name);
+            }
+        }
+    }
+
+    /// `seg` is nested too deeply to follow what it holds.
+    pub(super) fn too_deep(&mut self, seg: &SegmentedCommand, walk: Walk<'_>) {
+        let acting: Vec<&String> = seg.texts.iter().filter(|text| self.acts(text)).collect();
+        if acting.is_empty() {
+            return;
+        }
+        self.map.cut_off = true;
+        if self.map.reading == Reading::Reports {
+            return;
+        }
+        self.read_all(seg, walk);
+        let at = seg.argv[0].span.start();
+        for text in acting {
+            let named: Vec<&str> = self.named_by_rebinding(text);
+            self.doubt(named.into_iter(), at);
+        }
+        if self.computes_names {
+            let (values, _) = self.values.clone().all();
+            self.doubt(values.iter().map(String::as_str), at);
+        }
+    }
+
+    /// The names that change at `at` aren't all known. For a rewrite, each
+    /// command that the document names and `may_change` accepts may be another
+    /// one from here on.
+    pub(super) fn give_up(&mut self, at: u32, may_change: impl Fn(&str) -> bool) {
+        if self.map.reading == Reading::Reports {
+            return;
+        }
+        let bound = self.map.facts.iter().flat_map(|(name, facts)| {
+            let scopes = facts.iter().map(|fact| fact.scope);
+            scopes.map(|scope| (name.clone(), scope))
+        });
+        let named = self
+            .source
+            .split(|c: char| c.is_whitespace() || "{}[]\";$".contains(c))
+            .map(|word| word.trim_start_matches(':'))
+            .filter(|word| self.registry.get(word).is_some())
+            .flat_map(|word| [(word.to_owned(), None), (format!("::{word}"), None)]);
+        let slots: BTreeSet<(String, Option<u32>)> = bound
+            .chain(named)
+            .filter(|(name, _)| !self.map.doubts.contains(name) && may_change(name))
+            .collect();
+        for (name, scope) in slots {
+            self.map.doubts.insert(name.clone());
+            self.map
+                .record_in_scope(&name, FactBinding::Ambiguous, at, scope);
         }
     }
 

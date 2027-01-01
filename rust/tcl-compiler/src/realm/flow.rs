@@ -310,6 +310,8 @@ pub(super) struct Scan<'a> {
     registry: &'a CommandRegistry,
     /// Whether bodies, calls and substitutions are followed.
     follows: bool,
+    /// For a rewrite: a command may get a name that is computed.
+    computes_names: bool,
     /// The commands that change what a name reaches other than by defining it.
     mutators: Vec<Mutator>,
     /// The procedures in force.
@@ -359,6 +361,9 @@ struct Later {
     following: bool,
     /// `Scan::calls` holds `calls`.
     counting: bool,
+    /// How many scripts, procedures and names of those that change a binding
+    /// there were when all were last read.
+    read: (usize, usize, usize),
 }
 
 /// A command that rebinds names, or the subcommands of it that do.
@@ -454,7 +459,8 @@ pub(crate) fn may_rebind_a_computed_name(source: &str, registry: &CommandRegistr
         let defines = spec.subcommands.is_empty() && !takes_a_name_away(registry, name);
         mentions_word(source, name, |rest| {
             if defines {
-                return computes_first_word(rest);
+                // `upvar $name x` computes the name of a variable.
+                return computes_first_word(rest) && binds_a_command(registry, name);
             }
             let line = rest.split(['\n', ';']).next().unwrap_or_default();
             line.contains('$')
@@ -469,6 +475,15 @@ fn computes_first_word(rest: &str) -> bool {
         .is_some_and(|word| !word.starts_with('{') && word.contains('$'))
 }
 
+/// Whether a call of `name` gives a command a name.
+fn binds_a_command(registry: &CommandRegistry, name: &str) -> bool {
+    (1..=4).any(|count| {
+        let args = vec!["x".to_owned(); count];
+        let transitions = command_table_transitions(registry, name, &args);
+        transitions.command_bindings().next().is_some()
+    })
+}
+
 /// Whether `name` does more than define a command.
 fn takes_a_name_away(registry: &CommandRegistry, name: &str) -> bool {
     let args = ["x".to_owned(), "x".to_owned()];
@@ -478,7 +493,7 @@ fn takes_a_name_away(registry: &CommandRegistry, name: &str) -> bool {
 }
 
 /// Whether `text` holds `name` as a word whose following text `accepts`.
-fn mentions_word(text: &str, name: &str, accepts: impl Fn(&str) -> bool) -> bool {
+fn mentions_word<'t>(text: &'t str, name: &str, mut accepts: impl FnMut(&'t str) -> bool) -> bool {
     let inside = |c: char| c.is_alphanumeric() || c == '_';
     text.match_indices(name).any(|(at, _)| {
         let rest = &text[at + name.len()..];
@@ -506,6 +521,8 @@ impl<'a> Scan<'a> {
         let mut scan = Self::new(source, config, registry, mutators);
         scan.follows = true;
         scan.map.reading = reading;
+        scan.computes_names =
+            reading == Reading::Rewrites && may_rebind_a_computed_name(source, registry);
         scan.run(segments)
     }
 
@@ -532,6 +549,7 @@ impl<'a> Scan<'a> {
             config,
             registry,
             follows: false,
+            computes_names: false,
             mutators,
             procedures: Rc::default(),
             named: Vec::new(),
@@ -609,6 +627,8 @@ impl<'a> Scan<'a> {
             if body.called.is_none() && self.changes_bindings(next) {
                 let imports = Rc::clone(&self.imports.state);
                 let procedures = Rc::clone(&self.procedures);
+                let doubts = self.map.doubts.clone();
+                let read = std::mem::take(&mut self.later.read);
                 self.cursor().readers = vec![Reader {
                     body: Some(next),
                     at: None,
@@ -616,6 +636,8 @@ impl<'a> Scan<'a> {
                 self.body_of(next, Stops::default(), 0, true);
                 self.imports.state = imports;
                 self.procedures = either(&procedures, &self.procedures);
+                self.map.doubts = doubts;
+                self.later.read = read;
             }
             next += 1;
         }
@@ -670,6 +692,9 @@ impl<'a> Scan<'a> {
         };
         let at = seg.argv[0].span.start();
         let follows = self.follows && walk.depth < MAX_BODY_DEPTH;
+        if self.follows && !follows {
+            self.too_deep(seg, walk);
+        }
         if follows {
             self.substitutions(seg, walk, at);
         }
@@ -1290,11 +1315,13 @@ impl<'a> Scan<'a> {
         if self.active.contains(&body) {
             return;
         }
-        if self.calls >= MAX_CALLS {
-            self.any_procedure(seg, walk);
+        if !self.changes_bindings(body) && !self.may_hide_a_call() {
             return;
         }
-        if !self.changes_bindings(body) && !self.may_hide_a_call() {
+        if self.calls >= MAX_CALLS {
+            self.map.cut_off |= self.changes_bindings(body);
+            self.doubt_arguments(seg, body);
+            self.read_all(seg, walk);
             return;
         }
         self.calls += 1;

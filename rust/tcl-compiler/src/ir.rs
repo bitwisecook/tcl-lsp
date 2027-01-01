@@ -2164,8 +2164,8 @@ pub enum StructureNames {
     /// flow, because the new command is mostly a wrapper. A rewrite may not
     /// (#3592).
     Rebound,
-    /// It may, under a name that is computed. Only the walk for rewrites reads
-    /// the values that show which (#3826).
+    /// It may, under a name that is computed or nested too deeply to read.
+    /// Only the walk for rewrites reads what shows which (#3826).
     Computed,
 }
 
