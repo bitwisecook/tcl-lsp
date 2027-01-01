@@ -2810,6 +2810,11 @@ jobs:
           tag="${GITHUB_REF#refs/tags/}"
           gh release upload "$tag" install.sh --clobber
 
+      - name: Upload the third-party notices to release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "${GITHUB_REF#refs/tags/}" THIRD-PARTY-NOTICES.txt --clobber
+
   # ---------------------------------------------------------------------
   # build-server-matrix — compile each native program independently for every
   # supported platform. Linux x86_64 and aarch64 build natively inside UBI 8
@@ -2900,117 +2905,36 @@ jobs:
         if: runner.os == 'macOS'
         run: scripts/dev/prepare-homebrew-ci.sh
 
+      # The compiler and the build images are reviewed pins, so a rebuild of the
+      # tag starts from the same inputs. RUSTUP_TOOLCHAIN outranks the floating
+      # channel in rust-toolchain.toml for every later step.
+      - name: Load pinned release build inputs
+        shell: bash
+        run: grep -E '^[A-Z0-9_]+=' scripts/release/build-inputs.env >> "$GITHUB_ENV"
+
       - name: Set up Rust
         uses: actions-rust-lang/setup-rust-toolchain@3f76200202540b8520e0c156f4476e06c333d410 # v2.0.2
         with:
-          toolchain: stable
+          toolchain: ${{ env.RUSTUP_TOOLCHAIN }}
           # Keep registry caching, but never restore compiled target trees here.
           # A host-built build script can require a newer glibc than UBI 8 and
           # cannot safely cross the host/container or platform matrix boundary.
           cache-targets: false
 
-      # Use the runner's architecture-matched UBI image, so x86_64 and aarch64
-      # both link against the maintained EL8 glibc 2.28 ABI without a cross
-      # sysroot. The Rust installation is supplied by the pinned setup action;
-      # only the distro C toolchain lives in the container. aarch64 overrides
-      # the local-development cross-linker from .cargo/config.toml with native
-      # `gcc`/`ar`.
-      - name: Build GNU/Linux program against glibc 2.28
-        if: matrix.platform.ubi8
+      # x86_64 and aarch64 link inside the runner's architecture-matched UBI 8
+      # image against the EL8 glibc 2.28 ABI, without a cross sysroot. RISC-V
+      # cross-builds in Ubuntu 22.04, the oldest still-supported mainstream
+      # distro with a complete RISC-V sysroot, and runs its QEMU handshake there.
+      # The commit is passed in because Git rejects the bind-mounted checkout
+      # as a dubious directory inside the root-owned container.
+      - name: Build GNU/Linux program in its pinned container
+        if: matrix.platform.glibc_max
         env:
-          TARGET: ${{ matrix.platform.target }}
-          PACKAGE: ${{ matrix.program.package }}
-          BINARY: ${{ matrix.program.binary }}
           TCL_LSP_VERSION: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || 'v0.0.0-proof' }}
         shell: bash
         run: |
-          set -euo pipefail
-          # Git rejects the root-owned container's bind-mounted checkout as a
-          # dubious directory. Stamp provenance explicitly instead of letting
-          # tcl-version silently fall back to an empty commit.
-          export GIT_HASH="${GITHUB_SHA:0:8}"
-          docker run --rm \
-            --env TARGET \
-            --env PACKAGE \
-            --env BINARY \
-            --env TCL_LSP_VERSION \
-            --env GIT_HASH \
-            --env CARGO_HOME=/cargo \
-            --env RUSTUP_HOME=/rustup \
-            --volume "$GITHUB_WORKSPACE:/work" \
-            --volume "$HOME/.cargo:/cargo" \
-            --volume "$HOME/.rustup:/rustup" \
-            --workdir /work \
-            registry.access.redhat.com/ubi8/ubi-minimal:8.10 \
-            /bin/bash -lc '
-              set -euo pipefail
-              microdnf install -y binutils cmake gcc gcc-c++ git make perl pkgconf-pkg-config
-              microdnf clean all
-              export PATH="/cargo/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
-              if [[ "$TARGET" == aarch64-unknown-linux-gnu ]]; then
-                export CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_LINKER=gcc
-                export CC_aarch64_unknown_linux_gnu=gcc
-                export AR_aarch64_unknown_linux_gnu=ar
-              fi
-              rustup target add "$TARGET"
-              cargo build -p "$PACKAGE" --release --target "$TARGET"
-              expected="${TCL_LSP_VERSION#v}+g$GIT_HASH"
-              TCL_LSP_RELEASE_BINARIES="$BINARY" scripts/verify-native-versions.sh \
-                "$expected" "target/$TARGET/release"
-            '
-
-      # Ubuntu 22.04 is the oldest still-supported mainstream RISC-V distro and
-      # ships a complete glibc 2.35 cross toolchain. Keep it inside a container
-      # rather than pinning the outer GitHub runner to an aging image. The QEMU
-      # handshake runs in the same container so it uses that matching sysroot.
-      - name: Build RISC-V GNU/Linux program against glibc 2.35
-        if: matrix.platform.riscv_glibc
-        env:
-          TARGET: ${{ matrix.platform.target }}
-          PACKAGE: ${{ matrix.program.package }}
-          BINARY: ${{ matrix.program.binary }}
-          TCL_LSP_VERSION: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || 'v0.0.0-proof' }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          export GIT_HASH="${GITHUB_SHA:0:8}"
-          docker run --rm \
-            --env TARGET \
-            --env PACKAGE \
-            --env BINARY \
-            --env TCL_LSP_VERSION \
-            --env GIT_HASH \
-            --env CARGO_HOME=/cargo \
-            --env RUSTUP_HOME=/rustup \
-            --env DEBIAN_FRONTEND=noninteractive \
-            --volume "$GITHUB_WORKSPACE:/work" \
-            --volume "$HOME/.cargo:/cargo" \
-            --volume "$HOME/.rustup:/rustup" \
-            --workdir /work \
-            docker.io/library/ubuntu:22.04 \
-            /bin/bash -lc '
-              set -euo pipefail
-              apt-get update
-              # Both libc development packages are recommendations rather than
-              # dependencies of the GCC packages, so name them explicitly when
-              # suppressing recommended packages.
-              apt-get install -y --no-install-recommends \
-                ca-certificates cmake gcc gcc-riscv64-linux-gnu git libc6-dev \
-                libc6-dev-riscv64-cross make perl pkg-config qemu-user
-              rm -rf /var/lib/apt/lists/*
-              export PATH="/cargo/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
-              test -f "$(gcc -print-file-name=Scrt1.o)"
-              test -f "$(riscv64-linux-gnu-gcc -print-file-name=Scrt1.o)"
-              rustup target add "$TARGET"
-              cargo build -p "$PACKAGE" --release --target "$TARGET"
-              expected="${TCL_LSP_VERSION#v}+g$GIT_HASH"
-              TCL_LSP_RELEASE_BINARIES="$BINARY" scripts/verify-native-versions.sh \
-                "$expected" "target/$TARGET/release" \
-                qemu-riscv64 -L /usr/riscv64-linux-gnu
-              if [[ "$BINARY" == tcl-lsp-server ]]; then
-                make server-cross-test
-              fi
-            '
+          GIT_HASH="${GITHUB_SHA:0:8}" scripts/release/build_linux_native.sh \
+            "${{ matrix.program.package }}" "${{ matrix.program.binary }}" "${{ matrix.platform.target }}"
 
       # Stamp the release version into every user-facing binary. The
       # tcl-version crate prefers this over `git describe`; without it a tag
@@ -3026,7 +2950,7 @@ jobs:
           t="${{ matrix.platform.target }}"
           echo "==> $t / ${{ matrix.program.package }}"
           rustup target add "$t"
-          cargo build -p "${{ matrix.program.package }}" --release --target "$t"
+          cargo build --locked -p "${{ matrix.program.package }}" --release --target "$t"
 
       - name: Verify native program version
         if: >-
@@ -3052,6 +2976,14 @@ jobs:
           t="${{ matrix.platform.target }}"
           scripts/verify-glibc-baseline.sh "${{ matrix.platform.glibc_max }}" \
             "target/$t/release/${{ matrix.program.binary }}"
+
+      # These files are downloaded bare, so each program has to carry the
+      # notices of the code in it itself.
+      - name: Verify the third-party notices in the program
+        env:
+          PROGRAM: target/${{ matrix.platform.target }}/release/${{ matrix.program.binary }}${{ runner.os == 'Windows' && '.exe' || '' }}
+        shell: bash
+        run: python3 scripts/release/third_party_notices.py --packages "$PROGRAM"
 
       # scripts/test-cross-server.sh tests whatever is already built and skips
       # absent triples loudly, so each per-triple leg smoke-tests just its own
@@ -3094,6 +3026,23 @@ jobs:
           cargo test --locked --manifest-path runtime/rust/Cargo.toml \
             --test file_commands --target "$TARGET" || status=$?
           exit "$status"
+
+      # The cases need the real system: Wine and Linux answer differently.
+      # Windows only reports until its first real answers have been compared.
+      - name: Compare tclvm's paths with C Tcl 9.1 on Windows and macOS
+        if: >-
+          github.event_name == 'workflow_dispatch' && inputs.native_release_build_proof &&
+          !startsWith(github.ref, 'refs/tags/v') && matrix.program.id == 'tcl' &&
+          (matrix.platform.id == 'win32-x64' || matrix.platform.id == 'darwin-arm64')
+        continue-on-error: ${{ matrix.platform.id == 'win32-x64' }}
+        env:
+          TCLVM: target/${{ matrix.platform.target }}/debug/tclvm${{ runner.os == 'Windows' && '.exe' || '' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          .claude/skills/fetch-tcl-source/fetch_tcl_source.sh 9.1
+          cargo build --locked -p tcl-vm-cli --bin tclvm --target "${{ matrix.platform.target }}"
+          python3 tests/native_paths/check.py "$TCLVM" --tcl-library tmp/tcl9.1.0/library
 
   # The per-architecture ELF gates above catch ABI drift at the producer. This
   # fan-in repeats them over the uploaded release bytes, then starts the exact
@@ -3746,6 +3695,80 @@ jobs:
         run: |
           gh release upload "${{ steps.tag.outputs.tag }}" dist/SHA256SUMS.cosign.bundle \
             --repo "${{ github.repository }}" --clobber
+
+  # Container images of the released x86_64 and arm64 Linux binaries: the same
+  # bytes the Release carries, checked against its signed SHA256SUMS, never a
+  # rebuild. The registry login is this job's own github.token, so there is no
+  # stored credential, but a pushed image is public all the same: the job is
+  # off until PUBLISH_CONTAINER_IMAGES is set, and it waits for approval on the
+  # `container-registry` Environment. Create that Environment with a required
+  # reviewer and a v*-tag-only policy BEFORE setting the variable, because
+  # GitHub makes a missing one on the fly without any protection.
+  publish-container-images:
+    if: startsWith(github.ref, 'refs/tags/v') && vars.PUBLISH_CONTAINER_IMAGES == 'true'
+    needs: [publish-native-binaries, publish-checksums]
+    runs-on: ubuntu-24.04
+    environment: container-registry
+    permissions:
+      contents: read # gh release download
+      packages: write # push to ghcr.io, attach the attestation
+      id-token: write # keyless signing of the attestation
+      attestations: write # actions/attest-build-provenance writes here
+    env:
+      REGISTRY: ghcr.io/${{ github.repository_owner }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 1
+
+      - name: Download the released Linux binaries
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download "$GITHUB_REF_NAME" --dir dist \
+            --pattern 'SHA256SUMS*' \
+            --pattern '*-x86_64-unknown-linux-gnu' \
+            --pattern '*-aarch64-unknown-linux-gnu'
+
+      - name: Install cosign
+        uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+        with:
+          cosign-release: 'v2.6.5'
+
+      - name: Verify the signature of SHA256SUMS
+        run: |
+          cosign verify-blob --bundle dist/SHA256SUMS.cosign.bundle \
+            --certificate-identity "$GITHUB_SERVER_URL/$GITHUB_WORKFLOW_REF" \
+            --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+            dist/SHA256SUMS
+
+      - name: Test the images before anything is pushed
+        run: |
+          scripts/release/container_images.sh build "$GITHUB_REF_NAME" dist
+          scripts/release/test_container_images.sh "$GITHUB_REF_NAME"
+
+      - name: Build and push both architectures
+        id: push
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          printf '%s' "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          scripts/release/container_images.sh push "$GITHUB_REF_NAME" dist "$REGISTRY" \
+            >> "$GITHUB_OUTPUT"
+
+      - name: Attest CLI image provenance
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-name: ${{ env.REGISTRY }}/tcl-lsp-cli
+          subject-digest: ${{ steps.push.outputs.cli }}
+          push-to-registry: true
+
+      - name: Attest developer image provenance
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-name: ${{ env.REGISTRY }}/tcl-lsp-dev
+          subject-digest: ${{ steps.push.outputs.dev }}
+          push-to-registry: true
 
   # VS Code Marketplace publish.  The publish token (VSCE_PAT) is an
   # Environment secret on `marketplace-vscode` — a protected Environment
