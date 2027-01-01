@@ -1013,3 +1013,31 @@ fn w210_after_a_command_that_the_set_up_defines_3093() {
         check_reports(&["8.6", "9.0"], &[class]);
     }
 }
+
+/// A command that one test's script defines is there for the next test.
+#[test]
+fn w210_after_a_command_that_an_earlier_test_defines_3093() {
+    const CASES: &[Case] = &[
+        right(
+            "package require tcltest\n::tcltest::test s d -setup {proc q {} {set ::b 1}}\n\
+             ::tcltest::test t d -setup q -body {set b}",
+            &[],
+        ),
+        right(
+            "package require tcltest\n\
+             ::tcltest::test t d -setup {proc q {} {set ::b 1}; proc r {} q; r} -body {set b}",
+            &[],
+        ),
+        right(
+            "package require tcltest\n::tcltest::test s d -setup {proc q {} {set ::b 1}}\n\
+             ::tcltest::test t d -setup {proc r {} {}; r} -body {set b}",
+            &["b"],
+        ),
+        right(
+            "package require tcltest\n\
+             ::tcltest::test t d -setup {proc q {} {set ::b 1}; proc r {} {}; r} -body {set b}",
+            &["b"],
+        ),
+    ];
+    check(CASES);
+}

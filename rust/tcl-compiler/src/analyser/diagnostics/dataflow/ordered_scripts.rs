@@ -388,6 +388,8 @@ struct Reads<'a> {
     traced: bool,
     work_left: usize,
     guards: &'a Guards<'a>,
+    /// What the commands may write that these scripts define.
+    defined: FxHashSet<String>,
     /// Whether an earlier pass of a loop around the host binds a name.
     rebinds: &'a dyn Fn(&str) -> bool,
     /// The guard of the scripts being replayed.
@@ -1469,7 +1471,8 @@ impl Reads<'_> {
                 self.unknown_command(flow);
             }
             if !self.guards.defines(&lookup, at) {
-                self.may_write(Some(self.guards.written_by_script_definitions()), flow);
+                let written = self.guards.written_by_script_definition(&lookup);
+                self.may_write(written.or_else(|| Some(self.defined.clone())), flow);
                 Self::may_write_given(&values, flow);
                 return;
             }
@@ -1960,7 +1963,7 @@ impl Reads<'_> {
         let at = head.source().span.start() + base;
         match word.literal() {
             None => {
-                self.may_write(Some(self.guards.written_by_script_definitions()), flow);
+                self.may_write(Some(self.defined.clone()), flow);
                 Self::may_write_given(words, flow);
             }
             Some(name) if self.guards.defines(name, at) => {
@@ -2958,12 +2961,23 @@ impl Reads<'_> {
         let dispatch_uncertain = facts.dispatch_uncertain;
         let transitions = call.state_transitions();
         for fact in transitions.facts() {
-            match fact.transition {
-                StateTransition::CommandBinding(CommandBindingTransition::Define { .. }) => {
-                    self.guards.define_in_script(command);
+            let StateTransition::CommandBinding(binding) = &fact.transition else {
+                continue;
+            };
+            match binding {
+                // The index has those outside the scripts of tests.
+                CommandBindingTransition::Define { name, .. } => {
+                    let name = name.literal().unwrap_or_default();
+                    if !self.guards.defines(name, command.start()) {
+                        let written = self.guards.define_in_script(name, command);
+                        self.defined.extend(written);
+                    }
                 }
-                StateTransition::CommandBinding(CommandBindingTransition::Alias { .. }) => {
-                    self.guards.alias_in_script(call.words.arguments());
+                CommandBindingTransition::Alias { alias, .. } => {
+                    let name = alias.literal().unwrap_or_default();
+                    let words = call.words.arguments();
+                    self.defined
+                        .extend(self.guards.alias_in_script(name, words));
                 }
                 _ => {}
             }
@@ -4671,6 +4685,7 @@ impl Hosts<'_> {
                 call.trace_evidence(self.trace_possible, frame.trace_evidence, self.host_count);
             let mut reads = Reads {
                 analyser,
+                defined: FxHashSet::default(),
                 registry,
                 fu,
                 declared_heads,
