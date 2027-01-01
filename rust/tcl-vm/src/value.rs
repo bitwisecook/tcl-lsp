@@ -139,10 +139,20 @@ enum IntRep {
     /// one, was generated from it: a canonical list (`TclListObjIsCanonical`).
     List(Rc<Vec<Value>>),
     /// A list read from the string the value keeps, which need not be the
-    /// list's canonical spelling.
+    /// list's canonical spelling. Where the value is [`Obj::string_typed`], it
+    /// is no list to C, and these are the elements its string had last.
     ParsedList(Rc<Vec<Value>>),
     /// A dictionary.
     Dict(Rc<DictRep>),
+}
+
+/// Whether `items` are as a parse of their list's string makes them.
+fn are_plain_strings(items: &[Value]) -> bool {
+    items.iter().all(|item| {
+        !item.is_string_typed()
+            && matches!(&*item.0.intrep.borrow(), IntRep::Str)
+            && item.0.string.borrow().is_some()
+    })
 }
 
 impl Value {
@@ -328,14 +338,6 @@ impl Value {
         match &*self.0.intrep.borrow() {
             IntRep::Double(f) => Some(*f),
             IntRep::Int(n) if number::double_read_widens_held_int() => Some(*n as f64),
-            _ => None,
-        }
-    }
-
-    /// The elements of the list this value already holds, with no string read.
-    pub(crate) fn list_items_rep(&self) -> Option<Rc<Vec<Value>>> {
-        match &*self.0.intrep.borrow() {
-            IntRep::List(items) | IntRep::ParsedList(items) => Some(Rc::clone(items)),
             _ => None,
         }
     }
@@ -582,6 +584,10 @@ impl Value {
     /// The elements if this object already holds a list representation.
     #[must_use]
     pub fn existing_list(&self) -> Option<Rc<Vec<Value>>> {
+        self.held_elements().filter(|_| !self.is_string_typed())
+    }
+
+    fn held_elements(&self) -> Option<Rc<Vec<Self>>> {
         match &*self.0.intrep.borrow() {
             IntRep::List(items) | IntRep::ParsedList(items) => Some(Rc::clone(items)),
             _ => None,
@@ -599,6 +605,9 @@ impl Value {
         let (IntRep::List(held) | IntRep::ParsedList(held)) = intrep else {
             return false;
         };
+        if obj.string_typed.get() && !are_plain_strings(held) {
+            return false;
+        }
         let mut held = std::mem::take(held);
         Rc::make_mut(&mut held).extend_from_slice(items);
         *intrep = IntRep::List(held);
@@ -609,7 +618,9 @@ impl Value {
     }
 
     fn list_rep(&self) -> Result<Rc<Vec<Value>>, TclError> {
-        if let Some(items) = self.existing_list() {
+        if let Some(items) = self.held_elements()
+            && (!self.is_string_typed() || are_plain_strings(&items))
+        {
             return Ok(items);
         }
         // A dictionary read from a string is parsed again: its repeated keys
@@ -703,8 +714,14 @@ impl Value {
 
     /// Convert the value to C's string type, whatever it holds.
     pub(crate) fn to_string_type(&self) -> TclText {
-        self.forget_list_rep();
         let text = self.to_text();
+        match self.held_elements() {
+            // What the string would be parsed to again.
+            Some(items) if self.0.string.borrow().is_some() && are_plain_strings(&items) => {
+                *self.0.intrep.borrow_mut() = IntRep::ParsedList(items);
+            }
+            _ => self.forget_list_rep(),
+        }
         if !self.0.string_typed.replace(true) {
             self.forget_number_digits(&text);
             if self.held_bytes().is_some() {
@@ -759,7 +776,7 @@ impl Value {
 
     /// Replace a list representation after a string, regexp or script read.
     fn forget_list_rep(&self) {
-        let Some(items) = self.existing_list() else {
+        let Some(items) = self.held_elements() else {
             return;
         };
         let _ = self.to_text();
@@ -993,6 +1010,23 @@ mod tests {
         assert_eq!(script_evaluation(&[Value::empty()]), Compiled);
         let comment = Value::list(vec![Value::string("#c")]);
         assert_eq!(script_evaluation(&[list(), comment]), Compiled);
+    }
+
+    #[test]
+    fn a_string_read_keeps_the_elements_a_parse_would_give() {
+        let same = |list: &Value, items: &Rc<Vec<Value>>| {
+            Rc::ptr_eq(&list.as_list().expect("a list"), items)
+        };
+        let list = Value::list(vec![Value::string("a"), Value::string("b c")]);
+        let items = list.as_list().expect("a list");
+        list.to_string_type();
+        assert!(list.existing_list().is_none());
+        assert!(same(&list, &items));
+
+        let numbers = Value::list(vec![Value::string("a"), Value::int(5)]);
+        let items = numbers.as_list().expect("a list");
+        numbers.to_string_type();
+        assert!(!same(&numbers, &items));
     }
 
     /// `TclCompileListCmd` pushes `[list …]` of literal words as its list
