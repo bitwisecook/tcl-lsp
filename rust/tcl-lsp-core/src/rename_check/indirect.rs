@@ -24,6 +24,7 @@ use std::collections::{HashMap, HashSet};
 
 use tcl_compiler::alias::{aliases_made, moved_command};
 use tcl_compiler::naming::is_dynamic_word;
+use tcl_compiler::segmenter::WordFragment;
 use tcl_lexer::{Span, TokenType};
 use tcl_registry::hooks::LoweringHookId;
 use tcl_registry::spec::OoContextFact;
@@ -45,6 +46,7 @@ use crate::member_sites::contains;
 
 const TOLD: &str = "the program uses the name of a method as a command here, and a method and a \
                     command have the renamed name";
+const BUILT: &str = "the program puts a command name together here, and it can be the old name";
 const JOINED: &str = "these parts make the old name";
 
 /// A class or procedure with the name of a method, where the program runs a
@@ -348,6 +350,55 @@ pub(super) fn joined_from_parts(program: &Program<'_>) -> Option<Finding> {
             })
         })
     })
+}
+
+/// A call of the procedure whose name is put together in the call: `cmd_$c`.
+pub(super) fn called_by_a_built_name(program: &Program<'_>) -> Option<Finding> {
+    let Kind::Procedure(_) = program.target.kind else {
+        return None;
+    };
+    first(program, BUILT, |scan, statement| {
+        let head = statement.definition.is_none().then_some(0);
+        let words = head.into_iter().chain(scan.computed_uses(statement));
+        let name = program.target.name.as_str();
+        words.into_iter().find(|word| {
+            let fragments = statement.command.word_fragments.get(*word);
+            fragments.is_some_and(|fragments| can_make(fragments, name))
+        })
+    })
+}
+
+/// Whether the word has a written and a computed part and can begin with the
+/// command `name`, in any namespace.
+fn can_make(fragments: &[WordFragment], name: &str) -> bool {
+    let mut pattern = String::new();
+    for fragment in fragments {
+        let text = match fragment.token.kind {
+            TokenType::Esc => fragment.text.as_str(),
+            TokenType::Str => return false,
+            _ => {
+                pattern.push('*');
+                continue;
+            }
+        };
+        let text = if pattern.is_empty() {
+            text.trim_start()
+        } else {
+            text
+        };
+        let first_word = text.split(char::is_whitespace).next().unwrap_or_default();
+        for c in first_word.chars() {
+            if matches!(c, '*' | '?' | '[' | ']' | '\\') {
+                pattern.push('\\');
+            }
+            pattern.push(c);
+        }
+        if first_word.len() < text.len() {
+            break;
+        }
+    }
+    let last_part = key_tail(&pattern);
+    last_part.contains('*') && last_part.contains(|c| c != '*') && string_match(last_part, name)
 }
 
 /// Whether the command makes one text from its words, as `append` does and

@@ -1133,3 +1133,39 @@ fn an_ensemble_that_a_moved_procedure_or_a_script_names() {
         );
     }
 }
+
+#[test]
+fn a_call_by_a_name_that_is_put_together_refuses() {
+    let program = |call: &str| {
+        format!("proc |cmd_work {{}} {{return 1}}\nproc go {{c n}} {{{call}}}\nputs [go work x]\n")
+    };
+    for call in [
+        "cmd_$c",
+        "return [cmd_$c]",
+        "${n}_work",
+        "cmd_${n}rk",
+        "cmd_[string tolower $c] 1",
+        "eval cmd_$c",
+        "eval \"cmd_$c 1\"",
+        "::cmd_$c",
+        "${n}::cmd_$c",
+        "after idle cmd_$c",
+    ] {
+        // The value stays the same, so a new name that fits is no better.
+        for new_name in ["x", "cmd_job"] {
+            refused(&program(call), new_name, "line 2");
+        }
+    }
+    for call in [
+        "$c",
+        "::$c",
+        "${n}::$c",
+        "act_$c",
+        "cmd_$c-",
+        "puts cmd_$c",
+        "cmd_${n}::$c",
+        "puts $c; # cmd_$c",
+    ] {
+        renamed(&program(call), "x").expect(call);
+    }
+}

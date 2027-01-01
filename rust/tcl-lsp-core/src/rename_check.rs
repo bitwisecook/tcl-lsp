@@ -81,6 +81,38 @@ pub fn has_a_pattern_for_one(source: &str, old_name: &str, new_name: &str) -> bo
         })
 }
 
+/// Whether a file can call the procedure `name` although it doesn't hold the
+/// name: it has a word such as `cmd_$c` whose written start or end fits. It
+/// reads the text alone, so it also says yes to words that are no call.
+#[must_use]
+pub fn has_a_built_name(source: &str, name: &str) -> bool {
+    let is_end = |c: char| c.is_whitespace() || ";\"{}[]$".contains(c);
+    let fits_before = |at: usize| {
+        let front = source[..at].rsplit(is_end).next().unwrap_or_default();
+        let front = tcl_syntax::naming::key_tail(front);
+        !front.is_empty() && name.starts_with(front)
+    };
+    let fits_after = |at: usize| {
+        let back = source[at..].split(is_end).next().unwrap_or_default();
+        !back.is_empty() && name.ends_with(back)
+    };
+    source
+        .match_indices(['$', '[', ']', '}'])
+        .any(|(at, found)| match found {
+            "$" => {
+                let after = &source[at + 1..];
+                let rest = after.trim_start_matches(|c: char| c.is_alphanumeric() || c == '_');
+                let rest = match rest.split_once(')') {
+                    Some((key, rest)) if key.starts_with('(') => rest,
+                    _ => rest,
+                };
+                fits_before(at) || fits_after(source.len() - rest.len())
+            }
+            "[" => fits_before(at),
+            _ => fits_after(at + 1),
+        })
+}
+
 /// What a rename changes the name of.
 pub struct Renamed {
     /// The old name.
@@ -190,7 +222,7 @@ pub fn refusal_while(
 ) -> Option<RenameRefusal> {
     let program = Program::of(documents, goes_on)?;
     let flow = LazyFlow::of(&program);
-    let steps: [Step<'_>; 31] = [
+    let steps: [Step<'_>; 32] = [
         &|program| new_name::taken(program, new_name),
         &|program| new_name::changes_export(program, new_name),
         &ordinary::edits_another_name,
@@ -221,6 +253,7 @@ pub fn refusal_while(
         &indirect::for_a_channel_made_elsewhere,
         &|program| indirect::listed_by_a_pattern(program, new_name),
         &indirect::joined_from_parts,
+        &indirect::called_by_a_built_name,
         &|_| indirect::called_by_a_method_name(&flow),
     ];
     let finding = steps
@@ -339,6 +372,30 @@ mod tests {
         };
         assert!(checked(1000, &goes_on).is_none());
         assert!(asked.get() < 20, "{}", asked.get());
+    }
+
+    #[test]
+    fn a_text_tells_that_it_can_build_a_name() {
+        for text in [
+            "cmd_$c",
+            "return [::n::cmd_[string tolower $c] 1]",
+            "eval \"cmd_$c 1\"",
+            "${n}_work 1",
+            "$n-work",
+            "$n(a b)rk",
+            "[first $n]work",
+        ] {
+            assert!(has_a_built_name(text, "cmd_work") || has_a_built_name(text, "cmd-work"));
+        }
+        for text in [
+            "$c",
+            "act_$c",
+            "cmd_${n}::$c",
+            "[list cmd $c]",
+            "if {$a} {b}",
+        ] {
+            assert!(!has_a_built_name(text, "help_work"), "{text}");
+        }
     }
 
     #[test]
