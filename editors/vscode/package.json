@@ -11192,13 +11192,13 @@
     "@vscode/vsce": "^4.1.1",
     "c8": "^12.0.0",
     "d3-flame-graph": "5.0.0",
-    "d3-selection": "3.0.0",
+    "d3-selection": "3.0.1",
     "esbuild": "^0.28.2",
-    "glob": "^15.0.5",
+    "glob": "^15.0.17",
     "mocha": "^12.0.3",
     "ovsx": "^1.5.0",
     "prettier": "^3.10.3",
-    "typescript": "~7.0.2",
+    "typescript": "~7.1.2",
     "vscode-oniguruma": "^2.0.1",
     "vscode-textmate": "^9.4.0"
   },
@@ -11210,7 +11210,7 @@
   "overrides": {
     "cross-spawn": "^7.1.2",
     "glob": "$glob",
-    "minimatch": "^11.0.10",
+    "minimatch": "^11.0.31",
     "@vscode/wasm-wasi-lsp": {
       "vscode-languageclient": "$vscode-languageclient"
     },
