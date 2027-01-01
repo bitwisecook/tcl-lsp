@@ -64,8 +64,8 @@ use tcl_core_types::DiagCode;
 const SEARCH_ROOTS: &[&str] = &[
     // The XC translatability family (`XC###`) is produced by the iRule -> F5
     // Distributed Cloud translator, not by the analyser.
-    "rust/f5-xc/src",
-    "rust/tcl-bigip/src",
+    "rust/.deps/f5-xc-rs/crates/f5-xc/src",
+    "rust/.deps/bigip-conf-rs/crates/bigip-conf/src",
     "rust/tcl-compiler/src",
     "rust/tcl-lsp-core/src",
     "rust/tcl-lsp-server/src",

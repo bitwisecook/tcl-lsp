@@ -40,8 +40,6 @@
 //!   and callback surface inventory.
 //! - `diag-tables` — generate the `docs/generated/` code tables from the
 //!   `DiagCode` catalogue (`--check` to verify instead of write).
-//! - `f5-query-builtins-doc` — verify `docs/references/f5_query/builtins.md`
-//!   documents exactly the builtins `tcl-bigip-query` registers.
 //! - `bigip-data-schema` — verify the hand-maintained BIG-IP object-spec data
 //!   is internally consistent.
 //! - `catalogue-callers` — hold every spelling of `DialectProfile::all()`,
@@ -96,7 +94,6 @@ mod diag_tables;
 mod dialect_drift;
 mod editor_extensions;
 mod environment;
-mod f5query_builtins_doc;
 mod fp_sweep;
 mod gen_ai;
 mod gen_bundled_environments;
@@ -126,7 +123,6 @@ mod tcltest_sweep;
 mod util;
 mod value_transfers;
 mod version;
-mod workflow_sync;
 
 /// Native build/check tasks for the tcl-lsp workspace.
 #[derive(Parser)]
@@ -179,17 +175,6 @@ enum Command {
     WasmBacking {
         /// Verify backing + report are in sync instead of rewriting; exit
         /// non-zero on a gap, a stale classification, or report drift.
-        #[arg(long)]
-        check: bool,
-    },
-
-    /// Verify `docs/references/f5_query/builtins.md` documents exactly the
-    /// builtins `tcl-bigip-query` registers — no more, no fewer.
-    #[command(name = "f5-query-builtins-doc")]
-    F5QueryBuiltinsDoc {
-        /// Accepted for symmetry with the other gates (the lint always
-        /// verifies; there is no generated form to write — see the module
-        /// doc comment for why).
         #[arg(long)]
         check: bool,
     },
@@ -279,6 +264,10 @@ enum Command {
         /// them; exit non-zero on drift.
         #[arg(long)]
         check: bool,
+        /// The `tcl/` directory of a `bigip-irule-testing` checkout, to read
+        /// mocks from and write data to.
+        #[arg(long)]
+        harness_dir: std::path::PathBuf,
     },
 
     /// Generate the Zed tree-sitter highlight query command lists from the
@@ -325,14 +314,6 @@ enum Command {
     /// check the MCP KCS note's tool table against the `tcl-mcp` catalogue.
     GenAiDiagnostics {
         /// Verify instead of rewriting; exit non-zero on drift.
-        #[arg(long)]
-        check: bool,
-    },
-
-    /// Verify the installed `.github/workflows/` copies still match their
-    /// canonical sources under `rust/bigip-report-gen/python/deploy/`.
-    WorkflowSync {
-        /// Verify instead of reinstalling; exit non-zero on drift.
         #[arg(long)]
         check: bool,
     },
@@ -527,7 +508,6 @@ fn main() -> anyhow::Result<ExitCode> {
         Command::AuditOptionDialects { check } => audit_option_dialects::run(check),
         Command::CallbackInventory { check } => callback_inventory::run(check),
         Command::WasmBacking { check } => command_backing::run(check),
-        Command::F5QueryBuiltinsDoc { check } => f5query_builtins_doc::run(check),
         Command::BigipDataSchema { check } => bigip_data_schema::run(check),
         Command::DiagTables { check } => diag_tables::run(check),
         Command::DiagEmissionCheck => Ok(diag_emission::run()),
@@ -537,14 +517,15 @@ fn main() -> anyhow::Result<ExitCode> {
         Command::GenEditorConfigs { check } => gen_editor_configs::run(check),
         Command::GenEditorDialects { check } => gen_editor_dialects::run(check),
         Command::GenEnvironmentDocs { check } => gen_environment_docs::run(check),
-        Command::GenIruleTestData { check } => gen_irule_test_data::run(check),
+        Command::GenIruleTestData { check, harness_dir } => {
+            gen_irule_test_data::run(check, &harness_dir)
+        }
         Command::GenZedQueries { check } => gen_zed_queries::run(check),
         Command::GenTmlanguageKeywords { check } => gen_tmlanguage_keywords::run(check),
         Command::GenEditorSettings { check } => gen_editor_settings::run(check),
         Command::GenVscodePackage { check } => gen_vscode_package::run(check),
         Command::GenJetbrainsCatalog { check } => gen_jetbrains::run(check),
         Command::GenAiDiagnostics { check } => gen_ai::run(check),
-        Command::WorkflowSync { check } => workflow_sync::run(check),
         Command::DialectDrift { check } => Ok(dialect_drift::run(check)),
         Command::NumberDrift { check } => Ok(number_drift::run(check)),
         Command::ResolutionDrift { check } => Ok(resolution_drift::run(check)),

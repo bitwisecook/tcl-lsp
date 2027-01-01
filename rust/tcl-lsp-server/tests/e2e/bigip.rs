@@ -322,6 +322,108 @@ fn extract_linked_objects_stops_at_the_requested_depth() {
     );
 }
 
+/// The `header` of each node, and each edge as a pair of headers.
+fn linked_headers(conf: &str, root: &str) -> (BTreeSet<String>, BTreeSet<(String, String)>) {
+    let mut lsp = Lsp::bigip();
+    let uri = bigip_uri();
+    lsp.open_document(&uri, conf);
+    lsp.await_diagnostics_version(&uri, Some(1), Duration::from_secs(30));
+    let result = lsp.execute_command(
+        "tcl-lsp.extractLinkedObjects",
+        serde_json::json!([
+            uri,
+            conf.find(root).expect("root"),
+            4,
+            400,
+            serde_json::Value::Null
+        ]),
+    );
+    let header_of = |id: &serde_json::Value| -> String {
+        result["nodes"]
+            .as_array()
+            .expect("nodes")
+            .iter()
+            .find(|node| &node["id"] == id)
+            .and_then(|node| node["header"].as_str())
+            .expect("header")
+            .to_owned()
+    };
+    let nodes = result["nodes"].as_array().expect("nodes");
+    let edges = result["edges"].as_array().expect("edges");
+    (
+        nodes.iter().map(|node| header_of(&node["id"])).collect(),
+        edges
+            .iter()
+            .map(|edge| (header_of(&edge["source"]), header_of(&edge["target"])))
+            .collect(),
+    )
+}
+
+#[test]
+fn extract_linked_objects_follows_a_firewall_rule_to_its_address_list() {
+    let conf = "\
+security firewall address-list /Common/web_servers { }
+security firewall rule-list /Common/rl_web {
+    rules {
+        allow_https {
+            action accept
+            destination { address-lists { /Common/web_servers } }
+        }
+    }
+}
+";
+    let (_, edges) = linked_headers(conf, "security firewall rule-list");
+    assert!(
+        edges.contains(&(
+            "security firewall rule-list /Common/rl_web".to_owned(),
+            "security firewall address-list /Common/web_servers".to_owned(),
+        )),
+        "{edges:?}"
+    );
+}
+
+#[test]
+fn extract_linked_objects_keeps_a_gtm_rule_in_the_gtm_domain() {
+    let conf = "\
+ltm pool /Common/app_pool {
+    members {
+        /Common/10.0.0.11:80 { }
+    }
+}
+gtm pool a /Common/app_pool { }
+gtm rule /Common/geo_rule {
+    when DNS_REQUEST {
+        pool /Common/app_pool
+    }
+}
+";
+    let (nodes, _) = linked_headers(conf, "gtm rule");
+    assert!(nodes.contains("gtm pool a /Common/app_pool"), "{nodes:?}");
+    assert!(!nodes.contains("ltm pool /Common/app_pool"), "{nodes:?}");
+}
+
+#[test]
+fn extract_linked_objects_ranges_span_the_whole_stanza() {
+    let mut lsp = Lsp::bigip();
+    let uri = bigip_uri();
+    lsp.open_document(&uri, LINKED_CONF);
+    lsp.await_diagnostics_version(&uri, Some(1), Duration::from_secs(30));
+    let offset = LINKED_CONF.find("ltm pool").expect("fixture");
+    let result = lsp.execute_command(
+        "tcl-lsp.extractLinkedObjects",
+        serde_json::json!([uri, offset, 0, 400, serde_json::Value::Null]),
+    );
+    // From the header to just past the closing brace.
+    assert_eq!(
+        result["nodes"][0]["range"],
+        serde_json::json!({
+            "start": { "line": 3, "character": 0 },
+            "end": { "line": 8, "character": 1 },
+        }),
+        "{result}"
+    );
+}
+
 #[test]
 fn extract_linked_objects_is_null_away_from_every_object() {
     let mut lsp = Lsp::bigip();

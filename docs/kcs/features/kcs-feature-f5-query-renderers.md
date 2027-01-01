@@ -88,7 +88,7 @@ f5 q --raw 'length(.ltm.virtual[])' bigip.conf
 
 The full builtin catalogue (`length`, `select`, `map`, `ip`, `in_cidr`, `refs`,
 `referenced_by`, `url_get`, …) is documented at
-[`docs/references/f5_query/builtins.md`](../../references/f5_query/builtins.md)
+[`docs/references/f5_query/builtins.md`](https://github.com/bitwisecook/f5q-rs/blob/main/docs/references/f5_query/builtins.md)
 and surfaced via `f5 q --help-builtins`.
 
 ## Example
@@ -122,5 +122,5 @@ t2_c04_vip:443        |                  v#########^
 
 - [KCS: how-to — reproduce an HTTP monitor with `f5`](../kcs-howto-reproduce-http-monitor-with-query.md)
 - [KCS: how-to — compose query streams](../kcs-howto-compose-query-streams.md)
-- [Design — `f5 query` renderer contract](../../design/f5/f5-query-renderer-contract.md)
+- [Design — `f5 query` renderer contract](https://github.com/bitwisecook/f5q-rs/blob/main/docs/design/f5/f5-query-renderer-contract.md)
 - [KCS feature index](README.md)
