@@ -1,0 +1,7 @@
+round 4 wait 1.130669786940868: old after the cancel, repaired after a complete rebuild ['noop1', 'noop2'] ['noop0', 'noop2'] want ['noop0', 'noop2']
+round 6 wait 0.9758046865903766: mixed after the cancel, repaired after a complete rebuild ['noop0', 'noop2'] ['noop1', 'noop2'] want ['noop1', 'noop2']
+round 10 wait 0.960116736515466: mixed after the cancel, repaired after a complete rebuild ['noop0', 'noop1'] ['noop0', 'noop2'] want ['noop0', 'noop2']
+round 12 wait 1.6120880719021113: mixed after the cancel, repaired after a complete rebuild ['noop0', 'noop2'] ['noop1', 'noop2'] want ['noop1', 'noop2']
+round 14 wait 1.2338708198001862: mixed after the cancel, repaired after a complete rebuild ['noop1', 'noop2'] ['noop0', 'noop1'] want ['noop0', 'noop1']
+{('new', 'finished'): 6, ('old', 'cancelled, packs reloaded'): 2, ('mixed', 'reported'): 4, ('old', 'reported'): 4} reload takes [1.07, 1.57, 2.19, 1.54, 0.76]
+cancelled 10 finished 6 lasting faults 0

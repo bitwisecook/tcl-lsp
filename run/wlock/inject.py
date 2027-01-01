@@ -24,6 +24,8 @@ t='''
         let uri = Uri::from_file_path(dir.join("a.tcl")).unwrap();
         let text = "churnnoop0 1\\nchurnnoop1 1\\n";
         backend.did_open(DidOpenTextDocumentParams { text_document: tower_lsp_server::ls_types::TextDocumentItem { uri: uri.clone(), language_id: "tcl".to_owned(), version: 1, text: text.to_owned() } }).await;
+        *backend.workspace_scan_persist_index.lock().await = Some(Arc::new(std::sync::atomic::AtomicBool::new(true)));
+        backend.scan_workspace(false).await;
         let show = async |what: &str| {
             crate::rt::sleep(std::time::Duration::from_secs(3)).await;
             let d = backend.full_diagnostics_for(&uri, Arc::from(text), "tcl9.0".to_owned(), "tcl").await;
@@ -35,9 +37,9 @@ t='''
         pack(1);
         let reader = backend.db.snapshot("held-zz").await;
         let rel = std::thread::spawn(move || { std::thread::sleep(std::time::Duration::from_millis(1500)); drop(reader); });
-        let h = crate::rt::spawn({ let backend = backend.clone(); async move { backend.reload_spec_packs(ReloadTrigger::RebuildIndex).await } });
+        let h = crate::rt::spawn({ let backend = backend.clone(); async move { let _ = backend.rebuild_workspace_index().await; } });
         if hold {
-            for _ in 0..1000 { if backend.db.try_lock().is_err() { break; } crate::rt::sleep(std::time::Duration::from_millis(1)).await; }
+            for _ in 0..1400 { if backend.db.try_lock().is_err() { break; } crate::rt::sleep(std::time::Duration::from_millis(1)).await; }
             println!("ZZ write waits: {}", backend.db.try_lock().is_err());
             h.abort();
             println!("ZZ dropped: {}", h.await.is_err());

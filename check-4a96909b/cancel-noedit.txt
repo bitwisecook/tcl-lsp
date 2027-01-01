@@ -1,0 +1,12 @@
+== p10m37
+round 4 wait 0.6024960884640211: old after the cancel, repaired after a complete rebuild ['noop1', 'noop2'] ['noop0', 'noop2'] want ['noop0', 'noop2']
+round 6 wait 0.5199736594768576: mixed after the cancel, repaired after a complete rebuild ['noop0', 'noop2'] ['noop1', 'noop2'] want ['noop1', 'noop2']
+round 10 wait 0.5203719572810904: mixed after the cancel, repaired after a complete rebuild ['noop0', 'noop1'] ['noop0', 'noop2'] want ['noop0', 'noop2']
+{('new', 'finished'): 5, ('old', 'cut before the report'): 5, ('mixed', 'cut before the report'): 2} reload takes [0.66, 0.88, 0.78, 0.83, 1.1]
+cancelled 7 finished 5 lasting faults 0
+== p10k1
+round 4 wait 1.1308754068456106: old after the cancel, repaired after a complete rebuild ['noop1', 'noop2'] ['noop0', 'noop2'] want ['noop0', 'noop2']
+round 6 wait 0.9759821432351208: mixed after the cancel, repaired after a complete rebuild ['noop0', 'noop2'] ['noop1', 'noop2'] want ['noop1', 'noop2']
+round 10 wait 0.9767297417673467: mixed after the cancel, repaired after a complete rebuild ['noop0', 'noop1'] ['noop0', 'noop2'] want ['noop0', 'noop2']
+{('new', 'finished'): 5, ('old', 'cut before the report'): 5, ('mixed', 'cut before the report'): 2} reload takes [1.21, 1.45, 1.72, 1.57, 1.67]
+cancelled 7 finished 5 lasting faults 0

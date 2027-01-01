@@ -1,0 +1,101 @@
+tcl-lsp-server-p10m37 seed 13: 165 steps {'open': 23, 'dropclose': 5, 'answers': 108, 'errors': 0, 'command': 19, 'close': 10, 'pack': 9, 'disk': 1, 'edit': 132, 'conf': 8} open 58
+  probe median/p95/max 0.00 6.41 66.12 | requests 51.12 93.54 104.45
+  panics 0 []  unanswered 0 0
+  at rest after 27 s, fresh one 56 s
+  DIFF completion ident9.tcl len 590819 590820 
+     storm  "sortText": "C0_tree_tcl"}, {"detail": "1 param (workspace)", "insertText": "::tclcode", "kind": 3, "label": "tclcode", "sortText": "C0_tclcode"}, {"detail": "1 param (workspace)", "insertText": "::uevent::token::NewToken", "kind": 3, "lab 
+     fresh  "sortText": "C0_tree_tcl"}, {"detail": "1 param (workspace)", "insertText": "::uevent::token::NewToken", "kind": 3, "label": "NewToken", "sortText": "C0_NewToken"}, {"detail": "1 param (workspace)", "insertText": "::uevent::token::Remove",
+  DIFF completion metaclass17.tcl len 590763 590764 
+     storm  "sortText": "C0_tree_tcl"}, {"detail": "1 param (workspace)", "insertText": "::tclcode", "kind": 3, "label": "tclcode", "sortText": "C0_tclcode"}, {"detail": "1 param (workspace)", "insertText": "::uevent::token::NewToken", "kind": 3, "lab 
+     fresh  "sortText": "C0_tree_tcl"}, {"detail": "1 param (workspace)", "insertText": "::uevent::token::NewToken", "kind": 3, "label": "NewToken", "sortText": "C0_NewToken"}, {"detail": "1 param (workspace)", "insertText": "::uevent::token::Remove",
+  DIFF completion import47.tcl len 560621 560622 
+     storm  "sortText": "C0_tree_tcl"}, {"detail": "1 param (workspace)", "insertText": "::tclcode", "kind": 3, "label": "tclcode", "sortText": "C0_tclcode"}, {"detail": "1 param (workspace)", "insertText": "::uevent::token::NewToken", "kind": 3, "lab 
+     fresh  "sortText": "C0_tree_tcl"}, {"detail": "1 param (workspace)", "insertText": "::uevent::token::NewToken", "kind": 3, "label": "NewToken", "sortText": "C0_NewToken"}, {"detail": "1 param (workspace)", "insertText": "::uevent::token::Remove",
+  DIFF completion treeql8449.tcl len 560455 560456 
+     storm  "sortText": "C0_tree_tcl"}, {"detail": "1 param (workspace)", "insertText": "::tclcode", "kind": 3, "label": "tclcode", "sortText": "C0_tclcode"}, {"detail": "1 param (workspace)", "insertText": "::uevent::token::NewToken", "kind": 3, "lab 
+     fresh  "sortText": "C0_tree_tcl"}, {"detail": "1 param (workspace)", "insertText": "::uevent::token::NewToken", "kind": 3, "label": "NewToken", "sortText": "C0_NewToken"}, {"detail": "1 param (workspace)", "insertText": "::uevent::token::Remove",
+  RESULT 408 asked, different 9 {'completion': 9}
+tcl-lsp-server-p10m37 seed 45: 173 steps {'open': 28, 'edit': 139, 'command': 30, 'close': 20, 'answers': 98, 'errors': 0, 'pack': 11, 'dropclose': 2, 'conf': 3, 'disk': 1} open 56
+  probe median/p95/max 0.01 0.17 34.08 | requests 56.78 170.42 216.02
+  panics 0 []  unanswered 0 0
+  at rest after 14 s, fresh one 42 s
+  DIFF completion skiplist48.tcl len 614202 614201 
+     storm ": "C0_prng_chiSquared"}, {"detail": "1 param (workspace)", "insertText": "::struct::list::Dekey", "kind": 3, "label": "Dekey", "sortText": "C0_Dekey"}, {"detail": "1 param (workspace)", "insertText": "::struct::list::LdbJoin", "kind": 3, " 
+     fresh ": "C0_prng_chiSquared"}, {"detail": "1 param (workspace)", "insertText": "::stream", "kind": 3, "label": "stream", "sortText": "C0_stream"}, {"detail": "1 param (workspace)", "insertText": "::struct::list::Dekey", "kind": 3, "label": "Deke
+  DIFF completion _common27.tcl len 613908 613907 
+     storm ": "C0_prng_chiSquared"}, {"detail": "1 param (workspace)", "insertText": "::struct::list::Dekey", "kind": 3, "label": "Dekey", "sortText": "C0_Dekey"}, {"detail": "1 param (workspace)", "insertText": "::struct::list::LdbJoin", "kind": 3, " 
+     fresh ": "C0_prng_chiSquared"}, {"detail": "1 param (workspace)", "insertText": "::stream", "kind": 3, "label": "stream", "sortText": "C0_stream"}, {"detail": "1 param (workspace)", "insertText": "::struct::list::Dekey", "kind": 3, "label": "Deke
+  DIFF completion bibtex42.tcl len 583814 583813 
+     storm ": "C0_prng_chiSquared"}, {"detail": "1 param (workspace)", "insertText": "::struct::list::Dekey", "kind": 3, "label": "Dekey", "sortText": "C0_Dekey"}, {"detail": "1 param (workspace)", "insertText": "::struct::list::LdbJoin", "kind": 3, " 
+     fresh ": "C0_prng_chiSquared"}, {"detail": "1 param (workspace)", "insertText": "::stream", "kind": 3, "label": "stream", "sortText": "C0_stream"}, {"detail": "1 param (workspace)", "insertText": "::struct::list::Dekey", "kind": 3, "label": "Deke
+  DIFF completion export_wiki61.tcl len 584179 584178 
+     storm ": "C0_prng_chiSquared"}, {"detail": "1 param (workspace)", "insertText": "::struct::list::Dekey", "kind": 3, "label": "Dekey", "sortText": "C0_Dekey"}, {"detail": "1 param (workspace)", "insertText": "::struct::list::LdbJoin", "kind": 3, " 
+     fresh ": "C0_prng_chiSquared"}, {"detail": "1 param (workspace)", "insertText": "::stream", "kind": 3, "label": "stream", "sortText": "C0_stream"}, {"detail": "1 param (workspace)", "insertText": "::struct::list::Dekey", "kind": 3, "label": "Deke
+  RESULT 396 asked, different 8 {'completion': 8}
+tcl-lsp-server-p10m37 seed 501: 234 steps {'command': 31, 'pack': 12, 'answers': 146, 'errors': 0, 'open': 34, 'conf': 6, 'close': 28, 'edit': 202, 'dropclose': 5, 'disk': 1} open 51
+  probe median/p95/max 0.01 0.20 23.16 | requests 21.62 67.18 84.66
+  panics 0 []  unanswered 0 0
+  at rest after 12 s, fresh one 39 s
+  RESULT 366 asked, different 0 {}
+tcl-lsp-server-p10m37 seed 502: 223 steps {'open': 30, 'edit': 190, 'command': 26, 'answers': 145, 'errors': 0, 'pack': 16, 'dropclose': 5, 'disk': 3, 'close': 18, 'conf': 6} open 57
+  probe median/p95/max 0.03 9.19 9.91 | requests 25.67 65.52 69.94
+  panics 0 []  unanswered 0 0
+  at rest after 32 s, fresh one 34 s
+  RESULT 402 asked, different 0 {}
+tcl-lsp-server-p10m37 seed 503: 260 steps {'edit': 193, 'open': 33, 'answers': 193, 'errors': 0, 'close': 23, 'pack': 19, 'command': 33, 'conf': 7, 'dropclose': 2} open 58
+  probe median/p95/max 0.01 0.91 25.65 | requests 24.35 75.18 100.78
+  panics 0 []  unanswered 0 0
+  at rest after 22 s, fresh one 54 s
+  DIFF completion pt_cparam_config_critcl49.tcl len 581973 581972 
+     storm  "C0_CanonicalizeDivision"}, {"detail": "1 param (workspace)", "insertText": "::Extend", "kind": 3, "label": "Extend", "sortText": "C0_Extend"}, {"detail": "1 param (workspace)", "insertText": "::FileOf", "kind": 3, "label": "FileOf", "sort 
+     fresh  "C0_CanonicalizeDivision"}, {"detail": "1 param (workspace)", "insertText": "::Division", "kind": 3, "label": "Division", "sortText": "C0_Division"}, {"detail": "1 param (workspace)", "insertText": "::Extend", "kind": 3, "label": "Extend",
+  DIFF completion docserver61.tcl len 618387 618386 
+     storm  "C0_CanonicalizeDivision"}, {"detail": "1 param (workspace)", "insertText": "::Extend", "kind": 3, "label": "Extend", "sortText": "C0_Extend"}, {"detail": "1 param (workspace)", "insertText": "::FileOf", "kind": 3, "label": "FileOf", "sort 
+     fresh  "C0_CanonicalizeDivision"}, {"detail": "1 param (workspace)", "insertText": "::Division", "kind": 3, "label": "Division", "sortText": "C0_Division"}, {"detail": "1 param (workspace)", "insertText": "::Extend", "kind": 3, "label": "Extend",
+  DIFF completion verhoeff35.tcl len 582105 582104 
+     storm  "C0_CanonicalizeDivision"}, {"detail": "1 param (workspace)", "insertText": "::Extend", "kind": 3, "label": "Extend", "sortText": "C0_Extend"}, {"detail": "1 param (workspace)", "insertText": "::FileOf", "kind": 3, "label": "FileOf", "sort 
+     fresh  "C0_CanonicalizeDivision"}, {"detail": "1 param (workspace)", "insertText": "::Division", "kind": 3, "label": "Division", "sortText": "C0_Division"}, {"detail": "1 param (workspace)", "insertText": "::Extend", "kind": 3, "label": "Extend",
+  DIFF completion pool13.tcl len 612600 612599 
+     storm  "C0_CanonicalizeDivision"}, {"detail": "1 param (workspace)", "insertText": "::Extend", "kind": 3, "label": "Extend", "sortText": "C0_Extend"}, {"detail": "1 param (workspace)", "insertText": "::FileOf", "kind": 3, "label": "FileOf", "sort 
+     fresh  "C0_CanonicalizeDivision"}, {"detail": "1 param (workspace)", "insertText": "::Division", "kind": 3, "label": "Division", "sortText": "C0_Division"}, {"detail": "1 param (workspace)", "insertText": "::Extend", "kind": 3, "label": "Extend",
+  RESULT 408 asked, different 7 {'completion': 7}
+tcl-lsp-server-p10m37 seed 504: 203 steps {'edit': 170, 'open': 23, 'answers': 105, 'errors': 0, 'command': 22, 'pack': 17, 'conf': 10, 'dropclose': 4, 'close': 19} open 50
+  probe median/p95/max 0.01 0.10 30.60 | requests 32.53 134.34 166.04
+  panics 0 []  unanswered 0 0
+  at rest after 13 s, fresh one 43 s
+  RESULT 360 asked, different 0 {}
+tcl-lsp-server-p10m37 seed 505: 281 steps {'answers': 190, 'errors': 0, 'pack': 20, 'edit': 215, 'command': 34, 'close': 27, 'open': 38, 'conf': 11, 'dropclose': 4} open 57
+  probe median/p95/max 0.01 4.26 24.03 | requests 16.05 92.04 112.33
+  panics 0 []  unanswered 0 0
+  at rest after 19 s, fresh one 88 s
+  DIFF completion common53.tcl len 583059 583060 
+     storm Text": "C0_CloseParagraph"}, {"detail": "1 param (workspace)", "insertText": "::Map", "kind": 3, "label": "Map", "sortText": "C0_Map"}, {"detail": "1 param (workspace)", "insertText": "::PARA", "kind": 3, "label": "PARA", "sortText": "C0_PA 
+     fresh Text": "C0_CloseParagraph"}, {"detail": "1 param (workspace)", "insertText": "::PARA", "kind": 3, "label": "PARA", "sortText": "C0_PARA"}, {"detail": "1 param (workspace)", "insertText": "::PostProcess", "kind": 3, "label": "PostProcess", "
+  DIFF completion aycock-debug1.tcl len 553070 553071 
+     storm Text": "C0_CloseParagraph"}, {"detail": "1 param (workspace)", "insertText": "::Map", "kind": 3, "label": "Map", "sortText": "C0_Map"}, {"detail": "1 param (workspace)", "insertText": "::PARA", "kind": 3, "label": "PARA", "sortText": "C0_PA 
+     fresh Text": "C0_CloseParagraph"}, {"detail": "1 param (workspace)", "insertText": "::PARA", "kind": 3, "label": "PARA", "sortText": "C0_PARA"}, {"detail": "1 param (workspace)", "insertText": "::PostProcess", "kind": 3, "label": "PostProcess", "
+  DIFF completion module27.tcl len 583194 583195 
+     storm Text": "C0_CloseParagraph"}, {"detail": "1 param (workspace)", "insertText": "::Map", "kind": 3, "label": "Map", "sortText": "C0_Map"}, {"detail": "1 param (workspace)", "insertText": "::PARA", "kind": 3, "label": "PARA", "sortText": "C0_PA 
+     fresh Text": "C0_CloseParagraph"}, {"detail": "1 param (workspace)", "insertText": "::PARA", "kind": 3, "label": "PARA", "sortText": "C0_PARA"}, {"detail": "1 param (workspace)", "insertText": "::PostProcess", "kind": 3, "label": "PostProcess", "
+  DIFF completion S349.tcl len 552800 552801 
+     storm Text": "C0_CloseParagraph"}, {"detail": "1 param (workspace)", "insertText": "::Map", "kind": 3, "label": "Map", "sortText": "C0_Map"}, {"detail": "1 param (workspace)", "insertText": "::PARA", "kind": 3, "label": "PARA", "sortText": "C0_PA 
+     fresh Text": "C0_CloseParagraph"}, {"detail": "1 param (workspace)", "insertText": "::PARA", "kind": 3, "label": "PARA", "sortText": "C0_PARA"}, {"detail": "1 param (workspace)", "insertText": "::PostProcess", "kind": 3, "label": "PostProcess", "
+  RESULT 402 asked, different 10 {'completion': 10}
+tcl-lsp-server-p10m37 seed 506: 162 steps {'pack': 16, 'answers': 73, 'errors': 0, 'open': 22, 'dropclose': 2, 'command': 18, 'edit': 96, 'close': 12} open 58
+  probe median/p95/max 0.01 0.07 50.24 | requests 59.68 143.36 146.19
+  panics 0 []  unanswered 0 0
+  at rest after 39 s, fresh one 56 s
+  DIFF completion reader_lemon12.tcl len 618949 618950 
+     storm rtText": "C0_fileoptions"}, {"detail": "1 param (workspace)", "insertText": "::f", "kind": 3, "label": "f", "sortText": "C0_f"}, {"detail": "1 param (workspace)", "insertText": "::fileutil::magic::rt::D", "kind": 3, "label": "D", "sortText" 
+     fresh rtText": "C0_fileoptions"}, {"detail": "1 param (workspace)", "insertText": "::fileutil::magic::rt::D", "kind": 3, "label": "D", "sortText": "C0_D"}, {"detail": "1 param (workspace)", "insertText": "::fileutil::magic::rt::Debug", "kind": 3,
+  DIFF completion file25.tcl len 620531 620532 
+     storm rtText": "C0_fileoptions"}, {"detail": "1 param (workspace)", "insertText": "::f", "kind": 3, "label": "f", "sortText": "C0_f"}, {"detail": "1 param (workspace)", "insertText": "::fileutil::magic::rt::D", "kind": 3, "label": "D", "sortText" 
+     fresh rtText": "C0_fileoptions"}, {"detail": "1 param (workspace)", "insertText": "::fileutil::magic::rt::D", "kind": 3, "label": "D", "sortText": "C0_D"}, {"detail": "1 param (workspace)", "insertText": "::fileutil::magic::rt::Debug", "kind": 3,
+  DIFF completion rtcore49.tcl len 593589 593590 
+     storm ortText": "C0_fileoptions"}, {"detail": "1 param (workspace)", "insertText": "::f", "kind": 3, "label": "f", "sortText": "C0_f"}, {"detail": "1 param (workspace)", "insertText": "::g", "kind": 3, "label": "g", "sortText": "C0_g"}, {"detail" 
+     fresh ortText": "C0_fileoptions"}, {"detail": "1 param (workspace)", "insertText": "::g", "kind": 3, "label": "g", "sortText": "C0_g"}, {"detail": "1 param (workspace)", "insertText": "::gpx::Cleanup", "kind": 3, "label": "Cleanup", "sortText": "
+  DIFF completion string9.tcl len 589122 589123 
+     storm rtText": "C0_fileoptions"}, {"detail": "1 param (workspace)", "insertText": "::f", "kind": 3, "label": "f", "sortText": "C0_f"}, {"detail": "1 param (workspace)", "insertText": "::fileutil::magic::rt::D", "kind": 3, "label": "D", "sortText" 
+     fresh rtText": "C0_fileoptions"}, {"detail": "1 param (workspace)", "insertText": "::fileutil::magic::rt::D", "kind": 3, "label": "D", "sortText": "C0_D"}, {"detail": "1 param (workspace)", "insertText": "::fileutil::magic::rt::Debug", "kind": 3,
+  RESULT 408 asked, different 7 {'completion': 7}
+DONE

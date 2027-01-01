@@ -104,16 +104,16 @@ while time.time()<end and not s.dead:
         C['pack']+=1
     elif k<PP+CP:
         DEFS['disabledDiagnostics']=R.sample(['W210','W104','H300','W100'],R.randint(0,2));DEFS['extraCommands']=R.sample(['foo','bar'],1);s.cfg=cfg();s.note('workspace/didChangeConfiguration',{'settings':{}});C['conf']+=1
-    elif k<PP+CP+.03:
+    elif k<PP+CP+E('CMD',.03):
         c=R.choice(CMDS);a={'setSessionDialectOverride':[R.choice(['tcl8.6','tcl9.0',None])],'setDocumentDialectOverride':[U(f),R.choice(['tcl8.6',None])]}.get(c,[]);x=R.random()<E('CCMD',.5) and not(os.environ.get('NODIA') and 'Dialect' in c)
         i,q=s.send('workspace/executeCommand',{'command':'tcl-lsp.'+c,'arguments':a});P.append((i,q,c,time.time(),x))
         if x:time.sleep(R.choice([0,.01,.1]));s.note('$/cancelRequest',{'id':i})
         C['command']+=1
-    elif k<PP+CP+.06 and f not in OPEN:
+    elif k<PP+CP+E('CMD',.03)+.03 and f not in OPEN:
         T[f]+=f'\nproc onDisk{n} {{}} {{}}\n';f.write_text(T[f]);notify(f,2);C['disk']+=1
     elif f not in OPEN:OPEN.add(f);V[f]=1;T[f]+=R.choice(['','\nset reopened 1\n']);opn(s,f,T[f]);C['open']+=1
-    elif k<PP+CP+.14:f.write_text(T[f]);s.note('textDocument/didSave',{'textDocument':{'uri':U(f)}});notify(f,2);s.note('textDocument/didClose',{'textDocument':{'uri':U(f)}});OPEN.discard(f);C['close']+=1
-    elif k<PP+CP+.16:T[f]=f.read_text();s.note('textDocument/didClose',{'textDocument':{'uri':U(f)}});OPEN.discard(f);C['dropclose']+=1
+    elif k<PP+CP+E('CMD',.03)+.11:f.write_text(T[f]);s.note('textDocument/didSave',{'textDocument':{'uri':U(f)}});notify(f,2);s.note('textDocument/didClose',{'textDocument':{'uri':U(f)}});OPEN.discard(f);C['close']+=1
+    elif k<PP+CP+E('CMD',.03)+.13:T[f]=f.read_text();s.note('textDocument/didClose',{'textDocument':{'uri':U(f)}});OPEN.discard(f);C['dropclose']+=1
     elif k<.55:
         for _ in range(R.choice([1,1,4,12])):edit(f);C['edit']+=1
     else:

@@ -1,0 +1,53 @@
+tcl-lsp-server-p10t27 seed 13: 176 steps {'open': 23, 'dropclose': 5, 'command': 23, 'close': 11, 'answers': 126, 'errors': 0, 'pack': 10, 'disk': 1, 'edit': 132, 'conf': 8} open 57
+  probe median/p95/max 0.01 9.19 21.07 | requests 21.55 57.93 67.22
+  panics 0 []  unanswered 0 0
+  at rest after 21 s, fresh one 39 s
+  DIFF completion pt_astree42.tcl len 560520 560520 
+     storm _QueueProc"}, {"detail": "3 params (workspace)", "insertText": "::struct::tree::TreeProc", "kind": 3, "label": "TreeProc", "sortText": "C0_TreeProc"}, {"detail": "3 params (workspace)", "insertText": "::struct::tree::WalkOptions", "kind": 3 
+     fresh _QueueProc"}, {"detail": "3 params (workspace)", "insertText": "::struct::tree::Serialize", "kind": 3, "label": "Serialize", "sortText": "C0_Serialize"}, {"detail": "3 params (workspace)", "insertText": "::struct::tree::TreeProc", "kind": 3
+  DIFF completion test19.tcl len 590701 590701 
+     storm _QueueProc"}, {"detail": "3 params (workspace)", "insertText": "::struct::tree::TreeProc", "kind": 3, "label": "TreeProc", "sortText": "C0_TreeProc"}, {"detail": "3 params (workspace)", "insertText": "::struct::tree::WalkOptions", "kind": 3 
+     fresh _QueueProc"}, {"detail": "3 params (workspace)", "insertText": "::struct::tree::Serialize", "kind": 3, "label": "Serialize", "sortText": "C0_Serialize"}, {"detail": "3 params (workspace)", "insertText": "::struct::tree::TreeProc", "kind": 3
+  DIFF completion loggerAppender10.tcl len 590649 590649 
+     storm _QueueProc"}, {"detail": "3 params (workspace)", "insertText": "::struct::tree::TreeProc", "kind": 3, "label": "TreeProc", "sortText": "C0_TreeProc"}, {"detail": "3 params (workspace)", "insertText": "::struct::tree::WalkOptions", "kind": 3 
+     fresh _QueueProc"}, {"detail": "3 params (workspace)", "insertText": "::struct::tree::Serialize", "kind": 3, "label": "Serialize", "sortText": "C0_Serialize"}, {"detail": "3 params (workspace)", "insertText": "::struct::tree::TreeProc", "kind": 3
+  DIFF completion transform_reachable25.tcl len 590623 590623 
+     storm _QueueProc"}, {"detail": "3 params (workspace)", "insertText": "::struct::tree::TreeProc", "kind": 3, "label": "TreeProc", "sortText": "C0_TreeProc"}, {"detail": "3 params (workspace)", "insertText": "::struct::tree::WalkOptions", "kind": 3 
+     fresh _QueueProc"}, {"detail": "3 params (workspace)", "insertText": "::struct::tree::Serialize", "kind": 3, "label": "Serialize", "sortText": "C0_Serialize"}, {"detail": "3 params (workspace)", "insertText": "::struct::tree::TreeProc", "kind": 3
+  RESULT 402 asked, different 6 {'completion': 6}
+tcl-lsp-server-p10t27 seed 45: 246 steps {'open': 38, 'edit': 194, 'command': 39, 'close': 27, 'answers': 176, 'errors': 0, 'pack': 15, 'dropclose': 4, 'conf': 4, 'disk': 1} open 57
+  probe median/p95/max 0.01 1.39 26.67 | requests 35.33 75.60 112.15
+  panics 0 []  unanswered 0 0
+  at rest after 11 s, fresh one 34 s
+  RESULT 402 asked, different 0 {}
+tcl-lsp-server-p10t27 seed 501: 370 steps {'command': 51, 'pack': 16, 'open': 53, 'conf': 10, 'answers': 289, 'errors': 0, 'close': 42, 'edit': 261, 'dropclose': 5, 'disk': 2} open 56
+  probe median/p95/max 0.01 0.75 8.31 | requests 7.71 63.14 109.97
+  panics 0 []  unanswered 0 0
+  at rest after 10 s, fresh one 45 s
+  RESULT 396 asked, different 0 {}
+tcl-lsp-server-p10t27 seed 502: 220 steps {'open': 29, 'edit': 190, 'command': 25, 'pack': 16, 'dropclose': 5, 'answers': 143, 'errors': 0, 'disk': 3, 'close': 18, 'conf': 6} open 56
+  probe median/p95/max 0.04 7.22 13.18 | requests 23.54 54.22 56.63
+  panics 0 []  unanswered 0 0
+  at rest after 35 s, fresh one 28 s
+  RESULT 396 asked, different 0 {}
+tcl-lsp-server-p10t27 seed 503: 296 steps {'edit': 202, 'open': 38, 'answers': 237, 'errors': 0, 'close': 28, 'pack': 21, 'command': 35, 'conf': 9, 'dropclose': 3} open 57
+  probe median/p95/max 0.01 1.25 49.76 | requests 12.69 96.11 133.12
+  panics 0 []  unanswered 0 0
+  at rest after 14 s, fresh one 49 s
+  RESULT 402 asked, different 0 {}
+tcl-lsp-server-p10t27 seed 504: 216 steps {'edit': 174, 'open': 25, 'answers': 122, 'errors': 0, 'command': 23, 'pack': 17, 'conf': 10, 'dropclose': 4, 'close': 20} open 51
+  probe median/p95/max 0.01 1.28 36.72 | requests 44.08 90.81 121.27
+  panics 0 []  unanswered 0 0
+  at rest after 13 s, fresh one 55 s
+  RESULT 366 asked, different 0 {}
+tcl-lsp-server-p10t27 seed 505: 272 steps {'pack': 19, 'edit': 215, 'command': 33, 'answers': 177, 'errors': 0, 'close': 26, 'open': 38, 'conf': 10, 'dropclose': 4} open 58
+  probe median/p95/max 0.00 7.51 27.37 | requests 11.04 66.74 81.21
+  panics 0 []  unanswered 0 0
+  at rest after 32 s, fresh one 47 s
+  RESULT 408 asked, different 0 {}
+tcl-lsp-server-p10t27 seed 506: 194 steps {'pack': 17, 'open': 26, 'dropclose': 2, 'command': 23, 'answers': 113, 'errors': 0, 'edit': 128, 'close': 14} open 60
+  probe median/p95/max 0.01 0.51 18.68 | requests 21.14 75.79 78.51
+  panics 0 []  unanswered 0 0
+  at rest after 11 s, fresh one 43 s
+  RESULT 420 asked, different 0 {}
+DONE

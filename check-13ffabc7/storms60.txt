@@ -1,0 +1,45 @@
+tcl-lsp-server-p10t27 seed 11: 163 steps {'open': 26, 'edit': 228, 'conf': 7, 'close': 16, 'pack': 8, 'answers': 69, 'errors': 0, 'command': 3, 'disk': 1, 'dropclose': 3} open 67
+  probe median/p95/max 0.01 0.20 22.58 | requests 36.24 92.08 108.84
+  panics 0 []  unanswered 0 0
+  at rest after 36 s, fresh one 62 s
+  DIFF completion matrix42.tcl len 605366 605365 
+     storm t::nextid", "kind": 3, "label": "nextid", "sortText": "C0_nextid"}, {"detail": "0 params (workspace)", "insertText": "::usage", "kind": 3, "label": "usage", "sortText": "C0_usage"}, {"detail": "1 param (workspace)", "insertText": "::CAttrGe 
+     fresh t::nextid", "kind": 3, "label": "nextid", "sortText": "C0_nextid"}, {"detail": "1 param (workspace)", "insertText": "::CAttrGet", "kind": 3, "label": "CAttrGet", "sortText": "C0_CAttrGet"}, {"detail": "1 param (workspace)", "insertText": ":
+  DIFF completion msgcat_de9.tcl len 635864 635863 
+     storm t::nextid", "kind": 3, "label": "nextid", "sortText": "C0_nextid"}, {"detail": "0 params (workspace)", "insertText": "::usage", "kind": 3, "label": "usage", "sortText": "C0_usage"}, {"detail": "1 param (workspace)", "insertText": "::CAttrGe 
+     fresh t::nextid", "kind": 3, "label": "nextid", "sortText": "C0_nextid"}, {"detail": "1 param (workspace)", "insertText": "::CAttrGet", "kind": 3, "label": "CAttrGet", "sortText": "C0_CAttrGet"}, {"detail": "1 param (workspace)", "insertText": ":
+  DIFF completion blowfish16.tcl len 605536 605535 
+     storm t::nextid", "kind": 3, "label": "nextid", "sortText": "C0_nextid"}, {"detail": "0 params (workspace)", "insertText": "::usage", "kind": 3, "label": "usage", "sortText": "C0_usage"}, {"detail": "1 param (workspace)", "insertText": "::CAttrGe 
+     fresh t::nextid", "kind": 3, "label": "nextid", "sortText": "C0_nextid"}, {"detail": "1 param (workspace)", "insertText": "::CAttrGet", "kind": 3, "label": "CAttrGet", "sortText": "C0_CAttrGet"}, {"detail": "1 param (workspace)", "insertText": ":
+  DIFF completion _text23.tcl len 635576 635575 
+     storm t::nextid", "kind": 3, "label": "nextid", "sortText": "C0_nextid"}, {"detail": "0 params (workspace)", "insertText": "::usage", "kind": 3, "label": "usage", "sortText": "C0_usage"}, {"detail": "1 param (workspace)", "insertText": "::CAttrGe 
+     fresh t::nextid", "kind": 3, "label": "nextid", "sortText": "C0_nextid"}, {"detail": "1 param (workspace)", "insertText": "::CAttrGet", "kind": 3, "label": "CAttrGet", "sortText": "C0_CAttrGet"}, {"detail": "1 param (workspace)", "insertText": ":
+  RESULT 462 asked, different 9 {'completion': 9}
+tcl-lsp-server-p10t27 seed 12: 226 steps {'close': 16, 'open': 33, 'conf': 5, 'edit': 279, 'command': 6, 'answers': 146, 'errors': 0, 'disk': 3, 'pack': 9, 'dropclose': 3} open 74
+  probe median/p95/max 0.01 7.60 26.91 | requests 65.31 106.13 118.35
+  panics 0 []  unanswered 0 0
+  at rest after 17 s, fresh one 56 s
+  RESULT 504 asked, different 0 {}
+tcl-lsp-server-p10t27 seed 13: 262 steps {'edit': 280, 'close': 27, 'conf': 8, 'open': 42, 'pack': 14, 'answers': 182, 'errors': 0, 'dropclose': 6, 'command': 3, 'disk': 2} open 69
+  probe median/p95/max 0.01 0.97 18.09 | requests 21.18 68.75 73.76
+  panics 0 []  unanswered 0 0
+  at rest after 20 s, fresh one 40 s
+  DIFF completion library45.tcl len 609970 609970 
+     storm kOptions"}, {"detail": "3 params (workspace)", "insertText": "::struct::tree::_append", "kind": 3, "label": "_append", "sortText": "C0__append"}, {"detail": "3 params (workspace)", "insertText": "::struct::tree::_attr", "kind": 3, "label":  
+     fresh kOptions"}, {"detail": "3 params (workspace)", "insertText": "::struct::tree::_attr", "kind": 3, "label": "_attr", "sortText": "C0__attr"}, {"detail": "3 params (workspace)", "insertText": "::struct::tree::_descendants", "kind": 3, "label":
+  DIFF completion docstrip_util3.tcl len 580660 580660 
+     storm kOptions"}, {"detail": "3 params (workspace)", "insertText": "::struct::tree::_append", "kind": 3, "label": "_append", "sortText": "C0__append"}, {"detail": "3 params (workspace)", "insertText": "::struct::tree::_attr", "kind": 3, "label":  
+     fresh kOptions"}, {"detail": "3 params (workspace)", "insertText": "::struct::tree::_attr", "kind": 3, "label": "_attr", "sortText": "C0__attr"}, {"detail": "3 params (workspace)", "insertText": "::struct::tree::_descendants", "kind": 3, "label":
+  DIFF completion option31.tcl len 610089 610089 
+     storm kOptions"}, {"detail": "3 params (workspace)", "insertText": "::struct::tree::_append", "kind": 3, "label": "_append", "sortText": "C0__append"}, {"detail": "3 params (workspace)", "insertText": "::struct::tree::_attr", "kind": 3, "label":  
+     fresh kOptions"}, {"detail": "3 params (workspace)", "insertText": "::struct::tree::_attr", "kind": 3, "label": "_attr", "sortText": "C0__attr"}, {"detail": "3 params (workspace)", "insertText": "::struct::tree::_descendants", "kind": 3, "label":
+  DIFF completion _nroff1.tcl len 609655 609655 
+     storm kOptions"}, {"detail": "3 params (workspace)", "insertText": "::struct::tree::_append", "kind": 3, "label": "_append", "sortText": "C0__append"}, {"detail": "3 params (workspace)", "insertText": "::struct::tree::_attr", "kind": 3, "label":  
+     fresh kOptions"}, {"detail": "3 params (workspace)", "insertText": "::struct::tree::_attr", "kind": 3, "label": "_attr", "sortText": "C0__attr"}, {"detail": "3 params (workspace)", "insertText": "::struct::tree::_descendants", "kind": 3, "label":
+  RESULT 474 asked, different 8 {'completion': 8}
+tcl-lsp-server-p10t27 seed 45: 191 steps {'open': 28, 'close': 22, 'edit': 145, 'pack': 10, 'conf': 6, 'answers': 91, 'errors': 0, 'dropclose': 3, 'disk': 1, 'command': 7} open 63
+  probe median/p95/max 0.01 0.27 28.89 | requests 33.78 95.23 139.90
+  panics 0 []  unanswered 0 0
+  at rest after 10 s, fresh one 33 s
+  RESULT 438 asked, different 0 {}
+DONE

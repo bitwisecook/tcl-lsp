@@ -1,0 +1,23 @@
+   Compiling tcl-version v0.1.0 (/home/user/build/rust/tcl-version)
+   Compiling tcl-lsp-server v0.1.0 (/home/user/build/rust/tcl-lsp-server)
+    Finished `ci` profile [optimized] target(s) in 2m 51s
+     Running unittests src/lib.rs (/home/user/target/ci/build/tcl-lsp-server/2a2646e2f184418d/out/tcl_lsp_server-2a2646e2f184418d)
+
+running 14 tests
+test tests::a_cancelled_map_acquire_leaves_no_ghost_waiter ... ok
+test tests::a_panic_in_a_write_releases_the_database_2546 ... ok
+test tests::a_released_claims_coalesced_flag_survives_a_cancelled_holder ... ok
+test tests::a_file_reads_its_settings_when_its_turn_comes_2546 ... ok
+test tests::a_waiting_write_leaves_other_requests_alone_2546 ... ok
+test tests::a_write_does_not_need_the_blocking_pool_2546 ... ok
+test tests::a_write_outlives_a_dropped_handler_2546 ... ok
+test tests::an_edit_during_a_waiting_write_is_kept_2546 ... ok
+test open_analysis_turns::tests::a_file_that_a_request_waits_for_goes_first_2546 ... ok
+test tests::cancelled_range_enrichment_schedules_retry_1854 ... ok
+test tests::substitution_completion_retries_a_peer_cancelled_by_pending_write ... ok
+test tests::a_cancelled_command_strands_no_document ... ok
+test tests::an_opened_file_waits_for_its_turn_without_a_lock_2546 ... ok
+test tests::a_waiting_fast_tier_leaves_the_database_free_2546 ... ok
+
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 709 filtered out; finished in 0.38s
+
