@@ -18,8 +18,8 @@
 
 //! The words of a `TclOO` program that are no call of a declared method:
 //! `C new`, `$o destroy`, `my varname`, `self object`, `$o configure -size`,
-//! `renamemethod old new`, `classvariable count` and `info object isa class`
-//! (#3618).
+//! `deletemethod old`, `renamemethod old new`, `classvariable count` and
+//! `info object isa class` (#3618).
 //!
 //! In every program `|` marks the cursor. `«…»` marks where the definition
 //! starts and ends.
@@ -172,6 +172,23 @@ fn a_renamed_method_goes_to_its_declaration() {
         "oo::class create A {method old {} {puts 1}; self {method «old» {} {puts 2}; renamemethod o|ld new}}\n",
         "oo::class create A {renamemethod o|ld new}\n",
         "proc old {} {}\noo::class create A {method «old» {} {old}; renamemethod o|ld new}\n",
+    ] {
+        check_definition(marked);
+    }
+}
+
+#[test]
+fn a_deleted_method_goes_to_its_declaration() {
+    for marked in [
+        "oo::class create A {method «old» {q} {}}\noo::define A deletemethod ol|d\n",
+        "oo::class create A {method b {} {}; method «old» {} {}}\noo::define A {deletemethod b o|ld}\n",
+        "oo::class create A {method «old» {} {}; deletemethod o|ld}\n",
+        "oo::class create A {method «old» {} {}; deletemethod o|ld; method old {} {}}\n",
+        "oo::class create A {method old {} {}; deletemethod old; method «old» {} {}; deletemethod o|ld}\n",
+        "oo::class create A {method old {} {}; self {method «old» {} {}; deletemethod o|ld}}\n",
+        "oo::class create A {method old {} {}; renamemethod old «new»; deletemethod n|ew}\n",
+        "proc old {} {}\noo::class create A {method b {} {}; deletemethod o|ld}\n",
+        "oo::class create A {method b {} {}}\noo::define A deletemethod o|ld\nA create old\n",
     ] {
         check_definition(marked);
     }
