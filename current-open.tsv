@@ -101,3 +101,9 @@
 3813	Rename: a class named like a method whose own name is used, and a renamed ensemble, still change the program
 3814	W210: false warning on a variable set together with the one that `info exists` asks for
 3817	Rename of an ensemble subcommand is not refused when a call computes its name (`n $m`)
+3818	Miscompile: a command replaced by a procedure that is called through `uplevel`, `apply`, `after`, a trace or a variable keeps its builtin meaning (`minify`, O101)
+3819	W210: loops, known dictionaries and links still missed or false after #3093 and #3677
+3820	W210: false on a script that reads a variable of the procedure it is passed to
+3821	E003 and W001: false where another file defines a command of the call's namespace with the name of a built-in
+3822	Release files leave out the licence texts of the bundled crates, web packages and Tcllib texts
+3823	`tclvm`: a list that is also read as a string is parsed again each time, 20 to 60 times slower than before

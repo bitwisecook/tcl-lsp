@@ -7927,5 +7927,47 @@
     "title": "Rename of an ensemble subcommand is not refused when a call computes its name (`n $m`)",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3817",
     "added_after_initial_inventory": true
+  },
+  {
+    "number": 3818,
+    "state": "open",
+    "title": "Miscompile: a command replaced by a procedure that is called through `uplevel`, `apply`, `after`, a trace or a variable keeps its builtin meaning (`minify`, O101)",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3818",
+    "added_after_initial_inventory": true
+  },
+  {
+    "number": 3819,
+    "state": "open",
+    "title": "W210: loops, known dictionaries and links still missed or false after #3093 and #3677",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3819",
+    "added_after_initial_inventory": true
+  },
+  {
+    "number": 3820,
+    "state": "open",
+    "title": "W210: false on a script that reads a variable of the procedure it is passed to",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3820",
+    "added_after_initial_inventory": true
+  },
+  {
+    "number": 3821,
+    "state": "open",
+    "title": "E003 and W001: false where another file defines a command of the call's namespace with the name of a built-in",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3821",
+    "added_after_initial_inventory": true
+  },
+  {
+    "number": 3822,
+    "state": "open",
+    "title": "Release files leave out the licence texts of the bundled crates, web packages and Tcllib texts",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3822",
+    "added_after_initial_inventory": true
+  },
+  {
+    "number": 3823,
+    "state": "open",
+    "title": "`tclvm`: a list that is also read as a string is parsed again each time, 20 to 60 times slower than before",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3823",
+    "added_after_initial_inventory": true
   }
 ]
