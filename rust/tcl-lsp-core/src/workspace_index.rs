@@ -3711,6 +3711,14 @@ impl WorkspaceIndex {
             .map(|&slot| self.document_revisions[slot])
     }
 
+    /// [`Self::document_revision`] of every document.
+    #[must_use]
+    pub fn document_revisions(&self) -> HashMap<String, u64> {
+        (self.slots.iter())
+            .map(|(uri, &slot)| (uri.clone(), self.document_revisions[slot]))
+            .collect()
+    }
+
     /// Drop every entry that came from `uri` (used before
     /// re-indexing a changed document, or on `did_close`).
     ///
