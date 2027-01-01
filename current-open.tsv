@@ -27,7 +27,6 @@
 2978	[audit P38] Loading a very large source file is not linear in `tclvm`: 20,000 procedures take 28 s
 3008	[audit C95/C96/C97/C104/C105/C106/C107/C108/C122/C171] Match runtime script and frame introspection and error metadata
 3010	[audit C141/C149/C179] Preserve native iRules expression and cross-event call semantics
-3014	[audit C160/C208] Respect profile-specific builtin availability in folds and bytecode
 3093	Extend source-mapped Tcltest analysis after 2.2.8
 3126	W210 misses a read after a write trace unsets the variable
 3203	nix support
@@ -75,3 +74,15 @@
 3780	False T100 on loop counters when another procedure sets a trace on a computed variable name
 3781	False W210 in the next tcltest test after a helper unsets a variable that the body sets again
 3783	W210 reads an expanded word inside `{*}[list …]` or `eval [list …]` as one word
+3785	`tclvm`: at the top level, a braced word with `$` or `[` keeps its backslash-newline inside a command substitution
+3786	`tclvm`: wrong lines and wrong `errorInfo` text for a procedure defined by `eval [list proc …]`
+3787	Rename of a method also changes `self renamemethod` of the class method with the same name
+3788	W123 and a broken "Replace with" for `{*}{g 1}` as a command
+3789	W123 on `namespace eval tcltest {test …}` when another file requires tcltest
+3790	Runtimes: sockets, `fileevent`, `fcopy` and non-blocking channels
+3791	Runtimes: reflected channels (`chan create`, `chan push`) and `chan pipe`
+3792	Runtimes: `zipfs` and mounted archives
+3793	Runtimes: `zlib` in `tclvm`, and `zlib stream`, `push` and `gzip` headers
+3794	Miscompile: a command that only a branch renames or redefines keeps its builtin meaning (`minify`, O101)
+3795	Miscompile: a procedure defined in a `switch` arm is not read for what it rebinds (`minify`, O101)
+3796	`info frame`: wrong lines for repeated substitutions, `try` bodies and `after` scripts, mostly in `tclvm`

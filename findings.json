@@ -1536,9 +1536,9 @@
   {
     "key": "C160",
     "github_issue": 3014,
-    "status": "reproduced",
+    "status": "verified complete",
     "title": "tclvm 8.4/8.5 word the missing binary encode subcommand as an ensemble",
-    "evidence": "Found by group 9 while probing #2483. `binary encode hex x` under --tcl-version 8.4 or 8.5 raises `unknown or ambiguous subcommand \"encode\": must be format, or scan` where tclsh 8.4.20 and 8.5.19 raise `bad option \"encode\": must be format or scan`. Option-word owner (tcl-cmd-core prefix.rs / registry subcommand surface)."
+    "evidence": "Right on `rust` 8a8cec7400, since 89f87215ac. Chunk 03 and the steward each compared tclvm with tclsh 8.4 to 9.1 (text, errorCode, errorInfo): no difference. Issue closed. Found by group 9 while probing #2483. `binary encode hex x` under --tcl-version 8.4 or 8.5 raises `unknown or ambiguous subcommand \"encode\": must be format, or scan` where tclsh 8.4.20 and 8.5.19 raise `bad option \"encode\": must be format or scan`. Option-word owner (tcl-cmd-core prefix.rs / registry subcommand surface)."
   },
   {
     "key": "C161",

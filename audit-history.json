@@ -4472,7 +4472,7 @@
   },
   {
     "number": 3014,
-    "state": "open",
+    "state": "closed",
     "title": "[audit C160/C208] Respect profile-specific builtin availability in folds and bytecode",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3014",
     "added_after_initial_inventory": true
@@ -7709,6 +7709,83 @@
     "state": "open",
     "title": "W210 reads an expanded word inside `{*}[list …]` or `eval [list …]` as one word",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3783",
+    "added_after_initial_inventory": true
+  },
+  {
+    "number": 3785,
+    "state": "open",
+    "title": "`tclvm`: at the top level, a braced word with `$` or `[` keeps its backslash-newline inside a command substitution",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3785",
+    "added_after_initial_inventory": true
+  },
+  {
+    "number": 3786,
+    "state": "open",
+    "title": "`tclvm`: wrong lines and wrong `errorInfo` text for a procedure defined by `eval [list proc …]`",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3786",
+    "added_after_initial_inventory": true
+  },
+  {
+    "number": 3787,
+    "state": "open",
+    "title": "Rename of a method also changes `self renamemethod` of the class method with the same name",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3787",
+    "added_after_initial_inventory": true
+  },
+  {
+    "number": 3788,
+    "state": "open",
+    "title": "W123 and a broken \"Replace with\" for `{*}{g 1}` as a command",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3788",
+    "added_after_initial_inventory": true
+  },
+  {
+    "number": 3789,
+    "state": "open",
+    "title": "W123 on `namespace eval tcltest {test …}` when another file requires tcltest",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3789",
+    "added_after_initial_inventory": true
+  },
+  {
+    "number": 3790,
+    "state": "open",
+    "title": "Runtimes: sockets, `fileevent`, `fcopy` and non-blocking channels",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3790",
+    "added_after_initial_inventory": true
+  },
+  {
+    "number": 3791,
+    "state": "open",
+    "title": "Runtimes: reflected channels (`chan create`, `chan push`) and `chan pipe`",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3791",
+    "added_after_initial_inventory": true
+  },
+  {
+    "number": 3792,
+    "state": "open",
+    "title": "Runtimes: `zipfs` and mounted archives",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3792",
+    "added_after_initial_inventory": true
+  },
+  {
+    "number": 3793,
+    "state": "open",
+    "title": "Runtimes: `zlib` in `tclvm`, and `zlib stream`, `push` and `gzip` headers",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3793",
+    "added_after_initial_inventory": true
+  },
+  {
+    "number": 3794,
+    "state": "open",
+    "title": "Miscompile: a command that only a branch renames or redefines keeps its builtin meaning (`minify`, O101)",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3794",
+    "added_after_initial_inventory": true
+  },
+  {
+    "number": 3795,
+    "state": "open",
+    "title": "Miscompile: a procedure defined in a `switch` arm is not read for what it rebinds (`minify`, O101)",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3795",
     "added_after_initial_inventory": true
   }
 ]

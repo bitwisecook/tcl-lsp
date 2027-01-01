@@ -537,7 +537,7 @@ issue	github_state	state_reason	labels	audit_status
 3011	closed	completed		verified complete
 3012	closed	completed		verified complete
 3013	closed	completed		verified complete
-3014	open			partly fixed
+3014	closed	completed		partly fixed
 3015	closed	completed		verified complete
 3016	closed	completed		verified complete
 3017	closed	completed		verified complete
@@ -1093,3 +1093,14 @@ issue	github_state	state_reason	labels	audit_status
 3780	open		bug,compiler	reported
 3781	open			reported
 3783	open			reported
+3785	open			reported
+3786	open			reported
+3787	open			reported
+3788	open			reported
+3789	open			reported
+3790	open		enhancement,wasm-runtime,runtime,tclvm	reported
+3791	open		enhancement,wasm-runtime,runtime,tclvm	reported
+3792	open		enhancement,wasm-runtime,runtime,tclvm	reported
+3793	open		enhancement,wasm-runtime,runtime,tclvm	reported
+3794	open			reported
+3795	open			reported
