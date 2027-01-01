@@ -72,7 +72,8 @@ faster and closer to C Tcl.
   and dead stores in files with computed procedure names.
 - **Hangs and crashes**: completion after `\;` or a `;` in a brace, a file
   closed during a request, letters such as é beside a name, an unmatched brace,
-  and two programs on which `tcl diag` never ended.
+  a no-break space after an unclosed `[`, and two programs on which `tcl diag`
+  never ended.
 - **Runtimes**: a script that changed the list or dictionary it was walking
   made the standalone runtime use freed memory; v2.2.7 has this fault too.
   `break`, `continue`, `return` and `yield` in nested scripts, error messages
@@ -85,9 +86,7 @@ faster and closer to C Tcl.
 - `f5-query fetch` and `f5-query push` don't work over iControl REST in this
   release; both worked in 2.2.7. Fetch with `--transport ssh` instead; `pull`
   still works over REST. (#3231)
-- `tcl opt` can still change rare programs, as in 2.2.7. One of them: with
-  `--dialect tcl8.4` it can replace a variable that a command of a Tcllib
-  package changes. (#3592, #3675, #3718, #3744, #3751)
+- `tcl opt` can still change rare programs, as in 2.2.7. (#3592, #3675, #3744)
 - A rename is refused more often, also where it would have been safe. In a very
   large folder, such as all of Tcllib, it is refused when the check would take
   more than two minutes or too much memory. All packages of one `pkgIndex.tcl`
@@ -117,8 +116,6 @@ faster and closer to C Tcl.
   `if {$s != ""} {close $s}`. (#3688)
 - W210 now covers the bodies of tcltest tests too, by the same rule as for a
   procedure: a variable that is set only under an `if` is reported.
-- `tcl diag` and `tcl opt` stop with an internal error on an unclosed `[` with a
-  no-break space after an open brace, as in 2.2.7. (#3757)
 
 # v2.2.7
 
