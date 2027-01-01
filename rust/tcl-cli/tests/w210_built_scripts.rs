@@ -258,6 +258,87 @@ fn w210_after_a_built_script_in_the_global_frame_3743() {
     check(CASES);
 }
 
+/// A variable that a procedure links to one of the global frame or a namespace
+/// may be set by a script there, whatever `unset` did before.
+#[test]
+fn w210_a_linked_variable_set_from_the_global_frame_3743() {
+    const CASES: &[Case] = &[
+        right(
+            "proc p {} {global b; unset -nocomplain b; catch {uplevel #0 [list set b 1]}; puts $b}\np",
+            &[],
+        ),
+        right(
+            "proc p {} {global b; catch {uplevel #0 [list set b 1]}; puts $b}\np",
+            &[],
+        ),
+        right(
+            "set b 0\nproc p {} {global b; unset b; uplevel #0 [list set b 1]; puts $b}\np",
+            &[],
+        ),
+        right(
+            "proc p {} {global b; unset -nocomplain b; uplevel #0 {set b 1}; puts $b}\np",
+            &[],
+        ),
+        right(
+            "proc p {} {upvar #0 cfg b; unset -nocomplain b; catch {uplevel #0 [list set cfg 1]}; puts $b}\np",
+            &[],
+        ),
+        right(
+            "proc p {} {upvar #0 cfg b; catch {uplevel #0 [list set cfg 1]}; puts $b}\np",
+            &[],
+        ),
+        right(
+            "proc p {} {variable b; unset -nocomplain b; catch {uplevel #0 [list set b 1]}; puts $b}\np",
+            &[],
+        ),
+        right(
+            "proc p {} {variable b; catch {uplevel #0 [list set b 1]}; puts $b}\np",
+            &[],
+        ),
+        right(
+            "proc p {} {global c; upvar 0 c b; unset -nocomplain b; catch {uplevel #0 [list set c 1]}; puts $b}\np",
+            &[],
+        ),
+        right(
+            "proc p {s} {global b; unset -nocomplain b; catch {uplevel #0 $s}; puts $b}\np {set b 1}",
+            &[],
+        ),
+        right(
+            "proc p {} {global b; unset -nocomplain b; if {[catch {uplevel #0 [list set b 1]}]} return; puts $b}\np",
+            &[],
+        ),
+        right(
+            "proc h {} {set ::b 1}\nproc p {} {global b; unset -nocomplain b; catch {uplevel #0 [list h]}; puts $b}\np",
+            &[],
+        ),
+        right(
+            "namespace eval n {proc p {} {variable b; unset -nocomplain b; catch {uplevel #0 [list set ::n::b 1]}; puts $b}}\nn::p",
+            &[],
+        ),
+        right(
+            "namespace eval n {proc p {} {variable b; unset -nocomplain b; catch {uplevel #0 [list set b 1]}; puts $b}}\nn::p",
+            &["b"],
+        ),
+        right(
+            "proc p {} {global b; unset -nocomplain b; catch {uplevel #0 [list set z 1]}; puts $b}\np",
+            &["b"],
+        ),
+        right(
+            "proc p {} {upvar #0 cfg b; unset -nocomplain b; catch {uplevel #0 [list set b 1]}; puts $b}\np",
+            &["b"],
+        ),
+        right(
+            "proc p {} {global z; unset -nocomplain b; catch {uplevel #0 [list set b 1]}; puts $b}\np",
+            &["b"],
+        ),
+        right(
+            "proc p {s} {global z; catch {uplevel #0 $s}; puts $b}\np {set b 1}",
+            &["b"],
+        ),
+    ];
+    check(CASES);
+}
+
 /// The script of a `try` may be computed: its handlers still bind names.
 #[test]
 fn w210_in_the_handlers_of_a_computed_try_3743() {

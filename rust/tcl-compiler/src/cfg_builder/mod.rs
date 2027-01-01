@@ -563,6 +563,14 @@ impl CalledProcedures {
     }
 }
 
+/// The frame a script of a statement runs in.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Frame {
+    /// That of the statement.
+    Own,
+    Global,
+}
+
 /// Builder that accumulates blocks and loop metadata for one function.
 ///
 /// The independent flags describe separate lowering policies; grouping them
@@ -598,6 +606,9 @@ pub(crate) struct CfgBuilder<'a> {
     /// the top level, or when a runtime-selected local name may be any of
     /// them. A callee's outer write of a plain spelling reaches only these.
     linked_locals: Option<std::collections::BTreeSet<String>>,
+    /// The links of the procedure body being built, where a script it computes
+    /// may run in the global frame ([`Self::may_reach_the_global_frame`]).
+    outer_links: global_write_info::OuterLinks,
     /// The names of the function being built that hold only text an expression
     /// can substitute without running anything ([`inert_text`]).
     inert_names: std::collections::HashSet<String>,
@@ -888,6 +899,7 @@ impl<'a> CfgBuilder<'a> {
             top_level_is_proc_body: false,
             called,
             linked_locals: None,
+            outer_links: global_write_info::OuterLinks::default(),
             inert_names: std::collections::HashSet::new(),
             command_bindings,
             lowered_scripts: called_bodies::LoweredScripts::default(),
@@ -1579,6 +1591,9 @@ impl<'a> CfgBuilder<'a> {
             embedded.opaque || unlocated,
         );
         self.record_opaque_scripts_of(&stmt, embedded.opaque, unlocated);
+        let own = crate::ir_helpers::statement_command_words(&stmt);
+        self.record_writes_through_links(own.iter().chain(embedded.all_commands()), stmt.span());
+        self.record_written_out_global_script(&stmt);
         self.record_built_scripts_elsewhere(&stmt, &embedded);
         if stays {
             self.callee_names.unspelled_writes = unspelled.0 || embedded_effects.writes_unspelled();
@@ -3218,7 +3233,7 @@ impl<'a> CfgBuilder<'a> {
                 return;
             }
             let known = writes.unwrap_or_else(ScriptWrites::default);
-            writes = Some(known.and(self.writes_of_commands(&run, bindings)));
+            writes = Some(known.and(self.writes_of_commands(&run, bindings, Frame::Own)));
             *word = CommandWord::braced(script);
         }
         let Some(writes) = writes.filter(|writes| *writes != ScriptWrites::Any) else {
@@ -3278,7 +3293,7 @@ impl<'a> CfgBuilder<'a> {
                 .map(|word| {
                     crate::ir_helpers::commands_of_script(&word.text, self.registry, Some(&heads))
                 })
-                .map(|run| self.writes_of_commands(&run, bindings))
+                .map(|run| self.writes_of_commands(&run, bindings, Frame::Own))
                 .fold(ScriptWrites::default(), ScriptWrites::and),
         )
     }
@@ -3317,22 +3332,95 @@ impl<'a> CfgBuilder<'a> {
         if own.opaque {
             return ScriptWrites::Any;
         }
-        let selected = (own.all_commands())
-            .filter(|_| !self.is_proc_body)
+        let global = self.writes_through_the_global_frame(own.all_commands(), bindings);
+        (own.built.iter())
+            .map(|script| self.writes_of_script(script, bindings, Frame::Own))
+            .fold(global, ScriptWrites::and)
+    }
+
+    /// The variables of this frame that the computed scripts which `commands`
+    /// run in the global frame may write: in a procedure, those linked to one
+    /// there.
+    fn writes_through_the_global_frame<'w>(
+        &self,
+        commands: impl Iterator<Item = &'w Vec<CommandWord>>,
+        bindings: &ModuleCommandBindings,
+    ) -> ScriptWrites {
+        let writes = commands
             .filter_map(|words| self.script_for_the_global_frame(words))
             .map(|script| match script {
-                [word] => built(&word.text),
+                [word] => self.built_script(&word.text, bindings),
                 _ => None,
-            });
-        let Some(selected) = selected.collect::<Option<Vec<_>>>() else {
-            return ScriptWrites::Any;
-        };
-        (own.built.iter().chain(&selected))
-            .map(|script| {
-                crate::ir_helpers::commands_of_script(script, self.registry, Some(&heads))
             })
-            .map(|run| self.writes_of_commands(&run, bindings))
-            .fold(ScriptWrites::default(), ScriptWrites::and)
+            .map(|script| {
+                script.map_or(ScriptWrites::Any, |script| {
+                    self.writes_of_script(&script, bindings, Frame::Global)
+                })
+            })
+            .fold(ScriptWrites::default(), ScriptWrites::and);
+        if self.is_proc_body {
+            self.outer_links.reached_by(&writes)
+        } else {
+            writes
+        }
+    }
+
+    fn writes_of_script(
+        &self,
+        script: &str,
+        bindings: &ModuleCommandBindings,
+        frame: Frame,
+    ) -> ScriptWrites {
+        let heads = self.embedded_head_resolver();
+        let run = crate::ir_helpers::commands_of_script(script, self.registry, Some(&heads));
+        self.writes_of_commands(&run, bindings, frame)
+    }
+
+    /// The same for a script `stmt` spells (`uplevel #0 {set b 1}`).
+    fn record_written_out_global_script(&mut self, stmt: &Statement) {
+        if self.outer_links.is_empty() {
+            return;
+        }
+        let names = global_write_info::written_in_the_global_frame(stmt);
+        let names = names
+            .iter()
+            .map(|name| tcl_syntax::naming::qualify("::", name));
+        let writes = self
+            .outer_links
+            .reached_by(&ScriptWrites::Names(names.collect()));
+        if !writes.is_none() {
+            self.record_script_writes(stmt.span(), writes);
+        }
+    }
+
+    /// Record what the scripts that `commands`, those of the statement or
+    /// condition at `span`, run in the global frame may write in a procedure.
+    fn record_writes_through_links<'w>(
+        &mut self,
+        commands: impl Iterator<Item = &'w Vec<CommandWord>>,
+        span: Span,
+    ) {
+        if !self.outer_links.is_empty() {
+            let bindings = self.bindings_before_call(span);
+            let writes = self.writes_through_the_global_frame(commands, bindings);
+            if !writes.is_none() {
+                self.record_script_writes(span, writes);
+            }
+        }
+    }
+
+    /// Whether `script` has a word that may select the global frame (`#0`).
+    fn may_reach_the_global_frame(&self, script: &Script) -> bool {
+        let selects = |words: &[CommandWord]| words.iter().any(|word| word.text.contains('#'));
+        let mut found = false;
+        crate::ir::for_each_statement(script, &mut |stmt| {
+            found = found
+                || matches!(stmt, Statement::UpFrame { absolute: true, .. })
+                || crate::ir_helpers::statement_command_words(stmt)
+                    .is_some_and(|words| selects(&words))
+                || (self.substitutions_of(stmt).all_commands()).any(|words| selects(words));
+        });
+        found
     }
 
     /// The words of the computed script that `words` runs in the global frame:
@@ -3437,6 +3525,7 @@ impl<'a> CfgBuilder<'a> {
         &self,
         own: &crate::ir_helpers::EvaluatedCommandSubstitutions,
         bindings: &ModuleCommandBindings,
+        frame: Frame,
     ) -> ScriptWrites {
         if own.opaque {
             return ScriptWrites::Any;
@@ -3449,7 +3538,7 @@ impl<'a> CfgBuilder<'a> {
         let commands: Vec<_> = commands.into_iter().map(|(_, words)| words).collect();
         let elsewhere = commands
             .iter()
-            .filter(|_| !self.is_proc_body)
+            .filter(|_| !self.is_proc_body || frame == Frame::Global)
             .filter_map(|words| crate::ir_helpers::script_run_elsewhere(words, self.registry));
         let scripts: Vec<_> = (scripts.into_iter().filter_map(|(script, _)| script))
             .chain(elsewhere)
@@ -3459,9 +3548,9 @@ impl<'a> CfgBuilder<'a> {
             .map(|script| {
                 crate::ir_helpers::commands_of_script(script, self.registry, Some(&heads))
             })
-            .map(|run| self.writes_of_commands(&run, bindings))
+            .map(|run| self.writes_of_commands(&run, bindings, frame))
             .fold(
-                self.writes_of_plain_commands(&commands, bindings),
+                self.writes_of_plain_commands(&commands, bindings, frame),
                 ScriptWrites::and,
             )
     }
@@ -3471,6 +3560,7 @@ impl<'a> CfgBuilder<'a> {
         &self,
         commands: &[&Vec<CommandWord>],
         bindings: &ModuleCommandBindings,
+        frame: Frame,
     ) -> ScriptWrites {
         let (named, computed): (Vec<_>, Vec<_>) = (commands.iter().copied())
             .partition(|words| words.first().is_some_and(|head| head.literal().is_some()));
@@ -3481,7 +3571,7 @@ impl<'a> CfgBuilder<'a> {
         let callers = self.upvar_effects_from_commands(named.iter().copied());
         let global = self.global_effects_from_commands(named.iter().copied());
         let several = commands.len() > 1;
-        let global_frame = !self.is_proc_body;
+        let global_frame = !self.is_proc_body || frame == Frame::Global;
         let another_command = |words: &&Vec<CommandWord>| {
             let head = words[0].literal().unwrap_or_default();
             (several && self.changes_the_command_table(words))
@@ -3508,18 +3598,23 @@ impl<'a> CfgBuilder<'a> {
         let given = unseen.iter().flat_map(|words| words.iter().skip(1));
         let given = given.filter_map(CommandWord::literal).map(str::to_owned);
         let outer = global.names.into_iter();
-        let outer = outer.filter(|name| self.outer_write_reaches(name));
+        let outer = outer.filter(|name| frame == Frame::Global || self.outer_write_reaches(name));
         let unbound =
             crate::ir_helpers::unbind_only_variables(named.iter().copied(), self.registry);
         let own = writes.names.into_iter();
         let own = own.filter(|name| !unbound.contains(name));
-        ScriptWrites::Names(
-            (own.chain(callers.reached_defs))
-                .chain(callers.passed_names)
-                .chain(outer)
-                .chain(given)
-                .collect(),
-        )
+        let own = (own.chain(callers.reached_defs))
+            .chain(callers.passed_names)
+            .chain(given);
+        // The names of a procedure's own variables are others.
+        let own = own.map(|name| {
+            if self.is_proc_body && frame == Frame::Global {
+                tcl_syntax::naming::qualify("::", &name)
+            } else {
+                name
+            }
+        });
+        ScriptWrites::Names(own.chain(outer).collect())
     }
 
     /// The embedded-substitution half of [`Self::upvar_invalidated`]: the
@@ -3922,6 +4017,7 @@ impl<'a> CfgBuilder<'a> {
         // ([`Self::record_alias_observed`]), without a read before set.
         self.record_local_alias_observers(&upvar);
         self.record_opaque_script(embedded.opaque, span, ScriptPlace::Condition(condition));
+        self.record_writes_through_links(embedded.all_commands(), span);
         let opaque_upvar = upvar.opaque_arguments;
         let passed_names = upvar.passed_names;
         for name in upvar.defs {
@@ -4461,6 +4557,16 @@ impl<'a> CfgBuilder<'a> {
         })
         .flatten()
         .filter(|_| self.runs_only_known_bodies(script));
+        self.outer_links = if self.is_proc_body && self.may_reach_the_global_frame(script) {
+            global_write_info::OuterLinks::of(
+                &with_called,
+                self.registry,
+                &self.command_bindings,
+                &self.invocation_namespace,
+            )
+        } else {
+            global_write_info::OuterLinks::default()
+        };
         self.inert_names = self.inert_names_of(name, script, inert_text::Parameters::Unknown);
         let entry = self.new_block("entry");
         let tail = self.lower_script(script, &entry);
