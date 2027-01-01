@@ -8116,5 +8116,19 @@
     "title": "Rename breaks a program that calls a procedure through a built name (`cmd_$c`) without a word",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3844",
     "added_after_initial_inventory": true
+  },
+  {
+    "number": 3845,
+    "state": "open",
+    "title": "Rename of a method takes seconds in some Tcllib modules, and a loader that can't be read still causes needless refusals",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3845",
+    "added_after_initial_inventory": true
+  },
+  {
+    "number": 3846,
+    "state": "open",
+    "title": "Rename damages a closed file that changes on disk while the rename runs",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3846",
+    "added_after_initial_inventory": true
   }
 ]

@@ -1151,3 +1151,5 @@ issue	github_state	state_reason	labels	audit_status
 3842	open		bug,lsp	reported
 3843	open		bug,compiler	reported
 3844	open		bug,lsp	reported
+3845	open		bug,lsp	reported
+3846	open		bug,lsp	reported

@@ -128,3 +128,5 @@
 3842	A non-ASCII character in a `[…]` directly after a braced body crashes `tcl diag` and the editor
 3843	`tcl diag`: time grows with the cube of the `info exists` checks in one procedure (1,000 checks: 20 s, v2.2.7: 3 s)
 3844	Rename breaks a program that calls a procedure through a built name (`cmd_$c`) without a word
+3845	Rename of a method takes seconds in some Tcllib modules, and a loader that can't be read still causes needless refusals
+3846	Rename damages a closed file that changes on disk while the rename runs
