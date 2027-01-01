@@ -49,7 +49,7 @@
 use std::convert::identity;
 
 use tcl_dialect::TclVersion;
-use tcl_platform::Clock;
+use tcl_platform::{Clock, Filesystem};
 use tcl_runtime_api::VarStore;
 use tcl_syntax::value::{ValueError, ValueOps};
 
@@ -75,9 +75,19 @@ pub struct Now {
     pub micros: i64,
 }
 
+/// Where time zones come from.
+#[derive(Clone, Copy)]
+pub struct ZoneHost<'a> {
+    /// The system's zone and its zone database.
+    pub clock: &'a dyn Clock,
+    /// What reads the directories in `::tcl::clock::ZoneinfoPaths`. A safe
+    /// interpreter has none, because the names would tell it which files exist.
+    pub files: Option<&'a dyn Filesystem>,
+}
+
 /// `clock subcommand ?arg ...?`. `args[0]` is the subcommand. `now` supplies the
-/// wall clock; `clock` supplies the local zone and named-zone lookups behind
-/// `-timezone` and the default (no `-gmt`) paths.
+/// wall clock; `host` supplies the zones behind `-timezone` and the default (no
+/// `-gmt`) paths; `limits` are those of the interpreter's [`Settings`].
 ///
 /// # Errors
 /// A bad subcommand, bad option, non-integer argument, or invalid date.
@@ -85,8 +95,9 @@ pub fn dispatch<O, V>(
     ops: &mut O,
     args: &[V],
     now: &Now,
-    clock: &dyn Clock,
+    host: &ZoneHost<'_>,
     release: TclVersion,
+    limits: Limits,
 ) -> Result<V, CmdError>
 where
     O: ValueOps<Value = V> + VarStore<Value = V>,
@@ -111,16 +122,18 @@ where
             release,
         ));
     };
-    match subs[index] {
+    let sub = subs[index];
+    let zones = &Zoneinfo::open(ops, host, release);
+    match sub {
         "seconds" => nullary(ops, rest, "seconds", now.secs),
         "milliseconds" => nullary(ops, rest, "milliseconds", now.millis),
         "microseconds" => nullary(ops, rest, "microseconds", now.micros),
         "clicks" => clicks(ops, rest, now, release),
-        "format" => format(ops, rest, now, clock, release),
-        "add" => add(ops, rest, now, clock, release),
+        "format" => format(ops, rest, now, zones, release),
+        "add" => add(ops, rest, now, zones, release),
         "monotonic" => nullary(ops, rest, "monotonic", crate::event::monotonic_now()),
         // `subcommands` names only `scan` beside the arms here.
-        _ => scan(ops, rest, now, clock, release),
+        _ => scan(ops, rest, now, zones, release, limits),
     }
 }
 
@@ -366,7 +379,7 @@ struct ClockArgs {
     gmt: bool,
     locale: Option<String>,
     timezone: Option<String>,
-    validate: bool,
+    validate: Option<bool>,
 }
 
 impl ClockArgs {
@@ -374,13 +387,13 @@ impl ClockArgs {
     fn zone<O, V>(
         &self,
         ops: &mut O,
-        clock: &dyn Clock,
+        zones: &Zoneinfo<'_>,
         release: TclVersion,
     ) -> Result<Zone, CmdError>
     where
         O: ValueOps<Value = V> + VarStore<Value = V>,
     {
-        Zone::for_call(ops, self.gmt, self.timezone.as_deref(), clock, release)
+        Zone::for_call(ops, self.gmt, self.timezone.as_deref(), zones, release)
     }
 
     /// The message catalogue these options select.
@@ -438,7 +451,7 @@ where
         gmt: false,
         locale: None,
         timezone: None,
-        validate: true,
+        validate: None,
     };
     let mut base = (op != ClockOp::Scan).then_some(0);
     let mut saw: u32 = 0;
@@ -462,7 +475,7 @@ where
             OPT_FORMAT => args.format = Some(ops.as_str(value).to_string()),
             OPT_GMT => args.gmt = ops.as_bool(value)?,
             OPT_BASE => base = Some(i + 1),
-            OPT_VALIDATE => args.validate = ops.as_bool(value)?,
+            OPT_VALIDATE => args.validate = Some(ops.as_bool(value)?),
             OPT_TIMEZONE => args.timezone = Some(ops.as_str(value).to_string()),
             OPT_LOCALE => args.locale = Some(ops.as_str(value).to_string()),
             _ => return Err(op.rejection(release, &word)),
@@ -534,14 +547,14 @@ fn format<O, V>(
     ops: &mut O,
     rest: &[V],
     now: &Now,
-    clock: &dyn Clock,
+    zones: &Zoneinfo<'_>,
     release: TclVersion,
 ) -> Result<V, CmdError>
 where
     O: ValueOps<Value = V> + VarStore<Value = V>,
 {
     let args = parse_args(ops, rest, ClockOp::Format, now.secs, release)?;
-    let zone = args.zone(ops, clock, release)?;
+    let zone = args.zone(ops, zones, release)?;
     let fmt = args.format.as_deref().unwrap_or(DEFAULT_FORMAT);
     let reading = zone.at(args.base);
     let local = args.base.checked_add(reading.offset).ok_or_else(overflow)?;
@@ -636,17 +649,17 @@ fn add<O, V>(
     ops: &mut O,
     rest: &[V],
     now: &Now,
-    clock: &dyn Clock,
+    zones: &Zoneinfo<'_>,
     release: TclVersion,
 ) -> Result<V, CmdError>
 where
     O: ValueOps<Value = V> + VarStore<Value = V>,
 {
     let args = parse_args(ops, rest, ClockOp::Add, now.secs, release)?;
-    let zone = args.zone(ops, clock, release)?;
+    let zone = args.zone(ops, zones, release)?;
     let mut t = args.base;
     if release >= TclVersion::V9_0 {
-        let mut info = DateInfo::new(args.base, zone, false, release).for_add();
+        let mut info = DateInfo::new(args.base, zone, Limits::default(), release).for_add();
         for i in (1..rest.len()).step_by(2) {
             if let Ok(count) = ops.as_int(&rest[i]) {
                 info.add(count, unit_under(&ops.as_str(&rest[i + 1]), release)?)?;
@@ -773,14 +786,19 @@ fn scan<O, V>(
     ops: &mut O,
     rest: &[V],
     now: &Now,
-    clock: &dyn Clock,
+    zones: &Zoneinfo<'_>,
     release: TclVersion,
+    limits: Limits,
 ) -> Result<V, CmdError>
 where
     O: ValueOps<Value = V> + VarStore<Value = V>,
 {
     let args = parse_args(ops, rest, ClockOp::Scan, now.secs, release)?;
-    let zone = args.zone(ops, clock, release)?;
+    let zone = args.zone(ops, zones, release)?;
+    let limits = Limits {
+        validate: args.validate.unwrap_or(limits.validate),
+        ..limits
+    };
     let input = ops.as_str(&rest[0]).to_string();
     let Some(fmt) = &args.format else {
         if args.locale.is_some() {
@@ -790,8 +808,8 @@ where
             ));
         }
         if release >= TclVersion::V9_0 {
-            let seconds = DateInfo::new(args.base, zone, args.validate, release)
-                .scan_free(&input, &mut |name| Zone::find(ops, name, clock, release))?;
+            let seconds = DateInfo::new(args.base, zone, limits, release)
+                .scan_free(&input, &mut |name| Zone::find(ops, name, zones, release))?;
             return Ok(ops.new_int(seconds));
         }
         return match free_scan::scan(&input, &args, &zone, release) {
@@ -805,15 +823,15 @@ where
     };
     let catalog = args.catalog(ops, release)?;
     if release >= TclVersion::V9_0 {
-        let info = DateInfo::new(args.base, zone, args.validate, release);
+        let info = DateInfo::new(args.base, zone, limits, release);
         let seconds = native::scan_format(info, &input, fmt, &catalog, &mut |name| {
-            Zone::find(ops, name, clock, release)
+            Zone::find(ops, name, zones, release)
         })?;
         return Ok(ops.new_int(seconds));
     }
     let scanned = format_scan::scan(&input, fmt, &catalog, release)?;
     let zone = match &scanned.zone {
-        Some(name) => scanned_zone(name, clock, release)?,
+        Some(name) => scanned_zone(name, zones, release)?,
         None => zone,
     };
     let base = args
@@ -829,9 +847,9 @@ where
 }
 
 /// The zone a scanned `%z` or `%Z` names before Tcl 9.
-fn scanned_zone(name: &str, clock: &dyn Clock, release: TclVersion) -> Result<Zone, CmdError> {
+fn scanned_zone(name: &str, zones: &Zoneinfo<'_>, release: TclVersion) -> Result<Zone, CmdError> {
     if name.starts_with(['+', '-']) {
-        return Zone::named(name, clock, release);
+        return Zone::named(name, zones, release);
     }
     let word = name.to_lowercase();
     match free_scan::offset(&word, release) {
@@ -919,16 +937,21 @@ fn hour12(hour: i64) -> i64 {
 }
 
 mod catalog;
+mod configure;
 mod conversion;
 mod format_scan;
 mod free_scan;
 mod native;
 mod zone;
+mod zoneinfo;
+
 use catalog::Catalog;
+pub use configure::{Limits, Settings};
 use conversion::{Instant, Rendering};
 use format_scan::Moment;
 use native::DateInfo;
 use zone::Zone;
+use zoneinfo::Zoneinfo;
 
 /// One clock format conversion recognised by the shared renderer.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -1109,7 +1132,7 @@ mod tests {
     fn scanned(input: &str, format: &str, release: TclVersion) -> Result<i64, CmdError> {
         let catalog = Catalog::root();
         if release >= TclVersion::V9_0 {
-            let info = DateInfo::new(0, Zone::gmt(), true, release);
+            let info = DateInfo::new(0, Zone::gmt(), Limits::default(), release);
             return native::scan_format(info, input, format, &catalog, &mut |name| {
                 panic!("{name} is no zone of these tests")
             });

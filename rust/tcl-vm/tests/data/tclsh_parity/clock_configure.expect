@@ -1,0 +1,184 @@
+==== 8.4 file ====
+1:invalid command name "::tcl::unsupported::clock::configure"
+==== 8.4 stdin ====
+1:invalid command name "::tcl::unsupported::clock::configure"
+==== 8.5 file ====
+1:invalid command name "::tcl::unsupported::clock::configure"
+==== 8.5 stdin ====
+1:invalid command name "::tcl::unsupported::clock::configure"
+==== 8.6 file ====
+1:invalid command name "::tcl::unsupported::clock::configure"
+==== 8.6 stdin ====
+1:invalid command name "::tcl::unsupported::clock::configure"
+==== 9.0 file ====
+0:
+0:C
+0:
+0:2000
+0:38
+0:-2147483648
+0:2147483647
+0:5373484.499999994
+0:1
+0:
+0:
+1:ambiguous option "-m": must be -default-locale, -clear, -current-locale, -year-century, -century-switch, -min-year, -max-year, -max-jdn, -validate, -init-complete, -setup-tz, or -system-tz
+1:expected boolean value but got "maybe"
+1:expected integer but got "x"
+0:4294967295
+0:-1
+1:integer value too large to represent
+1:expected floating-point number but got "x"
+0:2147483647
+0:0x26
+0:38
+0:0
+0:0
+0:2000
+0:2450000.5
+0:813196800
+1:requested date too large to represent
+0:5373484.499999994
+0:50
+0:2493072000
+1:unable to convert input string: invalid year
+1:unable to convert input string: invalid year
+0:2493072000
+1:unable to convert input string: invalid year
+1:unable to convert input string: invalid year
+1:unable to convert input string: invalid iso year
+0:2840140800
+0:0
+0:2845411200
+1:unable to convert input string: invalid year
+0:-3155673600
+-2147483648
+==== 9.0 stdin ====
+0:
+0:C
+0:
+0:2000
+0:38
+0:-2147483648
+0:2147483647
+0:5373484.499999994
+0:1
+0:
+0:
+1:ambiguous option "-m": must be -default-locale, -clear, -current-locale, -year-century, -century-switch, -min-year, -max-year, -max-jdn, -validate, -init-complete, -setup-tz, or -system-tz
+1:expected boolean value but got "maybe"
+1:expected integer but got "x"
+0:4294967295
+0:-1
+1:integer value too large to represent
+1:expected floating-point number but got "x"
+0:2147483647
+0:0x26
+0:38
+0:0
+0:0
+0:2000
+0:2450000.5
+0:813196800
+1:requested date too large to represent
+0:5373484.499999994
+0:50
+0:2493072000
+1:unable to convert input string: invalid year
+1:unable to convert input string: invalid year
+0:2493072000
+1:unable to convert input string: invalid year
+1:unable to convert input string: invalid year
+1:unable to convert input string: invalid iso year
+0:2840140800
+0:0
+0:2845411200
+1:unable to convert input string: invalid year
+0:-3155673600
+-2147483648
+==== 9.1 file ====
+0:
+0:C
+0:
+0:2000
+0:38
+0:-2147483648
+0:2147483647
+0:5373484.499999994
+0:1
+1:bad option "-init-complete": must be -default-locale, -clear, -current-locale, -year-century, -century-switch, -min-year, -max-year, -max-jdn, -validate, -setup-tz, or -system-tz
+0:
+1:ambiguous option "-m": must be -default-locale, -clear, -current-locale, -year-century, -century-switch, -min-year, -max-year, -max-jdn, -validate, -setup-tz, or -system-tz
+1:expected boolean value but got "maybe"
+1:expected integer but got "x"
+0:4294967295
+0:-1
+1:integer value too large to represent
+1:expected floating-point number but got "x"
+0:2147483647
+0:0x26
+0:38
+0:0
+0:0
+0:2000
+0:2450000.5
+0:813196800
+1:requested date too large to represent
+0:5373484.499999994
+0:50
+0:2493072000
+1:unable to convert input string: invalid year
+1:unable to convert input string: invalid year
+0:2493072000
+1:unable to convert input string: invalid year
+1:unable to convert input string: invalid year
+1:unable to convert input string: invalid iso year
+0:2840140800
+0:0
+0:2845411200
+1:unable to convert input string: invalid year
+0:-3155673600
+-2147483648
+==== 9.1 stdin ====
+0:
+0:C
+0:
+0:2000
+0:38
+0:-2147483648
+0:2147483647
+0:5373484.499999994
+0:1
+1:bad option "-init-complete": must be -default-locale, -clear, -current-locale, -year-century, -century-switch, -min-year, -max-year, -max-jdn, -validate, -setup-tz, or -system-tz
+0:
+1:ambiguous option "-m": must be -default-locale, -clear, -current-locale, -year-century, -century-switch, -min-year, -max-year, -max-jdn, -validate, -setup-tz, or -system-tz
+1:expected boolean value but got "maybe"
+1:expected integer but got "x"
+0:4294967295
+0:-1
+1:integer value too large to represent
+1:expected floating-point number but got "x"
+0:2147483647
+0:0x26
+0:38
+0:0
+0:0
+0:2000
+0:2450000.5
+0:813196800
+1:requested date too large to represent
+0:5373484.499999994
+0:50
+0:2493072000
+1:unable to convert input string: invalid year
+1:unable to convert input string: invalid year
+0:2493072000
+1:unable to convert input string: invalid year
+1:unable to convert input string: invalid year
+1:unable to convert input string: invalid iso year
+0:2840140800
+0:0
+0:2845411200
+1:unable to convert input string: invalid year
+0:-3155673600
+-2147483648

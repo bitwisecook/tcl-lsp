@@ -614,28 +614,26 @@ fn time_error(field: &str, description: &str) -> CmdError {
 }
 
 impl Time {
-    fn seconds(self, validate: bool) -> Result<i64, CmdError> {
+    fn seconds(self) -> Result<i64, CmdError> {
         let hour = i64::from(clock_int(self.hour));
         let minute = i64::from(clock_int(self.minute));
         let second = i64::from(clock_int(self.second));
-        if validate {
-            let valid_hour = if self.pm.is_some() {
-                (1..=12).contains(&hour)
-            } else {
-                (0..=24).contains(&hour)
-            };
-            if !valid_hour {
-                return Err(time_error("hour", " (hour)"));
-            }
-            if !(0..60).contains(&minute) {
-                return Err(time_error("minutes", " (minutes)"));
-            }
-            if hour == 24 && (minute != 0 || second != 0) {
-                return Err(time_error("time", ""));
-            }
-            if !(0..60).contains(&second) {
-                return Err(time_error("seconds", ""));
-            }
+        let valid_hour = if self.pm.is_some() {
+            (1..=12).contains(&hour)
+        } else {
+            (0..=24).contains(&hour)
+        };
+        if !valid_hour {
+            return Err(time_error("hour", " (hour)"));
+        }
+        if !(0..60).contains(&minute) {
+            return Err(time_error("minutes", " (minutes)"));
+        }
+        if hour == 24 && (minute != 0 || second != 0) {
+            return Err(time_error("time", ""));
+        }
+        if !(0..60).contains(&second) {
+            return Err(time_error("seconds", ""));
         }
         let hour = match self.pm {
             Some(pm) => (if hour == 12 { 0 } else { hour }) + i64::from(pm) * 12,
@@ -675,7 +673,7 @@ pub(super) fn scan(
     }
     let fixed = fields.offset.map(Zone::scan_offset);
     let zone = fixed.as_ref().unwrap_or(zone);
-    let local = absolute_local(&fields, &base, args)?;
+    let local = absolute_local(&fields, &base)?;
     let resolved = zone.to_utc(local)?;
     let mut utc = relative_add(resolved.utc, months, Unit::Months, zone)?;
     utc = relative_add(utc, days, Unit::Days, zone)?;
@@ -692,7 +690,7 @@ pub(super) fn scan(
     if let Some((target, ordinal)) = fields.weekday {
         let current = local_civil(utc, zone)?.weekday;
         if date_supplied {
-            if args.validate && target != current {
+            if target != current {
                 return Err(invalid_field("day of week"));
             }
         } else {
@@ -708,7 +706,7 @@ pub(super) fn scan(
     Ok(utc)
 }
 
-fn absolute_local(fields: &Fields, base: &Civil, args: &ClockArgs) -> Result<i64, CmdError> {
+fn absolute_local(fields: &Fields, base: &Civil) -> Result<i64, CmdError> {
     let date_supplied = fields.date.is_some();
     let date = fields.date.unwrap_or_default();
     let mut year = match date.year {
@@ -727,16 +725,16 @@ fn absolute_local(fields: &Fields, base: &Civil, args: &ClockArgs) -> Result<i64
         .map(clock_int)
         .map_or(i64::from(base.day), i64::from);
     let [months, days, _] = fields.relative;
-    if args.validate && !(1..=12).contains(&month) {
+    if !(1..=12).contains(&month) {
         return Err(invalid_field("month"));
     }
     year += (month - 1).div_euclid(12);
     let month = u32::try_from((month - 1).rem_euclid(12) + 1).map_err(|_| overflow())?;
-    if args.validate && !(1..=i64::from(days_in_month(year, month))).contains(&day) {
+    if !(1..=i64::from(days_in_month(year, month))).contains(&day) {
         return Err(invalid_field("day"));
     }
     let tod = match fields.time {
-        Some(time) => time.seconds(args.validate)?,
+        Some(time) => time.seconds()?,
         None if date_supplied
             || months != 0
             || days != 0
