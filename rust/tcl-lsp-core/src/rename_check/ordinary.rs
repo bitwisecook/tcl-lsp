@@ -36,6 +36,7 @@ mod commands;
 mod elsewhere;
 mod ensembles;
 mod lives;
+mod paths;
 mod patterns;
 
 pub(super) use cells::{UsedFrame, edits_in_an_unknown_frame, variable_named};
@@ -48,6 +49,7 @@ pub(super) use elsewhere::{
 };
 pub(super) use ensembles::{edits_a_call_of_an_ensemble, is_listed_beside_a_map};
 pub(super) use lives::runs_at_another_time;
+pub(super) use paths::PathEnd;
 pub(super) use patterns::compared_pattern_loses_it;
 
 const FRAME: &str = "this script runs in a frame that is only known when the program runs";

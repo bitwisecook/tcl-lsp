@@ -19,6 +19,7 @@
 //! The places where a rename leaves the old name and the program can still
 //! run it or use it as a name.
 
+use tcl_compiler::analyser::types::is_computed_class_name;
 use tcl_compiler::naming::is_dynamic_word;
 use tcl_lexer::{Span, TokenType};
 
@@ -43,6 +44,9 @@ pub(super) enum Verdict {
     /// It can only matter if the frame of the renamed local variable takes a
     /// name or a call from a value.
     TextForTheFrame,
+    /// It can only matter if the program puts it behind a namespace and calls
+    /// the path: `app::$name`.
+    TextForAPath,
     /// It can only matter if the program compares it with the names it has.
     Case,
     /// The program runs it or looks it up, for this reason.
@@ -97,6 +101,10 @@ pub(super) fn find(program: &Program<'_>) -> Option<Finding> {
                 Verdict::TextForTheFrame => flow
                     .get_or_insert_with(|| Flow::of(program))
                     .reaches_the_frame(index, place.span.start())
+                    .then_some(COMPUTED)?,
+                Verdict::TextForAPath => flow
+                    .get_or_insert_with(|| Flow::of(program))
+                    .reaches_a_path(index, place.span.start())
                     .then_some(COMPUTED)?,
                 Verdict::Text => {
                     // A list of the program's names can be compared with it.
@@ -192,6 +200,13 @@ pub(super) struct Place<'a> {
     pub(super) whole: bool,
 }
 
+/// Whether the first letter of `name` belongs to a backslash at the end of
+/// `before`, as in `\name`: Tcl puts a line end and `ame` there.
+fn starts_in_an_escape(before: &str, name: &str) -> bool {
+    let backslashes = before.len() - before.trim_end_matches('\\').len();
+    backslashes % 2 == 1 && name.starts_with(['a', 'b', 'f', 'n', 'r', 't', 'v'])
+}
+
 #[derive(Clone, Copy)]
 pub(super) struct Scan<'p, 'a> {
     pub(super) program: &'p Program<'a>,
@@ -211,6 +226,10 @@ impl<'p> Scan<'p, '_> {
                 return None;
             }
             let (statement, index) = file.statement_at(start)?;
+            let is_replaced = statement.command.argv[index].kind != TokenType::Str;
+            if is_replaced && starts_in_an_escape(&source[..at], name) {
+                return None;
+            }
             let whole = statement
                 .command
                 .texts
@@ -1104,11 +1123,14 @@ impl<'p> Scan<'p, '_> {
         if !place.whole && !self.is_element(place) {
             return Verdict::Harmless;
         }
+        // `oo::define $class` can define each class.
+        let is_computed = |class: &String| is_computed_class_name(class);
         let concerns_family = || {
-            definition
-                .class_q
-                .as_ref()
-                .is_none_or(|class| self.program.is_related(class, &family.classes))
+            definition.class_q.as_ref().is_none_or(|class| {
+                self.program.is_related(class, &family.classes)
+                    || is_computed(class)
+                    || family.classes.iter().any(is_computed)
+            })
         };
         let used = |reason| {
             if concerns_family() {

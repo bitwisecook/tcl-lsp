@@ -20,9 +20,12 @@
 
 use tcl_compiler::analyser::program_objects::is_in_this_document;
 use tcl_compiler::analyser::{MethodDef, Scope, ScopeKind};
-use tcl_lexer::Span;
+use tcl_lexer::{Span, TokenType};
+use tcl_registry::ArgRole;
 use tcl_registry::definer::MemberEffect;
 
+use super::flow::variables_in;
+use super::leftovers::Scan;
 use super::program::{Family, File, Kind, Program, Statement, Variable};
 use super::{Finding, word_places};
 use crate::definition::{self as def, MethodBucket};
@@ -235,6 +238,7 @@ fn variable_named(program: &Program<'_>, variable: &Variable, new_name: &str) ->
                     0,
                 )
             })
+            .or_else(|| asked_in_methods(program, file, &variable.classes, new_name))
             .or_else(|| {
                 variable
                     .of_object
@@ -243,6 +247,39 @@ fn variable_named(program: &Program<'_>, variable: &Variable, new_name: &str) ->
             })
     })
     .map(|(file, span)| (file, Some(span), "a variable of these methods".to_owned()))
+}
+
+/// The first word in a method of `classes` that reads `name`, or asks whether
+/// it exists, where no variable of that name is known: `info exists name`.
+fn asked_in_methods(
+    program: &Program<'_>,
+    file: &File<'_>,
+    classes: &[String],
+    name: &str,
+) -> Option<Span> {
+    let scan = Scan { program, file };
+    let analysis = file.document.analysis;
+    let roles = [ArgRole::VarRead, ArgRole::VarWrite, ArgRole::VarCell];
+    file.statements.iter().find_map(|statement| {
+        let command = &statement.command;
+        let at = command.span.start();
+        if !file.document.in_member_body(at)
+            || !def::enclosing_class_at(analysis, at)
+                .is_some_and(|class| classes.iter().any(|known| known == class))
+        {
+            return None;
+        }
+        (1..command.argv.len())
+            .find(|index| {
+                let word = Scan::word(statement, *index);
+                let (read, _) = word.split_once('(').unwrap_or((word, ""));
+                let is_code = command.argv[*index].kind != TokenType::Str
+                    || scan.has_role(statement, *index, &[ArgRole::Expr]);
+                read == name && scan.has_role(statement, *index, &roles)
+                    || is_code && variables_in(word).iter().any(|read| read == name)
+            })
+            .map(|index| command.argv[index].span)
+    })
 }
 
 /// The first place in `region` that writes `name` as a word.

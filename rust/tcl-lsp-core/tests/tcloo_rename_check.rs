@@ -22,8 +22,9 @@
 //! In every program `|` marks the cursor.
 
 use tcl_compiler::analyser::Analyser;
+use tcl_lsp_core::definition::LspRange;
 use tcl_lsp_core::rename::rename_with_diagnosis;
-use tcl_lsp_core::rename_check::{RenamedDocument, refusal};
+use tcl_lsp_core::rename_check::{self, RenamedDocument, refusal};
 use tcl_registry::CommandRegistry;
 
 /// The program with its symbol at `|` renamed to `new_name`, or why not.
@@ -1035,4 +1036,180 @@ fn a_value_in_another_frame_is_no_text_with_the_name() {
         "fresh",
         "line 3",
     );
+}
+
+const KID: &str =
+    "oo::class create Kid {method |speak {} {return kid}}\nproc make {} {return [Kid new]}\n";
+
+#[test]
+fn a_method_whose_name_is_put_together() {
+    for call in [
+        "set m sp; append m eak\n[make] $m\n",
+        "set m sp; append m eak\nforeach o [list [make]] {$o $m}\n",
+        "set m eak\n[make] [format %s%s sp $m]\n",
+    ] {
+        refused(&format!("{KID}{call}"), "fresh", "line");
+    }
+    changes(
+        &format!(
+            "{KID}oo::class create X {{method ab {{}} {{return x}}}}\nset m a; append m b\n[X new] $m\n"
+        ),
+        "speak",
+        "fresh",
+    );
+    changes(
+        &format!("{KID}foreach m {{destroy}} {{[make] $m}}\n"),
+        "speak",
+        "fresh",
+    );
+}
+
+#[test]
+fn a_method_name_that_is_written_with_a_backslash() {
+    refused(
+        &format!("{KID}set pet [make]\n$pet spe\\x61k\n"),
+        "fresh",
+        "line 4",
+    );
+}
+
+#[test]
+fn a_method_that_a_channel_calls() {
+    let class = "oo::class create H {\n method initialize {c m} {return {initialize finalize watch write}}\n method |finalize {c} {}\n method watch {c e} {}\n method write {c d} {string length $d}\n}\n";
+    for make in [
+        "chan create write [H new]\n",
+        "set h [H new]\nchan create write $h\n",
+        "H create h\nchan create write h\n",
+        "chan push stdout [H new]\n",
+    ] {
+        refused(&format!("{class}{make}"), "fresh", "line");
+    }
+    let other = format!(
+        "{}oo::class create Q {{method |write x {{return q$x}}}}\nchan create write [H new]\n[Q new] write 1\n",
+        class.replace('|', "")
+    );
+    let after = renamed(&other, "fresh").expect("no refusal");
+    assert!(
+        after.ends_with("chan create write [H new]\n[Q new] fresh 1\n"),
+        "{after}"
+    );
+}
+
+#[test]
+fn a_method_that_a_procedure_defines_for_the_class_it_is_given() {
+    for program in [
+        "proc acc c {oo::define $c method |m {} {return new}}\noo::class create C {method m {} {return old}}\nacc C\n[C new] m\n",
+        "proc acc c {oo::define $c method m {} {return new}}\noo::class create C {method |m {} {return old}}\nacc C\n[C new] m\n",
+    ] {
+        refused(program, "fresh", "line");
+    }
+}
+
+#[test]
+fn a_class_method_of_an_object_that_is_made_again() {
+    refused(
+        "oo::class create A {self method |sum {} {return a}}\noo::class create B {self method sum {} {return b}}\nset o [A create ::ob]; $o destroy; B create $o\n[info object class $o] sum\n",
+        "fresh",
+        "line 4",
+    );
+}
+
+#[test]
+fn an_alias_of_one_class_or_another() {
+    let classes = "oo::class create A {method |sum {} {return a}}\noo::class create B {method sum {} {return b}}\n";
+    refused(
+        &format!(
+            "{classes}if {{$x}} {{interp alias {{}} S {{}} B}} else {{interp alias {{}} S {{}} A}}\n[S new] sum\n"
+        ),
+        "fresh",
+        "line 3",
+    );
+    for other in [
+        "oo::class create S {method sum {} {return s}}",
+        "rename B S",
+    ] {
+        refused(
+            &format!(
+                "{classes}if {{$x}} {{{other}}} else {{interp alias {{}} S {{}} A}}\n[S new] sum\n"
+            ),
+            "fresh",
+            "line 3",
+        );
+    }
+    // In this order, the alias always replaces the class.
+    changes(
+        "oo::class create A {method ~sum {} {return a}}\noo::class create B {method |sum {} {return b}}\ninterp alias {} B {} A\n[B new] ~sum\n",
+        "sum",
+        "fresh",
+    );
+}
+
+#[test]
+fn a_new_name_whose_existence_a_method_asks_for() {
+    for asks in [
+        "info exists tab",
+        "catch {set tab}",
+        "catch {puts $tab}",
+        "if {$tab} {}",
+    ] {
+        refused(
+            &format!(
+                "oo::class create A {{\n variable |cnt\n constructor {{}} {{set cnt 3}}\n method sum {{}} {{{asks}; puts $cnt}}\n}}\n"
+            ),
+            "tab",
+            "line 4",
+        );
+    }
+}
+
+#[test]
+fn a_rename_names_each_class_of_the_family() {
+    let source = "oo::class create A {method sum {} {}}\noo::class create B {superclass A; method sum {} {}}\n";
+    let edit = |line: u32, start_character: u32| LspRange {
+        start_line: line,
+        start_character,
+        end_line: line,
+        end_character: start_character + 3,
+    };
+    for _ in 0..8 {
+        let analysis = Analyser::new().analyse(source, "tcl9.0").clone();
+        let document = RenamedDocument {
+            uri: "file:///main.tcl",
+            source,
+            dialect: tcl_registry::model::ingress::resolve_environment("tcl9.0").analyser_profile(),
+            analysis: &analysis,
+            edits: vec![edit(0, 28), edit(1, 42)],
+        };
+        let renamed = rename_check::renamed(&[document], "fresh").expect("a method");
+        assert_eq!(
+            (renamed.name.as_str(), renamed.named_by),
+            ("sum", vec!["A".to_owned(), "B".to_owned()])
+        );
+    }
+}
+
+#[test]
+fn a_class_beside_a_look_for_other_commands() {
+    let class = "oo::class create |Kid {method m {} {return m}}\n[Kid new] m\n";
+    for other in [
+        "proc go {} {string length [namespace which other]}",
+        "puts [string length [info commands ::_*]]",
+    ] {
+        changes(&format!("{class}{other}\n"), "Kid", "Fresh");
+    }
+    for own in [
+        "puts [string length [namespace which Kid]]",
+        "puts [string length [info commands ::K*]]",
+        "puts [string length [info commands {::[JKL]id}]]",
+        "puts [string length [info commands \\x4bid]]",
+        "puts [string length [info commands $pattern]]",
+        // Finds the new name.
+        "puts [string length [info commands ::F*]]",
+    ] {
+        refused(
+            &format!("{class}{own}\n"),
+            "Fresh",
+            "characters of the name",
+        );
+    }
 }

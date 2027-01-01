@@ -19,7 +19,7 @@
 //! Procedures and namespaces: names that are taken, and places that keep the
 //! old name.
 
-use super::{ENSEMBLE, holder, traits_of};
+use super::{ENSEMBLE, PathEnd, holder, traits_of};
 use crate::definition::enclosing_class_at;
 use crate::member_sites::contains;
 use crate::rename_check::Finding;
@@ -196,7 +196,7 @@ pub(in crate::rename_check) fn is_imported_as(
 }
 
 /// The namespaces that import `command`.
-fn importing_namespaces(program: &Program<'_>, command: &str) -> Vec<String> {
+pub(super) fn importing_namespaces(program: &Program<'_>, command: &str) -> Vec<String> {
     let mut found: Vec<String> = Vec::new();
     for import in program
         .files
@@ -245,7 +245,7 @@ impl Scan<'_, '_> {
             return if self.is_a_text_for_elsewhere(place) {
                 Verdict::Text
             } else {
-                Verdict::Harmless
+                self.verdict_on_the_end_of_a_path(place)
             };
         }
         if elsewhere
@@ -255,7 +255,7 @@ impl Scan<'_, '_> {
             return Verdict::Used(NAMES);
         }
         if !ensemble && !elsewhere && self.is_another_command(command, place, path) {
-            return Verdict::Harmless;
+            return self.verdict_on_the_end_of_a_path(place);
         }
         if self.is_parameter_name(place) || self.is_a_map_key(place) {
             return Verdict::Harmless;
@@ -522,8 +522,9 @@ impl Scan<'_, '_> {
         statement: &Statement,
         computed: &impl Fn(&usize) -> bool,
     ) -> Vec<usize> {
-        let calls =
-            is_object_word(statement.command.argv[0].kind) && self.receiver(statement).is_none();
+        let calls = is_object_word(statement.command.argv[0].kind)
+            && self.receiver(statement).is_none()
+            || self.path_end(statement, 0) == Some(PathEnd::Value);
         let roles = [ArgRole::CommandName, ArgRole::CommandNameProbe];
         // `rename $name other`
         let reflects = traits_of(self.file, statement).contains(Traits::REFLECTS_COMMAND_NAMES);

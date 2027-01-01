@@ -21,7 +21,7 @@
 
 use std::collections::HashSet;
 
-use tcl_compiler::alias::{frees_command_name, moved_command};
+use tcl_compiler::alias::{aliases_made, frees_command_name, moved_command};
 use tcl_compiler::naming::{is_dynamic_word, normalise_qualified_name};
 use tcl_lexer::Span;
 use tcl_registry::CommandRegistry;
@@ -80,6 +80,8 @@ struct Bindings {
     classes: HashSet<Name>,
     made: Vec<Name>,
     moves: Vec<Move>,
+    /// From the command to its alias.
+    aliases: Vec<Move>,
 }
 
 impl Bindings {
@@ -89,6 +91,7 @@ impl Bindings {
             classes: classes.map(|class| Name::Full(class.clone())).collect(),
             made: Vec::new(),
             moves: Vec::new(),
+            aliases: Vec::new(),
         };
         for (index, file) in program.files.iter().enumerate() {
             let registry = file.document.registry;
@@ -112,6 +115,13 @@ impl Bindings {
                         .made
                         .push(class.unwrap_or_else(|| Name::written(name)));
                 }
+                let aliases = aliases_made(registry, command.name(), args).into_iter();
+                found.aliases.extend(aliases.map(|(alias, target)| Move {
+                    file: index,
+                    span: command.span,
+                    from: Name::written(&target),
+                    to: Some(Name::written(&alias)),
+                }));
                 if let Some((from, to)) = freed_name(registry, command.name(), args) {
                     found.moves.push(Move {
                         file: index,
@@ -147,6 +157,31 @@ impl Bindings {
                 .filter(|known| known.may_be(name))
                 .count()
                 > 1
+    }
+
+    /// The first alias of a class whose name another alias gives to another
+    /// command, or another class has too if a condition or a call decides
+    /// whether the alias is made.
+    fn shared_alias(&self, program: &Program<'_>) -> Option<&Move> {
+        self.aliases.iter().find(|alias| {
+            let Some(name) = &alias.to else {
+                return false;
+            };
+            let is_same = |other: &Move| other.to.as_ref().is_some_and(|other| other.may_be(name));
+            let is_inside = || {
+                let mut others = program.files[alias.file].statements.iter();
+                others.any(|other| {
+                    other.command.span != alias.span
+                        && contains(other.command.span, alias.span.start())
+                })
+            };
+            let others = self.moves.iter().filter_map(|moved| moved.to.as_ref());
+            let mut others = self.made.iter().chain(others);
+            self.has_class(&alias.from)
+                && (others.any(|other| other.may_be(name)) && is_inside()
+                    || (self.aliases.iter())
+                        .any(|other| is_same(other) && !other.from.may_be(&alias.from)))
+        })
     }
 
     /// Whether a call by the last part of `name` can reach a class of another
@@ -222,7 +257,8 @@ pub(super) fn find(program: &Program<'_>) -> Option<Finding> {
             && (moved.to.as_ref().is_some_and(is_taken)
                 || moved.to.is_some() && bindings.is_shared(from)
                 || bindings.falls_back(program, moved, from))
-    })?;
+    });
+    let moved = moved.or_else(|| bindings.shared_alias(program))?;
     Some(Finding {
         file: moved.file,
         span: Some(moved.span),
