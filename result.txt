@@ -1,0 +1,137 @@
+same       tcl_platform(platform): unix
+same       tcl_platform(os): Darwin
+same       tcl_platform(byteOrder): littleEndian
+same       tcl_platform(wordSize): 8
+same       tcl_platform(pointerSize): 8
+same       tcl_platform(pathSeparator): :
+same       os-version: 1
+same       machine: 1
+same       shared-library: .dylib
+same       encodings: utf-8 utf-8
+same       disk-ignores-case: 1
+same       cd-case: BASE/Dir
+same       cd-none: error: couldn't change working directory to "nodir": no such file or directory
+same       cd-file: error: couldn't change working directory to "Dir/File.Txt": not a directory
+same       normalize-case: BASE/Dir/File.Txt
+same       normalize-case-directory: BASE/Dir/Sub
+same       normalize-case-none: BASE/Dir/none/X
+same       normalize-exact: BASE/Dir/File.Txt
+same       normalize-parent: BASE/Dir/File.Txt
+same       normalize-dot: BASE/Dir/.dot
+same       normalize-root: /
+same       normalize-root-parent: /a
+same       normalize-tmp: /tmp
+same       normalize-tmp-below: /private/tmp/none/x
+same       normalize-var: /private/var/none
+same       normalize-etc: /private/etc/hosts
+same       normalize-slashes: BASE/Dir/Sub
+same       normalize-users: /Users
+same       normalize-library: /Library/none
+same       normalize-empty: 
+same       link-make: Dead L LF LL Loop
+same       normalize-link-L: BASE/L
+same       normalize-link-L/: BASE/L
+same       normalize-link-L/File.Txt: BASE/Dir/File.Txt
+same       normalize-link-L/file.txt: BASE/Dir/File.Txt
+same       normalize-link-LL/Sub: BASE/Dir/Sub
+same       normalize-link-LL: BASE/LL
+same       normalize-link-LF: BASE/LF
+same       normalize-link-l: BASE/L
+same       normalize-link-l/sub: BASE/Dir/Sub
+same       normalize-link-L/..: BASE
+same       normalize-link-L/../x.d: BASE/x.d
+same       normalize-link-L/Sub/..: BASE/L
+same       normalize-link-L/Sub/../..: BASE
+same       normalize-link-LL/../a~: BASE/a~
+same       normalize-link-L/none: BASE/Dir/none
+same       normalize-link-L/none/..: BASE/L
+same       normalize-link-L/./Sub: BASE/Dir/Sub
+same       normalize-link-Loop: BASE/Loop
+same       normalize-link-Loop/x: BASE/Loop/x
+same       normalize-link-Dead: BASE/Dead
+same       normalize-link-Dead/x: BASE/Dead/x
+same       link-type: link link file L Dir/File.Txt
+same       link-stat: directory link
+same       link-cd: BASE/Dir/Sub BASE/Dir
+same       link-glob: {L/File.Txt L/Sub L/b.TXT} {File.Txt Sub b.TXT}
+same       link-copy: link
+same       link-delete: 0 1
+same       identity-inode: 1
+same       identity-tail: FILE.txt 1 1
+same       rename-case: error: error renaming "Dir/b.TXT" to "Dir/B.txt": file exists
+same       rename-directory-case: error: error renaming "Re" to "re/Re": trying to rename a volume or move a directory into itself
+same       copy-onto-itself: error: error copying "Dir/File.Txt" to "Dir/file.txt": file exists
+same       copy-onto-itself-force: 1
+same       rename-into-itself: error: error renaming "Dir" to "dir/Sub/Dir": trying to rename a volume or move a directory into itself
+same       mkdir-case: Deep New f
+same       delete-case: 0
+same       glob-wild: Dir/File.Txt Dir/b.TXT
+same       glob-wild-case: dir/File.Txt dir/b.TXT
+same       glob-literal: DIR/file.txt
+same       glob-literal-dir: Dir/FILE.TXT
+same       glob-wild-dir: Dir/File.Txt
+same       glob-wild-dir-case: Dir/Sub
+same       glob-braces: dir/File.Txt dir/Sub dir/b.TXT
+same       glob-range: Dead Dir
+same       glob-range-two: dir/File.Txt dir/b.TXT
+same       glob-hidden: dir/. dir/.. dir/.dot
+same       glob-path: dir/File.Txt
+same       glob-path-case: DIR/File.Txt
+same       glob-types: Dir L LL Re {With Space} x.d
+same       glob-types-d-case: Dir
+same       glob-types-f: dir/File.Txt
+same       glob-join: dir/Sub
+same       glob-none: 
+same       glob-dots: ..
+same       glob-parent: ../w/Dead ../w/Dir
+same       glob-tails: File.Txt
+same       glob-tails-path: File.Txt
+same       glob-question: dir/File.Txt
+same       glob-escaped: Dead Dir
+same       glob-root: /Library
+same       glob-root-wild: /Library
+same       glob-root-case: /library
+same       unicode-write: 1 1
+same       unicode-glob: 1
+same       unicode-glob-literal: 1 1
+same       unicode-normalize: 1 0
+same       unicode-decomposed: 1
+known      attributes-names
+             C Tcl: -creator -group -hidden -owner -permissions -readonly -rsrclength -type
+             tclvm: -group -owner -permissions
+             tclvm has no macOS file attributes
+same       attributes-permissions: 0o640
+known      attributes-readonly
+             C Tcl: 1 0
+             tclvm: error: bad option "-readonly": must be -group, -owner, or -permissions
+             tclvm has no macOS file attributes
+known      attributes-hidden
+             C Tcl: 1 {. .. .dot Hid}
+             tclvm: error: bad option "-hidden": must be -group, -owner, or -permissions
+             tclvm has no macOS file attributes
+known      attributes-type
+             C Tcl: ABCD TEXT
+             tclvm: error: bad option "-creator": must be -group, -owner, or -permissions
+             tclvm has no macOS file attributes
+same       system: native
+known      volumes
+             C Tcl: //zipfs:/ /
+             tclvm: /
+             tclvm has no //zipfs:/ volume
+same       home: 1 1
+same       temporary: 1
+same       source: S.TCL
+same       exec-words: {a b} {} c\"d e\ é
+same       exec-search: hello
+same       exec-none: error: couldn't execute "nosuchprogram": no such file or directory
+same       exec-status: CHILDSTATUS PID 3
+same       exec-pipe: a\nb\n
+same       execok-ls: /bin/ls
+same       execok-sh: /bin/sh
+same       execok-nope: 
+same       execok-Dir: 
+same       execok-./none: 
+same       execok-: 
+same       delete: 0
+
+120 cases, 115 the same, 0 different without a known reason
