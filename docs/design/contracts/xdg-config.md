@@ -316,6 +316,16 @@ emitted severity untouched.
 | `align_comments_to_code` | bool | `true` | |
 | `expand_abbreviations` | bool | `true` | |
 | `boolean_form` | `true/false`, `yes/no`, `on/off`, `0/1`, `preserve` | `true/false` | |
+| `alignment` | `collapse`/`preserve`/`align` | `collapse` | What happens to words padded into columns |
+| `alignment_min_rows` | int | `2` | |
+| `alignment_majority` | int, 50 to 99 | `50` | |
+| `alignment_max_gap` | int | `4` | |
+| `alignment_max_widen` | int | `20` | |
+| `alignment_number_rows` | int | `4` | `0` turns it off |
+| `alignment_numbers` | `auto`/`left`/`right`/`decimal` | `auto` | |
+| `alignment_headings` | bool | `true` | |
+| `alignment_comments` | bool | `true` | |
+| `alignment_continuations` | bool | `true` | |
 | `docstring_style` | `none`/`preceding`/`body` | `none` | Where "Generate docstring" puts a new docstring |
 | `docstring_tag_style` | `doxygen`/`plain`/`none` | `doxygen` | |
 | `docstring_decoration` | bool | `false` | |
@@ -323,7 +333,8 @@ emitted severity untouched.
 | `docstring_decoration_width` | int | `70` | |
 
 The section has a key for every field of `FormatterConfig`
-(`formatting::options::OPTIONS`). A `# tcl-lsp: format` comment in a file
+(`formatting::options::OPTIONS`), except `alignment_braced`. That one changes
+the strings of a program, so only a `# tcl-lsp: format-begin` comment sets it. A `# tcl-lsp: format` comment in a file
 outranks it, see [the formatter engine](formatter-engine.md).
 
 ### `[style]`

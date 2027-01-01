@@ -47,6 +47,7 @@
 //! Docstring reflow and the expr-brace knobs are not
 //! implemented.
 
+mod alignment;
 pub mod config;
 pub mod directives;
 pub mod docstring;
@@ -57,8 +58,8 @@ pub(crate) mod script_layout;
 mod selection;
 
 pub use config::{
-    DEFAULT_MAX_LINE_LENGTH, DocstringStyle, DocstringTagStyle, FormatterConfig, IndentStyle,
-    LINE_ENDING_AUTO, detect_line_ending,
+    Alignment, DEFAULT_MAX_LINE_LENGTH, DocstringStyle, DocstringTagStyle, FormatterConfig,
+    IndentStyle, LINE_ENDING_AUTO, NumberAlignment, detect_line_ending,
 };
 pub use directives::{
     DirectiveProblem, config_at, directive_problems, file_config, has_formatting_comment,

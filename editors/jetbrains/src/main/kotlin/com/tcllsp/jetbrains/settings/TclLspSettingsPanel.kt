@@ -202,6 +202,16 @@ class TclLspSettingsPanel {
     private val fmtMaxBlankLines = JSpinner(SpinnerNumberModel(2, 1, 10, 1))
     private val fmtLineEnding = JComboBox(arrayOf("auto", "lf", "crlf", "cr"))
     private val fmtFinalNewline = JBCheckBox("Ensure final newline")
+    private val fmtAlignment = JComboBox(arrayOf("collapse", "preserve", "align"))
+    private val fmtAlignmentMinRows = JSpinner(SpinnerNumberModel(2, 2, 20, 1))
+    private val fmtAlignmentMajority = JSpinner(SpinnerNumberModel(50, 50, 99, 1))
+    private val fmtAlignmentMaxGap = JSpinner(SpinnerNumberModel(4, 1, 40, 1))
+    private val fmtAlignmentMaxWiden = JSpinner(SpinnerNumberModel(20, 0, 200, 1))
+    private val fmtAlignmentNumberRows = JSpinner(SpinnerNumberModel(4, 0, 100, 1))
+    private val fmtAlignmentNumbers = JComboBox(arrayOf("auto", "left", "right", "decimal"))
+    private val fmtAlignmentHeadings = JBCheckBox("Move headings with their columns")
+    private val fmtAlignmentComments = JBCheckBox("Align the comments behind commands")
+    private val fmtAlignmentContinuations = JBCheckBox("Keep continued lines that are a table")
     private val fmtDocstringStyle = JComboBox(arrayOf("preceding", "body", "none"))
     private val fmtDocstringTagStyle = JComboBox(arrayOf("doxygen", "plain", "none"))
     private val fmtDocstringDecoration = JBCheckBox("Docstring decoration borders")
@@ -597,6 +607,18 @@ class TclLspSettingsPanel {
         builder.addLabeledComponent(JBLabel("Line ending:"), fmtLineEnding)
         builder.addComponent(fmtFinalNewline)
 
+        builder.addComponent(TitledSeparator("Columns"))
+        builder.addLabeledComponent(JBLabel("Columns:"), fmtAlignment)
+        builder.addLabeledComponent(JBLabel("Rows that make a column:"), fmtAlignmentMinRows)
+        builder.addLabeledComponent(JBLabel("Rows that line up, more than %:"), fmtAlignmentMajority)
+        builder.addLabeledComponent(JBLabel("Widest even gap:"), fmtAlignmentMaxGap)
+        builder.addLabeledComponent(JBLabel("Furthest move of a column:"), fmtAlignmentMaxWiden)
+        builder.addLabeledComponent(JBLabel("Rows of numbers that make a table:"), fmtAlignmentNumberRows)
+        builder.addLabeledComponent(JBLabel("Numbers in columns:"), fmtAlignmentNumbers)
+        builder.addComponent(fmtAlignmentHeadings)
+        builder.addComponent(fmtAlignmentComments)
+        builder.addComponent(fmtAlignmentContinuations)
+
         builder.addComponent(TitledSeparator("Docstrings"))
         builder.addLabeledComponent(JBLabel("Docstring style:"), fmtDocstringStyle)
         builder.addLabeledComponent(JBLabel("Docstring tag style:"), fmtDocstringTagStyle)
@@ -863,6 +885,16 @@ class TclLspSettingsPanel {
             (fmtMaxBlankLines.value as Int) != s.formattingMaxConsecutiveBlankLines ||
             fmtLineEnding.selectedItem != s.formattingLineEnding ||
             fmtFinalNewline.isSelected != s.formattingEnsureFinalNewline ||
+            fmtAlignment.selectedItem != s.formattingAlignment ||
+            (fmtAlignmentMinRows.value as Int) != s.formattingAlignmentMinRows ||
+            (fmtAlignmentMajority.value as Int) != s.formattingAlignmentMajority ||
+            (fmtAlignmentMaxGap.value as Int) != s.formattingAlignmentMaxGap ||
+            (fmtAlignmentMaxWiden.value as Int) != s.formattingAlignmentMaxWiden ||
+            (fmtAlignmentNumberRows.value as Int) != s.formattingAlignmentNumberRows ||
+            fmtAlignmentNumbers.selectedItem != s.formattingAlignmentNumbers ||
+            fmtAlignmentHeadings.isSelected != s.formattingAlignmentHeadings ||
+            fmtAlignmentComments.isSelected != s.formattingAlignmentComments ||
+            fmtAlignmentContinuations.isSelected != s.formattingAlignmentContinuations ||
             fmtDocstringStyle.selectedItem != s.formattingDocstringStyle ||
             fmtDocstringTagStyle.selectedItem != s.formattingDocstringTagStyle ||
             fmtDocstringDecoration.isSelected != s.formattingDocstringDecoration ||
@@ -1196,6 +1228,16 @@ class TclLspSettingsPanel {
         s.formattingMaxConsecutiveBlankLines = fmtMaxBlankLines.value as Int
         s.formattingLineEnding = fmtLineEnding.selectedItem as String
         s.formattingEnsureFinalNewline = fmtFinalNewline.isSelected
+        s.formattingAlignment = fmtAlignment.selectedItem as String
+        s.formattingAlignmentMinRows = fmtAlignmentMinRows.value as Int
+        s.formattingAlignmentMajority = fmtAlignmentMajority.value as Int
+        s.formattingAlignmentMaxGap = fmtAlignmentMaxGap.value as Int
+        s.formattingAlignmentMaxWiden = fmtAlignmentMaxWiden.value as Int
+        s.formattingAlignmentNumberRows = fmtAlignmentNumberRows.value as Int
+        s.formattingAlignmentNumbers = fmtAlignmentNumbers.selectedItem as String
+        s.formattingAlignmentHeadings = fmtAlignmentHeadings.isSelected
+        s.formattingAlignmentComments = fmtAlignmentComments.isSelected
+        s.formattingAlignmentContinuations = fmtAlignmentContinuations.isSelected
         s.formattingDocstringStyle = fmtDocstringStyle.selectedItem as String
         s.formattingDocstringTagStyle = fmtDocstringTagStyle.selectedItem as String
         s.formattingDocstringDecoration = fmtDocstringDecoration.isSelected
@@ -1575,6 +1617,16 @@ class TclLspSettingsPanel {
         fmtMaxBlankLines.value = s.formattingMaxConsecutiveBlankLines
         fmtLineEnding.selectedItem = s.formattingLineEnding
         fmtFinalNewline.isSelected = s.formattingEnsureFinalNewline
+        fmtAlignment.selectedItem = s.formattingAlignment
+        fmtAlignmentMinRows.value = s.formattingAlignmentMinRows
+        fmtAlignmentMajority.value = s.formattingAlignmentMajority
+        fmtAlignmentMaxGap.value = s.formattingAlignmentMaxGap
+        fmtAlignmentMaxWiden.value = s.formattingAlignmentMaxWiden
+        fmtAlignmentNumberRows.value = s.formattingAlignmentNumberRows
+        fmtAlignmentNumbers.selectedItem = s.formattingAlignmentNumbers
+        fmtAlignmentHeadings.isSelected = s.formattingAlignmentHeadings
+        fmtAlignmentComments.isSelected = s.formattingAlignmentComments
+        fmtAlignmentContinuations.isSelected = s.formattingAlignmentContinuations
         fmtDocstringStyle.selectedItem = s.formattingDocstringStyle
         fmtDocstringTagStyle.selectedItem = s.formattingDocstringTagStyle
         fmtDocstringDecoration.isSelected = s.formattingDocstringDecoration

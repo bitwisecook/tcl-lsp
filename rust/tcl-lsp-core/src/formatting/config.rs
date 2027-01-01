@@ -159,6 +159,77 @@ impl DocstringTagStyle {
     }
 }
 
+/// What the formatter does with words that were padded into columns.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum Alignment {
+    /// One blank between two words.
+    #[default]
+    Collapse,
+    /// Words that stand under each other stay so. Nothing is repaired.
+    Preserve,
+    /// Find the columns, and put into them what is out of place.
+    Align,
+}
+
+impl Alignment {
+    /// The `tclLsp.formatting.alignment` spelling.
+    #[must_use]
+    pub const fn setting_name(self) -> &'static str {
+        match self {
+            Self::Collapse => "collapse",
+            Self::Preserve => "preserve",
+            Self::Align => "align",
+        }
+    }
+
+    /// Parse the editor-settings spelling, whatever its case. An unknown one
+    /// is the default.
+    #[must_use]
+    pub fn parse(value: &str) -> Self {
+        [Self::Preserve, Self::Align]
+            .into_iter()
+            .find(|mode| mode.setting_name().eq_ignore_ascii_case(value))
+            .unwrap_or_default()
+    }
+}
+
+/// How the numbers of a column stand under each other.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum NumberAlignment {
+    /// As most of them do.
+    #[default]
+    Auto,
+    /// Their first characters.
+    Left,
+    /// Their last digits.
+    Right,
+    /// Their decimal points.
+    Decimal,
+}
+
+impl NumberAlignment {
+    /// The `tclLsp.formatting.alignmentNumbers` spelling.
+    #[must_use]
+    pub const fn setting_name(self) -> &'static str {
+        match self {
+            Self::Auto => "auto",
+            Self::Left => "left",
+            Self::Right => "right",
+            Self::Decimal => "decimal",
+        }
+    }
+
+    /// Parse the editor-settings spelling, whatever its case. An unknown one
+    /// is the default.
+    #[must_use]
+    pub fn parse(value: &str) -> Self {
+        [Self::Left, Self::Right, Self::Decimal]
+            .into_iter()
+            .find(|mode| mode.setting_name().eq_ignore_ascii_case(value))
+            .unwrap_or_default()
+    }
+}
+
 /// Which spelling pair every boolean-consumed word is normalised to.
 ///
 /// Tcl accepts `true`/`false`, `yes`/`no`, `on`/`off`, `0`/`1`, and any
@@ -283,6 +354,34 @@ pub struct FormatterConfig {
     pub ensure_final_newline: bool,
     /// Expand single-line command bodies onto multiple lines.
     pub expand_single_line_bodies: bool,
+    /// What happens to words padded into columns.
+    pub alignment: Alignment,
+    /// How many rows must line up to make a column.
+    pub alignment_min_rows: usize,
+    /// More than this percentage of the rows must line up.
+    pub alignment_majority: usize,
+    /// An even gap up to this many blanks stays. A wider one closes to one.
+    pub alignment_max_gap: usize,
+    /// How far a long word may push a column to the right. A longer one
+    /// stays outside of it.
+    pub alignment_max_widen: usize,
+    /// So many rows of nothing but numbers are a table without any padding.
+    /// 0 turns this off.
+    pub alignment_number_rows: usize,
+    /// How numbers stand under each other.
+    pub alignment_numbers: NumberAlignment,
+    /// Words of a comment above the rows move with the column they stand over.
+    pub alignment_headings: bool,
+    /// The comments behind neighbouring commands are a column.
+    pub alignment_comments: bool,
+    /// A command on several lines keeps them where they are a table.
+    pub alignment_continuations: bool,
+    /// Lists in braces are aligned too. That changes a string of the program,
+    /// so only the comment around a block can ask for it.
+    pub alignment_braced: bool,
+    /// A comment asked for the alignment of this block, so neighbouring rows
+    /// are a table without any padding.
+    pub alignment_marked: bool,
     /// Minimum number of commands a body must contain before
     /// `expand_single_line_bodies` forces it onto multiple lines. A body with
     /// fewer commands stays inline even when expansion is enabled.
@@ -389,6 +488,18 @@ impl Default for FormatterConfig {
             line_ending: LINE_ENDING_AUTO.to_owned(),
             ensure_final_newline: true,
             expand_single_line_bodies: false,
+            alignment: Alignment::Collapse,
+            alignment_min_rows: 2,
+            alignment_majority: 50,
+            alignment_max_gap: 4,
+            alignment_max_widen: 20,
+            alignment_number_rows: 4,
+            alignment_numbers: NumberAlignment::Auto,
+            alignment_headings: true,
+            alignment_comments: true,
+            alignment_continuations: true,
+            alignment_braced: false,
+            alignment_marked: false,
             min_body_commands_for_expansion: 2,
             replace_semicolons_with_newlines: true,
             blank_lines_between_procs: 1,

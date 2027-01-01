@@ -28,7 +28,7 @@ use std::borrow::Cow;
 use tcl_lexer::{Lexer, Span, TokenType};
 use tcl_registry::CommandRegistry;
 
-use super::config::FormatterConfig;
+use super::config::{Alignment, FormatterConfig};
 use super::options::{FormatOption, OptionScope};
 use super::selection::{Document, Script};
 
@@ -84,7 +84,21 @@ impl<'c> Directive<'c> {
                 {
                     refuse(format!("`{}` applies to a whole file only", option.setting));
                 }
-                Ok((option, value)) => option.set(config, &value),
+                Ok((option, _))
+                    if option.scope == OptionScope::Block && self.kind != Kind::Begin =>
+                {
+                    refuse(format!(
+                        "`{}` applies to a marked block only",
+                        option.setting
+                    ));
+                }
+                Ok((option, value)) => {
+                    option.set(config, &value);
+                    if option.ini == "alignment" {
+                        config.alignment_marked =
+                            self.kind == Kind::Begin && config.alignment == Alignment::Align;
+                    }
+                }
                 Err(why) => refuse(why),
             }
         }
@@ -131,21 +145,17 @@ impl Blocks {
     }
 }
 
-/// Whether `source` can hold a formatting comment at all.
-fn may_have_directives(source: &str) -> bool {
-    source.contains('#')
-        && source
-            .as_bytes()
-            .windows("tcl-lsp".len())
-            .any(|word| word.eq_ignore_ascii_case(b"tcl-lsp"))
+/// Whether `comment` is a formatting comment.
+pub(super) fn is_directive(comment: &str) -> bool {
+    Directive::read(comment).is_some()
 }
 
 /// Whether a line of `source` reads as a formatting comment.
 #[must_use]
 pub fn has_formatting_comment(source: &str) -> bool {
-    may_have_directives(source)
+    source.contains(':')
         && source
-            .lines()
+            .split(['\n', '\r'])
             .any(|line| Directive::read(line.trim_start()).is_some())
 }
 
@@ -154,7 +164,7 @@ pub fn has_formatting_comment(source: &str) -> bool {
 #[must_use]
 pub fn file_config<'c>(source: &str, config: &'c FormatterConfig) -> Cow<'c, FormatterConfig> {
     let mut config = Cow::Borrowed(config);
-    if !may_have_directives(source) {
+    if !has_formatting_comment(source) {
         return config;
     }
     let source = super::normalise_document_line_endings(source);
@@ -192,7 +202,7 @@ pub fn config_at(
     registry: &CommandRegistry,
 ) -> FormatterConfig {
     let config = file_config(source, config);
-    if !may_have_directives(source) {
+    if !has_formatting_comment(source) {
         return config.into_owned();
     }
     Document::with(source, &config, registry, |document| {
@@ -216,7 +226,7 @@ pub fn directive_problems(
     config: &FormatterConfig,
     registry: &CommandRegistry,
 ) -> Vec<DirectiveProblem> {
-    if !may_have_directives(source) {
+    if !has_formatting_comment(source) {
         return Vec::new();
     }
     let mut problems = Vec::new();
@@ -568,6 +578,89 @@ mod tests {
             let config = config_at(source, at, &FormatterConfig::default(), &registry());
             assert_eq!(config.docstring_style.setting_name(), style, "{name}");
             assert_eq!(config.docstring_tag_style.setting_name(), "plain");
+        }
+    }
+
+    #[test]
+    fn a_block_in_a_body_says_whether_blanks_at_line_ends_go() {
+        for (file, block, before, inside) in [
+            (
+                "",
+                "false",
+                "set a [b\n        c]",
+                "set a [b   \n        c]",
+            ),
+            (
+                "# tcl-lsp: format trimTrailingWhitespace=false\n",
+                "true",
+                "set a [b   \n        c]",
+                "set a [b\n        c]",
+            ),
+        ] {
+            let body = |command: &str| {
+                format!(
+                    "{file}proc p {{}} {{\n    \
+                     {before}\n    \
+                     if {{$x}} {{\n        \
+                     {before}\n        \
+                     # tcl-lsp: format-begin trimTrailingWhitespace={block}\n        \
+                     {command}\n        \
+                     # tcl-lsp: format-end\n        \
+                     {before}\n    \
+                     }}\n    \
+                     # tcl-lsp: format-begin trimTrailingWhitespace={block}\n    \
+                     {command}\n    \
+                     # tcl-lsp: format-end\n    \
+                     {before}\n}}\n"
+                )
+            };
+            let source = body("set a [b   \n        c]");
+            assert_eq!(format(&source), body(inside), "{block}");
+        }
+    }
+
+    #[test]
+    fn a_selection_behind_the_last_command_sees_the_blocks_above_it() {
+        let source = concat!(
+            "puts 1\n",
+            "# tcl-lsp: format-begin spaceAfterCommentHash=false\n",
+            "#one\n",
+        );
+        let range = LspRange {
+            start_line: 2,
+            start_character: 0,
+            end_line: 2,
+            end_character: 1,
+        };
+        assert_eq!(format(source), source);
+        let edits = range_formatting(source, range, &FormatterConfig::default(), &registry());
+        assert!(edits.is_empty(), "{edits:?}");
+    }
+
+    #[test]
+    fn a_selection_changes_only_its_lines_when_a_comment_sets_line_ends_or_tabs() {
+        for (option, text) in [
+            ("lineEnding=crlf", "    puts $x\r\n"),
+            ("indentStyle=tabs", "\tputs $x\n"),
+        ] {
+            let source =
+                format!("# tcl-lsp: format {option}\nproc p {{}} {{\nputs   $x\nputs   $y\n}}\n");
+            let range = LspRange {
+                start_line: 2,
+                start_character: 0,
+                end_line: 2,
+                end_character: 1,
+            };
+            let edits = range_formatting(&source, range, &FormatterConfig::default(), &registry());
+            let [edit] = &edits[..] else {
+                panic!("{option}: {edits:?}");
+            };
+            assert_eq!(
+                (edit.range.start_line, edit.range.end_line),
+                (2, 3),
+                "{option}"
+            );
+            assert_eq!(edit.new_text, text, "{option}");
         }
     }
 }

@@ -180,6 +180,12 @@ Controls the formatter. The keys an INI file can set are:
   `align_comments_to_code`, `expand_abbreviations` — booleans.
 - `min_body_commands_for_expansion` — integer.
 - `boolean_form` — `true/false`, `yes/no`, `on/off`, `0/1`, or `preserve`.
+- `alignment` — `collapse`, `preserve`, or `align`.
+- `alignment_min_rows`, `alignment_majority`, `alignment_max_gap`,
+  `alignment_max_widen`, `alignment_number_rows` — integers.
+- `alignment_numbers` — `auto`, `left`, `right`, or `decimal`.
+- `alignment_headings`, `alignment_comments`, `alignment_continuations` —
+  booleans.
 - `docstring_style`, `docstring_tag_style`, `docstring_decoration`,
   `docstring_decoration_char`, `docstring_decoration_width` — the look of a
   generated docstring.

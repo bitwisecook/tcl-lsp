@@ -4517,8 +4517,116 @@
         }
       },
       {
-        "title": "Formatting — Docstrings",
+        "title": "Formatting — Columns",
         "order": 7,
+        "properties": {
+          "tclLsp.formatting.alignment": {
+            "scope": "language-overridable",
+            "type": "string",
+            "default": "collapse",
+            "markdownDescription": "What happens to words padded into columns on neighbouring lines. `# tcl-lsp: format-begin alignment=align` turns it on for a part of a file.",
+            "enum": [
+              "collapse",
+              "preserve",
+              "align"
+            ],
+            "enumDescriptions": [
+              "One blank between words.",
+              "Columns that line up stay, and nothing is repaired.",
+              "Columns are found and repaired: rows that are off join them, and a longer word moves the whole column."
+            ],
+            "order": 0
+          },
+          "tclLsp.formatting.alignmentMinRows": {
+            "scope": "language-overridable",
+            "type": "integer",
+            "default": 2,
+            "markdownDescription": "How many rows must line up to make a column.",
+            "minimum": 2,
+            "maximum": 20,
+            "order": 1
+          },
+          "tclLsp.formatting.alignmentMajority": {
+            "scope": "language-overridable",
+            "type": "integer",
+            "default": 50,
+            "markdownDescription": "More than this percentage of the rows must line up before the others are aligned with them.",
+            "minimum": 50,
+            "maximum": 99,
+            "order": 2
+          },
+          "tclLsp.formatting.alignmentMaxGap": {
+            "scope": "language-overridable",
+            "type": "integer",
+            "default": 4,
+            "markdownDescription": "The widest gap, in blanks, that a column keeps behind its longest word. A wider one closes to one blank.",
+            "minimum": 1,
+            "maximum": 40,
+            "order": 3
+          },
+          "tclLsp.formatting.alignmentMaxWiden": {
+            "scope": "language-overridable",
+            "type": "integer",
+            "default": 20,
+            "markdownDescription": "How many columns a long word may push a column to the right. A longer word stays out of it.",
+            "minimum": 0,
+            "maximum": 200,
+            "order": 4
+          },
+          "tclLsp.formatting.alignmentNumberRows": {
+            "scope": "language-overridable",
+            "type": "integer",
+            "default": 4,
+            "markdownDescription": "This many neighbouring rows of numbers are a table without any padding, when most of them line up. 0 turns this off.",
+            "minimum": 0,
+            "maximum": 100,
+            "order": 5
+          },
+          "tclLsp.formatting.alignmentNumbers": {
+            "scope": "language-overridable",
+            "type": "string",
+            "default": "auto",
+            "markdownDescription": "How numbers stand under each other.",
+            "enum": [
+              "auto",
+              "left",
+              "right",
+              "decimal"
+            ],
+            "enumDescriptions": [
+              "As most of the rows have them.",
+              "By their first character.",
+              "By their last digit.",
+              "By their decimal point."
+            ],
+            "order": 6
+          },
+          "tclLsp.formatting.alignmentHeadings": {
+            "scope": "language-overridable",
+            "type": "boolean",
+            "default": true,
+            "markdownDescription": "Words of a comment above the rows move with the column they stand over.",
+            "order": 7
+          },
+          "tclLsp.formatting.alignmentComments": {
+            "scope": "language-overridable",
+            "type": "boolean",
+            "default": true,
+            "markdownDescription": "Align the comments behind neighbouring commands.",
+            "order": 8
+          },
+          "tclLsp.formatting.alignmentContinuations": {
+            "scope": "language-overridable",
+            "type": "boolean",
+            "default": true,
+            "markdownDescription": "Keep the lines of a command continued with `\\` where they are a table.",
+            "order": 9
+          }
+        }
+      },
+      {
+        "title": "Formatting — Docstrings",
+        "order": 8,
         "properties": {
           "tclLsp.formatting.docstringStyle": {
             "scope": "language-overridable",
@@ -4588,7 +4696,7 @@
       },
       {
         "title": "Diagnostics — Errors",
-        "order": 8,
+        "order": 9,
         "properties": {
           "tclLsp.diagnostics.exclude": {
             "scope": "resource",
@@ -4828,7 +4936,7 @@
       },
       {
         "title": "Diagnostics — Style & Best Practice",
-        "order": 9,
+        "order": 10,
         "properties": {
           "tclLsp.style.lineLength": {
             "scope": "language-overridable",
@@ -6739,7 +6847,7 @@
       },
       {
         "title": "Diagnostics — Variables",
-        "order": 10,
+        "order": 11,
         "properties": {
           "tclLsp.diagnostics.W210": {
             "scope": "resource",
@@ -7025,7 +7133,7 @@
       },
       {
         "title": "Diagnostics — Security",
-        "order": 11,
+        "order": 12,
         "properties": {
           "tclLsp.diagnostics.W101": {
             "scope": "resource",
@@ -7395,7 +7503,7 @@
       },
       {
         "title": "Diagnostics — Hints",
-        "order": 12,
+        "order": 13,
         "properties": {
           "tclLsp.diagnostics.H300": {
             "scope": "resource",
@@ -7597,7 +7705,7 @@
       },
       {
         "title": "Diagnostics — Shimmer",
-        "order": 13,
+        "order": 14,
         "properties": {
           "tclLsp.shimmer.enabled": {
             "scope": "resource",
@@ -7750,7 +7858,7 @@
       },
       {
         "title": "Diagnostics — Taint",
-        "order": 14,
+        "order": 15,
         "properties": {
           "tclLsp.diagnostics.T100": {
             "scope": "resource",
@@ -7896,7 +8004,7 @@
       },
       {
         "title": "Diagnostics — iRules",
-        "order": 15,
+        "order": 16,
         "properties": {
           "tclLsp.diagnostics.IRULE1001": {
             "scope": "resource",
@@ -8920,7 +9028,7 @@
       },
       {
         "title": "Diagnostics — BIG-IP Configuration",
-        "order": 18,
+        "order": 19,
         "properties": {
           "tclLsp.diagnostics.BIGIP6001": {
             "scope": "resource",
@@ -9682,7 +9790,7 @@
       },
       {
         "title": "Diagnostics — XC Translatability",
-        "order": 19,
+        "order": 20,
         "properties": {
           "tclLsp.diagnostics.XC100": {
             "scope": "resource",
@@ -10052,7 +10160,7 @@
       },
       {
         "title": "Diagnostics — SslicTcl",
-        "order": 20,
+        "order": 21,
         "properties": {
           "tclLsp.diagnostics.SSLIC1001": {
             "scope": "resource",
@@ -10478,7 +10586,7 @@
       },
       {
         "title": "Optimiser",
-        "order": 21,
+        "order": 22,
         "properties": {
           "tclLsp.optimiser.enabled": {
             "scope": "resource",

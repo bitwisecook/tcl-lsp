@@ -24,6 +24,8 @@ all-editors, MCP, transform
   - `spaceAfterCommentHash`, `trimTrailingWhitespace`, `ensureFinalNewline`
   - `lineEnding` (default `auto`)
   - `expandAbbreviations` (default `true`), `booleanForm` (default `true/false`)
+  - `alignment` (default `collapse`) and its settings, for
+    [columns](#columns)
   - `expandSingleLineBodies`, `blankLinesBetweenProcs`, and more.
 
 ### Options in a comment
@@ -51,13 +53,93 @@ fconfigure $channel -blocking yes
   quoted string or a braced list it's text.
 - A block counts for the bodies inside it too, and blocks can nest. Without a
   `format-end`, it ends with the script that it stands in.
+- `maxLineLength` is the formatter's limit only. The
+  [W111](../codes/kcs-diagnostic-w111-line-too-long.md) warning has its own,
+  `tclLsp.style.lineLength`, and no comment changes that one.
 - An entry that the formatter can't follow is left out and draws
   [W162](../codes/kcs-diagnostic-w162-formatting-comment-not-understood.md). The
   others count.
 
+### Columns
+
+`tclLsp.formatting.alignment` says what happens to words that somebody padded
+into columns:
+
+- `collapse` (the default) leaves one blank between words.
+- `preserve` keeps the columns that line up, and repairs nothing.
+- `align` finds the columns and repairs them.
+
+With `align`, a row that is off joins its column, and one longer word moves the
+whole column:
+
+```tcl
+# before
+set host     localhost
+set port     8080
+set path     /srv
+set user    admin
+set connection_timeout 30
+
+# after
+set host               localhost
+set port               8080
+set path               /srv
+set user               admin
+set connection_timeout 30
+```
+
+A table is a run of neighbouring lines that start with the same command, with no
+blank line between them. Every column of it is aligned, not only the first. The
+elements of a `[list …]` in each row, and the lines of a command continued with
+`\`, count as rows too. Numbers stand as most of them did: by the first
+character, the last digit or the decimal point. A heading in a comment above the
+rows and the comments behind them move with the columns.
+
+Lines that nobody padded are left alone, so plain code doesn't turn into tables.
+To align such lines, mark them:
+
+```tcl
+# tcl-lsp: format-begin alignment=align
+set x 1
+set width 20
+# tcl-lsp: format-end
+```
+
+A list in braces is a string, and the program can see its blanks. It is only
+aligned in a block that says so, which **changes the value**:
+
+```tcl
+# tcl-lsp: format-begin alignment=align alignmentBraced=true
+set angles {
+    {0  0.0       1.0}
+    {45 0.7071068 0.7071068}
+}
+# tcl-lsp: format-end
+```
+
+Padding never pushes a line over `maxLineLength`. The comments behind the
+commands give way first, then the rows that are too long. Characters count as
+wide as a terminal shows them, and a tab in the source reaches to the next
+multiple of eight.
+
+| Setting | Default | What it does |
+|---|---|---|
+| `alignmentMinRows` | `2` | So many rows must line up to make a column. |
+| `alignmentMajority` | `50` | More than this percentage of the rows must line up. |
+| `alignmentMaxGap` | `4` | An even gap up to this many blanks stays. A wider one closes to one blank. |
+| `alignmentMaxWiden` | `20` | A longer word may push a column this far. One that needs more stays out of it. |
+| `alignmentNumbers` | `auto` | `left`, `right` or `decimal` puts all numbers the same way. |
+| `alignmentNumberRows` | `4` | So many rows of nothing but numbers are a table without padding, when most of them line up. `0` turns this off. |
+| `alignmentHeadings` | `true` | Headings move with their columns. |
+| `alignmentComments` | `true` | Comments behind neighbouring commands are a column. |
+| `alignmentContinuations` | `true` | A continued command keeps its lines where they are a table. |
+
+Formatting a selection also lays out the other rows of a table it touches.
+
 ### Comments behind a command
 
-A `;#` comment stays on the last line of its command, one space behind it:
+A `;#` comment stays on the last line of its command, one space behind it,
+unless it is in a [column](#columns):
 
 ```tcl
 set slit 2 ;# must be even

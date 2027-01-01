@@ -144,6 +144,36 @@ pub(super) fn join_continued_lines(script: &str, config: LexerConfig) -> Cow<'_,
     Cow::Owned(out)
 }
 
+/// Blanks between two words of a script, or of a command substitution in it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(super) struct Separator {
+    pub(super) span: Range<usize>,
+    /// How many `[…]` enclose it.
+    pub(super) depth: u32,
+}
+
+/// The separators of `text`, a backslash-newline with the blanks around it as
+/// one of them. Those in a `"…"` word aren't there. `None` where the text does
+/// not tokenise.
+pub(super) fn separators(text: &str, config: LexerConfig) -> Option<Vec<Separator>> {
+    let mut out: Vec<Separator> = Vec::new();
+    for token in placed_tokens(text, config)? {
+        if token.kind != TokenType::Sep || token.quoted {
+            continue;
+        }
+        match out.last_mut() {
+            Some(last) if last.span.end == token.span.start && last.depth == token.depth => {
+                last.span.end = token.span.end;
+            }
+            _ => out.push(Separator {
+                span: token.span,
+                depth: token.depth,
+            }),
+        }
+    }
+    Some(out)
+}
+
 /// Each space of `line` that separates two words, with the number of `[…]`
 /// around it. A backslash-newline may stand there instead.
 pub(super) fn separator_spaces(line: &str, config: LexerConfig) -> Vec<(usize, u32)> {

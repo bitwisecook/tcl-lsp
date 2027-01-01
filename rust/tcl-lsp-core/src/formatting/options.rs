@@ -24,7 +24,10 @@
 
 use serde_json::{Map, Value, json};
 
-use super::config::{BooleanForm, DocstringStyle, DocstringTagStyle, FormatterConfig, IndentStyle};
+use super::config::{
+    Alignment, BooleanForm, DocstringStyle, DocstringTagStyle, FormatterConfig, IndentStyle,
+    NumberAlignment,
+};
 
 /// Where a comment may set an option.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -33,6 +36,8 @@ pub enum OptionScope {
     Anywhere,
     /// Only for a whole file: it says how the file ends or breaks its lines.
     File,
+    /// Only for a marked block: no setting can change what a program says.
+    Block,
 }
 
 /// The values of an option.
@@ -137,7 +142,10 @@ impl FormatOption {
 /// Apply a `tclLsp.formatting` object to `config`. The older `lineLength`
 /// stands for a missing `maxLineLength`.
 pub fn apply_settings(settings: &Map<String, Value>, config: &mut FormatterConfig) {
-    for option in OPTIONS {
+    for option in OPTIONS
+        .iter()
+        .filter(|option| option.scope != OptionScope::Block)
+    {
         let value = settings.get(option.setting).or_else(|| {
             (option.setting == "maxLineLength")
                 .then(|| settings.get("lineLength"))
@@ -147,6 +155,22 @@ pub fn apply_settings(settings: &Map<String, Value>, config: &mut FormatterConfi
             option.set(config, value);
         }
     }
+}
+
+/// [`FormatOption::read_entry`] for a setting of a whole run.
+///
+/// # Errors
+///
+/// Says what is wrong with `entry`.
+pub fn read_setting(entry: &str) -> Result<FormatEntry, String> {
+    let (option, value) = FormatOption::read_entry(entry)?;
+    if option.scope == OptionScope::Block {
+        return Err(format!(
+            "`{}` can stand only in a `# tcl-lsp: format-begin` comment",
+            option.setting
+        ));
+    }
+    Ok((option, value))
 }
 
 fn number(value: &Value, into: &mut usize, least: usize) {
@@ -217,6 +241,13 @@ const fn choice(
 const fn for_file(option: FormatOption) -> FormatOption {
     FormatOption {
         scope: OptionScope::File,
+        ..option
+    }
+}
+
+const fn for_block(option: FormatOption) -> FormatOption {
+    FormatOption {
+        scope: OptionScope::Block,
         ..option
     }
 }
@@ -369,6 +400,71 @@ pub const OPTIONS: &[FormatOption] = &[
         |c, v| number(v, &mut c.max_consecutive_blank_lines, 0),
     ),
     choice(
+        ("alignment", "alignment"),
+        &["collapse", "preserve", "align"],
+        |c| json!(c.alignment.setting_name()),
+        |c, v| word(v, &mut c.alignment, Alignment::parse),
+    ),
+    integer(
+        ("alignment_min_rows", "alignmentMinRows"),
+        (2, Some(20)),
+        |c| json!(c.alignment_min_rows),
+        |c, v| number(v, &mut c.alignment_min_rows, 2),
+    ),
+    integer(
+        ("alignment_majority", "alignmentMajority"),
+        (50, Some(99)),
+        |c| json!(c.alignment_majority),
+        |c, v| {
+            number(v, &mut c.alignment_majority, 50);
+            c.alignment_majority = c.alignment_majority.min(99);
+        },
+    ),
+    integer(
+        ("alignment_max_gap", "alignmentMaxGap"),
+        (1, Some(40)),
+        |c| json!(c.alignment_max_gap),
+        |c, v| number(v, &mut c.alignment_max_gap, 1),
+    ),
+    integer(
+        ("alignment_max_widen", "alignmentMaxWiden"),
+        (0, Some(200)),
+        |c| json!(c.alignment_max_widen),
+        |c, v| number(v, &mut c.alignment_max_widen, 0),
+    ),
+    integer(
+        ("alignment_number_rows", "alignmentNumberRows"),
+        (0, Some(100)),
+        |c| json!(c.alignment_number_rows),
+        |c, v| number(v, &mut c.alignment_number_rows, 0),
+    ),
+    choice(
+        ("alignment_numbers", "alignmentNumbers"),
+        &["auto", "left", "right", "decimal"],
+        |c| json!(c.alignment_numbers.setting_name()),
+        |c, v| word(v, &mut c.alignment_numbers, NumberAlignment::parse),
+    ),
+    switch(
+        ("alignment_headings", "alignmentHeadings"),
+        |c| json!(c.alignment_headings),
+        |c, v| boolean(v, &mut c.alignment_headings),
+    ),
+    switch(
+        ("alignment_comments", "alignmentComments"),
+        |c| json!(c.alignment_comments),
+        |c, v| boolean(v, &mut c.alignment_comments),
+    ),
+    switch(
+        ("alignment_continuations", "alignmentContinuations"),
+        |c| json!(c.alignment_continuations),
+        |c, v| boolean(v, &mut c.alignment_continuations),
+    ),
+    for_block(switch(
+        ("alignment_braced", "alignmentBraced"),
+        |c| json!(c.alignment_braced),
+        |c, v| boolean(v, &mut c.alignment_braced),
+    )),
+    choice(
         ("docstring_style", "docstringStyle"),
         // registry-axis-ok: irreducible — spellings of an editor setting, not
         // Tcl keywords; until never
@@ -445,9 +541,14 @@ mod tests {
                 blank_lines_between_blocks, max_consecutive_blank_lines,
                 docstring_style, docstring_tag_style, docstring_decoration,
                 docstring_decoration_char, docstring_decoration_width,
-                expand_abbreviations, boolean_form;
-            // The dialect, and where a block with its own indentation began.
-            others: profile, target_range_override, indent_base,
+                expand_abbreviations, boolean_form, alignment,
+                alignment_min_rows, alignment_majority, alignment_max_gap,
+                alignment_max_widen, alignment_number_rows, alignment_numbers,
+                alignment_headings, alignment_comments,
+                alignment_continuations, alignment_braced;
+            // The dialect, where a block with its own indentation began, and
+            // whether its comment asked for columns.
+            others: profile, target_range_override, indent_base, alignment_marked,
         );
         let mut options: Vec<_> = OPTIONS.iter().map(|option| option.ini).collect();
         fields.sort_unstable();
@@ -480,6 +581,10 @@ mod tests {
                 continue;
             };
             let value = option.read_exact(&text).expect(option.ini);
+            if option.scope == OptionScope::Block {
+                assert!(read_setting(&format!("{}={text}", option.ini)).is_err());
+                continue;
+            }
 
             let mut from_setting = FormatterConfig::default();
             let settings = Map::from_iter([(option.setting.to_owned(), value.clone())]);

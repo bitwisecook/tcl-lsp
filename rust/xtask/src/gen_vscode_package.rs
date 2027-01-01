@@ -597,6 +597,7 @@ fn formatter_catalogue() -> Vec<(&'static str, Vec<FmtSetting>)> {
         fmt_group_line_length(),
         fmt_group_whitespace_and_comments(),
         fmt_group_blank_lines_and_file_format(),
+        fmt_group_alignment(),
         fmt_group_docstrings(),
     ]
 }
@@ -818,6 +819,107 @@ fn fmt_group_blank_lines_and_file_format() -> (&'static str, Vec<FmtSetting>) {
     )
 }
 
+fn fmt_group_alignment() -> (&'static str, Vec<FmtSetting>) {
+    (
+        "Formatting — Columns",
+        vec![
+            FmtSetting {
+                field: "alignment",
+                default: |c| json!(c.alignment.setting_name()),
+                json_type: "string",
+                description: "What happens to words padded into columns on neighbouring lines. `# tcl-lsp: format-begin alignment=align` turns it on for a part of a file.",
+                enum_values: &["collapse", "preserve", "align"],
+                enum_descriptions: &[
+                    "One blank between words.",
+                    "Columns that line up stay, and nothing is repaired.",
+                    "Columns are found and repaired: rows that are off join them, and a longer word moves the whole column.",
+                ],
+                ..FmtSetting::DEFAULT
+            },
+            FmtSetting {
+                field: "alignment_min_rows",
+                default: |c| json!(c.alignment_min_rows),
+                json_type: "integer",
+                description: "How many rows must line up to make a column.",
+                minimum: Some(2),
+                maximum: Some(20),
+                ..FmtSetting::DEFAULT
+            },
+            FmtSetting {
+                field: "alignment_majority",
+                default: |c| json!(c.alignment_majority),
+                json_type: "integer",
+                description: "More than this percentage of the rows must line up before the others are aligned with them.",
+                minimum: Some(50),
+                maximum: Some(99),
+                ..FmtSetting::DEFAULT
+            },
+            FmtSetting {
+                field: "alignment_max_gap",
+                default: |c| json!(c.alignment_max_gap),
+                json_type: "integer",
+                description: "The widest gap, in blanks, that a column keeps behind its longest word. A wider one closes to one blank.",
+                minimum: Some(1),
+                maximum: Some(40),
+                ..FmtSetting::DEFAULT
+            },
+            FmtSetting {
+                field: "alignment_max_widen",
+                default: |c| json!(c.alignment_max_widen),
+                json_type: "integer",
+                description: "How many columns a long word may push a column to the right. A longer word stays out of it.",
+                minimum: Some(0),
+                maximum: Some(200),
+                ..FmtSetting::DEFAULT
+            },
+            FmtSetting {
+                field: "alignment_number_rows",
+                default: |c| json!(c.alignment_number_rows),
+                json_type: "integer",
+                description: "This many neighbouring rows of numbers are a table without any padding, when most of them line up. 0 turns this off.",
+                minimum: Some(0),
+                maximum: Some(100),
+                ..FmtSetting::DEFAULT
+            },
+            FmtSetting {
+                field: "alignment_numbers",
+                default: |c| json!(c.alignment_numbers.setting_name()),
+                json_type: "string",
+                description: "How numbers stand under each other.",
+                enum_values: &["auto", "left", "right", "decimal"],
+                enum_descriptions: &[
+                    "As most of the rows have them.",
+                    "By their first character.",
+                    "By their last digit.",
+                    "By their decimal point.",
+                ],
+                ..FmtSetting::DEFAULT
+            },
+            FmtSetting {
+                field: "alignment_headings",
+                default: |c| json!(c.alignment_headings),
+                json_type: "boolean",
+                description: "Words of a comment above the rows move with the column they stand over.",
+                ..FmtSetting::DEFAULT
+            },
+            FmtSetting {
+                field: "alignment_comments",
+                default: |c| json!(c.alignment_comments),
+                json_type: "boolean",
+                description: "Align the comments behind neighbouring commands.",
+                ..FmtSetting::DEFAULT
+            },
+            FmtSetting {
+                field: "alignment_continuations",
+                default: |c| json!(c.alignment_continuations),
+                json_type: "boolean",
+                description: "Keep the lines of a command continued with `\\` where they are a table.",
+                ..FmtSetting::DEFAULT
+            },
+        ],
+    )
+}
+
 fn fmt_group_docstrings() -> (&'static str, Vec<FmtSetting>) {
     (
         "Formatting — Docstrings",
@@ -886,7 +988,7 @@ mod tests {
     /// the registries render (and every other section round-trips untouched).
     #[test]
     fn the_catalogue_has_every_formatting_option() {
-        use tcl_lsp_core::formatting::options::{OPTIONS, OptionValue};
+        use tcl_lsp_core::formatting::options::{OPTIONS, OptionScope, OptionValue};
 
         let config = FormatterConfig::default();
         let settings: Vec<FmtSetting> = formatter_catalogue()
@@ -894,9 +996,14 @@ mod tests {
             .flat_map(|(_, settings)| settings)
             .collect();
         let names: BTreeSet<&str> = settings.iter().map(|setting| setting.field).collect();
-        let options: BTreeSet<&str> = OPTIONS.iter().map(|option| option.ini).collect();
-        assert_eq!(names, options);
-        for option in OPTIONS {
+        let options = || {
+            OPTIONS
+                .iter()
+                .filter(|option| option.scope != OptionScope::Block)
+        };
+        let listed: BTreeSet<&str> = options().map(|option| option.ini).collect();
+        assert_eq!(names, listed);
+        for option in options() {
             let setting = settings
                 .iter()
                 .find(|setting| setting.field == option.ini)

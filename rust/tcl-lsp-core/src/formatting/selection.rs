@@ -27,8 +27,8 @@ use std::ops::RangeInclusive;
 use tcl_lexer::{LineIndex, SourceMap};
 use tcl_registry::CommandRegistry;
 
-use super::config::FormatterConfig;
-use super::directives::Blocks;
+use super::config::{Alignment, FormatterConfig};
+use super::directives::{Blocks, is_directive};
 use super::engine::{
     ArgKind, CommentLine, MAX_FORMAT_DEPTH, ParsedCommand, case_list_body_index,
     identify_body_args, parse_commands,
@@ -58,6 +58,30 @@ pub(super) struct Script {
     pub(super) start: u32,
     pub(super) end: u32,
     pub(super) level: usize,
+}
+
+/// `lines` and the `rows` above and below them with no blank line between:
+/// they may share columns.
+fn with_neighbours(
+    (mut start, mut end): (u32, u32),
+    mut rows: Vec<RangeInclusive<u32>>,
+) -> (u32, u32) {
+    rows.sort_by_key(|row| *row.start());
+    if rows.iter().any(|row| row.contains(&start)) {
+        for row in rows.iter().rev() {
+            if *row.end() + 1 == start {
+                start = *row.start();
+            }
+        }
+    }
+    if rows.iter().any(|row| row.contains(&end)) {
+        for row in &rows {
+            if *row.start() == end + 1 {
+                end = *row.end();
+            }
+        }
+    }
+    (start, end)
 }
 
 /// The commands of a script, and the comments behind the last one.
@@ -178,6 +202,7 @@ impl Document<'_> {
             }
             units.push(unit);
         }
+        comments.extend(trailing.iter().cloned());
         units.extend(
             trailing
                 .iter()
@@ -201,18 +226,35 @@ impl Document<'_> {
                 break;
             }
         }
-        let mut blocks = Blocks::new(config.clone());
-        for comment in comments
-            .iter()
-            .filter(|comment| self.line(script.start + comment.span.start()) < start)
-        {
-            blocks.pass(&comment.text, script.level);
+        let place = |comment: &CommentLine| self.line(script.start + comment.span.start());
+        let blocks_at = |line: u32| {
+            let mut blocks = Blocks::new(config.clone());
+            for comment in comments.iter().filter(|comment| place(comment) < line) {
+                blocks.pass(&comment.text, script.level);
+            }
+            blocks
+        };
+        let mut blocks = blocks_at(start);
+        if blocks.current().alignment != Alignment::Collapse {
+            let limits: Vec<u32> = comments
+                .iter()
+                .filter(|comment| is_directive(&comment.text))
+                .map(place)
+                .collect();
+            units.retain(|unit| self.may_be_row(unit) && !limits.contains(unit.start()));
+            (start, end) = with_neighbours((start, end), units);
+            blocks = blocks_at(start);
         }
         (own.contains(&start) && own.contains(&end)).then_some(Selected {
             lines: start..=end,
             level: script.level,
             blocks,
         })
+    }
+
+    /// Whether the formatter may lay the lines of `unit` out as one.
+    fn may_be_row(&self, unit: &RangeInclusive<u32>) -> bool {
+        (*unit.start()..*unit.end()).all(|line| self.continues(line))
     }
 
     /// The scripts of `command`, a command of `script`, that the formatter

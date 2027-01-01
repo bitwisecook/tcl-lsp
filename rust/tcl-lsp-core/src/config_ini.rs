@@ -42,7 +42,7 @@ use std::path::{Path, PathBuf};
 use serde_json::{Map, Value};
 use tcl_core_types::{DiagCode, Severity};
 
-use crate::formatting::options::OPTIONS;
+use crate::formatting::options::{OPTIONS, OptionScope};
 
 /// Which precedence layer a file occupies, selecting its top-level section.
 /// A `[global]` section in a project file (or `[project]` in the global file)
@@ -595,6 +595,7 @@ fn insert_code_toggles(sections: &[Section], section: &str, into: &mut Map<Strin
 fn insert_formatting(sections: &[Section], out: &mut Map<String, Value>) {
     let mut fmt: Map<String, Value> = OPTIONS
         .iter()
+        .filter(|option| option.scope != OptionScope::Block)
         .filter_map(|option| {
             let value = option.read_ini(section_value(sections, "formatting", option.ini)?)?;
             Some((option.setting.to_owned(), value))

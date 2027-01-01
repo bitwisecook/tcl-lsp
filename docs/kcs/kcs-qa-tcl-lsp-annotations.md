@@ -181,6 +181,9 @@ fconfigure stdout -blocking yes
 # tcl-lsp: format-end
 ```
 
+`# tcl-lsp: format-begin alignment=align` also lines up the commands of its block
+in columns.
+
 A name or value that doesn't exist draws
 [W162](codes/kcs-diagnostic-w162-formatting-comment-not-understood.md). The
 rules are in [Formatting](features/kcs-feature-formatting.md).

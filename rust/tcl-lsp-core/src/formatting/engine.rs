@@ -31,8 +31,9 @@ use tcl_compiler::lambda_literal::split_lambda_literal_decoded;
 use tcl_lexer::{ExprTokenType, SourceMap, Span, Token, TokenType};
 use tcl_registry::{ArgRole, CaseListSpec, CommandRegistry, Traits};
 
-use super::config::FormatterConfig;
-use super::directives::{Blocks, file_config};
+use super::alignment::{Sheet, align_braced, keep_continuations};
+use super::config::{Alignment, FormatterConfig};
+use super::directives::{Blocks, file_config, is_directive};
 use super::script_layout::{
     closed_tokens, join_continued_lines, opens_quoted, separator_spaces, trim_end_blanks,
     trim_line_ends,
@@ -99,6 +100,8 @@ pub(super) struct CommandArg {
     /// element is never fed here, only normalised at reconstruction time
     /// (`render_lambda_literal_arg`).
     formatted_body: Option<String>,
+    /// [`Body::trimmed`] of `formatted_body`.
+    body_trimmed: bool,
 }
 
 /// A comment line captured during parsing, with its original source
@@ -219,6 +222,9 @@ fn index_substitutes(sm: &SourceMap, tok: Token) -> bool {
 /// rewriting `$var` → `${var}`.
 fn reconstruct_arg(sm: &SourceMap, arg: &CommandArg, config: &FormatterConfig) -> String {
     use std::fmt::Write as _;
+    if let (ArgKind::Word, Some(list)) = (arg.kind, &arg.formatted_body) {
+        return format!("{{{list}}}");
+    }
     let mut raw = String::new();
     // The quotation marks of `{*}"…"` open after the `{*}`.
     let (expand, tokens) = match arg.tokens.split_first() {
@@ -325,6 +331,7 @@ fn add_word_token(
             is_braced: tok.kind == TokenType::Str,
             is_quoted,
             formatted_body: None,
+            body_trimmed: false,
         }),
     }
 }
@@ -607,7 +614,7 @@ fn format_case_list_body(
     registry: &CommandRegistry,
     identities: &tcl_compiler::realm::CommandBindingRealm,
     indent_level: usize,
-) -> String {
+) -> Body {
     let shape = tcl_syntax::case_list::CaseListShape {
         clause_flags: case_list.clause_flags,
         clause_value_flags: case_list.clause_value_flags,
@@ -627,7 +634,7 @@ fn format_case_list_body(
     elements.sort_unstable_by_key(|element| element.start);
     elements.dedup_by_key(|element| element.start);
     if elements.is_empty() {
-        return body_text.to_owned();
+        return Body::from(body_text.to_owned());
     }
     let action_starts = clauses
         .iter()
@@ -637,7 +644,7 @@ fn format_case_list_body(
 
     let indent = config.make_indent(indent_level);
     let inner_level = indent_level + 1;
-    let mut lines: Vec<String> = Vec::new();
+    let mut lines: Vec<Body> = Vec::new();
     let mut prefix = Vec::new();
     for element in elements {
         // `case_list::Element` includes braces in `start`, but (like Tcl's
@@ -652,19 +659,19 @@ fn format_case_list_body(
         let raw_start = element.start - usize::from(quoted);
         let raw_end = element.end + usize::from(element.braced || quoted);
         let Some(raw) = body_text.get(raw_start..raw_end) else {
-            return body_text.to_owned();
+            return Body::from(body_text.to_owned());
         };
         if action_starts.contains(&element.start) {
             if element.braced {
                 let content_range = element.content_range();
                 let Some(content) = body_text.get(content_range.clone()) else {
-                    return body_text.to_owned();
+                    return Body::from(body_text.to_owned());
                 };
                 if content == case_list.fallthrough_body.unwrap_or("\0")
                     || closed_tokens(content, config.lexer_config()).is_none()
                 {
                     prefix.push(raw.to_owned());
-                    lines.push(format!("{indent}{}", prefix.join(" ")));
+                    lines.push(format!("{indent}{}", prefix.join(" ")).into());
                 } else {
                     let action_source_offset = body_source_offset
                         .saturating_add(u32::try_from(content_range.start).unwrap_or(u32::MAX));
@@ -677,17 +684,17 @@ fn format_case_list_body(
                         inner_level,
                     );
                     let head = prefix.join(" ");
-                    if formatted.trim().is_empty() {
-                        lines.push(format!("{indent}{head} {{}}"));
+                    if formatted.text.trim().is_empty() {
+                        lines.push(format!("{indent}{head} {{}}").into());
                     } else {
-                        lines.push(format!("{indent}{head} {{"));
+                        lines.push(format!("{indent}{head} {{").into());
                         lines.push(formatted);
-                        lines.push(format!("{indent}}}"));
+                        lines.push(format!("{indent}}}").into());
                     }
                 }
             } else {
                 prefix.push(raw.to_owned());
-                lines.push(format!("{indent}{}", prefix.join(" ")));
+                lines.push(format!("{indent}{}", prefix.join(" ")).into());
             }
             prefix.clear();
         } else {
@@ -695,9 +702,23 @@ fn format_case_list_body(
         }
     }
     if !prefix.is_empty() {
-        lines.push(format!("{indent}{}", prefix.join(" ")));
+        lines.push(format!("{indent}{}", prefix.join(" ")).into());
     }
-    lines.join("\n")
+    let trimmed = lines.iter().any(|line| line.trimmed);
+    let lines: Vec<String> = lines
+        .into_iter()
+        .map(|line| {
+            if trimmed {
+                line.trim(config)
+            } else {
+                line.text
+            }
+        })
+        .collect();
+    Body {
+        text: lines.join("\n"),
+        trimmed,
+    }
 }
 
 // Long-line expression wrapping
@@ -1347,9 +1368,12 @@ fn reconstruct_command(
     registry: &CommandRegistry,
     indent: &str,
     indent_level: usize,
-) -> String {
+) -> Built {
     if case_list_body_index(cmd, config, registry).is_some() {
-        return reconstruct_case_list(sm, cmd, config, indent);
+        return Built {
+            text: reconstruct_case_list(sm, cmd, config, indent),
+            may_split: false,
+        };
     }
 
     let expr_args = identify_expr_args(cmd, registry);
@@ -1370,7 +1394,7 @@ fn reconstruct_command(
         && spec_traits.is_some_and(|t| t.contains(Traits::EXPR_CONCATENATES_ARGS))
         && let Some(braced) = concat_expr_parts(sm, cmd, config)
     {
-        return finish_command_line(&braced, config, indent, indent_level);
+        return Built::new(indent, &braced);
     }
 
     for (i, arg) in cmd.args.iter().enumerate() {
@@ -1434,35 +1458,66 @@ fn reconstruct_command(
         }
     }
 
-    finish_command_line(&parts, config, indent, indent_level)
+    Built::new(indent, &parts)
 }
 
-/// Concatenate `parts` under `indent` and apply the long-line split. Shared by
-/// the normal command path and the `enforceBracedExpr` concatenating path.
-fn finish_command_line(
-    parts: &[String],
-    config: &FormatterConfig,
-    indent: &str,
-    indent_level: usize,
-) -> String {
-    let line = format!("{indent}{}", parts.concat());
+/// A command on one line, but for the lines of the bodies and strings in it.
+struct Built {
+    text: String,
+    /// Whether it may be split where it is too long.
+    may_split: bool,
+}
 
-    // Split the first line if it exceeds max_line_length.
-    let first_nl = line.find('\n');
-    let first_line = match first_nl {
-        Some(nl) => &line[..nl],
-        None => &line,
-    };
-    if first_line.len() > config.max_line_length {
-        let cont_indent = config.make_indent(indent_level + 1);
-        if let Some(split) = split_long_line(&line, first_line, config, &cont_indent) {
-            return match first_nl {
-                Some(nl) => format!("{split}{}", &line[nl..]),
-                None => split,
-            };
+impl Built {
+    fn new(indent: &str, parts: &[String]) -> Self {
+        Self {
+            text: format!("{indent}{}", parts.concat()),
+            may_split: true,
         }
     }
-    line
+}
+
+/// The lines of `built`, a command that stands at `words` in `source`. It
+/// keeps the lines it was written on where they are a table.
+fn lay_out_command(
+    source: &str,
+    words: Option<Span>,
+    built: Built,
+    config: &FormatterConfig,
+    registry: &CommandRegistry,
+    (indent, indent_level): (&str, usize),
+) -> String {
+    let keeps = config.alignment != Alignment::Collapse && config.alignment_continuations;
+    let keep = |source: &str, words: std::ops::Range<usize>| {
+        keep_continuations(source, words, &built.text, indent, config, registry)
+    };
+    if let Some(words) = words.filter(|_| keeps)
+        && let Some(kept) = keep(source, words.start() as usize..words.end() as usize)
+    {
+        return kept;
+    }
+    if !built.may_split {
+        return built.text;
+    }
+    let Some(split) = split_command_line(&built.text, config, indent_level) else {
+        return built.text;
+    };
+    // Formatted again, the split lines are what the source says.
+    keeps
+        .then(|| keep(&split, indent.len()..split.len()))
+        .flatten()
+        .unwrap_or(split)
+}
+
+/// `line` split where its first line is longer than the limit.
+fn split_command_line(line: &str, config: &FormatterConfig, indent_level: usize) -> Option<String> {
+    let end = line.find('\n').unwrap_or(line.len());
+    let (first, rest) = line.split_at(end);
+    if first.len() <= config.max_line_length {
+        return None;
+    }
+    let split = split_long_line(line, first, config, &config.make_indent(indent_level + 1))?;
+    Some(format!("{split}{rest}"))
 }
 
 /// Whether the expression text of `arg` reads the same between braces: the
@@ -1567,6 +1622,36 @@ fn lambda_body_source_offset(source: &str, source_offset: u32, token: Token) -> 
 
 // Main entry points
 
+/// The text of a script inside a command.
+struct Body {
+    text: String,
+    /// A block in it has an option of its own for the blanks at line ends,
+    /// and `text` is done with them. Otherwise the whole document is trimmed
+    /// at once.
+    trimmed: bool,
+}
+
+impl From<String> for Body {
+    fn from(text: String) -> Self {
+        Self {
+            text,
+            trimmed: false,
+        }
+    }
+}
+
+impl Body {
+    /// The text with the blanks at line ends trimmed where `config`, which
+    /// holds around the script, says so.
+    fn trim(self, config: &FormatterConfig) -> String {
+        if self.trimmed || !config.trim_trailing_whitespace {
+            self.text
+        } else {
+            trim_line_ends(&self.text, config.lexer_config())
+        }
+    }
+}
+
 /// The lines of a formatted script.
 #[derive(Default)]
 pub(super) struct Layout {
@@ -1589,6 +1674,15 @@ impl Layout {
     fn mark(&mut self, config: &FormatterConfig) {
         self.trim
             .resize(self.lines.len(), config.trim_trailing_whitespace);
+    }
+
+    /// [`Self::mark`] for the entry of `command`.
+    fn mark_command(&mut self, command: &ParsedCommand, config: &FormatterConfig) {
+        let trimmed = command.args.iter().any(|arg| arg.body_trimmed);
+        self.trim.resize(
+            self.lines.len(),
+            config.trim_trailing_whitespace && !trimmed,
+        );
     }
 
     /// The text, with the blanks at the ends of lines trimmed where the
@@ -1614,25 +1708,35 @@ impl Layout {
 
 /// Format a Tcl script body at the given indent level: the core recursive
 /// function, [`layout_script`] as one text.
-pub(crate) fn format_body(
+fn format_body(
     source: &str,
     source_offset: u32,
     config: &FormatterConfig,
     registry: &CommandRegistry,
     identities: &tcl_compiler::realm::CommandBindingRealm,
     indent_level: usize,
-) -> String {
+) -> Body {
     let blocks = Blocks::new(config.clone());
-    layout_script(
+    let layout = layout_script(
         source,
         source_offset,
         blocks,
         registry,
         identities,
         indent_level,
-    )
-    .lines
-    .join("\n")
+    );
+    let trimmed = layout
+        .trim
+        .iter()
+        .any(|trim| *trim != config.trim_trailing_whitespace);
+    Body {
+        text: if trimmed {
+            layout.finished(config)
+        } else {
+            layout.lines.join("\n")
+        },
+        trimmed,
+    }
 }
 
 /// Classify the words of `command` and lay out the scripts among them, at
@@ -1646,6 +1750,12 @@ fn format_bodies(
     level: usize,
 ) {
     identify_body_args(command, registry, identities, source_offset);
+
+    let expr_args = if config.alignment_braced {
+        identify_expr_args(command, registry)
+    } else {
+        Vec::new()
+    };
 
     // A registry-declared case-list body is formatted from arg.text via
     // the pattern/body splitter; other bodies recurse normally.
@@ -1689,7 +1799,8 @@ fn format_bodies(
                         level,
                     )
                 };
-            arg.formatted_body = Some(formatted);
+            arg.body_trimmed = formatted.trimmed;
+            arg.formatted_body = Some(formatted.text);
         } else if arg.kind == ArgKind::LambdaLiteral
             && arg.is_braced
             && let Some(&tok) = arg.tokens.first()
@@ -1714,7 +1825,24 @@ fn format_bodies(
                 identities,
                 level,
             );
-            arg.formatted_body = Some(formatted);
+            arg.body_trimmed = formatted.trimmed;
+            arg.formatted_body = Some(formatted.text);
+        } else if arg.kind == ArgKind::Word
+            && arg.is_braced
+            && arg.tokens.len() == 1
+            && config.alignment_braced
+            && !expr_args.contains(&a)
+        {
+            arg.formatted_body = align_braced(&arg.text, config);
+        }
+    }
+    // One body that is done with its line ends speaks for the whole command.
+    if command.args.iter().any(|arg| arg.body_trimmed) {
+        for arg in &mut command.args {
+            if let Some(text) = arg.formatted_body.take() {
+                let trimmed = std::mem::replace(&mut arg.body_trimmed, true);
+                arg.formatted_body = Some(Body { text, trimmed }.trim(config));
+            }
         }
     }
 }
@@ -1750,26 +1878,19 @@ pub(super) fn layout_script(
     let indent = blocks.current().make_indent(indent_level);
     let inner_level = indent_level + 1;
     let mut layout = Layout::default();
+    let mut sheet = Sheet::new(source, &indent, registry);
 
     for i in 0..commands.len() {
         let blank_count = compute_blank_lines(&commands, i, blocks.current());
+        if blank_count > 0 {
+            sheet.flush(&mut layout.lines, blocks.current());
+        }
         for _ in 0..blank_count {
             layout.lines.push(String::new());
         }
 
-        // Preceding comments.
         for comment in &commands[i].preceding_comments {
-            emit_comment_lines(
-                comment,
-                blocks.current(),
-                &indent,
-                indent_level,
-                &mut layout.lines,
-            );
-            layout.mark(blocks.current());
-            if comment.orig_indent.is_some() {
-                blocks.pass(&comment.text, indent_level);
-            }
+            lay_out_comment(comment, &mut blocks, &mut layout, &mut sheet, indent_level);
         }
         let config = blocks.current();
 
@@ -1782,27 +1903,68 @@ pub(super) fn layout_script(
             inner_level,
         );
 
-        let line = reconstruct_command(&sm, &commands[i], config, registry, &indent, indent_level);
-
-        append_command(&mut layout.lines, line, &commands[..=i], config);
-        layout.mark(config);
-    }
-
-    for comment in &trailing_comments {
-        emit_comment_lines(
-            comment,
-            blocks.current(),
-            &indent,
-            indent_level,
-            &mut layout.lines,
+        let built = reconstruct_command(&sm, &commands[i], config, registry, &indent, indent_level);
+        let words = commands[i].span();
+        let line = lay_out_command(
+            source,
+            words,
+            built,
+            config,
+            registry,
+            (&indent, indent_level),
         );
-        layout.mark(blocks.current());
-        if comment.orig_indent.is_some() {
-            blocks.pass(&comment.text, indent_level);
+
+        let end = line.len();
+        append_command(&mut layout.lines, line, &commands[..=i], config);
+        layout.mark_command(&commands[i], config);
+        if let Some(words) = words {
+            let comment = commands[i].trailing_comment.as_ref();
+            sheet.command(
+                &mut layout.lines,
+                end,
+                (
+                    words.start() as usize..words.end() as usize,
+                    comment.map(|comment| comment.span.start() as usize),
+                ),
+                config,
+            );
         }
     }
 
+    for comment in &trailing_comments {
+        lay_out_comment(comment, &mut blocks, &mut layout, &mut sheet, indent_level);
+    }
+    sheet.flush(&mut layout.lines, blocks.current());
+
     layout
+}
+
+/// Add `comment`, and put in force what it says to the formatter.
+fn lay_out_comment(
+    comment: &CommentLine,
+    blocks: &mut Blocks,
+    layout: &mut Layout,
+    sheet: &mut Sheet<'_>,
+    indent_level: usize,
+) {
+    let config = blocks.current();
+    emit_comment_lines(
+        comment,
+        config,
+        sheet.indent(),
+        indent_level,
+        &mut layout.lines,
+    );
+    layout.mark(config);
+    if is_directive(&comment.text) {
+        sheet.flush(&mut layout.lines, config);
+    } else {
+        let bytes = comment.span.start() as usize..comment.span.end() as usize;
+        sheet.comment(&mut layout.lines, bytes, config);
+    }
+    if comment.orig_indent.is_some() {
+        blocks.pass(&comment.text, indent_level);
+    }
 }
 
 /// Add `line`, the text of the last of `commands`, and the comment behind it.

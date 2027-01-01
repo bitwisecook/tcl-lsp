@@ -125,6 +125,16 @@ class TclLspSettings : PersistentStateComponent<TclLspSettings> {
     var formattingMaxConsecutiveBlankLines: Int = 2
     var formattingLineEnding: String = "auto"
     var formattingEnsureFinalNewline: Boolean = true
+    var formattingAlignment: String = "collapse"
+    var formattingAlignmentMinRows: Int = 2
+    var formattingAlignmentMajority: Int = 50
+    var formattingAlignmentMaxGap: Int = 4
+    var formattingAlignmentMaxWiden: Int = 20
+    var formattingAlignmentNumberRows: Int = 4
+    var formattingAlignmentNumbers: String = "auto"
+    var formattingAlignmentHeadings: Boolean = true
+    var formattingAlignmentComments: Boolean = true
+    var formattingAlignmentContinuations: Boolean = true
     var formattingDocstringStyle: String = "none"
     var formattingDocstringTagStyle: String = "doxygen"
     var formattingDocstringDecoration: Boolean = false
@@ -483,6 +493,16 @@ class TclLspSettings : PersistentStateComponent<TclLspSettings> {
                 "maxConsecutiveBlankLines" to formattingMaxConsecutiveBlankLines,
                 "lineEnding" to formattingLineEnding,
                 "ensureFinalNewline" to formattingEnsureFinalNewline,
+                "alignment" to formattingAlignment,
+                "alignmentMinRows" to formattingAlignmentMinRows,
+                "alignmentMajority" to formattingAlignmentMajority,
+                "alignmentMaxGap" to formattingAlignmentMaxGap,
+                "alignmentMaxWiden" to formattingAlignmentMaxWiden,
+                "alignmentNumberRows" to formattingAlignmentNumberRows,
+                "alignmentNumbers" to formattingAlignmentNumbers,
+                "alignmentHeadings" to formattingAlignmentHeadings,
+                "alignmentComments" to formattingAlignmentComments,
+                "alignmentContinuations" to formattingAlignmentContinuations,
                 "docstringStyle" to formattingDocstringStyle,
                 "docstringTagStyle" to formattingDocstringTagStyle,
                 "docstringDecoration" to formattingDocstringDecoration,
