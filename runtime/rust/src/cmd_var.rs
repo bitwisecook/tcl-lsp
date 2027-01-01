@@ -48,12 +48,12 @@ use crate::namespace::GLOBAL;
 use crate::obj::TclObj;
 use crate::vars::LinkConflict;
 
-/// Register `global`, `variable`, and `upvar`; also re-registers `set` (and,
-/// where the numeric tower is linked, `incr`) to fix their return value after
-/// a write trace runs — see [`set_cmd`] and [`incr_cmd`].
+/// Register `global`, `variable`, `upvar` and `set`; also re-registers `incr`
+/// where the numeric tower is linked, to fix its return value after a write
+/// trace runs — see [`incr_cmd`].
 /// The override pattern mirrors TclOO's own `variable` override in
 /// `builtins::install` (installed later still wins; nothing registered
-/// after this module re-registers `set`/`incr`).
+/// after this module re-registers `incr`).
 pub fn install(interp: &mut Interp) {
     interp.register_builtin(b"global", global);
     interp.register_builtin(b"variable", variable);
@@ -69,8 +69,8 @@ pub fn install(interp: &mut Interp) {
 // write traces, and only *then* decides what to return: the cell's *current*
 // value if it is still a defined scalar (a trace may have rewritten it), or an
 // empty-string object if a trace changed the variable "in some gross way" —
-// unset it, or turned it into an array. `set`/`incr` in `builtins.rs` instead
-// echoed back the value they had just stored, which is also a use-after-free
+// unset it, or turned it into an array. `incr` in `builtins.rs` instead
+// echoes back the value it has just stored, which is also a use-after-free
 // once a write trace replaces that same cell (the stored object's only
 // reference is dropped from under it) — `store_var_result` (`interp.rs`,
 // already used by `append`/`lappend`/`string insert` for the identical
@@ -86,7 +86,7 @@ pub fn install(interp: &mut Interp) {
 //   incr z                                    -> mangled
 
 /// `set varName ?newValue?` with the result and error state after traces.
-fn set_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
+pub(crate) fn set_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     match argv.len() {
         2 => {
             let name = obj_bytes(argv[1]);
