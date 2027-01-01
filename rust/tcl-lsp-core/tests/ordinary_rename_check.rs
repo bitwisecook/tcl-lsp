@@ -731,6 +731,33 @@ fn a_pattern_that_is_compared_with_listed_names_refuses() {
 }
 
 #[test]
+fn a_backslash_in_a_pattern_is_read_as_tcl_reads_it() {
+    let program = |call: &str| format!("proc |lane a {{return $a}}\n{call}\n");
+    let listed = |test: &str| program(&format!("foreach p [info procs] {{{test}}}"));
+    let clause = |list: &str| listed(&format!("switch -glob $p {list}"));
+    let matched = |pattern: &str| {
+        [
+            listed(&format!("if {{[string match {pattern} $p]}} {{$p 1}}")),
+            clause(&format!("{{{pattern} {{$p 1}}}}")),
+        ]
+    };
+    // In braces `\n` is the letter. Without them it is a newline, and the
+    // pattern of `l\*` is `l*`.
+    for pattern in [r"{*\n*}", r"l\*", r#""l\*""#, r"\[a-l\]*", r#""\[a-l\]*""#] {
+        for program in matched(pattern) {
+            refused(&program, "x", "line 2");
+        }
+    }
+    for pattern in [r"*\n*", r#""*\n*""#, r"{l\*}", r"l\\*", r"{\[a-l\]*}"] {
+        for program in matched(pattern) {
+            renamed(&program, "x").expect(&program);
+        }
+    }
+    refused(&program(r"puts [info procs \[a-l\]*]"), "x", "line 2");
+    renamed(&program(r"puts [info procs *\n*]"), "x").expect("a newline is no `n`");
+}
+
+#[test]
 fn a_relative_path_that_can_mean_two_namespaces_refuses() {
     let own = "namespace eval app {variable cnt 5; variable |only 6}\n\
                namespace eval other {namespace eval app {variable cnt 8}}\n";

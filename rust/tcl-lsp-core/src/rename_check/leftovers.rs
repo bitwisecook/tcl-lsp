@@ -29,7 +29,7 @@ use tcl_registry::hooks::InlineCodegenHookId;
 use tcl_registry::types::TclType;
 use tcl_registry::{ArgRole, Traits};
 
-use super::flow::Flow;
+use super::flow::LazyFlow;
 use super::new_name::lists_members;
 use super::program::{Definition, Family, File, Kind, Program, Statement, Variable};
 use super::{Finding, word_places};
@@ -80,8 +80,8 @@ pub(super) const CODE: [ArgRole; 4] = [
 ];
 
 /// The first place that forbids the rename.
-pub(super) fn find(program: &Program<'_>) -> Option<Finding> {
-    let mut flow = None;
+pub(super) fn find(flow: &LazyFlow<'_, '_>) -> Option<Finding> {
+    let program = flow.program;
     program.files.iter().enumerate().find_map(|(index, file)| {
         let scan = Scan { program, file };
         let mut lists = None;
@@ -89,7 +89,7 @@ pub(super) fn find(program: &Program<'_>) -> Option<Finding> {
             let reason = match scan.verdict(&place) {
                 Verdict::Harmless => {
                     let (object, offset) = scan.object_before(&place)?;
-                    let flow = flow.get_or_insert_with(|| Flow::of(program));
+                    let flow = flow.get();
                     let can_be_own = flow.is_own_again && object.starts_with(['$', '[']);
                     if !can_be_own && flow.is_certain(index, object, offset) {
                         return None;
@@ -98,15 +98,15 @@ pub(super) fn find(program: &Program<'_>) -> Option<Finding> {
                 }
                 Verdict::Used(reason) => reason,
                 Verdict::Case => flow
-                    .get_or_insert_with(|| Flow::of(program))
+                    .get()
                     .is_compared_with_names(index, place.span.start())
                     .then_some(LISTED)?,
                 Verdict::TextForTheFrame => flow
-                    .get_or_insert_with(|| Flow::of(program))
+                    .get()
                     .reaches_the_frame(index, place.span.start())
                     .then_some(COMPUTED)?,
                 Verdict::TextForAPath => flow
-                    .get_or_insert_with(|| Flow::of(program))
+                    .get()
                     .reaches_a_path(index, place.span.start())
                     .then_some(COMPUTED)?,
                 Verdict::Text => {
@@ -115,7 +115,7 @@ pub(super) fn find(program: &Program<'_>) -> Option<Finding> {
                         let mut statements = file.statements.iter();
                         statements.any(|statement| lists_members(file, statement))
                     });
-                    let flow = flow.get_or_insert_with(|| Flow::of(program));
+                    let flow = flow.get();
                     let at = place.span.start();
                     if compared || flow.reaches_use(index, at) {
                         COMPUTED
@@ -163,7 +163,8 @@ pub(super) fn edits_the_other_side(program: &Program<'_>) -> Option<Finding> {
 
 /// A call that the rename changes, on an object that can be another one than
 /// the renamed method's.
-pub(super) fn uncertain_edit(program: &Program<'_>) -> Option<Finding> {
+pub(super) fn uncertain_edit(flow: &LazyFlow<'_, '_>) -> Option<Finding> {
+    let program = flow.program;
     let (classes, reason) = match &program.target.kind {
         Kind::Method(family) => (&family.classes, UNCERTAIN),
         Kind::Property(classes) => (classes, UNCERTAIN_OPTION),
@@ -172,7 +173,6 @@ pub(super) fn uncertain_edit(program: &Program<'_>) -> Option<Finding> {
     let has_other_answers = program.has_other_answers();
     let is_replaced = program.replaces_an_object();
     let is_run_alone = program.has_empty_results() && program.is_command(&program.target.name);
-    let mut flow = None;
     program.files.iter().enumerate().find_map(|(index, file)| {
         let scan = Scan { program, file };
         let mut edits = file.edits.iter().take_while(|_| program.goes_on());
@@ -192,7 +192,7 @@ pub(super) fn uncertain_edit(program: &Program<'_>) -> Option<Finding> {
                     ))
                 })
                 .is_some_and(|(object, offset, can_be_other)| {
-                    let flow = flow.get_or_insert_with(|| Flow::of(program));
+                    let flow = flow.get();
                     if !can_be_other {
                         return !flow.holds_objects(index, object, offset);
                     }

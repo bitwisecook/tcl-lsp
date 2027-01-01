@@ -60729,6 +60729,42 @@ proc p {} {
         assert!(found.contains("(other.tcl, line 2)"), "{found}");
     }
 
+    /// A `source` whose path can't be read may load any script near it, but
+    /// only one that uses the old name matters.
+    #[tokio::test]
+    async fn an_unreadable_load_draws_in_what_uses_the_name() {
+        let renamed = ("a.tcl", "proc work {} {return 1}\n");
+        let uses = "foreach c {work} {puts [$c]}\n";
+        let named = "set f [file join $dir missing.tcl]\nsource $f\n";
+        let given = "puts {usage: main.tcl ?file?}\nsource [lindex $argv 0]\n";
+        for (beside, loader, is_refused) in [
+            (uses, given, true),
+            (
+                uses,
+                "source [file join $dir a.tcl]\nsource $plugin\n",
+                true,
+            ),
+            (
+                uses,
+                "foreach f [list missing.tcl $other] {source $f}\n",
+                true,
+            ),
+            (uses, "foreach f {a.tcl b.tcl} {source $f}\n", true),
+            ("puts [[info commands wor*]]\n", given, true),
+            ("proc other {o m} {$o $m}\n", given, false),
+            (uses, "foreach f {a.tcl c.tcl} {source $f}\n", false),
+            (uses, named, false),
+        ] {
+            let files = [renamed, ("b.tcl", beside), ("loader.tcl", loader)];
+            let found = answer_of_a_new_server(&files, Position::new(0, 6)).await;
+            assert_eq!(
+                found.contains("b.tcl"),
+                is_refused,
+                "{loader}{beside}{found}"
+            );
+        }
+    }
+
     /// A rename reads the calls of fewer files than the diagnostics do.
     #[tokio::test]
     async fn the_calls_into_a_few_files_are_those_of_the_whole_project() {

@@ -178,6 +178,21 @@ fn calls_a_computed_member(text: &str) -> bool {
     })
 }
 
+/// What the rename changes the definition of in the self-contained ones of the
+/// `linked` files.
+fn made_in(
+    files: &[File],
+    linked: &HashSet<String>,
+    changes: &HashMap<Uri, Vec<TextEdit>>,
+) -> HashSet<String> {
+    (files.iter())
+        .filter(|file| linked.contains(file.uri.as_str()))
+        .map(|file| (file, file.edited_definitions(changes)))
+        .filter(|(file, made)| file.is_self_contained(made))
+        .flat_map(|(_, made)| made)
+        .collect()
+}
+
 /// The files that make the class that is renamed. A script can use a class that
 /// it doesn't make: another file does.
 fn makers_of<'a>(old: &Renamed, requested: &Uri, index: &'a WorkspaceIndex) -> HashSet<&'a str> {
@@ -683,12 +698,7 @@ impl Backend {
         let programs = self.programs(index).await;
         let linked = programs.of(&[requested.as_str()]);
         let joined = programs.all_that_run_with(HashSet::from([requested.as_str().to_owned()]));
-        let made_here: HashSet<String> = (files.iter())
-            .filter(|file| linked.contains(file.uri.as_str()))
-            .map(|file| (file, file.edited_definitions(changes)))
-            .filter(|(file, made)| file.is_self_contained(made))
-            .flat_map(|(_, made)| made)
-            .collect();
+        let made_here = made_in(&files, &linked, changes);
         // An unrelated script with a definition of its own.
         let is_separate = |file: &File| {
             !joined.contains(file.uri.as_str())
@@ -702,11 +712,13 @@ impl Backend {
         programs.leave_out(&separate, requested, changes);
         files.retain(|file| file.uri == *requested || changes.contains_key(&file.uri));
         let program = programs.of(&Vec::from_iter(files.iter().map(|file| file.uri.as_str())));
-        let runs_with_it = |uri: &Uri| {
-            program.contains(uri.as_str()) || programs.may_join(requested.as_str(), uri.as_str())
-        };
-        let is_linked = |uri: &Uri, doc: &DocumentState| {
-            runs_with_it(uri) || old.named_by.iter().any(|class| has_word(&doc.text, class))
+        let uses_it = |uri: &Uri, doc: &DocumentState| {
+            program.contains(uri.as_str())
+                || old.named_by.iter().any(|class| has_word(&doc.text, class))
+                // A script whose loads can't be read may load both files.
+                || programs.may_join(requested.as_str(), uri.as_str())
+                    && (has_word(&doc.text, &old.name)
+                        || has_a_pattern_for_one(&doc.text, &old.name, &params.new_name))
         };
         let makers = makers_of(&old, requested, index);
         let registry = self
@@ -720,12 +732,13 @@ impl Backend {
             if stop.why().is_some() {
                 return None;
             }
-            let is_near = runs_with_it(&uri) || makers.contains(uri.as_str());
-            if !is_near && old.named_by.is_empty() || edited.contains(&uri) {
+            let is_near = program.contains(uri.as_str()) || makers.contains(uri.as_str());
+            let is_beside = programs.may_join(requested.as_str(), uri.as_str());
+            if !is_near && !is_beside && old.named_by.is_empty() || edited.contains(&uri) {
                 continue;
             }
             if let Some(doc) = self.read_document(&uri).await
-                && (is_near || is_linked(&uri, &doc))
+                && (is_near || uses_it(&uri, &doc))
                 && may_see_the_rename(&doc.text, &old, &params.new_name, &registry)
             {
                 candidates.push((uri, doc));
@@ -743,8 +756,9 @@ impl Backend {
             let file = self
                 .checked_file(uri, doc.clone(), &class_names, index)
                 .await;
-            let is_in_it = is_linked(uri, &file.doc) || !file.definitions(&old).is_empty();
-            if !is_in_it || is_separate(&file) {
+            let is_in_it = uses_it(uri, &file.doc) || !file.definitions(&old).is_empty();
+            let has_its_own = !joined.contains(uri.as_str()) && file.is_self_contained(&made_here);
+            if !is_in_it || has_its_own {
                 continue;
             }
             let replaces_it = !file.definitions(&old).is_empty()
@@ -969,6 +983,13 @@ impl Programs {
             .filter(|source| !source.is_literal && written_file_name(&source.raw_path).is_none())
             .map(|source| source.uri.as_str())
             .collect();
+        // Each load counts, whatever else the script names or loads.
+        let unread = (index.sources())
+            .filter(|source| !source.is_literal)
+            .filter(|source| !placed.contains(&(source.uri.as_str(), source.range)))
+            .filter(|source| !written.has_all_names_of(&source.uri, &source.raw_path))
+            .map(|source| source.uri.clone())
+            .collect();
         let (tested, loads): (Vec<_>, Vec<_>) =
             (written.loads.into_iter()).partition(|(parent, _)| {
                 Path::new(parent)
@@ -977,11 +998,6 @@ impl Programs {
                     && !computes.contains(parent.as_str())
             });
         sources.extend(loads);
-        let loading: HashSet<&str> = sources.iter().map(|(parent, _)| parent.as_str()).collect();
-        let unread = (index.sources())
-            .filter(|source| !source.is_literal && !loading.contains(source.uri.as_str()))
-            .map(|source| source.uri.clone())
-            .collect();
         let mut providers: HashMap<&str, Vec<&str>> = HashMap::new();
         for provide in index.package_provides() {
             // The index doesn't tell a question from a package that is provided.
