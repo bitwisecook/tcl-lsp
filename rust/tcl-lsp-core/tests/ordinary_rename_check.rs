@@ -1082,3 +1082,27 @@ fn a_procedure_that_a_method_calls_by_its_own_name() {
         assert!(renamed(&program, "fresh").is_ok(), "{program}");
     }
 }
+
+#[test]
+fn an_ensemble_that_a_moved_procedure_or_a_script_names() {
+    let program = "oo::class create A {method sum {} {}}\nnamespace eval ens {proc |sum {} {}; namespace export sum; namespace ensemble create}\n";
+    for call in [
+        "proc mk {} {A new}\nproc oth {} {return ens}\nrename mk {}\nrename oth mk\nset o [mk]\n$o sum",
+        "proc oth {} {return ens}\nrename oth two\nrename two mk\nset o [mk]\n$o sum",
+        "proc mk {s} {eval $s}\nset o [mk [expr {0 ? {A new} : {return ens}}]]\n$o sum",
+    ] {
+        assert!(
+            renamed(&format!("{program}{call}\n"), "fresh").is_err(),
+            "{call}"
+        );
+    }
+    for call in [
+        "proc mk {} {A new}\nproc oth {} {return ens}\nrename oth two\nset o [mk]\n$o sum",
+        "proc mk {s} {eval $s}\nset o [mk {A new}]\n$o sum",
+    ] {
+        assert!(
+            renamed(&format!("{program}{call}\n"), "fresh").is_ok(),
+            "{call}"
+        );
+    }
+}

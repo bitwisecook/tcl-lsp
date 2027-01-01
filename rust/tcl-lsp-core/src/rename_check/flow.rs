@@ -26,6 +26,7 @@
 use std::cell::OnceCell;
 use std::collections::{HashMap, HashSet};
 
+use tcl_compiler::alias::moved_command;
 use tcl_compiler::signature_scan::params::parse_param_list;
 use tcl_compiler::var_scoping::is_scope_alias_call;
 use tcl_lexer::{Span, TokenType};
@@ -36,6 +37,7 @@ use tcl_registry::invocation_words::InvocationArguments;
 use tcl_registry::registry::ExactInvocationCompletion;
 use tcl_registry::value_transfer::completion::ReturnDecoding;
 use tcl_registry::{ArgRole, CommandRegistry, Traits};
+use tcl_syntax::naming::key_tail;
 
 use super::leftovers::{Scan, is_object_word};
 use super::ordinary::{PathEnd, UsedFrame};
@@ -179,6 +181,7 @@ const DEFINING: [ArgRole; 3] = [ArgRole::Name, ArgRole::ParamList, ArgRole::Body
 pub(super) const WRITTEN: [ArgRole; 3] =
     [ArgRole::VarWrite, ArgRole::VarCell, ArgRole::LoopVarList];
 
+#[derive(Clone)]
 pub(super) struct Callable<'p> {
     pub(super) name: &'p str,
     pub(super) scope: Scope,
@@ -377,6 +380,7 @@ impl<'p, 'a> Flow<'p, 'a> {
             flow.add_callables(file);
             flow.add_names(file);
         }
+        flow.add_moved_procedures();
         for file in 0..program.files.len() {
             flow.add_file(file);
         }
@@ -497,6 +501,37 @@ impl<'p, 'a> Flow<'p, 'a> {
             });
         }
         self.bodies.push(bodies);
+    }
+
+    /// A procedure also under the name that a `rename` gives it.
+    fn add_moved_procedures(&mut self) {
+        let program = self.program;
+        let mut moves: Vec<(&str, &str)> = Vec::new();
+        for file in &program.files {
+            let registry = file.document.registry;
+            moves.extend(program.statements(file).filter_map(|statement| {
+                let args = statement.command.texts.get(1..)?;
+                let (from, to) = moved_command(registry, statement.command.name(), args)?;
+                let (from, to) = (key_tail(from), key_tail(to));
+                (!to.is_empty() && from != to).then_some((from, to))
+            }));
+        }
+        // Each round follows one more move of the same procedure.
+        for _ in 0..moves.len() {
+            let mut is_changed = false;
+            for (from, to) in &moves {
+                for procedure in self.procedures.get(from).cloned().unwrap_or_default() {
+                    let known = self.procedures.entry(to).or_default();
+                    if known.iter().all(|known| known.scope != procedure.scope) {
+                        known.push(procedure);
+                        is_changed = true;
+                    }
+                }
+            }
+            if !is_changed {
+                break;
+            }
+        }
     }
 
     /// Which names other frames can use, and which words can be names.

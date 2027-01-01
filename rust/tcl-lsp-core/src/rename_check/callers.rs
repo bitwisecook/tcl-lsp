@@ -319,7 +319,9 @@ fn calls_through_a_value(program: &Program<'_>, command: &str) -> Option<Finding
     let flow = Flow::of(program);
     let ensembles = ensembles_of(program, command);
     let named = reached_from(&flow, |_, statement, word| {
-        let mut names = Scan::word(statement, word).split_whitespace();
+        // A text can hold a script: `{return ens}`.
+        let is_end = |c: char| c.is_whitespace() || "{}[]\";".contains(c);
+        let mut names = Scan::word(statement, word).split(is_end);
         names.any(|name| ensembles.contains(&key_tail(name)))
     });
     called_by(program, &named, ENSEMBLE, is_kept)
