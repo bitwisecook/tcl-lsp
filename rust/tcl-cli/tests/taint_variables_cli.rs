@@ -957,3 +957,66 @@ fn issue_3773_a_catch_reads_what_its_body_did() {
         check(script, &[]);
     }
 }
+
+/// `makeFile` takes its text as it stands, by its imported name too (#3771).
+#[test]
+fn issue_3771_text_for_an_imported_command_is_no_input() {
+    let import = "package require tcltest\nnamespace import ::tcltest::*\n";
+    let read = "proc g {} {\nglobal p\nexec tclsh $p\n}\ng";
+    for (text, lines) in [("{puts [read stdin]}", &[][..]), ("[read stdin]", &["6"])] {
+        for command in ["makeFile", "tcltest::makeFile"] {
+            let source = format!("{import}set p [{command} {text} cat]\n{read}");
+            let found = t100(&source, "tcl8.6");
+            let found: Vec<_> = found.iter().filter_map(|at| at.split(':').next()).collect();
+            assert_eq!(found, lines, "{source}");
+        }
+    }
+    let local = "proc g {} {\nset p [makeFile {puts [read stdin]} cat]\nexec tclsh $p\n}\ng";
+    check(&format!("{import}{local}"), &[]);
+    let own = "proc makeFile {text name} {uplevel #0 set x $text}\n";
+    let source = format!("{own}set p [makeFile {{[read stdin]}} cat]\n{read}");
+    check_line(&source, "1");
+}
+
+/// A `namespace eval` that runs once does not hold yet what it stores later.
+#[test]
+fn issue_3771_a_namespace_script_does_not_read_what_it_stores_later() {
+    let body = "set d a\nother\n$d close\nset d [read stdin]";
+    for source in [
+        format!("namespace eval n {{\n{body}\n}}"),
+        format!("namespace eval n {{\nnamespace eval m {{\n{body}\n}}\n}}"),
+        format!(
+            "if {{$tcl_platform(platform) eq {{unix}}}} {{\nnamespace eval n {{\n{body}\n}}\n}}"
+        ),
+    ] {
+        check(&source, &[]);
+    }
+    let body = "variable d\nother\n$d close\nset d [read stdin]";
+    for (source, line) in [
+        (
+            format!("foreach i {{1 2}} {{\nnamespace eval n {{\n{body}\n}}\n}}"),
+            "5",
+        ),
+        (
+            format!("proc p {{}} {{\nnamespace eval n {{\n{body}\n}}\n}}\np\np"),
+            "5",
+        ),
+        (
+            format!("namespace eval n {{set d [read stdin]}}\nnamespace eval n {{\n{body}\n}}"),
+            "5",
+        ),
+        (
+            format!("proc n::p {{}} {{variable d; gets stdin d}}\nnamespace eval n {{\n{body}\n}}"),
+            "5",
+        ),
+        (
+            format!("set n::d [read stdin]\nnamespace eval n {{\n{body}\n}}"),
+            "5",
+        ),
+    ] {
+        check_line(&source, line);
+    }
+    let looped =
+        "namespace eval n {\nset d a\nwhile 1 {\nother\n$d close\nset d [read stdin]\n}\n}";
+    check_line(looped, "5");
+}

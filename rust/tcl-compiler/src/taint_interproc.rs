@@ -43,6 +43,7 @@
 //! the bare per-function [`crate::compilation_unit::FunctionUnit::taints`].
 
 use std::collections::{BTreeSet, HashMap, HashSet};
+use std::sync::Arc;
 
 use tcl_lexer::{Lexer, SourceMap, TokenType};
 use tcl_registry::frame_effect::FrameArgLayout;
@@ -1211,6 +1212,49 @@ fn solve_interprocedural_taints_with_context(
     result
 }
 
+/// The `namespace eval` bodies that run once: those the file's script, or
+/// another such body, states outside any loop.
+fn namespace_bodies_run_once(module: &crate::ir::Module) -> HashSet<&str> {
+    use crate::ir::Statement;
+    let bodies = module.body_units.iter();
+    let bodies: Vec<_> = bodies
+        .filter(|(name, _)| !module.lambda_body_units.contains(*name))
+        .collect();
+    let mut once = HashSet::new();
+    let mut scripts = vec![&module.top_level];
+    while let Some(script) = scripts.pop() {
+        for stmt in &script.statements {
+            match stmt {
+                Statement::If {
+                    clauses, else_body, ..
+                } => {
+                    scripts.extend(clauses.iter().map(|clause| &clause.body));
+                    scripts.extend(else_body);
+                }
+                Statement::Block { body, .. } | Statement::Catch { body, .. } => scripts.push(body),
+                Statement::Call { tokens, .. } | Statement::Barrier { tokens, .. } => {
+                    let words = tokens.iter().flat_map(|tokens| &tokens.argv);
+                    for word in words.copied() {
+                        // The body is the word less its braces.
+                        let ran = bodies.iter().filter(|(_, body)| {
+                            word.start() <= body.span.start()
+                                && body.span.end() <= word.end()
+                                && word.len() <= body.span.len() + 2
+                        });
+                        for (name, body) in ran {
+                            if once.insert(name.as_str()) {
+                                scripts.push(&body.body);
+                            }
+                        }
+                    }
+                }
+                _ => {}
+            }
+        }
+    }
+    once
+}
+
 /// The literal scripts the functions of `cu` run at the global frame (`uplevel
 /// #0 {set code $x}`), each as a script of its own: the function it stands in
 /// has no version for the names it writes.
@@ -1315,9 +1359,16 @@ impl<'a> Solver<'a> {
         let functions = cu
             .analysable_body_units_with_identity()
             .chain(global_scripts);
+        let is_procedure = |name: &str| cu.ir_module.procedures.contains_key(name);
+        let imports = crate::unit_scope::own_imports(&cu.ir_module, registry, is_procedure);
+        let imports = Arc::new(imports.into_iter().collect::<HashMap<_, _>>());
+        let once = namespace_bodies_run_once(&cu.ir_module);
         for (identity, fu) in functions {
             let frame = match identity {
-                FunctionUnitIdentity::TopLevel => Frame::Script,
+                FunctionUnitIdentity::TopLevel => Frame::Once(units.len()),
+                FunctionUnitIdentity::Other(name) if once.contains(name) => {
+                    Frame::Once(units.len())
+                }
                 FunctionUnitIdentity::Other("") => Frame::Namespace,
                 FunctionUnitIdentity::Procedure(_) => Frame::Local,
                 FunctionUnitIdentity::Other(name) => {
@@ -1346,12 +1397,10 @@ impl<'a> Solver<'a> {
                 identity,
                 fu,
                 graph: TaintGraph::new(&fu.cfg, &fu.ssa, &fu.sccp),
-                instance_classes: instance_classes_for_function(
-                    &fu.cfg,
-                    registry,
-                    interproc,
-                    sees_globals,
-                ),
+                instance_classes: LocalInstanceClasses {
+                    imports: Arc::clone(&imports),
+                    ..instance_classes_for_function(&fu.cfg, registry, interproc, sees_globals)
+                },
                 shared,
                 entry: HashMap::new(),
                 rounds: 0,

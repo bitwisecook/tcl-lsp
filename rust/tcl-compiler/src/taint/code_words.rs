@@ -104,6 +104,11 @@ fn takes_as_text(command: &str, args: &[&str], index: usize, ctx: TaintCtx<'_>) 
     let caller = ctx.caller_qname.unwrap_or("::top");
     let known = ctx.known_procs;
     let Some(target) = known.and_then(|known| known.resolve(command, caller)) else {
+        // `makeFile` is `tcltest::makeFile` after an import.
+        let imported = ctx
+            .instance_classes
+            .and_then(|classes| classes.imports.get(command));
+        let command = imported.map_or(command, String::as_str);
         return ctx.registry.takes_braced_word_as_text(command, args, index);
     };
     match ctx.taint_summaries {

@@ -521,7 +521,10 @@ pub(crate) type InstanceClassState = HashMap<String, HashSet<String>>;
 /// classes and make [`unique_instance_class`] abstain.
 #[derive(Debug, Clone, Default)]
 pub(crate) struct LocalInstanceClasses {
-    at: HashMap<u32, InstanceClassState>,
+    pub(crate) at: HashMap<u32, InstanceClassState>,
+    /// The registry's commands that the file imports into the global
+    /// namespace, by their bare names.
+    pub(crate) imports: std::sync::Arc<HashMap<String, String>>,
 }
 
 #[cfg(test)]
