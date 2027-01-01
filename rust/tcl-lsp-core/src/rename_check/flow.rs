@@ -261,6 +261,12 @@ struct Step {
     is_foreign: bool,
 }
 
+struct PathEnds {
+    words: HashSet<Node>,
+    /// A path in a text that can run later takes each value.
+    is_anything: bool,
+}
+
 pub(super) struct Flow<'p, 'a> {
     pub(super) program: &'p Program<'a>,
     pub(super) procedures: HashMap<&'p str, Vec<Callable<'p>>>,
@@ -319,7 +325,10 @@ pub(super) struct Flow<'p, 'a> {
     /// The variables whose keys become variables of the renamed one's frame.
     filled_from: HashSet<Node>,
     /// The words where a name becomes the end of a path that is called.
-    path_ends: OnceCell<HashSet<Node>>,
+    path_ends: OnceCell<PathEnds>,
+    /// The words where a name becomes the subcommand of an ensemble that stands
+    /// in a value.
+    ensemble_ends: OnceCell<HashSet<Node>>,
 }
 
 impl<'p, 'a> Flow<'p, 'a> {
@@ -356,6 +365,7 @@ impl<'p, 'a> Flow<'p, 'a> {
             calls: OnceCell::new(),
             filled_from: HashSet::new(),
             path_ends: OnceCell::new(),
+            ensemble_ends: OnceCell::new(),
         };
         for file in 0..program.files.len() {
             flow.add_callables(file);
@@ -682,7 +692,10 @@ impl<'p, 'a> Flow<'p, 'a> {
     /// program calls.
     pub(super) fn reaches_a_path(&self, file: usize, offset: u32) -> bool {
         let ends = self.path_ends.get_or_init(|| self.find_path_ends());
-        if ends.is_empty() {
+        if ends.is_anything {
+            return true;
+        }
+        if ends.words.is_empty() {
             return false;
         }
         let known = &self.program.files[file];
@@ -695,11 +708,12 @@ impl<'p, 'a> Flow<'p, 'a> {
         };
         !self
             .reached([Node::Word(file, index, word)])
-            .is_disjoint(ends)
+            .is_disjoint(&ends.words)
     }
 
-    fn find_path_ends(&self) -> HashSet<Node> {
+    fn find_path_ends(&self) -> PathEnds {
         let (mut ends, mut fronts) = (HashSet::new(), Vec::new());
+        let mut is_anything = false;
         for (file, known) in self.program.files.iter().enumerate() {
             let scan = Scan {
                 program: self.program,
@@ -716,6 +730,7 @@ impl<'p, 'a> Flow<'p, 'a> {
                             ends.extend(words.clone().map(|word| Node::Word(file, index, word)));
                             fronts.push(Node::Word(file, index, word));
                         }
+                        Some(PathEnd::Later) => is_anything = true,
                         None => {}
                     }
                 }
@@ -723,7 +738,102 @@ impl<'p, 'a> Flow<'p, 'a> {
         }
         ends.extend(self.reached(fronts));
         ends.retain(|node| self.used.contains(node));
+        ends.extend(self.ends_of_ensembles().iter().cloned());
+        PathEnds {
+            words: ends,
+            is_anything,
+        }
+    }
+
+    pub(super) fn ends_of_ensembles(&self) -> &HashSet<Node> {
+        self.ensemble_ends
+            .get_or_init(|| self.find_ends_of_ensembles())
+    }
+
+    /// The words behind a value that can be an ensemble of the procedure:
+    /// `$o $m`, `eval $o sum`, `lappend call sum`. Also `ens $m`.
+    fn find_ends_of_ensembles(&self) -> HashSet<Node> {
+        let mut ends = HashSet::new();
+        let Kind::Procedure(command) = &self.program.target.kind else {
+            return ends;
+        };
+        let ensembles = super::callers::ensembles_of(self.program, command);
+        if ensembles.is_empty() {
+            return ends;
+        }
+        let named = self.reached_by_a_name(&ensembles);
+        for (file, known) in self.program.files.iter().enumerate() {
+            for (index, statement) in self.program.statements(known).enumerate() {
+                let command = &statement.command;
+                if statement.definition.is_some() {
+                    continue;
+                }
+                let words = command.argv.len();
+                let node = |word| Node::Word(file, index, word);
+                let mut add = |word| {
+                    if self.used.contains(&node(word)) {
+                        ends.insert(node(word));
+                    }
+                };
+                let spec = known.document.registry.get(command.name());
+                let scope = self.scope_at(file, command.span.start());
+                if words > 2
+                    && spec.is_some_and(|spec| {
+                        spec.lowering_hook == Some(LoweringHookId::AppendOrLappend)
+                    })
+                    && named.contains(&self.variable(scope, &bare_name(&command.texts[1])))
+                {
+                    (2..words).for_each(&mut add);
+                }
+                let is_dynamic = |word: usize| {
+                    command.argv[word].kind != TokenType::Str
+                        && tcl_compiler::naming::is_dynamic_word(&command.texts[word])
+                };
+                let is_value = |word: &usize| {
+                    let name = tcl_syntax::naming::key_tail(&command.texts[*word]);
+                    is_dynamic(*word) && named.contains(&node(*word))
+                        // `ens $m`
+                        || ensembles.contains(name) && *word + 1 < words && is_dynamic(*word + 1)
+                };
+                for word in (0..words).filter(is_value) {
+                    if command.texts[word].contains(char::is_whitespace) {
+                        add(word);
+                    }
+                    if word + 1 < words {
+                        add(word + 1);
+                    }
+                }
+                let scan = Scan {
+                    program: self.program,
+                    file: known,
+                };
+                // What runs with the value in front needs no value itself.
+                let heads = (0..words - 1).filter(is_value);
+                let heads = heads.filter(|word| *word == 0 || scan.runs(statement, *word));
+                ends.extend(heads.map(|word| node(word + 1)));
+            }
+        }
         ends
+    }
+
+    /// All that the name of one of `ensembles` reaches.
+    fn reached_by_a_name(&self, ensembles: &HashSet<&str>) -> HashSet<Node> {
+        let is_name = |text: &str| {
+            let is_part = |c: char| is_name_part(c) || c == ':' || c.is_whitespace();
+            text.chars().all(is_part)
+                && text
+                    .split_whitespace()
+                    .any(|name| ensembles.contains(tcl_syntax::naming::key_tail(name)))
+        };
+        let mut start = Vec::new();
+        for (file, known) in self.program.files.iter().enumerate() {
+            for (index, statement) in self.program.statements(known).enumerate() {
+                let words = 1..statement.command.texts.len();
+                let words = words.filter(|word| is_name(&statement.command.texts[*word]));
+                start.extend(words.map(|word| Node::Word(file, index, word)));
+            }
+        }
+        self.reached(start)
     }
 
     /// Whether the text at `offset` can reach the frame of the renamed local

@@ -900,3 +900,49 @@ fn a_letter_that_a_backslash_replaces() {
         "caller",
     );
 }
+
+#[test]
+fn a_subcommand_behind_an_ensemble_that_is_a_value() {
+    let ensemble = "namespace eval ens {proc |sum {} {return e}; proc two {} {return t}; namespace export sum two; namespace ensemble create}\nproc mk {} {return ens}\nset o [mk]\n";
+    for call in [
+        "eval $o sum",
+        "eval [list $o sum]",
+        "eval \"$o sum\"",
+        "set m sum; $o $m",
+        "set c $o; lappend c sum; {*}$c",
+        "uplevel #0 [list $o sum]",
+        "$o su",
+        "eval $o su",
+        "set m su; $o $m",
+        "set m sum; ens $m",
+        "set m su; ens $m",
+        "set m sum; eval ens $m",
+        "set m sum; eval [list ens $m]",
+    ] {
+        refused(&format!("{ensemble}{call}\n"), "fresh", "line 4");
+    }
+    for call in [
+        "eval $script",
+        "set s string; $s length su; puts sum",
+        "set m two; ens $m; ens sum",
+    ] {
+        assert!(
+            renamed(&format!("{ensemble}{call}\n"), "fresh").is_ok(),
+            "{call}"
+        );
+    }
+}
+
+#[test]
+fn a_computed_path_in_a_lambda() {
+    let app = "namespace eval app {proc |inc {} {return 1}}\nnamespace eval other {proc x {} {}}\n";
+    for call in [
+        "set f inc\napply {n {app::$n}} $f",
+        "set f inc\nset l {n {app::$n}}\napply $l $f",
+        "set f inc\napply [list n {app::$n}] $f",
+    ] {
+        refused(&format!("{app}{call}\n"), "fresh", "line 3");
+    }
+    let other = format!("{app}set f inc\napply {{n {{other::$n}}}} x\n");
+    assert!(renamed(&other, "fresh").is_ok());
+}

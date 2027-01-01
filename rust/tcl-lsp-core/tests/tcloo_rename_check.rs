@@ -1213,3 +1213,19 @@ fn a_class_beside_a_look_for_other_commands() {
         );
     }
 }
+
+#[test]
+fn a_method_name_put_together_in_the_call() {
+    let class = "oo::class create C {method |speak {} {return s}; method go m {my go2 $m}}\nproc make {} {C new}\nset o [make]\n";
+    for call in [
+        "[make] sp$m",
+        "[make] \"${m}eak\"",
+        "$o sp$m",
+        "[C new] sp$m",
+    ] {
+        refused(&format!("{class}{call}\n"), "fresh", "line 4");
+    }
+    for call in ["[make] on_$m", "set t sp$m"] {
+        changes(&format!("{class}{call}\n"), "speak", "fresh");
+    }
+}

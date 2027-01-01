@@ -174,10 +174,12 @@ fn calls_a_built_name(program: &Program<'_>, family: &Family) -> Option<Finding>
     let is_call = |scan: &Scan<'_, '_>, statement: &Statement| {
         let argv = &statement.command.argv;
         let is_value = |word: usize| argv.get(word).is_some_and(|word| is_object_word(word.kind));
-        statement.definition.is_none() && is_value(0) && is_value(1) && {
-            let receiver = scan.receiver(statement);
+        let may_be_ours = |receiver: Option<(String, _)>| {
             receiver.is_none_or(|(class, _)| program.is_related(&class, &family.classes))
-        }
+        };
+        statement.definition.is_none()
+            && (is_value(0) && is_value(1) || can_end_as(statement, &program.target.name))
+            && may_be_ours(scan.receiver(statement))
     };
     let has_call = |file: &File<'_>| {
         let scan = Scan { program, file };
@@ -201,14 +203,67 @@ fn calls_a_built_name(program: &Program<'_>, family: &Family) -> Option<Finding>
         let mut statements = program.statements(file).enumerate();
         let (_, statement) = statements.find(|(at, statement)| {
             is_call(&scan, statement)
-                && objects.contains(&Node::Word(index, *at, 0))
-                && built.contains(&Node::Word(index, *at, 1))
+                && if can_end_as(statement, &program.target.name) {
+                    objects.contains(&Node::Word(index, *at, 0))
+                        || scan.receiver(statement).is_some()
+                } else {
+                    objects.contains(&Node::Word(index, *at, 0))
+                        && built.contains(&Node::Word(index, *at, 1))
+                }
         })?;
         Some(Finding {
             file: index,
             span: Some(statement.command.argv[1].span),
             reason: BUILT.to_owned(),
         })
+    })
+}
+
+/// Whether the first argument is put together from a value and characters that
+/// fit `name`: `sp$m` for `speak`.
+fn can_end_as(statement: &Statement, name: &str) -> bool {
+    let Some(word) = statement.command.argv.get(1) else {
+        return false;
+    };
+    let text = Scan::word(statement, 1);
+    if word.kind == TokenType::Str || is_object_word(word.kind) || !is_dynamic_word(text) {
+        return false;
+    }
+    let front = text.find(['$', '[']).map_or(text, |at| &text[..at]);
+    let back = text.rfind(['}', ']', ')']).map_or("", |at| &text[at + 1..]);
+    let back = if back.contains('$') { "" } else { back };
+    front.len() + back.len() < name.len() && name.starts_with(front) && name.ends_with(back)
+}
+
+/// A subcommand that is a shorter form of the name, behind a value that can be
+/// an ensemble of the procedure: `$o su` for `sum`.
+pub(super) fn shortened_for_an_ensemble(program: &Program<'_>) -> Option<Finding> {
+    let Kind::Procedure(command) = &program.target.kind else {
+        return None;
+    };
+    if ensembles_of(program, command).is_empty() {
+        return None;
+    }
+    let name = program.target.name.as_str();
+    let is_short = |word: &str| !word.is_empty() && word != name && name.starts_with(word);
+    let flow = Flow::of(program);
+    let ends = flow.ends_of_ensembles();
+    if ends.is_empty() {
+        return None;
+    }
+    let short = reached_from(&flow, |_, statement, word| {
+        word > 0 && Scan::word(statement, word).split_whitespace().any(is_short)
+    });
+    let found = ends.iter().filter(|end| short.contains(end));
+    let places = found.filter_map(|end| match end {
+        Node::Word(file, index, word) => Some((*file, *index, *word)),
+        _ => None,
+    });
+    let (file, index, word) = places.min()?;
+    Some(Finding {
+        file,
+        span: Some(program.files[file].statements[index].command.argv[word].span),
+        reason: ENSEMBLE.to_owned(),
     })
 }
 
@@ -276,7 +331,7 @@ fn calls_through_a_value(program: &Program<'_>, command: &str) -> Option<Finding
 }
 
 /// The last name parts of the ensembles that can call `command`.
-fn ensembles_of<'p>(program: &'p Program<'_>, command: &str) -> HashSet<&'p str> {
+pub(super) fn ensembles_of<'p>(program: &'p Program<'_>, command: &str) -> HashSet<&'p str> {
     let namespace = command.strip_suffix(program.target.name.as_str());
     let namespace = namespace.map(|front| front.trim_end_matches(':'));
     let files = program.files.iter();

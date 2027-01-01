@@ -34,6 +34,8 @@ pub(in crate::rename_check) enum PathEnd {
     Value,
     /// Its command puts the last part behind it: `app::%s`, `::`.
     Open,
+    /// It stands in a lambda or a text that can run later, with any value.
+    Later,
 }
 
 impl Scan<'_, '_> {
@@ -43,7 +45,7 @@ impl Scan<'_, '_> {
         let is_bare = !self.path_of(place).1.contains("::");
         if is_bare
             && !self.is_replaced_by_its_value(place)
-            && matches!(self.text_verdict(place), Verdict::Text)
+            && matches!(self.text_verdict(place), Verdict::Text | Verdict::Used(_))
         {
             Verdict::TextForAPath
         } else {
@@ -69,12 +71,14 @@ impl Scan<'_, '_> {
         {
             return None;
         }
-        let is_text = statement.command.argv.get(index)?.kind == TokenType::Str
-            && !self.runs(statement, index);
+        let is_later = statement.command.argv.get(index)?.kind == TokenType::Str
+            && (!self.runs(statement, index)
+                || self.has_role(statement, index, &[ArgRole::LambdaLiteral]));
         word.match_indices("::").find_map(|(at, _)| {
             let (before, after) = (&word[..at], &word[at + 2..]);
             let end = match after.chars().next() {
-                Some('$' | '[') if !is_text => PathEnd::Value,
+                Some('$' | '[') if is_later => PathEnd::Later,
+                Some('$' | '[') => PathEnd::Value,
                 Some('%') | None => PathEnd::Open,
                 _ => return None,
             };
