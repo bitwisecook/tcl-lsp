@@ -602,6 +602,17 @@ pub fn peer_field_colour(
     Some(augment_source_colours(colour | TaintColour::TAINTED))
 }
 
+/// The first argument of `command` that it puts, like every later one, as one
+/// element in the list it returns (`list a b`, `linsert $l 0 a b`).
+#[must_use]
+pub fn words_kept_as_elements(registry: &CommandRegistry, command: &str) -> Option<usize> {
+    let spec = registry.get(command)?;
+    match spec.return_elements {
+        Some(crate::ReturnElements::ListOfArgs { from }) => Some(usize::from(from)),
+        _ => (spec.codegen_hook == Some(crate::hooks::CodegenHookId::Linsert)).then_some(2),
+    }
+}
+
 /// Whether the call asks a socket for `name`: `-sockname`, this end's address,
 /// which the peer does not choose, or `-peername`, which it does. Tcl takes a
 /// prefix of the option.

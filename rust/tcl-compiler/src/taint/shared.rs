@@ -800,6 +800,10 @@ pub(super) fn holds_other_elements(
     (ssa, registry): (&SsaFunction, &CommandRegistry),
     is_tainted: impl Fn(&(Symbol, Version)) -> bool,
 ) -> bool {
+    // An element the function has a name of its own for is no other.
+    if ssa.var_name(array).contains('(') {
+        return false;
+    }
     let Some(end) = key_of(spelled).map(key_end) else {
         return false;
     };
@@ -820,8 +824,16 @@ pub(super) fn holds_other_elements(
     })
 }
 
+/// Whether the names `one` and `other` of elements of an array may be of one.
+pub(super) fn may_be_one_element(one: &str, other: &str) -> bool {
+    match (key_of(one), key_of(other)) {
+        (Some(one), Some(other)) => KeyShape::of(one).meets(&KeyShape::of(other)),
+        _ => true,
+    }
+}
+
 /// The one element of `array` that `stmt` writes, as it spells that.
-fn written_element<'a>(
+pub(super) fn written_element<'a>(
     stmt: &'a Statement,
     array: &str,
     registry: &CommandRegistry,

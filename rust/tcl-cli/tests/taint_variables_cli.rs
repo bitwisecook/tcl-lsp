@@ -1285,3 +1285,189 @@ fn issue_3747_input_read_in_another_interpreter_is_followed() {
         assert!(findings("T105", &source, "tcl8.6").is_empty(), "{source}");
     }
 }
+
+/// `eval [append s x]` runs what `s` holds.
+#[test]
+fn issue_3689_the_new_value_that_a_command_returns_is_followed() {
+    for call in [
+        "eval [append s x]",
+        "eval [lappend s x]",
+        "set r [append s x]; eval $r",
+    ] {
+        let source = |value: &str| format!("proc p {{}} {{\nset s {value}\n{call}\n}}\np");
+        check_line(&source("[gets stdin]"), "3");
+        check(&source("x; gets stdin y"), &[]);
+    }
+}
+
+#[test]
+fn issue_3689_a_script_in_a_variable_is_read() {
+    for call in [
+        "catch $b",
+        "catch $b result",
+        "eval $b",
+        "if 1 $b",
+        "time $b",
+        "foreach x 1 $b",
+        "uplevel 0 $b",
+    ] {
+        let source = |value: &str| {
+            format!("proc p {{}} {{\nset a {value}\nset b {{eval $a}}\n{call}\n}}\np")
+        };
+        check_line(&source("[gets stdin]"), "4");
+        check(&source("1"), &[]);
+    }
+    // These run it in another frame, interpreter or at another time.
+    for call in ["uplevel 1 $b", "interp eval $i $b", "after 10 $b", "foo $b"] {
+        let source = format!(
+            "proc p {{i}} {{\nset a [gets stdin]\nset b {{eval $a}}\n{call}\n}}\np [interp create]"
+        );
+        check(&source, &[]);
+    }
+}
+
+#[test]
+fn issue_3689_a_script_in_the_words_of_a_command_is_read() {
+    for call in [
+        "return [eval $a]",
+        "return [list [eval $a]]",
+        "return \"a [eval $a]\"",
+        "set x [list [eval $a]]",
+        "foo [list [eval $a]]",
+    ] {
+        check_line(&format!("proc q {{a}} {{\n{call}\n}}\nq [gets stdin]"), "2");
+        check(&format!("proc q {{a}} {{\n{call}\n}}\nq 1"), &[]);
+    }
+}
+
+#[test]
+fn issue_3689_a_list_after_the_start_of_a_script_stays_an_argument() {
+    let source =
+        |words: &str| format!("proc q {{a cb}} {{\nreturn [eval {words}]\n}}\nq [gets stdin] foo");
+    check(&source("$cb [list x $a]"), &[]);
+    check(&source("[linsert $cb 0 x $a]"), &[]);
+    for words in [
+        "[linsert $a 0 x]",
+        "$cb $a",
+        "$a [list $a]",
+        "[list $a x]",
+        "$cb [concat x $a]",
+    ] {
+        check_line(&source(words), "2");
+    }
+}
+
+#[test]
+fn issue_3689_input_after_the_command_word_of_a_list_stays_an_argument() {
+    let source = |value: &str, parameter: &str| {
+        format!("proc q {{{parameter}}} {{\nset c {value}\nreturn [eval $c]\n}}\nq [gets stdin]")
+    };
+    check(&source("[concat foo $args]", "args"), &[]);
+    check(&source("[list foo $a]", "a"), &[]);
+    for (value, parameter) in [
+        ("[concat foo $a]", "a"),
+        ("[concat $args foo]", "args"),
+        ("[list $a foo]", "a"),
+    ] {
+        check_line(&source(value, parameter), "3");
+    }
+}
+
+#[test]
+fn issue_3689_a_script_for_the_global_frame_is_read() {
+    for script in ["eval $a", "set b $a; eval $b", "if 1 {eval $a}"] {
+        let source =
+            |value: &str| format!("set a {value}\nproc p {{}} {{\nuplevel #0 {{{script}}}\n}}\np");
+        check_line(&source("[gets stdin]"), "3");
+        check(&source("1"), &[]);
+    }
+}
+
+/// The caller names the variable that `y` stands for.
+#[test]
+fn issue_3689_a_write_through_an_alias_named_at_run_time_is_followed() {
+    let source = |code: &str, call: &str| {
+        format!("proc p {{n}} {{\nset x ok; set z 1\nupvar 0 $n y\n{code}\n}}\n{call}")
+    };
+    check_line(&source("set y [gets stdin]; eval $x", "p x"), "4");
+    for (code, call) in [
+        ("set y [gets stdin]; eval $z", "p x"),
+        ("set y [gets stdin]; eval $x", "p w"),
+        ("set y 1; eval $x", "p x"),
+        ("set y [gets stdin]; set x 1; eval $x", "p x"),
+        ("eval $x; set y [gets stdin]", "p x"),
+    ] {
+        check(&source(code, call), &[]);
+    }
+}
+
+#[test]
+fn issue_3689_a_write_to_another_computed_element_keeps_the_taint() {
+    let source = |read: &str| {
+        format!(
+            "proc p {{t u}} {{\nset d($t,line) [gets stdin]\nset d($t,size) 1\n{read}\n}}\np a b"
+        )
+    };
+    check_line(&source("eval $d($t,line)"), "4");
+    for read in [
+        "eval $d($t,size)",
+        "set d($t,line) 1; eval $d($t,line)",
+        "set d($u) 1; set t c; eval $d($t,line)",
+    ] {
+        check(&source(read), &[]);
+    }
+}
+
+/// Tcl gives the callback the name of the channel, a numeric address and a port:
+/// the client can put no code in them.
+#[test]
+fn issue_3689_the_words_for_the_callback_of_a_server_socket_hold_no_code() {
+    for word in ["ch", "host", "port"] {
+        let body = format!("proc accept {{ch host port}} {{eval ${word}}}");
+        check(&format!("{body}\nsocket -server accept 9000"), &[]);
+    }
+}
+
+#[test]
+fn issue_3689_a_condition_that_is_not_in_braces_is_read() {
+    for test in [
+        "if $s(a) {return 1}",
+        "if {$s(a)} {return 1}",
+        "while $s(a) {break}",
+    ] {
+        let source = |value: &str| {
+            format!(
+                "proc fill {{t}} {{upvar #0 $t s; set s(a) {value}}}\n\
+                 proc use {{t}} {{\nupvar #0 $t s\n{test}\n}}\nfill T\nuse T"
+            )
+        };
+        check_line(&source("[gets stdin]"), "4");
+        check(&source("1"), &[]);
+    }
+    check_line(
+        "proc p {} {\nset s(a) [gets stdin]\nwhile $s(a) {break}\n}\np",
+        "3",
+    );
+}
+
+/// A loop whose condition is a command that the file does not define is kept
+/// whole by the compiler.
+#[test]
+fn issue_3689_what_a_loop_brings_to_its_next_round_is_followed() {
+    let source = |end: &str| {
+        format!(
+            "set a [gets stdin]\nset b /x\nwhile {{[foo]}} {{\nset t $a\nset a $b\n\
+             set b {end}\neval $a\n}}"
+        )
+    };
+    check_line(&source("$t"), "7");
+    check(&source("1"), &[]);
+    check_line(
+        "set b x\nwhile {[foo]} {\neval $b\nset b [gets stdin]\n}",
+        "3",
+    );
+    check_line(
+        "for {set b x} {[foo]} {set b [gets stdin]} {\neval $b\n}",
+        "2",
+    );
+}

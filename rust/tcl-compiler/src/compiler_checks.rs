@@ -501,7 +501,7 @@ pub fn push_taint_checks(
         let namespace = crate::optimiser::helpers::naming::namespace_from_qualified(&fu.name);
         let shadowed =
             crate::taint::shadowed_builtin_names(&namespace, proc_qnames.iter().copied(), registry);
-        for w in find_taint_warnings_for_function(
+        let found = find_taint_warnings_for_function(
             fu,
             &taints,
             &fu.sccp.executable_blocks,
@@ -509,7 +509,13 @@ pub fn push_taint_checks(
             dialect,
             &shadowed,
             module_traces,
-        ) {
+        );
+        let untraced = solved.taints_for(identity, &fu.taints);
+        let context = (registry, dialect);
+        let hidden = crate::taint::find_hidden_code_warnings(
+            fu, untraced, solved, context, &shadowed, &found,
+        );
+        for w in found.into_iter().chain(hidden) {
             out.push(shift(fu, Diagnostic::from_taint(&w)));
         }
         // IRULE3101 is iRules-only. `find_setter_constraint_warnings`

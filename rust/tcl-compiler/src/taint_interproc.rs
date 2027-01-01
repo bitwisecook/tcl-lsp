@@ -42,7 +42,7 @@
 //! (`compiler_checks::run_all_checks`, the `dataflow` view) read in place of
 //! the bare per-function [`crate::compilation_unit::FunctionUnit::taints`].
 
-use std::collections::{BTreeSet, HashMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::sync::Arc;
 
 use tcl_lexer::{Lexer, SourceMap, TokenType};
@@ -54,6 +54,7 @@ use crate::compilation_unit::{CompilationUnit, FunctionUnit, FunctionUnitIdentit
 use crate::interprocedural::resolve_call_target;
 use crate::naming::normalise_var_name;
 use crate::ssa::{SsaFunction, Symbol, ValueKey};
+use crate::taint::TaintWarning;
 use crate::taint::by_name::{NamedLocals, NamedPlace, named_places};
 use crate::taint::code_words;
 #[cfg(test)]
@@ -683,6 +684,32 @@ fn resolve_call_flows(
     flows
 }
 
+/// The literals that the calls in `cu` pass to the parameters of procedures.
+fn literal_arguments(
+    cu: &CompilationUnit,
+    known: &HashMap<String, ProcTaintSummary>,
+) -> HashMap<String, BTreeSet<(String, String)>> {
+    let names: HashSet<String> = known.keys().cloned().collect();
+    let mut found: HashMap<String, BTreeSet<(String, String)>> = HashMap::new();
+    for (_, fu) in cu.analysable_body_units_with_identity() {
+        for stmt in fu.cfg.blocks.values().flat_map(|block| &block.statements) {
+            let crate::ir::Statement::Call { command, args, .. } = stmt else {
+                continue;
+            };
+            let callee = resolve_call_target(command, args, &fu.ssa.name, &names);
+            let Some(summary) = callee.and_then(|callee| known.get(&callee)) else {
+                continue;
+            };
+            let literals = (summary.params.iter().zip(args))
+                .filter(|(_, word)| !word.contains(['$', '[', '\\']))
+                .map(|(param, word)| (param.clone(), word.clone()));
+            let of = found.entry(summary.qualified_name.clone()).or_default();
+            of.extend(literals);
+        }
+    }
+    found
+}
+
 /// The known-proc callees a function references — every call target
 /// [`infer_proc_summary`] resolves while propagating taints, scanned from the
 /// same executable CFG blocks (`Statement::Call` + command-substitution
@@ -808,6 +835,11 @@ pub struct InterprocTaintResult {
     pub proc_taints: HashMap<String, HashMap<ValueKey, TaintLattice>>,
     /// Those of the methods and synthetic bodies, keyed by unit name.
     pub body_taints: HashMap<String, HashMap<ValueKey, TaintLattice>>,
+    /// The tainted code in each script that a function runs at the global frame
+    /// (`uplevel #0 {eval $a}`), placed in the script.
+    pub global_scripts: BTreeMap<String, Vec<TaintWarning>>,
+    /// The literals that calls pass to each parameter of a procedure.
+    pub literal_arguments: HashMap<String, BTreeSet<(String, String)>>,
 }
 
 impl InterprocTaintResult {
@@ -1185,7 +1217,10 @@ fn solve_interprocedural_taints_with_context(
     external_variable_seeds: Option<&HashMap<String, TaintLattice>>,
 ) -> InterprocTaintResult {
     let summaries = converge_summaries_with(cu, registry, interproc, dialect, infer_fn);
-    let global_scripts = global_scripts(cu, registry);
+    let (texts, global_scripts): (Vec<_>, Vec<_>) =
+        global_scripts(cu, registry).into_iter().unzip();
+    let mut texts = texts.into_iter();
+    let literal_arguments = literal_arguments(cu, &summaries);
     let mut solver = Solver::new(cu, &global_scripts, registry, dialect, interproc, summaries);
     loop {
         while let Some(index) = solver.queue.pop_first() {
@@ -1196,14 +1231,22 @@ fn solve_interprocedural_taints_with_context(
             break;
         }
     }
-    let mut result = InterprocTaintResult::default();
+    let mut result = InterprocTaintResult {
+        literal_arguments,
+        ..InterprocTaintResult::default()
+    };
     for unit in solver.units {
         match unit.identity {
             FunctionUnitIdentity::TopLevel => result.top_taints = unit.taints,
             FunctionUnitIdentity::Procedure(name) => {
                 result.proc_taints.insert(name.to_owned(), unit.taints);
             }
-            FunctionUnitIdentity::Other("") => {}
+            FunctionUnitIdentity::Other("") => {
+                let found = crate::taint::code_run_by(unit.fu, &unit.taints, registry, dialect);
+                if let Some(text) = texts.next().filter(|_| !found.is_empty()) {
+                    result.global_scripts.insert(text, found);
+                }
+            }
             FunctionUnitIdentity::Other(name) => {
                 result.body_taints.insert(name.to_owned(), unit.taints);
             }
@@ -1258,7 +1301,7 @@ fn namespace_bodies_run_once(module: &crate::ir::Module) -> HashSet<&str> {
 /// The literal scripts the functions of `cu` run at the global frame (`uplevel
 /// #0 {set code $x}`), each as a script of its own: the function it stands in
 /// has no version for the names it writes.
-fn global_scripts(cu: &CompilationUnit, registry: &CommandRegistry) -> Vec<FunctionUnit> {
+fn global_scripts(cu: &CompilationUnit, registry: &CommandRegistry) -> Vec<(String, FunctionUnit)> {
     let mut scripts = BTreeSet::new();
     for (_, fu) in cu.analysable_body_units_with_identity() {
         let statements = fu.cfg.blocks.values().flat_map(|block| &block.statements);
@@ -1273,12 +1316,19 @@ fn global_scripts(cu: &CompilationUnit, registry: &CommandRegistry) -> Vec<Funct
         None => CompilationUnit::build_for(script, registry, false),
     };
     scripts
-        .iter()
-        .map(|script| build(script).top_level)
+        .into_iter()
+        .map(|script| {
+            let unit = build(&script).top_level;
+            (script, unit)
+        })
         .collect()
 }
 
-fn global_script(stmt: &crate::ir::Statement, registry: &CommandRegistry) -> Option<String> {
+/// The literal script that `stmt` runs at the global frame.
+pub(crate) fn global_script(
+    stmt: &crate::ir::Statement,
+    registry: &CommandRegistry,
+) -> Option<String> {
     use crate::ir::Statement;
     let (Statement::Call { tokens, .. }
     | Statement::Barrier { tokens, .. }
@@ -1737,7 +1787,7 @@ mod tests {
         let solved = InterprocTaintResult {
             top_taints: HashMap::new(),
             proc_taints: HashMap::from([("::top".to_owned(), HashMap::new())]),
-            body_taints: HashMap::new(),
+            ..InterprocTaintResult::default()
         };
         assert!(std::ptr::eq(
             solved.taints_for(script_role, &script.taints),

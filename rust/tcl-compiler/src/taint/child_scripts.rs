@@ -74,7 +74,7 @@ pub(super) fn find_child_script_warnings(
 
 /// Whether `script` names a source of input with its arguments, also in the body
 /// of a procedure that it defines.
-fn may_read_input(script: &str, registry: &CommandRegistry) -> bool {
+pub(super) fn may_read_input(script: &str, registry: &CommandRegistry) -> bool {
     let words: Vec<&str> = script
         .split(|c: char| c.is_whitespace() || "{}[]\";".contains(c))
         .filter(|word| !word.is_empty())
