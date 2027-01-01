@@ -88,7 +88,9 @@ Consequences:
 - **Every handler is cancellable.** Diagnostics, semantic tokens, hover,
   completion, definition, references, formatting, code actions, and inlay hints
   all propagate cancellation; no handler body blocks for more than a few µs
-  without an `.await`.
+  without an `.await`. A cancel drops the handler at its next `.await`, so a
+  command that changes the session finishes on a task of its own
+  (`outlive_the_request`).
 
 ## Chosen libraries and data structures
 

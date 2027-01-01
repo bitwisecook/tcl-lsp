@@ -4034,6 +4034,9 @@ struct DeliveryCtx<'a> {
     currency: DiagCurrency,
     version: Option<i32>,
     client_supports_pull: bool,
+    /// Set under `documents` once this run has deposited its complete set, so
+    /// that its fast tier can no longer replace it.
+    complete_set_sent: std::sync::atomic::AtomicBool,
 }
 
 impl DeliveryCtx<'_> {
@@ -4113,9 +4116,13 @@ impl DeliveryCtx<'_> {
             return None;
         }
         let docs = self.documents.lock("deliver_fast_tier_if_current").await;
-        if self.is_current(&docs).await {
-            // Do not wait: the deep future is pinned in this same task and must
-            // keep progressing so its authoritative set can replace this one.
+        if self.is_current(&docs).await
+            && !self
+                .complete_set_sent
+                .load(std::sync::atomic::Ordering::Acquire)
+        {
+            // Do not wait for the client: the complete set can replace this one
+            // before it is sent.
             Some(self.diagnostic_publisher.enqueue(
                 self.uri.clone(),
                 diags,
@@ -4156,6 +4163,8 @@ impl DeliveryCtx<'_> {
         );
         #[cfg(not(target_family = "wasm"))]
         self.diagnostic_publisher.report_cached.notify_waiters();
+        self.complete_set_sent
+            .store(true, std::sync::atomic::Ordering::Release);
         self.diagnostic_publisher.enqueue_assembled(
             self.uri.clone(),
             diags,
@@ -6528,6 +6537,7 @@ async fn run_diagnostics_core(mut inputs: DiagInputs, uri: &Uri, job: DiagJob) -
         currency,
         version,
         client_supports_pull: inputs.client_supports_pull,
+        complete_set_sent: std::sync::atomic::AtomicBool::new(false),
     };
 
     if !toggles.diagnostics_enabled {
@@ -6753,24 +6763,32 @@ async fn run_diagnostics_analyser_path(
         }
     }
 
-    // Budget elapsed with the deep pass still running: publish the flicker-safe
-    // fast tier now, from the shared base future the deep pass is already awaiting
-    // — one in-flight read, never a second whole-file walk. A cancellation here is
-    // harmless: the deep pass observes the same edit and settles it.
-    if let ControlFlow::Continue(analysis) = base.await {
+    // Publish the flicker-safe fast tier from the base analysis the deep pass
+    // is already awaiting: one in-flight read, never a second whole-file walk.
+    // A cancellation here is harmless, the deep pass settles it.
+    let fast_tier = async {
+        let analysis = base.await.continue_value()?;
         // Spend the one shot only once there is a real fast tier to publish. A
-        // cancelled base analysis returns below with it still available for
-        // the scheduler's retry.
+        // cancelled base analysis leaves it available for the scheduler's retry.
         if force_fast_tier && !take_force_diagnostics_fast_tier() {
-            return deep.await;
+            return None;
         }
-        let fast_receipt = publish_fast_tier(delivery, &analysis, lift_inputs).await;
-        // The test seam waits until the actual push reaches the reference
-        // client before allowing the deep future to replace it. Production
-        // drops this receipt immediately and retains the fully concurrent
-        // progressive path above.
-        if force_fast_tier && let Some(receipt) = fast_receipt {
+        publish_fast_tier(delivery, &analysis, lift_inputs).await
+    };
+    if force_fast_tier {
+        // The test seam starts the deep pass only when the push has reached the
+        // reference client, so that the deep set cannot replace it earlier.
+        if let Some(receipt) = fast_tier.await {
             let _ = receipt.await;
+        }
+    } else {
+        // Keep polling the deep pass meanwhile. It queues for the database and
+        // other locks, and a fair lock handed to a future that nobody polls
+        // stays taken: every other user waits, this fast tier perhaps too.
+        tokio::select! {
+            biased;
+            settled = &mut deep => return settled,
+            _ = fast_tier => {}
         }
     }
     deep.await
@@ -10617,6 +10635,26 @@ fn describe_variable_collision(cell: &str, new_cell: &str, colliding: &[String])
         "cannot rename `{cell}`: `{new_cell}` is already declared in {where_}, \
          so renaming would merge two distinct namespace variables into one cell."
     ))
+}
+
+/// Run the rest of a command that has begun to change the session, to its end.
+///
+/// `$/cancelRequest` drops the handler of a request at its next `await`. A
+/// document left there on its way to the index holds up references and rename
+/// until it is edited or closed. So a cancel only drops the answer. Make the
+/// change itself before this call, in the handler: that keeps two commands in
+/// the order in which they came.
+async fn outlive_the_request<F>(work: F) -> jsonrpc::Result<F::Output>
+where
+    F: Future<Output: Send + Unpin> + Send + 'static,
+{
+    crate::transport_liveness::await_outside_request_admission(crate::rt::spawn(work))
+        .await
+        .map_err(|err| jsonrpc::Error {
+            code: jsonrpc::ErrorCode::InternalError,
+            message: format!("command panicked: {err}").into(),
+            data: None,
+        })
 }
 
 impl Backend {
@@ -21402,10 +21440,17 @@ impl Backend {
                 "error": unknown_dialect_error(dialect),
             })));
         }
-        *self.default_dialect.lock().await = dialect.to_owned();
-        *self.default_dialect_explicit.lock().await = true;
-        *self.default_dialect_configured.lock().await = false;
-        self.reresolve_open_document_dialects().await;
+        {
+            // All three or none: the request can be dropped at each `await`.
+            let mut configured = self.default_dialect_configured.lock().await;
+            let mut default = self.default_dialect.lock().await;
+            let mut explicit = self.default_dialect_explicit.lock().await;
+            dialect.clone_into(&mut default);
+            *explicit = true;
+            *configured = false;
+        }
+        let server = self.clone();
+        outlive_the_request(async move { server.reresolve_open_document_dialects().await }).await?;
         Ok(Some(
             serde_json::json!({ "success": true, "dialect": dialect }),
         ))
@@ -21440,7 +21485,8 @@ impl Backend {
             })));
         }
         *self.session_dialect_override.lock().await = requested.map(str::to_owned);
-        self.reresolve_open_document_dialects().await;
+        let server = self.clone();
+        outlive_the_request(async move { server.reresolve_open_document_dialects().await }).await?;
         Ok(Some(
             serde_json::json!({ "success": true, "dialect": requested }),
         ))
@@ -21499,7 +21545,9 @@ impl Backend {
                 }
             }
         }
-        self.reresolve_open_document_dialect(&uri).await;
+        let (server, document) = (self.clone(), uri.clone());
+        outlive_the_request(async move { server.reresolve_open_document_dialect(&document).await })
+            .await?;
         Ok(Some(serde_json::json!({
             "success": true,
             "uri": uri.as_str(),
@@ -26359,24 +26407,30 @@ impl Backend {
         self.scan_workspace(false).await;
     }
 
-    async fn rebuild_workspace_index(&self) -> usize {
+    async fn rebuild_workspace_index(&self) -> jsonrpc::Result<usize> {
         self.wait_for_workspace_scan().await;
         // An older watcher batch must finish before the rebuild snapshots disk.
         let _watched_change = self.watched_file_change_gate.lock().await;
         #[cfg(not(target_family = "wasm"))]
         if self.index_write_permission().await.is_some() {
-            self.reload_spec_packs(ReloadTrigger::RebuildIndex).await;
+            // A cancelled scan publishes nothing, but the packs are replaced
+            // step by step.
+            let server = self.clone();
+            outlive_the_request(async move {
+                server.reload_spec_packs(ReloadTrigger::RebuildIndex).await
+            })
+            .await?;
         }
         let files = self.scan_workspace(true).await;
         self.reschedule_all_open_documents().await;
-        files
+        Ok(files)
     }
 
     async fn rebuild_workspace_index_command(
         &self,
         args: &[serde_json::Value],
     ) -> jsonrpc::Result<Option<serde_json::Value>> {
-        let files = self.rebuild_workspace_index().await;
+        let files = self.rebuild_workspace_index().await?;
         let noun = if files == 1 { "file" } else { "files" };
         let message = format!("Rebuilt the workspace index. Scanned {files} closed {noun}.");
         #[cfg(not(target_family = "wasm"))]
@@ -42336,6 +42390,7 @@ mod tests {
             currency: DiagCurrency::ClosedFromDisk(generation),
             version: None,
             client_supports_pull: false,
+            complete_set_sent: std::sync::atomic::AtomicBool::new(false),
         };
 
         // A stale run (generation 3 < 5) is dropped.
@@ -44003,6 +44058,67 @@ mod tests {
         .await;
         assert!(retired, "the leader must run the reload and then retire");
         assert_eq!(*backend.default_dialect.lock().await, "tcl9.0");
+    }
+
+    /// A command that is cancelled half-way leaves nothing behind that
+    /// references and rename wait for.
+    #[tokio::test]
+    async fn a_cancelled_command_strands_no_document() {
+        for (command, arguments) in [
+            ("setDialect", vec!["tcl9.0"]),
+            ("setSessionDialectOverride", vec!["tcl9.0"]),
+            (
+                "setDocumentDialectOverride",
+                vec!["file:///cancelled.tcl", "tcl9.0"],
+            ),
+            ("rebuildWorkspaceIndex", vec![]),
+        ] {
+            let backend = test_backend();
+            let uri = Uri::from_str("file:///cancelled.tcl").unwrap();
+            register(&backend, &uri, "proc p {} {}\n").await;
+            let indexed = async |backend: &Backend| {
+                backend.documents.lock("test").await[&uri]
+                    .publication
+                    .indexed()
+            };
+            assert!(indexed(&backend).await);
+            if command == "rebuildWorkspaceIndex" {
+                // The first packs of the session send each document through its
+                // dialect again.
+                *backend.workspace_scan_persist_index.lock().await =
+                    Some(Arc::new(std::sync::atomic::AtomicBool::new(true)));
+                *backend.session_dialect_override.lock().await = Some("tcl9.0".to_owned());
+            }
+            let publication = backend.live_publication_gate.lock().await;
+            let handler = crate::rt::spawn({
+                let backend = backend.clone();
+                let arguments = arguments.into_iter().map(Into::into).collect();
+                async move {
+                    let params = ExecuteCommandParams {
+                        command: format!("tcl-lsp.{command}"),
+                        arguments,
+                        ..Default::default()
+                    };
+                    backend.execute_command(params).await
+                }
+            });
+            crate::rt::timeout(std::time::Duration::from_secs(30), async {
+                while indexed(&backend).await {
+                    crate::rt::sleep(std::time::Duration::from_millis(1)).await;
+                }
+            })
+            .await
+            .expect("the command marks the document");
+            handler.abort();
+            drop(publication);
+            crate::rt::timeout(std::time::Duration::from_secs(10), async {
+                while !indexed(&backend).await {
+                    crate::rt::sleep(std::time::Duration::from_millis(5)).await;
+                }
+            })
+            .await
+            .expect("the document reaches the index again");
+        }
     }
 
     /// A deliberate session override outranks the configured default and
@@ -47401,6 +47517,7 @@ proc p {} {
                 currency: DiagCurrency::Open(revision),
                 version: Some(1),
                 client_supports_pull: false,
+                complete_set_sent: std::sync::atomic::AtomicBool::new(false),
             };
             publish_diagnostics_result(
                 &delivery,
@@ -49579,6 +49696,34 @@ proc p {} {
         drop(queued);
     }
 
+    /// The two tiers of one run share a task. While the fast tier waits for the
+    /// documents, the deep pass must not sit on the database lock it was given.
+    #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+    async fn a_waiting_fast_tier_leaves_the_database_free_3827() {
+        let backend = test_backend();
+        let uri = Uri::from_str("file:///tiers-2546.tcl").unwrap();
+        let text = "set x 1\n".repeat(DIAGNOSTICS_FAST_TIER_MIN_LINES + 1);
+        register(&backend, &uri, &text).await;
+        let inputs = backend
+            .diag_inputs(&uri, tcl_lsp_core::profile_for_dialect("tcl8.6"))
+            .await;
+        let job = inputs.capture_job(&uri).await.expect("an open document");
+        let database = backend.db.lock().await;
+        let run = crate::rt::spawn(async move { run_diagnostics_core(inputs, &uri, job).await });
+        crate::rt::sleep(DIAGNOSTICS_FAST_TIER_BUDGET * 5).await;
+        assert!(!run.is_finished(), "the run waits for the database");
+        let documents = backend.documents.lock("test").await;
+        drop(database);
+        crate::rt::timeout(std::time::Duration::from_secs(10), backend.db.lock())
+            .await
+            .expect("no paused pass keeps the database");
+        drop(documents);
+        crate::rt::timeout(std::time::Duration::from_secs(30), run)
+            .await
+            .expect("the run finishes")
+            .unwrap();
+    }
+
     /// The snapshot census must count what is live and retire what is not.
     ///
     /// This is the reading that names what a stalled turn is waiting for: salsa
@@ -49892,6 +50037,7 @@ proc p {} {
                 currency: DiagCurrency::Open(revision),
                 version: Some(1),
                 client_supports_pull: false,
+                complete_set_sent: std::sync::atomic::AtomicBool::new(false),
             }
             .deliver_if_current(vec![tower_lsp_server::ls_types::Diagnostic::default()])
             .await
@@ -56438,6 +56584,7 @@ proc p {} {
             currency: DiagCurrency::Open(old_revision),
             version: Some(1),
             client_supports_pull: false,
+            complete_set_sent: std::sync::atomic::AtomicBool::new(false),
         };
 
         *backend.default_dialect.lock().await = "tcl9.0".to_owned();
@@ -56733,6 +56880,7 @@ proc p {} {
                 currency: DiagCurrency::Open(revision),
                 version: None,
                 client_supports_pull: false,
+                complete_set_sent: std::sync::atomic::AtomicBool::new(false),
             };
             publisher_started.notify_one();
             let settled = publish_diagnostics_result(
