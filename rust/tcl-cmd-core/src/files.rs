@@ -34,6 +34,8 @@ use crate::platform::bad_force_option;
 use crate::prefix::OptionTable;
 use crate::switch::wide_int;
 
+pub(crate) mod finder;
+
 /// The permission bits `file attributes -permissions` keeps (`0x00007FFF`).
 const MODE_BITS: u32 = 0o77777;
 
@@ -422,7 +424,7 @@ impl<'h> Files<'h> {
     }
 
     /// `file attributes name ?option? ?value? ?option value ...?` with the
-    /// options of Unix, or on Windows those of Windows.
+    /// options of Unix, macOS or Windows.
     ///
     /// # Errors
     /// The release's arity, option, value or permission error.
@@ -435,25 +437,31 @@ impl<'h> Files<'h> {
             }));
         };
         let name = name.as_ref();
-        let option = |word: &W| {
+        let options = if self.release >= TclVersion::V8_5 && self.fs.finder().is_some() {
+            finder::ATTRIBUTES
+        } else {
             ATTRIBUTES
+        };
+        let option = |word: &W| {
+            options
                 .index_of_in(word.as_ref().as_bytes(), self.release)
-                .map(|index| ATTRIBUTES.names()[index])
+                .map(|index| options.names()[index])
         };
         match words {
             [] => {
                 let value = self.attributes_of(name)?;
+                // An option that the file doesn't have is left out.
                 Ok(Attributes::All(
-                    ATTRIBUTES
+                    options
                         .names()
                         .iter()
-                        .map(|&option| (option, value(option)))
+                        .filter_map(|&option| Some((option, value(option).ok()?)))
                         .collect(),
                 ))
             }
             [word] => {
                 let option = option(word)?;
-                Ok(Attributes::One(self.attributes_of(name)?(option)))
+                self.attributes_of(name)?(option).map(Attributes::One)
             }
             _ => {
                 for pair in words.chunks(2) {
@@ -974,16 +982,24 @@ impl<'h> Files<'h> {
     }
 
     /// The value of each option of `file attributes name`.
-    fn attributes_of(&self, name: &str) -> Result<impl Fn(&str) -> String, CmdError> {
+    fn attributes_of(
+        &self,
+        name: &str,
+    ) -> Result<impl Fn(&str) -> Result<String, CmdError>, CmdError> {
         let meta = self.metadata(name)?;
         let bits = if cfg!(windows) {
             self.attribute_bits(name)?
         } else {
             0
         };
-        Ok(move |option: &str| match attribute::of_option(option) {
-            Some(bit) => u8::from(bits & bit != 0).to_string(),
-            None => self.attribute(name, &meta, option),
+        Ok(move |option: &str| {
+            if let Some(value) = self.finder_attribute(name, &meta, option)? {
+                return Ok(value);
+            }
+            Ok(match attribute::of_option(option) {
+                Some(bit) => u8::from(bits & bit != 0).to_string(),
+                None => self.attribute(name, &meta, option),
+            })
         })
     }
 
@@ -1052,6 +1068,9 @@ impl<'h> Files<'h> {
     }
 
     fn set_attribute(&self, name: &str, option: &str, value: &str) -> Result<(), CmdError> {
+        if self.set_finder_attribute(name, option, value)? {
+            return Ok(());
+        }
         if let Some(bit) = attribute::of_option(option) {
             return self.set_attribute_bit(name, bit, value);
         }

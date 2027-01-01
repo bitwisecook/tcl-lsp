@@ -49,6 +49,8 @@ use std::sync::{Mutex, PoisonError};
 use std::time::Duration;
 use std::time::{SystemTime, UNIX_EPOCH};
 
+#[cfg(target_os = "macos")]
+mod finder;
 mod process;
 #[cfg(windows)]
 mod windows;
@@ -659,6 +661,11 @@ struct NativeFs;
 impl Filesystem for NativeFs {
     fn macos_glob_nocase(&self) -> bool {
         cfg!(target_os = "macos")
+    }
+
+    #[cfg(target_os = "macos")]
+    fn finder(&self) -> Option<&dyn tcl_platform::FinderFiles> {
+        Some(&finder::Finder)
     }
 
     fn exists(&self, path: &str) -> bool {
