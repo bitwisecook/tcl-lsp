@@ -8004,5 +8004,26 @@
     "title": "Rename of a method of a class of classes leaves `self unexport` in the classes it makes",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3828",
     "added_after_initial_inventory": true
+  },
+  {
+    "number": 3829,
+    "state": "open",
+    "title": "`tclvm`: wrong `errorInfo` line for an error in a `switch` body shared with `-`",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3829",
+    "added_after_initial_inventory": true
+  },
+  {
+    "number": 3830,
+    "state": "open",
+    "title": "W234 is silent for `! [HTTP::host] contains …` because iRules getters declare no value shape",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3830",
+    "added_after_initial_inventory": true
+  },
+  {
+    "number": 3831,
+    "state": "open",
+    "title": "Bundle Mermaid without ELK in the VS Code extension and the compiler explorer",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3831",
+    "added_after_initial_inventory": true
   }
 ]

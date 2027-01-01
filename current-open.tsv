@@ -112,3 +112,6 @@
 3826	Miscompile: a command replaced under a computed name (`rename $name …`, `proc $name …`) keeps its builtin meaning (`minify`, O101)
 3827	server: can hang for good after many large files are opened, because unpolled diagnostics keep the database lock
 3828	Rename of a method of a class of classes leaves `self unexport` in the classes it makes
+3829	`tclvm`: wrong `errorInfo` line for an error in a `switch` body shared with `-`
+3830	W234 is silent for `! [HTTP::host] contains …` because iRules getters declare no value shape
+3831	Bundle Mermaid without ELK in the VS Code extension and the compiler explorer
