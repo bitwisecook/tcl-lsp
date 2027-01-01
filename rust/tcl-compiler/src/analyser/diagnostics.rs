@@ -1111,6 +1111,7 @@ impl Analyser {
             unread_arguments: &unread_arguments,
             command_mutations: module.map(ModuleProcedures::command_mutations),
             joint_paths: std::cell::OnceCell::new(),
+            running_bodies: std::cell::OnceCell::new(),
         };
         check(self, &read_frame)
     }

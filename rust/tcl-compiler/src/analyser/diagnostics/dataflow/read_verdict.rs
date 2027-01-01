@@ -106,6 +106,9 @@ pub(in crate::analyser::diagnostics) struct ReadFrame<'a> {
     pub command_mutations: Option<&'a crate::command_binding::ModuleCommandMutations>,
     /// The paths of the function, for a variable that exists with another.
     pub joint_paths: std::cell::OnceCell<super::JointPaths>,
+    /// The statements that run a body in this frame, collected at the first
+    /// read that asks.
+    pub running_bodies: std::cell::OnceCell<Vec<super::body_writes::RunningBodies>>,
 }
 
 /// One read put to the verdict.
@@ -939,7 +942,7 @@ impl Analyser {
                     fu,
                     (read.name, read.version),
                     (read.block, read.index),
-                    registry,
+                    (frame, registry),
                 )
             })
             || (unseen_may_supply_entry(fu, frame, facts, read)
