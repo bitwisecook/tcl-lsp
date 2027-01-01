@@ -4447,8 +4447,8 @@ STOPPED 2026-12-24T10:34Z: all work pushed
 
 ### 17 Performance: analyser and LSP, gated
 - Owner: Claude Code / Opus 5.6 / session_017u5g3JJigF3sArDdNLLzxt
-- State: #3837 (4a96909b88) and #3827 (13ffabc7e0) accepted, 02 joins them. #2546 on group F's 7fb64ba92b at 6bc89e8c6c; waits for F's final head for the long runs
-- Last check-in: 2027-01-01T17:46Z
+- State: #3837 (4a96909b88) and #3827 (13ffabc7e0) accepted, 02 joins them. #2546 on group F's a3d21886a9, with #3846's repair on top: 5071fb0a05; the long runs go on this head
+- Last check-in: 2027-01-01T21:05Z
 - Synced to rust at: bbe237a204 (#3438)
 - Claimed: phase 1 measurement of every issue in the owners table for 17. Earlier: #3174 (done)
 - Branches & PRs:
