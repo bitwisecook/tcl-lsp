@@ -1447,7 +1447,7 @@ All 15 questions were answered on 2026-12-24 on BIG-IP VE 21.1.0.4. [`notes/rele
 
 ## Unassigned pool
 
-The pool is empty: every open issue has an owner. This table is the complete list (2027-01-01T15:47Z, 123 open, 112 block 2.2.8). Where a prompt or an older entry differs, the table wins. Two chunks may swap an issue in their `Questions`; tell @00. All of them are worked on before the release, except those of `maintainer` and #3231.
+The pool is empty: every open issue has an owner. This table is the complete list (2027-01-01T16:26Z, 125 open, 112 block 2.2.8). Where a prompt or an older entry differs, the table wins. Two chunks may swap an issue in their `Questions`; tell @00. All of them are worked on before the release, except those of `maintainer` and #3231.
 
 | Chunk | Blocks 2.2.8 | Other open issues |
 | --- | --- | --- |
@@ -1456,7 +1456,7 @@ The pool is empty: every open issue has an owner. This table is the complete lis
 | 03 | #3744 #3785 #3010 #3830 | — |
 | 04 | #3773 #3771 #3740 #3780 #3688 #3747 #3689 #3812 #3824 | — |
 | 05 | #2551 #3820 #3821 | — |
-| 06 | #3762 #3763 #3764 #3759 #3768 #3755 | — |
+| 06 | #3762 #3763 #3764 #3759 #3768 #3755 | #3838 |
 | 07 | #3093 #3800 #3801 #3814 #3819 | — |
 | 08 | #3731 #3745 #3813 #3817 #3834 | — |
 | 09 | — | #2950 |
@@ -1471,7 +1471,7 @@ The pool is empty: every open issue has an owner. This table is the complete lis
 | 18 (containers) | #2723 #3802 #3822 #3831 #3832 | |
 | TclOO | — | — |
 | tcltest | #2752 #2754 #2750 #3806 | #3790 #3791 #3792 #3793 |
-| maintainer | #2740 #2741 #2742 #2743 #2745 #2746 #2747 #2748 #2749 #2751 #2753 #2755 #2756 #2757 #2759 | #2559 #3203 #3739 #3741 |
+| maintainer | #2740 #2741 #2742 #2743 #2745 #2746 #2747 #2748 #2749 #2751 #2753 #2755 #2756 #2757 #2759 | #2559 #3203 #3739 #3741 #3839 |
 | formatter (18) | #3742 | #3835 |
 
 Notes for the successors:
@@ -1515,7 +1515,7 @@ Notes for the successors:
 
 ## Status
 
-Checked 2027-01-01T15:47Z on `rust` `8ba3d42733`. **#3090 is merged (11:31Z); #3231 is closed, its work is in f5-cli#12.** **`rust` is frozen since 16:17Z: only a repair that a replay shows to be needed for the release goes in, with the steward's word.** The column "Blocks 2.2.8" in the table of owners decides what blocks 2.2.8: 112 of 123 open issues. Issues by chunk: [owners table](#unassigned-pool). The work goes through groups of branches that 02 joins in `claude/2.2.8-joined`, then one large pull request and a second one for what comes later. Earlier pull requests: **2 to 5 (#3643 #3661 #3687 #3693), 6 (#3727), 7 (#3732), and 8 with 9 (#3737, #3748, at 04:27Z on 31 December) are merged.**
+Checked 2027-01-01T16:26Z on `rust` `8ba3d42733`. **#3090 is merged (11:31Z); #3231 is closed, its work is in f5-cli#12.** **`rust` is frozen since 16:17Z: only a repair that a replay shows to be needed for the release goes in, with the steward's word.** The column "Blocks 2.2.8" in the table of owners decides what blocks 2.2.8: 112 of 125 open issues. Issues by chunk: [owners table](#unassigned-pool). The work goes through groups of branches that 02 joins in `claude/2.2.8-joined`, then one large pull request and a second one for what comes later. Earlier pull requests: **2 to 5 (#3643 #3661 #3687 #3693), 6 (#3727), 7 (#3732), and 8 with 9 (#3737, #3748, at 04:27Z on 31 December) are merged.**
 
 | Chunk | State | Current work | Pull request and exact-head CI | Next |
 | --- | --- | --- | --- | --- |
@@ -1525,17 +1525,17 @@ Checked 2027-01-01T15:47Z on `rust` `8ba3d42733`. **#3090 is merged (11:31Z); #3
 | 03 | active | E: 2754968f9a (#3010) is in the head that 02 is testing; #3830 read, `http_version` taken out (ad5aa39899); #3785 for G | — | — |
 | 04 | active | def3d7c669 (#3773 #3771 #3740 #3780) is in the joined branch. #3747, #3689, #3824 next | — | — |
 | 05 | active | E: 91883b9707 (#2551) and bf7c4cd06c (#3820 #3821) read, in the head that 02 is testing | — | — |
-| 06 | active | F: fd2d34e8f3 has all ten issues, but a rename across all of Tcllib takes minutes; 06 narrows the links of #3755, or #3755 goes to the second pull request | — | — |
+| 06 | active | F: f311bf05a8 (ten issues, #3755 included) read, my rename programs are queued; 06 adds 259a88e086 | — | — |
 | 07 | active | E: 26992ed421 (#3093) right in my sets, but 500 tests that define the same procedure name take 39 s; 07 repairs that, and it joins as a step of its own. #3801 #3800 #3819 #3814 follow | — | — |
 | 08 | active | F: 3fc4527eda, a4983ef4fe (#3745 #3817 #3813) and 259a88e086 (#3834) read and right, may go in | — | — |
 | 09 | active | #2969 closed, #2950 after the release (maintainer, 10:24Z) | — | — |
-| 10, 12, 16 | active | G: 10 (#3803 #3804 #3805 #3833) and 12 (#3807 #3808 #3809 #3811) are in the third join; H: 8dd5e7b71f (#3625) read, builds and comparison with Tcl queued | — | #2758: first Windows run |
-| 11 | active | G: 7270d1b64a is in the joined branch; third join d923ca3d49 read, my large runs are going | — | — |
+| 10, 12, 16 | active | G: 10 and 12 are in the third join, accepted; H: 8dd5e7b71f (#3625) read, `tcltest.tcl` loads in 122 ms instead of 419, comparison with Tcl running | — | #2758: first Windows run |
+| 11 | active | G: third join d923ca3d49 read and through my large runs, 02 may join it | — | — |
 | 13 | active | F: 8c913db6ff ready; 13b37303c3 (#3787), 4c7475fbf0 (#3789) and a69cbdf5cb (#3828, one rare form stays) read, runs on 06's next head | — | — |
-| 14 | active | e91962e7c4 (#3760 #3754 #3608 #3752 #3788 #3825 #3836) read, speed repaired, large sets running. Joins as a step of its own | — | — |
+| 14 | active | 3964df91c4 (seven issues) read and through my large sets, joins after E; a small commit for two W308 forms follows | — | — |
 | 15 | active | G: 18d82c0c7b (#2744) in; 8ee779a911 (#3797 #3798 #3799 #3805) read, for the second join | — | — |
-| 17 | active | #3837 found and being repaired (also on `rust`, not in v2.2.7); I: 7764ec462d (#2546 #3827) goes on after it | — | — |
-| 18 | active | D: 01c189071c (#3831 #3832) is in the joined branch 2d5f46f65c; #3742 held back: with two options together it puts a blank into a word | — | — |
+| 17 | active | I: 7764ec462d (#2546 #3827) joins after F; #3837 and a cancelled `rebuildWorkspaceIndex` are being repaired | — | — |
+| 18 | active | D: 01c189071c is in the joined branch 2d5f46f65c; #3742: 8e9ecba4fb read, my 12,000 programs are queued | — | — |
 | tcltest | active | — | — | — |
 | TclOO | active | #3617 closed. #3731 after the release | — | — |
 
