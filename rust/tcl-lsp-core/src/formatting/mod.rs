@@ -41,19 +41,27 @@
 //! they are in, so `textDocument/rangeFormatting` ("format
 //! selection") leaves the rest of the document untouched.
 //!
+//! A comment in the file can set any option, for the file or a block of it:
+//! see [`directives`]. [`options`] is the table of the options.
+//!
 //! Docstring reflow and the expr-brace knobs are not
 //! implemented.
 
 pub mod config;
+pub mod directives;
 pub mod docstring;
 pub mod engine;
 pub(crate) mod keywords;
+pub mod options;
 pub(crate) mod script_layout;
 mod selection;
 
 pub use config::{
     DEFAULT_MAX_LINE_LENGTH, DocstringStyle, DocstringTagStyle, FormatterConfig, IndentStyle,
     LINE_ENDING_AUTO, detect_line_ending,
+};
+pub use directives::{
+    DirectiveProblem, config_at, directive_problems, file_config, has_formatting_comment,
 };
 pub use docstring::{
     DocstringInfo, ParamDoc, generate_stub_for_proc, parse_docstring, render_comment_block,
@@ -160,6 +168,7 @@ pub fn range_formatting(
     // The document's own line ending (or the configured one) — resolved
     // against the whole document, not the slice, so a one-line selection in a
     // CRLF file is not re-emitted with `\n`.
+    let config = &*file_config(source, config);
     let line_ending = config.resolved_line_ending(source);
     // The identity facts come from the **whole document**, not the slice: a
     // `rename` above the selection still governs what the selected commands
@@ -184,15 +193,15 @@ pub fn range_formatting(
     let slice_text = lines[start_line as usize..=end_line as usize].join("\n");
     let slice_source_offset = index.line_start(start_line);
     let formatted_slice = finalise_slice(
-        &engine::format_body(
+        engine::layout_script(
             &slice_text,
             slice_source_offset,
-            config,
+            selected.blocks,
             registry,
             &identities,
             selected.level,
-        ),
-        config,
+        )
+        .finished(config),
         line_ending,
     );
     // Skip no-op edits: compare the formatted slice against the slice
@@ -260,18 +269,11 @@ fn raw_span(source: &str, start_line: u32, end_line: u32, line_count: u32) -> &s
     source.get(start..end).unwrap_or(source)
 }
 
-/// Apply the engine's tail post-processing to a formatted slice:
-/// trailing-whitespace trimming, a single trailing newline (the
-/// range edit replaces through the start of the following line), and
-/// the resolved `line_ending`.  Mirrors the tail of
-/// [`engine::format_tcl`] minus the document-level final-newline
-/// policy.
-fn finalise_slice(text: &str, config: &FormatterConfig, line_ending: &str) -> String {
-    let mut out = if config.trim_trailing_whitespace {
-        script_layout::trim_line_ends(text, config.lexer_config())
-    } else {
-        text.to_owned()
-    };
+/// Give a formatted slice a single trailing newline (the range edit replaces
+/// through the start of the following line) and the resolved `line_ending`.
+/// Mirrors the tail of [`engine::format_tcl`] minus the document-level
+/// final-newline policy.
+fn finalise_slice(mut out: String, line_ending: &str) -> String {
     if !out.ends_with('\n') {
         out.push('\n');
     }

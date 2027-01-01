@@ -382,7 +382,7 @@ fn rewrite_actions(
 /// placement this entry point can offer, since it has no client config to
 /// resolve a `tclLsp.formatting.docstringStyle` setting from. A host that
 /// resolves the setting (the LSP server's `code_action` handler) should call
-/// [`code_actions_in_program`] directly with the resolved style instead.
+/// [`code_actions_in_program`] directly with the resolved config instead.
 #[must_use]
 pub fn code_actions(
     source: &str,
@@ -390,14 +390,13 @@ pub fn code_actions(
     analysis: Option<&AnalysisResult>,
     report: &Report,
 ) -> Vec<CodeAction> {
-    code_actions_in_program(
-        source,
-        range,
-        analysis,
-        report,
-        None,
-        crate::formatting::DocstringStyle::Preceding,
-    )
+    let formatting = crate::formatting::FormatterConfig {
+        docstring_style: crate::formatting::DocstringStyle::Preceding,
+        ..crate::formatting::FormatterConfig::for_dialect(
+            analysis.map_or("", |analysis| analysis.dialect.as_str()),
+        )
+    };
+    code_actions_in_program(source, range, analysis, report, None, &formatting)
 }
 
 /// [`code_actions`] with the caller's whole-program export view attached —
@@ -413,10 +412,10 @@ pub fn code_actions(
 /// *reaches*, `report` decides what the document is *showing* — so a host
 /// with a workspace index needs to supply both.
 ///
-/// `docstring_style` is the resolved `tclLsp.formatting.docstringStyle`
-/// setting: it decides where the "Generate docstring" source action
-/// inserts a new stub (`Preceding` / `Body`), or suppresses the action
-/// entirely (`None`).
+/// `formatting` holds the resolved `tclLsp.formatting.docstring*` settings:
+/// they decide where the "Generate docstring" source action inserts a new
+/// stub (`Preceding` / `Body`) and how it looks, or suppress the action
+/// entirely (`None`). A formatting comment around the `proc` outranks them.
 #[must_use]
 pub fn code_actions_in_program(
     source: &str,
@@ -424,7 +423,7 @@ pub fn code_actions_in_program(
     analysis: Option<&AnalysisResult>,
     report: &Report,
     program: Option<crate::definition::ProgramExports<'_>>,
-    docstring_style: crate::formatting::DocstringStyle,
+    formatting: &crate::formatting::FormatterConfig,
 ) -> Vec<CodeAction> {
     let Some(analysis) = analysis else {
         return Vec::new();
@@ -500,7 +499,7 @@ pub fn code_actions_in_program(
         range,
         analysis,
         &line_index,
-        docstring_style,
+        formatting,
     ));
     actions.extend(extract_inline_actions(
         source,
@@ -1377,39 +1376,44 @@ fn docstring_actions(
     range: LspRange,
     analysis: &AnalysisResult,
     line_index: &LineIndex,
-    docstring_style: crate::formatting::DocstringStyle,
+    formatting: &crate::formatting::FormatterConfig,
 ) -> Vec<CodeAction> {
-    // `None` — "do not generate or reformat docstrings" — offers no action
-    // at all, matching the setting's documented (and default) meaning.
-    if docstring_style == crate::formatting::DocstringStyle::None {
-        return Vec::new();
-    }
     let mut out = Vec::new();
     for proc_def in analysis.all_procs.values() {
         let decl = line_index.position_at_utf16(proc_def.name_span.start(), source);
         if decl.line != range.start_line {
             continue;
         }
-        // Skip procs that already carry a doc-comment.
-        if !proc_def.doc.is_empty() {
+        // Skip procs that already carry a doc-comment. A `# tcl-lsp:` comment
+        // above one says nothing about it.
+        let documents = |line: &str| {
+            let text = line.trim_start_matches(['#', ' ', '\t']);
+            !text.is_empty() && !text.starts_with("tcl-lsp:")
+        };
+        if proc_def.doc.lines().any(documents) {
             continue;
         }
-        let edit = match docstring_style {
+        let formatting = crate::formatting::config_at(
+            source,
+            proc_def.name_span.start(),
+            formatting,
+            crate::registry_for_dialect_profile(formatting.profile),
+        );
+        let edit = match formatting.docstring_style {
+            // "Do not generate or reformat docstrings", the default.
+            crate::formatting::DocstringStyle::None => continue,
             crate::formatting::DocstringStyle::Body => {
                 body_docstring_edit(source, line_index, proc_def)
             }
-            // `Preceding` (and unreachable `None`, filtered above).
-            _ => preceding_docstring_edit(decl.line),
+            crate::formatting::DocstringStyle::Preceding => preceding_docstring_edit(decl.line),
         };
-        // The DOXYGEN stub (a `# @brief` placeholder plus one `# @param`
-        // line per parameter) is rendered by the shared docstring generator.
         let indent = edit.indent;
         let doc = crate::formatting::generate_stub_for_proc(
             proc_def,
-            crate::formatting::DocstringTagStyle::Doxygen,
-            false,
-            '.',
-            70,
+            formatting.docstring_tag_style,
+            formatting.docstring_decoration,
+            formatting.docstring_decoration_char,
+            formatting.docstring_decoration_width,
             &indent,
         );
         out.push(CodeAction {

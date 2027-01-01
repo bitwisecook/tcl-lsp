@@ -14,7 +14,7 @@ does each one do?
 
 ## Answer
 
-tcl-lsp reads six kinds of structured comment from your Tcl source, plus
+tcl-lsp reads seven kinds of structured comment from your Tcl source, plus
 the `# tcl-dialect:` directive covered by
 [dialect detection](../design/contracts/dialect-detection.md). They all live
 in plain Tcl comments — no separate config file is required, and they have
@@ -166,6 +166,24 @@ lmap x {1 2} {set x}   ;# W150 — 'lmap' requires Tcl 8.6
 
 The analyser then reports every command, option, and value the declared
 range cannot reach, regardless of the dialect the file resolved to.
+
+### 7. Formatting options
+
+`# tcl-lsp: format NAME=VALUE …` before the first command sets formatting
+options for the file. `# tcl-lsp: format-begin NAME=VALUE …` sets them for the
+commands up to `# tcl-lsp: format-end`. They outrank every setting.
+
+```tcl
+# tcl-lsp: format indentSize=2
+
+# tcl-lsp: format-begin booleanForm=preserve
+fconfigure stdout -blocking yes
+# tcl-lsp: format-end
+```
+
+A name or value that doesn't exist draws
+[W162](codes/kcs-diagnostic-w162-formatting-comment-not-understood.md). The
+rules are in [Formatting](features/kcs-feature-formatting.md).
 
 ### What annotations do *not* do
 

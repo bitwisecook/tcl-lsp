@@ -147,6 +147,16 @@ impl DocstringTagStyle {
             Self::None => "none",
         }
     }
+
+    /// Parse the editor-settings spelling, whatever its case. An unknown one
+    /// is the default, [`Self::Doxygen`].
+    #[must_use]
+    pub fn parse(value: &str) -> Self {
+        [Self::Plain, Self::None]
+            .into_iter()
+            .find(|style| style.setting_name().eq_ignore_ascii_case(value))
+            .unwrap_or(Self::Doxygen)
+    }
 }
 
 /// Which spelling pair every boolean-consumed word is normalised to.
@@ -342,6 +352,17 @@ pub struct FormatterConfig {
     /// that must *also* keep working on a release the profile does not
     /// imply — a backward range no single profile can express.
     pub target_range_override: Option<&'static [&'static str]>,
+    /// Where the indentation below a marked block starts: the levels above
+    /// keep the one the script around the block has. Only a
+    /// `format-begin` comment sets it ([`super::directives`]).
+    pub indent_base: IndentBase,
+}
+
+/// A level of nesting, and its indentation.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct IndentBase {
+    level: usize,
+    text: String,
 }
 
 /// The formatter's hard line-length limit when nothing configures one: the
@@ -383,6 +404,7 @@ impl Default for FormatterConfig {
             // The "no dialect stated" ingress, through the one seam.
             profile: crate::profile_for_dialect(""),
             target_range_override: None,
+            indent_base: IndentBase::default(),
         }
     }
 }
@@ -498,10 +520,21 @@ impl FormatterConfig {
     /// Build the indentation string for nesting `level`.
     #[must_use]
     pub fn make_indent(&self, level: usize) -> String {
-        match self.indent_style {
-            IndentStyle::Tabs => "\t".repeat(level),
-            IndentStyle::Spaces => " ".repeat(self.indent_size * level),
-        }
+        let below = level.saturating_sub(self.indent_base.level);
+        let own = match self.indent_style {
+            IndentStyle::Tabs => "\t".repeat(below),
+            IndentStyle::Spaces => " ".repeat(self.indent_size * below),
+        };
+        format!("{}{own}", self.indent_base.text)
+    }
+
+    /// Keep the indentation of `level` from now on, whatever the indentation
+    /// options become.
+    pub(super) fn rebase_indent(&mut self, level: usize) {
+        self.indent_base = IndentBase {
+            text: self.make_indent(level),
+            level,
+        };
     }
 }
 

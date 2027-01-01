@@ -310,10 +310,21 @@ emitted severity untouched.
 | `enforce_braced_variables` | bool | `false` | |
 | `ensure_final_newline` | bool | `true` | |
 | `expand_single_line_bodies` | bool | `false` | |
+| `min_body_commands_for_expansion` | int | `2` | |
+| `replace_semicolons_with_newlines` | bool | `true` | |
+| `enforce_braced_expr` | bool | `false` | |
+| `align_comments_to_code` | bool | `true` | |
+| `expand_abbreviations` | bool | `true` | |
+| `boolean_form` | `true/false`, `yes/no`, `on/off`, `0/1`, `preserve` | `true/false` | |
+| `docstring_style` | `none`/`preceding`/`body` | `none` | Where "Generate docstring" puts a new docstring |
+| `docstring_tag_style` | `doxygen`/`plain`/`none` | `doxygen` | |
+| `docstring_decoration` | bool | `false` | |
+| `docstring_decoration_char` | string | `.` | |
+| `docstring_decoration_width` | int | `70` | |
 
-These sixteen are the whole INI surface (`insert_formatting` in
-`config_ini.rs`); `FormatterConfig` carries further fields an editor can set
-through `tclLsp.formatting.*` but the INI parser does not read.
+The section has a key for every field of `FormatterConfig`
+(`formatting::options::OPTIONS`). A `# tcl-lsp: format` comment in a file
+outranks it, see [the formatter engine](formatter-engine.md).
 
 ### `[style]`
 

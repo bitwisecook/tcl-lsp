@@ -879,10 +879,45 @@ fn fmt_group_docstrings() -> (&'static str, Vec<FmtSetting>) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::collections::BTreeSet;
     use std::fmt::Write as _;
 
     /// Drift guard: the committed manifest's `tclLsp.*` sections must equal what
     /// the registries render (and every other section round-trips untouched).
+    #[test]
+    fn the_catalogue_has_every_formatting_option() {
+        use tcl_lsp_core::formatting::options::{OPTIONS, OptionValue};
+
+        let config = FormatterConfig::default();
+        let settings: Vec<FmtSetting> = formatter_catalogue()
+            .into_iter()
+            .flat_map(|(_, settings)| settings)
+            .collect();
+        let names: BTreeSet<&str> = settings.iter().map(|setting| setting.field).collect();
+        let options: BTreeSet<&str> = OPTIONS.iter().map(|option| option.ini).collect();
+        assert_eq!(names, options);
+        for option in OPTIONS {
+            let setting = settings
+                .iter()
+                .find(|setting| setting.field == option.ini)
+                .expect("named above");
+            assert_eq!(snake_to_camel(option.ini), option.setting);
+            assert_eq!((setting.default)(&config), (option.get)(&config));
+            let (json_type, words, least, most) = match option.value {
+                OptionValue::Integer(least, most) => {
+                    let bound = |n: u64| i64::try_from(n).expect("a small bound");
+                    ("integer", &[][..], Some(bound(least)), most.map(bound))
+                }
+                OptionValue::Boolean => ("boolean", &[][..], None, None),
+                OptionValue::Choice(words) => ("string", words, None, None),
+            };
+            assert_eq!(setting.json_type, json_type, "{}", option.ini);
+            assert_eq!(setting.enum_values, words, "{}", option.ini);
+            assert_eq!(setting.minimum, least, "{}", option.ini);
+            assert_eq!(setting.maximum, most, "{}", option.ini);
+        }
+    }
+
     #[test]
     fn committed_package_json_matches_generated() {
         let path = repo_root().join(PACKAGE_JSON);

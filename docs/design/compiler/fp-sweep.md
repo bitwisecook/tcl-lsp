@@ -22,7 +22,7 @@ file, so no code the user can see is invisible to it:
 |---|---|
 | `Analyser::analyse` | W-, E-, and H-series checks |
 | `run_all_checks` + `optimise_unit` over one interprocedural-summarised `CompilationUnit` | O-, S-, and T-series codes |
-| `tcl_lsp_core::source_style::style_diagnostics` | the pure-text style pass (W111/W112/W115/W118) |
+| `tcl_lsp_core::source_style::style_diagnostics` | the pure-text style pass (W111/W112/W115/W118/W162) |
 
 That is a superset of `tcl diag`'s own collector, which deliberately drops the
 O-series. It mirrors `tcl_lsp_db::compiler_check_diagnostics_uncached`, the

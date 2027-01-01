@@ -95,6 +95,7 @@ This index lists every per-code KCS page.
 - [W153 — stub declaration outside a stubs block](kcs-diagnostic-w153-stub-outside-block.md)
 - [W159 — `next` has nothing to call](kcs-diagnostic-w159-next-has-nothing-to-call.md)
 - [W160 — object name is taken](kcs-diagnostic-w160-name-is-taken.md)
+- [W162 — formatting comment not understood](kcs-diagnostic-w162-formatting-comment-not-understood.md)
 - [W200 — binary format modifier needs a newer Tcl](kcs-diagnostic-w200-binary-format-modifier-needs-newer-tcl.md)
 - [W201 — manual path concatenation](kcs-diagnostic-w201-manual-path-concatenation.md)
 - [W202 — binary field letter needs a newer Tcl](kcs-diagnostic-w202-binary-field-letter-needs-newer-tcl.md)

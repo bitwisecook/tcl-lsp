@@ -14,7 +14,8 @@ all-editors, MCP, transform
 ## How to use
 
 - **Editor**: Format Document (Shift+Alt+F), enable your editor's built-in format-on-save (e.g. VS Code's `editor.formatOnSave`), or turn on the server's own format-on-save with `tclLsp.features.willSaveWaitUntil`.
-- **MCP**: `format_source` tool — pass source and optional settings.
+- **MCP**: `format_source` tool — pass source and optional settings. `options` takes any of the settings below.
+- **Command line**: `tcl format FILE`. `--option NAME=VALUE` sets any option, and can be repeated.
 - **VS Code command**: `Tcl: Format Document`.
 - **Settings**: Configure via `tclLsp.formatting.*`:
   - `indentSize` (default 4), `indentStyle` (spaces/tabs)
@@ -24,6 +25,35 @@ all-editors, MCP, transform
   - `lineEnding` (default `auto`)
   - `expandAbbreviations` (default `true`), `booleanForm` (default `true/false`)
   - `expandSingleLineBodies`, `blankLinesBetweenProcs`, and more.
+
+### Options in a comment
+
+A file can carry its own options, for everyone who formats it:
+
+```tcl
+# tcl-lsp: format indentSize=2 maxLineLength=100
+```
+
+This comment stands before the first command and counts for the whole file. For
+a part of it, mark a block:
+
+```tcl
+# tcl-lsp: format-begin booleanForm=preserve expandAbbreviations=false
+fconfigure $channel -blocking yes
+# tcl-lsp: format-end
+```
+
+- Every `tclLsp.formatting.*` option works, as `indentSize` or as `indent_size`.
+  `lineEnding` and `ensureFinalNewline` count for a whole file only.
+- A comment outranks editor settings, `.tcl-lsp.ini` and the flags of
+  `tcl format`.
+- The comment stands on a line of its own, where a command could stand. Inside a
+  quoted string or a braced list it's text.
+- A block counts for the bodies inside it too, and blocks can nest. Without a
+  `format-end`, it ends with the script that it stands in.
+- An entry that the formatter can't follow is left out and draws
+  [W162](../codes/kcs-diagnostic-w162-formatting-comment-not-understood.md). The
+  others count.
 
 ### Comments behind a command
 

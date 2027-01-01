@@ -184,12 +184,14 @@ fn dispatch(command: &Command) -> anyhow::Result<u8> {
             indent_size,
             indent_style,
             max_line_length,
+            options,
             colour,
         } => commands::transform::run_format(
             input,
             *indent_size,
             indent_style.as_deref(),
             *max_line_length,
+            options,
             colour,
         ),
         Command::Minify {

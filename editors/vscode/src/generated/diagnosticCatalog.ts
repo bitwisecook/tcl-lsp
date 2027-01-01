@@ -401,6 +401,13 @@ export const DIAGNOSTICS: DiagnosticDef[] = [
     defaultEnabled: true,
   },
   {
+    code: "W162",
+    section: "warning",
+    description:
+      "A `# tcl-lsp: format` comment says something the formatter cannot follow — an unknown option, a value the option does not take, or a block without its `format-begin` or `format-end`.",
+    defaultEnabled: true,
+  },
+  {
     code: "W200",
     section: "warning",
     description:

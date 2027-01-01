@@ -42,6 +42,8 @@ use std::path::{Path, PathBuf};
 use serde_json::{Map, Value};
 use tcl_core_types::{DiagCode, Severity};
 
+use crate::formatting::options::OPTIONS;
+
 /// Which precedence layer a file occupies, selecting its top-level section.
 /// A `[global]` section in a project file (or `[project]` in the global file)
 /// is ignored — the section name must match the file's role
@@ -159,7 +161,7 @@ fn parse_path_list(raw: &str) -> Vec<String> {
     lines
 }
 
-fn parse_bool(value: &str) -> Option<bool> {
+pub(crate) fn parse_bool(value: &str) -> Option<bool> {
     match value.trim().to_ascii_lowercase().as_str() {
         "true" | "yes" | "1" | "on" => Some(true),
         "false" | "no" | "0" | "off" => Some(false),
@@ -588,57 +590,20 @@ fn insert_code_toggles(sections: &[Section], section: &str, into: &mut Map<Strin
     }
 }
 
-/// `[formatting]` → the formatter config object (camelCase editor keys). Each
-/// `snake_case` INI key maps to the matching `FormatterConfig` field the server
-/// consumes; integers, booleans, and strings are coerced per key.
+/// `[formatting]` → the formatter config object (camelCase editor keys), by
+/// the table of the formatter's options.
 fn insert_formatting(sections: &[Section], out: &mut Map<String, Value>) {
-    let mut fmt = Map::new();
-    // Integer-valued keys → camelCase.
-    for (ini_key, json_key) in [
-        ("max_line_length", "maxLineLength"),
-        ("goal_line_length", "goalLineLength"),
-        ("indent_size", "indentSize"),
-        ("continuation_indent", "continuationIndent"),
-        ("blank_lines_between_procs", "blankLinesBetweenProcs"),
-        ("blank_lines_between_blocks", "blankLinesBetweenBlocks"),
-        ("max_consecutive_blank_lines", "maxConsecutiveBlankLines"),
-    ] {
-        if let Some(n) = section_value(sections, "formatting", ini_key)
-            .and_then(|v| v.trim().parse::<u64>().ok())
-        {
-            fmt.insert(json_key.to_owned(), Value::from(n));
-        }
-    }
+    let mut fmt: Map<String, Value> = OPTIONS
+        .iter()
+        .filter_map(|option| {
+            let value = option.read_ini(section_value(sections, "formatting", option.ini)?)?;
+            Some((option.setting.to_owned(), value))
+        })
+        .collect();
     // `max_line_length` also feeds the legacy `lineLength` the server reads for
     // the willSaveWaitUntil resolved width.
     if let Some(n) = fmt.get("maxLineLength").cloned() {
         fmt.insert("lineLength".to_owned(), n);
-    }
-    // String-valued keys.
-    for (ini_key, json_key) in [
-        ("indent_style", "indentStyle"),
-        ("brace_style", "braceStyle"),
-        ("line_ending", "lineEnding"),
-    ] {
-        if let Some(s) = section_value(sections, "formatting", ini_key) {
-            let s = s.trim();
-            if !s.is_empty() {
-                fmt.insert(json_key.to_owned(), Value::String(s.to_owned()));
-            }
-        }
-    }
-    // Boolean-valued keys.
-    for (ini_key, json_key) in [
-        ("space_between_braces", "spaceBetweenBraces"),
-        ("space_after_comment_hash", "spaceAfterCommentHash"),
-        ("trim_trailing_whitespace", "trimTrailingWhitespace"),
-        ("enforce_braced_variables", "enforceBracedVariables"),
-        ("ensure_final_newline", "ensureFinalNewline"),
-        ("expand_single_line_bodies", "expandSingleLineBodies"),
-    ] {
-        if let Some(b) = section_value(sections, "formatting", ini_key).and_then(parse_bool) {
-            fmt.insert(json_key.to_owned(), Value::Bool(b));
-        }
     }
     if !fmt.is_empty() {
         out.insert("formatting".to_owned(), Value::Object(fmt));

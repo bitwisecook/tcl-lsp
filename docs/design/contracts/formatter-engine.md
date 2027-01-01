@@ -39,7 +39,11 @@ the formatter's registry lookups agree with the analyser's.
    cap.
 5. A new formatting option requires config wiring plus regression coverage.
    Settings are declared once on `FormatterConfig` and code-generated into the
-   editor extensions by `cargo xtask gen-editor-settings`.
+   editor extensions by `cargo xtask gen-editor-settings`. `formatting::options`
+   holds one row per field: its two spellings, its values, and where a comment
+   may set it. The server, the INI reader, the CLI, the MCP tool and the
+   formatting comments all read options through that table, and its tests fail
+   to compile when a field has no row.
 6. The formatter never rewrites an *existing* docstring. Docstring generation
    is an explicit code action — see
    [docstring-handling.md](docstring-handling.md).
@@ -57,11 +61,22 @@ the formatter's registry lookups agree with the analyser's.
    knob is `target_range_override`, for a document that must also keep working
    on a release *older* than its own profile.
 
+8. **A formatting comment outranks every setting.** `file_config` adds the
+   `# tcl-lsp: format` comments before the first command to the caller's config.
+   `format-begin` and `format-end` change it from command to command inside one
+   script, and the bodies of a command inherit it. Only the comments that the
+   engine itself sees between commands count, so text in a string or a braced
+   list never does. Every caller that needs an option outside `format_tcl` (the
+   line ending of a code action, a generated docstring) asks `file_config` or
+   `config_at`, never the settings alone.
+
 ## File-path anchors
 
 - `rust/tcl-lsp-core/src/formatting/engine.rs` — `format_tcl` and its machinery.
 - `rust/tcl-lsp-core/src/formatting/config.rs` — `FormatterConfig` and every
   setting.
+- `rust/tcl-lsp-core/src/formatting/options.rs` — the table of options.
+- `rust/tcl-lsp-core/src/formatting/directives.rs` — the formatting comments.
 - `rust/tcl-lsp-core/src/formatting/keywords.rs` — the keyword-canonicalisation
   rewrites (themselves idempotent).
 - `rust/tcl-lsp-core/src/formatting/docstring.rs` — docstring parse/render.

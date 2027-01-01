@@ -28,10 +28,11 @@
 //! private machinery [`format_tcl`] drives.
 
 use tcl_compiler::lambda_literal::split_lambda_literal_decoded;
-use tcl_lexer::{ExprTokenType, SourceMap, Token, TokenType};
+use tcl_lexer::{ExprTokenType, SourceMap, Span, Token, TokenType};
 use tcl_registry::{ArgRole, CaseListSpec, CommandRegistry, Traits};
 
 use super::config::FormatterConfig;
+use super::directives::{Blocks, file_config};
 use super::script_layout::{
     closed_tokens, join_continued_lines, opens_quoted, separator_spaces, trim_end_blanks,
     trim_line_ends,
@@ -110,7 +111,9 @@ pub(super) struct CommentLine {
     /// no command precedes, which has no standalone column to preserve.
     orig_indent: Option<String>,
     /// The comment text, starting at `#`.
-    text: String,
+    pub(super) text: String,
+    /// Its bytes in the formatter slice.
+    pub(super) span: Span,
 }
 
 /// A single Tcl command with its arguments, ready for reformatting.
@@ -133,7 +136,29 @@ pub(super) struct ParsedCommand {
     /// `replace_semicolons_with_newlines` is disabled.
     terminated_by_semicolon: bool,
     /// The comment behind this command, on its last line: `cmd ;# text`.
-    trailing_comment: Option<String>,
+    trailing_comment: Option<CommentLine>,
+}
+
+impl ParsedCommand {
+    /// The comments before the command that stand on lines of their own.
+    pub(super) fn standalone_comments(&self) -> impl Iterator<Item = &CommentLine> {
+        self.preceding_comments
+            .iter()
+            .filter(|comment| comment.orig_indent.is_some())
+    }
+
+    /// Every comment before or behind the command.
+    pub(super) fn comments(&self) -> impl Iterator<Item = &CommentLine> {
+        self.preceding_comments.iter().chain(&self.trailing_comment)
+    }
+
+    /// The bytes of its words in the formatter slice.
+    pub(super) fn span(&self) -> Option<Span> {
+        let mut words = self.args.iter().flat_map(|arg| &arg.tokens);
+        let first = words.next()?;
+        let last = words.next_back().unwrap_or(first);
+        Some(Span::new(first.span.start(), last.span.end()))
+    }
 }
 
 // Token → raw source reconstruction
@@ -276,6 +301,34 @@ fn comment_orig_indent(source: &str, offset: usize) -> Option<String> {
     }
 }
 
+/// Add `tok` to the last of `argv`, or to a word of its own. `starts_word` is
+/// whether it follows a separator, `previous` the kind of token before it.
+fn add_word_token(
+    source: &str,
+    sm: &SourceMap,
+    tok: Token,
+    (starts_word, previous): (bool, TokenType),
+    argv: &mut Vec<CommandArg>,
+) {
+    let is_quoted = opens_quoted(source, tok);
+    let text = sm.token_text(tok);
+    match argv.last_mut() {
+        Some(last) if !starts_word => {
+            last.is_quoted |= previous == TokenType::Expand && is_quoted;
+            last.tokens.push(tok);
+            last.text.push_str(text);
+        }
+        _ => argv.push(CommandArg {
+            kind: ArgKind::Word,
+            tokens: vec![tok],
+            text: text.to_owned(),
+            is_braced: tok.kind == TokenType::Str,
+            is_quoted,
+            formatted_body: None,
+        }),
+    }
+}
+
 /// Parse Tcl source into structured commands plus any trailing
 /// comments.
 pub(super) fn parse_commands(
@@ -322,14 +375,16 @@ pub(super) fn parse_commands(
         match tok.kind {
             TokenType::Eof => break,
             TokenType::Comment => {
-                if on_command_line && let Some(command) = commands.last_mut() {
-                    command.trailing_comment = Some(sm.text(tok.span).to_owned());
-                    continue;
-                }
-                pending_comments.push(CommentLine {
+                let comment = CommentLine {
                     orig_indent: comment_orig_indent(source, tok.span.start() as usize),
                     text: sm.text(tok.span).to_owned(),
-                });
+                    span: tok.span,
+                };
+                if on_command_line && let Some(command) = commands.last_mut() {
+                    command.trailing_comment = Some(comment);
+                } else {
+                    pending_comments.push(comment);
+                }
                 continue;
             }
             TokenType::Sep => {
@@ -362,25 +417,8 @@ pub(super) fn parse_commands(
         // segmentation-drift-ok: the formatter's own
         // `parse_commands` is a word grouper that must also keep the trivia
         // (comments, blank-line runs) `WordSpan` deliberately does not carry.
-        let is_start_of_new_arg = matches!(prev_type, TokenType::Sep | TokenType::Eol);
-        let detected_quoted = opens_quoted(source, tok);
-        let text = sm.token_text(tok).to_owned();
-
-        if is_start_of_new_arg || argv.is_empty() {
-            argv.push(CommandArg {
-                kind: ArgKind::Word,
-                tokens: vec![tok],
-                text,
-                is_braced: tok.kind == TokenType::Str,
-                is_quoted: detected_quoted,
-                formatted_body: None,
-            });
-        } else {
-            let last = argv.last_mut().expect("argv non-empty");
-            last.is_quoted |= prev_type == TokenType::Expand && detected_quoted;
-            last.tokens.push(tok);
-            last.text.push_str(&text);
-        }
+        let starts_word = matches!(prev_type, TokenType::Sep | TokenType::Eol);
+        add_word_token(source, sm, tok, (starts_word, prev_type), &mut argv);
         prev_type = tok.kind;
     }
 
@@ -1529,13 +1567,53 @@ fn lambda_body_source_offset(source: &str, source_offset: u32, token: Token) -> 
 
 // Main entry points
 
-/// Format a Tcl script body at the given indent level.  The core
-/// recursive function.
-/// Format a script body at `indent_level`, applying every engine
-/// rule (comments, switch bodies, recursion, long-line wrapping, …).
-/// [`format_tcl`] calls this at level 0 for a whole document; range
-/// formatting calls it for a line slice at the slice's brace depth so
-/// both paths share identical layout rules.
+/// The lines of a formatted script.
+#[derive(Default)]
+pub(super) struct Layout {
+    /// Each entry is a whole command or comment, or an empty line.
+    lines: Vec<String>,
+    /// Which entries get the blanks at the ends of their lines trimmed.
+    trim: Vec<bool>,
+}
+
+impl Layout {
+    /// The text of a script that stays as it is.
+    fn unchanged(source: &str, config: &FormatterConfig) -> Self {
+        Self {
+            lines: vec![source.to_owned()],
+            trim: vec![config.trim_trailing_whitespace],
+        }
+    }
+
+    /// Whether the entries added since the last call are trimmed.
+    fn mark(&mut self, config: &FormatterConfig) {
+        self.trim
+            .resize(self.lines.len(), config.trim_trailing_whitespace);
+    }
+
+    /// The text, with the blanks at the ends of lines trimmed where the
+    /// options say so.
+    pub(super) fn finished(&self, config: &FormatterConfig) -> String {
+        let mut entries = self.lines.as_slice();
+        self.trim
+            .chunk_by(|left, right| left == right)
+            .map(|run| {
+                let (these, rest) = entries.split_at(run.len());
+                entries = rest;
+                let text = these.join("\n");
+                if run[0] {
+                    trim_line_ends(&text, config.lexer_config())
+                } else {
+                    text
+                }
+            })
+            .collect::<Vec<_>>()
+            .join("\n")
+    }
+}
+
+/// Format a Tcl script body at the given indent level: the core recursive
+/// function, [`layout_script`] as one text.
 pub(crate) fn format_body(
     source: &str,
     source_offset: u32,
@@ -1544,119 +1622,187 @@ pub(crate) fn format_body(
     identities: &tcl_compiler::realm::CommandBindingRealm,
     indent_level: usize,
 ) -> String {
+    let blocks = Blocks::new(config.clone());
+    layout_script(
+        source,
+        source_offset,
+        blocks,
+        registry,
+        identities,
+        indent_level,
+    )
+    .lines
+    .join("\n")
+}
+
+/// Classify the words of `command` and lay out the scripts among them, at
+/// `level`. The command stands in `source`, which starts at `source_offset`.
+fn format_bodies(
+    command: &mut ParsedCommand,
+    (source, source_offset): (&str, u32),
+    config: &FormatterConfig,
+    registry: &CommandRegistry,
+    identities: &tcl_compiler::realm::CommandBindingRealm,
+    level: usize,
+) {
+    identify_body_args(command, registry, identities, source_offset);
+
+    // A registry-declared case-list body is formatted from arg.text via
+    // the pattern/body splitter; other bodies recurse normally.
+    let case_list_body = case_list_body_index(command, config, registry);
+    if let Some((index, _)) = case_list_body {
+        // This is formatter-local presentation recovery. Semantic
+        // consumers continue to require a valid `case_invocation`.
+        command.args[index].kind = ArgKind::Body;
+    }
+    for (a, arg) in command.args.iter_mut().enumerate() {
+        // Text directly after the closing brace is an error in Tcl. The word
+        // stays as written, or it would become a part of the body.
+        if arg.kind == ArgKind::Body
+            && arg.is_braced
+            && (arg.tokens.len() > 1 || closed_tokens(&arg.text, config.lexer_config()).is_none())
+        {
+            arg.kind = ArgKind::Word;
+        } else if arg.kind == ArgKind::Body && arg.is_braced {
+            let body_text = arg.text.clone();
+            let body_source_offset = arg.tokens.first().map_or(source_offset, |&token| {
+                token_content_source_offset(source_offset, token)
+            });
+            let formatted =
+                if let Some((_, case_list)) = case_list_body.filter(|(index, _)| *index == a) {
+                    format_case_list_body(
+                        &body_text,
+                        body_source_offset,
+                        &case_list,
+                        config,
+                        registry,
+                        identities,
+                        level,
+                    )
+                } else {
+                    format_body(
+                        &body_text,
+                        body_source_offset,
+                        config,
+                        registry,
+                        identities,
+                        level,
+                    )
+                };
+            arg.formatted_body = Some(formatted);
+        } else if arg.kind == ArgKind::LambdaLiteral
+            && arg.is_braced
+            && let Some(&tok) = arg.tokens.first()
+            && let Some(elems) = split_lambda_literal_decoded(source, tok)
+            && let Some(body_text) = elems.body
+            && closed_tokens(&body_text, config.lexer_config()).is_some()
+        {
+            // Format only the real, *decoded* body element —
+            // `render_lambda_literal_arg` re-derives the parameter list /
+            // namespace elements from the original source at
+            // reconstruction time and reassembles them. Decoding first
+            // (rather than reformatting the raw source spelling) matters
+            // for a non-literal (bare/quoted) body: its backslash escapes
+            // must be collapsed before the result is parsed as a script,
+            // exactly as Tcl's own list-then-script evaluation would.
+            let lambda_body_offset = lambda_body_source_offset(source, source_offset, tok);
+            let formatted = format_body(
+                &body_text,
+                lambda_body_offset,
+                config,
+                registry,
+                identities,
+                level,
+            );
+            arg.formatted_body = Some(formatted);
+        }
+    }
+}
+
+/// Format a script body at `indent_level`, applying every engine
+/// rule (comments, switch bodies, recursion, long-line wrapping, …).
+/// [`format_tcl`] calls this at level 0 for a whole document; range
+/// formatting calls it for a line slice at the slice's brace depth so
+/// both paths share identical layout rules. `blocks` holds the options in
+/// force where `source` begins.
+pub(super) fn layout_script(
+    source: &str,
+    source_offset: u32,
+    mut blocks: Blocks,
+    registry: &CommandRegistry,
+    identities: &tcl_compiler::realm::CommandBindingRealm,
+    indent_level: usize,
+) -> Layout {
     // Native-stack safety net — see `MAX_FORMAT_DEPTH`'s doc comment.
     // Past the cap, leave this (deeply nested) body unformatted rather than
     // recursing further, matching the give-up-gracefully fallback just below
     // for an unparseable body.
     if MAX_FORMAT_DEPTH.exceeded(u32::try_from(indent_level).unwrap_or(u32::MAX)) {
-        return source.to_owned();
+        return Layout::unchanged(source, blocks.current());
     }
     let sm = SourceMap::new(source);
-    let Some(tokens) = closed_tokens(source, config.lexer_config()) else {
-        return source.to_owned();
+    let Some(tokens) = closed_tokens(source, blocks.current().lexer_config()) else {
+        return Layout::unchanged(source, blocks.current());
     };
     let (mut commands, trailing_comments) = parse_commands(source, &sm, &tokens);
 
-    let indent = config.make_indent(indent_level);
+    // A block keeps the indentation of the script it stands in.
+    let indent = blocks.current().make_indent(indent_level);
     let inner_level = indent_level + 1;
-    let mut lines: Vec<String> = Vec::new();
+    let mut layout = Layout::default();
 
     for i in 0..commands.len() {
-        let blank_count = compute_blank_lines(&commands, i, config);
+        let blank_count = compute_blank_lines(&commands, i, blocks.current());
         for _ in 0..blank_count {
-            lines.push(String::new());
+            layout.lines.push(String::new());
         }
 
         // Preceding comments.
-        let comments = commands[i].preceding_comments.clone();
-        for comment in &comments {
-            emit_comment_lines(comment, config, &indent, indent_level, &mut lines);
-        }
-
-        identify_body_args(&mut commands[i], registry, identities, source_offset);
-
-        // A registry-declared case-list body is formatted from arg.text via
-        // the pattern/body splitter; other bodies recurse normally.
-        let case_list_body = case_list_body_index(&commands[i], config, registry);
-        if let Some((index, _)) = case_list_body {
-            // This is formatter-local presentation recovery. Semantic
-            // consumers continue to require a valid `case_invocation`.
-            commands[i].args[index].kind = ArgKind::Body;
-        }
-        for (a, arg) in commands[i].args.iter_mut().enumerate() {
-            // Text directly after the closing brace is an error in Tcl. The word
-            // stays as written, or it would become a part of the body.
-            if arg.kind == ArgKind::Body
-                && arg.is_braced
-                && (arg.tokens.len() > 1
-                    || closed_tokens(&arg.text, config.lexer_config()).is_none())
-            {
-                arg.kind = ArgKind::Word;
-            } else if arg.kind == ArgKind::Body && arg.is_braced {
-                let body_text = arg.text.clone();
-                let body_source_offset = arg.tokens.first().map_or(source_offset, |&token| {
-                    token_content_source_offset(source_offset, token)
-                });
-                let formatted =
-                    if let Some((_, case_list)) = case_list_body.filter(|(index, _)| *index == a) {
-                        format_case_list_body(
-                            &body_text,
-                            body_source_offset,
-                            &case_list,
-                            config,
-                            registry,
-                            identities,
-                            inner_level,
-                        )
-                    } else {
-                        format_body(
-                            &body_text,
-                            body_source_offset,
-                            config,
-                            registry,
-                            identities,
-                            inner_level,
-                        )
-                    };
-                arg.formatted_body = Some(formatted);
-            } else if arg.kind == ArgKind::LambdaLiteral
-                && arg.is_braced
-                && let Some(&tok) = arg.tokens.first()
-                && let Some(elems) = split_lambda_literal_decoded(source, tok)
-                && let Some(body_text) = elems.body
-                && closed_tokens(&body_text, config.lexer_config()).is_some()
-            {
-                // Format only the real, *decoded* body element —
-                // `render_lambda_literal_arg` re-derives the parameter list /
-                // namespace elements from the original source at
-                // reconstruction time and reassembles them. Decoding first
-                // (rather than reformatting the raw source spelling) matters
-                // for a non-literal (bare/quoted) body: its backslash escapes
-                // must be collapsed before the result is parsed as a script,
-                // exactly as Tcl's own list-then-script evaluation would.
-                let lambda_body_offset = lambda_body_source_offset(source, source_offset, tok);
-                let formatted = format_body(
-                    &body_text,
-                    lambda_body_offset,
-                    config,
-                    registry,
-                    identities,
-                    inner_level,
-                );
-                arg.formatted_body = Some(formatted);
+        for comment in &commands[i].preceding_comments {
+            emit_comment_lines(
+                comment,
+                blocks.current(),
+                &indent,
+                indent_level,
+                &mut layout.lines,
+            );
+            layout.mark(blocks.current());
+            if comment.orig_indent.is_some() {
+                blocks.pass(&comment.text, indent_level);
             }
         }
+        let config = blocks.current();
+
+        format_bodies(
+            &mut commands[i],
+            (source, source_offset),
+            config,
+            registry,
+            identities,
+            inner_level,
+        );
 
         let line = reconstruct_command(&sm, &commands[i], config, registry, &indent, indent_level);
 
-        append_command(&mut lines, line, &commands[..=i], config);
+        append_command(&mut layout.lines, line, &commands[..=i], config);
+        layout.mark(config);
     }
 
     for comment in &trailing_comments {
-        emit_comment_lines(comment, config, &indent, indent_level, &mut lines);
+        emit_comment_lines(
+            comment,
+            blocks.current(),
+            &indent,
+            indent_level,
+            &mut layout.lines,
+        );
+        layout.mark(blocks.current());
+        if comment.orig_indent.is_some() {
+            blocks.pass(&comment.text, indent_level);
+        }
     }
 
-    lines.join("\n")
+    layout
 }
 
 /// Add `line`, the text of the last of `commands`, and the comment behind it.
@@ -1690,7 +1836,7 @@ fn append_command(
     };
     if let Some(comment) = &command.trailing_comment {
         text.push_str(" ;");
-        text.push_str(&format_comment(comment, config));
+        text.push_str(&format_comment(&comment.text, config));
     }
     lines.push(text);
 }
@@ -1722,6 +1868,7 @@ fn emit_comment_lines(
 /// formatted source out.
 #[must_use]
 pub fn format_tcl(source: &str, config: &FormatterConfig, registry: &CommandRegistry) -> String {
+    let config = &*file_config(source, config);
     // Resolve this from the original document, before canonicalising its input
     // for Tcl parsing; output still honours the document's established EOL.
     let line_ending = config.resolved_line_ending(source).to_owned();
@@ -1737,11 +1884,9 @@ pub fn format_tcl(source: &str, config: &FormatterConfig, registry: &CommandRegi
         config.lexer_config(),
         registry,
     );
-    let mut result = format_body(&source, 0, config, registry, &identities, 0);
+    let blocks = Blocks::new(config.clone());
+    let mut result = layout_script(&source, 0, blocks, registry, &identities, 0).finished(config);
 
-    if config.trim_trailing_whitespace {
-        result = trim_line_ends(&result, config.lexer_config());
-    }
     if config.ensure_final_newline && !result.ends_with('\n') {
         result.push('\n');
     }
