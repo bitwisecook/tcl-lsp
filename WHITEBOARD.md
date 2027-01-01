@@ -1113,6 +1113,12 @@ The list and release watch notes of 21 December that stood here are finished; th
   - **C (06), on top of B:** #3761, #3758, and as the last commit #2723 (`9cb9899749`, read by the steward). The native builds run once, on C's final head, before the merge; 06 gives the steward that head. If #2723 fails there, its commit comes out.
   - New, for after the release: #3778 (`vwait`, 12) and #3779 (`lappend` with a trace in `tclvm`, 16). Also for later: `npm audit` in `editors/vscode` reports a low-severity problem in koa (GHSA-hmmp-q352-cg4j) with a fix available.
   - #2740 to #2759 were checked on `171cd3f041`: 15 look ready to close. They stay open until the check is repeated on the final candidate and the maintainer agrees.
+- 2027-01-01T01:06Z **2.2.8 waits for #3090** (maintainer, 01:05Z: "yes on 3090 yes on close", in answer to the coordinator's two questions). #3090 is still worked on elsewhere: hands off. New order:
+  1. **B (02)**, then **C (06): #3761 and #3758 only.**
+  2. #3090, merged by the other project.
+  3. **D, a small last pull request:** #2723, adapted to the `ci.yml` that #3090 leaves, the release notes for #3090, and small repairs from the steward's checks. The native builds run on D's head before its merge. D's head is the final candidate.
+  - Then the checks of #2740 to #2759 are repeated on it. The maintainer agrees to close #2740 to #2743, #2745 to #2749, #2751, #2753, #2755 to #2757 and #2759, each only if the repeat confirms it.
+  - Read and tested by the steward for B and C: #2577 `1c7574119a` (read only), #3675 #3751 #3718 `7f20f4740f`, #3757 `c4416c6133` (read only), #3761 `821da38092`.
 
 ## Decisions (steward and maintainer only)
 
@@ -1505,13 +1511,13 @@ Checked 2026-12-31T23:42Z on `rust` `fa08d6236c`. **`rust` is frozen since 16:17
 
 | Chunk | State | Current work | Pull request and exact-head CI | Next |
 | --- | --- | --- | --- | --- |
-| 00 | active | 2.2.8 is held for 11 issues; `171cd3f041` stays the tested base. B, then C (see Broadcasts) | #3503: draft, on hold | Checks B and C before the merge, then a new candidate |
+| 00 | active | 2.2.8 is held for 11 issues and #3090. Order: B, C, #3090, D (see Broadcasts) | — | Checks and merges B |
 | 01 | active | — | — | — |
 | 02 | active | Collects B: #3471, #3743, #3774, #2577, #3675, #3751, #3718, #3757 | — | Branch only, until the release question is answered |
 | 03 | active | #3675, #3751, #3718 | — | Branch only, until the release question is answered |
 | 04 | active | #2577. #3771, #3773, #3688 and #3747 later | — | Branch only, until the release question is answered |
 | 05 | active | — | — | — |
-| 06 | active | Collects C: #3761, #3758, then #2723. #3755, #3759, #3762 to #3764, #3767, #3768 later | — | Branch only, until the release question is answered |
+| 06 | active | Collects C: #3761 and #3758. #3755, #3759, #3762 to #3764, #3767, #3768 later | — | Branch only, until the release question is answered |
 | 07 | active | — | — | — |
 | 08 | active | — | — | — |
 | 09 | active | — | — | — |
