@@ -559,3 +559,27 @@ fn w210_after_a_script_an_own_list_builds() {
     check_reports(&["8.5", "8.6", "9.0", "9.1"], EXPANDED);
     check_runs("8.5", EXPANDED);
 }
+
+/// A test reads what the one before it set after a procedure unset it.
+#[test]
+fn w210_in_a_test_after_one_that_unsets_and_sets_again_3781() {
+    const CASES: &[Case] = &[
+        right(
+            "package require tcltest\nproc drop {} {unset -nocomplain ::b}\ntcltest::test a {} -body {drop; set b 2} -result 2\ntcltest::test b {} -body {set b} -result 2",
+            &[],
+        ),
+        right(
+            "package require tcltest\nproc drop {} {unset -nocomplain ::b}\ntcltest::test a {} -body {drop; set ::b 2} -result 2\ntcltest::test b {} -body {set b} -result 2",
+            &[],
+        ),
+        right(
+            "package require tcltest\nproc drop {} {unset -nocomplain ::b}\ntcltest::test a {} -body {drop} -result {}\ntcltest::test b {} -body {set b} -result 2",
+            &["b"],
+        ),
+        right(
+            "package require tcltest\nproc drop {} {unset -nocomplain ::b}\ntcltest::test a {} -body {set b 2; drop} -result {}\ntcltest::test b {} -body {set b} -result 2",
+            &["b"],
+        ),
+    ];
+    check(CASES);
+}

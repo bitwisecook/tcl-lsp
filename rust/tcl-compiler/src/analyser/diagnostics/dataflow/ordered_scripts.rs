@@ -1312,12 +1312,10 @@ impl Reads<'_> {
             .resolve_structured_invocation(invocation_words, self.registry.own_surface_query());
         let Some(call) = resolution.resolved() else {
             let at = head.source().span.start() + base;
-            // All that a procedure known to unset runs is known: it replaces
-            // no command.
+            // All that a procedure known to unset runs is known: it replaces no
+            // command, and stops a script no more than the builtin would.
             if self.guards.unset_by_call(&lookup, at).is_empty() {
                 self.unknown_command(flow);
-            } else {
-                self.join_completion(flow, None, flow.normal.clone());
             }
             if !self.guards.defines(&lookup, at) {
                 Self::may_write_given(&values, flow);
