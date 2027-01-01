@@ -1053,3 +1053,29 @@ fn w210_after_a_command_that_an_earlier_test_defines_3093() {
     ];
     check(CASES);
 }
+
+/// `{*}{set b 1}` runs `set b 1`.
+#[test]
+fn w210_an_expanded_literal_command_3801() {
+    const CASES: &[Case] = &[
+        right("proc p {} {{*}{set b 1}; puts $b}\np", &[]),
+        right("proc p {} {{*}{set b} 1; puts $b}\np", &[]),
+        right("proc p {} {{*}{set b {a b}}; puts $b}\np", &[]),
+        right("proc p {} {eval {{*}{set b 1}}; puts $b}\np", &[]),
+        right("proc p {} {{*}{set b $x}; puts $b}\np", &[]),
+        right("proc p {} {{*}{if 1 {set b 1}}; puts $b}\np", &[]),
+        right("proc p {} {{*}{incr z}; puts $b}\np", &["b"]),
+        right("proc p {} {set b 1; {*}{unset b}; puts $b}\np", &["b"]),
+        right("{*}{incr z}; puts $b", &["b"]),
+        right(
+            "package require tcltest\n::tcltest::test t d -body {{*}{set b 1}; puts $b}",
+            &[],
+        ),
+        right(
+            "package require tcltest\n::tcltest::test t d -body {{*}{incr z}; puts $b}",
+            &["b"],
+        ),
+    ];
+    check_reports(&["8.5", "8.6", "9.0"], CASES);
+    check_runs("8.5", CASES);
+}

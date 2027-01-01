@@ -2341,19 +2341,22 @@ impl<'r> Lowerer<'r> {
         Some(lowered)
     }
 
-    /// `{*}[list unset b]`: one command, whose words `list` spells, for
-    /// analysis. The bytecode expands the word at run time.
+    /// `{*}[list unset b]` or `{*}{unset b}`: one command, whose words the list
+    /// spells, for analysis. The bytecode expands the word at run time.
     fn try_lower_spelled_command(
         &mut self,
         seg: &SegmentedCommand,
         namespace: &str,
     ) -> Option<Statement> {
-        if self.target != CompileTarget::Analysis || seg.expand_word.as_deref() != Some(&[true]) {
+        let expanded = seg.expand_word.as_deref()?;
+        if self.target != CompileTarget::Analysis || !*expanded.first()? {
             return None;
         }
-        let word =
-            (seg.texts.first()?.strip_prefix('[')).and_then(|text| text.strip_suffix(']'))?;
-        let script = eval_list_literal_body(word, self.config)?;
+        let script = if let ([true], Some(word)) = (expanded, seg.texts[0].strip_prefix('[')) {
+            eval_list_literal_body(word.strip_suffix(']')?, self.config)?
+        } else {
+            self.spelled_words(seg, expanded)?
+        };
         Some(Statement::Block {
             span: seg.span,
             body: self.lower_carried_script(&script, namespace),
@@ -2361,6 +2364,27 @@ impl<'r> Lowerer<'r> {
             tokens: Some(self.cmd_tokens(seg)),
             error_context: None,
         })
+    }
+
+    /// The command of `seg`, whose words are all literals, with the elements of
+    /// each word that `expanded` marks.
+    fn spelled_words(&self, seg: &SegmentedCommand, expanded: &[bool]) -> Option<String> {
+        let rules = WordValueRules::from_config(&self.config);
+        let mut words = Vec::with_capacity(seg.texts.len());
+        for (index, text) in seg.texts.iter().enumerate() {
+            if !seg_word_is_simple(seg, index) {
+                return None;
+            }
+            if *expanded.get(index)? {
+                let elements = rules.split_list(text).ok()?;
+                words.extend(
+                    (elements.iter()).map(|element| tcl_syntax::list::list_element(element)),
+                );
+            } else {
+                words.push(tcl_syntax::list::list_element(text));
+            }
+        }
+        Some(words.join(" "))
     }
 
     fn lower_eval_structured(

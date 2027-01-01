@@ -1466,6 +1466,10 @@ impl Reads<'_> {
             return;
         };
         let Some(lookup) = resolved_head(self.analyser, head, base) else {
+            if let ([], Some((text, start))) = (args, expanded_command(head, base)) {
+                self.script(text, start, flow, depth + 1);
+                return;
+            }
             self.unknown_command(flow);
             self.replaced_command(head, &arguments(args), base, flow);
             return;
@@ -3461,6 +3465,16 @@ fn map_of<'t>(document: &'t SourceMap<'t>, text: &'t str, base: u32) -> Cow<'t, 
     } else {
         Cow::Borrowed(document)
     }
+}
+
+/// The command that `{*}{set b 1}` runs, and where it starts: a list whose text
+/// is the command's own.
+fn expanded_command(word: &WordExpr, origin: u32) -> Option<(&str, u32)> {
+    let WordExpr::Expand { word, .. } = word else {
+        return None;
+    };
+    source_literal_word(word, origin)
+        .filter(|(text, _)| !text.contains(['$', '[', '\\', ';', '"', '#', '\n']))
 }
 
 fn source_literal_word(word: &WordExpr, origin: u32) -> Option<(&str, u32)> {

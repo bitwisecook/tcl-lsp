@@ -1459,7 +1459,9 @@ impl ComputedCode {
         let script = |index: &usize| word(index).is_some_and(|arg| arg.is_quoted || computed(arg));
         let clauses = roles.clause_list.map(|(index, _)| index);
         let scripts = roles.scripts.iter().any(script);
+        let expanded = |head: &Arg| head.tokens[0].kind == TokenType::Expand;
         let in_scope = roles.hides_code
+            || command.first().is_some_and(expanded)
             || (scripts && roles.same_frame)
             || clauses.iter().any(script)
             || roles.exprs.iter().filter_map(word).any(computed);
