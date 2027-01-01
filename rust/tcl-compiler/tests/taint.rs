@@ -720,8 +720,11 @@ set x [gets stdin]
 
     #[test]
     fn socket_taints() {
+        // Tcl makes up the handle's name; the peer chooses what it sends.
         let ws = of_code("set s [socket localhost 80]\neval $s", D, "T100");
-        assert!(!ws.is_empty());
+        assert!(ws.is_empty(), "{ws:?}");
+        let read = "set s [socket localhost 80]\nset line [gets $s]\neval $line";
+        assert!(!of_code(read, D, "T100").is_empty());
     }
 
     #[test]
