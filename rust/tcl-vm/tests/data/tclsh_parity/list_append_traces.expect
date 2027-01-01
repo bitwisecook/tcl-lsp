@@ -1,0 +1,4470 @@
+==== 8.4 file ====
+lset read local direct: 0 <z b c> seen <read>
+   now 0 z b c
+lset read local computed: 0 <z b c> seen <read>
+   now 0 z b c
+lset read element direct: 0 <z b c> seen <read>
+   now 0 z b c
+lset read element computed: 0 <z b c> seen <read>
+   now 0 z b c
+lset read global direct: 0 <z b c> seen <read>
+   now 0 z b c
+lset both local direct: 0 <z b c> seen <x x>
+   now 0 z b c
+lset both local computed: 0 <z b c> seen <x x>
+   now 0 z b c
+lset both element direct: 0 <z b c> seen <a a>
+   now 0 z b c
+lset both element computed: 0 <z b c> seen <a a>
+   now 0 z b c
+lset both global direct: 0 <z b c> seen <::g ::g>
+   now 0 z b c
+lset fail local direct: 1 <can't read "x": boom> seen <>
+   now 0 a b c
+lset fail local computed: 1 <can't read "x": boom> seen <>
+   now 0 a b c
+lset fail element direct: 1 <can't read "a(k)": boom> seen <>
+   now 0 a b c
+lset fail element computed: 1 <can't read "a(k)": boom> seen <>
+   now 0 a b c
+lset fail global direct: 1 <can't read "::g": boom> seen <>
+   now 0 a b c
+lset relist local direct: 0 <z q r> seen <>
+   now 0 z q r
+lset relist local computed: 0 <z q r> seen <>
+   now 0 z q r
+lset relist element direct: 0 <z q r> seen <>
+   now 0 z q r
+lset relist element computed: 0 <z q r> seen <>
+   now 0 z q r
+lset relist global direct: 0 <z q r> seen <>
+   now 0 z q r
+lset drop local direct: 1 <can't read "x": no such variable> seen <>
+   now 1 can't read "x": no such variable
+lset drop local computed: 1 <can't read "x": no such variable> seen <>
+   now 1 can't read "x": no such variable
+lset drop element direct: 1 <can't read "a(k)": no such element in array> seen <>
+   now 1 can't read "a(k)": no such element in array
+lset drop element computed: 1 <can't read "a(k)": no such element in array> seen <>
+   now 1 can't read "a(k)": no such element in array
+lset drop global direct: 1 <can't read "::g": no such variable> seen <>
+   now 1 can't read "::g": no such variable
+lset writefail local direct: 1 <can't set "x": boom> seen <>
+   now 0 z b c
+lset writefail local computed: 1 <can't set "x": boom> seen <>
+   now 0 z b c
+lset writefail element direct: 1 <can't set "a(k)": boom> seen <>
+   now 0 z b c
+lset writefail element computed: 1 <can't set "a(k)": boom> seen <>
+   now 0 z b c
+lset writefail global direct: 1 <can't set "::g": boom> seen <>
+   now 0 z b c
+lsetnested read local direct: 0 <a z c> seen <read>
+   now 0 a z c
+lsetnested read local computed: 0 <a z c> seen <read>
+   now 0 a z c
+lsetnested read element direct: 0 <a z c> seen <read>
+   now 0 a z c
+lsetnested read element computed: 0 <a z c> seen <read>
+   now 0 a z c
+lsetnested read global direct: 0 <a z c> seen <read>
+   now 0 a z c
+lsetnested both local direct: 0 <a z c> seen <x x>
+   now 0 a z c
+lsetnested both local computed: 0 <a z c> seen <x x>
+   now 0 a z c
+lsetnested both element direct: 0 <a z c> seen <a a>
+   now 0 a z c
+lsetnested both element computed: 0 <a z c> seen <a a>
+   now 0 a z c
+lsetnested both global direct: 0 <a z c> seen <::g ::g>
+   now 0 a z c
+lsetnested fail local direct: 1 <can't read "x": boom> seen <>
+   now 0 a b c
+lsetnested fail local computed: 1 <can't read "x": boom> seen <>
+   now 0 a b c
+lsetnested fail element direct: 1 <can't read "a(k)": boom> seen <>
+   now 0 a b c
+lsetnested fail element computed: 1 <can't read "a(k)": boom> seen <>
+   now 0 a b c
+lsetnested fail global direct: 1 <can't read "::g": boom> seen <>
+   now 0 a b c
+lsetnested relist local direct: 0 <p z r> seen <>
+   now 0 p z r
+lsetnested relist local computed: 0 <p z r> seen <>
+   now 0 p z r
+lsetnested relist element direct: 0 <p z r> seen <>
+   now 0 p z r
+lsetnested relist element computed: 0 <p z r> seen <>
+   now 0 p z r
+lsetnested relist global direct: 0 <p z r> seen <>
+   now 0 p z r
+lsetnested drop local direct: 1 <can't read "x": no such variable> seen <>
+   now 1 can't read "x": no such variable
+lsetnested drop local computed: 1 <can't read "x": no such variable> seen <>
+   now 1 can't read "x": no such variable
+lsetnested drop element direct: 1 <can't read "a(k)": no such element in array> seen <>
+   now 1 can't read "a(k)": no such element in array
+lsetnested drop element computed: 1 <can't read "a(k)": no such element in array> seen <>
+   now 1 can't read "a(k)": no such element in array
+lsetnested drop global direct: 1 <can't read "::g": no such variable> seen <>
+   now 1 can't read "::g": no such variable
+lsetnested writefail local direct: 1 <can't set "x": boom> seen <>
+   now 0 a z c
+lsetnested writefail local computed: 1 <can't set "x": boom> seen <>
+   now 0 a z c
+lsetnested writefail element direct: 1 <can't set "a(k)": boom> seen <>
+   now 0 a z c
+lsetnested writefail element computed: 1 <can't set "a(k)": boom> seen <>
+   now 0 a z c
+lsetnested writefail global direct: 1 <can't set "::g": boom> seen <>
+   now 0 a z c
+lsetrange read local direct: 1 <list index out of range> seen <read>
+   now 0 a b c
+lsetrange read local computed: 1 <list index out of range> seen <read>
+   now 0 a b c
+lsetrange read element direct: 1 <list index out of range> seen <read>
+   now 0 a b c
+lsetrange read element computed: 1 <list index out of range> seen <read>
+   now 0 a b c
+lsetrange read global direct: 1 <list index out of range> seen <read>
+   now 0 a b c
+lsetrange both local direct: 1 <list index out of range> seen <x>
+   now 0 a b c
+lsetrange both local computed: 1 <list index out of range> seen <x>
+   now 0 a b c
+lsetrange both element direct: 1 <list index out of range> seen <a>
+   now 0 a b c
+lsetrange both element computed: 1 <list index out of range> seen <a>
+   now 0 a b c
+lsetrange both global direct: 1 <list index out of range> seen <::g>
+   now 0 a b c
+lsetrange fail local direct: 1 <can't read "x": boom> seen <>
+   now 0 a b c
+lsetrange fail local computed: 1 <can't read "x": boom> seen <>
+   now 0 a b c
+lsetrange fail element direct: 1 <can't read "a(k)": boom> seen <>
+   now 0 a b c
+lsetrange fail element computed: 1 <can't read "a(k)": boom> seen <>
+   now 0 a b c
+lsetrange fail global direct: 1 <can't read "::g": boom> seen <>
+   now 0 a b c
+lsetrange relist local direct: 1 <list index out of range> seen <>
+   now 0 p q r
+lsetrange relist local computed: 1 <list index out of range> seen <>
+   now 0 p q r
+lsetrange relist element direct: 1 <list index out of range> seen <>
+   now 0 p q r
+lsetrange relist element computed: 1 <list index out of range> seen <>
+   now 0 p q r
+lsetrange relist global direct: 1 <list index out of range> seen <>
+   now 0 p q r
+lsetrange drop local direct: 1 <can't read "x": no such variable> seen <>
+   now 1 can't read "x": no such variable
+lsetrange drop local computed: 1 <can't read "x": no such variable> seen <>
+   now 1 can't read "x": no such variable
+lsetrange drop element direct: 1 <can't read "a(k)": no such element in array> seen <>
+   now 1 can't read "a(k)": no such element in array
+lsetrange drop element computed: 1 <can't read "a(k)": no such element in array> seen <>
+   now 1 can't read "a(k)": no such element in array
+lsetrange drop global direct: 1 <can't read "::g": no such variable> seen <>
+   now 1 can't read "::g": no such variable
+lsetrange writefail local direct: 1 <list index out of range> seen <>
+   now 0 a b c
+lsetrange writefail local computed: 1 <list index out of range> seen <>
+   now 0 a b c
+lsetrange writefail element direct: 1 <list index out of range> seen <>
+   now 0 a b c
+lsetrange writefail element computed: 1 <list index out of range> seen <>
+   now 0 a b c
+lsetrange writefail global direct: 1 <list index out of range> seen <>
+   now 0 a b c
+append write local direct: 0 <a b c123> seen <{a b c1} {a b c12} {a b c123}>
+   now 0 a b c123
+append write local computed: 0 <a b c123> seen <{a b c1} {a b c12} {a b c123}>
+   now 0 a b c123
+append write element direct: 0 <a b c123> seen <{a b c1} {a b c12} {a b c123}>
+   now 0 a b c123
+append write element computed: 0 <a b c123> seen <{a b c1} {a b c12} {a b c123}>
+   now 0 a b c123
+append write global direct: 0 <a b c123> seen <{a b c1} {a b c12} {a b c123}>
+   now 0 a b c123
+append read local direct: 0 <a b c123> seen <>
+   now 0 a b c123
+append read local computed: 0 <a b c123> seen <>
+   now 0 a b c123
+append read element direct: 0 <a b c123> seen <>
+   now 0 a b c123
+append read element computed: 0 <a b c123> seen <>
+   now 0 a b c123
+append read global direct: 0 <a b c123> seen <>
+   now 0 a b c123
+append fail local direct: 1 <can't set "x": boom> seen <>
+   now 0 a b c1
+append fail local computed: 1 <can't set "x": boom> seen <>
+   now 0 a b c1
+append fail element direct: 1 <can't set "a(k)": boom> seen <>
+   now 0 a b c1
+append fail element computed: 1 <can't set "a(k)": boom> seen <>
+   now 0 a b c1
+append fail global direct: 1 <can't set "::g": boom> seen <>
+   now 0 a b c1
+append late local direct: 1 <can't set "x": late> seen <>
+   now 0 a b c12
+append late local computed: 1 <can't set "x": late> seen <>
+   now 0 a b c12
+append late element direct: 1 <can't set "a(k)": late> seen <>
+   now 0 a b c12
+append late element computed: 1 <can't set "a(k)": late> seen <>
+   now 0 a b c12
+append late global direct: 1 <can't set "::g": late> seen <>
+   now 0 a b c12
+append mark local direct: 0 <a b c1!2!3!> seen <>
+   now 0 a b c1!2!3!
+append mark local computed: 0 <a b c1!2!3!> seen <>
+   now 0 a b c1!2!3!
+append mark element direct: 0 <a b c1!2!3!> seen <>
+   now 0 a b c1!2!3!
+append mark element computed: 0 <a b c1!2!3!> seen <>
+   now 0 a b c1!2!3!
+append mark global direct: 0 <a b c1!2!3!> seen <>
+   now 0 a b c1!2!3!
+append drop element direct: 1 <> seen <>
+   now 1 can't read "a(k)": no such element in array
+append drop element computed: 1 <> seen <>
+   now 1 can't read "a(k)": no such element in array
+append drop global direct: 1 <> seen <>
+   now 1 can't read "::g": no such variable
+appendone write local direct: 0 <a b c1> seen <{a b c1}>
+   now 0 a b c1
+appendone write local computed: 0 <a b c1> seen <{a b c1}>
+   now 0 a b c1
+appendone write element direct: 0 <a b c1> seen <{a b c1}>
+   now 0 a b c1
+appendone write element computed: 0 <a b c1> seen <{a b c1}>
+   now 0 a b c1
+appendone write global direct: 0 <a b c1> seen <{a b c1}>
+   now 0 a b c1
+appendone read local direct: 0 <a b c1> seen <>
+   now 0 a b c1
+appendone read local computed: 0 <a b c1> seen <>
+   now 0 a b c1
+appendone read element direct: 0 <a b c1> seen <>
+   now 0 a b c1
+appendone read element computed: 0 <a b c1> seen <>
+   now 0 a b c1
+appendone read global direct: 0 <a b c1> seen <>
+   now 0 a b c1
+appendone fail local direct: 1 <can't set "x": boom> seen <>
+   now 0 a b c1
+appendone fail local computed: 1 <can't set "x": boom> seen <>
+   now 0 a b c1
+appendone fail element direct: 1 <can't set "a(k)": boom> seen <>
+   now 0 a b c1
+appendone fail element computed: 1 <can't set "a(k)": boom> seen <>
+   now 0 a b c1
+appendone fail global direct: 1 <can't set "::g": boom> seen <>
+   now 0 a b c1
+appendone late local direct: 0 <a b c1> seen <>
+   now 0 a b c1
+appendone late local computed: 0 <a b c1> seen <>
+   now 0 a b c1
+appendone late element direct: 0 <a b c1> seen <>
+   now 0 a b c1
+appendone late element computed: 0 <a b c1> seen <>
+   now 0 a b c1
+appendone late global direct: 0 <a b c1> seen <>
+   now 0 a b c1
+appendone mark local direct: 0 <a b c1!> seen <>
+   now 0 a b c1!
+appendone mark local computed: 0 <a b c1!> seen <>
+   now 0 a b c1!
+appendone mark element direct: 0 <a b c1!> seen <>
+   now 0 a b c1!
+appendone mark element computed: 0 <a b c1!> seen <>
+   now 0 a b c1!
+appendone mark global direct: 0 <a b c1!> seen <>
+   now 0 a b c1!
+appendempty write local direct: 0 <a b c1> seen <{a b c} {a b c1} {a b c1}>
+   now 0 a b c1
+appendempty write local computed: 0 <a b c1> seen <{a b c} {a b c1} {a b c1}>
+   now 0 a b c1
+appendempty write element direct: 0 <a b c1> seen <{a b c} {a b c1} {a b c1}>
+   now 0 a b c1
+appendempty write element computed: 0 <a b c1> seen <{a b c} {a b c1} {a b c1}>
+   now 0 a b c1
+appendempty write global direct: 0 <a b c1> seen <{a b c} {a b c1} {a b c1}>
+   now 0 a b c1
+appendempty read local direct: 0 <a b c1> seen <>
+   now 0 a b c1
+appendempty read local computed: 0 <a b c1> seen <>
+   now 0 a b c1
+appendempty read element direct: 0 <a b c1> seen <>
+   now 0 a b c1
+appendempty read element computed: 0 <a b c1> seen <>
+   now 0 a b c1
+appendempty read global direct: 0 <a b c1> seen <>
+   now 0 a b c1
+appendempty fail local direct: 1 <can't set "x": boom> seen <>
+   now 0 a b c
+appendempty fail local computed: 1 <can't set "x": boom> seen <>
+   now 0 a b c
+appendempty fail element direct: 1 <can't set "a(k)": boom> seen <>
+   now 0 a b c
+appendempty fail element computed: 1 <can't set "a(k)": boom> seen <>
+   now 0 a b c
+appendempty fail global direct: 1 <can't set "::g": boom> seen <>
+   now 0 a b c
+appendempty late local direct: 1 <can't set "x": late> seen <>
+   now 0 a b c1
+appendempty late local computed: 1 <can't set "x": late> seen <>
+   now 0 a b c1
+appendempty late element direct: 1 <can't set "a(k)": late> seen <>
+   now 0 a b c1
+appendempty late element computed: 1 <can't set "a(k)": late> seen <>
+   now 0 a b c1
+appendempty late global direct: 1 <can't set "::g": late> seen <>
+   now 0 a b c1
+appendempty mark local direct: 0 <a b c!1!!> seen <>
+   now 0 a b c!1!!
+appendempty mark local computed: 0 <a b c!1!!> seen <>
+   now 0 a b c!1!!
+appendempty mark element direct: 0 <a b c!1!!> seen <>
+   now 0 a b c!1!!
+appendempty mark element computed: 0 <a b c!1!!> seen <>
+   now 0 a b c!1!!
+appendempty mark global direct: 0 <a b c!1!!> seen <>
+   now 0 a b c!1!!
+appendempty drop element direct: 1 <> seen <>
+   now 1 can't read "a(k)": no such element in array
+appendempty drop element computed: 1 <> seen <>
+   now 1 can't read "a(k)": no such element in array
+appendempty drop global direct: 1 <> seen <>
+   now 1 can't read "::g": no such variable
+unset: 0 <123> seen <1 12 123>
+array: 0 <12> seen <1 12>
+append miss(k) 1 2: 0 12
+lset nosuch 0 a: 1 can't read "nosuch": no such variable
+alias value 1: 0 <start1> seen <start1>
+   now 1
+alias value 1 2: 0 <start12> seen <start1 start12>
+   now 1
+alias value {} 1: 0 <start1> seen <start start1>
+   now 1
+alias mark 1: 0 <start1!> seen <>
+   now 1
+alias mark 1 2: 0 <start1!2!> seen <>
+   now 1
+alias mark {} 1: 0 <start!1!> seen <>
+   now 1
+alias drop 1 2: 1 <> seen <>
+   now 0
+alias drop {} 1: 1 <> seen <>
+   now 0
+alias late 1: 0 <start1> seen <>
+   now 1
+alias late 1 2: 1 <can't set "t": late> seen <>
+   now 1
+alias late {} 1: 1 <can't set "t": late> seen <>
+   now 1
+alias read 1: 0 <start1> seen <>
+   now 1
+alias read 1 2: 0 <start12> seen <>
+   now 1
+alias read {} 1: 0 <start1> seen <>
+   now 1
+==== 8.4 stdin ====
+lset read local direct: 0 <z b c> seen <read>
+   now 0 z b c
+lset read local computed: 0 <z b c> seen <read>
+   now 0 z b c
+lset read element direct: 0 <z b c> seen <read>
+   now 0 z b c
+lset read element computed: 0 <z b c> seen <read>
+   now 0 z b c
+lset read global direct: 0 <z b c> seen <read>
+   now 0 z b c
+lset both local direct: 0 <z b c> seen <x x>
+   now 0 z b c
+lset both local computed: 0 <z b c> seen <x x>
+   now 0 z b c
+lset both element direct: 0 <z b c> seen <a a>
+   now 0 z b c
+lset both element computed: 0 <z b c> seen <a a>
+   now 0 z b c
+lset both global direct: 0 <z b c> seen <::g ::g>
+   now 0 z b c
+lset fail local direct: 1 <can't read "x": boom> seen <>
+   now 0 a b c
+lset fail local computed: 1 <can't read "x": boom> seen <>
+   now 0 a b c
+lset fail element direct: 1 <can't read "a(k)": boom> seen <>
+   now 0 a b c
+lset fail element computed: 1 <can't read "a(k)": boom> seen <>
+   now 0 a b c
+lset fail global direct: 1 <can't read "::g": boom> seen <>
+   now 0 a b c
+lset relist local direct: 0 <z q r> seen <>
+   now 0 z q r
+lset relist local computed: 0 <z q r> seen <>
+   now 0 z q r
+lset relist element direct: 0 <z q r> seen <>
+   now 0 z q r
+lset relist element computed: 0 <z q r> seen <>
+   now 0 z q r
+lset relist global direct: 0 <z q r> seen <>
+   now 0 z q r
+lset drop local direct: 1 <can't read "x": no such variable> seen <>
+   now 1 can't read "x": no such variable
+lset drop local computed: 1 <can't read "x": no such variable> seen <>
+   now 1 can't read "x": no such variable
+lset drop element direct: 1 <can't read "a(k)": no such element in array> seen <>
+   now 1 can't read "a(k)": no such element in array
+lset drop element computed: 1 <can't read "a(k)": no such element in array> seen <>
+   now 1 can't read "a(k)": no such element in array
+lset drop global direct: 1 <can't read "::g": no such variable> seen <>
+   now 1 can't read "::g": no such variable
+lset writefail local direct: 1 <can't set "x": boom> seen <>
+   now 0 z b c
+lset writefail local computed: 1 <can't set "x": boom> seen <>
+   now 0 z b c
+lset writefail element direct: 1 <can't set "a(k)": boom> seen <>
+   now 0 z b c
+lset writefail element computed: 1 <can't set "a(k)": boom> seen <>
+   now 0 z b c
+lset writefail global direct: 1 <can't set "::g": boom> seen <>
+   now 0 z b c
+lsetnested read local direct: 0 <a z c> seen <read>
+   now 0 a z c
+lsetnested read local computed: 0 <a z c> seen <read>
+   now 0 a z c
+lsetnested read element direct: 0 <a z c> seen <read>
+   now 0 a z c
+lsetnested read element computed: 0 <a z c> seen <read>
+   now 0 a z c
+lsetnested read global direct: 0 <a z c> seen <read>
+   now 0 a z c
+lsetnested both local direct: 0 <a z c> seen <x x>
+   now 0 a z c
+lsetnested both local computed: 0 <a z c> seen <x x>
+   now 0 a z c
+lsetnested both element direct: 0 <a z c> seen <a a>
+   now 0 a z c
+lsetnested both element computed: 0 <a z c> seen <a a>
+   now 0 a z c
+lsetnested both global direct: 0 <a z c> seen <::g ::g>
+   now 0 a z c
+lsetnested fail local direct: 1 <can't read "x": boom> seen <>
+   now 0 a b c
+lsetnested fail local computed: 1 <can't read "x": boom> seen <>
+   now 0 a b c
+lsetnested fail element direct: 1 <can't read "a(k)": boom> seen <>
+   now 0 a b c
+lsetnested fail element computed: 1 <can't read "a(k)": boom> seen <>
+   now 0 a b c
+lsetnested fail global direct: 1 <can't read "::g": boom> seen <>
+   now 0 a b c
+lsetnested relist local direct: 0 <p z r> seen <>
+   now 0 p z r
+lsetnested relist local computed: 0 <p z r> seen <>
+   now 0 p z r
+lsetnested relist element direct: 0 <p z r> seen <>
+   now 0 p z r
+lsetnested relist element computed: 0 <p z r> seen <>
+   now 0 p z r
+lsetnested relist global direct: 0 <p z r> seen <>
+   now 0 p z r
+lsetnested drop local direct: 1 <can't read "x": no such variable> seen <>
+   now 1 can't read "x": no such variable
+lsetnested drop local computed: 1 <can't read "x": no such variable> seen <>
+   now 1 can't read "x": no such variable
+lsetnested drop element direct: 1 <can't read "a(k)": no such element in array> seen <>
+   now 1 can't read "a(k)": no such element in array
+lsetnested drop element computed: 1 <can't read "a(k)": no such element in array> seen <>
+   now 1 can't read "a(k)": no such element in array
+lsetnested drop global direct: 1 <can't read "::g": no such variable> seen <>
+   now 1 can't read "::g": no such variable
+lsetnested writefail local direct: 1 <can't set "x": boom> seen <>
+   now 0 a z c
+lsetnested writefail local computed: 1 <can't set "x": boom> seen <>
+   now 0 a z c
+lsetnested writefail element direct: 1 <can't set "a(k)": boom> seen <>
+   now 0 a z c
+lsetnested writefail element computed: 1 <can't set "a(k)": boom> seen <>
+   now 0 a z c
+lsetnested writefail global direct: 1 <can't set "::g": boom> seen <>
+   now 0 a z c
+lsetrange read local direct: 1 <list index out of range> seen <read>
+   now 0 a b c
+lsetrange read local computed: 1 <list index out of range> seen <read>
+   now 0 a b c
+lsetrange read element direct: 1 <list index out of range> seen <read>
+   now 0 a b c
+lsetrange read element computed: 1 <list index out of range> seen <read>
+   now 0 a b c
+lsetrange read global direct: 1 <list index out of range> seen <read>
+   now 0 a b c
+lsetrange both local direct: 1 <list index out of range> seen <x>
+   now 0 a b c
+lsetrange both local computed: 1 <list index out of range> seen <x>
+   now 0 a b c
+lsetrange both element direct: 1 <list index out of range> seen <a>
+   now 0 a b c
+lsetrange both element computed: 1 <list index out of range> seen <a>
+   now 0 a b c
+lsetrange both global direct: 1 <list index out of range> seen <::g>
+   now 0 a b c
+lsetrange fail local direct: 1 <can't read "x": boom> seen <>
+   now 0 a b c
+lsetrange fail local computed: 1 <can't read "x": boom> seen <>
+   now 0 a b c
+lsetrange fail element direct: 1 <can't read "a(k)": boom> seen <>
+   now 0 a b c
+lsetrange fail element computed: 1 <can't read "a(k)": boom> seen <>
+   now 0 a b c
+lsetrange fail global direct: 1 <can't read "::g": boom> seen <>
+   now 0 a b c
+lsetrange relist local direct: 1 <list index out of range> seen <>
+   now 0 p q r
+lsetrange relist local computed: 1 <list index out of range> seen <>
+   now 0 p q r
+lsetrange relist element direct: 1 <list index out of range> seen <>
+   now 0 p q r
+lsetrange relist element computed: 1 <list index out of range> seen <>
+   now 0 p q r
+lsetrange relist global direct: 1 <list index out of range> seen <>
+   now 0 p q r
+lsetrange drop local direct: 1 <can't read "x": no such variable> seen <>
+   now 1 can't read "x": no such variable
+lsetrange drop local computed: 1 <can't read "x": no such variable> seen <>
+   now 1 can't read "x": no such variable
+lsetrange drop element direct: 1 <can't read "a(k)": no such element in array> seen <>
+   now 1 can't read "a(k)": no such element in array
+lsetrange drop element computed: 1 <can't read "a(k)": no such element in array> seen <>
+   now 1 can't read "a(k)": no such element in array
+lsetrange drop global direct: 1 <can't read "::g": no such variable> seen <>
+   now 1 can't read "::g": no such variable
+lsetrange writefail local direct: 1 <list index out of range> seen <>
+   now 0 a b c
+lsetrange writefail local computed: 1 <list index out of range> seen <>
+   now 0 a b c
+lsetrange writefail element direct: 1 <list index out of range> seen <>
+   now 0 a b c
+lsetrange writefail element computed: 1 <list index out of range> seen <>
+   now 0 a b c
+lsetrange writefail global direct: 1 <list index out of range> seen <>
+   now 0 a b c
+append write local direct: 0 <a b c123> seen <{a b c1} {a b c12} {a b c123}>
+   now 0 a b c123
+append write local computed: 0 <a b c123> seen <{a b c1} {a b c12} {a b c123}>
+   now 0 a b c123
+append write element direct: 0 <a b c123> seen <{a b c1} {a b c12} {a b c123}>
+   now 0 a b c123
+append write element computed: 0 <a b c123> seen <{a b c1} {a b c12} {a b c123}>
+   now 0 a b c123
+append write global direct: 0 <a b c123> seen <{a b c1} {a b c12} {a b c123}>
+   now 0 a b c123
+append read local direct: 0 <a b c123> seen <>
+   now 0 a b c123
+append read local computed: 0 <a b c123> seen <>
+   now 0 a b c123
+append read element direct: 0 <a b c123> seen <>
+   now 0 a b c123
+append read element computed: 0 <a b c123> seen <>
+   now 0 a b c123
+append read global direct: 0 <a b c123> seen <>
+   now 0 a b c123
+append fail local direct: 1 <can't set "x": boom> seen <>
+   now 0 a b c1
+append fail local computed: 1 <can't set "x": boom> seen <>
+   now 0 a b c1
+append fail element direct: 1 <can't set "a(k)": boom> seen <>
+   now 0 a b c1
+append fail element computed: 1 <can't set "a(k)": boom> seen <>
+   now 0 a b c1
+append fail global direct: 1 <can't set "::g": boom> seen <>
+   now 0 a b c1
+append late local direct: 1 <can't set "x": late> seen <>
+   now 0 a b c12
+append late local computed: 1 <can't set "x": late> seen <>
+   now 0 a b c12
+append late element direct: 1 <can't set "a(k)": late> seen <>
+   now 0 a b c12
+append late element computed: 1 <can't set "a(k)": late> seen <>
+   now 0 a b c12
+append late global direct: 1 <can't set "::g": late> seen <>
+   now 0 a b c12
+append mark local direct: 0 <a b c1!2!3!> seen <>
+   now 0 a b c1!2!3!
+append mark local computed: 0 <a b c1!2!3!> seen <>
+   now 0 a b c1!2!3!
+append mark element direct: 0 <a b c1!2!3!> seen <>
+   now 0 a b c1!2!3!
+append mark element computed: 0 <a b c1!2!3!> seen <>
+   now 0 a b c1!2!3!
+append mark global direct: 0 <a b c1!2!3!> seen <>
+   now 0 a b c1!2!3!
+append drop element direct: 1 <> seen <>
+   now 1 can't read "a(k)": no such element in array
+append drop element computed: 1 <> seen <>
+   now 1 can't read "a(k)": no such element in array
+append drop global direct: 1 <> seen <>
+   now 1 can't read "::g": no such variable
+appendone write local direct: 0 <a b c1> seen <{a b c1}>
+   now 0 a b c1
+appendone write local computed: 0 <a b c1> seen <{a b c1}>
+   now 0 a b c1
+appendone write element direct: 0 <a b c1> seen <{a b c1}>
+   now 0 a b c1
+appendone write element computed: 0 <a b c1> seen <{a b c1}>
+   now 0 a b c1
+appendone write global direct: 0 <a b c1> seen <{a b c1}>
+   now 0 a b c1
+appendone read local direct: 0 <a b c1> seen <>
+   now 0 a b c1
+appendone read local computed: 0 <a b c1> seen <>
+   now 0 a b c1
+appendone read element direct: 0 <a b c1> seen <>
+   now 0 a b c1
+appendone read element computed: 0 <a b c1> seen <>
+   now 0 a b c1
+appendone read global direct: 0 <a b c1> seen <>
+   now 0 a b c1
+appendone fail local direct: 1 <can't set "x": boom> seen <>
+   now 0 a b c1
+appendone fail local computed: 1 <can't set "x": boom> seen <>
+   now 0 a b c1
+appendone fail element direct: 1 <can't set "a(k)": boom> seen <>
+   now 0 a b c1
+appendone fail element computed: 1 <can't set "a(k)": boom> seen <>
+   now 0 a b c1
+appendone fail global direct: 1 <can't set "::g": boom> seen <>
+   now 0 a b c1
+appendone late local direct: 0 <a b c1> seen <>
+   now 0 a b c1
+appendone late local computed: 0 <a b c1> seen <>
+   now 0 a b c1
+appendone late element direct: 0 <a b c1> seen <>
+   now 0 a b c1
+appendone late element computed: 0 <a b c1> seen <>
+   now 0 a b c1
+appendone late global direct: 0 <a b c1> seen <>
+   now 0 a b c1
+appendone mark local direct: 0 <a b c1!> seen <>
+   now 0 a b c1!
+appendone mark local computed: 0 <a b c1!> seen <>
+   now 0 a b c1!
+appendone mark element direct: 0 <a b c1!> seen <>
+   now 0 a b c1!
+appendone mark element computed: 0 <a b c1!> seen <>
+   now 0 a b c1!
+appendone mark global direct: 0 <a b c1!> seen <>
+   now 0 a b c1!
+appendempty write local direct: 0 <a b c1> seen <{a b c} {a b c1} {a b c1}>
+   now 0 a b c1
+appendempty write local computed: 0 <a b c1> seen <{a b c} {a b c1} {a b c1}>
+   now 0 a b c1
+appendempty write element direct: 0 <a b c1> seen <{a b c} {a b c1} {a b c1}>
+   now 0 a b c1
+appendempty write element computed: 0 <a b c1> seen <{a b c} {a b c1} {a b c1}>
+   now 0 a b c1
+appendempty write global direct: 0 <a b c1> seen <{a b c} {a b c1} {a b c1}>
+   now 0 a b c1
+appendempty read local direct: 0 <a b c1> seen <>
+   now 0 a b c1
+appendempty read local computed: 0 <a b c1> seen <>
+   now 0 a b c1
+appendempty read element direct: 0 <a b c1> seen <>
+   now 0 a b c1
+appendempty read element computed: 0 <a b c1> seen <>
+   now 0 a b c1
+appendempty read global direct: 0 <a b c1> seen <>
+   now 0 a b c1
+appendempty fail local direct: 1 <can't set "x": boom> seen <>
+   now 0 a b c
+appendempty fail local computed: 1 <can't set "x": boom> seen <>
+   now 0 a b c
+appendempty fail element direct: 1 <can't set "a(k)": boom> seen <>
+   now 0 a b c
+appendempty fail element computed: 1 <can't set "a(k)": boom> seen <>
+   now 0 a b c
+appendempty fail global direct: 1 <can't set "::g": boom> seen <>
+   now 0 a b c
+appendempty late local direct: 1 <can't set "x": late> seen <>
+   now 0 a b c1
+appendempty late local computed: 1 <can't set "x": late> seen <>
+   now 0 a b c1
+appendempty late element direct: 1 <can't set "a(k)": late> seen <>
+   now 0 a b c1
+appendempty late element computed: 1 <can't set "a(k)": late> seen <>
+   now 0 a b c1
+appendempty late global direct: 1 <can't set "::g": late> seen <>
+   now 0 a b c1
+appendempty mark local direct: 0 <a b c!1!!> seen <>
+   now 0 a b c!1!!
+appendempty mark local computed: 0 <a b c!1!!> seen <>
+   now 0 a b c!1!!
+appendempty mark element direct: 0 <a b c!1!!> seen <>
+   now 0 a b c!1!!
+appendempty mark element computed: 0 <a b c!1!!> seen <>
+   now 0 a b c!1!!
+appendempty mark global direct: 0 <a b c!1!!> seen <>
+   now 0 a b c!1!!
+appendempty drop element direct: 1 <> seen <>
+   now 1 can't read "a(k)": no such element in array
+appendempty drop element computed: 1 <> seen <>
+   now 1 can't read "a(k)": no such element in array
+appendempty drop global direct: 1 <> seen <>
+   now 1 can't read "::g": no such variable
+unset: 0 <123> seen <1 12 123>
+array: 0 <12> seen <1 12>
+append miss(k) 1 2: 0 12
+lset nosuch 0 a: 1 can't read "nosuch": no such variable
+alias value 1: 0 <start1> seen <start1>
+   now 1
+alias value 1 2: 0 <start12> seen <start1 start12>
+   now 1
+alias value {} 1: 0 <start1> seen <start start1>
+   now 1
+alias mark 1: 0 <start1!> seen <>
+   now 1
+alias mark 1 2: 0 <start1!2!> seen <>
+   now 1
+alias mark {} 1: 0 <start!1!> seen <>
+   now 1
+alias drop 1 2: 1 <> seen <>
+   now 0
+alias drop {} 1: 1 <> seen <>
+   now 0
+alias late 1: 0 <start1> seen <>
+   now 1
+alias late 1 2: 1 <can't set "t": late> seen <>
+   now 1
+alias late {} 1: 1 <can't set "t": late> seen <>
+   now 1
+alias read 1: 0 <start1> seen <>
+   now 1
+alias read 1 2: 0 <start12> seen <>
+   now 1
+alias read {} 1: 0 <start1> seen <>
+   now 1
+==== 8.5 file ====
+lset read local direct: 0 <z b c> seen <read>
+   now 0 z b c
+lset read local computed: 0 <z b c> seen <read>
+   now 0 z b c
+lset read element direct: 0 <z b c> seen <read>
+   now 0 z b c
+lset read element computed: 0 <z b c> seen <read>
+   now 0 z b c
+lset read global direct: 0 <z b c> seen <read>
+   now 0 z b c
+lset both local direct: 0 <z b c> seen <x x>
+   now 0 z b c
+lset both local computed: 0 <z b c> seen <x x>
+   now 0 z b c
+lset both element direct: 0 <z b c> seen <a a>
+   now 0 z b c
+lset both element computed: 0 <z b c> seen <a a>
+   now 0 z b c
+lset both global direct: 0 <z b c> seen <::g ::g>
+   now 0 z b c
+lset fail local direct: 1 <can't read "x": boom> seen <>
+   now 0 a b c
+lset fail local computed: 1 <can't read "x": boom> seen <>
+   now 0 a b c
+lset fail element direct: 1 <can't read "a(k)": boom> seen <>
+   now 0 a b c
+lset fail element computed: 1 <can't read "a(k)": boom> seen <>
+   now 0 a b c
+lset fail global direct: 1 <can't read "::g": boom> seen <>
+   now 0 a b c
+lset relist local direct: 0 <z q r> seen <>
+   now 0 z q r
+lset relist local computed: 0 <z q r> seen <>
+   now 0 z q r
+lset relist element direct: 0 <z q r> seen <>
+   now 0 z q r
+lset relist element computed: 0 <z q r> seen <>
+   now 0 z q r
+lset relist global direct: 0 <z q r> seen <>
+   now 0 z q r
+lset drop local direct: 1 <can't read "x": no such variable> seen <>
+   now 1 can't read "x": no such variable
+lset drop local computed: 1 <can't read "x": no such variable> seen <>
+   now 1 can't read "x": no such variable
+lset drop element direct: 1 <can't read "a(k)": no such element in array> seen <>
+   now 1 can't read "a(k)": no such element in array
+lset drop element computed: 1 <can't read "a(k)": no such element in array> seen <>
+   now 1 can't read "a(k)": no such element in array
+lset drop global direct: 1 <can't read "::g": no such variable> seen <>
+   now 1 can't read "::g": no such variable
+lset writefail local direct: 1 <can't set "x": boom> seen <>
+   now 0 z b c
+lset writefail local computed: 1 <can't set "x": boom> seen <>
+   now 0 z b c
+lset writefail element direct: 1 <can't set "a(k)": boom> seen <>
+   now 0 z b c
+lset writefail element computed: 1 <can't set "a(k)": boom> seen <>
+   now 0 z b c
+lset writefail global direct: 1 <can't set "::g": boom> seen <>
+   now 0 z b c
+lsetnested read local direct: 0 <a z c> seen <read>
+   now 0 a z c
+lsetnested read local computed: 0 <a z c> seen <read>
+   now 0 a z c
+lsetnested read element direct: 0 <a z c> seen <read>
+   now 0 a z c
+lsetnested read element computed: 0 <a z c> seen <read>
+   now 0 a z c
+lsetnested read global direct: 0 <a z c> seen <read>
+   now 0 a z c
+lsetnested both local direct: 0 <a z c> seen <x x>
+   now 0 a z c
+lsetnested both local computed: 0 <a z c> seen <x x>
+   now 0 a z c
+lsetnested both element direct: 0 <a z c> seen <a a>
+   now 0 a z c
+lsetnested both element computed: 0 <a z c> seen <a a>
+   now 0 a z c
+lsetnested both global direct: 0 <a z c> seen <::g ::g>
+   now 0 a z c
+lsetnested fail local direct: 1 <can't read "x": boom> seen <>
+   now 0 a b c
+lsetnested fail local computed: 1 <can't read "x": boom> seen <>
+   now 0 a b c
+lsetnested fail element direct: 1 <can't read "a(k)": boom> seen <>
+   now 0 a b c
+lsetnested fail element computed: 1 <can't read "a(k)": boom> seen <>
+   now 0 a b c
+lsetnested fail global direct: 1 <can't read "::g": boom> seen <>
+   now 0 a b c
+lsetnested relist local direct: 0 <p z r> seen <>
+   now 0 p z r
+lsetnested relist local computed: 0 <p z r> seen <>
+   now 0 p z r
+lsetnested relist element direct: 0 <p z r> seen <>
+   now 0 p z r
+lsetnested relist element computed: 0 <p z r> seen <>
+   now 0 p z r
+lsetnested relist global direct: 0 <p z r> seen <>
+   now 0 p z r
+lsetnested drop local direct: 1 <can't read "x": no such variable> seen <>
+   now 1 can't read "x": no such variable
+lsetnested drop local computed: 1 <can't read "x": no such variable> seen <>
+   now 1 can't read "x": no such variable
+lsetnested drop element direct: 1 <can't read "a(k)": no such element in array> seen <>
+   now 1 can't read "a(k)": no such element in array
+lsetnested drop element computed: 1 <can't read "a(k)": no such element in array> seen <>
+   now 1 can't read "a(k)": no such element in array
+lsetnested drop global direct: 1 <can't read "::g": no such variable> seen <>
+   now 1 can't read "::g": no such variable
+lsetnested writefail local direct: 1 <can't set "x": boom> seen <>
+   now 0 a z c
+lsetnested writefail local computed: 1 <can't set "x": boom> seen <>
+   now 0 a z c
+lsetnested writefail element direct: 1 <can't set "a(k)": boom> seen <>
+   now 0 a z c
+lsetnested writefail element computed: 1 <can't set "a(k)": boom> seen <>
+   now 0 a z c
+lsetnested writefail global direct: 1 <can't set "::g": boom> seen <>
+   now 0 a z c
+lsetrange read local direct: 1 <list index out of range> seen <read>
+   now 0 a b c
+lsetrange read local computed: 1 <list index out of range> seen <read>
+   now 0 a b c
+lsetrange read element direct: 1 <list index out of range> seen <read>
+   now 0 a b c
+lsetrange read element computed: 1 <list index out of range> seen <read>
+   now 0 a b c
+lsetrange read global direct: 1 <list index out of range> seen <read>
+   now 0 a b c
+lsetrange both local direct: 1 <list index out of range> seen <x>
+   now 0 a b c
+lsetrange both local computed: 1 <list index out of range> seen <x>
+   now 0 a b c
+lsetrange both element direct: 1 <list index out of range> seen <a>
+   now 0 a b c
+lsetrange both element computed: 1 <list index out of range> seen <a>
+   now 0 a b c
+lsetrange both global direct: 1 <list index out of range> seen <::g>
+   now 0 a b c
+lsetrange fail local direct: 1 <can't read "x": boom> seen <>
+   now 0 a b c
+lsetrange fail local computed: 1 <can't read "x": boom> seen <>
+   now 0 a b c
+lsetrange fail element direct: 1 <can't read "a(k)": boom> seen <>
+   now 0 a b c
+lsetrange fail element computed: 1 <can't read "a(k)": boom> seen <>
+   now 0 a b c
+lsetrange fail global direct: 1 <can't read "::g": boom> seen <>
+   now 0 a b c
+lsetrange relist local direct: 1 <list index out of range> seen <>
+   now 0 p q r
+lsetrange relist local computed: 1 <list index out of range> seen <>
+   now 0 p q r
+lsetrange relist element direct: 1 <list index out of range> seen <>
+   now 0 p q r
+lsetrange relist element computed: 1 <list index out of range> seen <>
+   now 0 p q r
+lsetrange relist global direct: 1 <list index out of range> seen <>
+   now 0 p q r
+lsetrange drop local direct: 1 <can't read "x": no such variable> seen <>
+   now 1 can't read "x": no such variable
+lsetrange drop local computed: 1 <can't read "x": no such variable> seen <>
+   now 1 can't read "x": no such variable
+lsetrange drop element direct: 1 <can't read "a(k)": no such element in array> seen <>
+   now 1 can't read "a(k)": no such element in array
+lsetrange drop element computed: 1 <can't read "a(k)": no such element in array> seen <>
+   now 1 can't read "a(k)": no such element in array
+lsetrange drop global direct: 1 <can't read "::g": no such variable> seen <>
+   now 1 can't read "::g": no such variable
+lsetrange writefail local direct: 1 <list index out of range> seen <>
+   now 0 a b c
+lsetrange writefail local computed: 1 <list index out of range> seen <>
+   now 0 a b c
+lsetrange writefail element direct: 1 <list index out of range> seen <>
+   now 0 a b c
+lsetrange writefail element computed: 1 <list index out of range> seen <>
+   now 0 a b c
+lsetrange writefail global direct: 1 <list index out of range> seen <>
+   now 0 a b c
+append write local direct: 0 <a b c123> seen <{a b c1} {a b c12} {a b c123}>
+   now 0 a b c123
+append write local computed: 0 <a b c123> seen <{a b c1} {a b c12} {a b c123}>
+   now 0 a b c123
+append write element direct: 0 <a b c123> seen <{a b c1} {a b c12} {a b c123}>
+   now 0 a b c123
+append write element computed: 0 <a b c123> seen <{a b c1} {a b c12} {a b c123}>
+   now 0 a b c123
+append write global direct: 0 <a b c123> seen <{a b c1} {a b c12} {a b c123}>
+   now 0 a b c123
+append read local direct: 0 <a b c123> seen <>
+   now 0 a b c123
+append read local computed: 0 <a b c123> seen <>
+   now 0 a b c123
+append read element direct: 0 <a b c123> seen <>
+   now 0 a b c123
+append read element computed: 0 <a b c123> seen <>
+   now 0 a b c123
+append read global direct: 0 <a b c123> seen <>
+   now 0 a b c123
+append fail local direct: 1 <can't set "x": boom> seen <>
+   now 0 a b c1
+append fail local computed: 1 <can't set "x": boom> seen <>
+   now 0 a b c1
+append fail element direct: 1 <can't set "a(k)": boom> seen <>
+   now 0 a b c1
+append fail element computed: 1 <can't set "a(k)": boom> seen <>
+   now 0 a b c1
+append fail global direct: 1 <can't set "::g": boom> seen <>
+   now 0 a b c1
+append late local direct: 1 <can't set "x": late> seen <>
+   now 0 a b c12
+append late local computed: 1 <can't set "x": late> seen <>
+   now 0 a b c12
+append late element direct: 1 <can't set "a(k)": late> seen <>
+   now 0 a b c12
+append late element computed: 1 <can't set "a(k)": late> seen <>
+   now 0 a b c12
+append late global direct: 1 <can't set "::g": late> seen <>
+   now 0 a b c12
+append mark local direct: 0 <a b c1!2!3!> seen <>
+   now 0 a b c1!2!3!
+append mark local computed: 0 <a b c1!2!3!> seen <>
+   now 0 a b c1!2!3!
+append mark element direct: 0 <a b c1!2!3!> seen <>
+   now 0 a b c1!2!3!
+append mark element computed: 0 <a b c1!2!3!> seen <>
+   now 0 a b c1!2!3!
+append mark global direct: 0 <a b c1!2!3!> seen <>
+   now 0 a b c1!2!3!
+append drop element direct: 1 <> seen <>
+   now 1 can't read "a(k)": no such element in array
+append drop element computed: 1 <> seen <>
+   now 1 can't read "a(k)": no such element in array
+append drop global direct: 1 <> seen <>
+   now 1 can't read "::g": no such variable
+appendone write local direct: 0 <a b c1> seen <{a b c1}>
+   now 0 a b c1
+appendone write local computed: 0 <a b c1> seen <{a b c1}>
+   now 0 a b c1
+appendone write element direct: 0 <a b c1> seen <{a b c1}>
+   now 0 a b c1
+appendone write element computed: 0 <a b c1> seen <{a b c1}>
+   now 0 a b c1
+appendone write global direct: 0 <a b c1> seen <{a b c1}>
+   now 0 a b c1
+appendone read local direct: 0 <a b c1> seen <>
+   now 0 a b c1
+appendone read local computed: 0 <a b c1> seen <>
+   now 0 a b c1
+appendone read element direct: 0 <a b c1> seen <>
+   now 0 a b c1
+appendone read element computed: 0 <a b c1> seen <>
+   now 0 a b c1
+appendone read global direct: 0 <a b c1> seen <>
+   now 0 a b c1
+appendone fail local direct: 1 <can't set "x": boom> seen <>
+   now 0 a b c1
+appendone fail local computed: 1 <can't set "x": boom> seen <>
+   now 0 a b c1
+appendone fail element direct: 1 <can't set "a(k)": boom> seen <>
+   now 0 a b c1
+appendone fail element computed: 1 <can't set "a(k)": boom> seen <>
+   now 0 a b c1
+appendone fail global direct: 1 <can't set "::g": boom> seen <>
+   now 0 a b c1
+appendone late local direct: 0 <a b c1> seen <>
+   now 0 a b c1
+appendone late local computed: 0 <a b c1> seen <>
+   now 0 a b c1
+appendone late element direct: 0 <a b c1> seen <>
+   now 0 a b c1
+appendone late element computed: 0 <a b c1> seen <>
+   now 0 a b c1
+appendone late global direct: 0 <a b c1> seen <>
+   now 0 a b c1
+appendone mark local direct: 0 <a b c1!> seen <>
+   now 0 a b c1!
+appendone mark local computed: 0 <a b c1!> seen <>
+   now 0 a b c1!
+appendone mark element direct: 0 <a b c1!> seen <>
+   now 0 a b c1!
+appendone mark element computed: 0 <a b c1!> seen <>
+   now 0 a b c1!
+appendone mark global direct: 0 <a b c1!> seen <>
+   now 0 a b c1!
+appendempty write local direct: 0 <a b c1> seen <{a b c} {a b c1} {a b c1}>
+   now 0 a b c1
+appendempty write local computed: 0 <a b c1> seen <{a b c} {a b c1} {a b c1}>
+   now 0 a b c1
+appendempty write element direct: 0 <a b c1> seen <{a b c} {a b c1} {a b c1}>
+   now 0 a b c1
+appendempty write element computed: 0 <a b c1> seen <{a b c} {a b c1} {a b c1}>
+   now 0 a b c1
+appendempty write global direct: 0 <a b c1> seen <{a b c} {a b c1} {a b c1}>
+   now 0 a b c1
+appendempty read local direct: 0 <a b c1> seen <>
+   now 0 a b c1
+appendempty read local computed: 0 <a b c1> seen <>
+   now 0 a b c1
+appendempty read element direct: 0 <a b c1> seen <>
+   now 0 a b c1
+appendempty read element computed: 0 <a b c1> seen <>
+   now 0 a b c1
+appendempty read global direct: 0 <a b c1> seen <>
+   now 0 a b c1
+appendempty fail local direct: 1 <can't set "x": boom> seen <>
+   now 0 a b c
+appendempty fail local computed: 1 <can't set "x": boom> seen <>
+   now 0 a b c
+appendempty fail element direct: 1 <can't set "a(k)": boom> seen <>
+   now 0 a b c
+appendempty fail element computed: 1 <can't set "a(k)": boom> seen <>
+   now 0 a b c
+appendempty fail global direct: 1 <can't set "::g": boom> seen <>
+   now 0 a b c
+appendempty late local direct: 1 <can't set "x": late> seen <>
+   now 0 a b c1
+appendempty late local computed: 1 <can't set "x": late> seen <>
+   now 0 a b c1
+appendempty late element direct: 1 <can't set "a(k)": late> seen <>
+   now 0 a b c1
+appendempty late element computed: 1 <can't set "a(k)": late> seen <>
+   now 0 a b c1
+appendempty late global direct: 1 <can't set "::g": late> seen <>
+   now 0 a b c1
+appendempty mark local direct: 0 <a b c!1!!> seen <>
+   now 0 a b c!1!!
+appendempty mark local computed: 0 <a b c!1!!> seen <>
+   now 0 a b c!1!!
+appendempty mark element direct: 0 <a b c!1!!> seen <>
+   now 0 a b c!1!!
+appendempty mark element computed: 0 <a b c!1!!> seen <>
+   now 0 a b c!1!!
+appendempty mark global direct: 0 <a b c!1!!> seen <>
+   now 0 a b c!1!!
+appendempty drop element direct: 1 <> seen <>
+   now 1 can't read "a(k)": no such element in array
+appendempty drop element computed: 1 <> seen <>
+   now 1 can't read "a(k)": no such element in array
+appendempty drop global direct: 1 <> seen <>
+   now 1 can't read "::g": no such variable
+unset: 0 <123> seen <1 12 123>
+array: 0 <12> seen <1 12>
+append miss(k) 1 2: 0 12
+lset nosuch 0 a: 1 can't read "nosuch": no such variable
+alias value 1: 0 <start1> seen <start1>
+   now 1
+alias value 1 2: 0 <start12> seen <start1 start12>
+   now 1
+alias value {} 1: 0 <start1> seen <start start1>
+   now 1
+alias mark 1: 0 <start1!> seen <>
+   now 1
+alias mark 1 2: 0 <start1!2!> seen <>
+   now 1
+alias mark {} 1: 0 <start!1!> seen <>
+   now 1
+alias drop 1 2: 1 <> seen <>
+   now 0
+alias drop {} 1: 1 <> seen <>
+   now 0
+alias late 1: 0 <start1> seen <>
+   now 1
+alias late 1 2: 1 <can't set "t": late> seen <>
+   now 1
+alias late {} 1: 1 <can't set "t": late> seen <>
+   now 1
+alias read 1: 0 <start1> seen <>
+   now 1
+alias read 1 2: 0 <start12> seen <>
+   now 1
+alias read {} 1: 0 <start1> seen <>
+   now 1
+==== 8.5 stdin ====
+lset read local direct: 0 <z b c> seen <read>
+   now 0 z b c
+lset read local computed: 0 <z b c> seen <read>
+   now 0 z b c
+lset read element direct: 0 <z b c> seen <read>
+   now 0 z b c
+lset read element computed: 0 <z b c> seen <read>
+   now 0 z b c
+lset read global direct: 0 <z b c> seen <read>
+   now 0 z b c
+lset both local direct: 0 <z b c> seen <x x>
+   now 0 z b c
+lset both local computed: 0 <z b c> seen <x x>
+   now 0 z b c
+lset both element direct: 0 <z b c> seen <a a>
+   now 0 z b c
+lset both element computed: 0 <z b c> seen <a a>
+   now 0 z b c
+lset both global direct: 0 <z b c> seen <::g ::g>
+   now 0 z b c
+lset fail local direct: 1 <can't read "x": boom> seen <>
+   now 0 a b c
+lset fail local computed: 1 <can't read "x": boom> seen <>
+   now 0 a b c
+lset fail element direct: 1 <can't read "a(k)": boom> seen <>
+   now 0 a b c
+lset fail element computed: 1 <can't read "a(k)": boom> seen <>
+   now 0 a b c
+lset fail global direct: 1 <can't read "::g": boom> seen <>
+   now 0 a b c
+lset relist local direct: 0 <z q r> seen <>
+   now 0 z q r
+lset relist local computed: 0 <z q r> seen <>
+   now 0 z q r
+lset relist element direct: 0 <z q r> seen <>
+   now 0 z q r
+lset relist element computed: 0 <z q r> seen <>
+   now 0 z q r
+lset relist global direct: 0 <z q r> seen <>
+   now 0 z q r
+lset drop local direct: 1 <can't read "x": no such variable> seen <>
+   now 1 can't read "x": no such variable
+lset drop local computed: 1 <can't read "x": no such variable> seen <>
+   now 1 can't read "x": no such variable
+lset drop element direct: 1 <can't read "a(k)": no such element in array> seen <>
+   now 1 can't read "a(k)": no such element in array
+lset drop element computed: 1 <can't read "a(k)": no such element in array> seen <>
+   now 1 can't read "a(k)": no such element in array
+lset drop global direct: 1 <can't read "::g": no such variable> seen <>
+   now 1 can't read "::g": no such variable
+lset writefail local direct: 1 <can't set "x": boom> seen <>
+   now 0 z b c
+lset writefail local computed: 1 <can't set "x": boom> seen <>
+   now 0 z b c
+lset writefail element direct: 1 <can't set "a(k)": boom> seen <>
+   now 0 z b c
+lset writefail element computed: 1 <can't set "a(k)": boom> seen <>
+   now 0 z b c
+lset writefail global direct: 1 <can't set "::g": boom> seen <>
+   now 0 z b c
+lsetnested read local direct: 0 <a z c> seen <read>
+   now 0 a z c
+lsetnested read local computed: 0 <a z c> seen <read>
+   now 0 a z c
+lsetnested read element direct: 0 <a z c> seen <read>
+   now 0 a z c
+lsetnested read element computed: 0 <a z c> seen <read>
+   now 0 a z c
+lsetnested read global direct: 0 <a z c> seen <read>
+   now 0 a z c
+lsetnested both local direct: 0 <a z c> seen <x x>
+   now 0 a z c
+lsetnested both local computed: 0 <a z c> seen <x x>
+   now 0 a z c
+lsetnested both element direct: 0 <a z c> seen <a a>
+   now 0 a z c
+lsetnested both element computed: 0 <a z c> seen <a a>
+   now 0 a z c
+lsetnested both global direct: 0 <a z c> seen <::g ::g>
+   now 0 a z c
+lsetnested fail local direct: 1 <can't read "x": boom> seen <>
+   now 0 a b c
+lsetnested fail local computed: 1 <can't read "x": boom> seen <>
+   now 0 a b c
+lsetnested fail element direct: 1 <can't read "a(k)": boom> seen <>
+   now 0 a b c
+lsetnested fail element computed: 1 <can't read "a(k)": boom> seen <>
+   now 0 a b c
+lsetnested fail global direct: 1 <can't read "::g": boom> seen <>
+   now 0 a b c
+lsetnested relist local direct: 0 <p z r> seen <>
+   now 0 p z r
+lsetnested relist local computed: 0 <p z r> seen <>
+   now 0 p z r
+lsetnested relist element direct: 0 <p z r> seen <>
+   now 0 p z r
+lsetnested relist element computed: 0 <p z r> seen <>
+   now 0 p z r
+lsetnested relist global direct: 0 <p z r> seen <>
+   now 0 p z r
+lsetnested drop local direct: 1 <can't read "x": no such variable> seen <>
+   now 1 can't read "x": no such variable
+lsetnested drop local computed: 1 <can't read "x": no such variable> seen <>
+   now 1 can't read "x": no such variable
+lsetnested drop element direct: 1 <can't read "a(k)": no such element in array> seen <>
+   now 1 can't read "a(k)": no such element in array
+lsetnested drop element computed: 1 <can't read "a(k)": no such element in array> seen <>
+   now 1 can't read "a(k)": no such element in array
+lsetnested drop global direct: 1 <can't read "::g": no such variable> seen <>
+   now 1 can't read "::g": no such variable
+lsetnested writefail local direct: 1 <can't set "x": boom> seen <>
+   now 0 a z c
+lsetnested writefail local computed: 1 <can't set "x": boom> seen <>
+   now 0 a z c
+lsetnested writefail element direct: 1 <can't set "a(k)": boom> seen <>
+   now 0 a z c
+lsetnested writefail element computed: 1 <can't set "a(k)": boom> seen <>
+   now 0 a z c
+lsetnested writefail global direct: 1 <can't set "::g": boom> seen <>
+   now 0 a z c
+lsetrange read local direct: 1 <list index out of range> seen <read>
+   now 0 a b c
+lsetrange read local computed: 1 <list index out of range> seen <read>
+   now 0 a b c
+lsetrange read element direct: 1 <list index out of range> seen <read>
+   now 0 a b c
+lsetrange read element computed: 1 <list index out of range> seen <read>
+   now 0 a b c
+lsetrange read global direct: 1 <list index out of range> seen <read>
+   now 0 a b c
+lsetrange both local direct: 1 <list index out of range> seen <x>
+   now 0 a b c
+lsetrange both local computed: 1 <list index out of range> seen <x>
+   now 0 a b c
+lsetrange both element direct: 1 <list index out of range> seen <a>
+   now 0 a b c
+lsetrange both element computed: 1 <list index out of range> seen <a>
+   now 0 a b c
+lsetrange both global direct: 1 <list index out of range> seen <::g>
+   now 0 a b c
+lsetrange fail local direct: 1 <can't read "x": boom> seen <>
+   now 0 a b c
+lsetrange fail local computed: 1 <can't read "x": boom> seen <>
+   now 0 a b c
+lsetrange fail element direct: 1 <can't read "a(k)": boom> seen <>
+   now 0 a b c
+lsetrange fail element computed: 1 <can't read "a(k)": boom> seen <>
+   now 0 a b c
+lsetrange fail global direct: 1 <can't read "::g": boom> seen <>
+   now 0 a b c
+lsetrange relist local direct: 1 <list index out of range> seen <>
+   now 0 p q r
+lsetrange relist local computed: 1 <list index out of range> seen <>
+   now 0 p q r
+lsetrange relist element direct: 1 <list index out of range> seen <>
+   now 0 p q r
+lsetrange relist element computed: 1 <list index out of range> seen <>
+   now 0 p q r
+lsetrange relist global direct: 1 <list index out of range> seen <>
+   now 0 p q r
+lsetrange drop local direct: 1 <can't read "x": no such variable> seen <>
+   now 1 can't read "x": no such variable
+lsetrange drop local computed: 1 <can't read "x": no such variable> seen <>
+   now 1 can't read "x": no such variable
+lsetrange drop element direct: 1 <can't read "a(k)": no such element in array> seen <>
+   now 1 can't read "a(k)": no such element in array
+lsetrange drop element computed: 1 <can't read "a(k)": no such element in array> seen <>
+   now 1 can't read "a(k)": no such element in array
+lsetrange drop global direct: 1 <can't read "::g": no such variable> seen <>
+   now 1 can't read "::g": no such variable
+lsetrange writefail local direct: 1 <list index out of range> seen <>
+   now 0 a b c
+lsetrange writefail local computed: 1 <list index out of range> seen <>
+   now 0 a b c
+lsetrange writefail element direct: 1 <list index out of range> seen <>
+   now 0 a b c
+lsetrange writefail element computed: 1 <list index out of range> seen <>
+   now 0 a b c
+lsetrange writefail global direct: 1 <list index out of range> seen <>
+   now 0 a b c
+append write local direct: 0 <a b c123> seen <{a b c1} {a b c12} {a b c123}>
+   now 0 a b c123
+append write local computed: 0 <a b c123> seen <{a b c1} {a b c12} {a b c123}>
+   now 0 a b c123
+append write element direct: 0 <a b c123> seen <{a b c1} {a b c12} {a b c123}>
+   now 0 a b c123
+append write element computed: 0 <a b c123> seen <{a b c1} {a b c12} {a b c123}>
+   now 0 a b c123
+append write global direct: 0 <a b c123> seen <{a b c1} {a b c12} {a b c123}>
+   now 0 a b c123
+append read local direct: 0 <a b c123> seen <>
+   now 0 a b c123
+append read local computed: 0 <a b c123> seen <>
+   now 0 a b c123
+append read element direct: 0 <a b c123> seen <>
+   now 0 a b c123
+append read element computed: 0 <a b c123> seen <>
+   now 0 a b c123
+append read global direct: 0 <a b c123> seen <>
+   now 0 a b c123
+append fail local direct: 1 <can't set "x": boom> seen <>
+   now 0 a b c1
+append fail local computed: 1 <can't set "x": boom> seen <>
+   now 0 a b c1
+append fail element direct: 1 <can't set "a(k)": boom> seen <>
+   now 0 a b c1
+append fail element computed: 1 <can't set "a(k)": boom> seen <>
+   now 0 a b c1
+append fail global direct: 1 <can't set "::g": boom> seen <>
+   now 0 a b c1
+append late local direct: 1 <can't set "x": late> seen <>
+   now 0 a b c12
+append late local computed: 1 <can't set "x": late> seen <>
+   now 0 a b c12
+append late element direct: 1 <can't set "a(k)": late> seen <>
+   now 0 a b c12
+append late element computed: 1 <can't set "a(k)": late> seen <>
+   now 0 a b c12
+append late global direct: 1 <can't set "::g": late> seen <>
+   now 0 a b c12
+append mark local direct: 0 <a b c1!2!3!> seen <>
+   now 0 a b c1!2!3!
+append mark local computed: 0 <a b c1!2!3!> seen <>
+   now 0 a b c1!2!3!
+append mark element direct: 0 <a b c1!2!3!> seen <>
+   now 0 a b c1!2!3!
+append mark element computed: 0 <a b c1!2!3!> seen <>
+   now 0 a b c1!2!3!
+append mark global direct: 0 <a b c1!2!3!> seen <>
+   now 0 a b c1!2!3!
+append drop element direct: 1 <> seen <>
+   now 1 can't read "a(k)": no such element in array
+append drop element computed: 1 <> seen <>
+   now 1 can't read "a(k)": no such element in array
+append drop global direct: 1 <> seen <>
+   now 1 can't read "::g": no such variable
+appendone write local direct: 0 <a b c1> seen <{a b c1}>
+   now 0 a b c1
+appendone write local computed: 0 <a b c1> seen <{a b c1}>
+   now 0 a b c1
+appendone write element direct: 0 <a b c1> seen <{a b c1}>
+   now 0 a b c1
+appendone write element computed: 0 <a b c1> seen <{a b c1}>
+   now 0 a b c1
+appendone write global direct: 0 <a b c1> seen <{a b c1}>
+   now 0 a b c1
+appendone read local direct: 0 <a b c1> seen <>
+   now 0 a b c1
+appendone read local computed: 0 <a b c1> seen <>
+   now 0 a b c1
+appendone read element direct: 0 <a b c1> seen <>
+   now 0 a b c1
+appendone read element computed: 0 <a b c1> seen <>
+   now 0 a b c1
+appendone read global direct: 0 <a b c1> seen <>
+   now 0 a b c1
+appendone fail local direct: 1 <can't set "x": boom> seen <>
+   now 0 a b c1
+appendone fail local computed: 1 <can't set "x": boom> seen <>
+   now 0 a b c1
+appendone fail element direct: 1 <can't set "a(k)": boom> seen <>
+   now 0 a b c1
+appendone fail element computed: 1 <can't set "a(k)": boom> seen <>
+   now 0 a b c1
+appendone fail global direct: 1 <can't set "::g": boom> seen <>
+   now 0 a b c1
+appendone late local direct: 0 <a b c1> seen <>
+   now 0 a b c1
+appendone late local computed: 0 <a b c1> seen <>
+   now 0 a b c1
+appendone late element direct: 0 <a b c1> seen <>
+   now 0 a b c1
+appendone late element computed: 0 <a b c1> seen <>
+   now 0 a b c1
+appendone late global direct: 0 <a b c1> seen <>
+   now 0 a b c1
+appendone mark local direct: 0 <a b c1!> seen <>
+   now 0 a b c1!
+appendone mark local computed: 0 <a b c1!> seen <>
+   now 0 a b c1!
+appendone mark element direct: 0 <a b c1!> seen <>
+   now 0 a b c1!
+appendone mark element computed: 0 <a b c1!> seen <>
+   now 0 a b c1!
+appendone mark global direct: 0 <a b c1!> seen <>
+   now 0 a b c1!
+appendempty write local direct: 0 <a b c1> seen <{a b c} {a b c1} {a b c1}>
+   now 0 a b c1
+appendempty write local computed: 0 <a b c1> seen <{a b c} {a b c1} {a b c1}>
+   now 0 a b c1
+appendempty write element direct: 0 <a b c1> seen <{a b c} {a b c1} {a b c1}>
+   now 0 a b c1
+appendempty write element computed: 0 <a b c1> seen <{a b c} {a b c1} {a b c1}>
+   now 0 a b c1
+appendempty write global direct: 0 <a b c1> seen <{a b c} {a b c1} {a b c1}>
+   now 0 a b c1
+appendempty read local direct: 0 <a b c1> seen <>
+   now 0 a b c1
+appendempty read local computed: 0 <a b c1> seen <>
+   now 0 a b c1
+appendempty read element direct: 0 <a b c1> seen <>
+   now 0 a b c1
+appendempty read element computed: 0 <a b c1> seen <>
+   now 0 a b c1
+appendempty read global direct: 0 <a b c1> seen <>
+   now 0 a b c1
+appendempty fail local direct: 1 <can't set "x": boom> seen <>
+   now 0 a b c
+appendempty fail local computed: 1 <can't set "x": boom> seen <>
+   now 0 a b c
+appendempty fail element direct: 1 <can't set "a(k)": boom> seen <>
+   now 0 a b c
+appendempty fail element computed: 1 <can't set "a(k)": boom> seen <>
+   now 0 a b c
+appendempty fail global direct: 1 <can't set "::g": boom> seen <>
+   now 0 a b c
+appendempty late local direct: 1 <can't set "x": late> seen <>
+   now 0 a b c1
+appendempty late local computed: 1 <can't set "x": late> seen <>
+   now 0 a b c1
+appendempty late element direct: 1 <can't set "a(k)": late> seen <>
+   now 0 a b c1
+appendempty late element computed: 1 <can't set "a(k)": late> seen <>
+   now 0 a b c1
+appendempty late global direct: 1 <can't set "::g": late> seen <>
+   now 0 a b c1
+appendempty mark local direct: 0 <a b c!1!!> seen <>
+   now 0 a b c!1!!
+appendempty mark local computed: 0 <a b c!1!!> seen <>
+   now 0 a b c!1!!
+appendempty mark element direct: 0 <a b c!1!!> seen <>
+   now 0 a b c!1!!
+appendempty mark element computed: 0 <a b c!1!!> seen <>
+   now 0 a b c!1!!
+appendempty mark global direct: 0 <a b c!1!!> seen <>
+   now 0 a b c!1!!
+appendempty drop element direct: 1 <> seen <>
+   now 1 can't read "a(k)": no such element in array
+appendempty drop element computed: 1 <> seen <>
+   now 1 can't read "a(k)": no such element in array
+appendempty drop global direct: 1 <> seen <>
+   now 1 can't read "::g": no such variable
+unset: 0 <123> seen <1 12 123>
+array: 0 <12> seen <1 12>
+append miss(k) 1 2: 0 12
+lset nosuch 0 a: 1 can't read "nosuch": no such variable
+alias value 1: 0 <start1> seen <start1>
+   now 1
+alias value 1 2: 0 <start12> seen <start1 start12>
+   now 1
+alias value {} 1: 0 <start1> seen <start start1>
+   now 1
+alias mark 1: 0 <start1!> seen <>
+   now 1
+alias mark 1 2: 0 <start1!2!> seen <>
+   now 1
+alias mark {} 1: 0 <start!1!> seen <>
+   now 1
+alias drop 1 2: 1 <> seen <>
+   now 0
+alias drop {} 1: 1 <> seen <>
+   now 0
+alias late 1: 0 <start1> seen <>
+   now 1
+alias late 1 2: 1 <can't set "t": late> seen <>
+   now 1
+alias late {} 1: 1 <can't set "t": late> seen <>
+   now 1
+alias read 1: 0 <start1> seen <>
+   now 1
+alias read 1 2: 0 <start12> seen <>
+   now 1
+alias read {} 1: 0 <start1> seen <>
+   now 1
+==== 8.6 file ====
+lset read local direct: 0 <z b c> seen <read>
+   now 0 z b c
+lset read local computed: 0 <z b c> seen <read>
+   now 0 z b c
+lset read element direct: 0 <z b c> seen <read>
+   now 0 z b c
+lset read element computed: 0 <z b c> seen <read>
+   now 0 z b c
+lset read global direct: 0 <z b c> seen <read>
+   now 0 z b c
+lset both local direct: 0 <z b c> seen <x x>
+   now 0 z b c
+lset both local computed: 0 <z b c> seen <x x>
+   now 0 z b c
+lset both element direct: 0 <z b c> seen <a a>
+   now 0 z b c
+lset both element computed: 0 <z b c> seen <a a>
+   now 0 z b c
+lset both global direct: 0 <z b c> seen <::g ::g>
+   now 0 z b c
+lset fail local direct: 1 <can't read "x": boom> seen <>
+   now 0 a b c
+lset fail local computed: 1 <can't read "x": boom> seen <>
+   now 0 a b c
+lset fail element direct: 1 <can't read "a(k)": boom> seen <>
+   now 0 a b c
+lset fail element computed: 1 <can't read "a(k)": boom> seen <>
+   now 0 a b c
+lset fail global direct: 1 <can't read "::g": boom> seen <>
+   now 0 a b c
+lset relist local direct: 0 <z q r> seen <>
+   now 0 z q r
+lset relist local computed: 0 <z q r> seen <>
+   now 0 z q r
+lset relist element direct: 0 <z q r> seen <>
+   now 0 z q r
+lset relist element computed: 0 <z q r> seen <>
+   now 0 z q r
+lset relist global direct: 0 <z q r> seen <>
+   now 0 z q r
+lset drop local direct: 1 <can't read "x": no such variable> seen <>
+   now 1 can't read "x": no such variable
+lset drop local computed: 1 <can't read "x": no such variable> seen <>
+   now 1 can't read "x": no such variable
+lset drop element direct: 1 <can't read "a(k)": no such element in array> seen <>
+   now 1 can't read "a(k)": no such element in array
+lset drop element computed: 1 <can't read "a(k)": no such element in array> seen <>
+   now 1 can't read "a(k)": no such element in array
+lset drop global direct: 1 <can't read "::g": no such variable> seen <>
+   now 1 can't read "::g": no such variable
+lset writefail local direct: 1 <can't set "x": boom> seen <>
+   now 0 z b c
+lset writefail local computed: 1 <can't set "x": boom> seen <>
+   now 0 z b c
+lset writefail element direct: 1 <can't set "a(k)": boom> seen <>
+   now 0 z b c
+lset writefail element computed: 1 <can't set "a(k)": boom> seen <>
+   now 0 z b c
+lset writefail global direct: 1 <can't set "::g": boom> seen <>
+   now 0 z b c
+lsetnested read local direct: 0 <a z c> seen <read>
+   now 0 a z c
+lsetnested read local computed: 0 <a z c> seen <read>
+   now 0 a z c
+lsetnested read element direct: 0 <a z c> seen <read>
+   now 0 a z c
+lsetnested read element computed: 0 <a z c> seen <read>
+   now 0 a z c
+lsetnested read global direct: 0 <a z c> seen <read>
+   now 0 a z c
+lsetnested both local direct: 0 <a z c> seen <x x>
+   now 0 a z c
+lsetnested both local computed: 0 <a z c> seen <x x>
+   now 0 a z c
+lsetnested both element direct: 0 <a z c> seen <a a>
+   now 0 a z c
+lsetnested both element computed: 0 <a z c> seen <a a>
+   now 0 a z c
+lsetnested both global direct: 0 <a z c> seen <::g ::g>
+   now 0 a z c
+lsetnested fail local direct: 1 <can't read "x": boom> seen <>
+   now 0 a b c
+lsetnested fail local computed: 1 <can't read "x": boom> seen <>
+   now 0 a b c
+lsetnested fail element direct: 1 <can't read "a(k)": boom> seen <>
+   now 0 a b c
+lsetnested fail element computed: 1 <can't read "a(k)": boom> seen <>
+   now 0 a b c
+lsetnested fail global direct: 1 <can't read "::g": boom> seen <>
+   now 0 a b c
+lsetnested relist local direct: 0 <p z r> seen <>
+   now 0 p z r
+lsetnested relist local computed: 0 <p z r> seen <>
+   now 0 p z r
+lsetnested relist element direct: 0 <p z r> seen <>
+   now 0 p z r
+lsetnested relist element computed: 0 <p z r> seen <>
+   now 0 p z r
+lsetnested relist global direct: 0 <p z r> seen <>
+   now 0 p z r
+lsetnested drop local direct: 1 <can't read "x": no such variable> seen <>
+   now 1 can't read "x": no such variable
+lsetnested drop local computed: 1 <can't read "x": no such variable> seen <>
+   now 1 can't read "x": no such variable
+lsetnested drop element direct: 1 <can't read "a(k)": no such element in array> seen <>
+   now 1 can't read "a(k)": no such element in array
+lsetnested drop element computed: 1 <can't read "a(k)": no such element in array> seen <>
+   now 1 can't read "a(k)": no such element in array
+lsetnested drop global direct: 1 <can't read "::g": no such variable> seen <>
+   now 1 can't read "::g": no such variable
+lsetnested writefail local direct: 1 <can't set "x": boom> seen <>
+   now 0 a z c
+lsetnested writefail local computed: 1 <can't set "x": boom> seen <>
+   now 0 a z c
+lsetnested writefail element direct: 1 <can't set "a(k)": boom> seen <>
+   now 0 a z c
+lsetnested writefail element computed: 1 <can't set "a(k)": boom> seen <>
+   now 0 a z c
+lsetnested writefail global direct: 1 <can't set "::g": boom> seen <>
+   now 0 a z c
+lsetrange read local direct: 1 <list index out of range> seen <read>
+   now 0 a b c
+lsetrange read local computed: 1 <list index out of range> seen <read>
+   now 0 a b c
+lsetrange read element direct: 1 <list index out of range> seen <read>
+   now 0 a b c
+lsetrange read element computed: 1 <list index out of range> seen <read>
+   now 0 a b c
+lsetrange read global direct: 1 <list index out of range> seen <read>
+   now 0 a b c
+lsetrange both local direct: 1 <list index out of range> seen <x>
+   now 0 a b c
+lsetrange both local computed: 1 <list index out of range> seen <x>
+   now 0 a b c
+lsetrange both element direct: 1 <list index out of range> seen <a>
+   now 0 a b c
+lsetrange both element computed: 1 <list index out of range> seen <a>
+   now 0 a b c
+lsetrange both global direct: 1 <list index out of range> seen <::g>
+   now 0 a b c
+lsetrange fail local direct: 1 <can't read "x": boom> seen <>
+   now 0 a b c
+lsetrange fail local computed: 1 <can't read "x": boom> seen <>
+   now 0 a b c
+lsetrange fail element direct: 1 <can't read "a(k)": boom> seen <>
+   now 0 a b c
+lsetrange fail element computed: 1 <can't read "a(k)": boom> seen <>
+   now 0 a b c
+lsetrange fail global direct: 1 <can't read "::g": boom> seen <>
+   now 0 a b c
+lsetrange relist local direct: 1 <list index out of range> seen <>
+   now 0 p q r
+lsetrange relist local computed: 1 <list index out of range> seen <>
+   now 0 p q r
+lsetrange relist element direct: 1 <list index out of range> seen <>
+   now 0 p q r
+lsetrange relist element computed: 1 <list index out of range> seen <>
+   now 0 p q r
+lsetrange relist global direct: 1 <list index out of range> seen <>
+   now 0 p q r
+lsetrange drop local direct: 1 <can't read "x": no such variable> seen <>
+   now 1 can't read "x": no such variable
+lsetrange drop local computed: 1 <can't read "x": no such variable> seen <>
+   now 1 can't read "x": no such variable
+lsetrange drop element direct: 1 <can't read "a(k)": no such element in array> seen <>
+   now 1 can't read "a(k)": no such element in array
+lsetrange drop element computed: 1 <can't read "a(k)": no such element in array> seen <>
+   now 1 can't read "a(k)": no such element in array
+lsetrange drop global direct: 1 <can't read "::g": no such variable> seen <>
+   now 1 can't read "::g": no such variable
+lsetrange writefail local direct: 1 <list index out of range> seen <>
+   now 0 a b c
+lsetrange writefail local computed: 1 <list index out of range> seen <>
+   now 0 a b c
+lsetrange writefail element direct: 1 <list index out of range> seen <>
+   now 0 a b c
+lsetrange writefail element computed: 1 <list index out of range> seen <>
+   now 0 a b c
+lsetrange writefail global direct: 1 <list index out of range> seen <>
+   now 0 a b c
+append write local direct: 0 <a b c123> seen <{a b c1} {a b c12} {a b c123}>
+   now 0 a b c123
+append write local computed: 0 <a b c123> seen <{a b c1} {a b c12} {a b c123}>
+   now 0 a b c123
+append write element direct: 0 <a b c123> seen <{a b c1} {a b c12} {a b c123}>
+   now 0 a b c123
+append write element computed: 0 <a b c123> seen <{a b c1} {a b c12} {a b c123}>
+   now 0 a b c123
+append write global direct: 0 <a b c123> seen <{a b c1} {a b c12} {a b c123}>
+   now 0 a b c123
+append read local direct: 0 <a b c123> seen <>
+   now 0 a b c123
+append read local computed: 0 <a b c123> seen <>
+   now 0 a b c123
+append read element direct: 0 <a b c123> seen <>
+   now 0 a b c123
+append read element computed: 0 <a b c123> seen <>
+   now 0 a b c123
+append read global direct: 0 <a b c123> seen <>
+   now 0 a b c123
+append fail local direct: 1 <can't set "x": boom> seen <>
+   now 0 a b c1
+append fail local computed: 1 <can't set "x": boom> seen <>
+   now 0 a b c1
+append fail element direct: 1 <can't set "a(k)": boom> seen <>
+   now 0 a b c1
+append fail element computed: 1 <can't set "a(k)": boom> seen <>
+   now 0 a b c1
+append fail global direct: 1 <can't set "::g": boom> seen <>
+   now 0 a b c1
+append late local direct: 1 <can't set "x": late> seen <>
+   now 0 a b c12
+append late local computed: 1 <can't set "x": late> seen <>
+   now 0 a b c12
+append late element direct: 1 <can't set "a(k)": late> seen <>
+   now 0 a b c12
+append late element computed: 1 <can't set "a(k)": late> seen <>
+   now 0 a b c12
+append late global direct: 1 <can't set "::g": late> seen <>
+   now 0 a b c12
+append mark local direct: 0 <a b c1!2!3!> seen <>
+   now 0 a b c1!2!3!
+append mark local computed: 0 <a b c1!2!3!> seen <>
+   now 0 a b c1!2!3!
+append mark element direct: 0 <a b c1!2!3!> seen <>
+   now 0 a b c1!2!3!
+append mark element computed: 0 <a b c1!2!3!> seen <>
+   now 0 a b c1!2!3!
+append mark global direct: 0 <a b c1!2!3!> seen <>
+   now 0 a b c1!2!3!
+append drop element direct: 1 <> seen <>
+   now 1 can't read "a(k)": no such element in array
+append drop element computed: 1 <> seen <>
+   now 1 can't read "a(k)": no such element in array
+append drop global direct: 1 <> seen <>
+   now 1 can't read "::g": no such variable
+appendone write local direct: 0 <a b c1> seen <{a b c1}>
+   now 0 a b c1
+appendone write local computed: 0 <a b c1> seen <{a b c1}>
+   now 0 a b c1
+appendone write element direct: 0 <a b c1> seen <{a b c1}>
+   now 0 a b c1
+appendone write element computed: 0 <a b c1> seen <{a b c1}>
+   now 0 a b c1
+appendone write global direct: 0 <a b c1> seen <{a b c1}>
+   now 0 a b c1
+appendone read local direct: 0 <a b c1> seen <>
+   now 0 a b c1
+appendone read local computed: 0 <a b c1> seen <>
+   now 0 a b c1
+appendone read element direct: 0 <a b c1> seen <>
+   now 0 a b c1
+appendone read element computed: 0 <a b c1> seen <>
+   now 0 a b c1
+appendone read global direct: 0 <a b c1> seen <>
+   now 0 a b c1
+appendone fail local direct: 1 <can't set "x": boom> seen <>
+   now 0 a b c1
+appendone fail local computed: 1 <can't set "x": boom> seen <>
+   now 0 a b c1
+appendone fail element direct: 1 <can't set "a(k)": boom> seen <>
+   now 0 a b c1
+appendone fail element computed: 1 <can't set "a(k)": boom> seen <>
+   now 0 a b c1
+appendone fail global direct: 1 <can't set "::g": boom> seen <>
+   now 0 a b c1
+appendone late local direct: 0 <a b c1> seen <>
+   now 0 a b c1
+appendone late local computed: 0 <a b c1> seen <>
+   now 0 a b c1
+appendone late element direct: 0 <a b c1> seen <>
+   now 0 a b c1
+appendone late element computed: 0 <a b c1> seen <>
+   now 0 a b c1
+appendone late global direct: 0 <a b c1> seen <>
+   now 0 a b c1
+appendone mark local direct: 0 <a b c1!> seen <>
+   now 0 a b c1!
+appendone mark local computed: 0 <a b c1!> seen <>
+   now 0 a b c1!
+appendone mark element direct: 0 <a b c1!> seen <>
+   now 0 a b c1!
+appendone mark element computed: 0 <a b c1!> seen <>
+   now 0 a b c1!
+appendone mark global direct: 0 <a b c1!> seen <>
+   now 0 a b c1!
+appendempty write local direct: 0 <a b c1> seen <{a b c} {a b c1} {a b c1}>
+   now 0 a b c1
+appendempty write local computed: 0 <a b c1> seen <{a b c} {a b c1} {a b c1}>
+   now 0 a b c1
+appendempty write element direct: 0 <a b c1> seen <{a b c} {a b c1} {a b c1}>
+   now 0 a b c1
+appendempty write element computed: 0 <a b c1> seen <{a b c} {a b c1} {a b c1}>
+   now 0 a b c1
+appendempty write global direct: 0 <a b c1> seen <{a b c} {a b c1} {a b c1}>
+   now 0 a b c1
+appendempty read local direct: 0 <a b c1> seen <>
+   now 0 a b c1
+appendempty read local computed: 0 <a b c1> seen <>
+   now 0 a b c1
+appendempty read element direct: 0 <a b c1> seen <>
+   now 0 a b c1
+appendempty read element computed: 0 <a b c1> seen <>
+   now 0 a b c1
+appendempty read global direct: 0 <a b c1> seen <>
+   now 0 a b c1
+appendempty fail local direct: 1 <can't set "x": boom> seen <>
+   now 0 a b c
+appendempty fail local computed: 1 <can't set "x": boom> seen <>
+   now 0 a b c
+appendempty fail element direct: 1 <can't set "a(k)": boom> seen <>
+   now 0 a b c
+appendempty fail element computed: 1 <can't set "a(k)": boom> seen <>
+   now 0 a b c
+appendempty fail global direct: 1 <can't set "::g": boom> seen <>
+   now 0 a b c
+appendempty late local direct: 1 <can't set "x": late> seen <>
+   now 0 a b c1
+appendempty late local computed: 1 <can't set "x": late> seen <>
+   now 0 a b c1
+appendempty late element direct: 1 <can't set "a(k)": late> seen <>
+   now 0 a b c1
+appendempty late element computed: 1 <can't set "a(k)": late> seen <>
+   now 0 a b c1
+appendempty late global direct: 1 <can't set "::g": late> seen <>
+   now 0 a b c1
+appendempty mark local direct: 0 <a b c!1!!> seen <>
+   now 0 a b c!1!!
+appendempty mark local computed: 0 <a b c!1!!> seen <>
+   now 0 a b c!1!!
+appendempty mark element direct: 0 <a b c!1!!> seen <>
+   now 0 a b c!1!!
+appendempty mark element computed: 0 <a b c!1!!> seen <>
+   now 0 a b c!1!!
+appendempty mark global direct: 0 <a b c!1!!> seen <>
+   now 0 a b c!1!!
+appendempty drop element direct: 1 <> seen <>
+   now 1 can't read "a(k)": no such element in array
+appendempty drop element computed: 1 <> seen <>
+   now 1 can't read "a(k)": no such element in array
+appendempty drop global direct: 1 <> seen <>
+   now 1 can't read "::g": no such variable
+unset: 0 <123> seen <1 12 123>
+array: 0 <12> seen <1 12>
+append miss(k) 1 2: 0 12
+lset nosuch 0 a: 1 can't read "nosuch": no such variable
+alias value 1: 0 <start1> seen <start1>
+   now 1
+alias value 1 2: 0 <start12> seen <start1 start12>
+   now 1
+alias value {} 1: 0 <start1> seen <start start1>
+   now 1
+alias mark 1: 0 <start1!> seen <>
+   now 1
+alias mark 1 2: 0 <start1!2!> seen <>
+   now 1
+alias mark {} 1: 0 <start!1!> seen <>
+   now 1
+alias drop 1 2: 1 <> seen <>
+   now 0
+alias drop {} 1: 1 <> seen <>
+   now 0
+alias late 1: 0 <start1> seen <>
+   now 1
+alias late 1 2: 1 <can't set "t": late> seen <>
+   now 1
+alias late {} 1: 1 <can't set "t": late> seen <>
+   now 1
+alias read 1: 0 <start1> seen <>
+   now 1
+alias read 1 2: 0 <start12> seen <>
+   now 1
+alias read {} 1: 0 <start1> seen <>
+   now 1
+==== 8.6 stdin ====
+lset read local direct: 0 <z b c> seen <read>
+   now 0 z b c
+lset read local computed: 0 <z b c> seen <read>
+   now 0 z b c
+lset read element direct: 0 <z b c> seen <read>
+   now 0 z b c
+lset read element computed: 0 <z b c> seen <read>
+   now 0 z b c
+lset read global direct: 0 <z b c> seen <read>
+   now 0 z b c
+lset both local direct: 0 <z b c> seen <x x>
+   now 0 z b c
+lset both local computed: 0 <z b c> seen <x x>
+   now 0 z b c
+lset both element direct: 0 <z b c> seen <a a>
+   now 0 z b c
+lset both element computed: 0 <z b c> seen <a a>
+   now 0 z b c
+lset both global direct: 0 <z b c> seen <::g ::g>
+   now 0 z b c
+lset fail local direct: 1 <can't read "x": boom> seen <>
+   now 0 a b c
+lset fail local computed: 1 <can't read "x": boom> seen <>
+   now 0 a b c
+lset fail element direct: 1 <can't read "a(k)": boom> seen <>
+   now 0 a b c
+lset fail element computed: 1 <can't read "a(k)": boom> seen <>
+   now 0 a b c
+lset fail global direct: 1 <can't read "::g": boom> seen <>
+   now 0 a b c
+lset relist local direct: 0 <z q r> seen <>
+   now 0 z q r
+lset relist local computed: 0 <z q r> seen <>
+   now 0 z q r
+lset relist element direct: 0 <z q r> seen <>
+   now 0 z q r
+lset relist element computed: 0 <z q r> seen <>
+   now 0 z q r
+lset relist global direct: 0 <z q r> seen <>
+   now 0 z q r
+lset drop local direct: 1 <can't read "x": no such variable> seen <>
+   now 1 can't read "x": no such variable
+lset drop local computed: 1 <can't read "x": no such variable> seen <>
+   now 1 can't read "x": no such variable
+lset drop element direct: 1 <can't read "a(k)": no such element in array> seen <>
+   now 1 can't read "a(k)": no such element in array
+lset drop element computed: 1 <can't read "a(k)": no such element in array> seen <>
+   now 1 can't read "a(k)": no such element in array
+lset drop global direct: 1 <can't read "::g": no such variable> seen <>
+   now 1 can't read "::g": no such variable
+lset writefail local direct: 1 <can't set "x": boom> seen <>
+   now 0 z b c
+lset writefail local computed: 1 <can't set "x": boom> seen <>
+   now 0 z b c
+lset writefail element direct: 1 <can't set "a(k)": boom> seen <>
+   now 0 z b c
+lset writefail element computed: 1 <can't set "a(k)": boom> seen <>
+   now 0 z b c
+lset writefail global direct: 1 <can't set "::g": boom> seen <>
+   now 0 z b c
+lsetnested read local direct: 0 <a z c> seen <read>
+   now 0 a z c
+lsetnested read local computed: 0 <a z c> seen <read>
+   now 0 a z c
+lsetnested read element direct: 0 <a z c> seen <read>
+   now 0 a z c
+lsetnested read element computed: 0 <a z c> seen <read>
+   now 0 a z c
+lsetnested read global direct: 0 <a z c> seen <read>
+   now 0 a z c
+lsetnested both local direct: 0 <a z c> seen <x x>
+   now 0 a z c
+lsetnested both local computed: 0 <a z c> seen <x x>
+   now 0 a z c
+lsetnested both element direct: 0 <a z c> seen <a a>
+   now 0 a z c
+lsetnested both element computed: 0 <a z c> seen <a a>
+   now 0 a z c
+lsetnested both global direct: 0 <a z c> seen <::g ::g>
+   now 0 a z c
+lsetnested fail local direct: 1 <can't read "x": boom> seen <>
+   now 0 a b c
+lsetnested fail local computed: 1 <can't read "x": boom> seen <>
+   now 0 a b c
+lsetnested fail element direct: 1 <can't read "a(k)": boom> seen <>
+   now 0 a b c
+lsetnested fail element computed: 1 <can't read "a(k)": boom> seen <>
+   now 0 a b c
+lsetnested fail global direct: 1 <can't read "::g": boom> seen <>
+   now 0 a b c
+lsetnested relist local direct: 0 <p z r> seen <>
+   now 0 p z r
+lsetnested relist local computed: 0 <p z r> seen <>
+   now 0 p z r
+lsetnested relist element direct: 0 <p z r> seen <>
+   now 0 p z r
+lsetnested relist element computed: 0 <p z r> seen <>
+   now 0 p z r
+lsetnested relist global direct: 0 <p z r> seen <>
+   now 0 p z r
+lsetnested drop local direct: 1 <can't read "x": no such variable> seen <>
+   now 1 can't read "x": no such variable
+lsetnested drop local computed: 1 <can't read "x": no such variable> seen <>
+   now 1 can't read "x": no such variable
+lsetnested drop element direct: 1 <can't read "a(k)": no such element in array> seen <>
+   now 1 can't read "a(k)": no such element in array
+lsetnested drop element computed: 1 <can't read "a(k)": no such element in array> seen <>
+   now 1 can't read "a(k)": no such element in array
+lsetnested drop global direct: 1 <can't read "::g": no such variable> seen <>
+   now 1 can't read "::g": no such variable
+lsetnested writefail local direct: 1 <can't set "x": boom> seen <>
+   now 0 a z c
+lsetnested writefail local computed: 1 <can't set "x": boom> seen <>
+   now 0 a z c
+lsetnested writefail element direct: 1 <can't set "a(k)": boom> seen <>
+   now 0 a z c
+lsetnested writefail element computed: 1 <can't set "a(k)": boom> seen <>
+   now 0 a z c
+lsetnested writefail global direct: 1 <can't set "::g": boom> seen <>
+   now 0 a z c
+lsetrange read local direct: 1 <list index out of range> seen <read>
+   now 0 a b c
+lsetrange read local computed: 1 <list index out of range> seen <read>
+   now 0 a b c
+lsetrange read element direct: 1 <list index out of range> seen <read>
+   now 0 a b c
+lsetrange read element computed: 1 <list index out of range> seen <read>
+   now 0 a b c
+lsetrange read global direct: 1 <list index out of range> seen <read>
+   now 0 a b c
+lsetrange both local direct: 1 <list index out of range> seen <x>
+   now 0 a b c
+lsetrange both local computed: 1 <list index out of range> seen <x>
+   now 0 a b c
+lsetrange both element direct: 1 <list index out of range> seen <a>
+   now 0 a b c
+lsetrange both element computed: 1 <list index out of range> seen <a>
+   now 0 a b c
+lsetrange both global direct: 1 <list index out of range> seen <::g>
+   now 0 a b c
+lsetrange fail local direct: 1 <can't read "x": boom> seen <>
+   now 0 a b c
+lsetrange fail local computed: 1 <can't read "x": boom> seen <>
+   now 0 a b c
+lsetrange fail element direct: 1 <can't read "a(k)": boom> seen <>
+   now 0 a b c
+lsetrange fail element computed: 1 <can't read "a(k)": boom> seen <>
+   now 0 a b c
+lsetrange fail global direct: 1 <can't read "::g": boom> seen <>
+   now 0 a b c
+lsetrange relist local direct: 1 <list index out of range> seen <>
+   now 0 p q r
+lsetrange relist local computed: 1 <list index out of range> seen <>
+   now 0 p q r
+lsetrange relist element direct: 1 <list index out of range> seen <>
+   now 0 p q r
+lsetrange relist element computed: 1 <list index out of range> seen <>
+   now 0 p q r
+lsetrange relist global direct: 1 <list index out of range> seen <>
+   now 0 p q r
+lsetrange drop local direct: 1 <can't read "x": no such variable> seen <>
+   now 1 can't read "x": no such variable
+lsetrange drop local computed: 1 <can't read "x": no such variable> seen <>
+   now 1 can't read "x": no such variable
+lsetrange drop element direct: 1 <can't read "a(k)": no such element in array> seen <>
+   now 1 can't read "a(k)": no such element in array
+lsetrange drop element computed: 1 <can't read "a(k)": no such element in array> seen <>
+   now 1 can't read "a(k)": no such element in array
+lsetrange drop global direct: 1 <can't read "::g": no such variable> seen <>
+   now 1 can't read "::g": no such variable
+lsetrange writefail local direct: 1 <list index out of range> seen <>
+   now 0 a b c
+lsetrange writefail local computed: 1 <list index out of range> seen <>
+   now 0 a b c
+lsetrange writefail element direct: 1 <list index out of range> seen <>
+   now 0 a b c
+lsetrange writefail element computed: 1 <list index out of range> seen <>
+   now 0 a b c
+lsetrange writefail global direct: 1 <list index out of range> seen <>
+   now 0 a b c
+append write local direct: 0 <a b c123> seen <{a b c1} {a b c12} {a b c123}>
+   now 0 a b c123
+append write local computed: 0 <a b c123> seen <{a b c1} {a b c12} {a b c123}>
+   now 0 a b c123
+append write element direct: 0 <a b c123> seen <{a b c1} {a b c12} {a b c123}>
+   now 0 a b c123
+append write element computed: 0 <a b c123> seen <{a b c1} {a b c12} {a b c123}>
+   now 0 a b c123
+append write global direct: 0 <a b c123> seen <{a b c1} {a b c12} {a b c123}>
+   now 0 a b c123
+append read local direct: 0 <a b c123> seen <>
+   now 0 a b c123
+append read local computed: 0 <a b c123> seen <>
+   now 0 a b c123
+append read element direct: 0 <a b c123> seen <>
+   now 0 a b c123
+append read element computed: 0 <a b c123> seen <>
+   now 0 a b c123
+append read global direct: 0 <a b c123> seen <>
+   now 0 a b c123
+append fail local direct: 1 <can't set "x": boom> seen <>
+   now 0 a b c1
+append fail local computed: 1 <can't set "x": boom> seen <>
+   now 0 a b c1
+append fail element direct: 1 <can't set "a(k)": boom> seen <>
+   now 0 a b c1
+append fail element computed: 1 <can't set "a(k)": boom> seen <>
+   now 0 a b c1
+append fail global direct: 1 <can't set "::g": boom> seen <>
+   now 0 a b c1
+append late local direct: 1 <can't set "x": late> seen <>
+   now 0 a b c12
+append late local computed: 1 <can't set "x": late> seen <>
+   now 0 a b c12
+append late element direct: 1 <can't set "a(k)": late> seen <>
+   now 0 a b c12
+append late element computed: 1 <can't set "a(k)": late> seen <>
+   now 0 a b c12
+append late global direct: 1 <can't set "::g": late> seen <>
+   now 0 a b c12
+append mark local direct: 0 <a b c1!2!3!> seen <>
+   now 0 a b c1!2!3!
+append mark local computed: 0 <a b c1!2!3!> seen <>
+   now 0 a b c1!2!3!
+append mark element direct: 0 <a b c1!2!3!> seen <>
+   now 0 a b c1!2!3!
+append mark element computed: 0 <a b c1!2!3!> seen <>
+   now 0 a b c1!2!3!
+append mark global direct: 0 <a b c1!2!3!> seen <>
+   now 0 a b c1!2!3!
+append drop element direct: 1 <> seen <>
+   now 1 can't read "a(k)": no such element in array
+append drop element computed: 1 <> seen <>
+   now 1 can't read "a(k)": no such element in array
+append drop global direct: 1 <> seen <>
+   now 1 can't read "::g": no such variable
+appendone write local direct: 0 <a b c1> seen <{a b c1}>
+   now 0 a b c1
+appendone write local computed: 0 <a b c1> seen <{a b c1}>
+   now 0 a b c1
+appendone write element direct: 0 <a b c1> seen <{a b c1}>
+   now 0 a b c1
+appendone write element computed: 0 <a b c1> seen <{a b c1}>
+   now 0 a b c1
+appendone write global direct: 0 <a b c1> seen <{a b c1}>
+   now 0 a b c1
+appendone read local direct: 0 <a b c1> seen <>
+   now 0 a b c1
+appendone read local computed: 0 <a b c1> seen <>
+   now 0 a b c1
+appendone read element direct: 0 <a b c1> seen <>
+   now 0 a b c1
+appendone read element computed: 0 <a b c1> seen <>
+   now 0 a b c1
+appendone read global direct: 0 <a b c1> seen <>
+   now 0 a b c1
+appendone fail local direct: 1 <can't set "x": boom> seen <>
+   now 0 a b c1
+appendone fail local computed: 1 <can't set "x": boom> seen <>
+   now 0 a b c1
+appendone fail element direct: 1 <can't set "a(k)": boom> seen <>
+   now 0 a b c1
+appendone fail element computed: 1 <can't set "a(k)": boom> seen <>
+   now 0 a b c1
+appendone fail global direct: 1 <can't set "::g": boom> seen <>
+   now 0 a b c1
+appendone late local direct: 0 <a b c1> seen <>
+   now 0 a b c1
+appendone late local computed: 0 <a b c1> seen <>
+   now 0 a b c1
+appendone late element direct: 0 <a b c1> seen <>
+   now 0 a b c1
+appendone late element computed: 0 <a b c1> seen <>
+   now 0 a b c1
+appendone late global direct: 0 <a b c1> seen <>
+   now 0 a b c1
+appendone mark local direct: 0 <a b c1!> seen <>
+   now 0 a b c1!
+appendone mark local computed: 0 <a b c1!> seen <>
+   now 0 a b c1!
+appendone mark element direct: 0 <a b c1!> seen <>
+   now 0 a b c1!
+appendone mark element computed: 0 <a b c1!> seen <>
+   now 0 a b c1!
+appendone mark global direct: 0 <a b c1!> seen <>
+   now 0 a b c1!
+appendempty write local direct: 0 <a b c1> seen <{a b c} {a b c1} {a b c1}>
+   now 0 a b c1
+appendempty write local computed: 0 <a b c1> seen <{a b c} {a b c1} {a b c1}>
+   now 0 a b c1
+appendempty write element direct: 0 <a b c1> seen <{a b c} {a b c1} {a b c1}>
+   now 0 a b c1
+appendempty write element computed: 0 <a b c1> seen <{a b c} {a b c1} {a b c1}>
+   now 0 a b c1
+appendempty write global direct: 0 <a b c1> seen <{a b c} {a b c1} {a b c1}>
+   now 0 a b c1
+appendempty read local direct: 0 <a b c1> seen <>
+   now 0 a b c1
+appendempty read local computed: 0 <a b c1> seen <>
+   now 0 a b c1
+appendempty read element direct: 0 <a b c1> seen <>
+   now 0 a b c1
+appendempty read element computed: 0 <a b c1> seen <>
+   now 0 a b c1
+appendempty read global direct: 0 <a b c1> seen <>
+   now 0 a b c1
+appendempty fail local direct: 1 <can't set "x": boom> seen <>
+   now 0 a b c
+appendempty fail local computed: 1 <can't set "x": boom> seen <>
+   now 0 a b c
+appendempty fail element direct: 1 <can't set "a(k)": boom> seen <>
+   now 0 a b c
+appendempty fail element computed: 1 <can't set "a(k)": boom> seen <>
+   now 0 a b c
+appendempty fail global direct: 1 <can't set "::g": boom> seen <>
+   now 0 a b c
+appendempty late local direct: 1 <can't set "x": late> seen <>
+   now 0 a b c1
+appendempty late local computed: 1 <can't set "x": late> seen <>
+   now 0 a b c1
+appendempty late element direct: 1 <can't set "a(k)": late> seen <>
+   now 0 a b c1
+appendempty late element computed: 1 <can't set "a(k)": late> seen <>
+   now 0 a b c1
+appendempty late global direct: 1 <can't set "::g": late> seen <>
+   now 0 a b c1
+appendempty mark local direct: 0 <a b c!1!!> seen <>
+   now 0 a b c!1!!
+appendempty mark local computed: 0 <a b c!1!!> seen <>
+   now 0 a b c!1!!
+appendempty mark element direct: 0 <a b c!1!!> seen <>
+   now 0 a b c!1!!
+appendempty mark element computed: 0 <a b c!1!!> seen <>
+   now 0 a b c!1!!
+appendempty mark global direct: 0 <a b c!1!!> seen <>
+   now 0 a b c!1!!
+appendempty drop element direct: 1 <> seen <>
+   now 1 can't read "a(k)": no such element in array
+appendempty drop element computed: 1 <> seen <>
+   now 1 can't read "a(k)": no such element in array
+appendempty drop global direct: 1 <> seen <>
+   now 1 can't read "::g": no such variable
+unset: 0 <123> seen <1 12 123>
+array: 0 <12> seen <1 12>
+append miss(k) 1 2: 0 12
+lset nosuch 0 a: 1 can't read "nosuch": no such variable
+alias value 1: 0 <start1> seen <start1>
+   now 1
+alias value 1 2: 0 <start12> seen <start1 start12>
+   now 1
+alias value {} 1: 0 <start1> seen <start start1>
+   now 1
+alias mark 1: 0 <start1!> seen <>
+   now 1
+alias mark 1 2: 0 <start1!2!> seen <>
+   now 1
+alias mark {} 1: 0 <start!1!> seen <>
+   now 1
+alias drop 1 2: 1 <> seen <>
+   now 0
+alias drop {} 1: 1 <> seen <>
+   now 0
+alias late 1: 0 <start1> seen <>
+   now 1
+alias late 1 2: 1 <can't set "t": late> seen <>
+   now 1
+alias late {} 1: 1 <can't set "t": late> seen <>
+   now 1
+alias read 1: 0 <start1> seen <>
+   now 1
+alias read 1 2: 0 <start12> seen <>
+   now 1
+alias read {} 1: 0 <start1> seen <>
+   now 1
+==== 9.0 file ====
+lset read local direct: 0 <z b c> seen <read>
+   now 0 z b c
+lset read local computed: 0 <z b c> seen <read>
+   now 0 z b c
+lset read element direct: 0 <z b c> seen <read>
+   now 0 z b c
+lset read element computed: 0 <z b c> seen <read>
+   now 0 z b c
+lset read global direct: 0 <z b c> seen <read>
+   now 0 z b c
+lset both local direct: 0 <z b c> seen <x x>
+   now 0 z b c
+lset both local computed: 0 <z b c> seen <x x>
+   now 0 z b c
+lset both element direct: 0 <z b c> seen <a a>
+   now 0 z b c
+lset both element computed: 0 <z b c> seen <a a>
+   now 0 z b c
+lset both global direct: 0 <z b c> seen <::g ::g>
+   now 0 z b c
+lset fail local direct: 1 <can't read "x": boom> seen <>
+   now 0 a b c
+lset fail local computed: 1 <can't read "x": boom> seen <>
+   now 0 a b c
+lset fail element direct: 1 <can't read "a(k)": boom> seen <>
+   now 0 a b c
+lset fail element computed: 1 <can't read "a(k)": boom> seen <>
+   now 0 a b c
+lset fail global direct: 1 <can't read "::g": boom> seen <>
+   now 0 a b c
+lset relist local direct: 0 <z q r> seen <>
+   now 0 z q r
+lset relist local computed: 0 <z q r> seen <>
+   now 0 z q r
+lset relist element direct: 0 <z q r> seen <>
+   now 0 z q r
+lset relist element computed: 0 <z q r> seen <>
+   now 0 z q r
+lset relist global direct: 0 <z q r> seen <>
+   now 0 z q r
+lset drop local direct: 1 <can't read "x": no such variable> seen <>
+   now 1 can't read "x": no such variable
+lset drop local computed: 1 <can't read "x": no such variable> seen <>
+   now 1 can't read "x": no such variable
+lset drop element direct: 1 <can't read "a(k)": no such element in array> seen <>
+   now 1 can't read "a(k)": no such element in array
+lset drop element computed: 1 <can't read "a(k)": no such element in array> seen <>
+   now 1 can't read "a(k)": no such element in array
+lset drop global direct: 1 <can't read "::g": no such variable> seen <>
+   now 1 can't read "::g": no such variable
+lset writefail local direct: 1 <can't set "x": boom> seen <>
+   now 0 z b c
+lset writefail local computed: 1 <can't set "x": boom> seen <>
+   now 0 z b c
+lset writefail element direct: 1 <can't set "a(k)": boom> seen <>
+   now 0 z b c
+lset writefail element computed: 1 <can't set "a(k)": boom> seen <>
+   now 0 z b c
+lset writefail global direct: 1 <can't set "::g": boom> seen <>
+   now 0 z b c
+lsetnested read local direct: 0 <a z c> seen <read>
+   now 0 a z c
+lsetnested read local computed: 0 <a z c> seen <read>
+   now 0 a z c
+lsetnested read element direct: 0 <a z c> seen <read>
+   now 0 a z c
+lsetnested read element computed: 0 <a z c> seen <read>
+   now 0 a z c
+lsetnested read global direct: 0 <a z c> seen <read>
+   now 0 a z c
+lsetnested both local direct: 0 <a z c> seen <x x>
+   now 0 a z c
+lsetnested both local computed: 0 <a z c> seen <x x>
+   now 0 a z c
+lsetnested both element direct: 0 <a z c> seen <a a>
+   now 0 a z c
+lsetnested both element computed: 0 <a z c> seen <a a>
+   now 0 a z c
+lsetnested both global direct: 0 <a z c> seen <::g ::g>
+   now 0 a z c
+lsetnested fail local direct: 1 <can't read "x": boom> seen <>
+   now 0 a b c
+lsetnested fail local computed: 1 <can't read "x": boom> seen <>
+   now 0 a b c
+lsetnested fail element direct: 1 <can't read "a(k)": boom> seen <>
+   now 0 a b c
+lsetnested fail element computed: 1 <can't read "a(k)": boom> seen <>
+   now 0 a b c
+lsetnested fail global direct: 1 <can't read "::g": boom> seen <>
+   now 0 a b c
+lsetnested relist local direct: 0 <p z r> seen <>
+   now 0 p z r
+lsetnested relist local computed: 0 <p z r> seen <>
+   now 0 p z r
+lsetnested relist element direct: 0 <p z r> seen <>
+   now 0 p z r
+lsetnested relist element computed: 0 <p z r> seen <>
+   now 0 p z r
+lsetnested relist global direct: 0 <p z r> seen <>
+   now 0 p z r
+lsetnested drop local direct: 1 <can't read "x": no such variable> seen <>
+   now 1 can't read "x": no such variable
+lsetnested drop local computed: 1 <can't read "x": no such variable> seen <>
+   now 1 can't read "x": no such variable
+lsetnested drop element direct: 1 <can't read "a(k)": no such element in array> seen <>
+   now 1 can't read "a(k)": no such element in array
+lsetnested drop element computed: 1 <can't read "a(k)": no such element in array> seen <>
+   now 1 can't read "a(k)": no such element in array
+lsetnested drop global direct: 1 <can't read "::g": no such variable> seen <>
+   now 1 can't read "::g": no such variable
+lsetnested writefail local direct: 1 <can't set "x": boom> seen <>
+   now 0 a z c
+lsetnested writefail local computed: 1 <can't set "x": boom> seen <>
+   now 0 a z c
+lsetnested writefail element direct: 1 <can't set "a(k)": boom> seen <>
+   now 0 a z c
+lsetnested writefail element computed: 1 <can't set "a(k)": boom> seen <>
+   now 0 a z c
+lsetnested writefail global direct: 1 <can't set "::g": boom> seen <>
+   now 0 a z c
+lsetrange read local direct: 1 <index "7" out of range> seen <read>
+   now 0 a b c
+lsetrange read local computed: 1 <index "7" out of range> seen <read>
+   now 0 a b c
+lsetrange read element direct: 1 <index "7" out of range> seen <read>
+   now 0 a b c
+lsetrange read element computed: 1 <index "7" out of range> seen <read>
+   now 0 a b c
+lsetrange read global direct: 1 <index "7" out of range> seen <read>
+   now 0 a b c
+lsetrange both local direct: 1 <index "7" out of range> seen <x>
+   now 0 a b c
+lsetrange both local computed: 1 <index "7" out of range> seen <x>
+   now 0 a b c
+lsetrange both element direct: 1 <index "7" out of range> seen <a>
+   now 0 a b c
+lsetrange both element computed: 1 <index "7" out of range> seen <a>
+   now 0 a b c
+lsetrange both global direct: 1 <index "7" out of range> seen <::g>
+   now 0 a b c
+lsetrange fail local direct: 1 <can't read "x": boom> seen <>
+   now 0 a b c
+lsetrange fail local computed: 1 <can't read "x": boom> seen <>
+   now 0 a b c
+lsetrange fail element direct: 1 <can't read "a(k)": boom> seen <>
+   now 0 a b c
+lsetrange fail element computed: 1 <can't read "a(k)": boom> seen <>
+   now 0 a b c
+lsetrange fail global direct: 1 <can't read "::g": boom> seen <>
+   now 0 a b c
+lsetrange relist local direct: 1 <index "7" out of range> seen <>
+   now 0 p q r
+lsetrange relist local computed: 1 <index "7" out of range> seen <>
+   now 0 p q r
+lsetrange relist element direct: 1 <index "7" out of range> seen <>
+   now 0 p q r
+lsetrange relist element computed: 1 <index "7" out of range> seen <>
+   now 0 p q r
+lsetrange relist global direct: 1 <index "7" out of range> seen <>
+   now 0 p q r
+lsetrange drop local direct: 1 <can't read "x": no such variable> seen <>
+   now 1 can't read "x": no such variable
+lsetrange drop local computed: 1 <can't read "x": no such variable> seen <>
+   now 1 can't read "x": no such variable
+lsetrange drop element direct: 1 <can't read "a(k)": no such element in array> seen <>
+   now 1 can't read "a(k)": no such element in array
+lsetrange drop element computed: 1 <can't read "a(k)": no such element in array> seen <>
+   now 1 can't read "a(k)": no such element in array
+lsetrange drop global direct: 1 <can't read "::g": no such variable> seen <>
+   now 1 can't read "::g": no such variable
+lsetrange writefail local direct: 1 <index "7" out of range> seen <>
+   now 0 a b c
+lsetrange writefail local computed: 1 <index "7" out of range> seen <>
+   now 0 a b c
+lsetrange writefail element direct: 1 <index "7" out of range> seen <>
+   now 0 a b c
+lsetrange writefail element computed: 1 <index "7" out of range> seen <>
+   now 0 a b c
+lsetrange writefail global direct: 1 <index "7" out of range> seen <>
+   now 0 a b c
+ledit read local direct: 0 <z b c> seen <read>
+   now 0 z b c
+ledit read local computed: 0 <z b c> seen <read>
+   now 0 z b c
+ledit read element direct: 0 <z b c> seen <read>
+   now 0 z b c
+ledit read element computed: 0 <z b c> seen <read>
+   now 0 z b c
+ledit read global direct: 0 <z b c> seen <read>
+   now 0 z b c
+ledit both local direct: 0 <z b c> seen <x x>
+   now 0 z b c
+ledit both local computed: 0 <z b c> seen <x x>
+   now 0 z b c
+ledit both element direct: 0 <z b c> seen <a a>
+   now 0 z b c
+ledit both element computed: 0 <z b c> seen <a a>
+   now 0 z b c
+ledit both global direct: 0 <z b c> seen <::g ::g>
+   now 0 z b c
+ledit fail local direct: 1 <can't read "x": boom> seen <>
+   now 0 a b c
+ledit fail local computed: 1 <can't read "x": boom> seen <>
+   now 0 a b c
+ledit fail element direct: 1 <can't read "a(k)": boom> seen <>
+   now 0 a b c
+ledit fail element computed: 1 <can't read "a(k)": boom> seen <>
+   now 0 a b c
+ledit fail global direct: 1 <can't read "::g": boom> seen <>
+   now 0 a b c
+ledit relist local direct: 0 <z q r> seen <>
+   now 0 z q r
+ledit relist local computed: 0 <z q r> seen <>
+   now 0 z q r
+ledit relist element direct: 0 <z q r> seen <>
+   now 0 z q r
+ledit relist element computed: 0 <z q r> seen <>
+   now 0 z q r
+ledit relist global direct: 0 <z q r> seen <>
+   now 0 z q r
+ledit drop local direct: 1 <can't read "x": no such variable> seen <>
+   now 1 can't read "x": no such variable
+ledit drop local computed: 1 <can't read "x": no such variable> seen <>
+   now 1 can't read "x": no such variable
+ledit drop element direct: 1 <can't read "a(k)": no such element in array> seen <>
+   now 1 can't read "a(k)": no such element in array
+ledit drop element computed: 1 <can't read "a(k)": no such element in array> seen <>
+   now 1 can't read "a(k)": no such element in array
+ledit drop global direct: 1 <can't read "::g": no such variable> seen <>
+   now 1 can't read "::g": no such variable
+ledit writefail local direct: 1 <can't set "x": boom> seen <>
+   now 0 z b c
+ledit writefail local computed: 1 <can't set "x": boom> seen <>
+   now 0 z b c
+ledit writefail element direct: 1 <can't set "a(k)": boom> seen <>
+   now 0 z b c
+ledit writefail element computed: 1 <can't set "a(k)": boom> seen <>
+   now 0 z b c
+ledit writefail global direct: 1 <can't set "::g": boom> seen <>
+   now 0 z b c
+lpop read local direct: 0 <c> seen <read>
+   now 0 a b
+lpop read local computed: 0 <c> seen <read>
+   now 0 a b
+lpop read element direct: 0 <c> seen <read>
+   now 0 a b
+lpop read element computed: 0 <c> seen <read>
+   now 0 a b
+lpop read global direct: 0 <c> seen <read>
+   now 0 a b
+lpop both local direct: 0 <c> seen <x x>
+   now 0 a b
+lpop both local computed: 0 <c> seen <x x>
+   now 0 a b
+lpop both element direct: 0 <c> seen <a a>
+   now 0 a b
+lpop both element computed: 0 <c> seen <a a>
+   now 0 a b
+lpop both global direct: 0 <c> seen <::g ::g>
+   now 0 a b
+lpop fail local direct: 1 <can't read "x": boom> seen <>
+   now 0 a b c
+lpop fail local computed: 1 <can't read "x": boom> seen <>
+   now 0 a b c
+lpop fail element direct: 1 <can't read "a(k)": boom> seen <>
+   now 0 a b c
+lpop fail element computed: 1 <can't read "a(k)": boom> seen <>
+   now 0 a b c
+lpop fail global direct: 1 <can't read "::g": boom> seen <>
+   now 0 a b c
+lpop relist local direct: 0 <r> seen <>
+   now 0 p q
+lpop relist local computed: 0 <r> seen <>
+   now 0 p q
+lpop relist element direct: 0 <r> seen <>
+   now 0 p q
+lpop relist element computed: 0 <r> seen <>
+   now 0 p q
+lpop relist global direct: 0 <r> seen <>
+   now 0 p q
+lpop drop local direct: 1 <can't read "x": no such variable> seen <>
+   now 1 can't read "x": no such variable
+lpop drop local computed: 1 <can't read "x": no such variable> seen <>
+   now 1 can't read "x": no such variable
+lpop drop element direct: 1 <can't read "a(k)": no such element in array> seen <>
+   now 1 can't read "a(k)": no such element in array
+lpop drop element computed: 1 <can't read "a(k)": no such element in array> seen <>
+   now 1 can't read "a(k)": no such element in array
+lpop drop global direct: 1 <can't read "::g": no such variable> seen <>
+   now 1 can't read "::g": no such variable
+lpop writefail local direct: 1 <can't set "x": boom> seen <>
+   now 0 a b
+lpop writefail local computed: 1 <can't set "x": boom> seen <>
+   now 0 a b
+lpop writefail element direct: 1 <can't set "a(k)": boom> seen <>
+   now 0 a b
+lpop writefail element computed: 1 <can't set "a(k)": boom> seen <>
+   now 0 a b
+lpop writefail global direct: 1 <can't set "::g": boom> seen <>
+   now 0 a b
+lpoprange read local direct: 1 <index "7" out of range> seen <read>
+   now 0 a b c
+lpoprange read local computed: 1 <index "7" out of range> seen <read>
+   now 0 a b c
+lpoprange read element direct: 1 <index "7" out of range> seen <read>
+   now 0 a b c
+lpoprange read element computed: 1 <index "7" out of range> seen <read>
+   now 0 a b c
+lpoprange read global direct: 1 <index "7" out of range> seen <read>
+   now 0 a b c
+lpoprange both local direct: 1 <index "7" out of range> seen <x>
+   now 0 a b c
+lpoprange both local computed: 1 <index "7" out of range> seen <x>
+   now 0 a b c
+lpoprange both element direct: 1 <index "7" out of range> seen <a>
+   now 0 a b c
+lpoprange both element computed: 1 <index "7" out of range> seen <a>
+   now 0 a b c
+lpoprange both global direct: 1 <index "7" out of range> seen <::g>
+   now 0 a b c
+lpoprange fail local direct: 1 <can't read "x": boom> seen <>
+   now 0 a b c
+lpoprange fail local computed: 1 <can't read "x": boom> seen <>
+   now 0 a b c
+lpoprange fail element direct: 1 <can't read "a(k)": boom> seen <>
+   now 0 a b c
+lpoprange fail element computed: 1 <can't read "a(k)": boom> seen <>
+   now 0 a b c
+lpoprange fail global direct: 1 <can't read "::g": boom> seen <>
+   now 0 a b c
+lpoprange relist local direct: 1 <index "7" out of range> seen <>
+   now 0 p q r
+lpoprange relist local computed: 1 <index "7" out of range> seen <>
+   now 0 p q r
+lpoprange relist element direct: 1 <index "7" out of range> seen <>
+   now 0 p q r
+lpoprange relist element computed: 1 <index "7" out of range> seen <>
+   now 0 p q r
+lpoprange relist global direct: 1 <index "7" out of range> seen <>
+   now 0 p q r
+lpoprange drop local direct: 1 <can't read "x": no such variable> seen <>
+   now 1 can't read "x": no such variable
+lpoprange drop local computed: 1 <can't read "x": no such variable> seen <>
+   now 1 can't read "x": no such variable
+lpoprange drop element direct: 1 <can't read "a(k)": no such element in array> seen <>
+   now 1 can't read "a(k)": no such element in array
+lpoprange drop element computed: 1 <can't read "a(k)": no such element in array> seen <>
+   now 1 can't read "a(k)": no such element in array
+lpoprange drop global direct: 1 <can't read "::g": no such variable> seen <>
+   now 1 can't read "::g": no such variable
+lpoprange writefail local direct: 1 <index "7" out of range> seen <>
+   now 0 a b c
+lpoprange writefail local computed: 1 <index "7" out of range> seen <>
+   now 0 a b c
+lpoprange writefail element direct: 1 <index "7" out of range> seen <>
+   now 0 a b c
+lpoprange writefail element computed: 1 <index "7" out of range> seen <>
+   now 0 a b c
+lpoprange writefail global direct: 1 <index "7" out of range> seen <>
+   now 0 a b c
+append write local direct: 0 <a b c123> seen <{a b c1} {a b c12} {a b c123}>
+   now 0 a b c123
+append write local computed: 0 <a b c123> seen <{a b c1} {a b c12} {a b c123}>
+   now 0 a b c123
+append write element direct: 0 <a b c123> seen <{a b c1} {a b c12} {a b c123}>
+   now 0 a b c123
+append write element computed: 0 <a b c123> seen <{a b c1} {a b c12} {a b c123}>
+   now 0 a b c123
+append write global direct: 0 <a b c123> seen <{a b c1} {a b c12} {a b c123}>
+   now 0 a b c123
+append read local direct: 0 <a b c123> seen <>
+   now 0 a b c123
+append read local computed: 0 <a b c123> seen <>
+   now 0 a b c123
+append read element direct: 0 <a b c123> seen <>
+   now 0 a b c123
+append read element computed: 0 <a b c123> seen <>
+   now 0 a b c123
+append read global direct: 0 <a b c123> seen <>
+   now 0 a b c123
+append fail local direct: 1 <can't set "x": boom> seen <>
+   now 0 a b c1
+append fail local computed: 1 <can't set "x": boom> seen <>
+   now 0 a b c1
+append fail element direct: 1 <can't set "a(k)": boom> seen <>
+   now 0 a b c1
+append fail element computed: 1 <can't set "a(k)": boom> seen <>
+   now 0 a b c1
+append fail global direct: 1 <can't set "::g": boom> seen <>
+   now 0 a b c1
+append late local direct: 1 <can't set "x": late> seen <>
+   now 0 a b c12
+append late local computed: 1 <can't set "x": late> seen <>
+   now 0 a b c12
+append late element direct: 1 <can't set "a(k)": late> seen <>
+   now 0 a b c12
+append late element computed: 1 <can't set "a(k)": late> seen <>
+   now 0 a b c12
+append late global direct: 1 <can't set "::g": late> seen <>
+   now 0 a b c12
+append mark local direct: 0 <a b c1!2!3!> seen <>
+   now 0 a b c1!2!3!
+append mark local computed: 0 <a b c1!2!3!> seen <>
+   now 0 a b c1!2!3!
+append mark element direct: 0 <a b c1!2!3!> seen <>
+   now 0 a b c1!2!3!
+append mark element computed: 0 <a b c1!2!3!> seen <>
+   now 0 a b c1!2!3!
+append mark global direct: 0 <a b c1!2!3!> seen <>
+   now 0 a b c1!2!3!
+append drop element direct: 1 <> seen <>
+   now 1 can't read "a(k)": no such element in array
+append drop element computed: 1 <> seen <>
+   now 1 can't read "a(k)": no such element in array
+append drop global direct: 1 <> seen <>
+   now 1 can't read "::g": no such variable
+appendone write local direct: 0 <a b c1> seen <{a b c1}>
+   now 0 a b c1
+appendone write local computed: 0 <a b c1> seen <{a b c1}>
+   now 0 a b c1
+appendone write element direct: 0 <a b c1> seen <{a b c1}>
+   now 0 a b c1
+appendone write element computed: 0 <a b c1> seen <{a b c1}>
+   now 0 a b c1
+appendone write global direct: 0 <a b c1> seen <{a b c1}>
+   now 0 a b c1
+appendone read local direct: 0 <a b c1> seen <>
+   now 0 a b c1
+appendone read local computed: 0 <a b c1> seen <>
+   now 0 a b c1
+appendone read element direct: 0 <a b c1> seen <>
+   now 0 a b c1
+appendone read element computed: 0 <a b c1> seen <>
+   now 0 a b c1
+appendone read global direct: 0 <a b c1> seen <>
+   now 0 a b c1
+appendone fail local direct: 1 <can't set "x": boom> seen <>
+   now 0 a b c1
+appendone fail local computed: 1 <can't set "x": boom> seen <>
+   now 0 a b c1
+appendone fail element direct: 1 <can't set "a(k)": boom> seen <>
+   now 0 a b c1
+appendone fail element computed: 1 <can't set "a(k)": boom> seen <>
+   now 0 a b c1
+appendone fail global direct: 1 <can't set "::g": boom> seen <>
+   now 0 a b c1
+appendone late local direct: 0 <a b c1> seen <>
+   now 0 a b c1
+appendone late local computed: 0 <a b c1> seen <>
+   now 0 a b c1
+appendone late element direct: 0 <a b c1> seen <>
+   now 0 a b c1
+appendone late element computed: 0 <a b c1> seen <>
+   now 0 a b c1
+appendone late global direct: 0 <a b c1> seen <>
+   now 0 a b c1
+appendone mark local direct: 0 <a b c1!> seen <>
+   now 0 a b c1!
+appendone mark local computed: 0 <a b c1!> seen <>
+   now 0 a b c1!
+appendone mark element direct: 0 <a b c1!> seen <>
+   now 0 a b c1!
+appendone mark element computed: 0 <a b c1!> seen <>
+   now 0 a b c1!
+appendone mark global direct: 0 <a b c1!> seen <>
+   now 0 a b c1!
+appendempty write local direct: 0 <a b c1> seen <{a b c} {a b c1} {a b c1}>
+   now 0 a b c1
+appendempty write local computed: 0 <a b c1> seen <{a b c} {a b c1} {a b c1}>
+   now 0 a b c1
+appendempty write element direct: 0 <a b c1> seen <{a b c} {a b c1} {a b c1}>
+   now 0 a b c1
+appendempty write element computed: 0 <a b c1> seen <{a b c} {a b c1} {a b c1}>
+   now 0 a b c1
+appendempty write global direct: 0 <a b c1> seen <{a b c} {a b c1} {a b c1}>
+   now 0 a b c1
+appendempty read local direct: 0 <a b c1> seen <>
+   now 0 a b c1
+appendempty read local computed: 0 <a b c1> seen <>
+   now 0 a b c1
+appendempty read element direct: 0 <a b c1> seen <>
+   now 0 a b c1
+appendempty read element computed: 0 <a b c1> seen <>
+   now 0 a b c1
+appendempty read global direct: 0 <a b c1> seen <>
+   now 0 a b c1
+appendempty fail local direct: 1 <can't set "x": boom> seen <>
+   now 0 a b c
+appendempty fail local computed: 1 <can't set "x": boom> seen <>
+   now 0 a b c
+appendempty fail element direct: 1 <can't set "a(k)": boom> seen <>
+   now 0 a b c
+appendempty fail element computed: 1 <can't set "a(k)": boom> seen <>
+   now 0 a b c
+appendempty fail global direct: 1 <can't set "::g": boom> seen <>
+   now 0 a b c
+appendempty late local direct: 1 <can't set "x": late> seen <>
+   now 0 a b c1
+appendempty late local computed: 1 <can't set "x": late> seen <>
+   now 0 a b c1
+appendempty late element direct: 1 <can't set "a(k)": late> seen <>
+   now 0 a b c1
+appendempty late element computed: 1 <can't set "a(k)": late> seen <>
+   now 0 a b c1
+appendempty late global direct: 1 <can't set "::g": late> seen <>
+   now 0 a b c1
+appendempty mark local direct: 0 <a b c!1!!> seen <>
+   now 0 a b c!1!!
+appendempty mark local computed: 0 <a b c!1!!> seen <>
+   now 0 a b c!1!!
+appendempty mark element direct: 0 <a b c!1!!> seen <>
+   now 0 a b c!1!!
+appendempty mark element computed: 0 <a b c!1!!> seen <>
+   now 0 a b c!1!!
+appendempty mark global direct: 0 <a b c!1!!> seen <>
+   now 0 a b c!1!!
+appendempty drop element direct: 1 <> seen <>
+   now 1 can't read "a(k)": no such element in array
+appendempty drop element computed: 1 <> seen <>
+   now 1 can't read "a(k)": no such element in array
+appendempty drop global direct: 1 <> seen <>
+   now 1 can't read "::g": no such variable
+unset: 0 <123> seen <1 12 123>
+array: 0 <12> seen <1 12>
+append miss(k) 1 2: 0 12
+lset nosuch 0 a: 1 can't read "nosuch": no such variable
+alias value 1: 0 <start1> seen <start1>
+   now 1
+alias value 1 2: 0 <start12> seen <start1 start12>
+   now 1
+alias value {} 1: 0 <start1> seen <start start1>
+   now 1
+alias mark 1: 0 <start1!> seen <>
+   now 1
+alias mark 1 2: 0 <start1!2!> seen <>
+   now 1
+alias mark {} 1: 0 <start!1!> seen <>
+   now 1
+alias drop 1 2: 1 <> seen <>
+   now 0
+alias drop {} 1: 1 <> seen <>
+   now 0
+alias late 1: 0 <start1> seen <>
+   now 1
+alias late 1 2: 1 <can't set "t": late> seen <>
+   now 1
+alias late {} 1: 1 <can't set "t": late> seen <>
+   now 1
+alias read 1: 0 <start1> seen <>
+   now 1
+alias read 1 2: 0 <start12> seen <>
+   now 1
+alias read {} 1: 0 <start1> seen <>
+   now 1
+==== 9.0 stdin ====
+lset read local direct: 0 <z b c> seen <read>
+   now 0 z b c
+lset read local computed: 0 <z b c> seen <read>
+   now 0 z b c
+lset read element direct: 0 <z b c> seen <read>
+   now 0 z b c
+lset read element computed: 0 <z b c> seen <read>
+   now 0 z b c
+lset read global direct: 0 <z b c> seen <read>
+   now 0 z b c
+lset both local direct: 0 <z b c> seen <x x>
+   now 0 z b c
+lset both local computed: 0 <z b c> seen <x x>
+   now 0 z b c
+lset both element direct: 0 <z b c> seen <a a>
+   now 0 z b c
+lset both element computed: 0 <z b c> seen <a a>
+   now 0 z b c
+lset both global direct: 0 <z b c> seen <::g ::g>
+   now 0 z b c
+lset fail local direct: 1 <can't read "x": boom> seen <>
+   now 0 a b c
+lset fail local computed: 1 <can't read "x": boom> seen <>
+   now 0 a b c
+lset fail element direct: 1 <can't read "a(k)": boom> seen <>
+   now 0 a b c
+lset fail element computed: 1 <can't read "a(k)": boom> seen <>
+   now 0 a b c
+lset fail global direct: 1 <can't read "::g": boom> seen <>
+   now 0 a b c
+lset relist local direct: 0 <z q r> seen <>
+   now 0 z q r
+lset relist local computed: 0 <z q r> seen <>
+   now 0 z q r
+lset relist element direct: 0 <z q r> seen <>
+   now 0 z q r
+lset relist element computed: 0 <z q r> seen <>
+   now 0 z q r
+lset relist global direct: 0 <z q r> seen <>
+   now 0 z q r
+lset drop local direct: 1 <can't read "x": no such variable> seen <>
+   now 1 can't read "x": no such variable
+lset drop local computed: 1 <can't read "x": no such variable> seen <>
+   now 1 can't read "x": no such variable
+lset drop element direct: 1 <can't read "a(k)": no such element in array> seen <>
+   now 1 can't read "a(k)": no such element in array
+lset drop element computed: 1 <can't read "a(k)": no such element in array> seen <>
+   now 1 can't read "a(k)": no such element in array
+lset drop global direct: 1 <can't read "::g": no such variable> seen <>
+   now 1 can't read "::g": no such variable
+lset writefail local direct: 1 <can't set "x": boom> seen <>
+   now 0 z b c
+lset writefail local computed: 1 <can't set "x": boom> seen <>
+   now 0 z b c
+lset writefail element direct: 1 <can't set "a(k)": boom> seen <>
+   now 0 z b c
+lset writefail element computed: 1 <can't set "a(k)": boom> seen <>
+   now 0 z b c
+lset writefail global direct: 1 <can't set "::g": boom> seen <>
+   now 0 z b c
+lsetnested read local direct: 0 <a z c> seen <read>
+   now 0 a z c
+lsetnested read local computed: 0 <a z c> seen <read>
+   now 0 a z c
+lsetnested read element direct: 0 <a z c> seen <read>
+   now 0 a z c
+lsetnested read element computed: 0 <a z c> seen <read>
+   now 0 a z c
+lsetnested read global direct: 0 <a z c> seen <read>
+   now 0 a z c
+lsetnested both local direct: 0 <a z c> seen <x x>
+   now 0 a z c
+lsetnested both local computed: 0 <a z c> seen <x x>
+   now 0 a z c
+lsetnested both element direct: 0 <a z c> seen <a a>
+   now 0 a z c
+lsetnested both element computed: 0 <a z c> seen <a a>
+   now 0 a z c
+lsetnested both global direct: 0 <a z c> seen <::g ::g>
+   now 0 a z c
+lsetnested fail local direct: 1 <can't read "x": boom> seen <>
+   now 0 a b c
+lsetnested fail local computed: 1 <can't read "x": boom> seen <>
+   now 0 a b c
+lsetnested fail element direct: 1 <can't read "a(k)": boom> seen <>
+   now 0 a b c
+lsetnested fail element computed: 1 <can't read "a(k)": boom> seen <>
+   now 0 a b c
+lsetnested fail global direct: 1 <can't read "::g": boom> seen <>
+   now 0 a b c
+lsetnested relist local direct: 0 <p z r> seen <>
+   now 0 p z r
+lsetnested relist local computed: 0 <p z r> seen <>
+   now 0 p z r
+lsetnested relist element direct: 0 <p z r> seen <>
+   now 0 p z r
+lsetnested relist element computed: 0 <p z r> seen <>
+   now 0 p z r
+lsetnested relist global direct: 0 <p z r> seen <>
+   now 0 p z r
+lsetnested drop local direct: 1 <can't read "x": no such variable> seen <>
+   now 1 can't read "x": no such variable
+lsetnested drop local computed: 1 <can't read "x": no such variable> seen <>
+   now 1 can't read "x": no such variable
+lsetnested drop element direct: 1 <can't read "a(k)": no such element in array> seen <>
+   now 1 can't read "a(k)": no such element in array
+lsetnested drop element computed: 1 <can't read "a(k)": no such element in array> seen <>
+   now 1 can't read "a(k)": no such element in array
+lsetnested drop global direct: 1 <can't read "::g": no such variable> seen <>
+   now 1 can't read "::g": no such variable
+lsetnested writefail local direct: 1 <can't set "x": boom> seen <>
+   now 0 a z c
+lsetnested writefail local computed: 1 <can't set "x": boom> seen <>
+   now 0 a z c
+lsetnested writefail element direct: 1 <can't set "a(k)": boom> seen <>
+   now 0 a z c
+lsetnested writefail element computed: 1 <can't set "a(k)": boom> seen <>
+   now 0 a z c
+lsetnested writefail global direct: 1 <can't set "::g": boom> seen <>
+   now 0 a z c
+lsetrange read local direct: 1 <index "7" out of range> seen <read>
+   now 0 a b c
+lsetrange read local computed: 1 <index "7" out of range> seen <read>
+   now 0 a b c
+lsetrange read element direct: 1 <index "7" out of range> seen <read>
+   now 0 a b c
+lsetrange read element computed: 1 <index "7" out of range> seen <read>
+   now 0 a b c
+lsetrange read global direct: 1 <index "7" out of range> seen <read>
+   now 0 a b c
+lsetrange both local direct: 1 <index "7" out of range> seen <x>
+   now 0 a b c
+lsetrange both local computed: 1 <index "7" out of range> seen <x>
+   now 0 a b c
+lsetrange both element direct: 1 <index "7" out of range> seen <a>
+   now 0 a b c
+lsetrange both element computed: 1 <index "7" out of range> seen <a>
+   now 0 a b c
+lsetrange both global direct: 1 <index "7" out of range> seen <::g>
+   now 0 a b c
+lsetrange fail local direct: 1 <can't read "x": boom> seen <>
+   now 0 a b c
+lsetrange fail local computed: 1 <can't read "x": boom> seen <>
+   now 0 a b c
+lsetrange fail element direct: 1 <can't read "a(k)": boom> seen <>
+   now 0 a b c
+lsetrange fail element computed: 1 <can't read "a(k)": boom> seen <>
+   now 0 a b c
+lsetrange fail global direct: 1 <can't read "::g": boom> seen <>
+   now 0 a b c
+lsetrange relist local direct: 1 <index "7" out of range> seen <>
+   now 0 p q r
+lsetrange relist local computed: 1 <index "7" out of range> seen <>
+   now 0 p q r
+lsetrange relist element direct: 1 <index "7" out of range> seen <>
+   now 0 p q r
+lsetrange relist element computed: 1 <index "7" out of range> seen <>
+   now 0 p q r
+lsetrange relist global direct: 1 <index "7" out of range> seen <>
+   now 0 p q r
+lsetrange drop local direct: 1 <can't read "x": no such variable> seen <>
+   now 1 can't read "x": no such variable
+lsetrange drop local computed: 1 <can't read "x": no such variable> seen <>
+   now 1 can't read "x": no such variable
+lsetrange drop element direct: 1 <can't read "a(k)": no such element in array> seen <>
+   now 1 can't read "a(k)": no such element in array
+lsetrange drop element computed: 1 <can't read "a(k)": no such element in array> seen <>
+   now 1 can't read "a(k)": no such element in array
+lsetrange drop global direct: 1 <can't read "::g": no such variable> seen <>
+   now 1 can't read "::g": no such variable
+lsetrange writefail local direct: 1 <index "7" out of range> seen <>
+   now 0 a b c
+lsetrange writefail local computed: 1 <index "7" out of range> seen <>
+   now 0 a b c
+lsetrange writefail element direct: 1 <index "7" out of range> seen <>
+   now 0 a b c
+lsetrange writefail element computed: 1 <index "7" out of range> seen <>
+   now 0 a b c
+lsetrange writefail global direct: 1 <index "7" out of range> seen <>
+   now 0 a b c
+ledit read local direct: 0 <z b c> seen <read>
+   now 0 z b c
+ledit read local computed: 0 <z b c> seen <read>
+   now 0 z b c
+ledit read element direct: 0 <z b c> seen <read>
+   now 0 z b c
+ledit read element computed: 0 <z b c> seen <read>
+   now 0 z b c
+ledit read global direct: 0 <z b c> seen <read>
+   now 0 z b c
+ledit both local direct: 0 <z b c> seen <x x>
+   now 0 z b c
+ledit both local computed: 0 <z b c> seen <x x>
+   now 0 z b c
+ledit both element direct: 0 <z b c> seen <a a>
+   now 0 z b c
+ledit both element computed: 0 <z b c> seen <a a>
+   now 0 z b c
+ledit both global direct: 0 <z b c> seen <::g ::g>
+   now 0 z b c
+ledit fail local direct: 1 <can't read "x": boom> seen <>
+   now 0 a b c
+ledit fail local computed: 1 <can't read "x": boom> seen <>
+   now 0 a b c
+ledit fail element direct: 1 <can't read "a(k)": boom> seen <>
+   now 0 a b c
+ledit fail element computed: 1 <can't read "a(k)": boom> seen <>
+   now 0 a b c
+ledit fail global direct: 1 <can't read "::g": boom> seen <>
+   now 0 a b c
+ledit relist local direct: 0 <z q r> seen <>
+   now 0 z q r
+ledit relist local computed: 0 <z q r> seen <>
+   now 0 z q r
+ledit relist element direct: 0 <z q r> seen <>
+   now 0 z q r
+ledit relist element computed: 0 <z q r> seen <>
+   now 0 z q r
+ledit relist global direct: 0 <z q r> seen <>
+   now 0 z q r
+ledit drop local direct: 1 <can't read "x": no such variable> seen <>
+   now 1 can't read "x": no such variable
+ledit drop local computed: 1 <can't read "x": no such variable> seen <>
+   now 1 can't read "x": no such variable
+ledit drop element direct: 1 <can't read "a(k)": no such element in array> seen <>
+   now 1 can't read "a(k)": no such element in array
+ledit drop element computed: 1 <can't read "a(k)": no such element in array> seen <>
+   now 1 can't read "a(k)": no such element in array
+ledit drop global direct: 1 <can't read "::g": no such variable> seen <>
+   now 1 can't read "::g": no such variable
+ledit writefail local direct: 1 <can't set "x": boom> seen <>
+   now 0 z b c
+ledit writefail local computed: 1 <can't set "x": boom> seen <>
+   now 0 z b c
+ledit writefail element direct: 1 <can't set "a(k)": boom> seen <>
+   now 0 z b c
+ledit writefail element computed: 1 <can't set "a(k)": boom> seen <>
+   now 0 z b c
+ledit writefail global direct: 1 <can't set "::g": boom> seen <>
+   now 0 z b c
+lpop read local direct: 0 <c> seen <read>
+   now 0 a b
+lpop read local computed: 0 <c> seen <read>
+   now 0 a b
+lpop read element direct: 0 <c> seen <read>
+   now 0 a b
+lpop read element computed: 0 <c> seen <read>
+   now 0 a b
+lpop read global direct: 0 <c> seen <read>
+   now 0 a b
+lpop both local direct: 0 <c> seen <x x>
+   now 0 a b
+lpop both local computed: 0 <c> seen <x x>
+   now 0 a b
+lpop both element direct: 0 <c> seen <a a>
+   now 0 a b
+lpop both element computed: 0 <c> seen <a a>
+   now 0 a b
+lpop both global direct: 0 <c> seen <::g ::g>
+   now 0 a b
+lpop fail local direct: 1 <can't read "x": boom> seen <>
+   now 0 a b c
+lpop fail local computed: 1 <can't read "x": boom> seen <>
+   now 0 a b c
+lpop fail element direct: 1 <can't read "a(k)": boom> seen <>
+   now 0 a b c
+lpop fail element computed: 1 <can't read "a(k)": boom> seen <>
+   now 0 a b c
+lpop fail global direct: 1 <can't read "::g": boom> seen <>
+   now 0 a b c
+lpop relist local direct: 0 <r> seen <>
+   now 0 p q
+lpop relist local computed: 0 <r> seen <>
+   now 0 p q
+lpop relist element direct: 0 <r> seen <>
+   now 0 p q
+lpop relist element computed: 0 <r> seen <>
+   now 0 p q
+lpop relist global direct: 0 <r> seen <>
+   now 0 p q
+lpop drop local direct: 1 <can't read "x": no such variable> seen <>
+   now 1 can't read "x": no such variable
+lpop drop local computed: 1 <can't read "x": no such variable> seen <>
+   now 1 can't read "x": no such variable
+lpop drop element direct: 1 <can't read "a(k)": no such element in array> seen <>
+   now 1 can't read "a(k)": no such element in array
+lpop drop element computed: 1 <can't read "a(k)": no such element in array> seen <>
+   now 1 can't read "a(k)": no such element in array
+lpop drop global direct: 1 <can't read "::g": no such variable> seen <>
+   now 1 can't read "::g": no such variable
+lpop writefail local direct: 1 <can't set "x": boom> seen <>
+   now 0 a b
+lpop writefail local computed: 1 <can't set "x": boom> seen <>
+   now 0 a b
+lpop writefail element direct: 1 <can't set "a(k)": boom> seen <>
+   now 0 a b
+lpop writefail element computed: 1 <can't set "a(k)": boom> seen <>
+   now 0 a b
+lpop writefail global direct: 1 <can't set "::g": boom> seen <>
+   now 0 a b
+lpoprange read local direct: 1 <index "7" out of range> seen <read>
+   now 0 a b c
+lpoprange read local computed: 1 <index "7" out of range> seen <read>
+   now 0 a b c
+lpoprange read element direct: 1 <index "7" out of range> seen <read>
+   now 0 a b c
+lpoprange read element computed: 1 <index "7" out of range> seen <read>
+   now 0 a b c
+lpoprange read global direct: 1 <index "7" out of range> seen <read>
+   now 0 a b c
+lpoprange both local direct: 1 <index "7" out of range> seen <x>
+   now 0 a b c
+lpoprange both local computed: 1 <index "7" out of range> seen <x>
+   now 0 a b c
+lpoprange both element direct: 1 <index "7" out of range> seen <a>
+   now 0 a b c
+lpoprange both element computed: 1 <index "7" out of range> seen <a>
+   now 0 a b c
+lpoprange both global direct: 1 <index "7" out of range> seen <::g>
+   now 0 a b c
+lpoprange fail local direct: 1 <can't read "x": boom> seen <>
+   now 0 a b c
+lpoprange fail local computed: 1 <can't read "x": boom> seen <>
+   now 0 a b c
+lpoprange fail element direct: 1 <can't read "a(k)": boom> seen <>
+   now 0 a b c
+lpoprange fail element computed: 1 <can't read "a(k)": boom> seen <>
+   now 0 a b c
+lpoprange fail global direct: 1 <can't read "::g": boom> seen <>
+   now 0 a b c
+lpoprange relist local direct: 1 <index "7" out of range> seen <>
+   now 0 p q r
+lpoprange relist local computed: 1 <index "7" out of range> seen <>
+   now 0 p q r
+lpoprange relist element direct: 1 <index "7" out of range> seen <>
+   now 0 p q r
+lpoprange relist element computed: 1 <index "7" out of range> seen <>
+   now 0 p q r
+lpoprange relist global direct: 1 <index "7" out of range> seen <>
+   now 0 p q r
+lpoprange drop local direct: 1 <can't read "x": no such variable> seen <>
+   now 1 can't read "x": no such variable
+lpoprange drop local computed: 1 <can't read "x": no such variable> seen <>
+   now 1 can't read "x": no such variable
+lpoprange drop element direct: 1 <can't read "a(k)": no such element in array> seen <>
+   now 1 can't read "a(k)": no such element in array
+lpoprange drop element computed: 1 <can't read "a(k)": no such element in array> seen <>
+   now 1 can't read "a(k)": no such element in array
+lpoprange drop global direct: 1 <can't read "::g": no such variable> seen <>
+   now 1 can't read "::g": no such variable
+lpoprange writefail local direct: 1 <index "7" out of range> seen <>
+   now 0 a b c
+lpoprange writefail local computed: 1 <index "7" out of range> seen <>
+   now 0 a b c
+lpoprange writefail element direct: 1 <index "7" out of range> seen <>
+   now 0 a b c
+lpoprange writefail element computed: 1 <index "7" out of range> seen <>
+   now 0 a b c
+lpoprange writefail global direct: 1 <index "7" out of range> seen <>
+   now 0 a b c
+append write local direct: 0 <a b c123> seen <{a b c1} {a b c12} {a b c123}>
+   now 0 a b c123
+append write local computed: 0 <a b c123> seen <{a b c1} {a b c12} {a b c123}>
+   now 0 a b c123
+append write element direct: 0 <a b c123> seen <{a b c1} {a b c12} {a b c123}>
+   now 0 a b c123
+append write element computed: 0 <a b c123> seen <{a b c1} {a b c12} {a b c123}>
+   now 0 a b c123
+append write global direct: 0 <a b c123> seen <{a b c1} {a b c12} {a b c123}>
+   now 0 a b c123
+append read local direct: 0 <a b c123> seen <>
+   now 0 a b c123
+append read local computed: 0 <a b c123> seen <>
+   now 0 a b c123
+append read element direct: 0 <a b c123> seen <>
+   now 0 a b c123
+append read element computed: 0 <a b c123> seen <>
+   now 0 a b c123
+append read global direct: 0 <a b c123> seen <>
+   now 0 a b c123
+append fail local direct: 1 <can't set "x": boom> seen <>
+   now 0 a b c1
+append fail local computed: 1 <can't set "x": boom> seen <>
+   now 0 a b c1
+append fail element direct: 1 <can't set "a(k)": boom> seen <>
+   now 0 a b c1
+append fail element computed: 1 <can't set "a(k)": boom> seen <>
+   now 0 a b c1
+append fail global direct: 1 <can't set "::g": boom> seen <>
+   now 0 a b c1
+append late local direct: 1 <can't set "x": late> seen <>
+   now 0 a b c12
+append late local computed: 1 <can't set "x": late> seen <>
+   now 0 a b c12
+append late element direct: 1 <can't set "a(k)": late> seen <>
+   now 0 a b c12
+append late element computed: 1 <can't set "a(k)": late> seen <>
+   now 0 a b c12
+append late global direct: 1 <can't set "::g": late> seen <>
+   now 0 a b c12
+append mark local direct: 0 <a b c1!2!3!> seen <>
+   now 0 a b c1!2!3!
+append mark local computed: 0 <a b c1!2!3!> seen <>
+   now 0 a b c1!2!3!
+append mark element direct: 0 <a b c1!2!3!> seen <>
+   now 0 a b c1!2!3!
+append mark element computed: 0 <a b c1!2!3!> seen <>
+   now 0 a b c1!2!3!
+append mark global direct: 0 <a b c1!2!3!> seen <>
+   now 0 a b c1!2!3!
+append drop element direct: 1 <> seen <>
+   now 1 can't read "a(k)": no such element in array
+append drop element computed: 1 <> seen <>
+   now 1 can't read "a(k)": no such element in array
+append drop global direct: 1 <> seen <>
+   now 1 can't read "::g": no such variable
+appendone write local direct: 0 <a b c1> seen <{a b c1}>
+   now 0 a b c1
+appendone write local computed: 0 <a b c1> seen <{a b c1}>
+   now 0 a b c1
+appendone write element direct: 0 <a b c1> seen <{a b c1}>
+   now 0 a b c1
+appendone write element computed: 0 <a b c1> seen <{a b c1}>
+   now 0 a b c1
+appendone write global direct: 0 <a b c1> seen <{a b c1}>
+   now 0 a b c1
+appendone read local direct: 0 <a b c1> seen <>
+   now 0 a b c1
+appendone read local computed: 0 <a b c1> seen <>
+   now 0 a b c1
+appendone read element direct: 0 <a b c1> seen <>
+   now 0 a b c1
+appendone read element computed: 0 <a b c1> seen <>
+   now 0 a b c1
+appendone read global direct: 0 <a b c1> seen <>
+   now 0 a b c1
+appendone fail local direct: 1 <can't set "x": boom> seen <>
+   now 0 a b c1
+appendone fail local computed: 1 <can't set "x": boom> seen <>
+   now 0 a b c1
+appendone fail element direct: 1 <can't set "a(k)": boom> seen <>
+   now 0 a b c1
+appendone fail element computed: 1 <can't set "a(k)": boom> seen <>
+   now 0 a b c1
+appendone fail global direct: 1 <can't set "::g": boom> seen <>
+   now 0 a b c1
+appendone late local direct: 0 <a b c1> seen <>
+   now 0 a b c1
+appendone late local computed: 0 <a b c1> seen <>
+   now 0 a b c1
+appendone late element direct: 0 <a b c1> seen <>
+   now 0 a b c1
+appendone late element computed: 0 <a b c1> seen <>
+   now 0 a b c1
+appendone late global direct: 0 <a b c1> seen <>
+   now 0 a b c1
+appendone mark local direct: 0 <a b c1!> seen <>
+   now 0 a b c1!
+appendone mark local computed: 0 <a b c1!> seen <>
+   now 0 a b c1!
+appendone mark element direct: 0 <a b c1!> seen <>
+   now 0 a b c1!
+appendone mark element computed: 0 <a b c1!> seen <>
+   now 0 a b c1!
+appendone mark global direct: 0 <a b c1!> seen <>
+   now 0 a b c1!
+appendempty write local direct: 0 <a b c1> seen <{a b c} {a b c1} {a b c1}>
+   now 0 a b c1
+appendempty write local computed: 0 <a b c1> seen <{a b c} {a b c1} {a b c1}>
+   now 0 a b c1
+appendempty write element direct: 0 <a b c1> seen <{a b c} {a b c1} {a b c1}>
+   now 0 a b c1
+appendempty write element computed: 0 <a b c1> seen <{a b c} {a b c1} {a b c1}>
+   now 0 a b c1
+appendempty write global direct: 0 <a b c1> seen <{a b c} {a b c1} {a b c1}>
+   now 0 a b c1
+appendempty read local direct: 0 <a b c1> seen <>
+   now 0 a b c1
+appendempty read local computed: 0 <a b c1> seen <>
+   now 0 a b c1
+appendempty read element direct: 0 <a b c1> seen <>
+   now 0 a b c1
+appendempty read element computed: 0 <a b c1> seen <>
+   now 0 a b c1
+appendempty read global direct: 0 <a b c1> seen <>
+   now 0 a b c1
+appendempty fail local direct: 1 <can't set "x": boom> seen <>
+   now 0 a b c
+appendempty fail local computed: 1 <can't set "x": boom> seen <>
+   now 0 a b c
+appendempty fail element direct: 1 <can't set "a(k)": boom> seen <>
+   now 0 a b c
+appendempty fail element computed: 1 <can't set "a(k)": boom> seen <>
+   now 0 a b c
+appendempty fail global direct: 1 <can't set "::g": boom> seen <>
+   now 0 a b c
+appendempty late local direct: 1 <can't set "x": late> seen <>
+   now 0 a b c1
+appendempty late local computed: 1 <can't set "x": late> seen <>
+   now 0 a b c1
+appendempty late element direct: 1 <can't set "a(k)": late> seen <>
+   now 0 a b c1
+appendempty late element computed: 1 <can't set "a(k)": late> seen <>
+   now 0 a b c1
+appendempty late global direct: 1 <can't set "::g": late> seen <>
+   now 0 a b c1
+appendempty mark local direct: 0 <a b c!1!!> seen <>
+   now 0 a b c!1!!
+appendempty mark local computed: 0 <a b c!1!!> seen <>
+   now 0 a b c!1!!
+appendempty mark element direct: 0 <a b c!1!!> seen <>
+   now 0 a b c!1!!
+appendempty mark element computed: 0 <a b c!1!!> seen <>
+   now 0 a b c!1!!
+appendempty mark global direct: 0 <a b c!1!!> seen <>
+   now 0 a b c!1!!
+appendempty drop element direct: 1 <> seen <>
+   now 1 can't read "a(k)": no such element in array
+appendempty drop element computed: 1 <> seen <>
+   now 1 can't read "a(k)": no such element in array
+appendempty drop global direct: 1 <> seen <>
+   now 1 can't read "::g": no such variable
+unset: 0 <123> seen <1 12 123>
+array: 0 <12> seen <1 12>
+append miss(k) 1 2: 0 12
+lset nosuch 0 a: 1 can't read "nosuch": no such variable
+alias value 1: 0 <start1> seen <start1>
+   now 1
+alias value 1 2: 0 <start12> seen <start1 start12>
+   now 1
+alias value {} 1: 0 <start1> seen <start start1>
+   now 1
+alias mark 1: 0 <start1!> seen <>
+   now 1
+alias mark 1 2: 0 <start1!2!> seen <>
+   now 1
+alias mark {} 1: 0 <start!1!> seen <>
+   now 1
+alias drop 1 2: 1 <> seen <>
+   now 0
+alias drop {} 1: 1 <> seen <>
+   now 0
+alias late 1: 0 <start1> seen <>
+   now 1
+alias late 1 2: 1 <can't set "t": late> seen <>
+   now 1
+alias late {} 1: 1 <can't set "t": late> seen <>
+   now 1
+alias read 1: 0 <start1> seen <>
+   now 1
+alias read 1 2: 0 <start12> seen <>
+   now 1
+alias read {} 1: 0 <start1> seen <>
+   now 1
+==== 9.1 file ====
+lset read local direct: 0 <z b c> seen <read>
+   now 0 z b c
+lset read local computed: 0 <z b c> seen <read>
+   now 0 z b c
+lset read element direct: 0 <z b c> seen <read>
+   now 0 z b c
+lset read element computed: 0 <z b c> seen <read>
+   now 0 z b c
+lset read global direct: 0 <z b c> seen <read>
+   now 0 z b c
+lset both local direct: 0 <z b c> seen <x x>
+   now 0 z b c
+lset both local computed: 0 <z b c> seen <x x>
+   now 0 z b c
+lset both element direct: 0 <z b c> seen <a a>
+   now 0 z b c
+lset both element computed: 0 <z b c> seen <a a>
+   now 0 z b c
+lset both global direct: 0 <z b c> seen <::g ::g>
+   now 0 z b c
+lset fail local direct: 1 <can't read "x": boom> seen <>
+   now 0 a b c
+lset fail local computed: 1 <can't read "x": boom> seen <>
+   now 0 a b c
+lset fail element direct: 1 <can't read "a(k)": boom> seen <>
+   now 0 a b c
+lset fail element computed: 1 <can't read "a(k)": boom> seen <>
+   now 0 a b c
+lset fail global direct: 1 <can't read "::g": boom> seen <>
+   now 0 a b c
+lset relist local direct: 0 <z q r> seen <>
+   now 0 z q r
+lset relist local computed: 0 <z q r> seen <>
+   now 0 z q r
+lset relist element direct: 0 <z q r> seen <>
+   now 0 z q r
+lset relist element computed: 0 <z q r> seen <>
+   now 0 z q r
+lset relist global direct: 0 <z q r> seen <>
+   now 0 z q r
+lset drop local direct: 1 <can't read "x": no such variable> seen <>
+   now 1 can't read "x": no such variable
+lset drop local computed: 1 <can't read "x": no such variable> seen <>
+   now 1 can't read "x": no such variable
+lset drop element direct: 1 <can't read "a(k)": no such element in array> seen <>
+   now 1 can't read "a(k)": no such element in array
+lset drop element computed: 1 <can't read "a(k)": no such element in array> seen <>
+   now 1 can't read "a(k)": no such element in array
+lset drop global direct: 1 <can't read "::g": no such variable> seen <>
+   now 1 can't read "::g": no such variable
+lset writefail local direct: 1 <can't set "x": boom> seen <>
+   now 0 z b c
+lset writefail local computed: 1 <can't set "x": boom> seen <>
+   now 0 z b c
+lset writefail element direct: 1 <can't set "a(k)": boom> seen <>
+   now 0 z b c
+lset writefail element computed: 1 <can't set "a(k)": boom> seen <>
+   now 0 z b c
+lset writefail global direct: 1 <can't set "::g": boom> seen <>
+   now 0 z b c
+lsetnested read local direct: 0 <a z c> seen <read>
+   now 0 a z c
+lsetnested read local computed: 0 <a z c> seen <read>
+   now 0 a z c
+lsetnested read element direct: 0 <a z c> seen <read>
+   now 0 a z c
+lsetnested read element computed: 0 <a z c> seen <read>
+   now 0 a z c
+lsetnested read global direct: 0 <a z c> seen <read>
+   now 0 a z c
+lsetnested both local direct: 0 <a z c> seen <x x>
+   now 0 a z c
+lsetnested both local computed: 0 <a z c> seen <x x>
+   now 0 a z c
+lsetnested both element direct: 0 <a z c> seen <a a>
+   now 0 a z c
+lsetnested both element computed: 0 <a z c> seen <a a>
+   now 0 a z c
+lsetnested both global direct: 0 <a z c> seen <::g ::g>
+   now 0 a z c
+lsetnested fail local direct: 1 <can't read "x": boom> seen <>
+   now 0 a b c
+lsetnested fail local computed: 1 <can't read "x": boom> seen <>
+   now 0 a b c
+lsetnested fail element direct: 1 <can't read "a(k)": boom> seen <>
+   now 0 a b c
+lsetnested fail element computed: 1 <can't read "a(k)": boom> seen <>
+   now 0 a b c
+lsetnested fail global direct: 1 <can't read "::g": boom> seen <>
+   now 0 a b c
+lsetnested relist local direct: 0 <p z r> seen <>
+   now 0 p z r
+lsetnested relist local computed: 0 <p z r> seen <>
+   now 0 p z r
+lsetnested relist element direct: 0 <p z r> seen <>
+   now 0 p z r
+lsetnested relist element computed: 0 <p z r> seen <>
+   now 0 p z r
+lsetnested relist global direct: 0 <p z r> seen <>
+   now 0 p z r
+lsetnested drop local direct: 1 <can't read "x": no such variable> seen <>
+   now 1 can't read "x": no such variable
+lsetnested drop local computed: 1 <can't read "x": no such variable> seen <>
+   now 1 can't read "x": no such variable
+lsetnested drop element direct: 1 <can't read "a(k)": no such element in array> seen <>
+   now 1 can't read "a(k)": no such element in array
+lsetnested drop element computed: 1 <can't read "a(k)": no such element in array> seen <>
+   now 1 can't read "a(k)": no such element in array
+lsetnested drop global direct: 1 <can't read "::g": no such variable> seen <>
+   now 1 can't read "::g": no such variable
+lsetnested writefail local direct: 1 <can't set "x": boom> seen <>
+   now 0 a z c
+lsetnested writefail local computed: 1 <can't set "x": boom> seen <>
+   now 0 a z c
+lsetnested writefail element direct: 1 <can't set "a(k)": boom> seen <>
+   now 0 a z c
+lsetnested writefail element computed: 1 <can't set "a(k)": boom> seen <>
+   now 0 a z c
+lsetnested writefail global direct: 1 <can't set "::g": boom> seen <>
+   now 0 a z c
+lsetrange read local direct: 1 <index "7" out of range> seen <read>
+   now 0 a b c
+lsetrange read local computed: 1 <index "7" out of range> seen <read>
+   now 0 a b c
+lsetrange read element direct: 1 <index "7" out of range> seen <read>
+   now 0 a b c
+lsetrange read element computed: 1 <index "7" out of range> seen <read>
+   now 0 a b c
+lsetrange read global direct: 1 <index "7" out of range> seen <read>
+   now 0 a b c
+lsetrange both local direct: 1 <index "7" out of range> seen <x>
+   now 0 a b c
+lsetrange both local computed: 1 <index "7" out of range> seen <x>
+   now 0 a b c
+lsetrange both element direct: 1 <index "7" out of range> seen <a>
+   now 0 a b c
+lsetrange both element computed: 1 <index "7" out of range> seen <a>
+   now 0 a b c
+lsetrange both global direct: 1 <index "7" out of range> seen <::g>
+   now 0 a b c
+lsetrange fail local direct: 1 <can't read "x": boom> seen <>
+   now 0 a b c
+lsetrange fail local computed: 1 <can't read "x": boom> seen <>
+   now 0 a b c
+lsetrange fail element direct: 1 <can't read "a(k)": boom> seen <>
+   now 0 a b c
+lsetrange fail element computed: 1 <can't read "a(k)": boom> seen <>
+   now 0 a b c
+lsetrange fail global direct: 1 <can't read "::g": boom> seen <>
+   now 0 a b c
+lsetrange relist local direct: 1 <index "7" out of range> seen <>
+   now 0 p q r
+lsetrange relist local computed: 1 <index "7" out of range> seen <>
+   now 0 p q r
+lsetrange relist element direct: 1 <index "7" out of range> seen <>
+   now 0 p q r
+lsetrange relist element computed: 1 <index "7" out of range> seen <>
+   now 0 p q r
+lsetrange relist global direct: 1 <index "7" out of range> seen <>
+   now 0 p q r
+lsetrange drop local direct: 1 <can't read "x": no such variable> seen <>
+   now 1 can't read "x": no such variable
+lsetrange drop local computed: 1 <can't read "x": no such variable> seen <>
+   now 1 can't read "x": no such variable
+lsetrange drop element direct: 1 <can't read "a(k)": no such element in array> seen <>
+   now 1 can't read "a(k)": no such element in array
+lsetrange drop element computed: 1 <can't read "a(k)": no such element in array> seen <>
+   now 1 can't read "a(k)": no such element in array
+lsetrange drop global direct: 1 <can't read "::g": no such variable> seen <>
+   now 1 can't read "::g": no such variable
+lsetrange writefail local direct: 1 <index "7" out of range> seen <>
+   now 0 a b c
+lsetrange writefail local computed: 1 <index "7" out of range> seen <>
+   now 0 a b c
+lsetrange writefail element direct: 1 <index "7" out of range> seen <>
+   now 0 a b c
+lsetrange writefail element computed: 1 <index "7" out of range> seen <>
+   now 0 a b c
+lsetrange writefail global direct: 1 <index "7" out of range> seen <>
+   now 0 a b c
+ledit read local direct: 0 <z b c> seen <read>
+   now 0 z b c
+ledit read local computed: 0 <z b c> seen <read>
+   now 0 z b c
+ledit read element direct: 0 <z b c> seen <read>
+   now 0 z b c
+ledit read element computed: 0 <z b c> seen <read>
+   now 0 z b c
+ledit read global direct: 0 <z b c> seen <read>
+   now 0 z b c
+ledit both local direct: 0 <z b c> seen <x x>
+   now 0 z b c
+ledit both local computed: 0 <z b c> seen <x x>
+   now 0 z b c
+ledit both element direct: 0 <z b c> seen <a a>
+   now 0 z b c
+ledit both element computed: 0 <z b c> seen <a a>
+   now 0 z b c
+ledit both global direct: 0 <z b c> seen <::g ::g>
+   now 0 z b c
+ledit fail local direct: 1 <can't read "x": boom> seen <>
+   now 0 a b c
+ledit fail local computed: 1 <can't read "x": boom> seen <>
+   now 0 a b c
+ledit fail element direct: 1 <can't read "a(k)": boom> seen <>
+   now 0 a b c
+ledit fail element computed: 1 <can't read "a(k)": boom> seen <>
+   now 0 a b c
+ledit fail global direct: 1 <can't read "::g": boom> seen <>
+   now 0 a b c
+ledit relist local direct: 0 <z q r> seen <>
+   now 0 z q r
+ledit relist local computed: 0 <z q r> seen <>
+   now 0 z q r
+ledit relist element direct: 0 <z q r> seen <>
+   now 0 z q r
+ledit relist element computed: 0 <z q r> seen <>
+   now 0 z q r
+ledit relist global direct: 0 <z q r> seen <>
+   now 0 z q r
+ledit drop local direct: 1 <can't read "x": no such variable> seen <>
+   now 1 can't read "x": no such variable
+ledit drop local computed: 1 <can't read "x": no such variable> seen <>
+   now 1 can't read "x": no such variable
+ledit drop element direct: 1 <can't read "a(k)": no such element in array> seen <>
+   now 1 can't read "a(k)": no such element in array
+ledit drop element computed: 1 <can't read "a(k)": no such element in array> seen <>
+   now 1 can't read "a(k)": no such element in array
+ledit drop global direct: 1 <can't read "::g": no such variable> seen <>
+   now 1 can't read "::g": no such variable
+ledit writefail local direct: 1 <can't set "x": boom> seen <>
+   now 0 z b c
+ledit writefail local computed: 1 <can't set "x": boom> seen <>
+   now 0 z b c
+ledit writefail element direct: 1 <can't set "a(k)": boom> seen <>
+   now 0 z b c
+ledit writefail element computed: 1 <can't set "a(k)": boom> seen <>
+   now 0 z b c
+ledit writefail global direct: 1 <can't set "::g": boom> seen <>
+   now 0 z b c
+lpop read local direct: 0 <c> seen <read>
+   now 0 a b
+lpop read local computed: 0 <c> seen <read>
+   now 0 a b
+lpop read element direct: 0 <c> seen <read>
+   now 0 a b
+lpop read element computed: 0 <c> seen <read>
+   now 0 a b
+lpop read global direct: 0 <c> seen <read>
+   now 0 a b
+lpop both local direct: 0 <c> seen <x x>
+   now 0 a b
+lpop both local computed: 0 <c> seen <x x>
+   now 0 a b
+lpop both element direct: 0 <c> seen <a a>
+   now 0 a b
+lpop both element computed: 0 <c> seen <a a>
+   now 0 a b
+lpop both global direct: 0 <c> seen <::g ::g>
+   now 0 a b
+lpop fail local direct: 1 <can't read "x": boom> seen <>
+   now 0 a b c
+lpop fail local computed: 1 <can't read "x": boom> seen <>
+   now 0 a b c
+lpop fail element direct: 1 <can't read "a(k)": boom> seen <>
+   now 0 a b c
+lpop fail element computed: 1 <can't read "a(k)": boom> seen <>
+   now 0 a b c
+lpop fail global direct: 1 <can't read "::g": boom> seen <>
+   now 0 a b c
+lpop relist local direct: 0 <r> seen <>
+   now 0 p q
+lpop relist local computed: 0 <r> seen <>
+   now 0 p q
+lpop relist element direct: 0 <r> seen <>
+   now 0 p q
+lpop relist element computed: 0 <r> seen <>
+   now 0 p q
+lpop relist global direct: 0 <r> seen <>
+   now 0 p q
+lpop drop local direct: 1 <can't read "x": no such variable> seen <>
+   now 1 can't read "x": no such variable
+lpop drop local computed: 1 <can't read "x": no such variable> seen <>
+   now 1 can't read "x": no such variable
+lpop drop element direct: 1 <can't read "a(k)": no such element in array> seen <>
+   now 1 can't read "a(k)": no such element in array
+lpop drop element computed: 1 <can't read "a(k)": no such element in array> seen <>
+   now 1 can't read "a(k)": no such element in array
+lpop drop global direct: 1 <can't read "::g": no such variable> seen <>
+   now 1 can't read "::g": no such variable
+lpop writefail local direct: 1 <can't set "x": boom> seen <>
+   now 0 a b
+lpop writefail local computed: 1 <can't set "x": boom> seen <>
+   now 0 a b
+lpop writefail element direct: 1 <can't set "a(k)": boom> seen <>
+   now 0 a b
+lpop writefail element computed: 1 <can't set "a(k)": boom> seen <>
+   now 0 a b
+lpop writefail global direct: 1 <can't set "::g": boom> seen <>
+   now 0 a b
+lpoprange read local direct: 1 <index "7" out of range> seen <read>
+   now 0 a b c
+lpoprange read local computed: 1 <index "7" out of range> seen <read>
+   now 0 a b c
+lpoprange read element direct: 1 <index "7" out of range> seen <read>
+   now 0 a b c
+lpoprange read element computed: 1 <index "7" out of range> seen <read>
+   now 0 a b c
+lpoprange read global direct: 1 <index "7" out of range> seen <read>
+   now 0 a b c
+lpoprange both local direct: 1 <index "7" out of range> seen <x>
+   now 0 a b c
+lpoprange both local computed: 1 <index "7" out of range> seen <x>
+   now 0 a b c
+lpoprange both element direct: 1 <index "7" out of range> seen <a>
+   now 0 a b c
+lpoprange both element computed: 1 <index "7" out of range> seen <a>
+   now 0 a b c
+lpoprange both global direct: 1 <index "7" out of range> seen <::g>
+   now 0 a b c
+lpoprange fail local direct: 1 <can't read "x": boom> seen <>
+   now 0 a b c
+lpoprange fail local computed: 1 <can't read "x": boom> seen <>
+   now 0 a b c
+lpoprange fail element direct: 1 <can't read "a(k)": boom> seen <>
+   now 0 a b c
+lpoprange fail element computed: 1 <can't read "a(k)": boom> seen <>
+   now 0 a b c
+lpoprange fail global direct: 1 <can't read "::g": boom> seen <>
+   now 0 a b c
+lpoprange relist local direct: 1 <index "7" out of range> seen <>
+   now 0 p q r
+lpoprange relist local computed: 1 <index "7" out of range> seen <>
+   now 0 p q r
+lpoprange relist element direct: 1 <index "7" out of range> seen <>
+   now 0 p q r
+lpoprange relist element computed: 1 <index "7" out of range> seen <>
+   now 0 p q r
+lpoprange relist global direct: 1 <index "7" out of range> seen <>
+   now 0 p q r
+lpoprange drop local direct: 1 <can't read "x": no such variable> seen <>
+   now 1 can't read "x": no such variable
+lpoprange drop local computed: 1 <can't read "x": no such variable> seen <>
+   now 1 can't read "x": no such variable
+lpoprange drop element direct: 1 <can't read "a(k)": no such element in array> seen <>
+   now 1 can't read "a(k)": no such element in array
+lpoprange drop element computed: 1 <can't read "a(k)": no such element in array> seen <>
+   now 1 can't read "a(k)": no such element in array
+lpoprange drop global direct: 1 <can't read "::g": no such variable> seen <>
+   now 1 can't read "::g": no such variable
+lpoprange writefail local direct: 1 <index "7" out of range> seen <>
+   now 0 a b c
+lpoprange writefail local computed: 1 <index "7" out of range> seen <>
+   now 0 a b c
+lpoprange writefail element direct: 1 <index "7" out of range> seen <>
+   now 0 a b c
+lpoprange writefail element computed: 1 <index "7" out of range> seen <>
+   now 0 a b c
+lpoprange writefail global direct: 1 <index "7" out of range> seen <>
+   now 0 a b c
+append write local direct: 0 <a b c123> seen <{a b c1} {a b c12} {a b c123}>
+   now 0 a b c123
+append write local computed: 0 <a b c123> seen <{a b c1} {a b c12} {a b c123}>
+   now 0 a b c123
+append write element direct: 0 <a b c123> seen <{a b c1} {a b c12} {a b c123}>
+   now 0 a b c123
+append write element computed: 0 <a b c123> seen <{a b c1} {a b c12} {a b c123}>
+   now 0 a b c123
+append write global direct: 0 <a b c123> seen <{a b c1} {a b c12} {a b c123}>
+   now 0 a b c123
+append read local direct: 0 <a b c123> seen <>
+   now 0 a b c123
+append read local computed: 0 <a b c123> seen <>
+   now 0 a b c123
+append read element direct: 0 <a b c123> seen <>
+   now 0 a b c123
+append read element computed: 0 <a b c123> seen <>
+   now 0 a b c123
+append read global direct: 0 <a b c123> seen <>
+   now 0 a b c123
+append fail local direct: 1 <can't set "x": boom> seen <>
+   now 0 a b c1
+append fail local computed: 1 <can't set "x": boom> seen <>
+   now 0 a b c1
+append fail element direct: 1 <can't set "a(k)": boom> seen <>
+   now 0 a b c1
+append fail element computed: 1 <can't set "a(k)": boom> seen <>
+   now 0 a b c1
+append fail global direct: 1 <can't set "::g": boom> seen <>
+   now 0 a b c1
+append late local direct: 1 <can't set "x": late> seen <>
+   now 0 a b c12
+append late local computed: 1 <can't set "x": late> seen <>
+   now 0 a b c12
+append late element direct: 1 <can't set "a(k)": late> seen <>
+   now 0 a b c12
+append late element computed: 1 <can't set "a(k)": late> seen <>
+   now 0 a b c12
+append late global direct: 1 <can't set "::g": late> seen <>
+   now 0 a b c12
+append mark local direct: 0 <a b c1!2!3!> seen <>
+   now 0 a b c1!2!3!
+append mark local computed: 0 <a b c1!2!3!> seen <>
+   now 0 a b c1!2!3!
+append mark element direct: 0 <a b c1!2!3!> seen <>
+   now 0 a b c1!2!3!
+append mark element computed: 0 <a b c1!2!3!> seen <>
+   now 0 a b c1!2!3!
+append mark global direct: 0 <a b c1!2!3!> seen <>
+   now 0 a b c1!2!3!
+append drop element direct: 1 <> seen <>
+   now 1 can't read "a(k)": no such element in array
+append drop element computed: 1 <> seen <>
+   now 1 can't read "a(k)": no such element in array
+append drop global direct: 1 <> seen <>
+   now 1 can't read "::g": no such variable
+appendone write local direct: 0 <a b c1> seen <{a b c1}>
+   now 0 a b c1
+appendone write local computed: 0 <a b c1> seen <{a b c1}>
+   now 0 a b c1
+appendone write element direct: 0 <a b c1> seen <{a b c1}>
+   now 0 a b c1
+appendone write element computed: 0 <a b c1> seen <{a b c1}>
+   now 0 a b c1
+appendone write global direct: 0 <a b c1> seen <{a b c1}>
+   now 0 a b c1
+appendone read local direct: 0 <a b c1> seen <>
+   now 0 a b c1
+appendone read local computed: 0 <a b c1> seen <>
+   now 0 a b c1
+appendone read element direct: 0 <a b c1> seen <>
+   now 0 a b c1
+appendone read element computed: 0 <a b c1> seen <>
+   now 0 a b c1
+appendone read global direct: 0 <a b c1> seen <>
+   now 0 a b c1
+appendone fail local direct: 1 <can't set "x": boom> seen <>
+   now 0 a b c1
+appendone fail local computed: 1 <can't set "x": boom> seen <>
+   now 0 a b c1
+appendone fail element direct: 1 <can't set "a(k)": boom> seen <>
+   now 0 a b c1
+appendone fail element computed: 1 <can't set "a(k)": boom> seen <>
+   now 0 a b c1
+appendone fail global direct: 1 <can't set "::g": boom> seen <>
+   now 0 a b c1
+appendone late local direct: 0 <a b c1> seen <>
+   now 0 a b c1
+appendone late local computed: 0 <a b c1> seen <>
+   now 0 a b c1
+appendone late element direct: 0 <a b c1> seen <>
+   now 0 a b c1
+appendone late element computed: 0 <a b c1> seen <>
+   now 0 a b c1
+appendone late global direct: 0 <a b c1> seen <>
+   now 0 a b c1
+appendone mark local direct: 0 <a b c1!> seen <>
+   now 0 a b c1!
+appendone mark local computed: 0 <a b c1!> seen <>
+   now 0 a b c1!
+appendone mark element direct: 0 <a b c1!> seen <>
+   now 0 a b c1!
+appendone mark element computed: 0 <a b c1!> seen <>
+   now 0 a b c1!
+appendone mark global direct: 0 <a b c1!> seen <>
+   now 0 a b c1!
+appendempty write local direct: 0 <a b c1> seen <{a b c} {a b c1} {a b c1}>
+   now 0 a b c1
+appendempty write local computed: 0 <a b c1> seen <{a b c} {a b c1} {a b c1}>
+   now 0 a b c1
+appendempty write element direct: 0 <a b c1> seen <{a b c} {a b c1} {a b c1}>
+   now 0 a b c1
+appendempty write element computed: 0 <a b c1> seen <{a b c} {a b c1} {a b c1}>
+   now 0 a b c1
+appendempty write global direct: 0 <a b c1> seen <{a b c} {a b c1} {a b c1}>
+   now 0 a b c1
+appendempty read local direct: 0 <a b c1> seen <>
+   now 0 a b c1
+appendempty read local computed: 0 <a b c1> seen <>
+   now 0 a b c1
+appendempty read element direct: 0 <a b c1> seen <>
+   now 0 a b c1
+appendempty read element computed: 0 <a b c1> seen <>
+   now 0 a b c1
+appendempty read global direct: 0 <a b c1> seen <>
+   now 0 a b c1
+appendempty fail local direct: 1 <can't set "x": boom> seen <>
+   now 0 a b c
+appendempty fail local computed: 1 <can't set "x": boom> seen <>
+   now 0 a b c
+appendempty fail element direct: 1 <can't set "a(k)": boom> seen <>
+   now 0 a b c
+appendempty fail element computed: 1 <can't set "a(k)": boom> seen <>
+   now 0 a b c
+appendempty fail global direct: 1 <can't set "::g": boom> seen <>
+   now 0 a b c
+appendempty late local direct: 1 <can't set "x": late> seen <>
+   now 0 a b c1
+appendempty late local computed: 1 <can't set "x": late> seen <>
+   now 0 a b c1
+appendempty late element direct: 1 <can't set "a(k)": late> seen <>
+   now 0 a b c1
+appendempty late element computed: 1 <can't set "a(k)": late> seen <>
+   now 0 a b c1
+appendempty late global direct: 1 <can't set "::g": late> seen <>
+   now 0 a b c1
+appendempty mark local direct: 0 <a b c!1!!> seen <>
+   now 0 a b c!1!!
+appendempty mark local computed: 0 <a b c!1!!> seen <>
+   now 0 a b c!1!!
+appendempty mark element direct: 0 <a b c!1!!> seen <>
+   now 0 a b c!1!!
+appendempty mark element computed: 0 <a b c!1!!> seen <>
+   now 0 a b c!1!!
+appendempty mark global direct: 0 <a b c!1!!> seen <>
+   now 0 a b c!1!!
+appendempty drop element direct: 1 <> seen <>
+   now 1 can't read "a(k)": no such element in array
+appendempty drop element computed: 1 <> seen <>
+   now 1 can't read "a(k)": no such element in array
+appendempty drop global direct: 1 <> seen <>
+   now 1 can't read "::g": no such variable
+unset: 0 <123> seen <1 12 123>
+array: 0 <12> seen <1 12>
+append miss(k) 1 2: 0 12
+lset nosuch 0 a: 1 can't read "nosuch": no such variable
+alias value 1: 0 <start1> seen <start1>
+   now 1
+alias value 1 2: 0 <start12> seen <start1 start12>
+   now 1
+alias value {} 1: 0 <start1> seen <start start1>
+   now 1
+alias mark 1: 0 <start1!> seen <>
+   now 1
+alias mark 1 2: 0 <start1!2!> seen <>
+   now 1
+alias mark {} 1: 0 <start!1!> seen <>
+   now 1
+alias drop 1 2: 1 <> seen <>
+   now 0
+alias drop {} 1: 1 <> seen <>
+   now 0
+alias late 1: 0 <start1> seen <>
+   now 1
+alias late 1 2: 1 <can't set "t": late> seen <>
+   now 1
+alias late {} 1: 1 <can't set "t": late> seen <>
+   now 1
+alias read 1: 0 <start1> seen <>
+   now 1
+alias read 1 2: 0 <start12> seen <>
+   now 1
+alias read {} 1: 0 <start1> seen <>
+   now 1
+==== 9.1 stdin ====
+lset read local direct: 0 <z b c> seen <read>
+   now 0 z b c
+lset read local computed: 0 <z b c> seen <read>
+   now 0 z b c
+lset read element direct: 0 <z b c> seen <read>
+   now 0 z b c
+lset read element computed: 0 <z b c> seen <read>
+   now 0 z b c
+lset read global direct: 0 <z b c> seen <read>
+   now 0 z b c
+lset both local direct: 0 <z b c> seen <x x>
+   now 0 z b c
+lset both local computed: 0 <z b c> seen <x x>
+   now 0 z b c
+lset both element direct: 0 <z b c> seen <a a>
+   now 0 z b c
+lset both element computed: 0 <z b c> seen <a a>
+   now 0 z b c
+lset both global direct: 0 <z b c> seen <::g ::g>
+   now 0 z b c
+lset fail local direct: 1 <can't read "x": boom> seen <>
+   now 0 a b c
+lset fail local computed: 1 <can't read "x": boom> seen <>
+   now 0 a b c
+lset fail element direct: 1 <can't read "a(k)": boom> seen <>
+   now 0 a b c
+lset fail element computed: 1 <can't read "a(k)": boom> seen <>
+   now 0 a b c
+lset fail global direct: 1 <can't read "::g": boom> seen <>
+   now 0 a b c
+lset relist local direct: 0 <z q r> seen <>
+   now 0 z q r
+lset relist local computed: 0 <z q r> seen <>
+   now 0 z q r
+lset relist element direct: 0 <z q r> seen <>
+   now 0 z q r
+lset relist element computed: 0 <z q r> seen <>
+   now 0 z q r
+lset relist global direct: 0 <z q r> seen <>
+   now 0 z q r
+lset drop local direct: 1 <can't read "x": no such variable> seen <>
+   now 1 can't read "x": no such variable
+lset drop local computed: 1 <can't read "x": no such variable> seen <>
+   now 1 can't read "x": no such variable
+lset drop element direct: 1 <can't read "a(k)": no such element in array> seen <>
+   now 1 can't read "a(k)": no such element in array
+lset drop element computed: 1 <can't read "a(k)": no such element in array> seen <>
+   now 1 can't read "a(k)": no such element in array
+lset drop global direct: 1 <can't read "::g": no such variable> seen <>
+   now 1 can't read "::g": no such variable
+lset writefail local direct: 1 <can't set "x": boom> seen <>
+   now 0 z b c
+lset writefail local computed: 1 <can't set "x": boom> seen <>
+   now 0 z b c
+lset writefail element direct: 1 <can't set "a(k)": boom> seen <>
+   now 0 z b c
+lset writefail element computed: 1 <can't set "a(k)": boom> seen <>
+   now 0 z b c
+lset writefail global direct: 1 <can't set "::g": boom> seen <>
+   now 0 z b c
+lsetnested read local direct: 0 <a z c> seen <read>
+   now 0 a z c
+lsetnested read local computed: 0 <a z c> seen <read>
+   now 0 a z c
+lsetnested read element direct: 0 <a z c> seen <read>
+   now 0 a z c
+lsetnested read element computed: 0 <a z c> seen <read>
+   now 0 a z c
+lsetnested read global direct: 0 <a z c> seen <read>
+   now 0 a z c
+lsetnested both local direct: 0 <a z c> seen <x x>
+   now 0 a z c
+lsetnested both local computed: 0 <a z c> seen <x x>
+   now 0 a z c
+lsetnested both element direct: 0 <a z c> seen <a a>
+   now 0 a z c
+lsetnested both element computed: 0 <a z c> seen <a a>
+   now 0 a z c
+lsetnested both global direct: 0 <a z c> seen <::g ::g>
+   now 0 a z c
+lsetnested fail local direct: 1 <can't read "x": boom> seen <>
+   now 0 a b c
+lsetnested fail local computed: 1 <can't read "x": boom> seen <>
+   now 0 a b c
+lsetnested fail element direct: 1 <can't read "a(k)": boom> seen <>
+   now 0 a b c
+lsetnested fail element computed: 1 <can't read "a(k)": boom> seen <>
+   now 0 a b c
+lsetnested fail global direct: 1 <can't read "::g": boom> seen <>
+   now 0 a b c
+lsetnested relist local direct: 0 <p z r> seen <>
+   now 0 p z r
+lsetnested relist local computed: 0 <p z r> seen <>
+   now 0 p z r
+lsetnested relist element direct: 0 <p z r> seen <>
+   now 0 p z r
+lsetnested relist element computed: 0 <p z r> seen <>
+   now 0 p z r
+lsetnested relist global direct: 0 <p z r> seen <>
+   now 0 p z r
+lsetnested drop local direct: 1 <can't read "x": no such variable> seen <>
+   now 1 can't read "x": no such variable
+lsetnested drop local computed: 1 <can't read "x": no such variable> seen <>
+   now 1 can't read "x": no such variable
+lsetnested drop element direct: 1 <can't read "a(k)": no such element in array> seen <>
+   now 1 can't read "a(k)": no such element in array
+lsetnested drop element computed: 1 <can't read "a(k)": no such element in array> seen <>
+   now 1 can't read "a(k)": no such element in array
+lsetnested drop global direct: 1 <can't read "::g": no such variable> seen <>
+   now 1 can't read "::g": no such variable
+lsetnested writefail local direct: 1 <can't set "x": boom> seen <>
+   now 0 a z c
+lsetnested writefail local computed: 1 <can't set "x": boom> seen <>
+   now 0 a z c
+lsetnested writefail element direct: 1 <can't set "a(k)": boom> seen <>
+   now 0 a z c
+lsetnested writefail element computed: 1 <can't set "a(k)": boom> seen <>
+   now 0 a z c
+lsetnested writefail global direct: 1 <can't set "::g": boom> seen <>
+   now 0 a z c
+lsetrange read local direct: 1 <index "7" out of range> seen <read>
+   now 0 a b c
+lsetrange read local computed: 1 <index "7" out of range> seen <read>
+   now 0 a b c
+lsetrange read element direct: 1 <index "7" out of range> seen <read>
+   now 0 a b c
+lsetrange read element computed: 1 <index "7" out of range> seen <read>
+   now 0 a b c
+lsetrange read global direct: 1 <index "7" out of range> seen <read>
+   now 0 a b c
+lsetrange both local direct: 1 <index "7" out of range> seen <x>
+   now 0 a b c
+lsetrange both local computed: 1 <index "7" out of range> seen <x>
+   now 0 a b c
+lsetrange both element direct: 1 <index "7" out of range> seen <a>
+   now 0 a b c
+lsetrange both element computed: 1 <index "7" out of range> seen <a>
+   now 0 a b c
+lsetrange both global direct: 1 <index "7" out of range> seen <::g>
+   now 0 a b c
+lsetrange fail local direct: 1 <can't read "x": boom> seen <>
+   now 0 a b c
+lsetrange fail local computed: 1 <can't read "x": boom> seen <>
+   now 0 a b c
+lsetrange fail element direct: 1 <can't read "a(k)": boom> seen <>
+   now 0 a b c
+lsetrange fail element computed: 1 <can't read "a(k)": boom> seen <>
+   now 0 a b c
+lsetrange fail global direct: 1 <can't read "::g": boom> seen <>
+   now 0 a b c
+lsetrange relist local direct: 1 <index "7" out of range> seen <>
+   now 0 p q r
+lsetrange relist local computed: 1 <index "7" out of range> seen <>
+   now 0 p q r
+lsetrange relist element direct: 1 <index "7" out of range> seen <>
+   now 0 p q r
+lsetrange relist element computed: 1 <index "7" out of range> seen <>
+   now 0 p q r
+lsetrange relist global direct: 1 <index "7" out of range> seen <>
+   now 0 p q r
+lsetrange drop local direct: 1 <can't read "x": no such variable> seen <>
+   now 1 can't read "x": no such variable
+lsetrange drop local computed: 1 <can't read "x": no such variable> seen <>
+   now 1 can't read "x": no such variable
+lsetrange drop element direct: 1 <can't read "a(k)": no such element in array> seen <>
+   now 1 can't read "a(k)": no such element in array
+lsetrange drop element computed: 1 <can't read "a(k)": no such element in array> seen <>
+   now 1 can't read "a(k)": no such element in array
+lsetrange drop global direct: 1 <can't read "::g": no such variable> seen <>
+   now 1 can't read "::g": no such variable
+lsetrange writefail local direct: 1 <index "7" out of range> seen <>
+   now 0 a b c
+lsetrange writefail local computed: 1 <index "7" out of range> seen <>
+   now 0 a b c
+lsetrange writefail element direct: 1 <index "7" out of range> seen <>
+   now 0 a b c
+lsetrange writefail element computed: 1 <index "7" out of range> seen <>
+   now 0 a b c
+lsetrange writefail global direct: 1 <index "7" out of range> seen <>
+   now 0 a b c
+ledit read local direct: 0 <z b c> seen <read>
+   now 0 z b c
+ledit read local computed: 0 <z b c> seen <read>
+   now 0 z b c
+ledit read element direct: 0 <z b c> seen <read>
+   now 0 z b c
+ledit read element computed: 0 <z b c> seen <read>
+   now 0 z b c
+ledit read global direct: 0 <z b c> seen <read>
+   now 0 z b c
+ledit both local direct: 0 <z b c> seen <x x>
+   now 0 z b c
+ledit both local computed: 0 <z b c> seen <x x>
+   now 0 z b c
+ledit both element direct: 0 <z b c> seen <a a>
+   now 0 z b c
+ledit both element computed: 0 <z b c> seen <a a>
+   now 0 z b c
+ledit both global direct: 0 <z b c> seen <::g ::g>
+   now 0 z b c
+ledit fail local direct: 1 <can't read "x": boom> seen <>
+   now 0 a b c
+ledit fail local computed: 1 <can't read "x": boom> seen <>
+   now 0 a b c
+ledit fail element direct: 1 <can't read "a(k)": boom> seen <>
+   now 0 a b c
+ledit fail element computed: 1 <can't read "a(k)": boom> seen <>
+   now 0 a b c
+ledit fail global direct: 1 <can't read "::g": boom> seen <>
+   now 0 a b c
+ledit relist local direct: 0 <z q r> seen <>
+   now 0 z q r
+ledit relist local computed: 0 <z q r> seen <>
+   now 0 z q r
+ledit relist element direct: 0 <z q r> seen <>
+   now 0 z q r
+ledit relist element computed: 0 <z q r> seen <>
+   now 0 z q r
+ledit relist global direct: 0 <z q r> seen <>
+   now 0 z q r
+ledit drop local direct: 1 <can't read "x": no such variable> seen <>
+   now 1 can't read "x": no such variable
+ledit drop local computed: 1 <can't read "x": no such variable> seen <>
+   now 1 can't read "x": no such variable
+ledit drop element direct: 1 <can't read "a(k)": no such element in array> seen <>
+   now 1 can't read "a(k)": no such element in array
+ledit drop element computed: 1 <can't read "a(k)": no such element in array> seen <>
+   now 1 can't read "a(k)": no such element in array
+ledit drop global direct: 1 <can't read "::g": no such variable> seen <>
+   now 1 can't read "::g": no such variable
+ledit writefail local direct: 1 <can't set "x": boom> seen <>
+   now 0 z b c
+ledit writefail local computed: 1 <can't set "x": boom> seen <>
+   now 0 z b c
+ledit writefail element direct: 1 <can't set "a(k)": boom> seen <>
+   now 0 z b c
+ledit writefail element computed: 1 <can't set "a(k)": boom> seen <>
+   now 0 z b c
+ledit writefail global direct: 1 <can't set "::g": boom> seen <>
+   now 0 z b c
+lpop read local direct: 0 <c> seen <read>
+   now 0 a b
+lpop read local computed: 0 <c> seen <read>
+   now 0 a b
+lpop read element direct: 0 <c> seen <read>
+   now 0 a b
+lpop read element computed: 0 <c> seen <read>
+   now 0 a b
+lpop read global direct: 0 <c> seen <read>
+   now 0 a b
+lpop both local direct: 0 <c> seen <x x>
+   now 0 a b
+lpop both local computed: 0 <c> seen <x x>
+   now 0 a b
+lpop both element direct: 0 <c> seen <a a>
+   now 0 a b
+lpop both element computed: 0 <c> seen <a a>
+   now 0 a b
+lpop both global direct: 0 <c> seen <::g ::g>
+   now 0 a b
+lpop fail local direct: 1 <can't read "x": boom> seen <>
+   now 0 a b c
+lpop fail local computed: 1 <can't read "x": boom> seen <>
+   now 0 a b c
+lpop fail element direct: 1 <can't read "a(k)": boom> seen <>
+   now 0 a b c
+lpop fail element computed: 1 <can't read "a(k)": boom> seen <>
+   now 0 a b c
+lpop fail global direct: 1 <can't read "::g": boom> seen <>
+   now 0 a b c
+lpop relist local direct: 0 <r> seen <>
+   now 0 p q
+lpop relist local computed: 0 <r> seen <>
+   now 0 p q
+lpop relist element direct: 0 <r> seen <>
+   now 0 p q
+lpop relist element computed: 0 <r> seen <>
+   now 0 p q
+lpop relist global direct: 0 <r> seen <>
+   now 0 p q
+lpop drop local direct: 1 <can't read "x": no such variable> seen <>
+   now 1 can't read "x": no such variable
+lpop drop local computed: 1 <can't read "x": no such variable> seen <>
+   now 1 can't read "x": no such variable
+lpop drop element direct: 1 <can't read "a(k)": no such element in array> seen <>
+   now 1 can't read "a(k)": no such element in array
+lpop drop element computed: 1 <can't read "a(k)": no such element in array> seen <>
+   now 1 can't read "a(k)": no such element in array
+lpop drop global direct: 1 <can't read "::g": no such variable> seen <>
+   now 1 can't read "::g": no such variable
+lpop writefail local direct: 1 <can't set "x": boom> seen <>
+   now 0 a b
+lpop writefail local computed: 1 <can't set "x": boom> seen <>
+   now 0 a b
+lpop writefail element direct: 1 <can't set "a(k)": boom> seen <>
+   now 0 a b
+lpop writefail element computed: 1 <can't set "a(k)": boom> seen <>
+   now 0 a b
+lpop writefail global direct: 1 <can't set "::g": boom> seen <>
+   now 0 a b
+lpoprange read local direct: 1 <index "7" out of range> seen <read>
+   now 0 a b c
+lpoprange read local computed: 1 <index "7" out of range> seen <read>
+   now 0 a b c
+lpoprange read element direct: 1 <index "7" out of range> seen <read>
+   now 0 a b c
+lpoprange read element computed: 1 <index "7" out of range> seen <read>
+   now 0 a b c
+lpoprange read global direct: 1 <index "7" out of range> seen <read>
+   now 0 a b c
+lpoprange both local direct: 1 <index "7" out of range> seen <x>
+   now 0 a b c
+lpoprange both local computed: 1 <index "7" out of range> seen <x>
+   now 0 a b c
+lpoprange both element direct: 1 <index "7" out of range> seen <a>
+   now 0 a b c
+lpoprange both element computed: 1 <index "7" out of range> seen <a>
+   now 0 a b c
+lpoprange both global direct: 1 <index "7" out of range> seen <::g>
+   now 0 a b c
+lpoprange fail local direct: 1 <can't read "x": boom> seen <>
+   now 0 a b c
+lpoprange fail local computed: 1 <can't read "x": boom> seen <>
+   now 0 a b c
+lpoprange fail element direct: 1 <can't read "a(k)": boom> seen <>
+   now 0 a b c
+lpoprange fail element computed: 1 <can't read "a(k)": boom> seen <>
+   now 0 a b c
+lpoprange fail global direct: 1 <can't read "::g": boom> seen <>
+   now 0 a b c
+lpoprange relist local direct: 1 <index "7" out of range> seen <>
+   now 0 p q r
+lpoprange relist local computed: 1 <index "7" out of range> seen <>
+   now 0 p q r
+lpoprange relist element direct: 1 <index "7" out of range> seen <>
+   now 0 p q r
+lpoprange relist element computed: 1 <index "7" out of range> seen <>
+   now 0 p q r
+lpoprange relist global direct: 1 <index "7" out of range> seen <>
+   now 0 p q r
+lpoprange drop local direct: 1 <can't read "x": no such variable> seen <>
+   now 1 can't read "x": no such variable
+lpoprange drop local computed: 1 <can't read "x": no such variable> seen <>
+   now 1 can't read "x": no such variable
+lpoprange drop element direct: 1 <can't read "a(k)": no such element in array> seen <>
+   now 1 can't read "a(k)": no such element in array
+lpoprange drop element computed: 1 <can't read "a(k)": no such element in array> seen <>
+   now 1 can't read "a(k)": no such element in array
+lpoprange drop global direct: 1 <can't read "::g": no such variable> seen <>
+   now 1 can't read "::g": no such variable
+lpoprange writefail local direct: 1 <index "7" out of range> seen <>
+   now 0 a b c
+lpoprange writefail local computed: 1 <index "7" out of range> seen <>
+   now 0 a b c
+lpoprange writefail element direct: 1 <index "7" out of range> seen <>
+   now 0 a b c
+lpoprange writefail element computed: 1 <index "7" out of range> seen <>
+   now 0 a b c
+lpoprange writefail global direct: 1 <index "7" out of range> seen <>
+   now 0 a b c
+append write local direct: 0 <a b c123> seen <{a b c1} {a b c12} {a b c123}>
+   now 0 a b c123
+append write local computed: 0 <a b c123> seen <{a b c1} {a b c12} {a b c123}>
+   now 0 a b c123
+append write element direct: 0 <a b c123> seen <{a b c1} {a b c12} {a b c123}>
+   now 0 a b c123
+append write element computed: 0 <a b c123> seen <{a b c1} {a b c12} {a b c123}>
+   now 0 a b c123
+append write global direct: 0 <a b c123> seen <{a b c1} {a b c12} {a b c123}>
+   now 0 a b c123
+append read local direct: 0 <a b c123> seen <>
+   now 0 a b c123
+append read local computed: 0 <a b c123> seen <>
+   now 0 a b c123
+append read element direct: 0 <a b c123> seen <>
+   now 0 a b c123
+append read element computed: 0 <a b c123> seen <>
+   now 0 a b c123
+append read global direct: 0 <a b c123> seen <>
+   now 0 a b c123
+append fail local direct: 1 <can't set "x": boom> seen <>
+   now 0 a b c1
+append fail local computed: 1 <can't set "x": boom> seen <>
+   now 0 a b c1
+append fail element direct: 1 <can't set "a(k)": boom> seen <>
+   now 0 a b c1
+append fail element computed: 1 <can't set "a(k)": boom> seen <>
+   now 0 a b c1
+append fail global direct: 1 <can't set "::g": boom> seen <>
+   now 0 a b c1
+append late local direct: 1 <can't set "x": late> seen <>
+   now 0 a b c12
+append late local computed: 1 <can't set "x": late> seen <>
+   now 0 a b c12
+append late element direct: 1 <can't set "a(k)": late> seen <>
+   now 0 a b c12
+append late element computed: 1 <can't set "a(k)": late> seen <>
+   now 0 a b c12
+append late global direct: 1 <can't set "::g": late> seen <>
+   now 0 a b c12
+append mark local direct: 0 <a b c1!2!3!> seen <>
+   now 0 a b c1!2!3!
+append mark local computed: 0 <a b c1!2!3!> seen <>
+   now 0 a b c1!2!3!
+append mark element direct: 0 <a b c1!2!3!> seen <>
+   now 0 a b c1!2!3!
+append mark element computed: 0 <a b c1!2!3!> seen <>
+   now 0 a b c1!2!3!
+append mark global direct: 0 <a b c1!2!3!> seen <>
+   now 0 a b c1!2!3!
+append drop element direct: 1 <> seen <>
+   now 1 can't read "a(k)": no such element in array
+append drop element computed: 1 <> seen <>
+   now 1 can't read "a(k)": no such element in array
+append drop global direct: 1 <> seen <>
+   now 1 can't read "::g": no such variable
+appendone write local direct: 0 <a b c1> seen <{a b c1}>
+   now 0 a b c1
+appendone write local computed: 0 <a b c1> seen <{a b c1}>
+   now 0 a b c1
+appendone write element direct: 0 <a b c1> seen <{a b c1}>
+   now 0 a b c1
+appendone write element computed: 0 <a b c1> seen <{a b c1}>
+   now 0 a b c1
+appendone write global direct: 0 <a b c1> seen <{a b c1}>
+   now 0 a b c1
+appendone read local direct: 0 <a b c1> seen <>
+   now 0 a b c1
+appendone read local computed: 0 <a b c1> seen <>
+   now 0 a b c1
+appendone read element direct: 0 <a b c1> seen <>
+   now 0 a b c1
+appendone read element computed: 0 <a b c1> seen <>
+   now 0 a b c1
+appendone read global direct: 0 <a b c1> seen <>
+   now 0 a b c1
+appendone fail local direct: 1 <can't set "x": boom> seen <>
+   now 0 a b c1
+appendone fail local computed: 1 <can't set "x": boom> seen <>
+   now 0 a b c1
+appendone fail element direct: 1 <can't set "a(k)": boom> seen <>
+   now 0 a b c1
+appendone fail element computed: 1 <can't set "a(k)": boom> seen <>
+   now 0 a b c1
+appendone fail global direct: 1 <can't set "::g": boom> seen <>
+   now 0 a b c1
+appendone late local direct: 0 <a b c1> seen <>
+   now 0 a b c1
+appendone late local computed: 0 <a b c1> seen <>
+   now 0 a b c1
+appendone late element direct: 0 <a b c1> seen <>
+   now 0 a b c1
+appendone late element computed: 0 <a b c1> seen <>
+   now 0 a b c1
+appendone late global direct: 0 <a b c1> seen <>
+   now 0 a b c1
+appendone mark local direct: 0 <a b c1!> seen <>
+   now 0 a b c1!
+appendone mark local computed: 0 <a b c1!> seen <>
+   now 0 a b c1!
+appendone mark element direct: 0 <a b c1!> seen <>
+   now 0 a b c1!
+appendone mark element computed: 0 <a b c1!> seen <>
+   now 0 a b c1!
+appendone mark global direct: 0 <a b c1!> seen <>
+   now 0 a b c1!
+appendempty write local direct: 0 <a b c1> seen <{a b c} {a b c1} {a b c1}>
+   now 0 a b c1
+appendempty write local computed: 0 <a b c1> seen <{a b c} {a b c1} {a b c1}>
+   now 0 a b c1
+appendempty write element direct: 0 <a b c1> seen <{a b c} {a b c1} {a b c1}>
+   now 0 a b c1
+appendempty write element computed: 0 <a b c1> seen <{a b c} {a b c1} {a b c1}>
+   now 0 a b c1
+appendempty write global direct: 0 <a b c1> seen <{a b c} {a b c1} {a b c1}>
+   now 0 a b c1
+appendempty read local direct: 0 <a b c1> seen <>
+   now 0 a b c1
+appendempty read local computed: 0 <a b c1> seen <>
+   now 0 a b c1
+appendempty read element direct: 0 <a b c1> seen <>
+   now 0 a b c1
+appendempty read element computed: 0 <a b c1> seen <>
+   now 0 a b c1
+appendempty read global direct: 0 <a b c1> seen <>
+   now 0 a b c1
+appendempty fail local direct: 1 <can't set "x": boom> seen <>
+   now 0 a b c
+appendempty fail local computed: 1 <can't set "x": boom> seen <>
+   now 0 a b c
+appendempty fail element direct: 1 <can't set "a(k)": boom> seen <>
+   now 0 a b c
+appendempty fail element computed: 1 <can't set "a(k)": boom> seen <>
+   now 0 a b c
+appendempty fail global direct: 1 <can't set "::g": boom> seen <>
+   now 0 a b c
+appendempty late local direct: 1 <can't set "x": late> seen <>
+   now 0 a b c1
+appendempty late local computed: 1 <can't set "x": late> seen <>
+   now 0 a b c1
+appendempty late element direct: 1 <can't set "a(k)": late> seen <>
+   now 0 a b c1
+appendempty late element computed: 1 <can't set "a(k)": late> seen <>
+   now 0 a b c1
+appendempty late global direct: 1 <can't set "::g": late> seen <>
+   now 0 a b c1
+appendempty mark local direct: 0 <a b c!1!!> seen <>
+   now 0 a b c!1!!
+appendempty mark local computed: 0 <a b c!1!!> seen <>
+   now 0 a b c!1!!
+appendempty mark element direct: 0 <a b c!1!!> seen <>
+   now 0 a b c!1!!
+appendempty mark element computed: 0 <a b c!1!!> seen <>
+   now 0 a b c!1!!
+appendempty mark global direct: 0 <a b c!1!!> seen <>
+   now 0 a b c!1!!
+appendempty drop element direct: 1 <> seen <>
+   now 1 can't read "a(k)": no such element in array
+appendempty drop element computed: 1 <> seen <>
+   now 1 can't read "a(k)": no such element in array
+appendempty drop global direct: 1 <> seen <>
+   now 1 can't read "::g": no such variable
+unset: 0 <123> seen <1 12 123>
+array: 0 <12> seen <1 12>
+append miss(k) 1 2: 0 12
+lset nosuch 0 a: 1 can't read "nosuch": no such variable
+alias value 1: 0 <start1> seen <start1>
+   now 1
+alias value 1 2: 0 <start12> seen <start1 start12>
+   now 1
+alias value {} 1: 0 <start1> seen <start start1>
+   now 1
+alias mark 1: 0 <start1!> seen <>
+   now 1
+alias mark 1 2: 0 <start1!2!> seen <>
+   now 1
+alias mark {} 1: 0 <start!1!> seen <>
+   now 1
+alias drop 1 2: 1 <> seen <>
+   now 0
+alias drop {} 1: 1 <> seen <>
+   now 0
+alias late 1: 0 <start1> seen <>
+   now 1
+alias late 1 2: 1 <can't set "t": late> seen <>
+   now 1
+alias late {} 1: 1 <can't set "t": late> seen <>
+   now 1
+alias read 1: 0 <start1> seen <>
+   now 1
+alias read 1 2: 0 <start12> seen <>
+   now 1
+alias read {} 1: 0 <start1> seen <>
+   now 1

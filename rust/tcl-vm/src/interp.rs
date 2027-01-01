@@ -10217,7 +10217,7 @@ impl Vm {
     /// link) or through a link made under another name, which
     /// [`Self::note_native_hook_link`] records; ordinary variables keep the
     /// untraced fast path.
-    fn var_trace_may_fire(&self, name: &str) -> bool {
+    pub(crate) fn var_trace_may_fire(&self, name: &str) -> bool {
         if self.var_traces.is_empty() {
             return false;
         }
