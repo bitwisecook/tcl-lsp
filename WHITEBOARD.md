@@ -1447,7 +1447,7 @@ All 15 questions were answered on 2026-12-24 on BIG-IP VE 21.1.0.4. [`notes/rele
 
 ## Unassigned pool
 
-The pool is empty: every open issue has an owner. This table is the complete list (2027-01-01T14:26Z, 118 open, 109 block 2.2.8). Where a prompt or an older entry differs, the table wins. Two chunks may swap an issue in their `Questions`; tell @00. All of them are worked on before the release, except those of `maintainer` and #3231.
+The pool is empty: every open issue has an owner. This table is the complete list (2027-01-01T14:27Z, 119 open, 110 block 2.2.8). Where a prompt or an older entry differs, the table wins. Two chunks may swap an issue in their `Questions`; tell @00. All of them are worked on before the release, except those of `maintainer` and #3231.
 
 | Chunk | Blocks 2.2.8 | Other open issues |
 | --- | --- | --- |
@@ -1460,7 +1460,7 @@ The pool is empty: every open issue has an owner. This table is the complete lis
 | 07 | #3093 #3800 #3801 #3814 #3819 | — |
 | 08 | #3731 #3745 #3813 #3817 | — |
 | 09 | — | #2950 |
-| 10 | #3769 #3778 #3779 #3750 #3803 #3804 #3805 | — |
+| 10 | #3769 #3778 #3779 #3750 #3803 #3804 #3805 #3833 | — |
 | 11 | #3008 #3659 #3786 #3796 #3823 #3829 | — |
 | 12 | #3701 #2758 #3807 #3808 #3809 #3810 #3811 | — |
 | 13 | #3772 #3722 #3749 #3767 #3787 #3789 #3828 | — |
@@ -1515,7 +1515,7 @@ Notes for the successors:
 
 ## Status
 
-Checked 2027-01-01T14:26Z on `rust` `8ba3d42733`. **#3090 is merged (11:31Z); #3231 is closed, its work is in f5-cli#12.** **`rust` is frozen since 16:17Z: only a repair that a replay shows to be needed for the release goes in, with the steward's word.** The column "Blocks 2.2.8" in the table of owners decides what blocks 2.2.8: 109 of 118 open issues. Issues by chunk: [owners table](#unassigned-pool). The work goes through groups of branches that 02 joins in `claude/2.2.8-joined`, then one large pull request and a second one for what comes later. Earlier pull requests: **2 to 5 (#3643 #3661 #3687 #3693), 6 (#3727), 7 (#3732), and 8 with 9 (#3737, #3748, at 04:27Z on 31 December) are merged.**
+Checked 2027-01-01T14:27Z on `rust` `8ba3d42733`. **#3090 is merged (11:31Z); #3231 is closed, its work is in f5-cli#12.** **`rust` is frozen since 16:17Z: only a repair that a replay shows to be needed for the release goes in, with the steward's word.** The column "Blocks 2.2.8" in the table of owners decides what blocks 2.2.8: 110 of 119 open issues. Issues by chunk: [owners table](#unassigned-pool). The work goes through groups of branches that 02 joins in `claude/2.2.8-joined`, then one large pull request and a second one for what comes later. Earlier pull requests: **2 to 5 (#3643 #3661 #3687 #3693), 6 (#3727), 7 (#3732), and 8 with 9 (#3737, #3748, at 04:27Z on 31 December) are merged.**
 
 | Chunk | State | Current work | Pull request and exact-head CI | Next |
 | --- | --- | --- | --- | --- |
@@ -1535,7 +1535,7 @@ Checked 2027-01-01T14:26Z on `rust` `8ba3d42733`. **#3090 is merged (11:31Z); #3
 | 14 | active | E: 687f945095 (#3760 #3754 #3608 #3752) read, small programs run; larger runs wait for 14's tests | — | #3788, #3825 |
 | 15 | active | G: 18d82c0c7b (#2744) in; 8ee779a911 (#3797 #3798 #3799 #3805) read, for the second join | — | — |
 | 17 | active | I: 7764ec462d (#2546, #3827) read; joins after F | — | Stress run on the merged tree |
-| 18 | active | D: 5a75b52dfc (#3802 #2723 #3822) is in the joined branch, JetBrains plugin built; 0e7188a17c (#3831) read, VSIX build pending; #3832 follows; #3742 (1b74bc26c) read, not final, joins after F | — | — |
+| 18 | active | D: 5a75b52dfc (#3802 #2723 #3822) is in the joined branch, JetBrains plugin built; 01c189071c (#3831 #3832) read, VSIX build and JetBrains tests pending; #3742 (1b74bc26c) read, not final, joins after F | — | — |
 | tcltest | active | — | — | — |
 | TclOO | active | #3617 closed. #3731 after the release | — | — |
 
