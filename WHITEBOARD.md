@@ -1447,13 +1447,13 @@ All 15 questions were answered on 2026-12-24 on BIG-IP VE 21.1.0.4. [`notes/rele
 
 ## Unassigned pool
 
-The pool is empty: every open issue has an owner. This table is the complete list (2027-01-01T08:49Z, 114 open, 105 block 2.2.8). Where a prompt or an older entry differs, the table wins. Two chunks may swap an issue in their `Questions`; tell @00. All of them are worked on before the release, except those of `maintainer` and #3231.
+The pool is empty: every open issue has an owner. This table is the complete list (2027-01-01T13:46Z, 117 open, 108 block 2.2.8). Where a prompt or an older entry differs, the table wins. Two chunks may swap an issue in their `Questions`; tell @00. All of them are worked on before the release, except those of `maintainer` and #3231.
 
 | Chunk | Blocks 2.2.8 | Other open issues |
 | --- | --- | --- |
 | 01 | #3592 #3794 #3795 #3818 #3826 | — |
 | 02 | #3781 #3743 #3783 #3746 #3677 #3673 #3126 | — |
-| 03 | #3744 #3785 | — |
+| 03 | #3744 #3785 #3010 #3830 | — |
 | 04 | #3773 #3771 #3740 #3780 #3688 #3747 #3689 #3812 #3824 | — |
 | 05 | #2551 #3820 #3821 | — |
 | 06 | #3762 #3763 #3764 #3759 #3768 #3755 | — |
@@ -1461,14 +1461,14 @@ The pool is empty: every open issue has an owner. This table is the complete lis
 | 08 | #3731 #3745 #3813 #3817 | — |
 | 09 | — | #2950 |
 | 10 | #3769 #3778 #3779 #3750 #3803 #3804 #3805 | — |
-| 11 | #3008 #3659 #3786 #3796 #3823 | — |
+| 11 | #3008 #3659 #3786 #3796 #3823 #3829 | — |
 | 12 | #3701 #2758 #3807 #3808 #3809 #3810 #3811 | — |
 | 13 | #3772 #3722 #3749 #3767 #3787 #3789 #3828 | — |
-| 14 | #3760 #3754 #3752 #3608 #3010 #3788 #3825 | — |
+| 14 | #3760 #3754 #3752 #3608 #3788 #3825 | — |
 | 15 | #2744 #3797 #3798 #3799 | — |
 | 16 | #2978 #3625 | — |
 | 17 | #2546 #3827 | — |
-| 18 (containers) | #2723 #3802 #3822 | |
+| 18 (containers) | #2723 #3802 #3822 #3831 | |
 | TclOO | — | — |
 | tcltest | #2752 #2754 #2750 #3806 | #3790 #3791 #3792 #3793 |
 | maintainer | #2740 #2741 #2742 #2743 #2745 #2746 #2747 #2748 #2749 #2751 #2753 #2755 #2756 #2757 #2759 | #2559 #3203 #3739 #3741 |
@@ -1515,27 +1515,27 @@ Notes for the successors:
 
 ## Status
 
-Checked 2027-01-01T13:27Z on `rust` `8ba3d42733`. **#3090 is merged (11:31Z); #3231 is closed, its work is in f5-cli#12.** **`rust` is frozen since 16:17Z: only a repair that a replay shows to be needed for the release goes in, with the steward's word.** The column "Blocks 2.2.8" in the table of owners decides what blocks 2.2.8: 105 of 114 open issues. Issues by chunk: [owners table](#unassigned-pool). The work goes through groups of branches that 02 joins in `claude/2.2.8-joined`, then one large pull request and a second one for what comes later. Earlier pull requests: **2 to 5 (#3643 #3661 #3687 #3693), 6 (#3727), 7 (#3732), and 8 with 9 (#3737, #3748, at 04:27Z on 31 December) are merged.**
+Checked 2027-01-01T13:46Z on `rust` `8ba3d42733`. **#3090 is merged (11:31Z); #3231 is closed, its work is in f5-cli#12.** **`rust` is frozen since 16:17Z: only a repair that a replay shows to be needed for the release goes in, with the steward's word.** The column "Blocks 2.2.8" in the table of owners decides what blocks 2.2.8: 108 of 117 open issues. Issues by chunk: [owners table](#unassigned-pool). The work goes through groups of branches that 02 joins in `claude/2.2.8-joined`, then one large pull request and a second one for what comes later. Earlier pull requests: **2 to 5 (#3643 #3661 #3687 #3693), 6 (#3727), 7 (#3732), and 8 with 9 (#3737, #3748, at 04:27Z on 31 December) are merged.**
 
 | Chunk | State | Current work | Pull request and exact-head CI | Next |
 | --- | --- | --- | --- | --- |
-| 00 | active | Reads and tests each group; checks on #3090 after its merge | none open | Joined heads of E, F and G |
-| 01 | active | E: bc7f385f18 (#3592) read, steward run on it | — | — |
-| 02 | active | E: 2231a8e343 (#3781 #3743 #3783 #3746) read, steward run on it | — | Merges `rust`, then joins the groups into `claude/2.2.8-joined` |
-| 03 | active | E: 62ea6391f1 (#3744) read, ready; #3785 for G | — | — |
-| 04 | active | E: f6402eed48 (#3773 #3771 #3740 #3780) read; #3780 loses true warnings, 04 repairs it. #3688, #3747, #3689 next | — | — |
-| 05 | active | #2551 | — | — |
+| 00 | active | Reads and tests each group; #3090 checked after its merge except the replay of the external reports | none open | Runs for 02, 05, 14, 03 and the container branch |
+| 01 | active | #3592 (bc7f385f18) is in the joined branch. #3794 #3795 #3818 #3826 next | — | — |
+| 02 | active | E: 2231a8e343 and b78a4701c8 (#3677 #3673 #3126) read; runs on the second pending. Joins the groups into `claude/2.2.8-joined` (56fefa9fa4) | — | G may be joined |
+| 03 | active | E: 62ea6391f1 (#3744) read, ready; 2754968f9a (#3010) read, my runs pending; #3785 for G | — | — |
+| 04 | active | def3d7c669 (#3773 #3771 #3740 #3780) is in the joined branch. #3747, #3689, #3824 next | — | — |
+| 05 | active | E: 91883b9707 (#2551) read, my runs pending; #3820 #3821 next | — | — |
 | 06 | active | F: #3762 #3763 #3764 #3759 #3768; takes 13 in | — | — |
-| 07 | active | #3093 | — | — |
-| 08 | active | F: 3fc4527eda (#3745 #3731) read and tested, may go in | — | Large sets on that head |
+| 07 | active | E: eb3c9accd2 (#3093) read and tested; a small repair of `-body [list set b]` to come | — | — |
+| 08 | active | F: 3fc4527eda may go in; 7c08192f89 (#3817 #3813) read, runs on 06's next head | — | — |
 | 09 | active | #2969 closed, #2950 after the release (maintainer, 10:24Z) | — | — |
-| 10, 12, 16 | active | G: 41e8a68b60 in, 12: 67ff992de6 and 16: 174a3f7084 (#2978) read, may go in; H: #3625, design accepted | — | #2758: first Windows run |
-| 11 | active | G: 067360aa0d joined, steward run queued | — | 12, 16, `rust` |
-| 13 | active | F: 8c913db6ff (#3772 #3722 #3767 #3749) read, ready | — | — |
-| 14 | active | #3757 closed. #2551, #3010, #3745, #3752, #3754 and #3760 later | — | — |
-| 15 | active | G: 18d82c0c7b (#2744) in | — | — |
-| 17 | active | #2546: design accepted, two commits | — | — |
-| 18 | active | #3802, #2723 | #3090 merged | — |
+| 10, 12, 16 | active | G: their parts are in 7270d1b64a; H: #3625 on top of G | — | #2758: first Windows run |
+| 11 | active | G: 7270d1b64a read and tested, 02 may join it; new small runtime issues go in a second join | — | — |
+| 13 | active | F: 8c913db6ff ready; 13b37303c3 (#3787) and 4c7475fbf0 (#3789) read, runs on 06's next head | — | — |
+| 14 | active | E: 8426334c8a (#3760 #3754 #3608 #3752) read, my runs wait for 14's tests | — | #3788, #3825 |
+| 15 | active | G: 18d82c0c7b (#2744) in; #3797 #3798 #3799 | — | — |
+| 17 | active | I: 7764ec462d (#2546, #3827) read; joins after F | — | Stress run on the merged tree |
+| 18 | active | D: 5a75b52dfc (#3802 #2723 #3822) read, JetBrains build pending; #3831 follows; #3742 joins after F | — | — |
 | tcltest | active | — | — | — |
 | TclOO | active | #3617 closed. #3731 after the release | — | — |
 
