@@ -1079,3 +1079,33 @@ fn w210_an_expanded_literal_command_3801() {
     check_reports(&["8.5", "8.6", "9.0"], CASES);
     check_runs("8.5", CASES);
 }
+
+/// An arm of `switch` that `list` builds is read as its braced form.
+#[test]
+fn w210_an_arm_that_list_builds_3800() {
+    const CASES: &[Case] = &[
+        right(
+            "proc p {c} {switch $c a [list set b 1]; puts $b}\np 0",
+            &["b"],
+        ),
+        right(
+            "proc p {c} {switch $c a [list set d 1]; puts $b}\np 0",
+            &["b"],
+        ),
+        right(
+            "proc p {c} {switch $c a [list set b 1] default [list set b 2]; puts $b}\np 0",
+            &[],
+        ),
+        right(
+            "proc p {c} {switch $c a - b [list set b 1] default {set b 2}; puts $b}\np a",
+            &[],
+        ),
+        right(
+            "proc p {c} {switch $c a [list return 1] default [list set b 2]; puts $b}\np 0",
+            &[],
+        ),
+        // A procedure or a script may set any name.
+        missed("proc p {c} {switch $c a [list eval $c]; puts $b}\np 0", &["b"]),
+    ];
+    check(CASES);
+}
