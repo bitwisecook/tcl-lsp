@@ -22,6 +22,8 @@ use tcl_dialect::model::SpecSurface;
 pub const fn spec() -> CommandSpec {
     CommandSpec {
         name: "client_addr",
+        // NEVER_NUMERIC: the same value as `IP::client_addr`.
+        traits: Traits::NEVER_NUMERIC,
         surface: Some(SpecSurface::IRULES),
         arity: Arity::at_least(0),
         hover: Some(HoverSnippet {

@@ -22,6 +22,8 @@ use tcl_dialect::model::SpecSurface;
 pub const fn spec() -> CommandSpec {
     CommandSpec {
         name: "JSON::type",
+        // NEVER_NUMERIC: one of the type names in `return_value`.
+        traits: Traits::NEVER_NUMERIC,
         surface: Some(SpecSurface::IRULES),
         arity: Arity::at_least(0),
         hover: Some(HoverSnippet {

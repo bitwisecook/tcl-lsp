@@ -99,6 +99,7 @@ object DiagnosticCatalog {
         DiagnosticDef("W231", "warning", "W231: Constant list index out of range", true),
         DiagnosticDef("W232", "warning", "W232: Constant string index out of range", true),
         DiagnosticDef("W233", "warning", "W233: Division or modulo by a provably-zero divisor", true),
+        DiagnosticDef("W234", "warning", "W234: Operand of a prefix operator (!, not, -, +, ~) is a ...", true),
         DiagnosticDef("W240", "warning", "W240: Loop condition is a constant false", true),
         DiagnosticDef("W241", "warning", "W241: Loop is provably infinite", true),
         DiagnosticDef("W250", "warning", "W250: Instantiating an oo::abstract class", true),

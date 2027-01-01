@@ -22,6 +22,8 @@ use tcl_dialect::model::SpecSurface;
 pub const fn spec() -> CommandSpec {
     CommandSpec {
         name: "X509::subject_public_key_type",
+        // NEVER_NUMERIC: documented as `RSA`, `DSA` or `unknown`.
+        traits: Traits::NEVER_NUMERIC,
         surface: Some(SpecSurface::IRULES),
         arity: Arity::at_least(0),
         hover: Some(HoverSnippet {

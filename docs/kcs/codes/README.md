@@ -102,6 +102,7 @@ This index lists every per-code KCS page.
 - [W231 — lset index out of range](kcs-diagnostic-w231-lset-index-out-of-range.md)
 - [W232 — string index out of range](kcs-diagnostic-w232-string-index-out-of-range.md)
 - [W233 — divide or modulo by zero](kcs-diagnostic-w233-divide-by-zero.md)
+- [W234 — prefix operator before a string](kcs-diagnostic-w234-prefix-operator-before-string.md)
 - [W240 — loop condition is constant false](kcs-diagnostic-w240-loop-constant-false.md)
 - [W241 — loop is provably infinite](kcs-diagnostic-w241-loop-provably-infinite.md)
 - [W242 — loop termination not provable (opt-in)](kcs-diagnostic-w242-loop-termination-unprovable.md)

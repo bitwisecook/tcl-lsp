@@ -22,7 +22,11 @@ use tcl_dialect::model::SpecSurface;
 pub const fn spec() -> CommandSpec {
     CommandSpec {
         name: "IP::client_addr",
-        traits: Traits::PURE.union(Traits::CSE_CANDIDATE),
+        // NEVER_NUMERIC: an IPv4 address has three dots and an IPv6 address has colons.
+        // `IP::server_addr` is `0` before the server-side connection exists.
+        traits: Traits::PURE
+            .union(Traits::CSE_CANDIDATE)
+            .union(Traits::NEVER_NUMERIC),
         surface: Some(SpecSurface::IRULES),
         arity: Arity::at_least(0),
         hover: Some(HoverSnippet {

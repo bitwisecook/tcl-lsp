@@ -116,7 +116,7 @@ fn section_to_category(section: &str) -> &'static str {
 fn ai_category_override(code: &str) -> Option<&'static str> {
     Some(match code {
         "W100" => "security",
-        "W230" | "W231" | "W232" | "W233" | "W240" | "W241" | "W242" | "IRULE1005"
+        "W230" | "W231" | "W232" | "W233" | "W234" | "W240" | "W241" | "W242" | "IRULE1005"
         | "IRULE1006" | "IRULE1007" | "IRULE1008" | "IRULE1201" | "IRULE1202" => "control_flow",
         "W302" | "W304" | "IRULE2001" => "style",
         "IRULE2101" | "IRULE5001" => "performance",

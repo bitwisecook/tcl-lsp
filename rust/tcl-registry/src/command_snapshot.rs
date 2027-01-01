@@ -85,6 +85,7 @@ const TRAIT_FLAGS: &[(&str, Traits)] = &[
     ("loop_list_header", Traits::LOOP_LIST_HEADER),
     ("needs_start_cmd", Traits::NEEDS_START_CMD),
     ("never_inline_body", Traits::NEVER_INLINE_BODY),
+    ("never_numeric", Traits::NEVER_NUMERIC),
     ("not_proc_factory", Traits::NOT_PROC_FACTORY),
     ("opens_channel", Traits::OPENS_CHANNEL),
     ("performs_substitution", Traits::PERFORMS_SUBSTITUTION),

@@ -22,6 +22,8 @@ use tcl_dialect::model::SpecSurface;
 pub const fn spec() -> CommandSpec {
     CommandSpec {
         name: "http_uri",
+        // NEVER_NUMERIC: the same value as `HTTP::uri`.
+        traits: Traits::NEVER_NUMERIC,
         surface: Some(SpecSurface::IRULES),
         arity: Arity::at_least(0),
         hover: Some(HoverSnippet {

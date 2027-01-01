@@ -118,6 +118,7 @@ mod irules_advisory;
 mod oo_load;
 mod oo_next_chain;
 mod path_normalization;
+mod prefix_operand;
 mod proven;
 mod regex;
 mod security;

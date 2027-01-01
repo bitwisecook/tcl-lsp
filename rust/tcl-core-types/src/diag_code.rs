@@ -661,6 +661,7 @@ diagnostic_codes! {
     W231 => "W231", diag(Warning, true, "Constant list index out of range — lset raises a runtime error.");
     W232 => "W232", diag(Warning, true, "Constant string index out of range — string index/range/replace/insert silently return empty or no-op.");
     W233 => "W233", diag(Warning, true, "Division or modulo by a provably-zero divisor — raises 'divide by zero' at runtime.");
+    W234 => "W234", diag(Warning, true, "Operand of a prefix operator (`!`, `not`, `-`, `+`, `~`) is a string that is no number or boolean — raises an error at run time.");
     W240 => "W240", diag(Warning, true, "Loop condition is a constant false — body never executes.");
     W241 => "W241", diag(Warning, true, "Loop is provably infinite — constant-true condition with no break/return, zero/wrong-direction counter step.");
     W242 => "W242", diag(Hint, false, "Loop termination cannot be proven — counter not provably modified by the loop body or step.");

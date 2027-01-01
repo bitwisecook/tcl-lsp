@@ -124,6 +124,7 @@ const BOOL_TRAITS: &[(&str, Traits)] = &[
     ("loop_list_header", Traits::LOOP_LIST_HEADER),
     ("creates_scope_alias", Traits::CREATES_SCOPE_ALIAS),
     ("returns_path", Traits::RETURNS_PATH),
+    ("never_numeric", Traits::NEVER_NUMERIC),
     ("pure_evaluation", Traits::PURE_EVALUATION),
     ("destroys_variable", Traits::DESTROYS_VARIABLE),
     ("is_language_keyword", Traits::LANGUAGE_KEYWORD),

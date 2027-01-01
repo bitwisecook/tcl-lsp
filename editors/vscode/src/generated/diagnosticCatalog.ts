@@ -448,6 +448,13 @@ export const DIAGNOSTICS: DiagnosticDef[] = [
     defaultEnabled: true,
   },
   {
+    code: "W234",
+    section: "warning",
+    description:
+      "Operand of a prefix operator (`!`, `not`, `-`, `+`, `~`) is a string that is no number or boolean — raises an error at run time.",
+    defaultEnabled: true,
+  },
+  {
     code: "W240",
     section: "warning",
     description: "Loop condition is a constant false — body never executes.",

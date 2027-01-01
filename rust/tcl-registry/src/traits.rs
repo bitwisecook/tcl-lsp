@@ -1324,6 +1324,13 @@ declare_traits! {
     /// idiom or manual-page entry. A `rename` onto the name succeeds, and an
     /// unforced import onto it is not blocked.
     AbsentFromStockInterp => ABSENT_FROM_STOCK_INTERP, Packages, "absent from a stock interpreter's command table";
+
+    /// Every value it returns when it reads is a string that no release takes
+    /// for a number or a boolean (`HTTP::uri`, `IP::client_addr`, `open`).
+    /// Declare it only where the documentation fixes the shape of the value:
+    /// `HTTP::host` may be `10`, and `IP::server_addr` is `0` before the
+    /// server-side connection exists. W234 reads it.
+    NeverNumeric => NEVER_NUMERIC, Runtime, "never returns a number or a boolean";
 }
 
 /// Declare the required end-to-end example for every behavioural trait.
@@ -1387,6 +1394,7 @@ declare_trait_examples! {
     IsEventHandler => flow!("when HTTP_REQUEST {\n    set uri [HTTP::uri]\n    log local0. $uri\n}"; (0, "when"); (0, "when HTTP_REQUEST", "registers the deferred event handler"), (1, "HTTP::uri", "reads request data when the event fires"), (2, "$uri", "flows to the handler output"));
     UnnormalisedHttpGetter => flow!("when HTTP_REQUEST {\n    set path [HTTP::path]\n    HTTP::respond 200 content $path\n}"; (1, "HTTP::path"); (1, "HTTP::path", "returns attacker-controlled, unnormalised path data"), (2, "$path", "reaches an output without protection and reports taint"));
     RequiresHttpContext => flow!("when HTTP_REQUEST {\n    HTTP::respond 200\n    HTTP::header value Host\n}"; (2, "HTTP::header"); (1, "HTTP::respond 200", "commits the HTTP response"), (2, "HTTP::header", "requires the now-unavailable HTTP transaction and is diagnosed"));
+    NeverNumeric => flow!("when HTTP_REQUEST {\n    set uri [HTTP::uri]\n    if {$uri starts_with \"/admin\"} { reject }\n}"; (1, "HTTP::uri"); (1, "HTTP::uri", "returns text that is never a number"), (2, "$uri starts_with", "compares the value as text"));
     ReturnsPath => flow!("set base /srv/app\nset path [file join $base data.txt]\nputs $path"; (1, "file"); (0, "/srv/app", "supplies a path component"), (1, "file join", "returns a filesystem path"), (2, "$path", "carries that path to the caller"));
     IsUnescape => flow!("set encoded [gets stdin]\nset decoded [encoding convertfrom utf-8 $encoded]\nputs $decoded"; (1, "encoding"); (0, "[gets stdin]", "supplies encoded attacker-controlled data"), (1, "encoding convertfrom", "decodes and can reintroduce dangerous characters"), (2, "$decoded", "remains tainted at the output"));
     ProducesCanonicalList => flow!("set user [gets stdin]\nset command [list puts $user]\neval $command"; (1, "list"); (0, "[gets stdin]", "supplies one dynamic value"), (1, "list puts $user", "quotes it into canonical list form"), (2, "eval $command", "preserves it as one argument during evaluation"));
