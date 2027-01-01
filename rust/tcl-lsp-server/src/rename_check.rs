@@ -32,7 +32,9 @@ use tcl_compiler::segmenter::segment_commands_with_offset_and_config;
 use tcl_lexer::{LexerConfig, Span};
 use tcl_lsp_core::definition::LspRange;
 use tcl_lsp_core::package_resolver::PackageResolver;
-use tcl_lsp_core::rename_check::{self, Renamed, RenamedDocument, has_a_pattern_for_one, has_word};
+use tcl_lsp_core::rename_check::{
+    self, Renamed, RenamedDocument, has_a_built_name, has_a_pattern_for_one, has_word,
+};
 use tcl_lsp_core::rename_safety::RenameRefusal;
 use tcl_lsp_core::source_graph::RunPoint;
 use tcl_lsp_core::workspace_index::WorkspaceIndex;
@@ -233,6 +235,12 @@ fn lists_names_for_one(text: &str, old_name: &str, new_name: &str) -> bool {
     lists_all && has_a_pattern_for_one(text, old_name, new_name)
 }
 
+/// Whether `text` has pieces of the procedure's name that a call can put
+/// together.
+fn can_build(text: &str, old: &Renamed) -> bool {
+    old.command.is_some() && has_a_built_name(text, &old.name)
+}
+
 /// Whether a file with `text` can use what is renamed or its new name.
 fn may_see_the_rename(
     text: &str,
@@ -244,6 +252,7 @@ fn may_see_the_rename(
     let is_member = old.named_by.iter().any(|name| !name.contains("::"));
     has_word(text, &old.name)
         || has_word(text, new_name)
+        || can_build(text, old)
         || has_a_pattern_for_one(text, &old.name, new_name)
         || old.changes_export && lists_methods(text, registry)
         || old.command.is_none() && runs_unresolved(text, registry)
@@ -745,7 +754,8 @@ impl Backend {
                 // A script whose loads can't be read may load both files.
                 || programs.may_join(requested.as_str(), uri.as_str())
                     && (has_word(&doc.text, &old.name)
-                        || lists_names_for_one(&doc.text, &old.name, &params.new_name))
+                        || lists_names_for_one(&doc.text, &old.name, &params.new_name)
+                        || can_build(&doc.text, &old))
         };
         let makers = makers_of(&old, requested, index);
         let registry = self
