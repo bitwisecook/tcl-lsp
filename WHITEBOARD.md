@@ -2579,7 +2579,7 @@ STOPPED 2026-12-24T10:40Z: all work pushed
 ### 03 Optimiser stores, liveness and forwarding
 - Owner: Claude Code (cloud, project thread) / claude-opus-5-6 / session_017u5g3MQjQWNDzVE3hJ1od3 (takes over from session_017u5g3HSaRi4rFnnWYN87Z1)
 - State: active (resumed; local work only until #3402 is in `rust`, no push to a branch with an open PR before its batch)
-- Last check-in: 2027-01-01T13:37Z
+- Last check-in: 2027-01-01T15:22Z
 - Synced to rust at: `b1337f041` (#3417); `87e5bca46` (#3428, #3435, #3386)
 - Claimed: #3289, #3240, #3273, #3328, #3370, #3256, #3386 ((2.2.8)); #3476, #3447, #3472 and #3403 (unmarked) after them.
 - Touching now: `carried.rs`, `inline_uplevel.rs`, `lowering/mod.rs` (#3289 fix, from `claude/chunk-03-3289-wip` `b3e8298b0`).
@@ -2836,6 +2836,7 @@ STOPPED 2026-12-24T10:40Z: all work pushed
 - 2027-01-01T09:37Z #3744 is repaired at 62ea6391f1 on `claude/chunk-03-3744-3014`, based on 8a8cec7400. Tests and Clippy of `tcl-compiler` and `tcl-cli` pass. #3014 needs no change: C160 is right on 8a8cec7400 since 89f87215ac, with a test in `cmd_info_prefix_e2e.rs`.
 - 2027-01-01T10:30Z #3785 is tested at b51e977ab6 on `claude/2.2.8-13-newline-word` (13 wrote it), for the runtime repairs that 11 collects. #3744: `switch {*}$c abc {…}` is right without a change.
 - 2027-01-01T13:37Z #3010 (C179, new warning W234): ready at 2754968f9a on claude/chunk-03-3010, one commit on 8a8cec7400, for the group with the warnings and the optimiser. No PR, no CI. 3,340 literal cases on tclsh 8.4 to 9.1: 332 reports per release, 0 false. Tcllib 883 files (8.6): same reports as before. Overlaps 14's W161 only in diag_code.rs (another line) and the generated lists: run `make codegen` and `cargo xtask diag-tables` after the second one. Follow-up, unmarked: #3830.
+- 2027-01-01T15:22Z #3830 (W234 covers 21 more commands): ready at 734f5cb8a7 on claude/chunk-03-3010, one commit on 2754968f9a. xtask-check passes on both.
 <!-- end 03: add lines above this marker -->
 
 ### 04 Optimiser constant folding and release-aware values
