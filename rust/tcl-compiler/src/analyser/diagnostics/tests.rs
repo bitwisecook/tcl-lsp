@@ -4395,6 +4395,11 @@ fn a_builtin_found_through_the_namespace_path_is_known_3836() {
             false,
         ),
         ("namespace eval oo {class create D}\n", false),
+        ("namespace eval tcltest {test a-1 {} {} {}}\n", true),
+        (
+            "package require tcltest\nnamespace eval tcltest {test a-1 {} {} {}}\n",
+            false,
+        ),
         ("oo::class create C\ndefine C {method m {} {}}\n", true),
         ("namespace path ::oo\nnosuch C\n", true),
         (

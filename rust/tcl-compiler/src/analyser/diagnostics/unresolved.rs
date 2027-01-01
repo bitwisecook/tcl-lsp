@@ -133,16 +133,6 @@ struct KnownNameTiers {
     candidates: Vec<String>,
 }
 
-impl KnownNameTiers {
-    /// Whether the registry has the qualified name `candidate`. Most of its
-    /// qualified names have no leading `::` (`oo::define`).
-    fn registers(&self, candidate: &str) -> bool {
-        self.registry_names.contains(candidate)
-            || (candidate.strip_prefix("::"))
-                .is_some_and(|name| name.contains("::") && self.registry_names.contains(name))
-    }
-}
-
 /// Group `(qualified_name, establishing_offset)` pairs by their
 /// `::`-tail — shared by the proc and class def maps in
 /// [`Analyser::build_w123_known_names`] and its siblings
@@ -772,6 +762,26 @@ impl Analyser {
         registry_names
     }
 
+    /// Whether the qualified name `candidate` is one of Tcl's own commands.
+    /// Most of them are registered without the leading `::` (`oo::define`). A
+    /// package's command isn't: it exists only once the package is loaded.
+    fn is_qualified_builtin(&self, known: &KnownNameTiers, candidate: &str) -> bool {
+        if known.registry_names.contains(candidate) {
+            return true;
+        }
+        let Some(name) = candidate.strip_prefix("::") else {
+            return false;
+        };
+        if !name.contains("::") || !known.registry_names.contains(name) {
+            return false;
+        }
+        let generation = self.analysis_context();
+        (generation
+            .context()
+            .resolve_spec(generation.commands(), name))
+        .is_some_and(|spec| spec.required_package.is_none())
+    }
+
     /// Build the [`KnownNameTiers`] sets consulted by the unresolved-command
     /// pass: registry names enabled in the active dialect, user proc / class /
     /// alias / ensemble simple-name tails, inline-stub names, and the
@@ -1398,7 +1408,8 @@ impl Analyser {
         // `rename ::tcl::mathfunc::sin {}`, must not resolve here either —
         // confirmed against tclsh 9.0.4).
         if let Some(candidate) = resolution_candidates.iter().find(|cand| {
-            known.registers(cand) && !self.qualified_name_deleted_before(cand, range.start())
+            self.is_qualified_builtin(known, cand)
+                && !self.qualified_name_deleted_before(cand, range.start())
         }) {
             return BindingKnowledge::Must(spec_target(candidate));
         }
