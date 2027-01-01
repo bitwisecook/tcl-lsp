@@ -20,6 +20,8 @@
 //! unshared `Tcl_Obj`.
 
 use super::{VarId, Vm, elem_ref};
+use tcl_cmd_core::CmdError;
+
 use crate::value::Value;
 use crate::vars::{VarCell, VarState};
 
@@ -35,6 +37,47 @@ impl Vm {
     ) -> Option<Value> {
         let value = self.held_value(name, key)?;
         value.extend_list(items).then(|| value.clone())
+    }
+
+    /// Append `texts` to the text in `name`, or in its element `key`, without
+    /// copying the text. `None`, with nothing changed, as for
+    /// [`extend_held_list`](Self::extend_held_list).
+    pub(crate) fn extend_held_text(
+        &mut self,
+        name: &str,
+        key: Option<&str>,
+        texts: &[Value],
+    ) -> Option<Value> {
+        let value = self.held_value(name, key)?;
+        value.extend_text(texts).then(|| value.clone())
+    }
+
+    /// The new value `lset` gives `list`, the one `name` holds: the same value,
+    /// changed in place, where the variable alone holds it.
+    ///
+    /// # Errors
+    ///
+    /// As [`lset_path`](tcl_cmd_core::list::lset_path), with nothing changed.
+    pub(crate) fn lset_held_list(
+        &mut self,
+        name: Option<&str>,
+        mut list: Value,
+        indices: &[Value],
+        value: Value,
+    ) -> Result<Value, CmdError> {
+        let release = self.runtime_version();
+        let path = tcl_cmd_core::list::lset_path(self, &list, indices, release)?;
+        // `list` and the variable, if nothing else holds it.
+        if list.handles() == 2
+            && let Some(held) = name.and_then(|name| self.held_value(name, None))
+            && held.is_same_object(&list)
+        {
+            drop(list);
+            held.set_list_element(&path, value);
+            return Ok(held.clone());
+        }
+        list.set_list_element(&path, value);
+        Ok(list)
     }
 
     /// The value of `name`, or of its element `key`, for a change in place.
@@ -107,5 +150,54 @@ mod tests {
         ] {
             assert!(vm.held_value(name, key).is_none(), "{name} {key:?}");
         }
+    }
+
+    /// Whether the variable `v` that `setup` sets is still the same object after
+    /// a procedure runs `script`.
+    fn keeps_the_object(setup: &str, script: &str) -> bool {
+        let mut vm = Vm::new();
+        vm.set_compiler(Box::new(BytecodeCompileService::default()));
+        vm.eval_source(&format!("proc p {{}} {{global v w; {script}}}; {setup}"))
+            .expect("evaluate");
+        let object = |vm: &Vm| vm.var_get("v").expect("v").address();
+        let before = object(&vm);
+        vm.eval_source("p").expect("evaluate");
+        before == object(&vm)
+    }
+
+    #[test]
+    fn a_value_that_only_the_variable_holds_changes_in_place() {
+        for script in [
+            "lset v 0 x",
+            "lset v 1 0 x",
+            "lset v {1 1} x",
+            "set c lset; $c v 1 0 x",
+        ] {
+            assert!(
+                keeps_the_object("set v [list a [list b c]]", script),
+                "{script}"
+            );
+            assert!(
+                !keeps_the_object("set v [list a [list b c]]; set w $v", script),
+                "{script}"
+            );
+        }
+        for script in ["append v x", "append v x y", "set c append; $c v x"] {
+            assert!(keeps_the_object("set v a; append v b", script), "{script}");
+            assert!(
+                !keeps_the_object("set v a; append v b; set w $v", script),
+                "{script}"
+            );
+        }
+    }
+
+    /// tclsh raises the same error, but has changed the list by then.
+    #[test]
+    fn a_refused_lset_leaves_a_constant_as_it_is() {
+        let mut vm = Vm::new();
+        vm.set_compiler(Box::new(BytecodeCompileService::default()));
+        vm.eval_source("const c [list a [list b]]; catch {lset c 0 x}; catch {lset c 1 0 x}")
+            .expect("evaluate");
+        assert_eq!(&*vm.var_get("c").expect("c").to_str(), "a b");
     }
 }

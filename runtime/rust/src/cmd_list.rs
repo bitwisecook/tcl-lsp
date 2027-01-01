@@ -391,8 +391,12 @@ fn lset(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     };
     let value = argv[argv.len() - 1];
     let release = interp.runtime_version();
-    let newlist = match list_core::lset(interp, &listobj, &argv[2..argv.len() - 1], value, release)
-    {
+    // A store that will be refused leaves the variable's list as it is.
+    let kept = (interp.store_escapes(&base) || interp.is_constant(&base))
+        .then(|| crate::obj::Owned::share(listobj));
+    let set = list_core::lset(interp, &listobj, &argv[2..argv.len() - 1], value, release);
+    drop(kept);
+    let newlist = match set {
         Ok(l) => l,
         Err(e) => return interp.report_cmd_error(e),
     };
@@ -850,6 +854,44 @@ mod tests {
                 }
             }
         }
+    }
+
+    /// The object of `v` after `setup`, and whether `script` keeps it.
+    fn keeps_the_object(setup: &str, script: &str) -> bool {
+        counters::reset();
+        let kept = {
+            let mut i = Interp::new();
+            assert_eq!(i.eval_str(setup.as_bytes()), Code::Ok, "{setup}");
+            let before = i.var_get(b"v");
+            assert_eq!(i.eval_str(script.as_bytes()), Code::Ok, "{script}");
+            before.is_some() && before == i.var_get(b"v")
+        };
+        assert_eq!(counters::finalize(), 0);
+        kept
+    }
+
+    #[test]
+    fn lset_changes_a_list_that_only_the_variable_holds_in_place() {
+        for script in ["lset v 0 x", "lset v 1 0 x", "lset v 2 x", "lset v 1 $v"] {
+            assert_eq!(
+                keeps_the_object("set v [list a [list b c]]", script),
+                script != "lset v 1 $v",
+                "{script}"
+            );
+            assert!(
+                !keeps_the_object("set v [list a [list b c]]; set w $v", script),
+                "{script}"
+            );
+        }
+    }
+
+    /// tclsh raises the same error, but has changed the list by then.
+    #[test]
+    fn a_refused_lset_leaves_a_constant_as_it_is() {
+        assert_eq!(
+            ok(b"const c [list a [list b]]; catch {lset c 0 x}; catch {lset c 1 0 x}; set c"),
+            b"a b"
+        );
     }
 
     #[test]

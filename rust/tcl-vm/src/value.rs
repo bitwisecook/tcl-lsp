@@ -125,6 +125,9 @@ const UNMEASURED: u64 = u64::MAX;
 enum IntRep {
     /// No typed rep: the value *is* its string (string is always `Some`).
     Str,
+    /// Text that `append` grows in place. The value has no string beside it:
+    /// its first read makes it [`IntRep::Str`].
+    Growing(String),
     /// A normalised path whose original spelling is cached separately.
     Path(Rc<NormalisedPath>),
     /// A byte array, whose string has one character a byte.
@@ -275,7 +278,12 @@ impl Value {
         if let Some(text) = self.0.string.borrow().as_ref() {
             return (text.clone(), false);
         }
+        let mut grown = false;
         let (generated, past_cap) = match &*self.0.intrep.borrow() {
+            IntRep::Growing(text) => {
+                grown = true;
+                (TclText::utf8(text.as_str()), false)
+            }
             IntRep::Str => (TclText::from(""), false),
             IntRep::Path(path) => (TclText::from_bytes(path.bytes().to_vec()), false),
             IntRep::Bytes(bytes) => (bytes_text(bytes), false),
@@ -291,6 +299,9 @@ impl Value {
         };
         if !past_cap {
             *self.0.string.borrow_mut() = Some(generated.clone());
+        }
+        if grown {
+            *self.0.intrep.borrow_mut() = IntRep::Str;
         }
         (generated, past_cap)
     }
@@ -357,6 +368,7 @@ impl Value {
             }
             IntRep::Double(_) => true,
             IntRep::Str
+            | IntRep::Growing(_)
             | IntRep::Bytes(_)
             | IntRep::Path(_)
             | IntRep::List(_)
@@ -526,6 +538,7 @@ impl Value {
             IntRep::Int(n) => return Ok(*n != 0),
             IntRep::Double(f) => return Ok(*f != 0.0),
             IntRep::Str
+            | IntRep::Growing(_)
             | IntRep::Bytes(_)
             | IntRep::Path(_)
             | IntRep::List(_)
@@ -606,6 +619,86 @@ impl Value {
         obj.measure.set(UNMEASURED);
         obj.string_typed.set(false);
         true
+    }
+
+    /// Append `texts` in place, as `Tcl_AppendObjToObj` does to an unshared
+    /// string. `false`, with nothing changed, for a shared value, one that
+    /// holds another type, or where nothing would be appended.
+    pub(crate) fn extend_text(&mut self, texts: &[Self]) -> bool {
+        let Some(obj) = Rc::get_mut(&mut self.0) else {
+            return false;
+        };
+        let texts: Vec<TclText> = texts.iter().map(Self::to_text).collect();
+        let Some(texts) = texts
+            .iter()
+            .map(TclText::as_utf8)
+            .collect::<Option<Vec<&str>>>()
+        else {
+            return false;
+        };
+        let added: usize = texts.iter().map(|text| text.len()).sum();
+        if added == 0 {
+            return false;
+        }
+        let intrep = obj.intrep.get_mut();
+        if matches!(intrep, IntRep::Str) {
+            let string = obj.string.get_mut();
+            let Some(text) = string.as_ref().and_then(TclText::as_utf8) else {
+                return false;
+            };
+            let mut grown = String::with_capacity(text.len() + added);
+            grown.push_str(text);
+            *string = None;
+            *intrep = IntRep::Growing(grown);
+        }
+        let IntRep::Growing(grown) = intrep else {
+            return false;
+        };
+        for text in texts {
+            grown.push_str(text);
+        }
+        obj.measure.set(UNMEASURED);
+        obj.string_typed.set(true);
+        true
+    }
+
+    /// Make `value` the element that `path` leads to, an index a level, one
+    /// equal to a level's length appending to it. A level this value alone
+    /// holds changes in place, and a shared one is copied first, as
+    /// `TclLsetFlat` does. `path` comes from
+    /// [`lset_path`](tcl_cmd_core::list::lset_path), which has read each level.
+    pub(crate) fn set_list_element(&mut self, path: &[usize], value: Self) {
+        let mut level = self;
+        for &at in path {
+            let items = level.own_list();
+            if at == items.len() {
+                items.push(Self::list(Vec::new()));
+            }
+            level = &mut items[at];
+        }
+        *level = value;
+    }
+
+    /// The elements of a list, to be changed: the value is this handle's own
+    /// and has no string any more.
+    fn own_list(&mut self) -> &mut Vec<Self> {
+        let held = self.list_rep().unwrap_or_default();
+        if Rc::get_mut(&mut self.0).is_none() {
+            *self = Self::list(held.to_vec());
+        }
+        drop(held);
+        let obj = Rc::get_mut(&mut self.0).expect("the value is this handle's own");
+        *obj.string.get_mut() = None;
+        obj.measure.set(UNMEASURED);
+        obj.string_typed.set(false);
+        let intrep = obj.intrep.get_mut();
+        if let IntRep::ParsedList(held) = intrep {
+            *intrep = IntRep::List(std::mem::take(held));
+        }
+        let IntRep::List(held) = intrep else {
+            unreachable!("the value was read as a list");
+        };
+        Rc::make_mut(held)
     }
 
     fn list_rep(&self) -> Result<Rc<Vec<Value>>, TclError> {
@@ -754,7 +847,8 @@ impl Value {
     /// `TclStringMatchObj` asks of the string before it reads both operands
     /// by character.
     pub(crate) fn is_untyped_or_string(&self) -> bool {
-        self.is_string_typed() || matches!(&*self.0.intrep.borrow(), IntRep::Str)
+        self.is_string_typed()
+            || matches!(&*self.0.intrep.borrow(), IntRep::Str | IntRep::Growing(_))
     }
 
     /// Replace a list representation after a string, regexp or script read.
@@ -796,6 +890,7 @@ impl Value {
         }
         let total = match &*self.0.intrep.borrow() {
             IntRep::Str | IntRep::Path(_) => return 0,
+            IntRep::Growing(text) => return text.len() as u64,
             IntRep::Bytes(bytes) => bytes_text(bytes).as_bytes().len() as u64,
             IntRep::Bool(_) => return 1,
             IntRep::Int(i64::MIN) => number::print_wide(i64::MIN).len() as u64,
@@ -820,10 +915,21 @@ impl Value {
         total
     }
 
+    /// How many handles this object has.
+    pub(crate) fn handles(&self) -> usize {
+        Rc::strong_count(&self.0)
+    }
+
     /// Whether two handles refer to the same Tcl value object.
     #[must_use]
     pub(crate) fn is_same_object(&self, other: &Self) -> bool {
         Rc::ptr_eq(&self.0, &other.0)
+    }
+
+    /// Where the object is, without a handle that would make it shared.
+    #[cfg(test)]
+    pub(crate) fn address(&self) -> usize {
+        Rc::as_ptr(&self.0).addr()
     }
 
     pub(crate) fn normalised_path(&self) -> Option<Rc<NormalisedPath>> {
@@ -845,6 +951,9 @@ impl Value {
     /// one a comparison made is C's `int`.
     pub(crate) fn representation(&self, release: tcl_dialect::TclVersion) -> String {
         use tcl_cmd_core::representation::{Internal, Representation, describe};
+        if matches!(&*self.0.intrep.borrow(), IntRep::Growing(_)) {
+            let _ = self.to_text();
+        }
         let string = self.0.string.borrow().clone();
         let address = |p: *const ()| p as usize;
         let (type_name, internal) = match &*self.0.intrep.borrow() {
@@ -856,7 +965,7 @@ impl Value {
                 Some("bytearray"),
                 Internal::Words(address(Rc::as_ptr(bytes).cast()), 0),
             ),
-            IntRep::Str => (None, Internal::None),
+            IntRep::Str | IntRep::Growing(_) => (None, Internal::None),
             IntRep::Path(path) => (
                 Some("path"),
                 Internal::Words(address(Rc::as_ptr(path.bytes()).cast()), 0),

@@ -26,6 +26,7 @@
 //! (→ `Ok`), `Error`/`Break`/`Continue` propagate to the top of this `run`
 //! (where `catch`, which invoked us via `eval_source`, observes them).
 
+use std::borrow::Cow;
 use std::collections::HashMap;
 use std::rc::Rc;
 
@@ -2490,6 +2491,22 @@ impl Vm {
         }
     }
 
+    /// The variable the next instruction of `f` stores into.
+    fn stored_next(f: &Frame) -> Option<Cow<'_, str>> {
+        let next = f.asm.instructions.get(f.pc)?;
+        match next.op {
+            Op::STORE_SCALAR1 | Op::STORE_SCALAR4 => {
+                let slot = usize::try_from(imm0(next)).ok()?;
+                let name = f.asm.lvt.entries().get(slot)?;
+                Some(Cow::Borrowed(name.as_str()))
+            }
+            Op::STORE_STK | Op::STORE_SCALAR_STK => {
+                Some(Cow::Owned(f.stack.last()?.to_str().to_string()))
+            }
+            _ => None,
+        }
+    }
+
     /// How the release finds the array `base` of the element `instruction`
     /// names: by its slot where a script compiled in a procedure's frame names
     /// a compiled local of it.
@@ -4628,10 +4645,20 @@ impl Vm {
             // Append / lappend (LVT scalar + array forms)
             Op::APPEND_SCALAR1 | Op::APPEND_SCALAR4 => {
                 let name = lvt_name(imm0(instr));
+                // `append v a b` pops one append's result before the next.
+                if f.last_result.handles() > 1 {
+                    f.last_result = Value::empty();
+                }
                 let v = pop(f);
-                let cur = self.get_var(&name);
-                let nv = tcl_cmd_core::var::append_bytes(self, cur, std::slice::from_ref(&v));
-                let stored = try_op!(self.store_var_result(&name, nv));
+                let stored = if let Some(stored) =
+                    self.extend_held_text(&name, None, std::slice::from_ref(&v))
+                {
+                    stored
+                } else {
+                    let cur = self.get_var(&name);
+                    let nv = tcl_cmd_core::var::append_bytes(self, cur, std::slice::from_ref(&v));
+                    try_op!(self.store_var_result(&name, nv))
+                };
                 f.stack.push(stored);
             }
             Op::APPEND_ARRAY1 | Op::APPEND_ARRAY4 => {
@@ -4639,9 +4666,15 @@ impl Vm {
                 let v = pop(f);
                 let key = pop(f).to_str();
                 try_op!(self.slot_element_lookup(&name, &key, VarOp::Set));
-                let cur = self.get_array_elem(&name, &key);
-                let nv = tcl_cmd_core::var::append_bytes(self, cur, std::slice::from_ref(&v));
-                let stored = try_op!(self.store_elem_result(&name, &key, nv));
+                let stored = if let Some(stored) =
+                    self.extend_held_text(&name, Some(&key), std::slice::from_ref(&v))
+                {
+                    stored
+                } else {
+                    let cur = self.get_array_elem(&name, &key);
+                    let nv = tcl_cmd_core::var::append_bytes(self, cur, std::slice::from_ref(&v));
+                    try_op!(self.store_elem_result(&name, &key, nv))
+                };
                 f.stack.push(stored);
             }
             Op::LAPPEND_SCALAR1 | Op::LAPPEND_SCALAR4 => {
@@ -4710,9 +4743,15 @@ impl Vm {
             Op::APPEND_STK => {
                 let v = pop(f);
                 let name = pop(f).to_str();
-                let cur = self.get_var(&name);
-                let nv = tcl_cmd_core::var::append_bytes(self, cur, std::slice::from_ref(&v));
-                let stored = try_cmd!(self.store_var_result(&name, nv));
+                let stored = if let Some(stored) =
+                    self.extend_held_text(&name, None, std::slice::from_ref(&v))
+                {
+                    stored
+                } else {
+                    let cur = self.get_var(&name);
+                    let nv = tcl_cmd_core::var::append_bytes(self, cur, std::slice::from_ref(&v));
+                    try_cmd!(self.store_var_result(&name, nv))
+                };
                 f.stack.push(stored);
             }
             Op::LAPPEND_STK => {
@@ -4736,9 +4775,15 @@ impl Vm {
                 let v = pop(f);
                 let key = pop(f).to_str();
                 let name = pop(f).to_str();
-                let cur = self.get_array_elem(&name, &key);
-                let nv = tcl_cmd_core::var::append_bytes(self, cur, std::slice::from_ref(&v));
-                let stored = try_op!(self.store_elem_result(&name, &key, nv));
+                let stored = if let Some(stored) =
+                    self.extend_held_text(&name, Some(&key), std::slice::from_ref(&v))
+                {
+                    stored
+                } else {
+                    let cur = self.get_array_elem(&name, &key);
+                    let nv = tcl_cmd_core::var::append_bytes(self, cur, std::slice::from_ref(&v));
+                    try_op!(self.store_elem_result(&name, &key, nv))
+                };
                 f.stack.push(stored);
             }
             Op::LAPPEND_ARRAY_STK => {
@@ -6122,14 +6167,9 @@ impl Vm {
                 let list = pop(f);
                 let value = pop(f);
                 let index_list = pop(f);
-                let release = self.runtime_version();
-                match tcl_cmd_core::list::lset(
-                    self,
-                    &list,
-                    std::slice::from_ref(&index_list),
-                    value,
-                    release,
-                ) {
+                let name = Self::stored_next(f);
+                let indices = std::slice::from_ref(&index_list);
+                match self.lset_held_list(name.as_deref(), list, indices, value) {
                     Ok(r) => f.stack.push(r),
                     Err(e) => return Tick::Return(self.cmd_error(e)),
                 }
@@ -6145,8 +6185,8 @@ impl Vm {
                     return Tick::Return(err("lsetFlat: stack underflow"));
                 }
                 let path = f.stack.split_off(f.stack.len() - num_indices);
-                let release = self.runtime_version();
-                match tcl_cmd_core::list::lset(self, &list, &path, value, release) {
+                let name = Self::stored_next(f);
+                match self.lset_held_list(name.as_deref(), list, &path, value) {
                     Ok(r) => f.stack.push(r),
                     Err(e) => return Tick::Return(self.cmd_error(e)),
                 }
