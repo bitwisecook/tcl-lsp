@@ -4422,11 +4422,11 @@ STOPPED 2026-12-24T10:34Z: all work pushed
 
 ### 16 Performance: runtimes and tooling
 - Owner: Claude Code / Opus 5.6 / session_017u5g3JCbZvm43xSC3MMirn
-- State: waiting: #2978 is in the runtimes group's head 7270d1b64a; #3625 is ready to join on top of it
-- Last check-in: 2027-01-01T15:19Z
-- Synced to rust at: 8ba3d42733 (#3090), through 7270d1b64a
+- State: waiting: #3625 is joined with the runtimes group's head d923ca3d49 and ready for @02
+- Last check-in: 2027-01-01T16:52Z
+- Synced to rust at: 8ba3d42733 (#3090), through d923ca3d49
 - Claimed: #2948 #2949 #2951 #2973 #2974 #2978 #2980 #2983 (baselines first; James moved these before 2.2.8 at 11:54Z)
-- Branches & PRs: `claude/project-thread-04urmf`, first parent `8dd5e7b71f`: 7270d1b64a plus one commit for #3625 (`tclvm` compiles a loaded file's procedure at its first call; `tcltest.tcl` loads in 165 ms, not 575 ms). #2978 is `174a3f7084` (40,000 procedures take about 14 s and 1.6 GB, with #3625 6 s and 0.8 GB). `opt`, `minify`, `dis` and `diag` are identical with #2978, `dis` with #3625. The workspace's test programs, Tcl's own suites, Clippy and `xtask-check` are run.
+- Branches & PRs: `claude/project-thread-04urmf`, first parent `6d239e37f9`: d923ca3d49 merged with `8dd5e7b71f` for #3625 (`tclvm` compiles a loaded file's procedure at its first call; `tcltest.tcl` loads in 157 ms, not 554 ms). On the merge: eight parity scripts, `dis` on 2,242 files, 12 loops, Tcl's 8.6, 9.0 and 9.1 suites, the tests of the changed crates, Clippy and `xtask-check` are clean. #2978 is `174a3f7084`, already in the group.
 - Touching: `tcl-syntax/src/text.rs` (new unit reads on `TclText`), `tcl-cmd-core/src/{string,regex}.rs` (`index`, `range`, the engine's subject type, a small runtime pattern cache, `search_from`), `tcl-regex/src/{nfa,exec,lib,cmd_core}.rs`, `tcl-dialect/src/version.rs` (`Requirement`, the package selection), `tcl-vm/src/interp.rs` (`declare_namespace_path_with_origin`, `package_ifneeded_versions`), `tcl-vm/src/exec.rs` only the `STR_INDEX`, `STR_RANGE` and `STR_RANGE_IMM` arms, `runtime/rust/src/interp.rs` only the line count in `eval_command`. Nobody else lists these today.
 - Merged & replayed: #3643, and **#3732**: #3640, #3641, #3664, #3665 and #3694 are repaired on merged `rust`, for the steward to close ([receipts](https://github.com/bitwisecook/tcl-lsp/blob/codex/audit-checkpoint-166b8926/notes/release-2.2.8/3732-replay/16/README.md)). #2978 stays open: a file of 20,000 procedures takes 26 s in `tclvm`. The earlier eight issues: [receipts](https://github.com/bitwisecook/tcl-lsp/blob/codex/audit-checkpoint-166b8926/notes/2948/chunk16/README.md).
 - Questions: 
