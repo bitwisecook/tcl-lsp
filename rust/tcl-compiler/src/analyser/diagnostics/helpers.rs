@@ -2048,26 +2048,28 @@ fn harvest_dict_with_suppression(
                 continue;
             }
             s.dict_vars.insert(dvar.clone());
-            let literal = (!linked.contains(&dvar))
-                .then(|| dictionary_value_at_body(fu, (bn, idx), &dvar, registry))
-                .flatten();
-            let Some(binders) = literal
-                .as_deref()
-                .and_then(|literal| dict_body(registry, command, args, literal))
+            let value = dictionary_value_at_body(fu, (bn, idx), &dvar, registry);
+            // A write through a link may change the keys.
+            let literal = value.as_ref().filter(|_| !linked.contains(&dvar));
+            let Some(binders) =
+                literal.and_then(|literal| dict_body(registry, command, args, literal))
             else {
-                s.dict_with_any_unknown = true;
-                // `dict update` names the variables it may set.
                 let binders = dict_body(registry, command, args, "").unwrap_or_default();
+                // `dict update` names the variables it may set. For a linked
+                // dictionary only these are uncertain.
+                let mut all_named = value.is_some() && !binders.is_empty();
                 for binder in &binders {
                     if let DictBinder::Variable { variable, .. } = binder
                         && let Some(word) = args.get(*variable)
                     {
+                        all_named &= !word.contains(['$', '[', '\\', '(']);
                         s.dict_with_known_keys
                             .entry(crate::naming::normalise_var_name(word).to_owned())
                             .or_default()
                             .push((bn, idx));
                     }
                 }
+                s.dict_with_any_unknown |= !all_named;
                 if binders.is_empty() {
                     s.dict_with_unknown_keys.push((bn, idx));
                 }

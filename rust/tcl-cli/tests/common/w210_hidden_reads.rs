@@ -703,6 +703,15 @@ fn dict_with_opens_a_linked_dictionary_3819() {
             &[],
         ),
         (&program("set d {k 1}; dict with d {puts $z}"), &[(2, 14)]),
+        // `dict update` sets only the variable it names.
+        (
+            &program("set d {}; upvar 0 d e\ndict update d k q {set q 1}\nputs $b"),
+            &[(4, 6)],
+        ),
+        (
+            &program("set d {}; upvar 0 d e; dict set e k 1\ndict update d k q {puts $q}"),
+            &[],
+        ),
     ]);
 }
 
