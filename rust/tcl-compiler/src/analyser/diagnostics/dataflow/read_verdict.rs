@@ -485,6 +485,7 @@ impl Analyser {
         }
         if self.rebound_name_read(fu, read)
             || self.only_in_unread_arguments(frame, read)
+            || self.only_where_a_procedure_has_it(read.span, read.name, frame.in_procedure)
             || self.only_where_a_handler_binds_it(read)
         {
             return Verdict::Silent;

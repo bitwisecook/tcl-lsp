@@ -317,7 +317,10 @@ fn reportable(fact: &FactView) -> Option<Existence> {
 /// Whether the command the source spells `command` destroys a variable
 /// (`Traits::DESTROYS_VARIABLE`), looked up under that exact spelling: a
 /// rooted `::unset` or an alias is not canonicalised onto it here.
-fn destroys_variable(registry: Option<&tcl_registry::CommandRegistry>, command: &str) -> bool {
+pub(in crate::analyser) fn destroys_variable(
+    registry: Option<&tcl_registry::CommandRegistry>,
+    command: &str,
+) -> bool {
     registry
         .unwrap_or_else(|| tcl_registry::default_registry())
         .get_exact(command)
@@ -1220,7 +1223,7 @@ file; this call falls through to the 'unknown' handler."
                 .chains
                 .iter()
                 .any(|(k, c)| k.0 == *param && !is_unread(fu, c, self.registry.as_deref()));
-            if any_live {
+            if any_live || self.a_passed_script_reads(&ir_proc.qualified_name, param) {
                 continue;
             }
             // Fallback: the def-use builder doesn't track variable

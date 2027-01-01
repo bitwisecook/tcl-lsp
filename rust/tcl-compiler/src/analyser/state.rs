@@ -1735,6 +1735,8 @@ pub struct Analyser {
     pub(super) deferred_class_creations: Vec<super::types::DeferredClassCreation>,
     /// The caller's variables that scripts read in a procedure's frame.
     pub(super) script_argument_reads: Vec<super::script_argument_reads::ScriptArgumentReads>,
+    /// The braced scripts that procedures run in their own frames.
+    pub(super) own_frame_scripts: Vec<super::script_argument_reads::OwnFrameScript>,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -2244,6 +2246,7 @@ impl Analyser {
             irules_debug_flags: None,
             deferred_class_creations: Vec::new(),
             script_argument_reads: Vec::new(),
+            own_frame_scripts: Vec::new(),
         }
     }
 
@@ -4155,6 +4158,7 @@ impl Analyser {
         // deferred calls into the next.
         self.deferred_class_creations.clear();
         self.script_argument_reads.clear();
+        self.own_frame_scripts.clear();
         self.proven_sites.clear();
         self.interval_index_sites.clear();
         self.deferred_diagnostics.loop_candidates.clear();

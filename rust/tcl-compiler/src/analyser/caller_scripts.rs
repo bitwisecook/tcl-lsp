@@ -28,6 +28,7 @@
 //! before it returns, and nothing in the procedure writes it.
 
 use std::collections::{HashMap, HashSet};
+use std::sync::Arc;
 
 use tcl_lexer::{Span, Token, TokenType};
 use tcl_registry::ArgRole;
@@ -35,7 +36,7 @@ use tcl_registry::frame_effect::FrameArgLayout;
 use tcl_registry::hover::ScriptTiming;
 use tcl_syntax::naming::bareword_resolution_candidates;
 
-use super::script_argument_reads::ScriptArgumentReads;
+use super::script_argument_reads::{NamesAtRun, OwnFrameScript, ScriptArgumentReads};
 use super::state::{Analyser, InterpreterExecution};
 use super::types::{ProcDef, Scope, ScopeKind};
 use crate::parsing::syntax::descend::descend_token;
@@ -64,6 +65,7 @@ type ScriptParams = HashMap<u32, HashMap<usize, ScriptRuns>>;
 struct ScriptRuns {
     frame: ScriptFrame,
     commands: Vec<Span>,
+    names: Arc<NamesAtRun>,
 }
 
 /// The frame each variable of a procedure runs in as a script; `None` for one
@@ -75,7 +77,12 @@ impl ScriptUses {
     fn runs(&mut self, name: String, frame: ScriptFrame, command: Span) {
         let known = self.0.entry(name).or_insert_with(|| {
             let commands = Vec::new();
-            Some(ScriptRuns { frame, commands })
+            let names = Arc::default();
+            Some(ScriptRuns {
+                frame,
+                commands,
+                names,
+            })
         });
         match known {
             Some(runs) if runs.frame == frame => runs.commands.push(command),
@@ -117,6 +124,7 @@ struct ScriptArgument {
     token: Token,
     scope: Option<Scope>,
     reads: Option<ScriptArgumentReads>,
+    own: Option<OwnFrameScript>,
 }
 
 impl Analyser {
@@ -152,8 +160,10 @@ impl Analyser {
             token,
             scope,
             reads,
+            own,
         } = script;
         self.script_argument_reads.extend(reads);
+        self.own_frame_scripts.extend(own);
         let mut path =
             super::scope::innermost_scope_path_at(&self.result.global_scope, token.span.start());
         if let Some(scope) = scope {
@@ -201,10 +211,15 @@ impl Analyser {
                     return None;
                 }
                 let text = seg.args().get(index)?.clone();
-                let mut reads = None;
+                let (mut reads, mut own) = (None, None);
                 let scope = match runs.frame {
                     ScriptFrame::Caller => None,
                     ScriptFrame::Own => {
+                        own = Some(OwnFrameScript {
+                            procedure: def.qualified_name.clone(),
+                            span: token.span,
+                            names: Arc::clone(&runs.names),
+                        });
                         let found = self.reads_of_the_callers_variables(def, (&text, token));
                         reads = (!found.is_empty()).then(|| ScriptArgumentReads {
                             procedure: def.qualified_name.clone(),
@@ -220,6 +235,7 @@ impl Analyser {
                     text,
                     token,
                     reads,
+                    own,
                     scope: scope.map(|scope| Scope {
                         body_span: Some(token.span),
                         ..scope
@@ -310,6 +326,12 @@ impl Analyser {
             def.params.len() - usize::from(crate::signature_scan::arity::is_variadic(&def.params));
         (0..fixed)
             .filter_map(|index| Some((index, uses.0.remove(&def.params[index].name)??)))
+            .map(|(index, mut runs)| {
+                if runs.frame == ScriptFrame::Own {
+                    runs.names = Arc::new(self.names_at_run(def, &commands, &runs.commands));
+                }
+                (index, runs)
+            })
             .collect()
     }
 
