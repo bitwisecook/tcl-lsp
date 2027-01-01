@@ -1017,11 +1017,12 @@ textarea#source::selection { background: rgba(137, 180, 250, 0.3); }
 }
 .disasm-diff-unchanged-note { padding: 4px 8px; color: var(--text-dim); font-size: 11px; font-style: italic; }
 </style>
-<script src="mermaid.min.js"></script>
+<script src="mermaid.tiny.js"></script>
 <script src="site-update.js"></script>
 <script>
   mermaid.initialize({
     startOnLoad: false,
+    layout: 'layered',
     theme: 'dark',
     themeVariables: {
       darkMode: true,

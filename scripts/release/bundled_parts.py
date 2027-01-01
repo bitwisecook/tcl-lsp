@@ -72,11 +72,22 @@ SHIPPED_WEB = {
     ),
 }
 WEB_TEXTS = "licences/web-packages.json"
+DIAGRAM_PANEL = "editors/vscode/src/diagramPanelHtml.ts"
+
+# The small build of Mermaid names no packages. It has those of Mermaid, apart
+# from these.
+SMALL_MERMAID = "@mermaid-js/tiny"
+NOT_IN_SMALL_MERMAID = frozenset(
+    ("cytoscape", "cytoscape-cose-bilkent", "cytoscape-fcose", "elkjs", "katex")
+)
+
+# Web packages that we don't ship because of their licence, and bytes that show
+# them in a file.
+REFUSED = {"elkjs": b"org.eclipse.elk"}
 
 # Texts for parts whose own package has none, or whose licence we choose.
 KEPT = {
     "codicons, in monaco-editor": "licences/codicons.txt",
-    "elkjs": "licences/GPL-3.0.txt",
     "purl": "licences/purl.txt",
     "rsqlite-vfs": "licences/rsqlite-vfs.txt",
     "selectors": "licences/MPL-2.0.txt",
@@ -95,7 +106,7 @@ APACHE_TEXT = "rust/vendor/unicode-segmentation/LICENSE-APACHE"
 STANDARD_LIBRARY = "the standard library of Rust"
 
 LICENCE_FILE = re.compile(
-    r"^(licen[cs]es?|copying|copyright|unlicense|notices?|third-?party-?notices?)"
+    r"^(licen[cs]es?|copying|copyright|unlicense|notices?|third[-_]?party[-_]?notices?)"
     r"([-._].*)?$",
     re.IGNORECASE,
 )
@@ -173,7 +184,9 @@ def crate_texts(package: dict) -> list[str]:
     return texts
 
 
-def closure(lock: dict, wanted: tuple[str, ...]) -> dict[str, dict]:
+def closure(
+    lock: dict, wanted: tuple[str, ...], without: frozenset[str] = frozenset()
+) -> dict[str, dict]:
     """The lock file's entries of `wanted` and all they depend on."""
     entries = lock["packages"]
     found: dict[str, dict] = {}
@@ -190,7 +203,8 @@ def closure(lock: dict, wanted: tuple[str, ...]) -> dict[str, dict]:
             return
         found[place] = entries[place]
         for needed in entries[place].get("dependencies", {}):
-            add(needed, place)
+            if needed not in without:
+                add(needed, place)
 
     for name in wanted:
         add(name, "")
@@ -201,15 +215,16 @@ def package_name(place: str) -> str:
     return place.rpartition("node_modules/")[2]
 
 
-def mermaid_version(root: Path) -> str:
-    found = re.search(
-        r"^MERMAID_VERSION\s*:=\s*(\S+)",
-        (root / "Makefile").read_text("utf-8"),
-        re.MULTILINE,
-    )
-    if not found:
-        raise Problem("the Makefile has no MERMAID_VERSION")
-    return found[1]
+def mermaid_build(root: Path) -> tuple[str, str]:
+    """The npm package and version of the Mermaid that the Makefile downloads."""
+    makefile = (root / "Makefile").read_text("utf-8")
+    values = []
+    for name in ("MERMAID_PACKAGE", "MERMAID_VERSION"):
+        found = re.search(rf"^{name}\s*:=\s*(\S+)", makefile, re.MULTILINE)
+        if not found:
+            raise Problem(f"the Makefile has no {name}")
+        values.append(found[1])
+    return values[0], values[1]
 
 
 def locked_web(root: Path) -> dict[str, dict]:
@@ -246,17 +261,20 @@ def download(entry: dict) -> tuple[str, str, list[str]]:
 
 def collect_web(root: Path) -> dict:
     """Fetch the texts of the web packages from the npm registry."""
-    version = mermaid_version(root)
+    package, version = mermaid_build(root)
+    small = package == SMALL_MERMAID
     with tempfile.TemporaryDirectory() as tmp:
         directory = Path(tmp)
         (directory / "package.json").write_text(
-            json.dumps({"dependencies": {"mermaid": version}})
+            json.dumps({"dependencies": {"mermaid": version, package: version}})
         )
         run(["npm", "install", "--package-lock-only", "--ignore-scripts"], directory)
         lock = json.loads((directory / "package-lock.json").read_text("utf-8"))
     mermaid = {
         entry["resolved"]: entry | {"name": package_name(place)}
-        for place, entry in closure(lock, ("mermaid",)).items()
+        for place, entry in closure(
+            lock, (package, "mermaid"), NOT_IN_SMALL_MERMAID if small else frozenset()
+        ).items()
     }
     parts: dict[str, dict] = {}
     with ThreadPoolExecutor(8) as pool:
@@ -268,7 +286,7 @@ def collect_web(root: Path) -> dict:
                 raise Problem(f"the npm package {name} ({licence}) has no licence text")
             part["texts"] += [text for text in texts if text not in part["texts"]]
     return {
-        "mermaid": version,
+        "mermaid": f"{package}@{version}",
         "mermaid packages": sorted({entry["name"] for entry in mermaid.values()}),
         "packages": dict(sorted(parts.items())),
     }
@@ -285,13 +303,18 @@ def web(root: Path) -> dict[str, dict]:
     bundled = {entry["name"] for entry in locked_web(root).values()}
     bundled.update(kept["mermaid packages"])
     changed = bundled ^ set(kept["packages"])
-    if kept["mermaid"] != mermaid_version(root):
+    if kept["mermaid"] != "@".join(mermaid_build(root)):
         changed.add("mermaid")
     if changed:
         raise Problem(
             f"{WEB_TEXTS} is not current for {', '.join(sorted(changed))}: "
             "run python3 scripts/release/third_party_notices.py --web"
         )
+    if f"/{kept['mermaid']}/" not in (root / DIAGRAM_PANEL).read_text("utf-8"):
+        raise Problem(f"{DIAGRAM_PANEL} names another Mermaid than {kept['mermaid']}")
+    refused = REFUSED.keys() & bundled
+    if refused:
+        raise Problem(f"we don't ship {', '.join(sorted(refused))}")
     return kept["packages"]
 
 
@@ -347,6 +370,37 @@ def self_test(root: Path) -> None:
         "node_modules/a/node_modules/b",
         "node_modules/@s/c",
     }
+    assert set(closure({"packages": places}, ("a",), frozenset(("b",)))) == {
+        "node_modules/a",
+        "node_modules/@s/c",
+    }
+
+    (root / "licences").mkdir(exist_ok=True)
+    (root / "Makefile").write_text("MERMAID_PACKAGE := m\nMERMAID_VERSION := 1\n")
+    names = [name for group in SHIPPED_WEB.values() for name in group]
+    lock = {"packages": {f"node_modules/{name}": {"resolved": name} for name in names}}
+    for path in SHIPPED_WEB:
+        (root / path).parent.mkdir(parents=True, exist_ok=True)
+        (root / path).write_text(json.dumps(lock))
+    (root / DIAGRAM_PANEL).parent.mkdir(parents=True, exist_ok=True)
+    for extra, url, expected in (
+        ("m", "/m@1/", True),
+        ("m", "/m@0/", False),
+        ("elkjs", "/m@1/", False),
+    ):
+        (root / DIAGRAM_PANEL).write_text(url)
+        kept = {
+            "mermaid": "m@1",
+            "mermaid packages": [extra],
+            "packages": {name: {} for name in (*names, extra)},
+        }
+        (root / WEB_TEXTS).write_text(json.dumps(kept))
+        try:
+            accepted = bool(web(root))
+        except Problem as problem:
+            accepted = False
+            assert "current" not in str(problem), problem
+        assert accepted == expected, (extra, url)
 
     crate = root / "crate"
     (crate / "vendor").mkdir(parents=True)

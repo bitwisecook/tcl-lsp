@@ -1700,7 +1700,9 @@ $(OUT_DIR)/extension.js: $(TS_SRCS) $(EXT_DIR)/tsconfig.json $(NPM_STAMP) $(CANO
 	@# CDN at render time, so the panel works offline and needs no remote origin
 	@# in its CSP. Downloaded on demand by the $(MERMAID_JS) rule.
 	@if [ ! -f $(MERMAID_JS) ]; then $(MAKE) --no-print-directory $(MERMAID_JS); fi
-	@cp $(MERMAID_JS) $(OUT_DIR)/mermaid.min.js
+	@$(call CHECK_MERMAID,$(MERMAID_JS))
+	@rm -f $(OUT_DIR)/mermaid.min.js
+	@cp $(MERMAID_JS) $(OUT_DIR)/mermaid.tiny.js
 	@# Bundle the Rust → WASM explorer module so the webview compiles in-process
 	@# (no LSP roundtrip). Best-effort: built by `make explorer-wasm`; when it is
 	@# absent the webview degrades to host-brokered compilation.
@@ -1847,12 +1849,22 @@ codegen: generate gen-editor-settings ## Regenerate ALL generated files (catalog
 # `tcl explore --serve` serves it from memory — no CDN, no network at runtime.
 
 MERMAID_VERSION  := 12.4.1
-MERMAID_JS       := $(EXPLORER_STATIC)/mermaid.min.js
-MERMAID_CDN      := https://cdn.jsdelivr.net/npm/mermaid@$(MERMAID_VERSION)/dist/mermaid.min.js
+MERMAID_SHA256   := b600fd4cc8927eb4f8f0b2883bfcd864d3575a983d07a44e243c949bdd3ea27f
+# The build of Mermaid without ELK, which has a licence of its own.
+MERMAID_PACKAGE  := @mermaid-js/tiny
+MERMAID_JS       := $(EXPLORER_STATIC)/mermaid.tiny.js
+MERMAID_CDN      := https://cdn.jsdelivr.net/npm/$(MERMAID_PACKAGE)@$(MERMAID_VERSION)/dist/mermaid.tiny.js
+
+CHECK_MERMAID = { sha256sum $(1) 2>/dev/null || shasum -a 256 $(1); } \
+	| grep -q '^$(MERMAID_SHA256) ' \
+	|| { echo "error: $(1) is not $(MERMAID_PACKAGE) $(MERMAID_VERSION)" >&2; exit 1; }
 
 $(MERMAID_JS): $(ROOT)Makefile
-	@echo "==> Downloading Mermaid.js $(MERMAID_VERSION)"
-	curl -fSL -o $@ $(MERMAID_CDN)
+	@echo "==> Downloading $(MERMAID_PACKAGE) $(MERMAID_VERSION)"
+	rm -f $(EXPLORER_STATIC)/mermaid.min.js
+	curl -fSL -o $@.part $(MERMAID_CDN)
+	@$(call CHECK_MERMAID,$@.part)
+	mv $@.part $@
 
 EXPLORER_WASM_DIR := $(ROOT)rust/tcl-explorer-wasm
 
@@ -1917,13 +1929,17 @@ spec-studio-assets: ## Build the spec studio's TypeScript front-end (src/ -> web
 	@echo "==> Building the spec studio front-end (TypeScript)"
 	cd $(SPEC_STUDIO_WEB) && $(NPM) ci && $(NPM) run build
 
+# The generated code works only with the same version of the tool and the crate.
+CHECK_WASM_BINDGEN = v=$$(sed -n '/^name = "wasm-bindgen"$$/{n;s/.*"\(.*\)"/\1/p;}' $(1)); \
+	[ "$$(wasm-bindgen --version 2>/dev/null)" = "wasm-bindgen $$v" ] \
+	|| { echo "wasm-bindgen $$v is needed: cargo install --locked wasm-bindgen-cli@$$v" >&2; exit 1; }
+
 # Depends on `lsp-server-wasm`: the studio's Pack DSL and Test panes are Monaco
 # backed by the *real* language server, whose worker + wasm build-wasm.sh copies
 # into `dist/lsp/`. Without it the target fails loudly rather than shipping a
 # page whose editor can never analyse anything.
 spec-studio-wasm: spec-studio-assets lsp-server-wasm ## Build the command-registry spec studio (Rust → WASM) into rust/tcl-spec-studio-wasm/dist/
-	@command -v wasm-bindgen >/dev/null 2>&1 || { \
-		echo "wasm-bindgen not found — 'cargo install wasm-bindgen-cli'"; exit 1; }
+	@$(call CHECK_WASM_BINDGEN,$(ROOT)rust/tcl-spec-studio-wasm/Cargo.lock)
 	bash $(ROOT)rust/tcl-spec-studio-wasm/build-wasm.sh
 
 .PHONY: spec-studio-test spec-studio-boot
@@ -2010,8 +2026,7 @@ check-vsix-web-assets-contract: ## Test private VSIX web-asset reuse rejects sta
 lsp-server-wasm: ## Build the LSP server as a browser Web Worker (Rust → WASM) into rust/tcl-lsp-server-wasm/dist/
 	@rustup target list --installed 2>/dev/null | grep -q wasm32-unknown-unknown \
 		|| rustup target add wasm32-unknown-unknown
-	@command -v wasm-bindgen >/dev/null 2>&1 || { \
-		echo "wasm-bindgen not found — 'cargo install wasm-bindgen-cli'"; exit 1; }
+	@$(call CHECK_WASM_BINDGEN,$(LSP_SERVER_WASM_DIR)/Cargo.lock)
 	bash $(LSP_SERVER_WASM_DIR)/build-wasm.sh
 
 lsp-server-wasm-test: lsp-server-wasm ## Drive the wasm LSP server through a scripted session under node

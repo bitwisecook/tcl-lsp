@@ -103,7 +103,10 @@ fn main() {
         .as_ref()
         .is_some_and(|arg| arg == "--licences" || arg == "--licenses")
     {
-        print!("{}", tcl_lsp_server::THIRD_PARTY_NOTICES);
+        if let Err(error) = tcl_lsp_server::print_third_party_notices() {
+            eprintln!("{error}");
+            std::process::exit(1);
+        }
         return;
     }
     if mode.is_some_and(|arg| arg == "--build-library-index") {

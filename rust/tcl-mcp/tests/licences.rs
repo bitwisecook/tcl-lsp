@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use std::process::Command;
+use std::process::{Command, Stdio};
 
 #[test]
 fn licences_prints_the_third_party_notices() {
@@ -29,4 +29,18 @@ fn licences_prints_the_third_party_notices() {
         output.stdout,
         include_bytes!("../../../THIRD-PARTY-NOTICES.txt")
     );
+}
+
+#[test]
+fn licences_ends_quietly_when_its_reader_has_enough() {
+    let mut child = Command::new(env!("CARGO_BIN_EXE_tcl-mcp"))
+        .arg("--licences")
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .unwrap();
+    drop(child.stdout.take());
+    let output = child.wait_with_output().unwrap();
+    assert!(output.status.success(), "{output:?}");
+    assert!(output.stderr.is_empty(), "{output:?}");
 }

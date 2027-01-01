@@ -100,7 +100,10 @@ fn main() {
         .nth(1)
         .is_some_and(|arg| arg == "--licences" || arg == "--licenses")
     {
-        print!("{}", tcl_lsp_server::THIRD_PARTY_NOTICES);
+        if let Err(error) = tcl_lsp_server::print_third_party_notices() {
+            eprintln!("{error}");
+            std::process::exit(1);
+        }
         return;
     }
     // A current-thread runtime with the timer wheel, and nothing else. wasip1

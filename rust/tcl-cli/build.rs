@@ -82,7 +82,7 @@ fn main() {
 ///
 /// The GUI is a static web app: a checked-in shell (`index.html`,
 /// `explorer-core.js`, `worker.js`, assets) plus the Rust → WASM compiler core
-/// (`tcl_explorer_wasm.js` + `tcl_explorer_wasm_bg.wasm`), `mermaid.min.js`,
+/// (`tcl_explorer_wasm.js` + `tcl_explorer_wasm_bg.wasm`), `mermaid.tiny.js`,
 /// and the shared Monaco/LSP bundle, which `make explorer-build` assembles in
 /// `gui/`. This walks `gui/` and writes
 /// a `&[(path, bytes)]` table to `$OUT_DIR/gui_assets.rs` so `tcl explore

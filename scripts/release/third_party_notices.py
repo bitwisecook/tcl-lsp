@@ -101,7 +101,7 @@ by tcl-lsp's own licence. Each program and package holds only some of them. The
 paths are those of tcl-lsp's source, <https://github.com/bitwisecook/tcl-lsp>.
 
 Where the authors of a part offer a choice of licences that has Apache-2.0 in
-it, we use the part under Apache-2.0. We use elkjs under GPL-3.0-or-later.
+it, we use the part under Apache-2.0.
 
 The source code of a crate is at https://crates.io/crates/NAME, and that of a web
 package at https://www.npmjs.com/package/NAME. `Cargo.lock` and
@@ -271,12 +271,18 @@ def compiled(name: str, content: bytes) -> bool:
 
 
 def check_package(path: Path, notices: bytes, wanted: Iterable[bytes]) -> str:
-    """What `path` holds of others. Raises `Problem` if the notices are missing."""
+    """What `path` holds of others.
+
+    Raises `Problem` if the notices are missing, or for a part we don't ship.
+    """
     data = path.read_bytes()
     binary = list(wanted)
     encoded = [text for marker in binary for text in as_base64(marker)]
 
     def holds_parts(name: str, content: bytes) -> bool:
+        for part, marker in bundled_parts.REFUSED.items():
+            if marker in content:
+                raise Problem(f"{path.name}: {name} has {part}, which we don't ship")
         if compiled(name, content):
             return True
         seek = encoded if name.endswith((".html", ".js")) else binary
@@ -401,6 +407,10 @@ def self_test() -> int:
             assert refuses(check_package, stale, notices, wanted), files.keys()
             good = package("good.zip", files | {f"x/{NAME}": notices})
             assert check_package(good, notices, wanted).endswith("the notices")
+        for content in bundled_parts.REFUSED.values():
+            bad = package("bad.zip", {"x/a.js": content, f"x/{NAME}": notices})
+            assert refuses(check_package, bad, notices, wanted), content
+            assert refuses(check_package, single(content), notices, wanted), content
         plain = package("plain.zip", {"plugin.py": b"pass"})
         assert check_package(plain, notices, wanted) == NOTHING
         assert refuses(check_package, single(program), notices, wanted)
