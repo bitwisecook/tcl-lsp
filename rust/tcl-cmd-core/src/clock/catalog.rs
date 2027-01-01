@@ -66,6 +66,17 @@ const EARLIER: [(TclVersion, &str, &str, &str); 3] = [
     ),
 ];
 
+/// What the Hebrew catalogue of 9.1.0 never sets: reading it stops with an
+/// error at the quotes in the name of the first era. Tcl reports that for the
+/// first use only, and we don't report it at all.
+const UNREAD_HEBREW: [&str; 5] = [
+    "BCE",
+    "CE",
+    "DATE_FORMAT",
+    "TIME_FORMAT",
+    "DATE_TIME_FORMAT",
+];
+
 /// The format groups that stand for other groups, in the order Tcl replaces
 /// them: a later one may use any earlier one.
 const COMPOSITES: [(&str, Result<&str, &str>); 12] = [
@@ -122,7 +133,7 @@ impl Catalog {
         check_name(&name, release)?;
         let mut catalog = Self::shipped(&name);
         let Some(all) = VarStore::get(ops, GLOBAL_FRAME, "::msgcat::Msgs") else {
-            catalog.add_earlier(release);
+            catalog.add_differences(release);
             return Ok(catalog);
         };
         for (locale, set) in catalog.chain.iter().zip(&mut catalog.set) {
@@ -141,12 +152,12 @@ impl Catalog {
                 set.push((ops.as_str(&key).to_string(), ops.as_str(&value).to_string()));
             }
         }
-        catalog.add_earlier(release);
+        catalog.add_differences(release);
         Ok(catalog)
     }
 
-    /// Add what earlier releases had instead, behind what scripts set.
-    fn add_earlier(&mut self, release: TclVersion) {
+    /// Add what other releases have instead, behind what scripts set.
+    fn add_differences(&mut self, release: TclVersion) {
         for (until, locale, key, value) in EARLIER {
             if release < until
                 && let Some(at) = self.chain.iter().position(|name| name == locale)
@@ -154,11 +165,14 @@ impl Catalog {
                 self.set[at].push((key.to_owned(), value.to_owned()));
             }
         }
-    }
-
-    /// The locale's language: `de` for `de_at`, nothing for the root.
-    pub fn language(&self) -> &str {
-        self.chain.iter().rev().nth(1).map_or("", String::as_str)
+        if release == TclVersion::V9_1
+            && let Some(at) = self.chain.iter().position(|name| name == "he")
+        {
+            self.set[at].extend(UNREAD_HEBREW.iter().filter_map(|&key| {
+                let value = shipped("", key)?;
+                Some((key.to_owned(), value.to_owned()))
+            }));
+        }
     }
 
     pub fn text(&self, key: &str) -> &str {
@@ -346,9 +360,7 @@ mod tests {
         assert_eq!(preferences("de_AT"), ["de_at", "de", ""]);
         assert_eq!(preferences(""), [""]);
         let catalog = Catalog::shipped("he_IL");
-        assert_eq!(catalog.language(), "he");
         assert_eq!(catalog.text("TIME_FORMAT"), "%H:%M:%S");
-        assert_eq!(Catalog::root().language(), "");
     }
 
     #[test]
@@ -401,7 +413,7 @@ mod tests {
     fn earlier_releases_have_their_own_eras() {
         let names = |release| {
             let mut catalog = Catalog::shipped("ja");
-            catalog.add_earlier(release);
+            catalog.add_differences(release);
             catalog.era_names()
         };
         assert_eq!(
@@ -414,8 +426,17 @@ mod tests {
         );
         let mut hebrew = Catalog::shipped("he");
         assert_eq!(hebrew.text("CE"), "לסה\"נ");
-        hebrew.add_earlier(TclVersion::V8_6);
+        hebrew.add_differences(TclVersion::V8_6);
         assert_eq!(hebrew.text("CE"), "לפסה\"נ");
+    }
+
+    #[test]
+    fn hebrew_of_9_1_has_the_names_but_the_formats_and_eras_of_the_root() {
+        let mut hebrew = Catalog::shipped("he_IL");
+        hebrew.add_differences(TclVersion::V9_1);
+        assert_eq!(hebrew.entry("MONTHS_FULL", 0), "ינואר");
+        assert_eq!(hebrew.text("CE"), "C.E.");
+        assert_eq!(hebrew.text("DATE_FORMAT"), "%m/%d/%Y");
     }
 
     #[test]
