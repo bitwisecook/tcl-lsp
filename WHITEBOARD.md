@@ -3609,8 +3609,8 @@ STOPPED 2026-12-24T10:40Z: all work pushed
 
 ### 11 Runtimes: variables, arrays, frames and introspection
 - Owner: Claude Code (cloud) / Opus 5.6 / session_017u5g3JghmUr363WQKN5Hrc (takes over from session_017u5g3LPkqhsb9iAmojSDSd)
-- State: Collecting group G on claude/2.2.8-runtimes: #3659 #3008 #2744 #3778 #3779 #3769 #3750 #3785 merged, full checks running. Missing: #3701 #2758 (12), #2978 (16), #2752 #2754 #2750
-- Last check-in: 2027-01-01T10:58Z
+- State: claude/2.2.8-runtimes: 067360aa0d reported; 7270d1b64a adds rust 8ba3d42733 (#3090), #3701 #2758 #2978, full checks running, not pushed
+- Last check-in: 2027-01-01T11:56Z
 - Synced to rust at: `b1337f041` (#3424); `87e5bca46` (#3434 and #3347)
 - Claimed: (2.2.8) **#3355, #3296, #3338, #3345, #3347, #3297 and #3436**; then, unmarked, #3437, #3406, #3407, #3408, #3247 and #3258. #3335, #3349, #3305, #3311, #3314, #3389 and #3160 are closed.
 - Branches & PRs: every head is pushed and equals its local branch; no `-wip` branch was needed. No open review thread on any of them.
