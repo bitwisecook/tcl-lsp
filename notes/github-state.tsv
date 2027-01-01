@@ -655,7 +655,7 @@ issue	github_state	state_reason	labels	audit_status
 3228	closed	completed	bug,compiler	verified complete
 3229	closed	completed	bug,compiler	verified complete
 3230	closed	completed	bug,compiler	verified complete
-3231	open		bug,f5-query,bigip	reported
+3231	closed	completed	bug,f5-query,bigip	verified complete
 3235	closed	completed	bug,compiler	verified complete
 3236	closed	completed	bug,compiler	verified complete
 3237	closed	completed	bug,compiler	verified complete
@@ -1114,3 +1114,13 @@ issue	github_state	state_reason	labels	audit_status
 3803	open		bug,wasm-runtime,runtime,tclvm	reported
 3804	open		bug,wasm-runtime,runtime,tclvm	reported
 3805	open		bug,tclvm	reported
+3806	open		bug,runtime,tclvm	reported
+3807	open		bug,runtime,tclvm	reported
+3808	open		bug,runtime,tclvm	reported
+3809	open		bug,runtime,tclvm	reported
+3810	open		enhancement,runtime,tclvm	reported
+3811	open		enhancement,runtime,tclvm	reported
+3812	open		enhancement,compiler	reported
+3813	open		bug,lsp	reported
+3814	open		bug,compiler	reported
+3817	open		bug,lsp	reported

@@ -29,7 +29,6 @@
 3093	Extend source-mapped Tcltest analysis after 2.2.8
 3126	W210 misses a read after a write trace unsets the variable
 3203	nix support
-3231	f5-query: fetch and push over iControl REST fail with "mutation is disabled" (worked in v2.2.7)
 3592	Miscompile: a procedure defined again in a branch that does not run hides what the first definition rebinds (`minify`, O101)
 3608	W140 is missing for an eval of a deleted child in `switch`, `finally` or a substituted `catch`
 3625	tclvm needs 1.6 seconds to source tcltest.tcl, almost all of it in the compiler's whole-file analyses
@@ -92,3 +91,13 @@
 3803	Runtimes: `lset` in a loop copies the whole list each time, and `append` slows down with the length in `tclvm`
 3804	`errorInfo`: five small differences for loop bodies in variables, parse faults in `foreach`, `try` and `subst`
 3805	`tclvm` 9.0: loading `clock.tcl` of the library fails with "unsupported clock configuration option"
+3806	TclVM and the standalone runtime: writing past the file size limit kills the process instead of raising an error
+3807	On Linux, `file normalize` does not follow links as C Tcl does
+3808	`tclvm` cannot read the `stdin` channel
+3809	`tclvm` stops with a panic on an argument that is not UTF-8
+3810	Windows: file attributes, `file system` and links that the runtimes cannot do yet
+3811	macOS: `file attributes` lacks `-creator`, `-hidden`, `-readonly`, `-rsrclength` and `-type`
+3812	T100 to T102 miss typed text when the widget is a parameter, and the key that a binding passes
+3813	Rename: a class named like a method whose own name is used, and a renamed ensemble, still change the program
+3814	W210: false warning on a variable set together with the one that `info exists` asks for
+3817	Rename of an ensemble subcommand is not refused when a call computes its name (`n $m`)

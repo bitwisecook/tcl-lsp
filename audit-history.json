@@ -4647,7 +4647,7 @@
   },
   {
     "number": 3231,
-    "state": "open",
+    "state": "closed",
     "title": "f5-query: fetch and push over iControl REST fail with \"mutation is disabled\" (worked in v2.2.7)",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3231",
     "added_after_initial_inventory": true
@@ -7856,6 +7856,76 @@
     "state": "open",
     "title": "`tclvm` 9.0: loading `clock.tcl` of the library fails with \"unsupported clock configuration option\"",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3805",
+    "added_after_initial_inventory": true
+  },
+  {
+    "number": 3806,
+    "state": "open",
+    "title": "TclVM and the standalone runtime: writing past the file size limit kills the process instead of raising an error",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3806",
+    "added_after_initial_inventory": true
+  },
+  {
+    "number": 3807,
+    "state": "open",
+    "title": "On Linux, `file normalize` does not follow links as C Tcl does",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3807",
+    "added_after_initial_inventory": true
+  },
+  {
+    "number": 3808,
+    "state": "open",
+    "title": "`tclvm` cannot read the `stdin` channel",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3808",
+    "added_after_initial_inventory": true
+  },
+  {
+    "number": 3809,
+    "state": "open",
+    "title": "`tclvm` stops with a panic on an argument that is not UTF-8",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3809",
+    "added_after_initial_inventory": true
+  },
+  {
+    "number": 3810,
+    "state": "open",
+    "title": "Windows: file attributes, `file system` and links that the runtimes cannot do yet",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3810",
+    "added_after_initial_inventory": true
+  },
+  {
+    "number": 3811,
+    "state": "open",
+    "title": "macOS: `file attributes` lacks `-creator`, `-hidden`, `-readonly`, `-rsrclength` and `-type`",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3811",
+    "added_after_initial_inventory": true
+  },
+  {
+    "number": 3812,
+    "state": "open",
+    "title": "T100 to T102 miss typed text when the widget is a parameter, and the key that a binding passes",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3812",
+    "added_after_initial_inventory": true
+  },
+  {
+    "number": 3813,
+    "state": "open",
+    "title": "Rename: a class named like a method whose own name is used, and a renamed ensemble, still change the program",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3813",
+    "added_after_initial_inventory": true
+  },
+  {
+    "number": 3814,
+    "state": "open",
+    "title": "W210: false warning on a variable set together with the one that `info exists` asks for",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3814",
+    "added_after_initial_inventory": true
+  },
+  {
+    "number": 3817,
+    "state": "open",
+    "title": "Rename of an ensemble subcommand is not refused when a call computes its name (`n $m`)",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3817",
     "added_after_initial_inventory": true
   }
 ]
