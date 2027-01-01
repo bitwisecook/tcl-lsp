@@ -8095,5 +8095,12 @@
     "title": "T100 to T102 miss every use of outside input inside the body of a `catch`",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3841",
     "added_after_initial_inventory": true
+  },
+  {
+    "number": 3842,
+    "state": "open",
+    "title": "A non-ASCII character in a `[…]` directly after a braced body crashes `tcl diag` and the editor",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3842",
+    "added_after_initial_inventory": true
   }
 ]
