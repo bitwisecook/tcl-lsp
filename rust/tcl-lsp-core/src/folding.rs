@@ -942,6 +942,17 @@ mod tests {
     }
 
     #[test]
+    fn a_body_with_a_substitution_behind_it_folds() {
+        for tail in ["é", "[é", "[é]"] {
+            let ranges = folding_ranges_default(
+                &format!("proc p {{}} {{\n a\n b\n}}{tail}"),
+                tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
+            );
+            assert_eq!(fold_lines(&ranges, FoldKind::Region), [(0, 3)], "{tail}");
+        }
+    }
+
+    #[test]
     fn single_line_proc_has_no_fold() {
         let ranges = folding_ranges_default(
             "proc foo {} { return 1 }\n",

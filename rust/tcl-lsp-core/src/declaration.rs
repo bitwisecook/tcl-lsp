@@ -523,6 +523,27 @@ mod tests {
     }
 
     #[test]
+    fn a_substitution_behind_a_lambda_or_class_body_keeps_the_declaration() {
+        for head in ["apply {{}", "oo::class create C {method m {}"] {
+            for tail in ["[é", "[é]"] {
+                let src = format!("{head} {{\nglobal x\nputs $x\n}}}}{tail}");
+                let analysis = analyse(&src);
+                let (l, c) = pos_of(&src, "$x", 1);
+                let locs = declaration(
+                    &src,
+                    l,
+                    c + 1,
+                    tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
+                    &analysis,
+                    &reg(),
+                );
+                let lines: Vec<u32> = locs.iter().map(|loc| loc.start_line).collect();
+                assert_eq!(lines, [1], "{src:?}");
+            }
+        }
+    }
+
+    #[test]
     fn variable_inside_namespace_eval_seen_at_global_scope() {
         // At global scope (empty visible set) a `variable` declared inside
         // a `namespace eval { … }` body is reached by recursing into the

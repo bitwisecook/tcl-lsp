@@ -524,12 +524,12 @@ pub fn contiguous_prefix<'t>(source: &str, base: usize, text: &'t str) -> &'t st
 /// *is* the source between the braces, and
 /// [`crate::analyser::utils::concat_script_window`]'s padded window, which
 /// blanks the delimiters but keeps every real word at its written offset.
-/// Both fill the region exactly, so a length match is the cheap, sufficient
-/// test for either — and it is what keeps the window (deliberately *not*
-/// byte-identical to the source) out of [`contiguous_prefix`]'s comparison.
+/// Both fill the region exactly and hold, at each offset, the source's byte or
+/// the window's blank. The length alone is no proof: in `{body}[cmd]` the value
+/// drops the `}` and the span the last `]`, so both are equally long.
 ///
-/// A word value that does not fill its region is the compound `{body}x` shape;
-/// [`contiguous_prefix`] clamps it to the braced part.
+/// Any other value is the compound `{body}x` shape; [`contiguous_prefix`]
+/// clamps it to the braced part.
 #[must_use]
 pub fn body_text_in_region<'t>(
     source: &str,
@@ -537,7 +537,14 @@ pub fn body_text_in_region<'t>(
     region_end: usize,
     text: &'t str,
 ) -> &'t str {
-    if text.len() == region_end.saturating_sub(base) {
+    if text.len() == region_end.saturating_sub(base)
+        && source
+            .as_bytes()
+            .get(base..region_end)
+            .is_none_or(|region| {
+                std::iter::zip(region, text.as_bytes()).all(|(at, own)| own == at || *own == b' ')
+            })
+    {
         return text;
     }
     // Text longer than what is left of the document cannot be all of it.

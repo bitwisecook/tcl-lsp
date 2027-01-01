@@ -844,6 +844,17 @@ impl Analyser {
         }
     }
 
+    /// The part of `tok`'s word value `text` that stands in the source at the
+    /// word's content offset, so that spans read from it can be rebased there.
+    pub(super) fn text_in_region<'t>(&self, text: &'t str, tok: Token) -> &'t str {
+        crate::segmenter::body_text_in_region(
+            &self.source,
+            tok.span.start() as usize + usize::from(tok.content_offset),
+            tok.span.end() as usize,
+            text,
+        )
+    }
+
     /// Re-segment a body script and dispatch each command at
     /// `scope_path`.
     ///
@@ -893,15 +904,7 @@ impl Analyser {
             return;
         }
         let base_offset = body_tok.span.start() + u32::from(body_tok.content_offset);
-        // The rebase below only produces truthful absolute spans while
-        // `body_text` maps 1:1 onto its source region; clamp it to the part
-        // that actually does.
-        let body_text = crate::segmenter::body_text_in_region(
-            &self.source,
-            base_offset as usize,
-            body_tok.span.end() as usize,
-            body_text,
-        );
+        let body_text = self.text_in_region(body_text, body_tok);
         // Absolute byte offset at which this body region ends. The E202 /
         // E203 detectors test "reaches end of region" against this, not the
         // whole document — the body's tokens are absolute spans into
