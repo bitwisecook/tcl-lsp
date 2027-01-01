@@ -5444,11 +5444,8 @@ pub(crate) fn member_reference_spans(
     method: &str,
     sides: WordSides,
 ) -> Vec<tcl_lexer::Span> {
-    let registry = crate::registry_for_dialect_profile(dialect);
-    let Some(grammar) = registry
-        .get(&class_def.metaclass)
-        .and_then(|spec| spec.definition_body)
-    else {
+    let document = crate::member_sites::Document::new(source, dialect, analysis);
+    let Some(grammar) = document.grammar(&class_def.qualified_name) else {
         return Vec::new();
     };
     let statements = class_definition_statements(source, dialect, analysis, class_def);
@@ -5467,6 +5464,9 @@ pub(crate) fn member_reference_spans(
 /// (`self export m`).
 #[derive(Clone, Copy)]
 pub(crate) struct WordSides {
+    /// Also the words that delete or rename a method, which act on the class's
+    /// own methods only.
+    pub(crate) retractions: bool,
     pub(crate) instance: bool,
     pub(crate) class_object: bool,
 }
@@ -5482,6 +5482,7 @@ impl WordSides {
     ) -> Self {
         if !is_classmethod {
             return Self {
+                retractions: true,
                 instance: true,
                 class_object: false,
             };
@@ -5491,6 +5492,7 @@ impl WordSides {
             .get(method)
             .is_some_and(|declared| declared.is_self_method);
         Self {
+            retractions: true,
             instance: !only_on_class && !class_def.methods.contains_key(method),
             class_object: true,
         }
@@ -5565,6 +5567,7 @@ pub(crate) fn object_member_reference_spans(
         grammar,
         method,
         sides: WordSides {
+            retractions: true,
             instance: false,
             class_object: true,
         },
@@ -5659,7 +5662,9 @@ impl MemberWordScan<'_> {
             }
             return;
         }
-        if !self.sides.admits(side) {
+        let retracts = member
+            .is_some_and(|member| member.effect == tcl_registry::definer::MemberEffect::Retraction);
+        if !self.sides.admits(side) || retracts && !self.sides.retractions {
             return;
         }
         let args: Vec<&str> = cmd.texts.iter().skip(kw + 1).map(String::as_str).collect();

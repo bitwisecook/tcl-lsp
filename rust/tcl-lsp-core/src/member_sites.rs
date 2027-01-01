@@ -271,6 +271,18 @@ impl<'a> Document<'a> {
             .map(|(provider, _)| provider)
     }
 
+    /// Whether `metaclass`, by which a class was made (`M create C {…}`), gives
+    /// its instances `member`, so that the class itself has it as a method.
+    fn maker_provides(&self, metaclass: &str, member: Member<'_>) -> bool {
+        tcl_compiler::analyser::class_hierarchy::resolve_written_class_name(
+            metaclass,
+            &self.analysis.all_classes,
+        )
+        .is_some_and(|maker| {
+            self.provider(&(maker, MethodBucket::Instance), member.name) == Some(member.class_q)
+        })
+    }
+
     pub(crate) fn grammar(&self, class_q: &str) -> Option<&'static DefinitionBodyGrammar> {
         let metaclass = &self.analysis.all_classes.get(class_q)?.metaclass;
         let known = |class: &str| self.registry.get(class)?.definition_body;
@@ -429,14 +441,19 @@ fn inherited_definition_words(document: Document<'_>, member: Member<'_>, sites:
         }
         let provider = |bucket| document.provider(&(class_q.clone(), bucket), member.name);
         let on_instances = provider(MethodBucket::Instance);
-        let on_class = provider(MethodBucket::Class) == Some(member.class_q);
+        let on_class = match provider(MethodBucket::Class) {
+            Some(provider) => provider == member.class_q,
+            None => !member.is_classmethod && document.maker_provides(&class.metaclass, member),
+        };
         let on = if member.is_classmethod {
             crate::references::WordSides {
+                retractions: false,
                 instance: on_class && on_instances.is_none(),
                 class_object: on_class,
             }
         } else {
             crate::references::WordSides {
+                retractions: false,
                 instance: on_instances == Some(member.class_q),
                 class_object: on_class && !classes_inherit_another,
             }

@@ -1422,3 +1422,28 @@ fn an_edit_of_the_other_side_in_another_file_is_refused() {
         assert_eq!(verdict("classmethod old", &on_class), None, "{word}");
     }
 }
+
+/// An instance method of `M` is a method of the classes that `M` makes
+/// (#3828): with `self unexport old` left behind, `C fresh` runs.
+#[test]
+fn a_class_word_names_the_method_of_the_class_that_makes_it() {
+    let meta = "oo::class create M {superclass oo::class; method |old {} {puts m}}\n";
+    for made in [
+        "M create C {self unexport old}\n",
+        "M create C {self {unexport old}}\n",
+        "M create C {}\noo::define C self unexport old\n",
+        "M create C {self forward other my old}\nC other\n",
+        "M create C {method ~old {} {puts i}; unexport ~old; self unexport old}\n",
+        "oo::class create N {superclass M}\nN create C {self unexport old}\n",
+        "M create C {self method ~old {} {puts c}; self unexport ~old}\n",
+        "M create C {self method ~old {} {puts c}; self renamemethod ~old other}\n",
+        "M create C {self method ~old {} {puts c}; self deletemethod ~old}\n",
+    ] {
+        changes(&format!("{meta}{made}"), "old", "fresh");
+    }
+    refused(
+        "oo::class create M {method |old {} {puts m}}\noo::class create C {self mixin M; self forward other my old}\n",
+        "fresh",
+        "main.tcl, line 2",
+    );
+}
