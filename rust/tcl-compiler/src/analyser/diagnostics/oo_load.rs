@@ -21,6 +21,8 @@
 //! **W160**: `CLASS create NAME` where `NAME` is a command already.
 //! **W315**: a definition that names a procedure or a plain object as a class,
 //! or a class as its own ancestor.
+//! **W161**: `info class`, `info object` or `oo::copy` on a procedure, or
+//! `info class` on a plain object.
 //!
 //! The walk follows the commands that run one after the other when the file is
 //! loaded, `namespace eval` bodies included, and keeps the commands they
@@ -38,8 +40,8 @@ use tcl_registry::definer::{
 };
 use tcl_registry::{
     ArgRole, CommandBindingDefinitionKind, CommandBindingTransition, CommandRegistry,
-    CommandResolutionImpact, InvocationWord, StateTransition, StateTransitions, Traits,
-    TransitionSubject,
+    CommandResolutionImpact, InvocationWord, ObjectDispatchTransition, StateTransition,
+    StateTransitionDomain, StateTransitions, Traits, TransitionSubject,
 };
 
 use crate::analyser::scope::inner_of;
@@ -92,14 +94,29 @@ impl Analyser {
         let Some(registry) = self.registry.as_deref() else {
             return;
         };
-        if self.result.all_classes.is_empty() && !self.source.contains("::define") {
+        let concerns_objects = || {
+            self.result.command_invocations.iter().any(|call| {
+                registry
+                    .get(&call.name)
+                    .and_then(|spec| spec.state_transitions)
+                    .is_some_and(|changes| changes.may_touch(StateTransitionDomain::ObjectDispatch))
+                    || call
+                        .subcommand_word
+                        .and_then(|word| {
+                            self.source.get(word.start() as usize..word.end() as usize)
+                        })
+                        .is_some_and(|word| registry.introspects_objects(&call.name, word))
+            })
+        };
+        if self.result.all_classes.is_empty() && !concerns_objects() {
             return;
         }
         let mut load = Load {
             analyser: self,
             registry,
             known: HashMap::new(),
-            may_remove: self.may_remove_commands_unseen(registry),
+            may_remove: self.may_remove_commands_unseen(registry)
+                || self.definitions_may_change_unseen(),
             found: Vec::new(),
         };
         let whole = Span::new(0, u32::try_from(self.source.len()).unwrap_or(u32::MAX));
@@ -295,6 +312,7 @@ impl Load<'_> {
             }
             return Flow::Continues;
         }
+        self.object_operand(call, &args);
         if let Some(name) = self.defined_procedure(call, &args) {
             self.known.insert(
                 call.qualified(&name),
@@ -308,11 +326,49 @@ impl Load<'_> {
         if let Some((namespace, body)) = self.namespace_body(call, &args) {
             return self.script(body, &namespace, depth + 1);
         }
-        if self.leaves_commands_alone(call, &args) {
+        if leaves_commands_alone(registry, call, &args) {
             return Flow::Continues;
         }
         self.known.clear();
         Flow::Continues
+    }
+
+    /// Report the word of an introspection or of a copy that names something
+    /// else than the class or object it has to.
+    fn object_operand(&mut self, call: &Call<'_>, args: &[&str]) {
+        let copies = || {
+            command_changes(self.registry, call, args)
+                .facts()
+                .iter()
+                .any(|fact| {
+                    matches!(
+                        fact.transition,
+                        StateTransition::ObjectDispatch(ObjectDispatchTransition::Copy {
+                            source: TransitionSubject::Literal(_),
+                            ..
+                        })
+                    )
+                })
+                .then_some((0, false))
+        };
+        let Some((at, needs_class)) =
+            (self.registry.introspected_object(call.head, args)).or_else(copies)
+        else {
+            return;
+        };
+        if call.computed(at) || (0..at).any(|word| call.computed(word)) {
+            return;
+        }
+        let written = args[at];
+        let message = match self.certain(call.namespace, written) {
+            Some((_, Thing::Procedure)) => format!("{written} does not refer to an object"),
+            // `oo::objdefine NAME class …` can make a class of an object.
+            Some((_, Thing::Object)) if needs_class && self.analyser.objdefined_vars.is_empty() => {
+                format!("\"{written}\" is not a class")
+            }
+            _ => return,
+        };
+        self.report(DiagCode::W161, call.tokens[at].span, &message);
     }
 
     /// The literal namespace and body of `namespace eval NAME {…}`.
@@ -336,52 +392,9 @@ impl Load<'_> {
         Some((call.qualified(args[at]), Span::new(start, end)))
     }
 
-    /// Whether a registered command runs no script and changes no command.
-    fn leaves_commands_alone(&self, call: &Call<'_>, args: &[&str]) -> bool {
-        let registry = self.registry;
-        let runs_code = registry.get(call.head).is_none_or(|spec| {
-            spec.traits
-                .intersects(Traits::DYNAMIC_EVAL_BODY.union(Traits::LOADS_EXTERNAL_UNIT))
-        }) || [
-            ArgRole::Body,
-            ArgRole::LambdaLiteral,
-            ArgRole::CommandPrefix,
-        ]
-        .into_iter()
-        .any(|role| {
-            !registry
-                .arg_indices_for_role(call.head, args, role)
-                .is_empty()
-        }) || registry
-            .arg_indices_for_role(call.head, args, ArgRole::Expr)
-            .into_iter()
-            .any(|at| args[at].contains('['));
-        if runs_code {
-            return false;
-        }
-        self.command_changes(call, args).command_resolution_impact()
-            == CommandResolutionImpact::None
-    }
-
-    /// What the registry says the call does to the commands of the program.
-    fn command_changes(&self, call: &Call<'_>, args: &[&str]) -> StateTransitions {
-        let words: Vec<InvocationWord<'_>> = args
-            .iter()
-            .enumerate()
-            .map(|(at, word)| {
-                if call.computed(at) {
-                    InvocationWord::Dynamic
-                } else {
-                    InvocationWord::Literal(word)
-                }
-            })
-            .collect();
-        crate::alias::invocation_transitions(self.registry, call.head, &words)
-    }
-
     /// The name of the procedure that the call defines, and does nothing else.
     fn defined_procedure(&self, call: &Call<'_>, args: &[&str]) -> Option<String> {
-        let changes = self.command_changes(call, args);
+        let changes = command_changes(self.registry, call, args);
         let mut bindings = changes
             .facts()
             .iter()
@@ -646,10 +659,13 @@ impl Load<'_> {
         let Some((operation, values)) = member.slot.and_then(|slot| slot.split_call(words)) else {
             return;
         };
+        let superclass = slot == RelationSlot::Superclass;
         if operation == SlotOp::Remove {
+            if superclass && let Some(superclasses) = self.superclasses_of(class) {
+                superclasses.clear();
+            }
             return;
         }
-        let superclass = slot == RelationSlot::Superclass;
         let skipped = words.len() - values.len();
         let mut parents = Vec::new();
         for (written, token) in values.iter().zip(&tokens[skipped..]) {
@@ -679,13 +695,18 @@ impl Load<'_> {
                 return;
             }
         }
-        if superclass
-            && let Some(Known {
-                thing: Thing::Class { superclasses },
-                ..
-            }) = self.known.get_mut(class)
-        {
-            *superclasses = parents;
+        if superclass && let Some(superclasses) = self.superclasses_of(class) {
+            if matches!(operation, SlotOp::Set | SlotOp::Clear) {
+                superclasses.clear();
+            }
+            superclasses.extend(parents);
+        }
+    }
+
+    fn superclasses_of(&mut self, class: &str) -> Option<&mut Vec<String>> {
+        match &mut self.known.get_mut(class)?.thing {
+            Thing::Class { superclasses } => Some(superclasses),
+            _ => None,
         }
     }
 
@@ -696,11 +717,10 @@ impl Load<'_> {
             if name == ancestor {
                 return true;
             }
-            if let Some(Thing::Class { superclasses }) = self.known.get(&name).map(|k| &k.thing) {
+            if let Some(Thing::Class { superclasses }) = self.known.get(&name).map(|k| &k.thing)
+                && seen.insert(name)
+            {
                 open.extend(superclasses.iter().cloned());
-            }
-            if !seen.insert(name) {
-                return false;
             }
         }
         false
@@ -723,12 +743,58 @@ pub(super) fn is_braced(source: &str, token: Token) -> bool {
     source.as_bytes().get(token.span.start() as usize) == Some(&b'{')
 }
 
+/// Whether a registered command runs no script and changes no command.
+pub(super) fn leaves_commands_alone(
+    registry: &CommandRegistry,
+    call: &Call<'_>,
+    args: &[&str],
+) -> bool {
+    let runs_code = registry.get(call.head).is_none_or(|spec| {
+        spec.traits
+            .intersects(Traits::DYNAMIC_EVAL_BODY.union(Traits::LOADS_EXTERNAL_UNIT))
+    }) || [
+        ArgRole::Body,
+        ArgRole::LambdaLiteral,
+        ArgRole::CommandPrefix,
+    ]
+    .into_iter()
+    .any(|role| {
+        !registry
+            .arg_indices_for_role(call.head, args, role)
+            .is_empty()
+    }) || registry
+        .arg_indices_for_role(call.head, args, ArgRole::Expr)
+        .into_iter()
+        .any(|at| args[at].contains('['));
+    if runs_code {
+        return false;
+    }
+    command_changes(registry, call, args).command_resolution_impact()
+        == CommandResolutionImpact::None
+}
+
+/// What the registry says the call does to the commands of the program.
+fn command_changes(registry: &CommandRegistry, call: &Call<'_>, args: &[&str]) -> StateTransitions {
+    let words: Vec<InvocationWord<'_>> = args
+        .iter()
+        .enumerate()
+        .map(|(at, word)| {
+            if call.computed(at) {
+                InvocationWord::Dynamic
+            } else {
+                InvocationWord::Literal(word)
+            }
+        })
+        .collect();
+    crate::alias::invocation_transitions(registry, call.head, &words)
+}
+
 /// One command of the load, with its words apart from the head.
-struct Call<'a> {
-    head: &'a str,
-    words: &'a [String],
-    tokens: &'a [Token],
-    namespace: &'a str,
+pub(super) struct Call<'a> {
+    pub(super) head: &'a str,
+    pub(super) words: &'a [String],
+    pub(super) tokens: &'a [Token],
+    pub(super) namespace: &'a str,
 }
 
 impl Call<'_> {

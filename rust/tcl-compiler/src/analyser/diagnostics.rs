@@ -112,6 +112,7 @@ pub(in crate::analyser) use usage::{BodyPosition, W110Anchor};
 mod const_dispatch;
 mod dataflow;
 mod delivered;
+mod destroyed_object;
 pub(in crate::analyser) mod helpers;
 mod interp_existence;
 mod irules_advisory;
@@ -123,9 +124,11 @@ mod proven;
 mod regex;
 mod security;
 mod unresolved;
+mod unset_members;
 mod usage;
 mod validity;
 mod var_command;
+pub(in crate::analyser) use var_command::ComputedDefinition;
 pub(in crate::analyser) mod version_gate;
 pub(in crate::analyser) mod widget_command;
 pub(crate) use widget_command::is_universal_widget_method;
@@ -1296,6 +1299,8 @@ mod oo_property_tests;
 mod oo_receiver_frame_tests;
 #[cfg(test)]
 mod oo_refusal_tests;
+#[cfg(test)]
+mod oo_unseen_definition_tests;
 #[cfg(test)]
 mod oo_w307_tests;
 #[cfg(test)]

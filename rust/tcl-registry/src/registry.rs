@@ -2808,6 +2808,36 @@ impl CommandRegistry {
             .then_some(ClassObjectReceiver::ClassOfObject { object_arg: 2 })
     }
 
+    /// The word of `args` that must name an object or, where the second value
+    /// is true, a class: `info object methods OBJECT`, `info class methods
+    /// CLASS`. `None` for an operation that also answers for other words.
+    #[must_use]
+    pub fn introspected_object(&self, cmd: &str, args: &[&str]) -> Option<(usize, bool)> {
+        use crate::commands::tcl::InfoOoEnsembleKind;
+
+        let spec = self.spec_for_this_registry(cmd)?;
+        let [sub_word, op_word, _object, ..] = args else {
+            return None;
+        };
+        let sub = spec.resolve_subcommand(sub_word)?;
+        let kind = InfoOoEnsembleKind::of_command(&format!("{} {}", spec.name, sub.name))?;
+        // `info object isa CATEGORY NAME` answers 0.
+        let operation = second_level_operation(spec, sub_word, op_word)?;
+        (operation.name != "isa").then_some((2, kind == InfoOoEnsembleKind::Class))
+    }
+
+    /// Whether `cmd word …` asks about a class or an object: `info class`,
+    /// `info object`.
+    #[must_use]
+    pub fn introspects_objects(&self, cmd: &str, word: &str) -> bool {
+        self.spec_for_this_registry(cmd).is_some_and(|spec| {
+            spec.resolve_subcommand(word).is_some_and(|sub| {
+                let name = format!("{} {}", spec.name, sub.name);
+                crate::commands::tcl::InfoOoEnsembleKind::of_command(&name).is_some()
+            })
+        })
+    }
+
     /// Whether a call of `cmd` runs a method of the current object's class:
     /// `myclass m` ([`OoContextFact::ClassOfObject`]).
     #[must_use]

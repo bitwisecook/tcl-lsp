@@ -32,8 +32,9 @@
 //! The fold is conservative, because the order other files load in is not
 //! known:
 //!
-//! * A class this document creates is checked against its own record alone,
-//!   as before any workspace view existed.
+//! * A class this document creates is checked against its own record and the
+//!   `oo::define` extensions of other files. A file that creates a class of
+//!   the same name is left out.
 //! * A class created in more than one other place is re-created; its view
 //!   keeps every member but abstains on existence, visibility and arity.
 //! * A class no seen document creates (only `oo::define` stubs) is left out
@@ -71,6 +72,8 @@ impl Analyser {
     /// Fold the workspace's foreign class records into `all_classes`,
     /// returning what was displaced.
     pub(super) fn admit_foreign_classes(&mut self) -> DisplacedClasses {
+        // Collected again for the classes of this view.
+        self.computed_definitions.take();
         let Some(foreign) = self.workspace_class_defs.clone() else {
             return Vec::new();
         };
@@ -103,10 +106,8 @@ impl Analyser {
 /// The record the object-dispatch checks read for one class: this
 /// document's own record `local`, if any, joined with the `foreign` ones.
 fn foreign_class_view(local: Option<&ClassDef>, foreign: &[Arc<ClassDef>]) -> Option<ClassDef> {
-    // A class this document creates keeps its own record: another file
-    // reusing the name must not loosen the checks here.
-    if local.is_some_and(|c| !c.via_define) {
-        return None;
+    if let Some(local) = local.filter(|class| !class.via_define) {
+        return extended_elsewhere(local, foreign);
     }
     let creations = foreign.iter().filter(|c| !c.via_define).count();
     // Lead with this document's record, else the foreign creation record,
@@ -138,6 +139,33 @@ fn foreign_class_view(local: Option<&ClassDef>, foreign: &[Arc<ClassDef>]) -> Op
             .chain(view.class_methods.values_mut())
         {
             md.params_computed = true;
+        }
+    }
+    Some(view)
+}
+
+/// The class `local` that this document creates, with what `oo::define` adds to
+/// it in other files. Another file that creates a class of this name is
+/// another program, so its record must not loosen the checks here.
+fn extended_elsewhere(local: &ClassDef, foreign: &[Arc<ClassDef>]) -> Option<ClassDef> {
+    let mut extensions = foreign.iter().filter(|class| class.via_define).peekable();
+    extensions.peek()?;
+    let mut view = local.clone();
+    let mut shared = HashSet::new();
+    for record in extensions {
+        absorb_additively(&mut view, &from_elsewhere(record), &mut shared);
+        view.exports.extend(record.exports.iter().cloned());
+        view.class_exports
+            .extend(record.class_exports.iter().cloned());
+    }
+    for (class_side, name) in &shared {
+        let methods = if *class_side {
+            &mut view.class_methods
+        } else {
+            &mut view.methods
+        };
+        if let Some(method) = methods.get_mut(name) {
+            method.params_computed = true;
         }
     }
     Some(view)
@@ -393,5 +421,44 @@ mod tests {
     fn a_local_extension_of_a_foreign_class_sees_its_members() {
         let app = "oo::define Store { method extra {} {} }\nset s [Store new]\n$s put a\n$s extra\n$s nosuch\n";
         assert_eq!(codes_with(&[STORE], app), vec![("W308".to_owned(), 5)]);
+    }
+
+    /// The file with `oo::define` runs before the call: tclsh 8.6.18 / 9.0.4
+    /// answer `h` and `n`, and refuse `nosuch`.
+    #[test]
+    fn a_class_made_here_is_extended_by_a_foreign_definition() {
+        let made = "oo::class create X {method f args {}}\noo::class create C {\n  \
+                    constructor {} {oo::objdefine [self] mixin X}\n  method k {} {}\n}\n";
+        for (extension, call, reported) in [
+            ("oo::define C {method h {} {}}\n", "h", false),
+            ("oo::define C method h {} {}\n", "nosuch", true),
+            ("oo::define X method n args {}\n", "n 1", false),
+            ("oo::define X method n args {}\n", "nosuch", true),
+            ("oo::define X method unknown {n args} {}\n", "n 1", false),
+            (
+                "proc ext {} {oo::define X method n args {}}\n",
+                "n 1",
+                false,
+            ),
+            // A file that makes its own `C` is another program.
+            ("oo::class create C {method h {} {}}\n", "h", true),
+        ] {
+            let app = format!("{made}source lib.tcl\n[C new] {call}\n");
+            let expected = if reported {
+                vec![("W308".to_owned(), 7)]
+            } else {
+                Vec::new()
+            };
+            assert_eq!(codes_with(&[extension], &app), expected, "{extension}{app}");
+        }
+    }
+
+    /// `h` takes no argument here and any number after the other file ran.
+    #[test]
+    fn a_method_that_a_foreign_definition_replaces_has_no_arity() {
+        let app = "oo::class create C {method h {} {}}\nsource lib.tcl\nset o [C new]\n$o h 1\n";
+        let replaced = "oo::define C method h args {}\n";
+        assert_eq!(codes_with(&[replaced], app), vec![]);
+        assert_eq!(codes_with(&[], app), vec![("E003".to_owned(), 4)]);
     }
 }

@@ -911,6 +911,10 @@ mod tests {
                 &[DiagCode::W308, DiagCode::E002],
             ),
             ("source $env(LIB)/part.tcl\n", &[]),
+            (
+                "source other.tcl\nsource [lindex $argv 0]\n",
+                &[DiagCode::E002],
+            ),
         ] {
             let source = format!("{load}set s [Store new]\n$s nosuch\n$s put\n");
             let docs = [

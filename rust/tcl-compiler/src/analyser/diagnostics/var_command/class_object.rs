@@ -38,6 +38,7 @@ use std::collections::{BTreeSet, HashMap, HashSet};
 use crate::analyser::class_hierarchy::{ClassHierarchy, MethodBucket};
 use crate::analyser::state::{Analyser, DispatchReceiver, ReceiverKind, VarCommandSite};
 use crate::analyser::types::{ClassDef, Diagnostic};
+use tcl_registry::Traits;
 use tcl_registry::definer::{DefinerFamily, MethodReach};
 
 impl Analyser {
@@ -113,10 +114,11 @@ impl Analyser {
         if grammar.family != DefinerFamily::TclOo || grammar.dynamic_method_dispatch {
             return None;
         }
-        if self.class_object_method_set_open(site, cd, method, hierarchy)
-            || self.class_object_has_method(cd, method, hierarchy)
-        {
+        if self.class_object_method_set_open(&site.var_name, cd, method, hierarchy) {
             return None;
+        }
+        if self.class_object_has_method(cd, method, hierarchy) {
+            return self.class_method_arity(site, class_q, method, hierarchy);
         }
         let w308_site = super::W308DiagnosticSite {
             reach: MethodReach::ObjectCommand,
@@ -143,14 +145,51 @@ impl Analyser {
         ))
     }
 
+    /// E002 / E003 for a call of a `classmethod` or `self method`.
+    fn class_method_arity(
+        &self,
+        site: &VarCommandSite,
+        class_q: &str,
+        method: &str,
+        hierarchy: &ClassHierarchy,
+    ) -> Option<Diagnostic> {
+        if site.has_expand {
+            return None;
+        }
+        let (provider, _) =
+            hierarchy.dispatch_provider(class_q, method, true, MethodBucket::Class)?;
+        let definition = (self.result.all_classes.get(provider)?)
+            .class_methods
+            .get(method)
+            .filter(|definition| definition.forward_target.is_none())
+            .filter(|_| {
+                // `self forward` may have replaced it since.
+                !(hierarchy.mro_or_self(class_q).iter())
+                    .filter_map(|name| self.result.all_classes.get(name))
+                    .any(|class| class.class_forwards.iter().any(|name| name == method))
+                    && self.objdefined_vars.is_empty()
+                    && !self.objdefine_unresolved_receiver
+                    && self.methods_are_settled(class_q, hierarchy)
+            })?;
+        super::super::validity::arity_verdict(
+            &format!("{} {method}", site.var_name),
+            definition.arity(),
+            site.argc.saturating_sub(1),
+            false,
+            site.cmd_span,
+            None,
+            None,
+        )
+    }
+
     /// Whether something this document cannot enumerate may add `method`
     /// (or any method) to `cd`'s class object: an `oo::objdefine` on it, a
     /// class-side mixin, a class-side filter or `unknown`, an unknowable
     /// ancestor (a `classmethod` is inherited), an unreadable metaclass, or a
     /// metaclass that constructs from a bare word.
-    fn class_object_method_set_open(
+    pub(super) fn class_object_method_set_open(
         &self,
-        site: &VarCommandSite,
+        written: &str,
         cd: &ClassDef,
         method: &str,
         hierarchy: &ClassHierarchy,
@@ -160,23 +199,47 @@ impl Analyser {
         let unknown = self
             .class_definer_grammar(class_q)
             .and_then(|g| g.unknown_dispatch_method);
-        let objdefined = [site.var_name.as_str(), class_q, tail]
+        let objdefined = [written, class_q, tail]
             .iter()
             .any(|k| self.objdefined_vars.contains(*k));
         objdefined
             || self.objdefine_unresolved_receiver
+            || self.defined_through_a_variable(class_q, method, unknown)
+            || self.unseen_definition_may_add(super::Receivers::Class(class_q), method, hierarchy)
             || !cd.class_object_relations.is_empty()
             || !cd.class_filters.is_empty()
             || cd.class_exports.contains(method)
             || cd.class_unexports.contains(method)
+                && !cd.class_forwards.iter().any(|name| name == method)
             || unknown.is_some_and(|u| cd.class_methods.contains_key(u))
             || self.method_set_unknowable(
                 class_q,
                 Some(hierarchy),
                 tcl_registry::definer::MethodReach::SelfDispatch,
             )
-            || self.class_command_constructs_with(class_q, method)
+            || !self.refuses_to_name_an_instance(cd, method)
+                && self.class_command_constructs_with(class_q, method)
             || self.metaclass_method_set_open(cd, unknown, hierarchy)
+    }
+
+    /// Whether an `oo::objdefine $c …` whose `$c` is known to hold `class` may
+    /// give the class object `method`.
+    fn defined_through_a_variable(
+        &self,
+        class: &str,
+        method: &str,
+        fallback: Option<&str>,
+    ) -> bool {
+        [class, crate::naming::key_tail(class)]
+            .iter()
+            .filter_map(|name| self.result.object_member_state.get(*name))
+            .flatten()
+            .any(|state| {
+                state.members_unread
+                    || std::iter::once(method).chain(fallback).any(|name| {
+                        state.methods.contains_key(name) || state.exports.contains(name)
+                    })
+            })
     }
 
     /// Whether the methods `cd`'s user metaclass gives its classes cannot be
@@ -224,7 +287,7 @@ impl Analyser {
     /// fails for `B superclass A`, `A self method make`), a class-object
     /// built-in of its class system, or an instance method of its user
     /// metaclass.
-    fn class_object_has_method(
+    pub(super) fn class_object_has_method(
         &self,
         cd: &ClassDef,
         method: &str,
@@ -235,10 +298,11 @@ impl Analyser {
             .dispatch_provider(class_q, method, true, MethodBucket::Class)
             .is_some()
             || self.forwards_publicly(cd, method)
-            || self
-                .class_definer_grammar(class_q)
-                .and_then(|g| g.builtin_object_method(method, MethodReach::ObjectCommand))
-                .is_some()
+            || !self.refuses_to_name_an_instance(cd, method)
+                && self
+                    .class_definer_grammar(class_q)
+                    .and_then(|g| g.builtin_object_method(method, MethodReach::ObjectCommand))
+                    .is_some()
             || self.metaclass_def(class_q).is_some_and(|meta| {
                 self.metaclass_instance_method(&meta.qualified_name, method, hierarchy)
             })
@@ -255,9 +319,21 @@ impl Analyser {
             && (cd.class_exports.contains(method) || is_public())
     }
 
+    /// Whether `method` is a constructor with a name, which the metaclass of
+    /// `cd` hides: `create` on an `oo::singleton`.
+    fn refuses_to_name_an_instance(&self, cd: &ClassDef, method: &str) -> bool {
+        self.registry
+            .as_deref()
+            .and_then(|registry| registry.get(&cd.metaclass))
+            .filter(|spec| spec.traits.contains(Traits::SINGLETON_CLASS_FACTORY))
+            .and_then(|spec| spec.definition_body?.manufacturer(method))
+            .is_some_and(|manufacturer| manufacturer.names_instance_at.is_some())
+            && !self.definitions_may_change_unseen()
+    }
+
     /// The "did you mean…?" pool for a class-object W308: the same three
     /// sources [`Self::class_object_has_method`] accepts.
-    fn class_object_candidates(
+    pub(super) fn class_object_candidates(
         &self,
         cd: &ClassDef,
         hierarchy: &ClassHierarchy,
@@ -280,9 +356,10 @@ impl Analyser {
                     .builtin_object_methods
                     .iter()
                     .filter(|b| {
-                        grammar
-                            .builtin_object_method(b.name, MethodReach::ObjectCommand)
-                            .is_some()
+                        !self.refuses_to_name_an_instance(cd, b.name)
+                            && grammar
+                                .builtin_object_method(b.name, MethodReach::ObjectCommand)
+                                .is_some()
                     })
                     .map(|b| b.name.to_owned()),
             );

@@ -6231,12 +6231,40 @@
             "markdownDescription": "Display severity for **W160:** Object or class created under a name that is a command already — Tcl raises an error instead of replacing it.",
             "order": 48
           },
+          "tclLsp.diagnostics.W161": {
+            "scope": "resource",
+            "type": "boolean",
+            "default": true,
+            "markdownDescription": "**W161:** Class or object introspection, or `oo::copy`, names a command that is no class or object — Tcl raises an error.",
+            "order": 49
+          },
+          "tclLsp.diagnosticSeverity.W161": {
+            "scope": "resource",
+            "type": "string",
+            "default": "default",
+            "enum": [
+              "default",
+              "error",
+              "warning",
+              "information",
+              "hint"
+            ],
+            "enumDescriptions": [
+              "Use the analyser's built-in severity",
+              "Report as an error",
+              "Report as a warning",
+              "Report as information",
+              "Report as a hint (faded)"
+            ],
+            "markdownDescription": "Display severity for **W161:** Class or object introspection, or `oo::copy`, names a command that is no class or object — Tcl raises an error.",
+            "order": 49
+          },
           "tclLsp.diagnostics.W200": {
             "scope": "resource",
             "type": "boolean",
             "default": true,
             "markdownDescription": "**W200:** Unsigned (`u`) suffix on a `binary format`/`binary scan` field requires a newer Tcl release.",
-            "order": 49
+            "order": 50
           },
           "tclLsp.diagnosticSeverity.W200": {
             "scope": "resource",
@@ -6257,14 +6285,14 @@
               "Report as a hint (faded)"
             ],
             "markdownDescription": "Display severity for **W200:** Unsigned (`u`) suffix on a `binary format`/`binary scan` field requires a newer Tcl release.",
-            "order": 49
+            "order": 50
           },
           "tclLsp.diagnostics.W201": {
             "scope": "resource",
             "type": "boolean",
             "default": true,
             "markdownDescription": "**W201:** Manual path concatenation — use `file join` instead.",
-            "order": 50
+            "order": 51
           },
           "tclLsp.diagnosticSeverity.W201": {
             "scope": "resource",
@@ -6285,14 +6313,14 @@
               "Report as a hint (faded)"
             ],
             "markdownDescription": "Display severity for **W201:** Manual path concatenation — use `file join` instead.",
-            "order": 50
+            "order": 51
           },
           "tclLsp.diagnostics.W202": {
             "scope": "resource",
             "type": "boolean",
             "default": true,
             "markdownDescription": "**W202:** `binary format`/`binary scan` field letter requires a newer Tcl release — `t`, `n`, `m`, `r`, `R`, `q` and `Q` arrive in Tcl 8.5.",
-            "order": 51
+            "order": 52
           },
           "tclLsp.diagnosticSeverity.W202": {
             "scope": "resource",
@@ -6313,14 +6341,14 @@
               "Report as a hint (faded)"
             ],
             "markdownDescription": "Display severity for **W202:** `binary format`/`binary scan` field letter requires a newer Tcl release — `t`, `n`, `m`, `r`, `R`, `q` and `Q` arrive in Tcl 8.5.",
-            "order": 51
+            "order": 52
           },
           "tclLsp.diagnostics.W230": {
             "scope": "resource",
             "type": "boolean",
             "default": true,
             "markdownDescription": "**W230:** Constant list index out of range — lindex/lrange/lreplace silently return empty or clamp.",
-            "order": 52
+            "order": 53
           },
           "tclLsp.diagnosticSeverity.W230": {
             "scope": "resource",
@@ -6341,14 +6369,14 @@
               "Report as a hint (faded)"
             ],
             "markdownDescription": "Display severity for **W230:** Constant list index out of range — lindex/lrange/lreplace silently return empty or clamp.",
-            "order": 52
+            "order": 53
           },
           "tclLsp.diagnostics.W231": {
             "scope": "resource",
             "type": "boolean",
             "default": true,
             "markdownDescription": "**W231:** Constant list index out of range — lset raises a runtime error.",
-            "order": 53
+            "order": 54
           },
           "tclLsp.diagnosticSeverity.W231": {
             "scope": "resource",
@@ -6369,14 +6397,14 @@
               "Report as a hint (faded)"
             ],
             "markdownDescription": "Display severity for **W231:** Constant list index out of range — lset raises a runtime error.",
-            "order": 53
+            "order": 54
           },
           "tclLsp.diagnostics.W232": {
             "scope": "resource",
             "type": "boolean",
             "default": true,
             "markdownDescription": "**W232:** Constant string index out of range — string index/range/replace/insert silently return empty or no-op.",
-            "order": 54
+            "order": 55
           },
           "tclLsp.diagnosticSeverity.W232": {
             "scope": "resource",
@@ -6397,14 +6425,14 @@
               "Report as a hint (faded)"
             ],
             "markdownDescription": "Display severity for **W232:** Constant string index out of range — string index/range/replace/insert silently return empty or no-op.",
-            "order": 54
+            "order": 55
           },
           "tclLsp.diagnostics.W233": {
             "scope": "resource",
             "type": "boolean",
             "default": true,
             "markdownDescription": "**W233:** Division or modulo by a provably-zero divisor — raises 'divide by zero' at runtime.",
-            "order": 55
+            "order": 56
           },
           "tclLsp.diagnosticSeverity.W233": {
             "scope": "resource",
@@ -6425,7 +6453,7 @@
               "Report as a hint (faded)"
             ],
             "markdownDescription": "Display severity for **W233:** Division or modulo by a provably-zero divisor — raises 'divide by zero' at runtime.",
-            "order": 55
+            "order": 56
           },
           "tclLsp.diagnostics.W234": {
             "scope": "resource",

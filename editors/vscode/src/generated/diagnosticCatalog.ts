@@ -401,6 +401,13 @@ export const DIAGNOSTICS: DiagnosticDef[] = [
     defaultEnabled: true,
   },
   {
+    code: "W161",
+    section: "warning",
+    description:
+      "Class or object introspection, or `oo::copy`, names a command that is no class or object — Tcl raises an error.",
+    defaultEnabled: true,
+  },
+  {
     code: "W200",
     section: "warning",
     description:

@@ -3197,7 +3197,6 @@ impl AnalysisResult {
             })
         };
         !state.members_computed
-            && !state.conditional
             && !self.all_classes.values().any(ClassDef::is_computed)
             && state.mixins.iter().all(|name| {
                 let classes = known(name, namespace);

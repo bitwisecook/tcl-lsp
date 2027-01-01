@@ -1596,6 +1596,25 @@ impl Analyser {
         if argv_texts.is_empty() || arg_tokens_in.is_empty() {
             return;
         }
+        if arg_expand_in.first() == Some(&true)
+            && let Some(whole) = self.unpacked_head(
+                argv_texts,
+                arg_tokens_in,
+                single_token_word,
+                arg_expand_in,
+                word_fragments,
+            )
+        {
+            self.process_command(
+                &whole.texts,
+                &whole.argv,
+                &whole.single_token_word,
+                whole.expand_word.as_deref().unwrap_or(&[]),
+                &whole.word_fragments,
+                scope_path,
+            );
+            return;
+        }
         match self.unpacked_options(
             argv_texts,
             arg_tokens_in,
@@ -1715,6 +1734,9 @@ impl Analyser {
             // walk-time resolution has the same horizon; finalise's own
             // rebuild is what normally widens it).
             let folded_candidates = self.folded_head_candidates(&head, folded, scope_path);
+            // What is left after `unpacked_head` can't be read word by word.
+            let unread_head =
+                arg_expand_in.first() == Some(&true) && cmd_tok.kind == TokenType::Str;
             let subcommand_word = self.literal_subcommand_word(
                 args.first().map(String::as_str),
                 arg_tokens_in.get(1).copied(),
@@ -1732,7 +1754,7 @@ impl Analyser {
                     callback_baked_args: 0,
                     indirect: folded,
                     rename_safe: true,
-                    existence_probe: false,
+                    existence_probe: unread_head,
                     is_mathfunc_call: false,
                     ensemble_dispatch: None,
                     subcommand_word,
@@ -4376,6 +4398,31 @@ impl Analyser {
         if admits_error && let Some(tok) = written_script {
             self.expected_failure_spans.push(tok.span);
         }
+    }
+
+    /// The call with the list its first word expands written as words
+    /// ([`crate::packed_options::unpacked_head`]).
+    fn unpacked_head(
+        &self,
+        texts: &[String],
+        tokens: &[Token],
+        single: &[bool],
+        expand: &[bool],
+        fragments: &[Vec<crate::segmenter::WordFragment>],
+    ) -> Option<SegmentedCommand> {
+        let command = SegmentedCommand {
+            span: Span::new(tokens.first()?.span.start(), tokens.last()?.span.end()),
+            argv: tokens.to_vec(),
+            texts: texts.to_vec(),
+            word_fragments: fragments.to_vec(),
+            single_token_word: single.to_vec(),
+            all_tokens: tokens.to_vec(),
+            is_partial: false,
+            partial_delimiter: None,
+            expand_word: Some(expand.to_vec()),
+            preceding_comment: None,
+        };
+        crate::packed_options::unpacked_head(&self.source, &command, self.lexer_config())
     }
 
     /// The call with the options its last word holds written as words, when its

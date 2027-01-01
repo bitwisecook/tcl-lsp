@@ -4358,6 +4358,57 @@ fn procedure_arity_counts_literal_expansion_elements() {
 }
 
 #[test]
+fn a_command_in_an_expanded_list_is_its_first_element_3788() {
+    let procedures = "proc g x {}\nproc {g h} {} {}\n";
+    for (command, expected) in [
+        ("{*}{g 1}", None),
+        ("{*}{g} 1", None),
+        ("{*}{} g 1", None),
+        ("{*}{g {a b}}", None),
+        ("{*}{g $x}", None),
+        ("{*}{{g h}}", None),
+        ("{*}{g\\ h}", None),
+        ("{*}{g {$x}}", None),
+        ("{*}{\n  g\n  1\n}", None),
+        ("{*}{g 1 2}", Some(("E003", "2"))),
+        ("{*}{g} ", Some(("E002", "g"))),
+        ("{*}{nosuch 1}", Some(("W123", "nosuch"))),
+    ] {
+        let source = format!("{procedures}{command}\n");
+        let found = Analyser::new().analyse(&source, "tcl8.6").diagnostics;
+        let relevant: Vec<(&str, &str)> = (found.iter())
+            .filter(|d| matches!(d.code, DiagCode::E002 | DiagCode::E003 | DiagCode::W123))
+            .map(|d| {
+                let text = &source[d.span.start() as usize..d.span.end() as usize];
+                (d.code.as_str(), text)
+            })
+            .collect();
+        assert_eq!(relevant, Vec::from_iter(expected), "{command}");
+    }
+}
+
+#[test]
+fn a_builtin_found_through_the_namespace_path_is_known_3836() {
+    for (source, unknown) in [
+        (
+            "oo::class create C\nnamespace path ::oo\ndefine C {method m {} {}}\n",
+            false,
+        ),
+        ("namespace eval oo {class create D}\n", false),
+        ("oo::class create C\ndefine C {method m {} {}}\n", true),
+        ("namespace path ::oo\nnosuch C\n", true),
+        (
+            "namespace path ::oo\nrename ::oo::define {}\ndefine C {}\n",
+            true,
+        ),
+    ] {
+        let found = Analyser::new().analyse(source, "tcl8.6").diagnostics;
+        let reported = found.iter().any(|d| d.code == DiagCode::W123);
+        assert_eq!(reported, unknown, "{source}");
+    }
+}
+
+#[test]
 fn arity_follows_in_effect_namespace_imports() {
     let exported = "namespace eval N {namespace export f; proc f {x} {puts $x}}\n";
     for dialect in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1", "jim"] {

@@ -1661,6 +1661,7 @@ The registry's behavioural vocabulary — one flag per fact a consumer might nee
 | `OBJECT_COMMAND_SURFACE` | a TclOO object-command method surface |
 | `CONFIGURES_BY_PROPERTY` | answers `configure`/`cget` from declared properties |
 | `ABSTRACT_CLASS_FACTORY` | manufactures classes that cannot create instances |
+| `SINGLETON_CLASS_FACTORY` | manufactures classes that cannot name their instances |
 | `DIAGRAM_ACTION` | an action node in extracted diagrams |
 | `NEEDS_START_CMD` | needs an explicit start command |
 | `TAINT_SINK` | a taint sink |

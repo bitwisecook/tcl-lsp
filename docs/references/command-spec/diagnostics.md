@@ -51,7 +51,7 @@
 | W212 | `$` where a name is expected | Any `VarWrite` / `VarRead` role position receiving `$var` causes |
 | W126 | Non-channel in a channel slot | `ArgRole::Channel` causes (and filters that position out of taint output sinks) |
 | W128 | Call to a renamed command | `command_table_effect` on the mutating command is what makes the rebinding visible |
-| W307 / W308 / W250 / W315 | Dynamic head / unknown method / abstract class / undefinable member | `object_class` (+ `allow_unknown_methods`), `definition_body`, `manufacturer_methods`, `Traits::ABSTRACT_CLASS_FACTORY` |
+| W307 / W308 / W250 / W315 | Dynamic head / unknown method / abstract class / undefinable member | `object_class` (+ `allow_unknown_methods`), `definition_body`, `manufacturer_methods`, `Traits::ABSTRACT_CLASS_FACTORY`, `Traits::SINGLETON_CLASS_FACTORY` |
 
 ## Security, taint, and iRules
 

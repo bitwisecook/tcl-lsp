@@ -53,6 +53,66 @@ fn list_words(source: &str, token: Token, config: LexerConfig) -> Option<Vec<Seg
         .then_some(lines)
 }
 
+/// A command that starts with a list in braces, `{*}{g 1} 2`, with the words
+/// of the list written as words of their own. Nothing in them is substituted.
+/// `None` when it does not start that way, or the list can't be read word by
+/// word.
+#[must_use]
+pub fn unpacked_head(
+    source: &str,
+    command: &SegmentedCommand,
+    config: LexerConfig,
+) -> Option<SegmentedCommand> {
+    let token = *command.argv.first()?;
+    let expanded = command.expand_word.as_deref()?;
+    if expanded.first() != Some(&true) || token.kind != TokenType::Str {
+        return None;
+    }
+    let mut whole = command.clone();
+    whole.argv.clear();
+    whole.texts.clear();
+    whole.word_fragments.clear();
+    whole.single_token_word.clear();
+    for line in list_words(source, token, config)? {
+        if line.expand_word.is_some() || line.single_token_word.contains(&false) {
+            return None;
+        }
+        for (mut word, text) in line.argv.into_iter().zip(line.texts) {
+            let substituted = matches!(word.kind, TokenType::Var | TokenType::Cmd);
+            let skipped = if substituted { 0 } else { word.content_offset };
+            let start = word.span.start() as usize + usize::from(skipped);
+            let is_one_element = !substituted || !text.contains(char::is_whitespace);
+            if text.contains('\\')
+                || !is_one_element
+                || !source.get(start..)?.starts_with(text.as_str())
+            {
+                return None;
+            }
+            if text.contains(['$', '[']) {
+                word.kind = TokenType::Str;
+                word.content_offset = skipped;
+            }
+            whole.argv.push(word);
+            whole.texts.push(text);
+            whole.word_fragments.push(Vec::new());
+            whole.single_token_word.push(true);
+        }
+    }
+    let added = whole.argv.len();
+    whole.argv.extend_from_slice(&command.argv[1..]);
+    whole.texts.extend_from_slice(&command.texts[1..]);
+    whole
+        .word_fragments
+        .extend(command.word_fragments.iter().skip(1).cloned());
+    whole
+        .single_token_word
+        .extend(command.single_token_word.iter().skip(1));
+    let mut flags = vec![false; added];
+    flags.extend_from_slice(&expanded[1..]);
+    whole.expand_word = flags.contains(&true).then_some(flags);
+    Some(whole)
+}
+
 /// `command`, which runs `spec`, with the options its last word holds written
 /// as words of their own; `None` when it is not written that way.
 #[must_use]
