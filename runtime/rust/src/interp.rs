@@ -1163,6 +1163,8 @@ pub struct InterpState {
     /// It is swapped with [`CoroContext::array_operation_targets`] so a yield
     /// cannot make one flow pop and release another flow's target.
     array_operation_targets: RefCell<Vec<ArrayOperationTarget>>,
+    /// What `::tcl::unsupported::clock::configure` set.
+    pub(crate) clock_settings: RefCell<tcl_cmd_core::clock::Settings>,
     /// Variable cells whose trace callbacks are active in the current flow.
     /// This must move with coroutine execution context: a suspended callback
     /// cannot suppress or unbalance another coroutine's trace walk.
@@ -1618,6 +1620,7 @@ impl Interp {
             frames: RefCell::new(FrameStack::new()),
             namespaces: RefCell::new(Namespaces::new()),
             array_operation_targets: RefCell::new(Vec::new()),
+            clock_settings: RefCell::default(),
             active_var_trace_scopes: RefCell::new(Vec::new()),
             guards: RefCell::new(guards),
             guarded_commands: RefCell::new(std::collections::BTreeMap::new()),

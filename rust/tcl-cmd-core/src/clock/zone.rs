@@ -30,10 +30,10 @@ use std::rc::Rc;
 use jiff::Timestamp;
 use jiff::tz::TimeZone;
 use tcl_dialect::TclVersion;
-use tcl_platform::Clock;
 use tcl_runtime_api::{GLOBAL_FRAME, VarStore};
 use tcl_syntax::value::ValueOps;
 
+use super::zoneinfo::Zoneinfo;
 use crate::error::CmdError;
 
 mod posix;
@@ -121,7 +121,7 @@ impl Zone {
         ops: &mut O,
         gmt: bool,
         timezone: Option<&str>,
-        clock: &dyn Clock,
+        zones: &Zoneinfo<'_>,
         release: TclVersion,
     ) -> Result<Self, CmdError>
     where
@@ -129,52 +129,52 @@ impl Zone {
     {
         match timezone {
             _ if gmt => Ok(Self::gmt()),
-            None | Some("") => Ok(Self::system(ops, clock, release)),
-            Some(spec) => Self::find(ops, spec, clock, release),
+            None | Some("") => Ok(Self::system(ops, zones, release)),
+            Some(spec) => Self::find(ops, spec, zones, release),
         }
     }
 
     /// C Tcl's `GetSystemTimeZone`: what `env` names, then the host's zone.
-    fn system<O, V>(ops: &mut O, clock: &dyn Clock, release: TclVersion) -> Self
+    fn system<O, V>(ops: &mut O, zones: &Zoneinfo<'_>, release: TclVersion) -> Self
     where
         O: ValueOps<Value = V> + VarStore<Value = V>,
     {
         if release == TclVersion::V8_4 {
-            return Self::host(ops, clock, release);
+            return Self::host(ops, zones, release);
         }
         for variable in ["TCL_TZ", "TZ"] {
             if let Some(spec) = environment(ops, variable) {
-                return Self::find(ops, &spec, clock, release)
-                    .unwrap_or_else(|_| Self::local_time(ops, clock, release));
+                return Self::find(ops, &spec, zones, release)
+                    .unwrap_or_else(|_| Self::local_time(ops, zones, release));
             }
         }
-        Self::new(Source::Database(clock.local_time_zone()))
+        Self::new(Source::Database(zones.local()))
     }
 
     /// The zone of C's `localtime`, which reads `TZ` as the system does.
-    fn host<O, V>(ops: &mut O, clock: &dyn Clock, release: TclVersion) -> Self
+    fn host<O, V>(ops: &mut O, zones: &Zoneinfo<'_>, release: TclVersion) -> Self
     where
         O: ValueOps<Value = V> + VarStore<Value = V>,
     {
         let named = environment(ops, "TZ").and_then(|spec| {
             let spec = spec.strip_prefix(':').unwrap_or(&spec);
-            let zone = Self::in_database(spec, clock, release).ok().flatten();
+            let zone = Self::in_database(spec, zones, release).ok().flatten();
             zone.or_else(|| {
                 let rows = posix::rows(spec, TclVersion::V9_0).ok()?;
                 Some(Self::new(Source::Table(rows.into())))
             })
         });
-        named.unwrap_or_else(|| Self::new(Source::Host(clock.local_time_zone())))
+        named.unwrap_or_else(|| Self::new(Source::Host(zones.local())))
     }
 
     /// `:localtime`.
-    fn local_time<O, V>(ops: &mut O, clock: &dyn Clock, release: TclVersion) -> Self
+    fn local_time<O, V>(ops: &mut O, zones: &Zoneinfo<'_>, release: TclVersion) -> Self
     where
         O: ValueOps<Value = V> + VarStore<Value = V>,
     {
         Self {
             unnamed: true,
-            ..Self::host(ops, clock, release)
+            ..Self::host(ops, zones, release)
         }
     }
 
@@ -185,7 +185,7 @@ impl Zone {
     pub fn find<O, V>(
         ops: &mut O,
         spec: &str,
-        clock: &dyn Clock,
+        zones: &Zoneinfo<'_>,
         release: TclVersion,
     ) -> Result<Self, CmdError>
     where
@@ -193,8 +193,8 @@ impl Zone {
     {
         match ops.get_elem(GLOBAL_FRAME, "::tcl::clock::TZData", spec) {
             Some(data) => Ok(Self::new(Source::Table(table(ops, &data)?.into()))),
-            None if spec == ":localtime" => Ok(Self::local_time(ops, clock, release)),
-            None => Self::named(spec, clock, release),
+            None if spec == ":localtime" => Ok(Self::local_time(ops, zones, release)),
+            None => Self::named(spec, zones, release),
         }
     }
 
@@ -204,12 +204,12 @@ impl Zone {
     ///
     /// # Errors
     /// `spec` names no zone.
-    pub fn named(spec: &str, clock: &dyn Clock, release: TclVersion) -> Result<Self, CmdError> {
+    pub fn named(spec: &str, zones: &Zoneinfo<'_>, release: TclVersion) -> Result<Self, CmdError> {
         if let Some(offset) = fixed_offset(spec) {
             return Ok(Self::fixed(offset, spec));
         }
         if let Some(name) = spec.strip_prefix(':') {
-            return Self::in_database(name, clock, release)?
+            return Self::in_database(name, zones, release)?
                 .ok_or_else(|| bad_zone(spec, format!("time zone \"{spec}\" not found")));
         }
         match posix::rows(spec, release) {
@@ -224,7 +224,7 @@ impl Zone {
             }
             Err(posix::Refusal::Syntax) => {}
         }
-        if let Some(zone) = Self::in_database(spec, clock, release)? {
+        if let Some(zone) = Self::in_database(spec, zones, release)? {
             return Ok(zone);
         }
         if release >= TclVersion::V9_0
@@ -245,7 +245,7 @@ impl Zone {
 
     fn in_database(
         name: &str,
-        clock: &dyn Clock,
+        zones: &Zoneinfo<'_>,
         release: TclVersion,
     ) -> Result<Option<Self>, CmdError> {
         if escapes(name) {
@@ -259,16 +259,15 @@ impl Zone {
             };
         }
         // jiff finds a name in any case, Tcl only as it is written.
-        Ok(clock
-            .time_zone(name)
-            .filter(|zone| zone.iana_name().is_none_or(|known| known == name))
-            .map(|zone| {
-                Self::new(if release < TclVersion::V8_6 {
-                    Source::Database(zone)
-                } else {
-                    Source::Shipped(zone)
-                })
-            }))
+        let known = zones
+            .in_system(name)
+            .filter(|zone| zone.iana_name().is_none_or(|known| known == name));
+        Ok(match known {
+            Some(zone) if release < TclVersion::V8_6 => Some(Source::Database(zone)),
+            Some(zone) => Some(Source::Shipped(zone)),
+            None => zones.in_paths(name).map(Source::Database),
+        }
+        .map(Self::new))
     }
 
     pub fn is_gmt(&self) -> bool {
@@ -510,6 +509,8 @@ pub(super) fn format_offset(offset: i64) -> String {
 mod tests {
     use jiff::tz::Offset;
 
+    use tcl_platform::Clock;
+
     use super::*;
 
     const V9: TclVersion = TclVersion::V9_0;
@@ -533,7 +534,9 @@ mod tests {
     }
 
     fn reading(spec: &str, secs: i64) -> (i64, String) {
-        let r = Zone::named(spec, &utc_host(), V9).unwrap().at(secs);
+        let r = Zone::named(spec, &Zoneinfo::of(&utc_host()), V9)
+            .unwrap()
+            .at(secs);
         (r.offset, r.abbreviation)
     }
 
@@ -636,7 +639,7 @@ mod tests {
     #[test]
     fn unknown_zones_name_the_colon_spelling() {
         for spec in ["Foo/Bar", ":Foo/Bar"] {
-            let err = Zone::named(spec, &utc_host(), V9).unwrap_err();
+            let err = Zone::named(spec, &Zoneinfo::of(&utc_host()), V9).unwrap_err();
             assert_eq!(err.message(), "time zone \":Foo/Bar\" not found");
             assert_eq!(err.error_code(), Some("CLOCK badTimeZone :Foo/Bar"));
         }
@@ -674,7 +677,7 @@ mod tests {
             }
         }
 
-        let zone = Zone::named(":America/Inuvik", &NamedHost, V9).unwrap();
+        let zone = Zone::named(":America/Inuvik", &Zoneinfo::of(&NamedHost), V9).unwrap();
         assert_eq!(zone.offset_at(1_793_523_599), -25_200);
     }
 
@@ -682,12 +685,12 @@ mod tests {
     /// → the first (EDT) 01:30; 2023-10-29 02:30 Paris → the second (CET).
     #[test]
     fn gaps_land_after_and_folds_settle_as_in_c() {
-        let ny = Zone::named(":America/New_York", &utc_host(), V9).unwrap();
+        let ny = Zone::named(":America/New_York", &Zoneinfo::of(&utc_host()), V9).unwrap();
         let gap = ny.to_utc(1_678_588_200).unwrap();
         assert_eq!((gap.utc, gap.in_gap), (1_678_606_200, true));
         let fold = ny.to_utc(1_699_147_800).unwrap();
         assert_eq!((fold.utc, fold.in_gap), (1_699_162_200, false));
-        let paris = Zone::named(":Europe/Paris", &utc_host(), V9).unwrap();
+        let paris = Zone::named(":Europe/Paris", &Zoneinfo::of(&utc_host()), V9).unwrap();
         assert_eq!(paris.to_utc(1_698_546_600).unwrap().utc, 1_698_543_000);
         assert_eq!(
             ny.to_utc(i64::MAX).unwrap_err().message(),
@@ -696,7 +699,7 @@ mod tests {
     }
 
     fn refused(spec: &str, release: TclVersion) -> (String, Option<String>) {
-        Zone::named(spec, &utc_host(), release)
+        Zone::named(spec, &Zoneinfo::of(&utc_host()), release)
             .expect_err(spec)
             .into_parts()
     }
