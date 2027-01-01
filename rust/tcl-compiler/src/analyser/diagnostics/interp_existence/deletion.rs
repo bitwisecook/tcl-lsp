@@ -30,7 +30,8 @@
 //!   loop or a `catch` may ask whether the child exists, in ways no fact here
 //!   lists, and an earlier eval of the child has already failed.
 //! - The eval may stand in the script of another command that surely starts it
-//!   ([`Deletions::entered_body`]). The proof then goes on before that command.
+//!   ([`Deletions::entered_body`], [`Deletions::catches_first`]). The proof then
+//!   goes on before that command.
 //! - The source names the child only where the walk read the name. Anywhere
 //!   else, an alias, a trace or a quoted script may create it.
 //! - A called procedure is the one the module shows: its name is written only
@@ -40,7 +41,7 @@ use std::cell::{OnceCell, RefCell};
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 
-use tcl_lexer::Span;
+use tcl_lexer::{Span, TokenType};
 use tcl_registry::hooks::AnalyserHookId;
 use tcl_registry::{ArgRole, CommandRegistry, Traits};
 
@@ -49,7 +50,9 @@ use crate::analyser::state::{InterpEvent, InterpreterExecution, PendingInterpEva
 use crate::expr_ast::ExprNode;
 use crate::interprocedural::{Reach, RunWindow};
 use crate::ir::{ExecutionNamespace, Module, Script, Statement};
+use crate::segmenter::SegmentedCommand;
 use crate::tcl_expr_eval::{FoldPolicy, constant_condition};
+use crate::value_transfer::statement_selection;
 
 pub(super) struct Deletions<'a> {
     analyser: &'a Analyser,
@@ -379,13 +382,92 @@ impl<'a> Deletions<'a> {
                 .skip(1)
                 .all(|word| !word.contains('['))
                 .then_some(body),
-            Statement::Try { body, handlers, .. } => handlers
+            Statement::Try {
+                body,
+                handlers,
+                finally_body,
+                ..
+            } => handlers
                 .iter()
                 .all(|handler| !handler.match_arg.contains('['))
-                .then_some(body),
+                .then(|| finally_body.as_ref().filter(holding).unwrap_or(body)),
+            Statement::Switch { .. } => self.selected_arm(statement),
             _ => None,
         }
         .filter(holding)
+    }
+
+    /// The script that a `switch` on a constant runs.
+    fn selected_arm(&self, statement: &'a Statement) -> Option<&'a Script> {
+        let Statement::Switch {
+            subject,
+            subject_braced,
+            arms,
+            default_body,
+            ..
+        } = statement
+        else {
+            return None;
+        };
+        if !subject_braced && subject.contains(['$', '[', '\\']) {
+            return None;
+        }
+        let selection = statement_selection(self.registry, statement, subject)?;
+        let &[Some(arm)] = selection.bodies.as_slice() else {
+            return None;
+        };
+        arms.get(arm)
+            .map_or(default_body.as_ref(), |arm| arm.body.as_ref())
+    }
+
+    /// Whether `statement` first runs a substituted `catch` whose script starts
+    /// with the eval that names its child at `at`: `set r [catch {…}]`, or
+    /// `if {[catch {…}]}`.
+    fn catches_first(&self, statement: &Statement, at: u32) -> bool {
+        let start = match statement {
+            Statement::AssignValue { span, .. } => self
+                .analyser
+                .command_written_at(span.start())
+                .filter(|command| command.texts.len() == 3 && !command.texts[1].contains('['))
+                .and_then(|command| command.argv.get(2).copied())
+                .filter(|value| value.kind == TokenType::Cmd)
+                .map(|value| value.span.start()),
+            Statement::If { clauses, .. } => clauses.first().and_then(|clause| {
+                Some(clause.condition_base? + first_substitution(&clause.condition)?)
+            }),
+            _ => None,
+        };
+        start
+            .filter(|&start| self.module.source.as_bytes().get(start as usize) == Some(&b'['))
+            .and_then(|start| self.caught_script(start + 1))
+            .and_then(|script| self.hooked_command(script, AnalyserHookId::InterpEval))
+            .is_some_and(|eval| eval.argv.iter().any(|word| word.span.start() == at))
+    }
+
+    /// Where the script of the `catch` at `start` begins, when nothing runs
+    /// before it.
+    fn caught_script(&self, start: u32) -> Option<u32> {
+        let catch = self.hooked_command(start, AnalyserHookId::Catch)?;
+        let script = catch.argv.get(1).filter(|word| {
+            word.kind == TokenType::Str
+                && catch.texts.iter().skip(2).all(|word| !word.contains('['))
+        })?;
+        let body = script.span.start() + 1;
+        let text = self.module.source.get(body as usize..)?;
+        let indent = text.len() - text.trim_start().len();
+        Some(body + u32::try_from(indent).ok()?)
+    }
+
+    /// The command at `start`, when the registry gives it `hook`.
+    fn hooked_command(&self, start: u32, hook: AnalyserHookId) -> Option<SegmentedCommand> {
+        let command = self.analyser.command_written_at(start)?;
+        let identities = &self.analyser.head_identities;
+        let head = identities.head_words(command.name(), start).resolved;
+        let args: Vec<&str> = command.args().iter().map(String::as_str).collect();
+        self.registry
+            .resolve_call(head, &args, None)
+            .is_some_and(|call| call.analyser_hook == Some(hook))
+            .then_some(command)
     }
 
     fn is_constant(&self, condition: &ExprNode) -> Option<bool> {
@@ -550,14 +632,16 @@ impl<'a> Proof<'a, '_> {
             .iter()
             .position(|statement| holds(statement.span(), at))?;
         let statement = &script.statements[index];
-        if self.deletions.is_plain(statement) {
+        if self.deletions.is_plain(statement) || self.deletions.catches_first(statement, at) {
             match self.step_to(statement, frame, at) {
                 Step::Removes => return Some(true),
                 Step::Unknown => return None,
                 Step::Keeps => {}
             }
         } else if let Some(body) = self.deletions.entered_body(statement, at) {
-            if self.may_create_around(statement, body, frame) {
+            if self.may_create_around(statement, body, frame)
+                || self.may_create_before_finally(statement, body, frame)
+            {
                 return None;
             }
             let inner = frame.within(statement, body);
@@ -602,6 +686,33 @@ impl<'a> Proof<'a, '_> {
         let held = |at| body.statements.iter().any(|inner| holds(inner.span(), at));
         self.events_in(statement, frame)
             .any(|event| !event.deletes(self.key) && !held(event.offset))
+    }
+
+    /// Whether `body` is the `finally` script of `statement`, and a script that
+    /// runs before it may create the child by a call or has met its absence.
+    fn may_create_before_finally(
+        &self,
+        statement: &'a Statement,
+        body: &Script,
+        frame: &Frame<'a>,
+    ) -> bool {
+        let Statement::Try {
+            body: tried,
+            handlers,
+            finally_body: Some(finally),
+            ..
+        } = statement
+        else {
+            return false;
+        };
+        std::ptr::eq(finally, body)
+            && std::iter::once(tried)
+                .chain(handlers.iter().map(|handler| &handler.body))
+                .flat_map(|script| &script.statements)
+                .any(|earlier| {
+                    self.evaluates_child(earlier)
+                        || self.may_create_by_call(&self.reach(earlier, frame))
+                })
     }
 
     /// Whether `statement` surely runs a script that leaves no child: the first
@@ -809,6 +920,18 @@ impl<'a> Proof<'a, '_> {
                 && event.in_body == frame.in_body
                 && self.deletions.window.owner(point(event.offset)) == frame.owner
         })
+    }
+}
+
+/// Where the command substitution that an expression always runs first begins,
+/// in the text of the expression.
+fn first_substitution(expression: &ExprNode) -> Option<u32> {
+    match expression {
+        ExprNode::Command { start, .. } => Some(*start),
+        ExprNode::Unary { operand, .. } => first_substitution(operand),
+        ExprNode::Binary { left, .. } => first_substitution(left),
+        ExprNode::Ternary { condition, .. } => first_substitution(condition),
+        _ => None,
     }
 }
 

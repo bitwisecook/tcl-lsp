@@ -277,6 +277,60 @@ fn a_script_that_may_not_start_or_may_create_the_child_is_left_alone() {
     }
 }
 
+#[test]
+fn issue_3608_a_deletion_reaches_an_eval_in_a_script_that_surely_runs() {
+    for eval in [
+        format!("switch a {{a {{{EVAL}}}}}"),
+        format!("switch -- b {{a {{}} b - d {{{EVAL}}}}}"),
+        format!("switch b {{a {{}} default {{{EVAL}}}}}"),
+        format!("switch -glob abc {{a* {{{EVAL}}}}}"),
+        format!("switch a a {{{EVAL}}}"),
+        format!("try {{set q 1}} finally {{{EVAL}}}"),
+        format!("try {{error x}} on error {{}} {{set q 1}} finally {{{EVAL}}}"),
+        format!("set r [catch {{{EVAL}}} m]"),
+        format!("set r [catch {{ {EVAL}; set z 1 }} m o]"),
+        format!("if {{[catch {{{EVAL}}} m]}} {{puts $m}}"),
+        format!("if {{![catch {{{EVAL}}}] && 1}} {{}}"),
+        format!("if 1 {{set r [catch {{{EVAL}}}]}}"),
+    ] {
+        check(&[
+            (format!("{DROP}drop\n{eval}\n"), &[4]),
+            (
+                format!("proc p {{}} {{\ninterp create c\ninterp delete c\n{eval}\n}}\np\n"),
+                &[4],
+            ),
+            (format!("{DROP}{eval}\ndrop\n"), &[]),
+            (format!("{DROP}if {{$argc}} {{drop}}\n{eval}\n"), &[]),
+            (format!("{DROP}drop\ninterp create c\n{eval}\n"), &[]),
+        ]);
+    }
+}
+
+#[test]
+fn issue_3608_a_script_that_may_not_run_or_finds_a_new_child_is_left_alone() {
+    let new = "proc new {} {interp create c; return 1}\n";
+    for eval in [
+        format!("switch b {{a {{{EVAL}}}}}"),
+        format!("switch $argc {{1 {{{EVAL}}}}}"),
+        format!("switch [new] {{1 {{{EVAL}}}}}"),
+        format!("switch a {{a {{interp create c; {EVAL}}}}}"),
+        format!("try {{interp create c}} finally {{{EVAL}}}"),
+        format!("try {{new}} finally {{{EVAL}}}"),
+        format!("try {{error x}} on error {{}} {{new}} finally {{{EVAL}}}"),
+        format!("try {{set q 1}} finally {{new; {EVAL}}}"),
+        format!("set r [catch {{new; {EVAL}}} m]"),
+        format!("set r [catch {{if 0 {{{EVAL}}}}} m]"),
+        format!("set r [catch {{{EVAL}}} [new]]"),
+        format!("set r([new]) [catch {{{EVAL}}}]"),
+        format!("set r [new][catch {{{EVAL}}}]"),
+        format!("if {{$argc && [catch {{{EVAL}}}]}} {{}}"),
+        format!("if {{[new] && [catch {{{EVAL}}}]}} {{}}"),
+        format!("if {{!$argc}} {{}} elseif {{[catch {{{EVAL}}}]}} {{}}"),
+    ] {
+        check(&[(format!("{DROP}{new}drop\n{eval}\n"), &[])]);
+    }
+}
+
 /// Issue #3607: a loop body runs again after the commands written below the
 /// eval, unless its first pass has already run the eval and failed.
 #[test]
