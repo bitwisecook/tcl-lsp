@@ -754,8 +754,7 @@ impl Backend {
                 // A script whose loads can't be read may load both files.
                 || programs.may_join(requested.as_str(), uri.as_str())
                     && (has_word(&doc.text, &old.name)
-                        || lists_names_for_one(&doc.text, &old.name, &params.new_name)
-                        || can_build(&doc.text, &old))
+                        || lists_names_for_one(&doc.text, &old.name, &params.new_name))
         };
         let makers = makers_of(&old, requested, index);
         let registry = self
