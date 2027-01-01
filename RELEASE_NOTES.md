@@ -77,6 +77,10 @@ editors, `tcl` and the MCP server as before. (#3090)
   what it bundles: the parts of Tcl and Tcllib, the Rust crates and the web
   packages. `tcl licences`, `tcl-mcp --licences` and `tcl-lsp-server --licences`
   print them. (#3802, #3822)
+- The VS Code extension and the compiler explorer draw their diagrams with a
+  smaller build of Mermaid, without the ELK layout engine. If you ask
+  `/diagram` for a mindmap, an architecture diagram or a formula, it is no
+  longer drawn. (#3831)
 
 ## Bug fixes
 

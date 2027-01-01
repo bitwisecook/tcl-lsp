@@ -1700,7 +1700,8 @@ $(OUT_DIR)/extension.js: $(TS_SRCS) $(EXT_DIR)/tsconfig.json $(NPM_STAMP) $(CANO
 	@# CDN at render time, so the panel works offline and needs no remote origin
 	@# in its CSP. Downloaded on demand by the $(MERMAID_JS) rule.
 	@if [ ! -f $(MERMAID_JS) ]; then $(MAKE) --no-print-directory $(MERMAID_JS); fi
-	@cp $(MERMAID_JS) $(OUT_DIR)/mermaid.min.js
+	@rm -f $(OUT_DIR)/mermaid.min.js
+	@cp $(MERMAID_JS) $(OUT_DIR)/mermaid.tiny.js
 	@# Bundle the Rust → WASM explorer module so the webview compiles in-process
 	@# (no LSP roundtrip). Best-effort: built by `make explorer-wasm`; when it is
 	@# absent the webview degrades to host-brokered compilation.
@@ -1847,11 +1848,14 @@ codegen: generate gen-editor-settings ## Regenerate ALL generated files (catalog
 # `tcl explore --serve` serves it from memory — no CDN, no network at runtime.
 
 MERMAID_VERSION  := 12.4.1
-MERMAID_JS       := $(EXPLORER_STATIC)/mermaid.min.js
-MERMAID_CDN      := https://cdn.jsdelivr.net/npm/mermaid@$(MERMAID_VERSION)/dist/mermaid.min.js
+# The build of Mermaid without ELK, which has a licence of its own.
+MERMAID_PACKAGE  := @mermaid-js/tiny
+MERMAID_JS       := $(EXPLORER_STATIC)/mermaid.tiny.js
+MERMAID_CDN      := https://cdn.jsdelivr.net/npm/$(MERMAID_PACKAGE)@$(MERMAID_VERSION)/dist/mermaid.tiny.js
 
 $(MERMAID_JS): $(ROOT)Makefile
-	@echo "==> Downloading Mermaid.js $(MERMAID_VERSION)"
+	@echo "==> Downloading $(MERMAID_PACKAGE) $(MERMAID_VERSION)"
+	rm -f $(EXPLORER_STATIC)/mermaid.min.js
 	curl -fSL -o $@ $(MERMAID_CDN)
 
 EXPLORER_WASM_DIR := $(ROOT)rust/tcl-explorer-wasm

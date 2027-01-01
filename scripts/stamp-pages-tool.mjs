@@ -36,7 +36,7 @@ let html = readFileSync(indexPath, "utf8").replaceAll(
   version,
 );
 for (const name of [
-  "mermaid.min.js",
+  "mermaid.tiny.js",
   "site-update.js",
   "explorer-core.js",
   "worker.js",

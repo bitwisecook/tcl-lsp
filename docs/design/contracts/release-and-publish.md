@@ -261,6 +261,13 @@ The packaging targets run the same script with `--packages`. It looks for
 compiled code and Tcl's data in the finished file, and fails if there is some
 but not the notices.
 
+We ship Mermaid's small build, `@mermaid-js/tiny`, because the full one contains
+ELK, which is under EPL-2.0 or GPL-3.0-or-later. Both checks fail for a package
+in `REFUSED`, so a return to the full build doesn't go unnoticed. The small
+build has no mindmaps, architecture diagrams or KaTeX formulas, and its layout
+without ELK is the one we set, `layered`; its default, `dagre`, turns a lone
+subgraph of a `TD` flowchart to the side.
+
 ## The pre-release sequence is a program, not a procedure
 
 Step 2 above is the *primitive*.  The `rust` line has work that must happen

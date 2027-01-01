@@ -60,7 +60,7 @@ export function openDiagramPanel(mermaidSource: string): void {
   // no network access and no CDN entry in the webview's CSP.
   let mermaidUri: string | undefined;
   if (extensionUri) {
-    const asset = vscode.Uri.joinPath(extensionUri, "out", "mermaid.min.js");
+    const asset = vscode.Uri.joinPath(extensionUri, "out", "mermaid.tiny.js");
     try {
       if (fs.existsSync(asset.fsPath)) {
         mermaidUri = panel.webview.asWebviewUri(asset).toString();

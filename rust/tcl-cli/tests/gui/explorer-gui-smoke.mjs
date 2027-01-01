@@ -87,7 +87,7 @@ await writeFile(join(root, 'tcl_explorer_wasm_bg.wasm'), '');
 // only uses it for the iRules event-flow diagram, so a stub keeps the page
 // free of unrelated load errors.
 await writeFile(
-  join(root, 'mermaid.min.js'),
+  join(root, 'mermaid.tiny.js'),
   'globalThis.mermaid={initialize(){},render(){return Promise.resolve({svg:""})}};',
 );
 await writeFile(join(root, 'build_info.json'), '{"version":"smoke-test"}');
