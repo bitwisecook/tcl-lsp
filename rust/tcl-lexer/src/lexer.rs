@@ -531,11 +531,12 @@ pub struct Lexer<'src> {
     config: LexerConfig,
     /// Zero-width "ghost" closing delimiters injected for error
     /// recovery, keyed by source byte offset (value is the delimiter
-    /// byte, e.g. `b']'`).  When the scanner reaches a ghost offset it
-    /// *sees* the ghost byte before the real one; consuming a ghost is
-    /// zero-width (it removes the entry without advancing `pos`), so an
-    /// unterminated `[foo bar` re-lexes as a terminated command without
-    /// shifting any downstream offsets.  Empty on the normal lexing path.
+    /// byte, e.g. `b']'`).  Only the scan of a `[…]` body sees a ghost, before
+    /// the real byte at its offset; consuming it is zero-width (it removes the
+    /// entry without advancing `pos`), so an unterminated `[foo bar` re-lexes
+    /// as a terminated command without shifting any downstream offsets.  A
+    /// ghost that closes no command is not text, and every other scan passes
+    /// over it.  Empty on the normal lexing path.
     ghosts: std::collections::BTreeMap<u32, u8>,
 }
 
@@ -624,14 +625,6 @@ impl<'src> Lexer<'src> {
         self
     }
 
-    /// The ghost delimiter byte active at `offset`, if any.
-    fn ghost_at(&self, offset: u32) -> Option<u8> {
-        if self.ghosts.is_empty() {
-            return None;
-        }
-        self.ghosts.get(&offset).copied()
-    }
-
     /// Borrow the lexer's source map without consuming the lexer.
     #[must_use]
     pub fn source_map(&self) -> &SourceMap<'src> {
@@ -698,20 +691,12 @@ impl<'src> Lexer<'src> {
 
     #[inline]
     fn current_byte(&self) -> Option<u8> {
-        // A ghost closing delimiter at `pos` is seen before the real
-        // byte.
-        if let Some(g) = self.ghost_at(self.pos) {
-            return Some(g);
-        }
         self.source().as_bytes().get(self.pos as usize).copied()
     }
 
     /// Return the character starting at `self.pos`, or `None` at EOF.
     #[inline]
     fn current_char(&self) -> Option<char> {
-        if let Some(g) = self.ghost_at(self.pos) {
-            return Some(char::from(g));
-        }
         self.source()
             .get(self.pos as usize..)
             .and_then(|s| s.chars().next())
@@ -1447,7 +1432,7 @@ impl<'src> Lexer<'src> {
         content_start: u32,
     ) -> Result<Token, LexError> {
         let content_empty = self.pos == content_start;
-        let close_is_ghost = self.ghost_at(self.pos) == Some(b']');
+        let close_is_ghost = self.ghosts.get(&self.pos) == Some(&b']');
         let has_close_bracket = self.current_byte() == Some(b']');
         let span_end = if content_empty && has_close_bracket && !close_is_ghost {
             self.pos + 1
@@ -3356,6 +3341,44 @@ mod tests {
             .collect();
         assert!(words.contains(&"puts"), "{words:?}");
         assert!(words.contains(&"done"), "{words:?}");
+    }
+
+    #[test]
+    fn a_ghost_that_closes_no_command_changes_no_token() {
+        // Each text has no `[`, so nothing can take the ghost, wherever it is.
+        for wide in [
+            "x",
+            "\n",
+            "\u{e9}",
+            "\u{85}",
+            "\u{a0}",
+            "\u{2000}",
+            "\u{2028}",
+            "\u{3000}",
+            "\u{feff}",
+            "\u{1f600}",
+        ] {
+            for form in [
+                "a{@@\nb",
+                "{@ @}\nb",
+                "\"@ @\"\nb",
+                "#@@\nb",
+                "\\@@ @\nb",
+                "@@;@",
+                "$a@ ${@}@",
+            ] {
+                let src = form.replace('@', wide);
+                let plain = Lexer::new(&src).tokenise_all_with_warnings().unwrap();
+                for at in (0..=src.len()).filter(|&at| src.is_char_boundary(at)) {
+                    let ghosts = std::iter::once((u32::try_from(at).unwrap(), b']')).collect();
+                    let with_ghost = Lexer::new(&src)
+                        .with_ghosts(ghosts)
+                        .tokenise_all_with_warnings()
+                        .unwrap();
+                    assert_eq!(plain, with_ghost, "{src:?} with a ghost at {at}");
+                }
+            }
+        }
     }
 
     #[test]
