@@ -1036,3 +1036,96 @@ fn a_value_in_another_frame_is_no_text_with_the_name() {
         "line 3",
     );
 }
+
+/// A class can have one name twice: for its instances, and for itself (#3787).
+#[test]
+fn a_definition_word_acts_on_one_side_of_the_class() {
+    let dog = "oo::class create Dog {method |old {} {puts i}; self method ~old {} {puts c}}\n";
+    for word in [
+        "self renamemethod ~old other",
+        "self {renamemethod ~old other}",
+        "{self {renamemethod ~old other}}",
+        "self deletemethod ~old",
+        "self unexport ~old",
+        "self forward other my ~old",
+        "unexport old",
+        "forward other my old",
+    ] {
+        let program = format!("{dog}oo::define Dog {word}\n[Dog new] other\n");
+        changes(&program, "old", "fresh");
+    }
+    let dog = "oo::class create Dog {method ~old {} {puts i}; self method |old {} {puts c}}\n";
+    for word in [
+        "self unexport old",
+        "self {unexport old}",
+        "self forward other my old",
+        "unexport ~old",
+        "deletemethod ~old",
+        "forward other my ~old",
+    ] {
+        changes(&format!("{dog}oo::define Dog {word}\n"), "old", "fresh");
+    }
+}
+
+#[test]
+fn a_definition_word_of_a_subclass_acts_on_one_side() {
+    for program in [
+        "oo::class create A {method |old {} {puts a}; self method ~old {} {puts s}}\noo::class create B {superclass A; export old; self method ~old {} {puts b}; self export ~old}\n",
+        "oo::class create A {classmethod |old {} {puts c}}\noo::class create B {superclass A; self export old}\nB old\n",
+    ] {
+        changes(program, "old", "fresh");
+    }
+}
+
+/// The second file doesn't say on which side the class has the method.
+#[test]
+fn an_edit_of_the_other_side_in_another_file_is_refused() {
+    let verdict = |declaration: &str, word: &str| {
+        let class = format!("oo::class create Dog {{\n{declaration} {{}} {{puts c}}\n}}\n");
+        let extension = format!("oo::define Dog {word}\n");
+        let dialect =
+            tcl_registry::model::ingress::resolve_environment("tcl9.0").analyser_profile();
+        let analyse = |source: &str| Analyser::new().analyse(source, "tcl9.0").clone();
+        let analyses = [analyse(&class), analyse(&extension)];
+        let edit = |source: &str, line| {
+            let text = source.lines().nth(line).unwrap();
+            let start_character = u32::try_from(text.find("old").unwrap()).unwrap();
+            let line = u32::try_from(line).unwrap();
+            vec![tcl_lsp_core::definition::LspRange {
+                start_line: line,
+                start_character,
+                end_line: line,
+                end_character: start_character + 3,
+            }]
+        };
+        let documents = [
+            RenamedDocument {
+                uri: "file:///dog.tcl",
+                source: &class,
+                dialect,
+                analysis: &analyses[0],
+                edits: edit(&class, 1),
+            },
+            RenamedDocument {
+                uri: "file:///main.tcl",
+                source: &extension,
+                dialect,
+                analysis: &analyses[1],
+                edits: edit(&extension, 0),
+            },
+        ];
+        refusal(&documents, "fresh").map(|refusal| refusal.reason)
+    };
+    for word in ["unexport old", "deletemethod old", "forward other my old"] {
+        assert!(
+            verdict("self method old", word)
+                .is_some_and(|reason| reason.contains("names the other one")),
+            "{word}"
+        );
+        assert_eq!(verdict("classmethod old", word), None, "{word}");
+        assert_eq!(verdict("method old", word), None, "{word}");
+        let on_class = format!("self {word}");
+        assert_eq!(verdict("self method old", &on_class), None, "{word}");
+        assert_eq!(verdict("classmethod old", &on_class), None, "{word}");
+    }
+}

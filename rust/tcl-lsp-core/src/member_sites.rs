@@ -413,22 +413,41 @@ fn declaration(analysis: &AnalysisResult, member: Member<'_>) -> Option<Span> {
 /// `export m`, `filter m` and the like in the definition of a class that
 /// inherits the method.
 fn inherited_definition_words(document: Document<'_>, member: Member<'_>, sites: &mut MemberSites) {
+    let class_method = document
+        .analysis
+        .all_classes
+        .get(member.class_q)
+        .and_then(|class| class.class_methods.get(member.name));
+    // `self method m` is the class's own; no other class gets it.
+    if member.is_classmethod && class_method.is_some_and(|method| method.is_self_method) {
+        return;
+    }
+    let classes_inherit_another = class_method.is_some_and(|method| !method.is_self_method);
     for (class_q, class) in &document.analysis.all_classes {
         if class_q == member.class_q {
             continue;
         }
-        let reaches = |bucket| {
-            document.provider(&(class_q.clone(), bucket), member.name) == Some(member.class_q)
+        let provider = |bucket| document.provider(&(class_q.clone(), bucket), member.name);
+        let on_instances = provider(MethodBucket::Instance);
+        let on_class = provider(MethodBucket::Class) == Some(member.class_q);
+        let on = if member.is_classmethod {
+            crate::references::WordSides {
+                instance: on_class && on_instances.is_none(),
+                class_object: on_class,
+            }
+        } else {
+            crate::references::WordSides {
+                instance: on_instances == Some(member.class_q),
+                class_object: on_class && !classes_inherit_another,
+            }
         };
-        if !reaches(MethodBucket::Instance) && !reaches(MethodBucket::Class) {
-            continue;
-        }
         for span in crate::references::member_reference_spans(
             document.source,
             document.dialect,
             document.analysis,
             class,
             member.name,
+            on,
         ) {
             sites.names(span);
         }

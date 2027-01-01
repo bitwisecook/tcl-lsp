@@ -57,6 +57,8 @@ pub(super) const RUN: &str = "the old name stands in a text that the program run
 pub(super) const NAMES: &str = "the old name stands here as a name that the program looks up";
 const CALLS: &str = "nothing proves that this call reaches another method";
 const DEFINES: &str = "this statement names the method too, and the rename does not change it";
+const OTHER_SIDE: &str = "the class and its instances each have a method of this name, and this \
+                          statement names the other one";
 pub(super) const VARIABLE: &str =
     "this place can name the same variable, and the rename does not change it";
 pub(super) const COMPUTED: &str = "the old name stands in a text, and the program takes names or calls from \
@@ -120,6 +122,32 @@ pub(super) fn find(program: &Program<'_>) -> Option<Finding> {
                 span: Some(place.span),
                 reason: reason.to_owned(),
             })
+        })
+    })
+}
+
+/// A word of a class definition that the rename changes, although it names the
+/// method of the same name on the other side of the class.
+pub(super) fn edits_the_other_side(program: &Program<'_>) -> Option<Finding> {
+    let Kind::Method(family) = &program.target.kind else {
+        return None;
+    };
+    program.files.iter().enumerate().find_map(|(index, file)| {
+        let scan = Scan { program, file };
+        let mut edits = file.edits.iter().take_while(|_| program.goes_on());
+        let edit = edits.find(|edit| {
+            file.statement_at(edit.start())
+                .and_then(|(statement, word)| {
+                    let definition = statement.definition.as_ref()?;
+                    (Scan::word(statement, word) == program.target.name)
+                        .then(|| scan.is_on_the_other_side(family, definition))
+                })
+                .unwrap_or(false)
+        })?;
+        Some(Finding {
+            file: index,
+            span: Some(*edit),
+            reason: OTHER_SIDE.to_owned(),
         })
     })
 }
@@ -1089,6 +1117,37 @@ impl<'p> Scan<'p, '_> {
             })
     }
 
+    /// Whether a definition acts on the side of its class that does not have
+    /// the renamed method: `self export m` for a method of the instances,
+    /// `export m` for a method that only the class itself has.
+    fn is_on_the_other_side(&self, family: &Family, definition: &Definition) -> bool {
+        let Some(class_q) = definition.class_q.as_ref() else {
+            return false;
+        };
+        if family.object.is_some() || family.bucket == definition.side {
+            return false;
+        }
+        if definition.side == MethodBucket::Class {
+            // An instance method reaches the class itself through a class of
+            // classes or a mixin.
+            return !self.class_object_has_one_of(class_q, &family.classes)
+                && self.program.files.iter().all(|file| {
+                    file.document
+                        .analysis
+                        .all_classes
+                        .get(class_q)
+                        .is_none_or(|class| file.document.registry.get(&class.metaclass).is_some())
+                });
+        }
+        let mut declared = family
+            .classes
+            .iter()
+            .filter_map(|class| self.program.class(class))
+            .filter_map(|class| class.class_methods.get(&self.program.target.name))
+            .peekable();
+        declared.peek().is_some() && declared.all(|method| method.is_self_method)
+    }
+
     fn method_in_definition(
         &self,
         family: &Family,
@@ -1111,7 +1170,7 @@ impl<'p> Scan<'p, '_> {
                 .is_none_or(|class| self.program.is_related(class, &family.classes))
         };
         let used = |reason| {
-            if concerns_family() {
+            if concerns_family() && !self.is_on_the_other_side(family, definition) {
                 Verdict::Used(reason)
             } else {
                 Verdict::Harmless
