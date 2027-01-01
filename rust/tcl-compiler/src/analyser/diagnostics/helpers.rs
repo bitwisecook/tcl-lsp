@@ -1560,7 +1560,11 @@ impl UndefSuppression {
     /// [`Self::suppresses`] for a read of the version `key`, but for a link to
     /// the name ([`Self::links_to`]).
     pub(super) fn suppresses_read(&self, key: &(String, crate::ssa::Version)) -> bool {
-        self.suppresses_unlinked(&key.0) || self.dict_with_blanket(&key.0)
+        let (name, version) = key;
+        // A dictionary that nothing set, and that no other holds as a key.
+        let unset = *version == 0 && self.dict_vars.len() == 1 && self.dict_vars.contains(name);
+        self.may_be_set_unseen(name)
+            || (!unset && (self.dict_supplies(name) || self.dict_with_blanket(name)))
     }
 
     /// Whether another name of the root frame is linked to `name`.
@@ -1710,18 +1714,22 @@ impl UndefSuppression {
     }
 
     fn suppresses_unlinked(&self, name: &str) -> bool {
-        if self.alias_tails.contains(name)
-            || self.dict_vars.contains(name)
+        self.may_be_set_unseen(name) || self.dict_supplies(name)
+    }
+
+    fn may_be_set_unseen(&self, name: &str) -> bool {
+        self.alias_tails.contains(name)
             || self.script_concat_writes.contains(name)
             || self
                 .root_frame_peers
                 .contains(crate::naming::normalise_var_name(name))
-        {
-            return true;
-        }
-        self.has_dict_with
-            && !self.explicitly_defined.contains(name)
-            && self.dict_with_known_keys.contains_key(name)
+    }
+
+    fn dict_supplies(&self, name: &str) -> bool {
+        self.dict_vars.contains(name)
+            || (self.has_dict_with
+                && !self.explicitly_defined.contains(name)
+                && self.dict_with_known_keys.contains_key(name))
     }
 }
 

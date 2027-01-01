@@ -26,11 +26,13 @@ use tcl_dialect::EscapeSyntax;
 use tcl_lexer::{SourceMap, Span, Token, TokenType, word_parts};
 use tcl_registry::hooks::LoweringHookId;
 use tcl_registry::registry::{ExactInvocationCompletion, InvocationCompletionKnowledge};
+use tcl_registry::result_stability::ResultStability;
 use tcl_registry::spec::OrderedCallerScripts;
 use tcl_registry::value_transfer::{AnalysisTier, BindingKind, DomainFact, Existence, FactView};
 use tcl_registry::{
-    ArgRole, BodyKind, ClausePlan, ClauseTiming, CommandRegistry, InterpreterScope,
-    InvocationArguments, InvocationWord, InvocationWords, ResolvedInvocation, ScriptTiming, Traits,
+    ArgRole, BodyKind, ClausePlan, ClauseTiming, CommandRegistry, InterpreterScope, IntrinsicId,
+    InvocationArguments, InvocationWord, InvocationWords, ResolvedInvocation, ScriptTiming,
+    SemanticOperationId, Traits,
 };
 
 use super::ordered_guards::{Guards, divides_by_zero, spellings_in};
@@ -59,6 +61,16 @@ use crate::tcl_expr_eval::{
 pub(super) const ARRAY_REDUCTION: Traits =
     Traits::CONDITIONAL_VARIABLE_WRITE.union(Traits::FIRE_AND_FORGET_TEARDOWN);
 
+/// What the first pass of the loop around a place may do.
+#[derive(Clone, Default)]
+struct FirstPass {
+    /// What each loop variable holds.
+    values: FxHashMap<String, String>,
+    /// Whether it may come this way: what led here is a condition that no pass
+    /// changes.
+    steady: bool,
+}
+
 #[derive(Clone, Default)]
 struct Facts {
     places: FxHashMap<String, Existence>,
@@ -73,6 +85,7 @@ struct Facts {
     offered: FxHashMap<String, bool>,
     /// The literal each place was last given.
     values: FxHashMap<String, String>,
+    pass: FirstPass,
     /// The arrays that hold no element but those in `places`.
     whole: FxHashSet<String>,
     opaque: bool,
@@ -121,6 +134,7 @@ impl Facts {
         self.unset_by_call.clear();
         self.offered.clear();
         self.values.clear();
+        self.pass.values.clear();
         self.whole.clear();
         self.opaque = true;
     }
@@ -209,6 +223,7 @@ impl Facts {
         self.unset_by_call.remove(&name);
         self.offered.remove(&name);
         self.values.remove(&name);
+        self.pass.values.remove(&name);
         self.written.insert(name.clone());
         self.places.insert(name, fact);
     }
@@ -274,6 +289,26 @@ impl Flow {
         }
     }
 
+    /// Goes on where a condition holds, `steady` or not, from a place that the
+    /// first run may not come to if `entered`.
+    fn set_steady(&mut self, steady: bool, entered: bool) {
+        if let Some(facts) = self.normal.as_mut() {
+            facts.pass.steady = steady && (facts.pass.steady || !entered);
+        }
+    }
+
+    /// What holds of one pass of a loop ends with it: `before` is what held
+    /// before the loop.
+    fn leave_loop(&mut self, before: Option<&Facts>) {
+        let stopped = self.stopped.iter_mut().map(|(_, facts)| facts);
+        for facts in self.normal.iter_mut().chain(stopped) {
+            facts.pass.steady = before.is_some_and(|before| before.pass.steady);
+            facts.pass.values.retain(|name, value| {
+                before.is_some_and(|before| before.pass.values.get(name) == Some(value))
+            });
+        }
+    }
+
     /// Whether a path leaves the script here.
     fn leaves(&self) -> bool {
         self.normal.is_none() || self.stopped.iter().any(|(code, _)| code.is_some())
@@ -295,6 +330,8 @@ struct Condition {
     edges: EdgeFacts,
     /// The facts where it holds, and where it does not.
     split: Option<[Option<Facts>; 2]>,
+    /// Whether it is [`Reads::is_steady`].
+    steady: bool,
 }
 
 impl Condition {
@@ -503,6 +540,11 @@ impl Reads<'_> {
         current
             .values
             .retain(|name, value| incoming.values.get(name) == Some(value));
+        current
+            .pass
+            .values
+            .retain(|name, value| incoming.pass.values.get(name) == Some(value));
+        current.pass.steady &= incoming.pass.steady;
         current.whole.retain(|array| incoming.whole.contains(array));
         current.links.join(&incoming.links);
         *current = Facts {
@@ -513,6 +555,7 @@ impl Reads<'_> {
             unbound: std::mem::take(&mut current.unbound),
             unset_by_call: std::mem::take(&mut current.unset_by_call),
             values: std::mem::take(&mut current.values),
+            pass: std::mem::take(&mut current.pass),
             whole: std::mem::take(&mut current.whole),
             opaque: current.opaque || incoming.opaque,
             dispatch_uncertain: current.dispatch_uncertain || incoming.dispatch_uncertain,
@@ -758,6 +801,65 @@ impl Reads<'_> {
         }
     }
 
+    /// Runs the script that an option of a test gives.
+    fn phase_script(&mut self, word: &WordExpr, base: u32, flow: &mut Flow, depth: u32) {
+        if self.listed_command(word, base, flow, depth).is_none() {
+            self.script_word(word, base, flow, depth);
+        }
+    }
+
+    /// Runs the command that `word` lists (`[list set b]`), where each of its
+    /// words is a literal.
+    fn listed_command(
+        &mut self,
+        word: &WordExpr,
+        base: u32,
+        flow: &mut Flow,
+        depth: u32,
+    ) -> Option<()> {
+        let WordExpr::CommandSubstitution { source, spelling } = word else {
+            return None;
+        };
+        let script = spelling.strip_prefix('[')?.strip_suffix(']')?;
+        let start = base + source.span.start() + 1;
+        let config = self.analyser.lexer_config();
+        let segments = segment_commands_with_offset_and_config(script, start, config);
+        let [segment] = segments.as_slice() else {
+            return None;
+        };
+        let map = map_of(self.map, script, start);
+        let tokens = CommandTokens::from_segmented(&map, config, segment);
+        let (head, words) = tokens.word_exprs.split_first()?;
+        let verdict = (self.analyser.head_identities)
+            .verdict_at(segment.texts.first()?, head.source().span.start());
+        let HeadVerdict::Builtin(target) = verdict else {
+            return None;
+        };
+        let values = arguments(words);
+        let listing = InvocationWords::structured(InvocationWord::Literal(&target), &values);
+        let resolution = self
+            .registry
+            .resolve_structured_invocation(listing, self.registry.own_surface_query());
+        let lists = resolution.resolved()?.semantics.operation
+            == SemanticOperationId::Intrinsic(IntrinsicId::ListConstruct);
+        let literal = |word: &WordExpr| {
+            matches!(
+                word,
+                WordExpr::Literal { .. } | WordExpr::BracedLiteral { .. }
+            )
+        };
+        if !lists || words.is_empty() || !words.iter().all(literal) {
+            return None;
+        }
+        self.command(
+            words,
+            InvocationTokens::Script(&segment.arg_tokens()[1..]),
+            flow,
+            depth + 1,
+        );
+        Some(())
+    }
+
     fn unknown_script(&self, flow: &mut Flow) {
         if let Some(facts) = &flow.normal {
             let unknown = Some(Facts {
@@ -954,7 +1056,40 @@ impl Reads<'_> {
             first: self.first_truth(expr, reading, flow.normal.as_ref()),
             edges: local_predicate_edges(expr, reading, flow.normal.as_ref()),
             split: Some(split),
+            steady: self.is_steady(expr, reading),
         }
+    }
+
+    /// Whether `expr` reads no variable, and asks only builtins whose answer
+    /// nothing in the program decides, such as the clock.
+    fn is_steady(&self, expr: &ExprNode, reading: ConditionReading<'_>) -> bool {
+        let is_volatile = |script: &str| {
+            let segments =
+                segment_commands_with_offset_and_config(script, 0, self.analyser.lexer_config());
+            let [segment] = segments.as_slice() else {
+                return false;
+            };
+            let words: Vec<_> = segment.args().iter().map(String::as_str).collect();
+            let words: Vec<_> = words.into_iter().map(InvocationWord::Literal).collect();
+            let listing =
+                InvocationWords::structured(InvocationWord::Literal(segment.name()), &words);
+            let resolution = (self.registry)
+                .resolve_structured_invocation(listing, self.registry.own_surface_query());
+            let literal = |token: &Token| matches!(token.kind, TokenType::Esc | TokenType::Str);
+            (reading.trusted)(segment.name())
+                && segment.arg_tokens().iter().all(literal)
+                && (resolution.resolved()).is_some_and(|call| {
+                    call.semantics.result_stability == ResultStability::Volatile
+                })
+        };
+        let brackets = brackets(expr);
+        !brackets.is_empty()
+            && self.variables(expr).is_empty()
+            && brackets.iter().all(|(_, text)| {
+                (text.strip_prefix('['))
+                    .and_then(|text| text.strip_suffix(']'))
+                    .is_some_and(is_volatile)
+            })
     }
 
     /// Follow one step at which the paths through an expression part or meet.
@@ -1062,7 +1197,14 @@ impl Reads<'_> {
         facts: Option<&Facts>,
     ) -> Option<bool> {
         let facts = facts?;
-        let env = self.known_values(expr, facts);
+        let mut env = self.known_values(expr, facts);
+        if self.knows_values() {
+            for name in self.variables(expr) {
+                if let Some(value) = facts.pass.values.get(&*facts.place(name)) {
+                    env.insert(name.to_owned(), EnvValue::Str(value.clone()));
+                }
+            }
+        }
         let folded = self.fold_brackets(expr, reading, facts);
         if env.is_empty() && folded.is_none() {
             return None;
@@ -1310,8 +1452,7 @@ impl Reads<'_> {
             return;
         };
         if is_declared_head(self.declared_heads, self.execution_namespace, &lookup) {
-            // A declaration can write caller places or run a body that this walk cannot model.
-            self.unknown_script(flow);
+            self.declared_command(&lookup, &arguments(args), flow);
             return;
         }
         let values = arguments(args);
@@ -1339,6 +1480,9 @@ impl Reads<'_> {
                 Some(phases) => self.phases(args, base, phases, flow, depth),
                 None => self.unknown_script(flow),
             }
+            return;
+        }
+        if (self.dictionary_body(&call, args, base, flow, depth)).is_some() {
             return;
         }
         let writes = self.registry.variable_write_projection(call.words);
@@ -1653,7 +1797,13 @@ impl Reads<'_> {
         let escapes = self.analyser.lexer_config().escapes;
         for (code, facts) in completion_paths(protected) {
             let mut caught = false;
+            // A `trap` fails on a code that is no list.
+            let is_list = (facts.error_code.as_deref())
+                .is_none_or(|code| tcl_syntax::list::split_list_in(code, escapes).is_ok());
             for (index, handler) in handlers.iter().enumerate() {
+                if handler.kind == TryClauseKind::Trap && !is_list {
+                    break;
+                }
                 let traps = (handler.kind == TryClauseKind::Trap)
                     .then(|| {
                         let pattern = literals[handler.selector_index?];
@@ -1693,6 +1843,79 @@ impl Reads<'_> {
         }
         flow.set_conditional(entered || flow.leaves());
         Some(())
+    }
+
+    /// Runs the body of `dict with` or `dict update`, which finds a variable for
+    /// what the dictionary holds, where that is known.
+    fn dictionary_body(
+        &mut self,
+        call: &ResolvedInvocation<'_, '_>,
+        args: &[WordExpr],
+        base: u32,
+        flow: &mut Flow,
+        depth: u32,
+    ) -> Option<()> {
+        use crate::value_transfer::{DictBinder, dict_body, dict_body_operand};
+
+        let (body, operands) = args.split_last()?;
+        let words = call.words.arguments();
+        let mut texts: Vec<String> = (0..operands.len())
+            .map(|index| words.literal_at(index).map(str::to_owned))
+            .collect::<Option<_>>()?;
+        let (text, _) = source_literal_word(body, base)?;
+        texts.push(text.to_owned());
+        let head = call.canonical_command;
+        let dictionary = &texts[dict_body_operand(self.registry, head, &texts)?];
+        let facts = flow.normal.as_mut()?;
+        // Another pass of a loop may find another dictionary.
+        if self.around.repeats || !self.knows_values() {
+            return None;
+        }
+        let dictionary = facts.place(dictionary).into_owned();
+        let value = facts.values.get(&dictionary)?;
+        for binder in dict_body(self.registry, head, &texts, value)? {
+            match binder {
+                DictBinder::Key { name, .. } => {
+                    facts.write(&name, Existence::Bound(BindingKind::Either));
+                }
+                DictBinder::Variable {
+                    variable,
+                    bound: true,
+                } => facts.write(&texts[variable], Existence::Bound(BindingKind::Either)),
+                DictBinder::Variable { variable, .. } => {
+                    facts.unbind(&texts[variable], self.removed());
+                }
+            }
+        }
+        self.script_word(body, base, flow, depth);
+        // The variables go back into the dictionary.
+        let stopped = flow.stopped.iter_mut().map(|(_, facts)| facts);
+        for facts in flow.normal.iter_mut().chain(stopped) {
+            facts.values.remove(&dictionary);
+        }
+        Some(())
+    }
+
+    /// A call of a command that the document only declares.
+    fn declared_command(&self, name: &str, words: &[InvocationWord<'_>], flow: &mut Flow) {
+        let name = name.trim_start_matches(':');
+        let surface = self.analyser.command_surface(self.registry);
+        let written = (surface.named_writes(name, words.len())).and_then(|indices| {
+            let names = indices.into_iter().map(|index| words[index].literal());
+            names.collect::<Option<Vec<_>>>()
+        });
+        let Some(written) = written else {
+            // It can write caller places or run a body that this walk cannot model.
+            self.unknown_script(flow);
+            return;
+        };
+        let failed = flow.normal.clone();
+        self.join_completion(flow, None, failed);
+        for name in written {
+            if let Some(facts) = flow.normal.as_mut() {
+                facts.write(name, Existence::Pending);
+            }
+        }
     }
 
     /// A call of `name`, a procedure of the document.
@@ -1815,17 +2038,14 @@ impl Reads<'_> {
                 break;
             };
             if clause.timing == ClauseTiming::PerIteration {
-                Self::assume(&mut body.normal, &loop_condition, true);
-                self.bind_loop_names(call, &mut body);
-                body.set_conditional(
-                    entered
-                        || (list_loop_runs != Some(true)
-                            && loop_condition.at_first() != Some(true)),
-                );
+                let runs = list_loop_runs == Some(true) || loop_condition.at_first() == Some(true);
+                self.enter_pass((call, plan), &loop_condition, &mut body);
+                body.set_conditional(entered || !runs);
             } else if clause.timing == ClauseTiming::Selected {
                 let known = condition.at_first();
                 Self::assume(&mut body.normal, &condition, true);
                 let certain = passed_over && (clause.is_default || known == Some(true));
+                body.set_steady(certain || condition.steady, entered);
                 body.set_conditional(entered || !certain);
                 passed_over &= known == Some(false);
                 Self::assume(&mut flow.normal, &condition, false);
@@ -1836,6 +2056,7 @@ impl Reads<'_> {
             if clause.timing == ClauseTiming::PerIteration {
                 let passes = (truth == Some(true), list_passes == Some(1));
                 self.finish_pass((call, tokens), (word, loop_next), passes, &mut body, depth);
+                body.leave_loop(flow.normal.as_ref());
             }
             leaves |= clause.timing != ClauseTiming::Protected && body.leaves();
             match clause.timing {
@@ -1918,8 +2139,13 @@ impl Reads<'_> {
         {
             body.normal = None;
         }
-        // A pass before the one that breaks is taken to have run.
-        if !once && self.around.bracket != Some(depth) {
+        // A pass before the one that breaks is taken to have run, unless the
+        // first may break.
+        let first_breaks = |facts: &Facts| !facts.conditional || facts.pass.steady;
+        if !once
+            && self.around.bracket != Some(depth)
+            && !breaking.as_ref().is_some_and(first_breaks)
+        {
             self.assume_a_pass_ran(&mut breaking, body.normal.as_ref());
         }
         self.join(&mut body.normal, breaking);
@@ -2210,10 +2436,30 @@ impl Reads<'_> {
             }
             _ => Vec::new(),
         };
+        // What was not known to be unset, and the script unsets.
+        let unset: Vec<String> = match bodies.as_slice() {
+            [(index, _)]
+                if facts.links.in_root_frame() && self.guards.shows_its_writes(command) =>
+            {
+                let unset = |name: &&String| {
+                    let script = format!("set {name} 1\n{}", texts[*index]);
+                    let run = (true, &*namespace);
+                    tcl_syntax::naming::is_qualified(name.as_bytes())
+                        && (self.guards).may_leave(self.fu, &script, run, (command, name))
+                };
+                let names = written.iter().flatten().filter(unset);
+                names.filter(|name| !left.contains(name)).cloned().collect()
+            }
+            _ => Vec::new(),
+        };
         self.may_write(written, flow);
+        let removed = self.removed();
         if let Some(facts) = flow.normal.as_mut() {
             for name in left {
                 facts.write(&name, Existence::MayBound);
+            }
+            for name in unset {
+                facts.unbind(&name, removed);
             }
         }
     }
@@ -2320,6 +2566,39 @@ impl Reads<'_> {
             return;
         };
         self.bind_name_lists(call, indices, flow, false);
+    }
+
+    /// Starts a pass of a loop, and notes what its variables hold on the first.
+    fn enter_pass(
+        &self,
+        (call, plan): (&ResolvedInvocation<'_, '_>, &ClausePlan),
+        condition: &Condition,
+        flow: &mut Flow,
+    ) {
+        Self::assume(&mut flow.normal, condition, true);
+        self.bind_loop_names(call, flow);
+        let Some(facts) = flow.normal.as_mut() else {
+            return;
+        };
+        facts.pass.steady = false;
+        let words = call.words.arguments();
+        let escapes = self.analyser.lexer_config().escapes;
+        let list = |index: Option<usize>| {
+            let text = words.literal_at(index?)?;
+            tcl_syntax::list::split_list_in(text, escapes).ok()
+        };
+        for clause in &plan.clauses {
+            if clause.timing == ClauseTiming::PerIteration
+                && let Some(names) = list(clause.operand(ArgRole::LoopVarList))
+                && let Some(values) = list(clause.operand(ArgRole::Value))
+            {
+                let known = names.iter().zip(values);
+                let known =
+                    known.map(|(name, value)| (facts.place(name).into_owned(), value.into_owned()));
+                let known: Vec<_> = known.collect();
+                facts.pass.values.extend(known);
+            }
+        }
     }
 
     fn bind_name_lists(
@@ -2739,7 +3018,7 @@ impl Reads<'_> {
                 facts.unbind(&name, removed);
             }
         }
-        self.finish_invocation(call, flow, dispatch_uncertain);
+        self.finish_invocation(call, args, flow, dispatch_uncertain);
     }
 
     /// What an `unset` leaves of a variable, which a trace may set again.
@@ -2754,6 +3033,7 @@ impl Reads<'_> {
     fn finish_invocation(
         &self,
         call: &ResolvedInvocation<'_, '_>,
+        args: &[WordExpr],
         flow: &mut Flow,
         dispatch_uncertain: bool,
     ) {
@@ -2784,7 +3064,7 @@ impl Reads<'_> {
                 let stopped = flow.normal.clone();
                 self.join_completion(flow, None, stopped);
             } else if code == Some(Code::Error) {
-                self.fail(flow, self.raised_error_code(call));
+                self.fail(flow, self.raised_error_code(call, args));
             } else {
                 let stopped = flow.normal.take();
                 self.join_completion(flow, code, stopped);
@@ -2793,15 +3073,26 @@ impl Reads<'_> {
     }
 
     /// The `-errorcode` of the error that `call` raises, where its words say.
-    fn raised_error_code(&self, call: &ResolvedInvocation<'_, '_>) -> Option<String> {
+    fn raised_error_code(
+        &self,
+        call: &ResolvedInvocation<'_, '_>,
+        args: &[WordExpr],
+    ) -> Option<String> {
         use tcl_registry::value_transfer::{
             Budget, CompletionOutcome, EvalAnswer, ExactValueOrUnavailable, LiteralInputs,
             OperandId,
         };
 
-        let args = call.words.arguments();
-        let words: Vec<_> = (0..args.exact_argv_len()?)
-            .map(|index| args.literal_at(index))
+        call.words.arguments().exact_argv_len()?;
+        let config = self.analyser.lexer_config();
+        let rules = self.analyser.word_rules();
+        let values: Vec<_> = args
+            .iter()
+            .map(|word| effective_invocation_word(word, &config, rules))
+            .collect();
+        let words: Vec<_> = values
+            .iter()
+            .map(|word| word.as_registry_word().literal())
             .collect();
         let texts: Vec<_> = words.iter().map(|word| word.unwrap_or_default()).collect();
         let profile = self.registry.profile();
@@ -2839,7 +3130,7 @@ impl Reads<'_> {
             ..Flow::default()
         };
         for index in [phases.setup, phases.body].into_iter().flatten() {
-            self.script_word(&args[index], base, &mut scripts, depth);
+            self.phase_script(&args[index], base, &mut scripts, depth);
         }
         // A command that is not known is taken to succeed.
         let normal = scripts.normal.clone();
@@ -2855,7 +3146,7 @@ impl Reads<'_> {
         self.observe_completion(&mut scripts);
         scripts.set_conditional(false);
         if let Some(index) = phases.cleanup {
-            self.script_word(&args[index], base, &mut scripts, depth);
+            self.phase_script(&args[index], base, &mut scripts, depth);
         }
         self.observe_completion(&mut scripts);
         self.guard = None;

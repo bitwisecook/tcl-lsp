@@ -132,7 +132,9 @@ the skipped-entry route. Reachable breaks carry their own existence facts.
 A loop that is not proven to run is taken to, as rule 5 takes a CFG loop: a
 place every pass binds is unproven, not missing, on the route that skips it.
 A `break` is taken to end a later pass than the first in the same way, unless a
-literal list gives the loop one pass.
+literal list gives the loop one pass or the first pass may reach the `break`:
+the values of a literal list say so (`FirstPass`), or the condition asks
+only what nothing in the program decides, such as `[clock seconds]` (`is_steady`).
 A condition the literals set before it make false gets no such reading, nor
 does a loop that is a command substitution's own command (`[while {$c} {…}]`).
 An isolated top-level script can omit the normal successor of a direct
@@ -304,6 +306,10 @@ straight-line start of a procedure, a constant `if` included, the link facts of 
 the state of a linked name before the call. Elsewhere a name an earlier
 statement may have written through a link is `Pending`, and silent.
 
+Those facts also cover the reads before a link (`puts $w; set v 1; upvar 0 v w`)
+and a link to a global (`upvar #0 g w; unset ::g`), where the module has no
+trace. What holds of a global ends at any call that may run other code (#3677).
+
 ## Errors a script caught
 
 A command that fails sets `errorInfo` and `errorCode`
@@ -353,6 +359,11 @@ reads that need the same commands reduced (`PlainForm::bare_texts`): the number
 of analyses does not grow with the number of scripts. A `regexp` on unknown text
 counts as a write only in the plain script, so names that only such commands
 write are asked of the command as written, too.
+
+In a test, the walk runs the body of `dict with` or `dict update` itself where it
+knows the dictionary (`dictionary_body`): the keys are bound, and a variable that
+`dict update` names for a missing key is unset. A stub with `-frame none` writes
+only the variables it is given (`declared_command`).
 
 ## Bodies that always run
 

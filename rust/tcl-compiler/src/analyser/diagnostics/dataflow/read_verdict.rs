@@ -436,8 +436,7 @@ impl Analyser {
             same_frame_links::ReadFacts::build(
                 fu,
                 self.registry.as_deref(),
-                &frame.params,
-                frame.extra_known_defined,
+                frame,
                 &self.head_identities,
             )
         } else {

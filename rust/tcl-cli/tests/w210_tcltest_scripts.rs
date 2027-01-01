@@ -2386,6 +2386,26 @@ fn a_loop_in_a_test_left_by_break_3093() {
                 r"set n 0; while 1 {if {[incr n] > 2} break; set v 1; unset v}; puts $v",
                 &["v"],
             ),
+            (
+                r"foreach i {1 2} {if {$i == 1} break; set v 1}; puts $v",
+                &["v"],
+            ),
+            (
+                r"foreach {i j} {1 2 3 4} {if {$j == 2} break; set v 1}; puts $v",
+                &["v"],
+            ),
+            (
+                r"foreach i {1 2} {set i 2; if {$i == 1} break; set v 1}; puts $v",
+                &[],
+            ),
+            (
+                r"for {set i 0} {$i < 2} {incr i} {if {$i == 0} break; set v 1}; puts $v",
+                &["v"],
+            ),
+            (
+                r"while 1 {if {[clock seconds]} {break}; set v 1}; puts $v",
+                &["v"],
+            ),
         ],
     );
 }
@@ -2418,6 +2438,14 @@ fn a_handler_of_a_known_error_code_in_a_test_3093() {
                 &["k"],
             ),
             (
+                r#"try {error x {} "\{"} trap {} {} {set k 1} on error {} {}; puts $k"#,
+                &[],
+            ),
+            (
+                r"try {error x {} {A B}} trap B {} {set k 1} on error {} {}; puts $k",
+                &["k"],
+            ),
+            (
                 r"set z 1; try {expr {1/$z}} trap ARITH {} {set k 1}; puts $k",
                 &["k"],
             ),
@@ -2432,6 +2460,14 @@ fn another_frame_sets_a_variable_of_a_test_3093() {
     check_bodies(
         "8.5",
         &[
+            (
+                r"set ::y 1; namespace eval n {unset ::y}; puts $::y",
+                &["y"],
+            ),
+            (
+                r"set ::y 1; namespace eval n {unset ::y; set ::y 2}; puts $::y",
+                &[],
+            ),
             (
                 r"catch {unset y}; namespace eval n {set ::y 1}; puts $y",
                 &[],
@@ -2484,6 +2520,73 @@ fn another_frame_sets_a_variable_of_a_test_3093() {
 }
 
 /// The words of a test are substituted before its scripts run.
+#[test]
+fn a_known_dictionary_opens_as_variables_in_a_test_3093() {
+    check_bodies(
+        "8.5",
+        &[
+            (r"set d {k 1}; dict with d {puts $k}; puts $k", &[]),
+            (r"set d {k 1}; dict with d {puts $z}", &["z"]),
+            (r"set d {k 1}; dict with d {}; puts $z", &["z"]),
+            (r"set d {k 1}; dict with d {unset k}; puts $k", &["k"]),
+            (r"set d {k 1}; dict with d {unset k; set k 2}; puts $k", &[]),
+            (r"set d {a {k 1}}; dict with d a {puts $k}", &[]),
+            (r"set d {k 1}; dict update d k i {puts $i}", &[]),
+            (r"set d {k 1}; dict update d no i {puts $i}", &["i"]),
+            (
+                r"set i 1; set d {k 1}; dict update d no i {}; puts $i",
+                &["i"],
+            ),
+            (r"set d {k 1}; dict update d no i {set i 2}; puts $i", &[]),
+            (r"set d {k 1}; dict set d z 2; dict with d {puts $z}", &[]),
+            (
+                r"set d {k 1}; foreach i {1 2} {if {$i == 2} {dict with d {puts $z}}; dict set d z 1}",
+                &[],
+            ),
+        ],
+    );
+}
+
+#[test]
+fn a_body_that_lists_its_command_3093() {
+    let cases: Vec<Case> = [
+        ("-body [list set t]", &["t"][..]),
+        ("-body [list set t 1]", &[]),
+        ("-setup {set t 1} -body [list set t]", &[]),
+    ]
+    .into_iter()
+    .map(|(options, unset)| {
+        let script = format!("package require tcltest\n::tcltest::test a d {options}");
+        right(script.leak(), unset)
+    })
+    .collect();
+    check(&cases);
+}
+
+/// A stub that states it leaves the caller's frame alone sets the variables it
+/// is given, and no other.
+#[test]
+fn a_declared_command_sets_what_it_is_given_in_a_test_3093() {
+    let program = |frame: &str, body: &str| {
+        let script = format!(
+            "# tcl-lsp: stubs-begin\n\
+             # tcl-lsp: stub fill {{out:var ?value?}}{frame}\n\
+             # tcl-lsp: stubs-end\n\
+             package require tcltest\n\
+             ::tcltest::test a d -body {{{body}}}"
+        );
+        &*script.leak()
+    };
+    check_reports(
+        &RELEASES,
+        &[
+            right(program(" -frame none", "fill f; list $f"), &[]),
+            right(program(" -frame none", "fill f; list $other"), &["other"]),
+            right(program("", "fill f; list $other"), &[]),
+        ],
+    );
+}
+
 #[test]
 fn a_test_with_a_bracket_in_a_word_3093() {
     check(&[
