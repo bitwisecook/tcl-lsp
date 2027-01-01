@@ -117,3 +117,5 @@
 3831	Bundle Mermaid without ELK in the VS Code extension and the compiler explorer
 3832	JetBrains: the generated Mermaid diagram has parse errors for conditions with a command
 3833	Runtimes: `lset`, `ledit` and `lpop` skip read traces, and `append` with several values fires its write trace once
+3834	Rename of an ensemble subcommand misses a call through the result of a renamed procedure or of an evaluated script
+3835	`tcl format` moves a stray quotation mark in a word that Tcl refuses

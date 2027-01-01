@@ -1140,3 +1140,5 @@ issue	github_state	state_reason	labels	audit_status
 3831	open		enhancement,compiler-explorer,ext-vscode	reported
 3832	open		bug,ext-jetbrains	reported
 3833	open		bug,wasm-runtime,runtime,tclvm	reported
+3834	open		bug,lsp	reported
+3835	open		bug,lsp	reported

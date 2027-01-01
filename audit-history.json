@@ -8039,5 +8039,19 @@
     "title": "Runtimes: `lset`, `ledit` and `lpop` skip read traces, and `append` with several values fires its write trace once",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3833",
     "added_after_initial_inventory": true
+  },
+  {
+    "number": 3834,
+    "state": "open",
+    "title": "Rename of an ensemble subcommand misses a call through the result of a renamed procedure or of an evaluated script",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3834",
+    "added_after_initial_inventory": true
+  },
+  {
+    "number": 3835,
+    "state": "open",
+    "title": "`tcl format` moves a stray quotation mark in a word that Tcl refuses",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3835",
+    "added_after_initial_inventory": true
   }
 ]
