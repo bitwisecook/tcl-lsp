@@ -4687,6 +4687,61 @@ fn guarded_pkgindex_available_on_target_suppresses_w123_issue_1017() {
     let _ = std::fs::remove_dir_all(&libdir);
 }
 
+/// A package command that nothing imports is unknown, whether the package is
+/// installed or not. `tclsh` 8.6 and 9.0 both say `invalid command name "test"`.
+#[test]
+fn installed_package_command_without_an_import_is_unknown() {
+    use std::sync::atomic::Ordering;
+    let libdir = std::env::temp_dir().join(format!(
+        "tcl-lsp-e2e-installed-tcltest-{}-{}",
+        std::process::id(),
+        GUARDED_PKG_N.fetch_add(1, Ordering::Relaxed)
+    ));
+    let pkgdir = libdir.join("tcltest");
+    std::fs::create_dir_all(&pkgdir).expect("mk tcltest lib dir");
+    std::fs::write(
+        pkgdir.join("pkgIndex.tcl"),
+        "package ifneeded tcltest 2.5 [list source [file join $dir tcltest.tcl]]\n",
+    )
+    .expect("write pkgIndex.tcl");
+    std::fs::write(
+        pkgdir.join("tcltest.tcl"),
+        "namespace eval tcltest {namespace export test}\n\
+         proc tcltest::test {name args} {}\n\
+         proc tcltest::mine {} {}\n",
+    )
+    .expect("write tcltest.tcl");
+
+    let root = libdir.join("project");
+    std::fs::create_dir_all(&root).expect("mk project dir");
+    let unknown = |setup: &str, call: &str| {
+        let helper = format!("package require tcltest\n{setup}");
+        std::fs::write(root.join("helper.tcl"), helper).expect("write helper.tcl");
+        let text = format!("source helper.tcl\n{call}\n");
+        let caller = root.join("caller.tcl");
+        std::fs::write(&caller, &text).expect("write caller.tcl");
+        let config = serde_json::json!({ "libraryPaths": [ libdir.to_string_lossy() ] });
+        let mut lsp = Lsp::with_config_at_root(config, &root);
+        lsp.await_log(
+            &["[timing] workspace_folders_scan"],
+            scaled_timeout(Duration::from_secs(30)),
+            0,
+        );
+        let uri = format!("file://{}", caller.to_string_lossy());
+        lsp.open_ready(&uri, &text);
+        has_code(&lsp.pull_diagnostics(&uri), "W123")
+    };
+    assert!(unknown("", "test a-1 {} {} {}"), "nothing imports `test`");
+    for (setup, call) in [
+        ("namespace import ::tcltest::*\n", "test a-1 {} {} {}"),
+        ("", "namespace eval tcltest {test a-1 {} {} {}}"),
+        ("", "mine"),
+    ] {
+        assert!(!unknown(setup, call), "{setup}{call}");
+    }
+    let _ = std::fs::remove_dir_all(&libdir);
+}
+
 /// TN — Tcl 9's own core-package index shape: the `package ifneeded` lives
 /// inside `apply {{dir} { … foreach … }} $dir` (the zipfs
 /// `tcl_library/pkgIndex.tcl`).  The declaration is only *conditional* — this

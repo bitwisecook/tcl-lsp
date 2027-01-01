@@ -7488,6 +7488,7 @@ async fn refine_and_lift_diagnostics(
         refinement.inheritance,
         refinement.package_resolver,
         refinement.store,
+        refinement.registry,
         inputs.dialect,
     )
     .await;
@@ -24227,6 +24228,7 @@ impl Backend {
             &inheritance,
             &self.package_resolver,
             self.store.as_ref(),
+            inputs.registry,
             inputs.dialect,
         )
         .await;
@@ -33652,14 +33654,32 @@ async fn refine_workspace_w120(
 /// skips diagnostic emission (the dominant cost) while building the identical
 /// declaration structure.
 fn defined_command_tails(text: &str, dialect: &'static tcl_dialect::DialectProfile) -> Vec<String> {
+    defined_commands(text, dialect)
+        .iter()
+        .map(|name| command_tail(name).to_owned())
+        .collect()
+}
+
+fn command_tail(name: &str) -> &str {
+    name.rsplit_once("::").map_or(name, |(_, tail)| tail)
+}
+
+/// The qualified names behind [`defined_command_tails`].
+fn defined_commands(text: &str, dialect: &'static tcl_dialect::DialectProfile) -> Vec<String> {
     let mut analyser = Analyser::new().structure_only();
     let result = analyser.analyse(text, dialect.name);
     result
         .all_procs
         .values()
-        .map(|p| p.name.clone())
-        .chain(result.all_classes.values().map(|c| c.name.clone()))
-        .filter(|n| !n.is_empty())
+        .map(|p| (&p.name, &p.qualified_name))
+        .chain(
+            result
+                .all_classes
+                .values()
+                .map(|c| (&c.name, &c.qualified_name)),
+        )
+        .filter(|(name, _)| !name.is_empty())
+        .map(|(_, qualified)| qualified.clone())
         .collect()
 }
 
@@ -33697,8 +33717,17 @@ fn defined_command_tails(text: &str, dialect: &'static tcl_dialect::DialectProfi
 /// there is no lower-confidence channel to downgrade into. Between a silent
 /// miss and a false "unknown command" on working code, the miss is the lesser
 /// error for a hint whose whole purpose is precision.
+///
+/// # Commands the registry knows
+///
+/// A package command in a namespace answers a bare call by its tail, because
+/// an import may bring it there. Where the registry knows the command, the
+/// analyser has already looked for that import, so the installed copy of the
+/// package adds nothing and must not change the report.
 fn refine_w123_diagnostics(
     diags: Vec<tcl_compiler::analyser::Diagnostic>,
+    analysis: &AnalysisResult,
+    registry: &CommandRegistry,
     available: &[String],
     resolver: &PackageResolver,
     store: &dyn vfs::SourceStore,
@@ -33716,8 +33745,25 @@ fn refine_w123_diagnostics(
             // byte should still contribute its command names.
             store
                 .read_source(path)
-                .map_or_default(|(text, _)| defined_command_tails(&text, dialect))
+                .map_or_default(|(text, _)| defined_commands(&text, dialect))
         })
+    };
+    let needs_import = |qualified: &str| {
+        let name = qualified.trim_start_matches("::");
+        name.contains("::") && registry.get(name).is_some()
+    };
+    let by_tail: HashSet<&str> = package_commands
+        .iter()
+        .filter(|qualified| !needs_import(qualified))
+        .map(|qualified| command_tail(qualified))
+        .collect();
+    let called_in_its_namespace = |span: tcl_lexer::Span| {
+        analysis
+            .command_invocations
+            .iter()
+            .filter(|call| call.range == span)
+            .flat_map(|call| &call.resolution_candidates)
+            .any(|candidate| package_commands.contains(candidate))
     };
     diags
         .into_iter()
@@ -33730,7 +33776,9 @@ fn refine_w123_diagnostics(
             };
             // A bare W123 head is a global-namespace call (the analyser skips
             // `::`-qualified heads), so resolve auto-load against `::`.
-            !(resolver.auto_loads_command(name, "::") || package_commands.contains(name))
+            !(resolver.auto_loads_command(name, "::")
+                || by_tail.contains(name)
+                || called_in_its_namespace(d.span))
         })
         .collect()
 }
@@ -33788,6 +33836,7 @@ async fn refine_workspace_w123(
     inheritance: &SourceInheritance,
     package_resolver: &Arc<RwLock<PackageResolver>>,
     store: &dyn vfs::SourceStore,
+    registry: &CommandRegistry,
     dialect: &'static tcl_dialect::DialectProfile,
 ) -> Vec<tcl_compiler::analyser::Diagnostic> {
     if !analyser_diags.iter().any(|d| d.code == DiagCode::W123) {
@@ -33820,7 +33869,15 @@ async fn refine_workspace_w123(
     available.extend(inheritance.ambient.iter().cloned());
     available.extend(inheritance.placed.iter().map(|p| p.name.clone()));
     let resolver = package_resolver.read().await;
-    refine_w123_diagnostics(analyser_diags, &available, &resolver, store, dialect)
+    refine_w123_diagnostics(
+        analyser_diags,
+        analysis,
+        registry,
+        &available,
+        &resolver,
+        store,
+        dialect,
+    )
 }
 
 /// The extra `package require` names available to `uri` for the W120
