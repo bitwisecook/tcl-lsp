@@ -39,6 +39,9 @@ unknownCmd $arg
 
 The analyser reports **`W123`** on `unknownCmd`.
 
+Where a list in braces starts the call, its first element is the command:
+`{*}{unknownCmd 1}` is reported on `unknownCmd`.
+
 In `expr {unlisted_function(1)}`, W123 highlights `unlisted_function`
 when the analyser cannot resolve it as an expression function. For a
 BIG-IP 21.1.0.1 target, the diagnostic cites the observed rule-load
