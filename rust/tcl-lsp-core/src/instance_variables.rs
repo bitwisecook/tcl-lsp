@@ -358,6 +358,7 @@ pub(crate) fn words_naming<'a>(document: Document<'a>, name: &str) -> Vec<Word<'
             linked_words(document, command, name, &mut words);
         }
     }
+    words.sort_unstable_by_key(|word| (word.span.start(), word.span.end(), word.class_q));
     words
 }
 

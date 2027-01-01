@@ -26,6 +26,7 @@
 use std::cell::OnceCell;
 use std::collections::{HashMap, HashSet};
 
+use tcl_compiler::alias::moved_command;
 use tcl_compiler::signature_scan::params::parse_param_list;
 use tcl_compiler::var_scoping::is_scope_alias_call;
 use tcl_lexer::{Span, TokenType};
@@ -36,9 +37,10 @@ use tcl_registry::invocation_words::InvocationArguments;
 use tcl_registry::registry::ExactInvocationCompletion;
 use tcl_registry::value_transfer::completion::ReturnDecoding;
 use tcl_registry::{ArgRole, CommandRegistry, Traits};
+use tcl_syntax::naming::key_tail;
 
 use super::leftovers::{Scan, is_object_word};
-use super::ordinary::UsedFrame;
+use super::ordinary::{PathEnd, UsedFrame};
 use super::program::{Kind, Program, Statement};
 use crate::member_sites::contains;
 
@@ -179,6 +181,7 @@ const DEFINING: [ArgRole; 3] = [ArgRole::Name, ArgRole::ParamList, ArgRole::Body
 pub(super) const WRITTEN: [ArgRole; 3] =
     [ArgRole::VarWrite, ArgRole::VarCell, ArgRole::LoopVarList];
 
+#[derive(Clone)]
 pub(super) struct Callable<'p> {
     pub(super) name: &'p str,
     pub(super) scope: Scope,
@@ -261,6 +264,12 @@ struct Step {
     is_foreign: bool,
 }
 
+struct PathEnds {
+    words: HashSet<Node>,
+    /// A path in a text that can run later takes each value.
+    is_anything: bool,
+}
+
 pub(super) struct Flow<'p, 'a> {
     pub(super) program: &'p Program<'a>,
     pub(super) procedures: HashMap<&'p str, Vec<Callable<'p>>>,
@@ -294,6 +303,10 @@ pub(super) struct Flow<'p, 'a> {
     /// The procedures and methods that a later definition replaces.
     pub(super) replaced: HashSet<Scope>,
     pub(super) replaced_names: HashSet<&'p str>,
+    /// The first parameters of the handlers for unknown methods.
+    undefined: Vec<Node>,
+    /// What gets the call that made the frame of a method.
+    own_calls: Vec<Node>,
     /// What gets the name of a method or a class from the language.
     told: Vec<Node>,
     /// The same, with the file and the statement that asks for it.
@@ -316,6 +329,13 @@ pub(super) struct Flow<'p, 'a> {
     /// names, or passes to something that does so in its caller.
     frame_uses: OnceCell<FrameUses>,
     calls: OnceCell<Calls<'p>>,
+    /// The variables whose keys become variables of the renamed one's frame.
+    filled_from: HashSet<Node>,
+    /// The words where a name becomes the end of a path that is called.
+    path_ends: OnceCell<PathEnds>,
+    /// The words where a name becomes the subcommand of an ensemble that stands
+    /// in a value.
+    ensemble_ends: OnceCell<HashSet<Node>>,
 }
 
 impl<'p, 'a> Flow<'p, 'a> {
@@ -339,6 +359,8 @@ impl<'p, 'a> Flow<'p, 'a> {
             edges: HashMap::new(),
             replaced: HashSet::new(),
             replaced_names: HashSet::new(),
+            undefined: Vec::new(),
+            own_calls: Vec::new(),
             told: Vec::new(),
             asked: Vec::new(),
             used: HashSet::new(),
@@ -350,11 +372,15 @@ impl<'p, 'a> Flow<'p, 'a> {
             uses: false,
             frame_uses: OnceCell::new(),
             calls: OnceCell::new(),
+            filled_from: HashSet::new(),
+            path_ends: OnceCell::new(),
+            ensemble_ends: OnceCell::new(),
         };
         for file in 0..program.files.len() {
             flow.add_callables(file);
             flow.add_names(file);
         }
+        flow.add_moved_procedures();
         for file in 0..program.files.len() {
             flow.add_file(file);
         }
@@ -384,7 +410,18 @@ impl<'p, 'a> Flow<'p, 'a> {
         let names: Vec<Node> = names
             .filter_map(|method| self.parameters(method).next())
             .collect();
-        self.told.extend(names);
+        self.told.extend(names.clone());
+        self.undefined = names;
+    }
+
+    /// What gets the name of a method that an object doesn't have.
+    pub(super) fn undefined_methods(&self) -> impl Iterator<Item = Node> {
+        self.undefined.iter().cloned()
+    }
+
+    /// What gets a call of a method with its name: `info level 0`.
+    pub(super) fn calls_of_methods(&self) -> impl Iterator<Item = Node> {
+        self.own_calls.iter().cloned()
     }
 
     /// `$o $m`, where not every value of `o` has the class that is known.
@@ -464,6 +501,37 @@ impl<'p, 'a> Flow<'p, 'a> {
             });
         }
         self.bodies.push(bodies);
+    }
+
+    /// A procedure also under the name that a `rename` gives it.
+    fn add_moved_procedures(&mut self) {
+        let program = self.program;
+        let mut moves: Vec<(&str, &str)> = Vec::new();
+        for file in &program.files {
+            let registry = file.document.registry;
+            moves.extend(program.statements(file).filter_map(|statement| {
+                let args = statement.command.texts.get(1..)?;
+                let (from, to) = moved_command(registry, statement.command.name(), args)?;
+                let (from, to) = (key_tail(from), key_tail(to));
+                (!to.is_empty() && from != to).then_some((from, to))
+            }));
+        }
+        // Each round follows one more move of the same procedure.
+        for _ in 0..moves.len() {
+            let mut is_changed = false;
+            for (from, to) in &moves {
+                for procedure in self.procedures.get(from).cloned().unwrap_or_default() {
+                    let known = self.procedures.entry(to).or_default();
+                    if known.iter().all(|known| known.scope != procedure.scope) {
+                        known.push(procedure);
+                        is_changed = true;
+                    }
+                }
+            }
+            if !is_changed {
+                break;
+            }
+        }
     }
 
     /// Which names other frames can use, and which words can be names.
@@ -672,6 +740,154 @@ impl<'p, 'a> Flow<'p, 'a> {
             || self.used.contains(&Node::Word(file, index, word))
     }
 
+    /// Whether the name at `offset` can become the end of a path that the
+    /// program calls.
+    pub(super) fn reaches_a_path(&self, file: usize, offset: u32) -> bool {
+        let ends = self.path_ends.get_or_init(|| self.find_path_ends());
+        if ends.is_anything {
+            return true;
+        }
+        if ends.words.is_empty() {
+            return false;
+        }
+        let known = &self.program.files[file];
+        let Some((statement, word)) = known.statement_at(offset) else {
+            return true;
+        };
+        let mut all = known.statements.iter();
+        let Some(index) = all.position(|known| std::ptr::eq(known, statement)) else {
+            return true;
+        };
+        !self
+            .reached([Node::Word(file, index, word)])
+            .is_disjoint(&ends.words)
+    }
+
+    fn find_path_ends(&self) -> PathEnds {
+        let (mut ends, mut fronts) = (HashSet::new(), Vec::new());
+        let mut is_anything = false;
+        for (file, known) in self.program.files.iter().enumerate() {
+            let scan = Scan {
+                program: self.program,
+                file: known,
+            };
+            for (index, statement) in self.program.statements(known).enumerate() {
+                let words = 0..statement.command.argv.len();
+                for word in words.clone() {
+                    match scan.path_end(statement, word) {
+                        Some(PathEnd::Value) => {
+                            ends.insert(Node::Word(file, index, word));
+                        }
+                        Some(PathEnd::Open) => {
+                            ends.extend(words.clone().map(|word| Node::Word(file, index, word)));
+                            fronts.push(Node::Word(file, index, word));
+                        }
+                        Some(PathEnd::Later) => is_anything = true,
+                        None => {}
+                    }
+                }
+            }
+        }
+        ends.extend(self.reached(fronts));
+        ends.retain(|node| self.used.contains(node));
+        ends.extend(self.ends_of_ensembles().iter().cloned());
+        PathEnds {
+            words: ends,
+            is_anything,
+        }
+    }
+
+    pub(super) fn ends_of_ensembles(&self) -> &HashSet<Node> {
+        self.ensemble_ends
+            .get_or_init(|| self.find_ends_of_ensembles())
+    }
+
+    /// The words behind a value that can be an ensemble of the procedure:
+    /// `$o $m`, `eval $o sum`, `lappend call sum`. Also `ens $m`.
+    fn find_ends_of_ensembles(&self) -> HashSet<Node> {
+        let mut ends = HashSet::new();
+        let Kind::Procedure(command) = &self.program.target.kind else {
+            return ends;
+        };
+        let ensembles = super::callers::ensembles_of(self.program, command);
+        if ensembles.is_empty() {
+            return ends;
+        }
+        let named = self.reached_by_a_name(&ensembles);
+        for (file, known) in self.program.files.iter().enumerate() {
+            for (index, statement) in self.program.statements(known).enumerate() {
+                let command = &statement.command;
+                if statement.definition.is_some() {
+                    continue;
+                }
+                let words = command.argv.len();
+                let node = |word| Node::Word(file, index, word);
+                let mut add = |word| {
+                    if self.used.contains(&node(word)) {
+                        ends.insert(node(word));
+                    }
+                };
+                let spec = known.document.registry.get(command.name());
+                let scope = self.scope_at(file, command.span.start());
+                if words > 2
+                    && spec.is_some_and(|spec| {
+                        spec.lowering_hook == Some(LoweringHookId::AppendOrLappend)
+                    })
+                    && named.contains(&self.variable(scope, &bare_name(&command.texts[1])))
+                {
+                    (2..words).for_each(&mut add);
+                }
+                let is_dynamic = |word: usize| {
+                    command.argv[word].kind != TokenType::Str
+                        && tcl_compiler::naming::is_dynamic_word(&command.texts[word])
+                };
+                let is_value = |word: &usize| {
+                    let name = tcl_syntax::naming::key_tail(&command.texts[*word]);
+                    is_dynamic(*word) && named.contains(&node(*word))
+                        // `ens $m`
+                        || ensembles.contains(name) && *word + 1 < words && is_dynamic(*word + 1)
+                };
+                for word in (0..words).filter(is_value) {
+                    if command.texts[word].contains(char::is_whitespace) {
+                        add(word);
+                    }
+                    if word + 1 < words {
+                        add(word + 1);
+                    }
+                }
+                let scan = Scan {
+                    program: self.program,
+                    file: known,
+                };
+                // What runs with the value in front needs no value itself.
+                let heads = (0..words - 1).filter(is_value);
+                let heads = heads.filter(|word| *word == 0 || scan.runs(statement, *word));
+                ends.extend(heads.map(|word| node(word + 1)));
+            }
+        }
+        ends
+    }
+
+    /// All that the name of one of `ensembles` reaches.
+    fn reached_by_a_name(&self, ensembles: &HashSet<&str>) -> HashSet<Node> {
+        let is_name = |text: &str| {
+            let is_part = |c: char| is_name_part(c) || c == ':' || c.is_whitespace();
+            text.chars().all(is_part)
+                && text
+                    .split_whitespace()
+                    .any(|name| ensembles.contains(tcl_syntax::naming::key_tail(name)))
+        };
+        let mut start = Vec::new();
+        for (file, known) in self.program.files.iter().enumerate() {
+            for (index, statement) in self.program.statements(known).enumerate() {
+                let words = 1..statement.command.texts.len();
+                let words = words.filter(|word| is_name(&statement.command.texts[*word]));
+                start.extend(words.map(|word| Node::Word(file, index, word)));
+            }
+        }
+        self.reached(start)
+    }
+
     /// Whether the text at `offset` can reach the frame of the renamed local
     /// variable and be a name or a script there.
     pub(super) fn reaches_the_frame(&self, file: usize, offset: u32) -> bool {
@@ -795,7 +1011,10 @@ impl<'p, 'a> Flow<'p, 'a> {
     }
 
     fn find_frame_uses(&self) -> FrameUses {
-        let mut uses = FrameUses::default();
+        let mut uses = FrameUses {
+            own: self.filled_from.clone(),
+            near: HashSet::new(),
+        };
         let (mut near, mut own) = (Vec::new(), HashSet::new());
         for (index, file) in self.program.files.iter().enumerate() {
             let scan = Scan {
@@ -1267,6 +1486,7 @@ impl<'p, 'a> Flow<'p, 'a> {
                 if scan.can_see_the_cell(statement) {
                     self.uses = true;
                     self.add(name.clone(), Node::Used);
+                    self.filled_from.insert(name.clone());
                 }
                 self.add(name.clone(), site.clone());
                 self.by_key.insert(site.clone());
@@ -1329,6 +1549,9 @@ impl<'p, 'a> Flow<'p, 'a> {
                 self.add(Node::AnyVariable, result.clone());
             }
             if gives_a_call {
+                if self.methods.iter().any(|method| method.scope == scope) {
+                    self.own_calls.push(result.clone());
+                }
                 let callables = self.procedures.values().flatten().chain(&self.methods);
                 let is_own = args.get(1) == Some(&"0");
                 let words: Vec<Node> = callables
@@ -1416,7 +1639,13 @@ impl<'p, 'a> Flow<'p, 'a> {
                     .map(|(_, word)| word.as_str())
             })
             .collect();
+        let scope = self.scope_at(at.0, statement.command.span.start());
         for name in written {
+            if !tcl_compiler::naming::is_dynamic_word(name) {
+                // No other word has to name this variable: `set $n` can read it.
+                let variable = self.variable(scope, &bare_name(name));
+                self.variables.insert(variable);
+            }
             self.add_write(at, name, None);
         }
     }
@@ -1693,7 +1922,7 @@ fn is_name_part(c: char) -> bool {
 }
 
 /// The names behind each `$` of `text`, without the ones in brackets.
-fn variables_in(text: &str) -> Vec<String> {
+pub(super) fn variables_in(text: &str) -> Vec<String> {
     let mut depth = 0_u32;
     let mut names = Vec::new();
     for (at, c) in text.char_indices() {

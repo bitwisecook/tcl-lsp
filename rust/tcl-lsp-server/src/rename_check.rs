@@ -20,8 +20,10 @@
 //! name ([`tcl_lsp_core::rename_check`]).
 
 use std::collections::{HashMap, HashSet};
+use std::hash::{BuildHasher as _, BuildHasherDefault, DefaultHasher};
+use std::path::Path;
 use std::str::FromStr as _;
-use std::sync::Arc;
+use std::sync::{Arc, PoisonError};
 
 use tcl_compiler::alias::is_unresolved_handler;
 use tcl_compiler::analyser::AnalysisResult;
@@ -44,8 +46,10 @@ use crate::package_navigation::Navigation;
 use crate::program_objects::MOST_READERS;
 use crate::request_stop::{Stop, Why};
 use crate::rt::Instant;
+use crate::written_loads::{WrittenLoads, WrittenNames, can_load_both};
 use crate::{
-    Backend, DocumentState, WorkspaceClassNames, rename_refusal_error, workspace_changed_error,
+    Backend, DocumentState, OpenFacts, WorkspaceClassNames, rename_refusal_error,
+    workspace_changed_error,
 };
 
 /// How often a long rename looks for an edit.
@@ -152,6 +156,41 @@ fn lists_methods(text: &str, registry: &CommandRegistry) -> bool {
         .any(|call| registry.lists_member_names(call[0], &call[1..]))
 }
 
+/// Whether `text` seems to call an object with a member whose name it computes
+/// or writes with an escape: `$pet $m`, `[make] $m`, `$pet spe\\x61k`.
+fn calls_a_computed_member(text: &str) -> bool {
+    let is_computed = |word: &str| {
+        word.starts_with(['$', '[']) || word.find('\\').is_some_and(|at| at + 1 < word.len())
+    };
+    text.lines().any(|line| {
+        let (mut receiver, mut ends_a_command) = (None, true);
+        line.split_whitespace().any(|word| {
+            let is_first = std::mem::replace(&mut ends_a_command, word.ends_with([';', '{']));
+            let was_receiver = receiver.replace(
+                word.ends_with(']')
+                    || match word.rfind(['{', '[', ';', '"']) {
+                        Some(at) => word[at + 1..].starts_with('$'),
+                        None => is_first && word.starts_with('$'),
+                    },
+            );
+            was_receiver == Some(true) && is_computed(word)
+        })
+    })
+}
+
+/// The files that make the class that is renamed. A script can use a class that
+/// it doesn't make: another file does.
+fn makers_of<'a>(old: &Renamed, requested: &Uri, index: &'a WorkspaceIndex) -> HashSet<&'a str> {
+    if old.command.is_some() {
+        return HashSet::new();
+    }
+    (index
+        .class_definitions(&old.name, requested.as_str())
+        .into_iter())
+    .map(|class| class.uri.as_str())
+    .collect()
+}
+
 /// Whether a file with `text` can use what is renamed or its new name.
 fn may_see_the_rename(
     text: &str,
@@ -159,23 +198,30 @@ fn may_see_the_rename(
     new_name: &str,
     registry: &CommandRegistry,
 ) -> bool {
+    // All but the members of a class go by their own qualified name.
+    let is_member = old.named_by.iter().any(|name| !name.contains("::"));
     has_word(text, &old.name)
         || has_word(text, new_name)
         || has_a_pattern_for_one(text, &old.name, new_name)
         || old.changes_export && lists_methods(text, registry)
         || old.command.is_none() && runs_unresolved(text, registry)
+        || old.named_by.iter().any(|class| has_word(text, class))
+        || is_member && calls_a_computed_member(text)
         || old.is_class && uses_a_computed_class(text, registry)
 }
 
 impl File {
     fn renamed(&self, changes: &HashMap<Uri, Vec<TextEdit>>) -> RenamedDocument<'_> {
         let edits = changes.get(&self.uri).map_or(&[][..], Vec::as_slice);
+        let mut edits: Vec<_> = edits.iter().map(|edit| edit.range).collect();
+        // The first one decides what the rename is about.
+        edits.sort_unstable_by_key(|range| (range.start, range.end));
         RenamedDocument {
             uri: self.uri.as_str(),
             source: &self.doc.text,
             dialect: tcl_lsp_core::profile_for_dialect(&self.doc.dialect),
             analysis: &self.analysis,
-            edits: edits.iter().map(|edit| range_of(edit.range)).collect(),
+            edits: edits.into_iter().map(range_of).collect(),
         }
     }
 
@@ -213,10 +259,89 @@ impl File {
             .collect()
     }
 
-    /// Whether the file has a definition that it always uses.
-    fn is_self_contained(&self, old: &Renamed) -> bool {
-        let definitions = self.definitions(old);
-        definitions.into_iter().any(|at| self.always_runs(at))
+    /// The procedures and classes of the file with an edit at their name, or in
+    /// the definition of the class but not in the body of a method.
+    fn edited_definitions(&self, changes: &HashMap<Uri, Vec<TextEdit>>) -> HashSet<String> {
+        let edits: Vec<u32> = (changes.get(&self.uri).into_iter().flatten())
+            .map(|edit| crate::offset_at(&self.doc.text, edit.range.start))
+            .collect();
+        let is_edited =
+            |name: Span| (edits.iter()).any(|at| name.start() <= *at && *at < name.end());
+        let procedures = (self.analysis.all_procs.iter())
+            .filter(|(_, procedure)| is_edited(procedure.name_span))
+            .map(|(name, _)| name.clone());
+        let classes = (self.analysis.all_classes.iter())
+            .filter(|(_, class)| class.creation_offset.is_some())
+            .filter(|(_, class)| {
+                let methods = class.methods.values().chain(class.class_methods.values());
+                let bodies: Vec<Span> = methods
+                    .chain(&class.constructors)
+                    .chain(&class.destructor)
+                    .map(|method| method.body_span)
+                    .collect();
+                let is_in = |at: u32, span: &Span| span.start() <= at && at < span.end();
+                is_edited(class.name_span)
+                    || (edits.iter()).any(|&at| {
+                        is_in(at, &class.body_span) && !bodies.iter().any(|body| is_in(at, body))
+                    })
+            })
+            .map(|(name, _)| name.clone());
+        procedures.chain(classes).collect()
+    }
+
+    /// Whether the file always uses a definition of its own of one of `names`,
+    /// with the classes among them that it inherits from.
+    fn is_self_contained(&self, names: &HashSet<String>) -> bool {
+        let is_here = |name: &str, at: Span| {
+            let word = (self.doc.text).get(at.start() as usize..at.end() as usize);
+            word.is_some_and(|word| has_word(word, key_tail(name))) && self.always_runs(at.start())
+        };
+        let (procedures, classes) = (&self.analysis.all_procs, &self.analysis.all_classes);
+        let makes_class = |name: &str| {
+            (classes.get(name)).is_some_and(|class| {
+                class.creation_offset.is_some() && is_here(name, class.name_span)
+            })
+        };
+        let inherits_here = |name: &str| {
+            let class = classes.get(name);
+            let mut above = (class.into_iter())
+                .flat_map(|class| class.superclasses.iter().chain(&class.mixins));
+            above.all(|above| {
+                let mut same = names.iter().filter(|it| key_tail(it) == key_tail(above));
+                same.all(|it| makes_class(it))
+            })
+        };
+        names.iter().any(|name| {
+            let procedure = procedures.get(name);
+            procedure.is_some_and(|it| is_here(name, it.name_span))
+                || makes_class(name) && inherits_here(name)
+        })
+    }
+
+    /// Whether every edited definition of the file is one of `names`, or a class
+    /// that inherits from its own copy of one.
+    fn edits_only_kin_of(
+        &self,
+        names: &HashSet<String>,
+        changes: &HashMap<Uri, Vec<TextEdit>>,
+    ) -> bool {
+        let mut kin: Vec<&str> = (self.analysis.all_classes.iter())
+            .filter(|(name, class)| names.contains(*name) && class.creation_offset.is_some())
+            .map(|(name, _)| name.as_str())
+            .collect();
+        loop {
+            let below = self.analysis.all_classes.iter().find(|(name, class)| {
+                let mut above = class.superclasses.iter().chain(&class.mixins);
+                !kin.contains(&name.as_str())
+                    && above.any(|above| kin.iter().any(|it| key_tail(it) == key_tail(above)))
+            });
+            let Some((name, _)) = below else {
+                break;
+            };
+            kin.push(name);
+        }
+        let edited = self.edited_definitions(changes);
+        (edited.iter()).all(|name| names.contains(name) || kin.contains(&name.as_str()))
     }
 
     /// Whether loading the file always runs the command with a word at `at`:
@@ -269,14 +394,38 @@ impl File {
                 .and_then(|spec| spec.resolve_subcommand(args[0]))
                 .is_some_and(|sub| sub.analyser_hook == Some(AnalyserHookId::NamespaceEval));
             let body = command.argv[word].span;
+            // The span of a braced word may end before its last brace.
             let braced = text
-                .get(body.start() as usize..body.end() as usize)
-                .and_then(|body| body.strip_prefix('{')?.strip_suffix('}'));
+                .get(body.start() as usize..)
+                .and_then(|rest| rest.strip_prefix('{')?.get(..words[word].len()))
+                .filter(|inner| *inner == words[word]);
             let (true, Some(inner)) = (is_namespace, braced) else {
                 return false;
             };
             (script, base) = (inner, body.start() + 1);
         }
+    }
+}
+
+/// The last part of the name at `at`.
+fn word_at(text: &str, at: u32) -> &str {
+    let is_end = |c: char| c.is_whitespace() || "{}[]()\";$:".contains(c);
+    let at = text.floor_char_boundary(at as usize);
+    let start = text[..at].rfind(is_end).map_or(0, |end| {
+        end + text[end..].chars().next().map_or(0, char::len_utf8)
+    });
+    let end = text[at..].find(is_end).map_or(text.len(), |end| at + end);
+    &text[start..end]
+}
+
+fn error_of_a_stop(why: Why, new_name: &str) -> jsonrpc::Error {
+    if why != Why::Late {
+        return jsonrpc::Error::request_cancelled();
+    }
+    jsonrpc::Error {
+        code: jsonrpc::ErrorCode::InvalidRequest,
+        message: rename_check::too_many_uses(new_name).into(),
+        data: None,
     }
 }
 
@@ -295,13 +444,21 @@ impl Backend {
         stop: &Stop,
     ) -> jsonrpc::Result<Option<WorkspaceEdit>> {
         let uri = &params.text_document_position.text_document.uri;
+        let at = params.text_document_position.position;
+        let old = (asked.as_deref()).map_or("", |text| word_at(text, crate::offset_at(text, at)));
         let mut last_end = None;
         // The edits are spans into live text, so none may move under them.
         for attempt in 1..=8 {
             let settled = tokio::select! {
                 biased;
-                _ = stop.asked() => return Err(jsonrpc::Error::request_cancelled()),
-                settled = self.settled_workspace() => settled,
+                why = stop.asked() => return Err(error_of_a_stop(why, &params.new_name)),
+                settled = async {
+                    if attempt == 1 {
+                        self.index_files_changed_on_disk().await;
+                    }
+                    self.settle_call_sites(uri, old).await;
+                    self.settled_workspace_with(OpenFacts::ReadAgain).await
+                } => settled,
             };
             let checking = Instant::now();
             let end = *last_end.get_or_insert(checking + LONGEST_RENAME);
@@ -327,16 +484,7 @@ impl Backend {
                     }
                     break;
                 }
-                Some(Why::Late) => {
-                    return Err(jsonrpc::Error {
-                        code: jsonrpc::ErrorCode::InvalidRequest,
-                        message: rename_check::too_many_uses(&params.new_name).into(),
-                        data: None,
-                    });
-                }
-                Some(Why::Cancelled | Why::Replaced) => {
-                    return Err(jsonrpc::Error::request_cancelled());
-                }
+                Some(why) => return Err(error_of_a_stop(why, &params.new_name)),
                 None => {}
             }
             if !matches!(edit, Ok(Some(_))) && self.indexed_revisions().await == settled.revisions {
@@ -397,13 +545,13 @@ impl Backend {
     ) -> jsonrpc::Result<Option<WorkspaceEdit>> {
         let params = &self.at_the_definition(params).await;
         let uri = &params.text_document_position.text_document.uri;
-        let edit = self.rename_edits_in(params, index, stop).await?;
+        let mut edit = self.rename_edits_in(params, index, stop).await?;
         if edit.is_none()
             && let Some(refusal) = self.method_is_removed(params, index).await
         {
             return Err(rename_refusal_error(refusal, uri));
         }
-        if let Some(changes) = edit.as_ref().and_then(|edit| edit.changes.as_ref())
+        if let Some(changes) = edit.as_mut().and_then(|edit| edit.changes.as_mut())
             && let Some(refusal) = self
                 .rename_leaves_a_fault(params, changes, index, stop)
                 .await
@@ -495,64 +643,85 @@ impl Backend {
         rename_check::removed_method(&file.renamed(&HashMap::new()), position, &params.new_name)
     }
 
+    /// The files that `changes` edits, the one of the request first.
+    async fn edited_files(
+        &self,
+        requested: &Uri,
+        changes: &HashMap<Uri, Vec<TextEdit>>,
+        class_names: &WorkspaceClassNames,
+        index: &WorkspaceIndex,
+    ) -> Vec<File> {
+        let mut files = Vec::new();
+        let mut others: Vec<&Uri> = changes.keys().filter(|uri| *uri != requested).collect();
+        others.sort_unstable_by_key(|uri| uri.as_str());
+        for uri in std::iter::once(requested).chain(others) {
+            if let Some(doc) = self.read_document(uri).await {
+                files.push(self.checked_file(uri, doc, class_names, index).await);
+            }
+        }
+        files
+    }
+
+    /// Why the edits would change what the program does. Takes out of `changes`
+    /// the scripts that only have a definition of the same name.
     async fn rename_leaves_a_fault(
         &self,
         params: &RenameParams,
-        changes: &HashMap<Uri, Vec<TextEdit>>,
+        changes: &mut HashMap<Uri, Vec<TextEdit>>,
         index: &WorkspaceIndex,
         stop: &Stop,
     ) -> Option<RenameRefusal> {
         let class_names = WorkspaceClassNames::of(index);
         let requested = &params.text_document_position.text_document.uri;
-        let mut files = Vec::new();
-        let edited =
-            std::iter::once(requested).chain(changes.keys().filter(|uri| *uri != requested));
-        for uri in edited {
-            if let Some(doc) = self.read_document(uri).await {
-                files.push(self.checked_file(uri, doc, &class_names, index).await);
-            }
-        }
+        let mut files = self
+            .edited_files(requested, changes, &class_names, index)
+            .await;
         let old = {
             let documents: Vec<_> = files.iter().map(|file| file.renamed(changes)).collect();
             rename_check::renamed(&documents, &params.new_name)?
         };
-        let linked = program_of(index, &[requested.as_str()]);
-        let is_defined_here = files[0].is_self_contained(&old);
+        let programs = self.programs(index).await;
+        let linked = programs.of(&[requested.as_str()]);
+        let joined = programs.all_that_run_with(HashSet::from([requested.as_str().to_owned()]));
+        let made_here: HashSet<String> = (files.iter())
+            .filter(|file| linked.contains(file.uri.as_str()))
+            .map(|file| (file, file.edited_definitions(changes)))
+            .filter(|(file, made)| file.is_self_contained(made))
+            .flat_map(|(_, made)| made)
+            .collect();
         // An unrelated script with a definition of its own.
         let is_separate = |file: &File| {
-            is_defined_here && !linked.contains(file.uri.as_str()) && file.is_self_contained(&old)
+            !joined.contains(file.uri.as_str())
+                && !programs.may_join(requested.as_str(), file.uri.as_str())
+                && file.is_self_contained(&made_here)
         };
-        files.retain(|file| !is_separate(file));
-        let edited: Vec<&str> = files.iter().map(|file| file.uri.as_str()).collect();
-        let program = program_of(index, &edited);
+        let separate: HashSet<String> = (files.iter())
+            .filter(|file| is_separate(file) && file.edits_only_kin_of(&made_here, changes))
+            .map(|file| file.uri.as_str().to_owned())
+            .collect();
+        programs.leave_out(&separate, requested, changes);
+        files.retain(|file| file.uri == *requested || changes.contains_key(&file.uri));
+        let program = programs.of(&Vec::from_iter(files.iter().map(|file| file.uri.as_str())));
+        let runs_with_it = |uri: &Uri| {
+            program.contains(uri.as_str()) || programs.may_join(requested.as_str(), uri.as_str())
+        };
         let is_linked = |uri: &Uri, doc: &DocumentState| {
-            program.contains(uri.as_str())
-                || old.named_by.iter().any(|class| has_word(&doc.text, class))
+            runs_with_it(uri) || old.named_by.iter().any(|class| has_word(&doc.text, class))
         };
-        // A script can use a class that it doesn't make: another file does.
-        let makers: HashSet<&str> = match &old.command {
-            Some(_) => HashSet::new(),
-            None => index
-                .class_definitions(&old.name, requested.as_str())
-                .into_iter()
-                .map(|class| class.uri.as_str())
-                .collect(),
-        };
+        let makers = makers_of(&old, requested, index);
         let registry = self
             .registry_for_document(&files[0].uri, &files[0].doc.dialect)
             .await;
         // A copy, because a writer that waits for the lock keeps readers out.
         let resolver = self.package_resolver.read().await.clone();
+        let edited: HashSet<&Uri> = files.iter().map(|file| &file.uri).collect();
         let mut candidates = Vec::new();
-        for uri in index.document_uris() {
+        for uri in (index.document_uris().iter()).filter_map(|uri| Uri::from_str(uri).ok()) {
             if stop.why().is_some() {
                 return None;
             }
-            let Ok(uri) = Uri::from_str(&uri) else {
-                continue;
-            };
-            let is_near = program.contains(uri.as_str()) || makers.contains(uri.as_str());
-            if !is_near && old.named_by.is_empty() || files.iter().any(|file| file.uri == uri) {
+            let is_near = runs_with_it(&uri) || makers.contains(uri.as_str());
+            if !is_near && old.named_by.is_empty() || edited.contains(&uri) {
                 continue;
             }
             if let Some(doc) = self.read_document(&uri).await
@@ -578,8 +747,11 @@ impl Backend {
             if !is_in_it || is_separate(&file) {
                 continue;
             }
+            let replaces_it = !file.definitions(&old).is_empty()
+                && joined.contains(uri.as_str())
+                && programs.have_different_packages(requested.as_str(), uri.as_str());
             let is_other = match &old.command {
-                Some(command) => {
+                Some(command) if !replaces_it => {
                     self.uses_another_release(
                         (command, &old.name),
                         &files[0],
@@ -590,7 +762,7 @@ impl Backend {
                     )
                     .await
                 }
-                None => false,
+                _ => false,
             };
             if !is_other {
                 files.push(file);
@@ -598,6 +770,90 @@ impl Backend {
         }
         let documents: Vec<_> = files.iter().map(|file| file.renamed(changes)).collect();
         rename_check::refusal_while(&documents, &params.new_name, &|| stop.why().is_none())
+    }
+
+    /// The files that can run together with one that has the word `old`, each
+    /// with its configuration.
+    pub(crate) async fn files_near(
+        &self,
+        uri: &Uri,
+        old: &str,
+    ) -> HashMap<Uri, tcl_lsp_db::AnalyserConfig> {
+        let index = self.workspace_index.read().await.clone();
+        let programs = self.programs(&index).await;
+        let files: Vec<(Uri, tcl_lsp_db::SourceFile)> = {
+            let files = self.db_files.lock().await;
+            files
+                .iter()
+                .map(|(uri, &file)| (uri.clone(), file))
+                .collect()
+        };
+        let with_the_word = {
+            let db = self.db.snapshot("files_near").await;
+            (files.iter())
+                .filter(|(_, file)| !old.is_empty() && file.text(&*db).contains(old))
+                .map(|(uri, _)| uri.as_str().to_owned())
+                .chain([uri.as_str().to_owned()])
+                .collect()
+        };
+        let near = programs.all_that_run_with(with_the_word);
+        let mut found = HashMap::new();
+        for (uri, _) in files {
+            if near.contains(uri.as_str()) {
+                let config = self.resolved_db_config(&uri).await;
+                found.insert(uri, config);
+            }
+        }
+        found
+    }
+
+    /// Which files of `index` run together.
+    async fn programs(&self, index: &WorkspaceIndex) -> Programs {
+        let hash = |text: &str| BuildHasherDefault::<DefaultHasher>::default().hash_one(text);
+        let uris: HashSet<String> = index.document_uris().into_iter().collect();
+        let open: HashMap<String, Arc<str>> = {
+            let docs = self.documents.lock("rename_programs").await;
+            (docs.iter())
+                .filter(|(uri, _)| uris.contains(uri.as_str()))
+                .map(|(uri, doc)| (uri.as_str().to_owned(), Arc::clone(&doc.text)))
+                .collect()
+        };
+        let closed: Vec<(String, tcl_lsp_db::SourceFile)> = {
+            let files = self.db_files.lock().await;
+            (files.iter())
+                .map(|(uri, &file)| (uri.as_str().to_owned(), file))
+                .filter(|(uri, _)| uris.contains(uri) && !open.contains_key(uri))
+                .collect()
+        };
+        let mut names = HashMap::new();
+        let mut changed: Vec<(String, u64, Arc<str>)> = Vec::new();
+        {
+            // The texts are copied, because a snapshot holds up every edit.
+            let db = self.db.snapshot("rename_programs").await;
+            let kept =
+                (self.documents.written_names.lock()).unwrap_or_else(PoisonError::into_inner);
+            let mut look = |uri: String, text: &str| {
+                let now = hash(text);
+                match kept.get(&uri) {
+                    Some((of, known)) if *of == now => {
+                        names.insert(uri, (now, Arc::clone(known)));
+                    }
+                    _ => changed.push((uri, now, text.into())),
+                }
+            };
+            for (uri, text) in &open {
+                look(uri.clone(), text);
+            }
+            for (uri, file) in closed {
+                look(uri, file.text(&*db));
+            }
+        }
+        for (uri, now, text) in changed {
+            names.insert(uri, (now, Arc::new(WrittenNames::of(&text))));
+        }
+        let written = WrittenLoads::of(&names);
+        *(self.documents.written_names.lock()).unwrap_or_else(PoisonError::into_inner) = names;
+        Programs::of_index(index, written)
     }
 
     /// Whether every place in `file` that writes the name of `command` gets it
@@ -622,10 +878,13 @@ impl Backend {
         let Some(scope) = navigation.symbol(command, origin) else {
             return false;
         };
-        rename_check::word_places(&file.doc.text, name)
+        let mut places = rename_check::word_places(&file.doc.text, name)
             .take_while(|_| stop.why().is_none())
             .filter_map(|at| u32::try_from(at).ok())
-            .all(|at| {
+            .peekable();
+        // A pattern can match the name without a place that writes it.
+        places.peek().is_some()
+            && places.all(|at| {
                 let point = RunPoint {
                     uri: file.uri.as_str(),
                     at,
@@ -655,53 +914,207 @@ impl Backend {
     }
 }
 
-/// The files that run in one program with `edited`: the ones that load them,
-/// all that those load, and the packages that `edited` require. A file that is
-/// only beside them, or only loads the same helper, is a script of its own.
+#[cfg(test)]
 fn program_of(index: &WorkspaceIndex, edited: &[&str]) -> HashSet<String> {
-    let mut placed = HashSet::new();
-    let mut sources: Vec<(String, String)> = Vec::new();
-    for (source, child) in index.resolved_sources() {
-        placed.insert((source.uri.as_str(), source.range));
-        sources.push((source.uri.clone(), child));
+    Programs::of_index(index, WrittenLoads::default()).of(edited)
+}
+
+/// Which files of the workspace load each other.
+struct Programs {
+    /// A file with one that it loads by its name.
+    sources: Vec<(String, String)>,
+    /// A file with one that provides a package it requires.
+    required: Vec<(String, String)>,
+    /// A test file with one whose name it gives to a procedure of its helper,
+    /// such as `useLocal queue.tcl struct::queue`.
+    tested: Vec<(String, String)>,
+    /// The files that provide a package, with its name.
+    provided: HashSet<(String, String)>,
+    /// The files of packages, with the `pkgIndex.tcl` that registers them.
+    registered: HashSet<(String, String)>,
+    /// The files with a `source` whose path says nothing about the file.
+    unread: Vec<String>,
+}
+
+impl Programs {
+    /// Takes the scripts in `separate` and the files that only they use out of
+    /// `changes`.
+    fn leave_out(
+        &self,
+        separate: &HashSet<String>,
+        requested: &Uri,
+        changes: &mut HashMap<Uri, Vec<TextEdit>>,
+    ) {
+        if separate.is_empty() {
+            return;
+        }
+        let joined = self.all_that_run_with(HashSet::from([requested.as_str().to_owned()]));
+        changes.retain(|uri, _| {
+            uri == requested
+                || !separate.contains(uri.as_str())
+                    && (joined.contains(uri.as_str())
+                        || self.of(&[uri.as_str()]).is_disjoint(separate))
+        });
     }
-    sources.extend(loads_by_name(index, &placed));
-    let mut providers: HashMap<&str, Vec<&str>> = HashMap::new();
-    for provide in index.package_provides() {
-        providers
-            .entry(&provide.name)
-            .or_default()
-            .push(&provide.uri);
-    }
-    let required: Vec<(String, String)> = index
-        .package_requires()
-        .flat_map(|require| {
+
+    fn of_index(index: &WorkspaceIndex, written: WrittenLoads) -> Self {
+        let mut placed = HashSet::new();
+        let mut sources: Vec<(String, String)> = Vec::new();
+        for (source, child) in index.resolved_sources() {
+            placed.insert((source.uri.as_str(), source.range));
+            sources.push((source.uri.clone(), child));
+        }
+        sources.extend(loads_by_name(index, &placed));
+        let computes: HashSet<&str> = (index.sources())
+            .filter(|source| !source.is_literal && written_file_name(&source.raw_path).is_none())
+            .map(|source| source.uri.as_str())
+            .collect();
+        let (tested, loads): (Vec<_>, Vec<_>) =
+            (written.loads.into_iter()).partition(|(parent, _)| {
+                Path::new(parent)
+                    .extension()
+                    .is_some_and(|end| end == "test")
+                    && !computes.contains(parent.as_str())
+            });
+        sources.extend(loads);
+        let loading: HashSet<&str> = sources.iter().map(|(parent, _)| parent.as_str()).collect();
+        let unread = (index.sources())
+            .filter(|source| !source.is_literal && !loading.contains(source.uri.as_str()))
+            .map(|source| source.uri.clone())
+            .collect();
+        let mut providers: HashMap<&str, Vec<&str>> = HashMap::new();
+        for provide in index.package_provides() {
             providers
-                .get(require.name.as_str())
-                .into_iter()
-                .flatten()
-                .map(|provider| (require.uri.clone(), (*provider).to_owned()))
-        })
-        .collect();
-    let edited: HashSet<String> = edited.iter().map(|uri| (*uri).to_owned()).collect();
-    let mut loads = Edges::default();
-    let mut loaded_by = Edges::default();
-    for (parent, child) in &sources {
-        loads.add(parent, child);
-        loaded_by.add(child, parent);
-    }
-    let mut users = loaded_by.reached_from(edited);
-    let of_sources = loads.reached_from(users.clone());
-    for (parent, child) in &required {
-        loads.add(parent, child);
-        loaded_by.add(child, parent);
-        if of_sources.contains(child) {
-            users.insert(parent.clone());
+                .entry(&provide.name)
+                .or_default()
+                .push(&provide.uri);
+        }
+        for (package, _, files) in &written.packages {
+            let known = providers.entry(package).or_default();
+            known.extend(files.iter().map(String::as_str));
+        }
+        let required: Vec<(String, String)> = index
+            .package_requires()
+            .flat_map(|require| {
+                let files = providers.get(require.name.as_str()).into_iter().flatten();
+                files.map(|provider| (require.uri.clone(), (*provider).to_owned()))
+            })
+            .collect();
+        // One script loads all files of a package.
+        for (_, _, files) in &written.packages {
+            let (Some(first), Some(last)) = (files.first(), files.last()) else {
+                continue;
+            };
+            let pairs = files.iter().zip(files.iter().skip(1));
+            sources.extend(pairs.map(|(one, next)| (one.clone(), next.clone())));
+            if files.len() > 1 {
+                sources.push((last.clone(), first.clone()));
+            }
+        }
+        let provided = (providers.iter())
+            .flat_map(|(package, files)| {
+                files
+                    .iter()
+                    .map(|file| ((*file).to_owned(), (*package).to_owned()))
+            })
+            .collect();
+        let registered = (written.packages.into_iter())
+            .flat_map(|(_, by, files)| files.into_iter().map(move |file| (file, by.clone())))
+            .collect();
+        Self {
+            sources,
+            required,
+            tested,
+            provided,
+            registered,
+            unread,
         }
     }
-    let mut found = loaded_by.reached_from(users);
-    found.extend(loads.reached_from(of_sources));
-    found
+
+    /// The files that run in one program with `edited`: the ones that load
+    /// them, all that those load, the packages that `edited` require, those
+    /// that a user of `edited` takes from the same `pkgIndex.tcl`, and the
+    /// tests of `edited`. A file that is only beside them, or only loads the same helper, is a
+    /// script of its own.
+    fn of(&self, edited: &[&str]) -> HashSet<String> {
+        let edited: HashSet<String> = edited.iter().map(|uri| (*uri).to_owned()).collect();
+        let mut loads = Edges::default();
+        let mut loaded_by = Edges::default();
+        for (parent, child) in &self.sources {
+            loads.add(parent, child);
+            loaded_by.add(child, parent);
+        }
+        let tested = (self.tested.iter())
+            .filter(|(test, _)| edited.contains(test))
+            .map(|(_, child)| child.clone());
+        let edited: HashSet<String> = tested.chain(edited.iter().cloned()).collect();
+        let mut users = loaded_by.reached_from(edited);
+        let of_sources = loads.reached_from(users.clone());
+        let tests: Vec<String> = (self.tested.iter())
+            .filter(|(_, child)| users.contains(child))
+            .map(|(test, _)| test.clone())
+            .collect();
+        for (parent, child) in &self.required {
+            loads.add(parent, child);
+            loaded_by.add(child, parent);
+            if of_sources.contains(child) {
+                users.insert(parent.clone());
+            }
+        }
+        let mut found = loaded_by.reached_from(users);
+        found.extend(loads.reached_from(of_sources.clone()));
+        found.extend(self.packages_beside(&of_sources));
+        found.extend(tests);
+        found
+    }
+
+    fn packages_beside(&self, files: &HashSet<String>) -> HashSet<String> {
+        let mut registrars: HashMap<&str, Vec<&str>> = HashMap::new();
+        for (file, by) in &self.registered {
+            registrars.entry(file).or_default().push(by);
+        }
+        let of = |file: &str| registrars.get(file).into_iter().flatten().copied();
+        let taken: HashSet<(&str, &str)> = (self.required.iter())
+            .filter(|(_, file)| files.contains(file))
+            .flat_map(|(user, file)| of(file).map(move |by| (user.as_str(), by)))
+            .collect();
+        (self.required.iter())
+            .filter(|(user, file)| of(file).any(|by| taken.contains(&(user.as_str(), by))))
+            .map(|(_, file)| file.clone())
+            .collect()
+    }
+
+    /// Whether the files are not two releases of one package.
+    fn have_different_packages(&self, one: &str, other: &str) -> bool {
+        let of = |uri: &str| -> HashSet<&str> {
+            (self.provided.iter())
+                .filter(|(file, _)| file == uri)
+                .map(|(_, package)| package.as_str())
+                .collect()
+        };
+        let (one, other) = (of(one), of(other));
+        !one.is_empty() && !other.is_empty() && one.is_disjoint(&other)
+    }
+
+    /// All files that one script can load together with one of `files`.
+    fn all_that_run_with(&self, files: HashSet<String>) -> HashSet<String> {
+        let mut loads = Edges::default();
+        let mut loaded_by = Edges::default();
+        let all = (self.sources.iter())
+            .chain(&self.required)
+            .chain(&self.tested);
+        for (parent, child) in all {
+            loads.add(parent, child);
+            loaded_by.add(child, parent);
+        }
+        loads.reached_from(loaded_by.reached_from(files))
+    }
+
+    /// Whether a script near both files can load them, for all that one can
+    /// read of it.
+    fn may_join(&self, one: &str, other: &str) -> bool {
+        (self.unread.iter()).any(|loader| can_load_both(loader, one, other))
+    }
 }
 
 /// The loads whose path is computed but ends in a written file name, with every
@@ -795,6 +1208,44 @@ mod tests {
             ("# the info about methods", false),
         ] {
             assert_eq!(lists_methods(text, registry), lists, "{text}");
+        }
+    }
+
+    #[test]
+    fn a_computed_member_concerns_only_the_members_of_a_class() {
+        let registry =
+            tcl_lsp_core::registry_for_dialect_profile(tcl_lsp_core::profile_for_dialect("tcl9.0"));
+        let sees = |named_by: &str, command: Option<&str>| {
+            let old = Renamed {
+                name: "speak".to_owned(),
+                named_by: vec![named_by.to_owned()],
+                changes_export: false,
+                command: command.map(str::to_owned),
+                is_class: false,
+            };
+            may_see_the_rename("$pet $member\n", &old, "talk", &registry)
+        };
+        assert!(sees("Pet", None));
+        assert!(!sees("zoo::speak", Some("::zoo::speak")));
+        assert!(!sees("zoo::speak", None));
+    }
+
+    #[test]
+    fn a_call_with_a_computed_member_is_found() {
+        for (text, calls) in [
+            ("$pet $m", true),
+            ("puts [$pet $m]", true),
+            ("puts [[make] $m]", true),
+            ("foreach o [list [make]] {$o $m}", true),
+            ("$pet spe\\x61k", true),
+            ("$pet [name of]", true),
+            ("$pet speak $loudly", false),
+            ("set pet $m", false),
+            ("puts $pet $m", false),
+            ("if {$a} { $pet $m }", true),
+            ("$pet \\\n speak", false),
+        ] {
+            assert_eq!(calls_a_computed_member(text), calls, "{text}");
         }
     }
 

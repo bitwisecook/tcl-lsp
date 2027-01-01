@@ -216,6 +216,36 @@ pub fn given_command_names<'a>(
         .collect()
 }
 
+/// The literal name of each alias that `head args…` makes in this interpreter,
+/// and the command that it stands for.
+#[must_use]
+pub fn aliases_made(
+    registry: &CommandRegistry,
+    head: &str,
+    args: &[String],
+) -> Vec<(String, String)> {
+    command_table_transitions(registry, head, args)
+        .command_bindings()
+        .filter_map(|binding| match binding {
+            CommandBindingTransition::Alias {
+                source_interpreter,
+                alias,
+                target_interpreter,
+                target,
+                ..
+            } if is_current_interpreter(source_interpreter)
+                && is_current_interpreter(target_interpreter) =>
+            {
+                Some((
+                    alias.literal()?.to_owned(),
+                    subject_word(target, args)?.to_owned(),
+                ))
+            }
+            _ => None,
+        })
+        .collect()
+}
+
 /// A grammar-only profile such as Jim's can lack a surface point even when
 /// its document environment supplies the native and inherited core points.
 pub(crate) fn source_binding_context(

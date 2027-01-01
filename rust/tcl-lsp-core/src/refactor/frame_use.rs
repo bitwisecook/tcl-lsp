@@ -57,7 +57,7 @@ pub(super) fn is_plain_word(word: &str) -> bool {
 
 /// The variable frame a script of a command runs in.
 enum RegionFrame {
-    /// That of the command. A loop runs the script again and again.
+    /// That of the command. A loop, or `time`, can run the script again.
     Same { repeats: bool },
     /// Another one: a new one, a namespace, or one of other code.
     Other { in_namespace: bool, borrowed: bool },
@@ -108,7 +108,8 @@ pub(super) fn containing_region(
             return Some(ContainingRegion {
                 region,
                 frame: RegionFrame::Same {
-                    repeats: frame_traits(&command, walk.nesting).contains(Traits::HAS_LOOP_BODY),
+                    repeats: frame_traits(&command, walk.nesting)
+                        .intersects(Traits::HAS_LOOP_BODY.union(Traits::DYNAMIC_EVAL_BODY)),
                 },
                 command_start: command.span.start(),
             });

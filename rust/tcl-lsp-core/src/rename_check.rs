@@ -31,7 +31,9 @@
 //! A comment and a text that is only printed can keep the old name. A name
 //! that the program builds at run time (`"wo$x"`) is not found.
 
+mod callers;
 mod flow;
+mod indirect;
 mod leftovers;
 mod measured;
 mod moved;
@@ -186,7 +188,7 @@ pub fn refusal_while(
     goes_on: &dyn Fn() -> bool,
 ) -> Option<RenameRefusal> {
     let program = Program::of(documents, goes_on)?;
-    let steps: [Step<'_>; 20] = [
+    let steps: [Step<'_>; 30] = [
         &|program| new_name::taken(program, new_name),
         &|program| new_name::changes_export(program, new_name),
         &ordinary::edits_another_name,
@@ -202,11 +204,21 @@ pub fn refusal_while(
         &ordinary::edits_a_call_of_an_ensemble,
         &ordinary::is_listed_beside_a_map,
         &|program| ordinary::pattern_loses_it(program, new_name),
+        &callers::handles_a_channel,
+        &callers::written_with_a_backslash,
         &leftovers::find,
         &moved::find,
         &leftovers::uncertain_edit,
         &|program| ordinary::compared_pattern_loses_it(program, new_name),
-        &measured::find,
+        &|program| measured::find(program, new_name),
+        &callers::reached_by_a_value,
+        &callers::shortened_for_an_ensemble,
+        &indirect::through_a_moved_ensemble,
+        &indirect::behind_an_empty_value,
+        &indirect::for_a_channel_made_elsewhere,
+        &|program| indirect::listed_by_a_pattern(program, new_name),
+        &indirect::joined_from_parts,
+        &indirect::called_by_a_method_name,
     ];
     let finding = steps
         .into_iter()

@@ -38,6 +38,7 @@ use super::script_layout::{
     closed_tokens, join_continued_lines, opens_quoted, separator_spaces, separators,
     trim_end_blanks, trim_line_ends,
 };
+use tcl_syntax::expr::ExprNode;
 use tcl_syntax::word_rules::WordValueRules;
 
 /// Depth cap for [`format_body`]'s (and [`format_case_list_body`]'s) recursion
@@ -1226,7 +1227,11 @@ fn append_word_arg(ctx: &WordArgContext<'_>, parts: &mut Vec<String>) -> bool {
     // `enforceBracedExpr`, bounded form: a single unbraced expression argument
     // (an `if` / `while` / `for` condition, `control::assert`'s first arg) is
     // wrapped in braces (`if $x …` → `if {$x} …`).
-    if config.enforce_braced_expr && can_brace_expression(sm, arg) && expr_args.contains(&i) {
+    if config.enforce_braced_expr
+        && can_brace_expression(sm, arg)
+        && expr_args.contains(&i)
+        && is_expression_text(&raw, config)
+    {
         maybe_space(parts, false, config.space_between_braces);
         parts.push(format!("{{{raw}}}"));
         return true;
@@ -1566,6 +1571,16 @@ fn can_brace_expression(sm: &SourceMap, arg: &CommandArg) -> bool {
         })
 }
 
+/// Whether `text` is an expression of its own. `$a $op 2` only becomes one
+/// when `op` is substituted first, and a lone `$e` or `[…]` may hold a whole
+/// expression, which `{$e}` returns or reads as its text.
+fn is_expression_text(text: &str, config: &FormatterConfig) -> bool {
+    !matches!(
+        tcl_compiler::parse_expr_for_profile(text, Some(config.profile)),
+        ExprNode::Raw { .. } | ExprNode::Var { .. } | ExprNode::Command { .. }
+    )
+}
+
 /// Build the `parts` for an `enforceBracedExpr` command whose entire argument
 /// tail is one expression (`EXPR_CONCATENATES_ARGS`). Returns `None` when there
 /// is nothing to brace — no arguments, or the tail is already a single braced
@@ -1590,6 +1605,9 @@ fn concat_expr_parts(
         .map(|a| reconstruct_arg(sm, a, config))
         .collect::<Vec<_>>()
         .join(" ");
+    if !is_expression_text(&joined, config) {
+        return None;
+    }
     Some(vec![
         args[0].text.clone(),
         " ".to_owned(),
@@ -2233,8 +2251,8 @@ mod tests {
         );
         // A single-argument condition (bounded expr) is braced in place.
         assert_eq!(
-            fmt_with("while $x {\n    incr y\n}\n", &config),
-            "while {$x} {\n    incr y\n}\n"
+            fmt_with("if $x>1 {\n    incr y\n}\n", &config),
+            "if {$x>1} {\n    incr y\n}\n"
         );
         // Already-braced expressions are left unchanged (idempotent).
         assert_eq!(fmt_with("expr {$a + $b}\n", &config), "expr {$a + $b}\n");
@@ -2242,6 +2260,33 @@ mod tests {
             fmt_with("if {$x} {\n    puts hi\n}\n", &config),
             "if {$x} {\n    puts hi\n}\n"
         );
+    }
+
+    /// Oracle, tclsh 8.4 to 9.1: with `+` in `op` and `1 + 1` in `s`, the
+    /// first is 3 and a syntax error in braces, the second 2 and `1 + 1`.
+    /// `if $c` with `1 > 0` in `c` runs, and `if {$c}` wants a boolean.
+    #[test]
+    fn enforce_braced_expr_leaves_a_word_that_may_hold_an_expression() {
+        let config = FormatterConfig {
+            enforce_braced_expr: true,
+            ..FormatterConfig::default()
+        };
+        for src in [
+            "expr $a $op 2\n",
+            "expr $s\n",
+            "expr [make]\n",
+            "if $c {\n    puts hi\n}\n",
+            "while [more] {\n    incr y\n}\n",
+        ] {
+            assert_eq!(fmt_with(src, &config), src);
+        }
+        for (src, want) in [
+            ("expr $a * 2\n", "expr {$a * 2}\n"),
+            ("expr !$a\n", "expr {!$a}\n"),
+            ("if [f]==1 {\n    g\n}\n", "if {[f]==1} {\n    g\n}\n"),
+        ] {
+            assert_eq!(fmt_with(src, &config), want);
+        }
     }
 
     #[test]

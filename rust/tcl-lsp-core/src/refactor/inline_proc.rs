@@ -79,7 +79,7 @@ use tcl_dialect::NumberSyntax;
 use tcl_lexer::{LexerConfig, Token, TokenType};
 use tcl_registry::{ArgRole, CommandRegistry, Traits};
 
-use super::frame_use::written_arguments;
+use super::frame_use::{role_named_variables, written_arguments};
 use super::{RefactorEdit, Refactoring, command_span_offsets, find_command_at, token_end_offset};
 use crate::code_actions::ActionKind;
 
@@ -149,9 +149,10 @@ pub fn inline_proc_in_program(
 
     let plan = plan_inline(source, &call, proc_def, analysis, registry, config).and_then(|text| {
         if let Some(namespaces) = differing_namespaces(proc_def, &namespace) {
-            reject_other_namespace_procedures(&text, &namespaces, analysis, config)?;
-            let body = single_command_body(source, proc_def, config)?;
-            reject_namespace_bound_command(&body.text, registry, config)?;
+            let body = ForeignBody::new(&text, analysis, &namespaces);
+            body.reject_other_commands(proc_def)?;
+            body.reject_namespace_bound_commands(registry)?;
+            body.reject_relative_variables(registry)?;
         }
         Ok(text)
     });
@@ -186,79 +187,197 @@ fn differing_namespaces(proc_def: &ProcDef, call_namespace: &str) -> Option<(Str
     (home != call).then_some((home, call))
 }
 
-/// Every command that `text` runs or may run, each with its plain leading words.
-///
-/// `[g]x`, `"<[g]>"` and `{[g] eq "a"}` all run `g`, so a command ends at the
-/// first character that can close the word around it.
-fn commands_within(text: &str, config: LexerConfig) -> Vec<SegmentedCommand> {
+/// The inlined text of a procedure, read in the namespace of the call.
+struct ForeignBody<'a> {
+    text: &'a str,
+    /// Every command that the text runs or may run.
+    commands: Vec<SegmentedCommand>,
+    analysis: &'a AnalysisResult,
+    home: &'a str,
+    call: &'a str,
+}
+
+impl<'a> ForeignBody<'a> {
+    fn new(
+        text: &'a str,
+        analysis: &'a AnalysisResult,
+        (home, call): &'a (String, String),
+    ) -> Self {
+        let walk = super::FrameWalk::new(text, analysis);
+        let mut commands = Vec::new();
+        collect_commands(text, &walk, (0, text.len()), 0, &mut commands);
+        Self {
+            text,
+            commands,
+            analysis,
+            home,
+            call,
+        }
+    }
+
+    /// Whether the two namespaces resolve the command `name` differently. Every
+    /// namespace falls back to the global one.
+    fn resolves_differently(&self, name: &str) -> bool {
+        !name.starts_with("::")
+            && [self.home, self.call].into_iter().any(|namespace| {
+                namespace != "::" && self.is_defined(&format!("{namespace}::{name}"))
+            })
+    }
+
+    fn is_defined(&self, qualified: &str) -> bool {
+        self.analysis.all_procs.contains_key(qualified)
+            || self.analysis.all_classes.contains_key(qualified)
+    }
+
+    /// Refuse a name that means another command in the namespace of the call:
+    /// a command, a callback (`lsort -command cmp`), a class
+    /// (`info class instances K`) or a function of an expression.
+    fn reject_other_commands(&self, proc_def: &ProcDef) -> Result<(), String> {
+        let prefix = format!("{}::", self.home.trim_end_matches(':'));
+        let body = proc_def.body_span.as_range();
+        let invocations = self.analysis.command_invocations.iter().filter(|it| {
+            body.contains(&(it.range.start() as usize))
+                && it.resolution_candidates.first().is_some_and(|first| {
+                    first.strip_prefix(&prefix).is_some_and(|name| {
+                        let global = format!("::{name}");
+                        let mut others = it.resolution_candidates.iter().skip(1);
+                        self.resolves_differently(name)
+                            || others.any(|path| *path != global && self.is_defined(path))
+                    })
+                })
+        });
+        let heads = self.commands.iter().map(SegmentedCommand::name);
+        let other = invocations
+            .map(|it| it.name.as_str())
+            .chain(heads.filter(|name| self.resolves_differently(name)))
+            .next();
+        other.map_or(Ok(()), |name| {
+            Err(format!(
+                "the body calls '{name}', which means another command in the \
+                 namespace of this call"
+            ))
+        })
+    }
+
+    /// Refuse a command that works in the current namespace: one that reads or
+    /// changes it (`namespace …`), defines a command there (`proc`,
+    /// `oo::object create ob`), looks commands up by name (`info commands`) or
+    /// runs a script the body doesn't show (`source`).
+    fn reject_namespace_bound_commands(&self, registry: &CommandRegistry) -> Result<(), String> {
+        let bound = Traits::DECLARES_NAMESPACE
+            .union(Traits::DEFINES_PROCEDURE)
+            .union(Traits::REFLECTS_COMMAND_NAMES)
+            .union(Traits::WRAPS_COMMAND_PREFIX);
+        for command in &self.commands {
+            let head = command.name();
+            let args: Vec<&str> = command.args().iter().map(String::as_str).collect();
+            let traits = registry.invocation_traits(head, &args, None);
+            let has = |role| !registry.arg_indices_for_role(head, &args, role).is_empty();
+            let hidden_script = traits.contains(Traits::DYNAMIC_EVAL_BODY)
+                && !has(ArgRole::Body)
+                && !has(ArgRole::LambdaLiteral);
+            // `{*}{g 1}` names `g`, and `subst "\\[g\\]"` runs it.
+            let expanded = command.expand_word.as_ref();
+            let hidden_head = expanded.is_some_and(|expand| expand.first() == Some(&true))
+                && (command.argv.first()).is_none_or(|word| word.kind != TokenType::Esc);
+            let hidden_template = traits.contains(Traits::PERFORMS_SUBSTITUTION)
+                && args.iter().any(|word| word.contains('\\'));
+            let defines_command = registry.get(head).is_some_and(|spec| {
+                let subcommand = args.first().and_then(|word| spec.resolve_subcommand(word));
+                spec.defines_command_at.is_some()
+                    || subcommand.is_some_and(|it| it.defines_command_at.is_some())
+            });
+            if traits.intersects(bound)
+                || hidden_script
+                || hidden_head
+                || hidden_template
+                || defines_command
+                || has(ArgRole::NamespaceName)
+            {
+                return Err(format!(
+                    "the body calls '{head}', which works in the namespace of the \
+                     procedure, and this call is in another one"
+                ));
+            }
+        }
+        Ok(())
+    }
+
+    /// Refuse a variable such as `sub::v`, which starts from the current
+    /// namespace.
+    fn reject_relative_variables(&self, registry: &CommandRegistry) -> Result<(), String> {
+        let config =
+            LexerConfig::from_grammar(crate::profile_for_dialect(&self.analysis.dialect).grammar);
+        let referenced = variable_references(self.text, config)
+            .into_iter()
+            .map(|(name, _, _)| name);
+        let named = self
+            .commands
+            .iter()
+            .flat_map(|command| role_named_variables(command, registry));
+        referenced
+            .chain(named)
+            .find(|name| name.contains("::") && !name.starts_with("::"))
+            .map_or(Ok(()), |name| {
+                Err(format!(
+                    "the body uses the variable '{name}', which is another one in \
+                     the namespace of this call"
+                ))
+            })
+    }
+}
+
+/// Every command in `range` of `text`, nested scripts and substitutions
+/// included. A braced word of a command the registry doesn't know may be a
+/// script, so what it would run counts too.
+fn collect_commands(
+    text: &str,
+    walk: &super::FrameWalk,
+    (start, end): (usize, usize),
+    depth: u32,
+    out: &mut Vec<SegmentedCommand>,
+) {
+    let (Some(script), Ok(offset)) = (text.get(start..end), u32::try_from(start)) else {
+        return;
+    };
+    if crate::references::MAX_DISPATCH_SCAN_DEPTH.exceeded(depth) {
+        return;
+    }
+    for command in walk.segment(script, offset) {
+        if command.name().is_empty() {
+            continue;
+        }
+        let mut regions = walk.same_frame_regions(text, &command);
+        regions.extend(walk.frame_shifted_regions(text, &command));
+        for region in regions {
+            collect_commands(text, walk, region, depth + 1, out);
+        }
+        if walk.nesting.get(command.name()).is_none() {
+            for token in command.arg_tokens() {
+                if token.kind == TokenType::Str
+                    && let Some(word) = text.get(token.span.as_range())
+                {
+                    out.extend(commands_in_data(word, walk.config));
+                }
+            }
+        }
+        out.push(command);
+    }
+}
+
+/// The commands that `text` would run as a script or a template, each with its
+/// plain leading words.
+fn commands_in_data(text: &str, config: LexerConfig) -> Vec<SegmentedCommand> {
     let nested = text.match_indices(['[', '{', '"', ';', '\n']);
-    std::iter::once(0)
-        .chain(nested.map(|(at, _)| at + 1))
-        .filter_map(|start| {
-            let rest = &text[start..];
+    nested
+        .filter_map(|(at, _)| {
+            let rest = &text[at + 1..];
             let end = rest.find([']', '}', '"']).unwrap_or(rest.len());
             let commands = segment_commands_with_offset_and_config(&rest[..end], 0, config);
             commands.into_iter().next()
         })
         .filter(|command| !command.name().is_empty())
         .collect()
-}
-
-/// Refuse a body that calls a procedure by a name which the namespace of the
-/// call resolves differently.
-fn reject_other_namespace_procedures(
-    body: &str,
-    (home, call): &(String, String),
-    analysis: &AnalysisResult,
-    config: LexerConfig,
-) -> Result<(), String> {
-    for command in commands_within(body, config) {
-        let head = command.name();
-        // Every namespace falls back to the global one.
-        let defines = |namespace: &str| {
-            namespace != "::"
-                && analysis
-                    .all_procs
-                    .contains_key(&format!("{namespace}::{head}"))
-        };
-        if !head.starts_with("::") && (defines(home) || defines(call)) {
-            return Err(format!(
-                "the body calls '{head}', which means another command in the \
-                 namespace of this call"
-            ));
-        }
-    }
-    Ok(())
-}
-
-/// Refuse a body with a command that works in the current namespace: one that
-/// reads or changes it (`namespace …`), defines a command there (`proc`), looks
-/// commands up by name (`info commands`) or runs a script the body doesn't
-/// show (`source`).
-fn reject_namespace_bound_command(
-    body: &str,
-    registry: &CommandRegistry,
-    config: LexerConfig,
-) -> Result<(), String> {
-    let bound = Traits::DECLARES_NAMESPACE
-        .union(Traits::DEFINES_PROCEDURE)
-        .union(Traits::REFLECTS_COMMAND_NAMES);
-    for command in commands_within(body, config) {
-        let head = command.name();
-        let args: Vec<&str> = command.args().iter().map(String::as_str).collect();
-        let traits = registry.invocation_traits(head, &args, None);
-        let has = |role| !registry.arg_indices_for_role(head, &args, role).is_empty();
-        let hidden_script = traits.contains(Traits::DYNAMIC_EVAL_BODY)
-            && !has(ArgRole::Body)
-            && !has(ArgRole::LambdaLiteral);
-        if traits.intersects(bound) || hidden_script || has(ArgRole::NamespaceName) {
-            return Err(format!(
-                "the body calls '{head}', which works in the namespace of the \
-                 procedure, and this call is in another one"
-            ));
-        }
-    }
-    Ok(())
 }
 
 /// The inlined replacement text for `call`, or the reason it cannot be built.
@@ -875,6 +994,57 @@ mod tests {
         }
     }
 
+    /// Oracle, tclsh 8.6 to 9.1: each body works in `::a` and fails or gives
+    /// another result at the top level.
+    #[test]
+    fn fp_refuses_every_other_name_that_starts_from_the_namespace() {
+        let home = "namespace eval a {\n    proc g args {return ag}\n    \
+                    proc {g\"x} {} {return ok}\n    \
+                    proc cmp {a b} {string compare $a $b}\n    \
+                    namespace eval tcl::mathfunc {proc sq x {expr {$x * $x}}}\n    \
+                    namespace eval sub {variable w 3; variable arr; array set arr {k 1}}\n    \
+                    oo::class create K0 {}\n";
+        for (body, name) in [
+            ("puts [K0 new]", "K0"),
+            ("K0 create o", "K0"),
+            ("puts [namespace code g]", "g"),
+            ("puts $sub::w", "sub::w"),
+            ("puts [set sub::w]", "sub::w"),
+            ("puts [array names sub::arr]", "sub::arr"),
+            ("puts [lsort -command cmp {b a}]", "cmp"),
+            ("puts [coroutine co g]", "g"),
+            ("puts [coroutine co puts 1]", "coroutine"),
+            ("puts [oo::object create ob]", "oo::object"),
+            ("puts [info class instances K0]", "K0"),
+            ("puts [expr {sq(3)}]", "sq"),
+            ("puts [g\"x]", "g\"x"),
+            ("{*}g 1", "g"),
+            ("puts [{*}g 1]", "g"),
+            ("catch g", "g"),
+            ("puts [subst {[g]}]", "g"),
+            ("unknown_here {puts [g]}", "g"),
+        ] {
+            let source = format!("{home}    proc f {{}} {{\n{body}\n}}\n}}\na::f\n");
+            let reason = outcome(&source, "a::f\n").unwrap_err();
+            assert!(reason.contains(&format!("'{name}'")), "{body}: {reason}");
+        }
+        for body in [
+            "puts {proc}",
+            "puts \"proc\"",
+            "puts {namespace is a word}",
+            "puts \"info commands\"",
+            "puts {g}",
+            "puts \"g is\"",
+            "puts [lsort {b a}]",
+            "puts [expr {abs(-3)}]",
+            "puts $::a::sub::w",
+        ] {
+            let source = format!("{home}    proc f {{}} {{\n{body}\n}}\n}}\na::f\n");
+            let result = outcome(&source, "a::f\n").unwrap();
+            assert!(result.ends_with(&format!("}}\n{body}\n")), "{result}");
+        }
+    }
+
     /// Oracle, tclsh 8.6 to 9.1: `::a::f` prints `::a`, `::a::g` and `::a::b`
     /// and defines `::a::h`; at the top level each uses `::`.
     #[test]
@@ -887,6 +1057,9 @@ mod tests {
             ("if {1} {puts [namespace current]}", "namespace"),
             ("proc h {} {puts h}", "proc"),
             ("puts [info commands g]", "info"),
+            ("{*}{g 1}", "g 1"),
+            ("puts [{*}[list g 1]]", "[list g 1]"),
+            ("puts [subst \"\\[g\\]\"]", "subst"),
         ] {
             let source = format!("proc ::a::f {{}} {{ {body} }}\na::f\n");
             let reason = outcome(&source, "a::f\n").unwrap_err();

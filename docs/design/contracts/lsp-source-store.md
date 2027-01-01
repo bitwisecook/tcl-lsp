@@ -35,6 +35,12 @@ A native server built with this module behaves byte-identically to one built
 without it. Any cleverness added to it — caching, path rewriting, normalisation
 — breaks that, and the native test suite is the only thing that proves it.
 
+`DeclaringStore`, which every server puts around its store, remembers the size,
+the times and the hash of each script file that it read. `still_holds` uses them
+to tell that a closed file is unchanged without a read. A file that changed less
+than four seconds before it was read is read again, because it can change again
+within one tick of a coarse clock.
+
 Two details of the trait are load-bearing because they encode what the call
 sites did before it existed:
 

@@ -91,11 +91,14 @@
 //! `docs/design/contracts/lsp-source-store.md` is the full contract.
 
 use std::collections::HashMap;
+use std::hash::{BuildHasher as _, BuildHasherDefault, DefaultHasher};
 use std::io;
 use std::path::{Component, Path, PathBuf};
-use std::sync::{Arc, Mutex, PoisonError, RwLock};
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError, RwLock};
+use std::time::{Duration, SystemTime};
 
 use tcl_dialect::DeclaredEncoding;
+use tcl_lexer::normalise_lone_cr;
 
 use crate::source_decode::{DecodeReport, decode_source_as};
 
@@ -134,7 +137,48 @@ pub struct Metadata {
     pub is_dir: bool,
     /// The file's length in bytes (zero for a directory).
     pub len: u64,
+    /// When the file was last changed, as exact as the store knows it. `None`
+    /// where the store doesn't know.
+    pub changed: Option<Changed>,
 }
+
+/// When a file was last changed.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Changed {
+    /// The time of its contents, which a program can set.
+    pub contents: SystemTime,
+    /// The time of its directory data, where the system keeps one. No program
+    /// can set it.
+    pub inode: Option<(i64, i64)>,
+}
+
+impl Changed {
+    fn of(meta: &std::fs::Metadata) -> Option<Self> {
+        #[cfg(unix)]
+        let inode = {
+            use std::os::unix::fs::MetadataExt as _;
+            Some((meta.ctime(), meta.ctime_nsec()))
+        };
+        #[cfg(not(unix))]
+        let inode = None;
+        let contents = meta.modified().ok()?;
+        Some(Self { contents, inode })
+    }
+
+    /// Whether a later change is sure to have another time: a file that was
+    /// changed just before `now` can change again within one tick of its clock.
+    fn is_settled(&self, now: SystemTime) -> bool {
+        let is_old = |time: SystemTime| now.duration_since(time).is_ok_and(|age| age > CLOCK_TICK);
+        let inode = self.inode.map(|(seconds, _)| {
+            SystemTime::UNIX_EPOCH + Duration::from_secs(seconds.try_into().unwrap_or(0))
+        });
+        is_old(self.contents) && inode.is_none_or(is_old)
+    }
+}
+
+/// More than the coarsest clock of a file system (two seconds on FAT), with the
+/// second that [`Changed::is_settled`] rounds off.
+const CLOCK_TICK: Duration = Duration::from_secs(4);
 
 /// The source of every file the server reads that the editor has not opened.
 ///
@@ -242,6 +286,14 @@ pub trait SourceStore: std::fmt::Debug + Send + Sync {
         Ok(self.decode_source(&self.read(path)?))
     }
 
+    /// Whether the script file at `path` still holds `text`, whose lone
+    /// carriage returns are line feeds. A store may answer without a read when
+    /// the file didn't change since it read it.
+    fn still_holds(&self, path: &Path, text: &str) -> bool {
+        self.read_source(path)
+            .is_ok_and(|(now, _)| normalise_lone_cr(&now) == text)
+    }
+
     /// The path a file really is: `.` and `..` folded and, where the store
     /// has them, symlinks followed — `std::fs::canonicalize`. A store without
     /// links folds the path and reports whether it holds it.
@@ -314,6 +366,7 @@ impl SourceStore for NativeStore {
         Ok(Metadata {
             is_dir: meta.is_dir(),
             len: meta.len(),
+            changed: Changed::of(&meta),
         })
     }
 
@@ -335,6 +388,22 @@ impl SourceStore for NativeStore {
 pub struct DeclaringStore {
     inner: Arc<dyn SourceStore>,
     encoding: RwLock<Option<DeclaredEncoding>>,
+    /// What the script files held when they were last read.
+    seen: Mutex<HashMap<PathBuf, Seen>>,
+}
+
+/// A script file as it was read, for [`SourceStore::still_holds`].
+#[derive(Debug)]
+struct Seen {
+    len: u64,
+    changed: Changed,
+    encoding: Option<DeclaredEncoding>,
+    /// The hash of its text with normalised line ends.
+    text: u64,
+}
+
+fn hash_of(text: &str) -> u64 {
+    BuildHasherDefault::<DefaultHasher>::default().hash_one(text)
 }
 
 impl DeclaringStore {
@@ -344,7 +413,12 @@ impl DeclaringStore {
         Self {
             inner,
             encoding: RwLock::default(),
+            seen: Mutex::default(),
         }
+    }
+
+    fn seen(&self) -> MutexGuard<'_, HashMap<PathBuf, Seen>> {
+        self.seen.lock().unwrap_or_else(PoisonError::into_inner)
     }
 }
 
@@ -383,6 +457,43 @@ impl SourceStore for DeclaringStore {
             .write()
             .unwrap_or_else(PoisonError::into_inner);
         std::mem::replace(&mut *declared, encoding) != encoding
+    }
+
+    fn read_source(&self, path: &Path) -> io::Result<(String, DecodeReport)> {
+        // Asked before the read, so a change during it makes the two differ.
+        let before = self.metadata(path).ok();
+        let changed = before
+            .and_then(|meta| meta.changed)
+            .filter(|changed| changed.is_settled(SystemTime::now()));
+        let encoding = self.source_encoding();
+        let (text, report) = decode_source_as(&self.read(path)?, encoding);
+        if let (Some(before), Some(changed)) = (before, changed) {
+            let seen = Seen {
+                len: before.len,
+                changed,
+                encoding,
+                text: hash_of(&normalise_lone_cr(&text)),
+            };
+            self.seen().insert(path.to_path_buf(), seen);
+        } else {
+            self.seen().remove(path);
+        }
+        Ok((text, report))
+    }
+
+    fn still_holds(&self, path: &Path, text: &str) -> bool {
+        let Ok(now) = self.metadata(path) else {
+            return false;
+        };
+        let encoding = self.source_encoding();
+        let is_unchanged = self.seen().get(path).is_some_and(|seen| {
+            seen.len == now.len
+                && Some(seen.changed) == now.changed
+                && seen.encoding == encoding
+                && seen.text == hash_of(text)
+        });
+        is_unchanged
+            || (self.read_source(path)).is_ok_and(|(now, _)| normalise_lone_cr(&now) == text)
     }
 
     fn canonicalize(&self, path: &Path) -> io::Result<PathBuf> {
@@ -526,12 +637,14 @@ impl SourceStore for MemoryStore {
             return Ok(Metadata {
                 is_dir: false,
                 len: bytes.len() as u64,
+                changed: None,
             });
         }
         if files.keys().any(|stored| stored.starts_with(path)) {
             return Ok(Metadata {
                 is_dir: true,
                 len: 0,
+                changed: None,
             });
         }
         Err(Self::not_found(path))
@@ -551,9 +664,111 @@ impl SourceStore for MemoryStore {
 
 #[cfg(test)]
 mod tests {
-    use super::{DeclaringStore, MemoryStore, NativeStore, SourceStore as _, lexically_normalise};
+    use super::{
+        Changed, DeclaringStore, DirEntry, MemoryStore, Metadata, NativeStore, SourceStore,
+        lexically_normalise,
+    };
+    use std::io;
     use std::path::Path;
-    use std::sync::Arc;
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    use std::sync::{Arc, Mutex};
+    use std::time::{Duration, SystemTime};
+
+    /// One file with a clock that the test sets.
+    #[derive(Debug)]
+    struct Clocked {
+        file: Mutex<(&'static str, Changed)>,
+        reads: AtomicUsize,
+    }
+
+    impl SourceStore for Clocked {
+        fn read(&self, _path: &Path) -> io::Result<Vec<u8>> {
+            self.reads.fetch_add(1, Ordering::Relaxed);
+            Ok(self.file.lock().unwrap().0.into())
+        }
+        fn read_to_string(&self, _path: &Path) -> io::Result<String> {
+            unimplemented!()
+        }
+        fn read_dir(&self, _path: &Path) -> io::Result<Vec<DirEntry>> {
+            unimplemented!()
+        }
+        fn metadata(&self, _path: &Path) -> io::Result<Metadata> {
+            let (text, changed) = *self.file.lock().unwrap();
+            Ok(Metadata {
+                is_dir: false,
+                len: text.len() as u64,
+                changed: Some(changed),
+            })
+        }
+        fn write(&self, _path: &Path, _contents: &[u8]) -> io::Result<()> {
+            unimplemented!()
+        }
+        fn create_dir_all(&self, _path: &Path) -> io::Result<()> {
+            unimplemented!()
+        }
+    }
+
+    #[test]
+    fn a_file_that_did_not_change_is_not_read_again() {
+        let path = Path::new("/w/a.tcl");
+        let now = SystemTime::now();
+        let at = |contents: SystemTime, inode: SystemTime| {
+            let inode = inode.duration_since(SystemTime::UNIX_EPOCH).unwrap();
+            let inode = (inode.as_secs().cast_signed(), inode.subsec_nanos().into());
+            let inode = Some(inode);
+            Changed { contents, inode }
+        };
+        let old = now - Duration::from_hours(1);
+        let nanosecond = Duration::from_nanos(1);
+        let inner = Arc::new(Clocked {
+            file: Mutex::new(("set a\r1", at(old, old))),
+            reads: AtomicUsize::new(0),
+        });
+        let store = DeclaringStore::new(Arc::clone(&inner) as Arc<dyn SourceStore>);
+        let holds = |text| {
+            let before = inner.reads.load(Ordering::Relaxed);
+            let holds = store.still_holds(path, text);
+            (holds, inner.reads.load(Ordering::Relaxed) - before)
+        };
+        let set = |text, changed| *inner.file.lock().unwrap() = (text, changed);
+
+        assert_eq!(holds("set a\n1"), (true, 1));
+        assert_eq!(holds("set a\n1"), (true, 0));
+        assert_eq!(holds("set a\n2"), (false, 1));
+        for changed in [at(old + nanosecond, old), at(old, old + nanosecond)] {
+            set("set a\r1", at(old, old));
+            assert!(holds("set a\n1").0);
+            set("set a\r2", changed);
+            assert_eq!(holds("set a\n1"), (false, 1));
+        }
+        set("set a\r1", at(old, old));
+        assert!(holds("set a\n1").0);
+        assert!(store.declare(crate::source_decode::declare("iso8859-1")));
+        assert_eq!(holds("set a\n1"), (true, 1));
+        // It can change again within one tick of the clock.
+        for changed in [at(now, old), at(old, now)] {
+            set("set a\r1", changed);
+            assert_eq!(holds("set a\n1"), (true, 1));
+            set("set a\r2", changed);
+            assert_eq!(holds("set a\n1"), (false, 1));
+        }
+    }
+
+    #[test]
+    fn the_real_store_knows_when_a_file_changed() {
+        let path = std::env::temp_dir().join(format!("changed-{}.tcl", std::process::id()));
+        std::fs::write(&path, "set a 1").unwrap();
+        let before = NativeStore.metadata(&path).unwrap().changed.unwrap();
+        let hour = Duration::from_hours(1);
+        let file = std::fs::File::options().write(true).open(&path).unwrap();
+        file.set_modified(before.contents - hour).unwrap();
+        let after = NativeStore.metadata(&path).unwrap().changed.unwrap();
+        std::fs::remove_file(&path).unwrap();
+        assert!(before.contents.duration_since(after.contents).unwrap() >= hour);
+        // Its contents may have changed a moment ago, whatever their time says.
+        assert!(!cfg!(unix) || !after.is_settled(before.contents));
+        assert!(after.is_settled(before.contents + hour));
+    }
 
     #[test]
     fn a_stored_file_reads_back() {

@@ -326,7 +326,7 @@ impl DocumentRecords {
 
 impl WorkspaceIndex {
     fn ensembles(&self) -> impl Iterator<Item = &WorkspaceEnsemble> {
-        self.docs.iter().flat_map(|doc| doc.ensembles.iter())
+        self.records().flat_map(|doc| doc.ensembles.iter())
     }
 
     /// The qualified command a workspace ensemble runs for the subcommand

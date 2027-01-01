@@ -19,13 +19,13 @@
 //! Procedures and namespaces: names that are taken, and places that keep the
 //! old name.
 
-use super::{ENSEMBLE, holder, traits_of};
+use super::{ENSEMBLE, PathEnd, holder, traits_of};
 use crate::definition::enclosing_class_at;
 use crate::member_sites::contains;
 use crate::rename_check::Finding;
 use crate::rename_check::leftovers::{NAMES, Place, RUN, Scan, Verdict, is_object_word};
 use crate::rename_check::new_name::{Taken, in_files};
-use crate::rename_check::program::{Kind, Program, Statement};
+use crate::rename_check::program::{Definition, Kind, Program, Statement};
 use tcl_compiler::analyser::program_objects::is_in_this_document;
 use tcl_compiler::naming::is_dynamic_word;
 use tcl_lexer::Span;
@@ -196,7 +196,7 @@ pub(in crate::rename_check) fn is_imported_as(
 }
 
 /// The namespaces that import `command`.
-fn importing_namespaces(program: &Program<'_>, command: &str) -> Vec<String> {
+pub(super) fn importing_namespaces(program: &Program<'_>, command: &str) -> Vec<String> {
     let mut found: Vec<String> = Vec::new();
     for import in program
         .files
@@ -245,7 +245,7 @@ impl Scan<'_, '_> {
             return if self.is_a_text_for_elsewhere(place) {
                 Verdict::Text
             } else {
-                Verdict::Harmless
+                self.verdict_on_the_end_of_a_path(place)
             };
         }
         if elsewhere
@@ -255,7 +255,7 @@ impl Scan<'_, '_> {
             return Verdict::Used(NAMES);
         }
         if !ensemble && !elsewhere && self.is_another_command(command, place, path) {
-            return Verdict::Harmless;
+            return self.verdict_on_the_end_of_a_path(place);
         }
         if self.is_parameter_name(place) || self.is_a_map_key(place) {
             return Verdict::Harmless;
@@ -273,6 +273,11 @@ impl Scan<'_, '_> {
         }
         if ensemble && place.whole {
             return Verdict::Used(ENSEMBLE);
+        }
+        let passes =
+            |definition: &Definition| definition.passes(&place.statement.command, place.index);
+        if is_word && place.statement.definition.as_ref().is_some_and(passes) {
+            return Verdict::Used(NAMES);
         }
         if self.is_case_pattern(place) {
             return self.case_verdict(place);
@@ -390,10 +395,11 @@ impl Scan<'_, '_> {
             .definition
             .as_ref()
             .is_some_and(|definition| {
-                !definition.member.is_some_and(|member| {
-                    matches!(member.effect, MemberEffect::Forward { prefix_slot, .. }
+                !definition.passes(&place.statement.command, place.index)
+                    && !definition.member.is_some_and(|member| {
+                        matches!(member.effect, MemberEffect::Forward { prefix_slot, .. }
                     if place.index == definition.at + 1 + usize::from(prefix_slot))
-                })
+                    })
             })
     }
 
@@ -522,8 +528,9 @@ impl Scan<'_, '_> {
         statement: &Statement,
         computed: &impl Fn(&usize) -> bool,
     ) -> Vec<usize> {
-        let calls =
-            is_object_word(statement.command.argv[0].kind) && self.receiver(statement).is_none();
+        let calls = is_object_word(statement.command.argv[0].kind)
+            && self.receiver(statement).is_none()
+            || self.path_end(statement, 0) == Some(PathEnd::Value);
         let roles = [ArgRole::CommandName, ArgRole::CommandNameProbe];
         // `rename $name other`
         let reflects = traits_of(self.file, statement).contains(Traits::REFLECTS_COMMAND_NAMES);
