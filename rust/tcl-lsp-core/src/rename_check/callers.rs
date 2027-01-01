@@ -36,13 +36,15 @@ use super::program::{Family, File, Kind, Program, Statement};
 use crate::definition::MethodBucket;
 use crate::member_sites::contains;
 
-const HANDLER: &str = "Tcl calls the method by this name, because the object handles a channel";
+pub(super) const HANDLER: &str =
+    "Tcl calls the method by this name, because the object handles a channel";
 const ESCAPED: &str = "this word is the old name, written with a backslash";
 const BUILT: &str = "this calls a method of the renamed one's class whose name is computed";
-const ENSEMBLE: &str = "this can call the procedure through an ensemble whose name is a value";
-const ALONE: &str = "this calls the procedure if the words in front of it are empty";
+pub(super) const ENSEMBLE: &str =
+    "this can call the procedure through an ensemble whose name is a value";
+pub(super) const ALONE: &str = "this calls the procedure if the words in front of it are empty";
 
-fn first(
+pub(super) fn first(
     program: &Program<'_>,
     reason: &str,
     word: impl Fn(&Scan<'_, '_>, &Statement) -> Option<usize>,
@@ -88,7 +90,7 @@ pub(super) fn handles_a_channel(program: &Program<'_>) -> Option<Finding> {
     })
 }
 
-fn has_methods(program: &Program<'_>, family: &Family, names: &[&str]) -> bool {
+pub(super) fn has_methods(program: &Program<'_>, family: &Family, names: &[&str]) -> bool {
     let mut classes = program.hierarchy.classes.iter();
     classes.any(|(class_q, class)| {
         program.is_related(class_q, &family.classes)
@@ -174,10 +176,12 @@ fn calls_a_built_name(program: &Program<'_>, family: &Family) -> Option<Finding>
     let is_call = |scan: &Scan<'_, '_>, statement: &Statement| {
         let argv = &statement.command.argv;
         let is_value = |word: usize| argv.get(word).is_some_and(|word| is_object_word(word.kind));
-        statement.definition.is_none() && is_value(0) && is_value(1) && {
-            let receiver = scan.receiver(statement);
+        let may_be_ours = |receiver: Option<(String, _)>| {
             receiver.is_none_or(|(class, _)| program.is_related(&class, &family.classes))
-        }
+        };
+        statement.definition.is_none()
+            && (is_value(0) && is_value(1) || can_end_as(statement, &program.target.name))
+            && may_be_ours(scan.receiver(statement))
     };
     let has_call = |file: &File<'_>| {
         let scan = Scan { program, file };
@@ -201,8 +205,13 @@ fn calls_a_built_name(program: &Program<'_>, family: &Family) -> Option<Finding>
         let mut statements = program.statements(file).enumerate();
         let (_, statement) = statements.find(|(at, statement)| {
             is_call(&scan, statement)
-                && objects.contains(&Node::Word(index, *at, 0))
-                && built.contains(&Node::Word(index, *at, 1))
+                && if can_end_as(statement, &program.target.name) {
+                    objects.contains(&Node::Word(index, *at, 0))
+                        || scan.receiver(statement).is_some()
+                } else {
+                    objects.contains(&Node::Word(index, *at, 0))
+                        && built.contains(&Node::Word(index, *at, 1))
+                }
         })?;
         Some(Finding {
             file: index,
@@ -212,22 +221,73 @@ fn calls_a_built_name(program: &Program<'_>, family: &Family) -> Option<Finding>
     })
 }
 
+/// Whether the first argument is put together from a value and characters that
+/// fit `name`: `sp$m` for `speak`.
+fn can_end_as(statement: &Statement, name: &str) -> bool {
+    let Some(word) = statement.command.argv.get(1) else {
+        return false;
+    };
+    let text = Scan::word(statement, 1);
+    if word.kind == TokenType::Str || is_object_word(word.kind) || !is_dynamic_word(text) {
+        return false;
+    }
+    let front = text.find(['$', '[']).map_or(text, |at| &text[..at]);
+    let back = text.rfind(['}', ']', ')']).map_or("", |at| &text[at + 1..]);
+    let back = if back.contains('$') { "" } else { back };
+    front.len() + back.len() < name.len() && name.starts_with(front) && name.ends_with(back)
+}
+
+/// A subcommand that is a shorter form of the name, behind a value that can be
+/// an ensemble of the procedure: `$o su` for `sum`.
+pub(super) fn shortened_for_an_ensemble(program: &Program<'_>) -> Option<Finding> {
+    let Kind::Procedure(command) = &program.target.kind else {
+        return None;
+    };
+    if ensembles_of(program, command).is_empty() {
+        return None;
+    }
+    let name = program.target.name.as_str();
+    let is_short = |word: &str| !word.is_empty() && word != name && name.starts_with(word);
+    let flow = Flow::of(program);
+    let ends = flow.ends_of_ensembles();
+    if ends.is_empty() {
+        return None;
+    }
+    let short = reached_from(&flow, |_, statement, word| {
+        word > 0 && Scan::word(statement, word).split_whitespace().any(is_short)
+    });
+    let found = ends.iter().filter(|end| short.contains(end));
+    let places = found.filter_map(|end| match end {
+        Node::Word(file, index, word) => Some((*file, *index, *word)),
+        _ => None,
+    });
+    let (file, index, word) = places.min()?;
+    Some(Finding {
+        file,
+        span: Some(program.files[file].statements[index].command.argv[word].span),
+        reason: ENSEMBLE.to_owned(),
+    })
+}
+
 /// Whether the word is a text that a value and other characters make, or an
 /// argument of a command that gives a text, as `append` and `format` do.
 fn puts_together(scan: &Scan<'_, '_>, statement: &Statement, word: usize) -> bool {
     let command = &statement.command;
     let (kind, text) = (command.argv[word].kind, Scan::word(statement, word));
     let is_mixed = is_dynamic_word(text) && kind != TokenType::Str && !is_object_word(kind);
-    let spec = scan.file.document.registry.get(command.name());
-    let gives_a_new_text = spec.is_some_and(|spec| {
+    is_mixed || word > 0 && gives_a_new_text(scan, statement)
+}
+
+pub(super) fn gives_a_new_text(scan: &Scan<'_, '_>, statement: &Statement) -> bool {
+    let spec = scan.file.document.registry.get(statement.command.name());
+    spec.is_some_and(|spec| {
         let operation = spec.resolve_subcommand(Scan::word(statement, 1));
         let is_pure =
             spec.traits.contains(Traits::PURE) || operation.is_some_and(|operation| operation.pure);
         let result = spec.return_type_for_call(&arguments(statement));
         spec.lowering_hook == Some(LoweringHookId::AppendOrLappend)
             || is_pure && result == Some(TclType::String)
-    });
-    is_mixed || word > 0 && gives_a_new_text
+    })
 }
 
 fn makes_an_object(scan: &Scan<'_, '_>, statement: &Statement, family: &Family) -> bool {
@@ -239,8 +299,7 @@ fn makes_an_object(scan: &Scan<'_, '_>, statement: &Statement, family: &Family) 
         })
 }
 
-/// `$o name`, where `o` can hold the name of an ensemble of the procedure, or
-/// nothing.
+/// `$o name`, where `o` can hold the name of an ensemble of the procedure.
 fn calls_through_a_value(program: &Program<'_>, command: &str) -> Option<Finding> {
     let is_kept = |scan: &Scan<'_, '_>, statement: &Statement| {
         let called = statement.command.argv.get(1);
@@ -260,23 +319,16 @@ fn calls_through_a_value(program: &Program<'_>, command: &str) -> Option<Finding
     let flow = Flow::of(program);
     let ensembles = ensembles_of(program, command);
     let named = reached_from(&flow, |_, statement, word| {
-        let mut names = Scan::word(statement, word).split_whitespace();
+        // A text can hold a script: `{return ens}`.
+        let is_end = |c: char| c.is_whitespace() || "{}[]\";".contains(c);
+        let mut names = Scan::word(statement, word).split(is_end);
         names.any(|name| ensembles.contains(&key_tail(name)))
     });
-    let through = called_by(program, &named, ENSEMBLE, is_kept);
-    through.or_else(|| {
-        let empty = reached_from(&flow, |_, statement, word| {
-            matches!(Scan::word(statement, word), "" | "{}")
-        });
-        called_by(program, &empty, ALONE, |scan, statement| {
-            let expands = statement.command.expand_word.as_ref();
-            expands.is_some_and(|words| words.first() == Some(&true)) && is_kept(scan, statement)
-        })
-    })
+    called_by(program, &named, ENSEMBLE, is_kept)
 }
 
 /// The last name parts of the ensembles that can call `command`.
-fn ensembles_of<'p>(program: &'p Program<'_>, command: &str) -> HashSet<&'p str> {
+pub(super) fn ensembles_of<'p>(program: &'p Program<'_>, command: &str) -> HashSet<&'p str> {
     let namespace = command.strip_suffix(program.target.name.as_str());
     let namespace = namespace.map(|front| front.trim_end_matches(':'));
     let files = program.files.iter();

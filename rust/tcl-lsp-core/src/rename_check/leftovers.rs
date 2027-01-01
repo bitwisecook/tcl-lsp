@@ -1231,7 +1231,8 @@ impl<'p> Scan<'p, '_> {
         if let Some(definition) = &place.statement.definition {
             let names = definition
                 .member
-                .is_some_and(|member| member.all_args_ref == Some(MemberRefKind::Class));
+                .is_some_and(|member| member.all_args_ref == Some(MemberRefKind::Class))
+                || definition.passes(&place.statement.command, place.index);
             return if names {
                 Verdict::Used(NAMES)
             } else {

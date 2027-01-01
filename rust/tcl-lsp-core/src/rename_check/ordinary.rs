@@ -50,7 +50,7 @@ pub(super) use elsewhere::{
 pub(super) use ensembles::{edits_a_call_of_an_ensemble, is_listed_beside_a_map};
 pub(super) use lives::runs_at_another_time;
 pub(super) use paths::PathEnd;
-pub(super) use patterns::compared_pattern_loses_it;
+pub(super) use patterns::{PATTERN, compared_pattern_loses_it};
 
 const FRAME: &str = "this script runs in a frame that is only known when the program runs";
 const PASSED: &str = "a procedure gets this and can use variables of its caller";
@@ -468,7 +468,7 @@ pub(super) fn pattern_loses_it(program: &Program<'_>, new_name: &str) -> Option<
     .map(|(file, span)| Finding {
         file,
         span: Some(span),
-        reason: patterns::PATTERN.to_owned(),
+        reason: PATTERN.to_owned(),
     })
 }
 

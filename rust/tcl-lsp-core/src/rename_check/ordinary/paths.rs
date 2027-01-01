@@ -25,6 +25,8 @@ use crate::rename_check::program::{Kind, Statement};
 use tcl_compiler::naming::is_dynamic_word;
 use tcl_lexer::TokenType;
 use tcl_registry::ArgRole;
+use tcl_registry::hooks::InlineCodegenHookId;
+use tcl_syntax::list::split_list_raw;
 use tcl_syntax::naming::{key_tail, qualify};
 
 /// What a word adds to the path of a command.
@@ -34,6 +36,8 @@ pub(in crate::rename_check) enum PathEnd {
     Value,
     /// Its command puts the last part behind it: `app::%s`, `::`.
     Open,
+    /// It stands in a lambda or a text that can run later, with any value.
+    Later,
 }
 
 impl Scan<'_, '_> {
@@ -43,7 +47,7 @@ impl Scan<'_, '_> {
         let is_bare = !self.path_of(place).1.contains("::");
         if is_bare
             && !self.is_replaced_by_its_value(place)
-            && matches!(self.text_verdict(place), Verdict::Text)
+            && matches!(self.text_verdict(place), Verdict::Text | Verdict::Used(_))
         {
             Verdict::TextForAPath
         } else {
@@ -62,6 +66,9 @@ impl Scan<'_, '_> {
             return None;
         };
         let word = Self::word(statement, index);
+        if self.runs_a_value_in_its_namespace(statement, index, command) {
+            return Some(PathEnd::Later);
+        }
         if !word.contains("::")
             || statement.definition.is_some()
             || self.has_role(statement, index, &VARIABLE_ROLES)
@@ -69,12 +76,14 @@ impl Scan<'_, '_> {
         {
             return None;
         }
-        let is_text = statement.command.argv.get(index)?.kind == TokenType::Str
-            && !self.runs(statement, index);
+        let is_later = statement.command.argv.get(index)?.kind == TokenType::Str
+            && (!self.runs(statement, index)
+                || self.has_role(statement, index, &[ArgRole::LambdaLiteral]));
         word.match_indices("::").find_map(|(at, _)| {
             let (before, after) = (&word[..at], &word[at + 2..]);
             let end = match after.chars().next() {
-                Some('$' | '[') if !is_text => PathEnd::Value,
+                Some('$' | '[') if is_later => PathEnd::Later,
+                Some('$' | '[') => PathEnd::Value,
                 Some('%') | None => PathEnd::Open,
                 _ => return None,
             };
@@ -82,6 +91,36 @@ impl Scan<'_, '_> {
             let joins = word.len() == 2;
             (joins || self.may_hold_the_command(before, command)).then_some(end)
         })
+    }
+
+    /// Whether the word is a lambda with a namespace that holds the command, and
+    /// can call a value there: `{n {$n} ::app}`, or the same as `list n {$n}
+    /// ::app`.
+    fn runs_a_value_in_its_namespace(
+        &self,
+        statement: &Statement,
+        index: usize,
+        command: &str,
+    ) -> bool {
+        let texts = &statement.command.texts;
+        let can_be = |body: &str, namespace: &str| {
+            body.contains(['$', '['])
+                && !namespace.contains(char::is_whitespace)
+                && self.may_hold_the_command(namespace, command)
+        };
+        let spec = self.file.document.registry.get(statement.command.name());
+        let makes_a_list =
+            spec.and_then(|spec| spec.inline_codegen_hook) == Some(InlineCodegenHookId::List);
+        if makes_a_list && let [_, _, body, namespace] = texts.as_slice() {
+            return index == 2
+                && statement.command.argv[2].kind == TokenType::Str
+                && can_be(body, namespace);
+        }
+        statement.command.argv[index].kind == TokenType::Str
+            && !self.has_role(statement, index, &[ArgRole::Body])
+            && matches!(split_list_raw(&texts[index]).as_deref(),
+                Ok([_, body, namespace])
+                    if !namespace.contains(['$', '[', ']', '(', ')']) && can_be(body, namespace))
     }
 
     /// Whether the text in front of the last `::` of a path can name a

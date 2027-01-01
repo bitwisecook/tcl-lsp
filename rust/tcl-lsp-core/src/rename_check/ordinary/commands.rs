@@ -25,7 +25,7 @@ use crate::member_sites::contains;
 use crate::rename_check::Finding;
 use crate::rename_check::leftovers::{NAMES, Place, RUN, Scan, Verdict, is_object_word};
 use crate::rename_check::new_name::{Taken, in_files};
-use crate::rename_check::program::{Kind, Program, Statement};
+use crate::rename_check::program::{Definition, Kind, Program, Statement};
 use tcl_compiler::analyser::program_objects::is_in_this_document;
 use tcl_compiler::naming::is_dynamic_word;
 use tcl_lexer::Span;
@@ -274,6 +274,11 @@ impl Scan<'_, '_> {
         if ensemble && place.whole {
             return Verdict::Used(ENSEMBLE);
         }
+        let passes =
+            |definition: &Definition| definition.passes(&place.statement.command, place.index);
+        if is_word && place.statement.definition.as_ref().is_some_and(passes) {
+            return Verdict::Used(NAMES);
+        }
         if self.is_case_pattern(place) {
             return self.case_verdict(place);
         }
@@ -390,10 +395,11 @@ impl Scan<'_, '_> {
             .definition
             .as_ref()
             .is_some_and(|definition| {
-                !definition.member.is_some_and(|member| {
-                    matches!(member.effect, MemberEffect::Forward { prefix_slot, .. }
+                !definition.passes(&place.statement.command, place.index)
+                    && !definition.member.is_some_and(|member| {
+                        matches!(member.effect, MemberEffect::Forward { prefix_slot, .. }
                     if place.index == definition.at + 1 + usize::from(prefix_slot))
-                })
+                    })
             })
     }
 

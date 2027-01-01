@@ -161,24 +161,24 @@ impl Bindings {
 
     /// The first alias of a class whose name another alias gives to another
     /// command, or another class has too if a condition or a call decides
-    /// whether the alias is made.
+    /// whether the alias is made or the other class gets the name.
     fn shared_alias(&self, program: &Program<'_>) -> Option<&Move> {
         self.aliases.iter().find(|alias| {
             let Some(name) = &alias.to else {
                 return false;
             };
             let is_same = |other: &Move| other.to.as_ref().is_some_and(|other| other.may_be(name));
-            let is_inside = || {
-                let mut others = program.files[alias.file].statements.iter();
+            let is_inside = |moved: &Move| {
+                let mut others = program.files[moved.file].statements.iter();
                 others.any(|other| {
-                    other.command.span != alias.span
-                        && contains(other.command.span, alias.span.start())
+                    other.command.span != moved.span
+                        && contains(other.command.span, moved.span.start())
                 })
             };
-            let others = self.moves.iter().filter_map(|moved| moved.to.as_ref());
-            let mut others = self.made.iter().chain(others);
+            let mut others = self.moves.iter().filter(|moved| is_same(moved));
             self.has_class(&alias.from)
-                && (others.any(|other| other.may_be(name)) && is_inside()
+                && (self.made.iter().any(|made| made.may_be(name)) && is_inside(alias)
+                    || others.any(|other| is_inside(alias) || is_inside(other))
                     || (self.aliases.iter())
                         .any(|other| is_same(other) && !other.from.may_be(&alias.from)))
         })

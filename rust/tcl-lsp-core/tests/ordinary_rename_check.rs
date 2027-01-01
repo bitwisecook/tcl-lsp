@@ -900,3 +900,209 @@ fn a_letter_that_a_backslash_replaces() {
         "caller",
     );
 }
+
+#[test]
+fn a_subcommand_behind_an_ensemble_that_is_a_value() {
+    let ensemble = "namespace eval ens {proc |sum {} {return e}; proc two {} {return t}; namespace export sum two; namespace ensemble create}\nproc mk {} {return ens}\nset o [mk]\n";
+    for call in [
+        "eval $o sum",
+        "eval [list $o sum]",
+        "eval \"$o sum\"",
+        "set m sum; $o $m",
+        "set c $o; lappend c sum; {*}$c",
+        "uplevel #0 [list $o sum]",
+        "$o su",
+        "eval $o su",
+        "set m su; $o $m",
+        "set m sum; ens $m",
+        "set m su; ens $m",
+        "set m sum; eval ens $m",
+        "set m sum; eval [list ens $m]",
+    ] {
+        refused(&format!("{ensemble}{call}\n"), "fresh", "line 4");
+    }
+    for call in [
+        "eval $script",
+        "set s string; $s length su; puts sum",
+        "set m two; ens $m; ens sum",
+    ] {
+        assert!(
+            renamed(&format!("{ensemble}{call}\n"), "fresh").is_ok(),
+            "{call}"
+        );
+    }
+}
+
+#[test]
+fn a_computed_path_in_a_lambda() {
+    let app = "namespace eval app {proc |inc {} {return 1}}\nnamespace eval other {proc x {} {}}\n";
+    for call in [
+        "set f inc\napply {n {app::$n}} $f",
+        "set f inc\nset l {n {app::$n}}\napply $l $f",
+        "set f inc\napply [list n {app::$n}] $f",
+    ] {
+        refused(&format!("{app}{call}\n"), "fresh", "line 3");
+    }
+    let other = format!("{app}set f inc\napply {{n {{other::$n}}}} x\n");
+    assert!(renamed(&other, "fresh").is_ok());
+}
+
+#[test]
+fn a_value_in_a_lambda_with_the_namespace_of_the_procedure() {
+    let app = "namespace eval app {proc |inc {} {return 1}}\nnamespace eval other {proc x {} {}}\n";
+    for call in [
+        "apply {n {$n} ::app} inc",
+        "apply {n {$n} app} inc",
+        "set l {n {$n} ::app}; apply $l inc",
+        "apply [list n {$n} ::app] inc",
+        "apply {n {$n} ::app} [lindex {inc x} 0]",
+    ] {
+        refused(&format!("{app}{call}\n"), "fresh", "line 3");
+    }
+    for call in [
+        "apply {n {$n} ::other} x; puts [list inc]",
+        "apply {{} {puts hi} ::app}; puts [list inc]",
+        "if {![llength $n field]} {puts [list inc]}",
+    ] {
+        assert!(
+            renamed(&format!("{app}{call}\n"), "fresh").is_ok(),
+            "{call}"
+        );
+    }
+}
+
+#[test]
+fn an_ensemble_that_gets_another_name() {
+    let ensemble = "namespace eval ens {proc |sum {} {return e}; namespace export sum; namespace ensemble create}\n";
+    for call in [
+        "rename ens K; K sum",
+        "rename ens K; rename K L; L sum",
+        "interp alias {} K {} ens; K sum",
+        "proc go {n} {rename ens $n}; go K; K sum",
+        "rename ens K; K su",
+    ] {
+        refused(&format!("{ensemble}{call}\n"), "fresh", "line 2");
+    }
+    for call in [
+        "rename ens K; proc two {} {}; two",
+        "rename two K; K sum",
+        "rename ens K; string length sum",
+    ] {
+        assert!(
+            renamed(&format!("{ensemble}{call}\n"), "fresh").is_ok(),
+            "{call}"
+        );
+    }
+}
+
+#[test]
+fn a_call_behind_a_value_that_can_be_empty() {
+    let program = "proc |sum {} {return s}\n";
+    for call in [
+        "set o {}; {*}$o sum",
+        "set o [list]; {*}$o sum",
+        "set o [string range abc 5 6]; {*}$o sum",
+        "{*}[list] sum",
+        "{*}$a {*}$b sum",
+    ] {
+        refused(&format!("{program}{call}\n"), "fresh", "line 2");
+    }
+    for call in [
+        "set o [list string length]; {*}$o abc; sum",
+        "string length {*}$o sum",
+    ] {
+        assert!(
+            renamed(&format!("{program}{call}\n"), "fresh").is_ok(),
+            "{call}"
+        );
+    }
+}
+
+#[test]
+fn a_name_that_a_command_joins_from_parts() {
+    for body in [
+        "append w da ta; set $w 9",
+        "append w da; append w ta; set $w 9",
+        "set w da; append w ta; set $w 9",
+        "set [format %s%s da ta] 9",
+        "set [join {da ta} {}] 9",
+        "set [string cat da ta] 9",
+    ] {
+        let program = format!("proc tmp {{}} {{set |data 1; {body}; return $data}}\n");
+        refused(&program, "fresh", "parts");
+    }
+    for body in [
+        "append w da t; puts $w",
+        "set w da; append v ta; puts $w$v",
+        "set w da; set w {}; append w ta; puts $w",
+        "set w da; append w $x ta; puts $w",
+        "lappend w da ta; puts $w",
+        "set w {}; append w data; puts $w",
+        "append w data; puts $w",
+        "append w {} data; puts $w",
+    ] {
+        let program = format!("proc tmp {{x}} {{set |data 1; {body}; return $data}}\n");
+        assert!(renamed(&program, "fresh").is_ok(), "{body}");
+    }
+}
+
+#[test]
+fn a_local_that_the_procedure_lists_by_a_pattern() {
+    let program = |call: &str| format!("proc go {{}} {{set |cnt 1; {call}}}\n");
+    for call in ["info vars t*", "info locals c*", "set p t*; info vars $p"] {
+        refused(&program(call), "tab", "pattern");
+    }
+    for call in ["info vars q*", "info vars *"] {
+        assert!(renamed(&program(call), "tab").is_ok(), "{call}");
+    }
+    let other = format!(
+        "{}proc two {{}} {{info vars t*}}\n",
+        program("info vars q*")
+    );
+    assert!(renamed(&other, "tab").is_ok());
+}
+
+#[test]
+fn a_procedure_that_a_method_calls_by_its_own_name() {
+    for class in [
+        "oo::class create C {method speak {} {[self method]}}",
+        "oo::class create C {method speak {} {[lindex [info level 0] 1]}}",
+        "oo::class create C {method unknown {c args} {$c}}\n[C new] speak",
+        "oo::class create C {forward go run speak}",
+    ] {
+        let program = format!("proc |speak {{}} {{return hi}}\n{class}\n");
+        assert!(renamed(&program, "fresh").is_err(), "{program}");
+    }
+    for class in [
+        "oo::class create C {method speak {} {return [self method]}}",
+        "oo::class create C {method speak {} {}; forward go my speak}",
+        "oo::class create C {method other {} {[self method]}}",
+    ] {
+        let program = format!("proc |speak {{}} {{return hi}}\n{class}\n");
+        assert!(renamed(&program, "fresh").is_ok(), "{program}");
+    }
+}
+
+#[test]
+fn an_ensemble_that_a_moved_procedure_or_a_script_names() {
+    let program = "oo::class create A {method sum {} {}}\nnamespace eval ens {proc |sum {} {}; namespace export sum; namespace ensemble create}\n";
+    for call in [
+        "proc mk {} {A new}\nproc oth {} {return ens}\nrename mk {}\nrename oth mk\nset o [mk]\n$o sum",
+        "proc oth {} {return ens}\nrename oth two\nrename two mk\nset o [mk]\n$o sum",
+        "proc mk {s} {eval $s}\nset o [mk [expr {0 ? {A new} : {return ens}}]]\n$o sum",
+    ] {
+        assert!(
+            renamed(&format!("{program}{call}\n"), "fresh").is_err(),
+            "{call}"
+        );
+    }
+    for call in [
+        "proc mk {} {A new}\nproc oth {} {return ens}\nrename oth two\nset o [mk]\n$o sum",
+        "proc mk {s} {eval $s}\nset o [mk {A new}]\n$o sum",
+    ] {
+        assert!(
+            renamed(&format!("{program}{call}\n"), "fresh").is_ok(),
+            "{call}"
+        );
+    }
+}
