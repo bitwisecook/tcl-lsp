@@ -21,14 +21,10 @@
 
 use std::collections::HashSet;
 
-use tcl_compiler::alias::{
-    command_table_transitions, frees_command_name, is_current_interpreter, moved_command,
-    subject_word,
-};
+use tcl_compiler::alias::{aliases_made, frees_command_name, moved_command};
 use tcl_compiler::naming::{is_dynamic_word, normalise_qualified_name};
 use tcl_lexer::Span;
 use tcl_registry::CommandRegistry;
-use tcl_registry::state_transition::CommandBindingTransition;
 use tcl_syntax::naming::key_tail;
 
 use super::Finding;
@@ -163,20 +159,26 @@ impl Bindings {
                 > 1
     }
 
-    /// The first alias of a class whose name is also the one of another command.
-    fn shared_alias(&self) -> Option<&Move> {
+    /// The first alias of a class whose name another alias gives to another
+    /// command, or another class has too if a condition or a call decides
+    /// whether the alias is made.
+    fn shared_alias(&self, program: &Program<'_>) -> Option<&Move> {
         self.aliases.iter().find(|alias| {
             let Some(name) = &alias.to else {
                 return false;
             };
-            let moved = self.moves.iter().filter_map(|moved| moved.to.as_ref());
             let is_same = |other: &Move| other.to.as_ref().is_some_and(|other| other.may_be(name));
+            let is_inside = || {
+                let mut others = program.files[alias.file].statements.iter();
+                others.any(|other| {
+                    other.command.span != alias.span
+                        && contains(other.command.span, alias.span.start())
+                })
+            };
+            let others = self.moves.iter().filter_map(|moved| moved.to.as_ref());
+            let mut others = self.made.iter().chain(others);
             self.has_class(&alias.from)
-                && (self
-                    .made
-                    .iter()
-                    .chain(moved)
-                    .any(|known| known.may_be(name))
+                && (others.any(|other| other.may_be(name)) && is_inside()
                     || (self.aliases.iter())
                         .any(|other| is_same(other) && !other.from.may_be(&alias.from)))
         })
@@ -231,31 +233,6 @@ fn freed_name<'a>(
         .then_some((head, None))
 }
 
-/// The literal name of each alias that `head args…` makes in this interpreter,
-/// and the command that it stands for.
-fn aliases_made(registry: &CommandRegistry, head: &str, args: &[String]) -> Vec<(String, String)> {
-    command_table_transitions(registry, head, args)
-        .command_bindings()
-        .filter_map(|binding| match binding {
-            CommandBindingTransition::Alias {
-                source_interpreter,
-                alias,
-                target_interpreter,
-                target,
-                ..
-            } if is_current_interpreter(source_interpreter)
-                && is_current_interpreter(target_interpreter) =>
-            {
-                Some((
-                    alias.literal()?.to_owned(),
-                    subject_word(target, args)?.to_owned(),
-                ))
-            }
-            _ => None,
-        })
-        .collect()
-}
-
 /// Whether `text` has a word with the last part `tail` that isn't absolute.
 fn names(text: &str, tail: &str) -> bool {
     text.split(|c: char| c.is_whitespace() || "[]{}\";".contains(c))
@@ -281,7 +258,7 @@ pub(super) fn find(program: &Program<'_>) -> Option<Finding> {
                 || moved.to.is_some() && bindings.is_shared(from)
                 || bindings.falls_back(program, moved, from))
     });
-    let moved = moved.or_else(|| bindings.shared_alias())?;
+    let moved = moved.or_else(|| bindings.shared_alias(program))?;
     Some(Finding {
         file: moved.file,
         span: Some(moved.span),

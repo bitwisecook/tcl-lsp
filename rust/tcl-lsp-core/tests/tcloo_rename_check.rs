@@ -1124,6 +1124,24 @@ fn an_alias_of_one_class_or_another() {
         "fresh",
         "line 3",
     );
+    for other in [
+        "oo::class create S {method sum {} {return s}}",
+        "rename B S",
+    ] {
+        refused(
+            &format!(
+                "{classes}if {{$x}} {{{other}}} else {{interp alias {{}} S {{}} A}}\n[S new] sum\n"
+            ),
+            "fresh",
+            "line 3",
+        );
+    }
+    // In this order, the alias always replaces the class.
+    changes(
+        "oo::class create A {method ~sum {} {return a}}\noo::class create B {method |sum {} {return b}}\ninterp alias {} B {} A\n[B new] ~sum\n",
+        "sum",
+        "fresh",
+    );
 }
 
 #[test]
