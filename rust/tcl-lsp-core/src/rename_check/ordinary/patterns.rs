@@ -21,9 +21,9 @@
 
 use super::Cell;
 use crate::rename_check::Finding;
-use crate::rename_check::flow::Flow;
+use crate::rename_check::flow::LazyFlow;
 use crate::rename_check::leftovers::arguments;
-use crate::rename_check::program::{File, Kind, Program, Statement};
+use crate::rename_check::program::{File, Kind, Statement};
 use tcl_compiler::naming::is_dynamic_word;
 use tcl_lexer::TokenType;
 use tcl_regex::defs::REG_ADVANCED;
@@ -100,9 +100,10 @@ fn finds(kind: PatternType, pattern: &str, name: &str) -> Option<bool> {
 /// A pattern that is compared with listed names and finds the old name only, or
 /// the new one only.
 pub(in crate::rename_check) fn compared_pattern_loses_it(
-    program: &Program<'_>,
+    flow: &LazyFlow<'_, '_>,
     new_name: &str,
 ) -> Option<Finding> {
+    let program = flow.program;
     let old = program.target.name.as_str();
     let namespace = match &program.target.kind {
         Kind::Procedure(name) | Kind::Namespace(name) | Kind::Cell(Cell::Shared(name)) => {
@@ -118,7 +119,6 @@ pub(in crate::rename_check) fn compared_pattern_loses_it(
                 != finds(kind, pattern, &format!("{prefix}{new_name}"))
         })
     };
-    let mut flow = None;
     program.files.iter().enumerate().find_map(|(index, file)| {
         file.statements.iter().find_map(|statement| {
             let (word, ..) = patterns_of(file, statement)
@@ -134,7 +134,7 @@ pub(in crate::rename_check) fn compared_pattern_loses_it(
                 return None;
             }
             let span = argv[word].span;
-            flow.get_or_insert_with(|| Flow::of(program))
+            flow.get()
                 .is_compared_with_names(index, span.start())
                 .then(|| Finding {
                     file: index,

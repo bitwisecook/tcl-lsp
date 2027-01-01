@@ -338,8 +338,27 @@ pub(super) struct Flow<'p, 'a> {
     ensemble_ends: OnceCell<HashSet<Node>>,
 }
 
+/// The flow of a program, built when a step of the check first asks for it.
+pub(super) struct LazyFlow<'p, 'a> {
+    pub(super) program: &'p Program<'a>,
+    flow: OnceCell<Flow<'p, 'a>>,
+}
+
+impl<'p, 'a> LazyFlow<'p, 'a> {
+    pub(super) const fn of(program: &'p Program<'a>) -> Self {
+        Self {
+            program,
+            flow: OnceCell::new(),
+        }
+    }
+
+    pub(super) fn get(&self) -> &Flow<'p, 'a> {
+        self.flow.get_or_init(|| Flow::of(self.program))
+    }
+}
+
 impl<'p, 'a> Flow<'p, 'a> {
-    pub(super) fn of(program: &'p Program<'a>) -> Self {
+    fn of(program: &'p Program<'a>) -> Self {
         let mut flow = Self {
             program,
             procedures: HashMap::new(),

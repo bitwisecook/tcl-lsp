@@ -30,7 +30,7 @@ use tcl_syntax::glob::string_match;
 use tcl_syntax::naming::key_tail;
 
 use super::Finding;
-use super::flow::{Flow, Node};
+use super::flow::{Flow, LazyFlow, Node};
 use super::leftovers::{Scan, arguments};
 use super::program::{File, Kind, Program, Statement};
 
@@ -38,14 +38,15 @@ const MEASURED: &str = "the program computes something from the characters of th
                         the language gives it";
 
 /// The first word that computes something from the renamed name.
-pub(super) fn find(program: &Program<'_>, new_name: &str) -> Option<Finding> {
+pub(super) fn find(flow: &LazyFlow<'_, '_>, new_name: &str) -> Option<Finding> {
+    let program = flow.program;
     let scans = || program.files.iter().map(|file| Scan { program, file });
     if !scans().any(|scan| scan.file.statements.iter().any(|at| scan.tells_a_name(at))) {
         return None;
     }
-    let flow = Flow::of(program);
+    let flow = flow.get();
     let places = flow.asked.iter().filter_map(|(file, index, start)| {
-        let own = gives_renamed_name(&flow, (*file, *index), new_name)?;
+        let own = gives_renamed_name(flow, (*file, *index), new_name)?;
         flow.reached([start.clone()])
             .into_iter()
             .filter(|node| own || node != start)
