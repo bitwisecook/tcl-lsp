@@ -49,15 +49,20 @@ when HTTP_REQUEST {
 
 ## Where it does not fire
 
-- For a variable or a command whose value may be a number. `[HTTP::host]` is one
-  such command.
+- For a variable or a command whose value may be a number. `[HTTP::host]` may be
+  `10`, and `[IP::server_addr]` is `0` before the server-side connection exists.
 - For a quoted string that substitutes something, such as `"$name"`.
+- For a boolean word after `-`, `+` or `~`, as in `-"no"`, or a string with the
+  shape of a hexadecimal fraction, as in `~"0x1p"`. Tcl refuses these too.
 - For an expression that isn't in braces.
 - After a constant that can keep the operand from being evaluated, as in
   `0 && !"abc"`.
 
-The commands it reports are those whose value always starts with a fixed
-character that no number has, such as the `/` of `HTTP::uri` and `HTTP::path`.
+The commands it reports are those whose documentation rules out a number: paths
+and URIs (`HTTP::uri`, `HTTP::path`), the client's address (`IP::client_addr`),
+commands that answer with one of a few fixed words (`ASM::status`,
+`AAA::auth_result`), PEM text (`X509::whole`), `pwd`, and the channel names from
+`open` and `socket`.
 
 ## How to suppress
 

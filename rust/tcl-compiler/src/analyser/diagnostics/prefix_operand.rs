@@ -91,9 +91,9 @@ impl Analyser {
                 end,
             } => {
                 let at = u32::try_from(content + *start as usize).ok()?;
-                let (command, prefix) = self.string_getter(call, at)?;
+                let command = self.never_numeric_command(call, at)?;
                 (
-                    format!("the value of '{command}', which starts with '{prefix}'"),
+                    format!("the value of '{command}', which is never a number or a boolean"),
                     *start as usize..*end as usize + 1,
                 )
             }
@@ -141,16 +141,15 @@ impl Analyser {
                 .is_some_and(|syntax| number(ParseFlags::for_syntax(syntax)))
     }
 
-    /// The command that `call` reads and the text its value starts with, when
-    /// no number or boolean starts like that.
-    fn string_getter(&self, call: &str, at: u32) -> Option<(String, &'static str)> {
+    /// The command of `call`, when the registry says that what it reads is
+    /// never a number or a boolean. A setter form returns something else.
+    fn never_numeric_command(&self, call: &str, at: u32) -> Option<String> {
         let (command, args) =
             crate::value_shapes::parse_command_substitution_with_config(call, self.lexer_config())?;
-        let registry = self.registry.as_deref()?;
-        let prefix = tcl_registry::taint::getter_value_prefix(registry, &command, &args)?;
-        if prefix.starts_with(|c: char| {
-            c.is_alphanumeric() || c.is_whitespace() || matches!(c, '+' | '-' | '.')
-        }) || prefix.is_empty()
+        let spec = self.registry.as_deref()?.get(&command)?;
+        let is_option = |arg: &String| spec.options.iter().any(|option| option.name == arg);
+        if !spec.traits.contains(tcl_registry::Traits::NEVER_NUMERIC)
+            || !(spec.setter_constraints.is_empty() || args.iter().all(is_option))
         {
             return None;
         }
@@ -162,7 +161,7 @@ impl Analyser {
                     .head_words(&command, at)
                     .resolved
                     .is_empty();
-        (!shadowed).then_some((command, prefix))
+        (!shadowed).then_some(command)
     }
 }
 
@@ -364,6 +363,40 @@ mod tests {
         }
     }
 
+    /// The address, word, PEM and channel shapes raise in every pinned Tcl.
+    #[test]
+    fn a_command_that_never_returns_a_number_is_reported() {
+        for call in [
+            "[http_uri]",
+            "[http_version]",
+            "[IP::client_addr]",
+            "[client_addr]",
+            "[AAA::acct_result $id]",
+            "[AAA::auth_result $id]",
+            "[ASM::captcha_status]",
+            "[ASM::login_status]",
+            "[ASM::status]",
+            "[ASM::severity]",
+            "[BOTDEFENSE::captcha_status]",
+            "[BOTDEFENSE::cookie_status]",
+            "[BOTDEFENSE::client_class]",
+            "[BOTDEFENSE::client_type]",
+            "[DNS::rpz_policy]",
+            "[JSON::type $e]",
+            "[X509::subject_public_key_type $c]",
+            "[X509::whole $c]",
+        ] {
+            let source = rule(&format!(r#"! {call} eq "x""#));
+            assert_eq!(marked(&source, "f5-irules"), [format!("! {call}")]);
+        }
+        for dialect in TCL {
+            for call in ["[pwd]", "[open $f]", "[socket $h 80]"] {
+                let source = format!("if {{![catch {{}}] && !{call}}} {{}}\n");
+                assert_eq!(marked(&source, dialect), [format!("!{call}")], "{dialect}");
+            }
+        }
+    }
+
     #[test]
     fn the_hint_needs_a_negated_left_operand() {
         for condition in [
@@ -385,6 +418,10 @@ mod tests {
             r#"not ([HTTP::uri] contains "/admin")"#,
             r#"not 1 starts_with """#,
             r#"! [HTTP::host] contains "x""#,
+            r#"! [HTTP::method] eq "GET""#,
+            r#"! [IP::server_addr] eq "10.0.0.1""#,
+            r#"! [IP::remote_addr] eq "10.0.0.1""#,
+            r#"! [X509::subject $c commonName] eq "x""#,
             r#"[HTTP::uri] contains "x""#,
             "! [HTTP::uri /new]",
         ] {

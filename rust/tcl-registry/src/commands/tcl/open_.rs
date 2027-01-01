@@ -137,10 +137,12 @@ pub fn spec() -> CommandSpec {
         name: "open",
         runtime_backing: RuntimeBacking::shipped("open"),
         surface: Some(SpecSurface::ALL_TCL),
+        // NEVER_NUMERIC: a channel name such as `file5`.
         traits: Traits::BYTE_COMPILED
             | Traits::OPENS_CHANNEL
             | Traits::SAFE_INTERP_HIDDEN
-            | Traits::TAINT_SINK,
+            | Traits::TAINT_SINK
+            | Traits::NEVER_NUMERIC,
         arity: Arity::new(1, 3),
         return_type: Some(TclType::Channel),
         side_effects: &[

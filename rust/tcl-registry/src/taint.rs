@@ -1052,25 +1052,6 @@ pub fn setter_constraints(
     registry.get(command).map_or(&[], |s| s.setter_constraints)
 }
 
-/// The text that the value of `command` starts with, when `args` make the
-/// getter form of a command whose setter form requires that prefix. Options
-/// that the command declares don't make a setter.
-#[must_use]
-pub fn getter_value_prefix(
-    registry: &CommandRegistry,
-    command: &str,
-    args: &[String],
-) -> Option<&'static str> {
-    let spec = registry.get(command)?;
-    let reads = args
-        .iter()
-        .all(|arg| spec.options.iter().any(|option| option.name == arg));
-    spec.setter_constraints
-        .iter()
-        .find(|constraint| reads && constraint.arg_index == 0)
-        .map(|constraint| constraint.required_prefix)
-}
-
 #[cfg(test)]
 mod tests {
     use tcl_dialect::model::{Family, SurfaceQuery};
@@ -1489,20 +1470,6 @@ y"}"#,
         assert_eq!(uri[0].required_prefix, "/");
         assert_eq!(uri[0].code.as_str(), "IRULE3101");
         assert_eq!(setter_constraints(&registry, "HTTP::path").len(), 1);
-    }
-
-    #[test]
-    fn a_getter_value_starts_with_the_prefix_of_its_setter() {
-        let mut registry = CommandRegistry::build_default();
-        registry.load_irules();
-        let prefix = |command: &str, args: &[&str]| {
-            let args: Vec<String> = args.iter().map(ToString::to_string).collect();
-            getter_value_prefix(&registry, command, &args)
-        };
-        assert_eq!(prefix("HTTP::uri", &[]), Some("/"));
-        assert_eq!(prefix("HTTP::uri", &["-normalized"]), Some("/"));
-        assert_eq!(prefix("HTTP::uri", &["/new"]), None);
-        assert_eq!(prefix("HTTP::host", &[]), None);
     }
 
     fn switch_coerced(release: Option<&str>, args: &[&str]) -> Vec<usize> {

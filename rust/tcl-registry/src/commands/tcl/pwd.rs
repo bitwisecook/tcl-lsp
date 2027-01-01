@@ -53,7 +53,11 @@ pub fn spec() -> CommandSpec {
         name: "pwd",
         runtime_backing: RuntimeBacking::shipped("pwd"),
         surface: Some(SpecSurface::ALL_TCL),
-        traits: Traits::BYTE_COMPILED | Traits::RETURNS_PATH | Traits::SAFE_INTERP_HIDDEN,
+        // NEVER_NUMERIC: an absolute path starts with `/` or a drive letter and a colon.
+        traits: Traits::BYTE_COMPILED
+            | Traits::RETURNS_PATH
+            | Traits::SAFE_INTERP_HIDDEN
+            | Traits::NEVER_NUMERIC,
         arity: Arity::exact(0),
         return_type: Some(TclType::String),
         side_effects: &[SideEffect {
