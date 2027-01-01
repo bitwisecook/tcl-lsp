@@ -3379,6 +3379,11 @@ impl<'r> Lowerer<'r> {
             }
             body
         } else if body_tok.kind == TokenType::Cmd {
+            // Like a variable's script above, the list is no part of the
+            // document: a procedure it defines has positions of its own.
+            if self.target.is_bytecode() {
+                return None;
+            }
             // ``eval [list lit1 lit2 ...]`` — synthesise the
             // body by joining the list's literal arguments and
             // re-lowering. The bracket-substitution text retains
