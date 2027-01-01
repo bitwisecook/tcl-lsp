@@ -229,39 +229,44 @@ fn cmd_update(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
         },
         _ => return err("wrong # args: should be \"update ?idletasks?\""),
     };
-    loop {
-        let script = if idletasks {
-            vm.events.pop_idle()
-        } else {
-            let wallclock = vm.host().clock().now_micros();
-            vm.events.pop_ready(wallclock)
-        };
-        let Some(script) = script else { break };
-        run_event(vm, script);
-    }
+    while run_round(vm, idletasks) {}
     ok(Value::empty())
 }
 
-/// Process exactly one event, sleeping until the earliest timer is due if none
-/// is ready yet. Returns `Some(error)` only if an event handler's error should
-/// propagate (it never does today — handler errors go to `bgerror`), else `None`.
+/// Run the callbacks one `Tcl_DoOneEvent` does, sleeping until the earliest
+/// timer is due if none is ready yet. Returns `Some(error)` only if the wait
+/// fails: handler errors go to `bgerror`.
 fn process_one(vm: &mut Vm) -> Option<Completion<Value>> {
-    let wallclock = vm.host().clock().now_micros();
-    if let Some(script) = vm.events.pop_ready(wallclock) {
-        run_event(vm, script);
+    if run_round(vm, false) {
         return None;
     }
-    let next = vm.events.next_wait(wallclock);
+    let next = vm.events.next_wait(vm.host().clock().now_micros());
     if let Some(wait) = next.into_iter().chain(vm.time_until_limit()).min() {
         if let Err(error) = event::wait(wait) {
             return Some(vm.cmd_error(error));
         }
-        let wallclock = vm.host().clock().now_micros();
-        if let Some(script) = vm.events.pop_ready(wallclock) {
-            run_event(vm, script);
-        }
+        run_round(vm, false);
     }
     None
+}
+
+/// Run one round of the callbacks that are ready now, only idle ones if
+/// `idletasks`, and tell whether there was one.
+fn run_round(vm: &mut Vm, idletasks: bool) -> bool {
+    let mut round = if idletasks {
+        EventQueue::idle_round()
+    } else {
+        vm.events.round(vm.host().clock().now_micros())
+    };
+    let mut ran = false;
+    loop {
+        let wallclock = vm.host().clock().now_micros();
+        let Some(script) = vm.events.next(&mut round, wallclock) else {
+            return ran;
+        };
+        run_event(vm, script);
+        ran = true;
+    }
 }
 
 fn delay(vm: &mut Vm, ms: u64) -> Completion<Value> {

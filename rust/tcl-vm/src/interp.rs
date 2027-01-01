@@ -8102,13 +8102,7 @@ impl Vm {
     /// Leave only those built-in namespaces in the tree that the pinned release
     /// has. Their commands stay registered, and the release hides those too.
     pub(crate) fn select_release_namespaces(&mut self) {
-        for path in std::mem::take(&mut self.withheld_namespaces) {
-            self.declare_namespace_path_with_origin(&path, true);
-        }
         let release = self.runtime_version;
-        for name in tcl_registry::shipped_ensembles::builtin_tcl_namespaces(release) {
-            self.declare_namespace(&format!("::{name}"));
-        }
         let absent = |path: &[String]| {
             (1..=path.len()).any(|end| {
                 !tcl_registry::shipped_ensembles::builtin_namespace_exists(
@@ -8117,13 +8111,19 @@ impl Vm {
                 )
             })
         };
-        let mut withheld: Vec<NamespacePath> = self
-            .namespaces
-            .iter()
-            .filter(|path| absent(path))
-            .cloned()
-            .collect();
+        let (mut withheld, returning): (Vec<_>, Vec<_>) =
+            std::mem::take(&mut self.withheld_namespaces)
+                .into_iter()
+                .partition(|path| absent(path));
+        for path in returning {
+            self.declare_namespace_path_with_origin(&path, true);
+        }
+        for name in tcl_registry::shipped_ensembles::builtin_tcl_namespaces(release) {
+            self.declare_namespace(&format!("::{name}"));
+        }
+        withheld.extend(self.namespaces.iter().filter(|path| absent(path)).cloned());
         withheld.sort();
+        withheld.dedup();
         let mut parents = std::collections::BTreeSet::new();
         for path in &withheld {
             let Some((tail, parent)) = path.split_last() else {

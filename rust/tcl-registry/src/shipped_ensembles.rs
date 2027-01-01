@@ -131,6 +131,11 @@ const SHIPPED: &[Shipped] = &[
             "toupper" "totitle" "trim" "trimleft" "trimright" "wordend" "wordstart"),
     },
     Shipped {
+        name: "timer",
+        since: TclVersion::V9_1,
+        members: members!("timer": "at" "in" "cancel" "idle" "info" "sleep"),
+    },
+    Shipped {
         name: "zlib",
         since: TclVersion::V9_0,
         members: members!("zlib": "adler32" "compress" "crc32" "decompress" "deflate" "gunzip"
@@ -345,7 +350,6 @@ const NAMESPACES: &[(&str, TclVersion)] = &[
     ("tcl::mathop", TclVersion::V8_5),
     ("tcl::prefix", TclVersion::V8_6),
     ("tcl::process", TclVersion::V9_0),
-    ("tcl::timer", TclVersion::V9_1),
     ("tcl::unicode", TclVersion::V9_1),
     ("tcl::unsupported", TclVersion::V8_5),
     ("tcl::unsupported::clock", TclVersion::V9_0),
@@ -419,7 +423,8 @@ mod tests {
         };
         assert!(names(TclVersion::V8_4).is_empty());
         assert_eq!(names(TclVersion::V8_5), ["chan", "info", "string"]);
-        assert_eq!(names(TclVersion::V8_6).len(), SHIPPED.len() - 1);
+        assert_eq!(names(TclVersion::V8_6).len(), SHIPPED.len() - 2);
+        assert!(!names(TclVersion::V9_0).contains(&"timer"));
         assert_eq!(names(TclVersion::V9_1).len(), SHIPPED.len());
     }
 

@@ -178,7 +178,7 @@ fn word(obj: &*mut TclObj) -> String {
     String::from_utf8_lossy(&obj_bytes(*obj)).into_owned()
 }
 
-fn timer_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
+pub(crate) fn timer_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     let result = event::timer(
         &mut interp.events_mut(),
         interp.event_owner(),
@@ -294,49 +294,45 @@ fn update_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
             return err(interp, &m);
         }
     }
-    // Drain everything ready *now* (does not wait for future timers); for
-    // `idletasks`, only idle handlers.
-    loop {
-        let script = if idletasks {
-            interp.ready_event_queue().pop_idle()
-        } else {
-            interp
-                .ready_event_queue()
-                .pop_ready(interp.host().clock().now_micros())
-        };
-        let Some(script) = script else { break };
-        run_event(interp, script);
-    }
+    while run_round(interp, idletasks) {}
     interp.set_result_bytes(b"");
     Code::Ok
 }
 
-/// Process exactly one event, sleeping until the earliest timer is due if no
-/// event is ready yet. Returns `Ok` even when nothing ran.
+/// Run the callbacks one `Tcl_DoOneEvent` does, sleeping until the earliest
+/// timer is due if none is ready yet. Returns `Ok` even when nothing ran.
 fn process_one(interp: &mut Interp) -> Code {
-    let host = interp.host();
-    let script = interp
-        .ready_event_queue()
-        .pop_ready(host.clock().now_micros());
-    if let Some(script) = script {
-        run_event(interp, script);
+    if run_round(interp, false) {
         return Code::Ok;
     }
-    let wait = interp
-        .ready_event_queue()
-        .next_wait(host.clock().now_micros());
+    let now = interp.host().clock().now_micros();
+    let wait = interp.ready_event_queue().next_wait(now);
     if let Some(wait) = wait.into_iter().chain(interp.time_until_limit()).min() {
         if let Err(error) = event::wait(wait) {
             return interp.report_cmd_error(error);
         }
-        let script = interp
-            .ready_event_queue()
-            .pop_ready(host.clock().now_micros());
-        if let Some(script) = script {
-            run_event(interp, script);
-        }
+        run_round(interp, false);
     }
     Code::Ok
+}
+
+/// Run one round of the callbacks that are ready now, only idle ones if
+/// `idletasks`, and tell whether there was one.
+fn run_round(interp: &mut Interp, idletasks: bool) -> bool {
+    let mut round = if idletasks {
+        EventQueue::idle_round()
+    } else {
+        let now = interp.host().clock().now_micros();
+        interp.ready_event_queue().round(now)
+    };
+    let mut ran = false;
+    loop {
+        let now = interp.host().clock().now_micros();
+        let script = interp.ready_event_queue().next(&mut round, now);
+        let Some(script) = script else { return ran };
+        run_event(interp, script);
+        ran = true;
+    }
 }
 
 fn run_event(
