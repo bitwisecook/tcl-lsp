@@ -40,7 +40,7 @@ use crate::alias::{
 use crate::expr_parser::parse_expr_for_profile;
 use crate::ir::{
     CommandBindingSite, CommandTokens, ForeachIterator, MethodDef, MethodKind, Module, Procedure,
-    Script, Statement,
+    Script, Statement, StructureNames,
 };
 use crate::lowering_hooks::{
     ArgTokenKind, LoweringCommand, ResolvedLowering, extract_single_expr_arg_with_config,
@@ -1004,8 +1004,10 @@ pub struct Lowerer<'r> {
     pub module: Module,
     /// Command alias table built during lowering.
     aliases: CommandAliasMap,
-    /// Binding facts for the root script's ordered command dispatch.
-    root_bindings: crate::realm::CommandBindingRealm,
+    /// The document's command-binding facts.
+    bindings: crate::realm::CommandBindingRealm,
+    /// Whether the module is for rewrites, see [`Self::for_rewrites`].
+    for_rewrites: bool,
     /// `class qualified name -> every instance variable declared for it`,
     /// accumulated across **all** of that class's definition blocks.
     ///
@@ -1284,7 +1286,8 @@ impl<'r> Lowerer<'r> {
             source_base: 0,
             next_carried: crate::carried::CARRIED_BASE,
             word_space: WordSpace::new("", 0),
-            root_bindings: crate::realm::CommandBindingRealm::default(),
+            bindings: crate::realm::CommandBindingRealm::default(),
+            for_rewrites: false,
         }
     }
 
@@ -1336,6 +1339,14 @@ impl<'r> Lowerer<'r> {
             .into_iter()
             .map(|name| name.rsplit("::").next().unwrap_or(name))
             .collect();
+        self
+    }
+
+    /// Lower for rewrites: a call whose name the document has given to another
+    /// command is no control flow inside a procedure either.
+    #[must_use]
+    pub(crate) fn for_rewrites(mut self) -> Self {
+        self.for_rewrites = true;
         self
     }
 
@@ -1541,12 +1552,21 @@ impl<'r> Lowerer<'r> {
     fn lower_script_inner(&mut self, source: &str, base: u32, namespace: &str) -> Script {
         let commands = segment_commands_with_offset_and_config(source, base, self.config);
         if self.is_root_analysis_script(namespace) {
-            self.root_bindings = crate::realm::document_realm_bindings_from_segments(
+            self.bindings = crate::realm::document_realm_bindings_from_segments(
                 source,
                 &commands,
                 self.config,
                 self.registry,
             );
+            let rebinds_structure = self.bindings.names().any(|name| {
+                let tail = tcl_syntax::naming::key_tail(name);
+                let spec = self.registry.get(tail);
+                spec.and_then(|spec| spec.lowering_hook)
+                    .is_some_and(is_structure)
+            });
+            if rebinds_structure {
+                self.module.structure_names = StructureNames::Rebound;
+            }
         }
         self.const_map_stack.push(HashMap::new());
         self.command_binding_site_stack.push(Vec::new());
@@ -2576,7 +2596,7 @@ impl<'r> Lowerer<'r> {
         let cmd_name = seg.name();
         let args = seg.args();
 
-        if self.is_rebound_root_command(seg, namespace) {
+        if self.is_rebound_structure(seg, namespace) {
             return Some(self.lower_rebound_call(seg));
         }
 
@@ -2655,27 +2675,18 @@ impl<'r> Lowerer<'r> {
         Some(self.lower_default(seg, namespace))
     }
 
-    fn is_rebound_root_command(&self, seg: &SegmentedCommand, namespace: &str) -> bool {
-        self.is_root_analysis_script(namespace)
-            && !self.root_bindings.is_empty()
-            // The current command's own transition has yet to execute.
-            && seg.argv[0].span.start().checked_sub(1).is_some_and(|before| {
-                self.root_bindings.resolve(seg.name(), before).is_rebound()
-            })
-            && self.structured_dispatch(seg.name(), seg.args()).is_some_and(|(hook, _, _)| {
-                matches!(
-                    hook,
-                    LoweringHookId::If
-                        | LoweringHookId::Switch
-                        | LoweringHookId::For
-                        | LoweringHookId::While
-                        | LoweringHookId::Foreach
-                        | LoweringHookId::ForeachLine
-                        | LoweringHookId::Lmap
-                        | LoweringHookId::Catch
-                        | LoweringHookId::Try
-                )
-            })
+    /// Whether the document gives the name of this `if` or `while` to another
+    /// command by the time the call runs. Inside a body, only a module for
+    /// rewrites asks.
+    fn is_rebound_structure(&self, seg: &SegmentedCommand, namespace: &str) -> bool {
+        self.module.structure_names == StructureNames::Rebound
+            && (self.for_rewrites || self.is_root_analysis_script(namespace))
+            && self
+                .bindings
+                .is_rebound_before(seg.name(), seg.argv[0].span.start())
+            && self
+                .structured_dispatch(seg.name(), seg.args())
+                .is_some_and(|(hook, _, _)| is_structure(hook))
     }
 
     fn is_root_analysis_script(&self, namespace: &str) -> bool {
@@ -3867,7 +3878,7 @@ impl<'r> Lowerer<'r> {
         if self.target == CompileTarget::Analysis
             && canonical.is_none()
             && let crate::realm::HeadVerdict::Builtin(target) =
-                self.root_bindings.verdict_at(cmd_name, seg.span.start())
+                self.bindings.verdict_at(cmd_name, seg.span.start())
             && target != cmd_name
             && self.registry.get(&target).is_some_and(|spec| {
                 spec.test_call.is_some()
@@ -5036,6 +5047,22 @@ fn pure_declaration_words<'s>(
 }
 
 // Public API
+
+/// Whether a command with `hook` is lowered as control flow around its bodies.
+const fn is_structure(hook: LoweringHookId) -> bool {
+    matches!(
+        hook,
+        LoweringHookId::If
+            | LoweringHookId::Switch
+            | LoweringHookId::For
+            | LoweringHookId::While
+            | LoweringHookId::Foreach
+            | LoweringHookId::ForeachLine
+            | LoweringHookId::Lmap
+            | LoweringHookId::Catch
+            | LoweringHookId::Try
+    )
+}
 
 /// Lower Tcl source to an IR module.
 ///

@@ -2137,6 +2137,19 @@ pub enum ComputedDefinitions {
     HaveNewNames,
 }
 
+/// Whether the document gives the name of a command lowered as control flow,
+/// such as `if`, to another command.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
+pub enum StructureNames {
+    /// It rebinds none.
+    #[default]
+    Builtin,
+    /// It rebinds one. A report still reads the bodies of procedures as control
+    /// flow, because the new command is mostly a wrapper. A rewrite may not
+    /// (#3592).
+    Rebound,
+}
+
 /// A top-level module: procedures + top-level script.
 ///
 /// This is the only mutable IR type — it accumulates procedures and
@@ -2169,6 +2182,8 @@ pub struct Module {
     pub plain_command_dispatch: bool,
     /// What a definition whose name is computed (`proc $name …`) defines.
     pub computed_definitions: ComputedDefinitions,
+    /// Whether the names of control flow stay the builtins' own.
+    pub structure_names: StructureNames,
     /// How the emulated release evaluates the commands of [`Self::top_level`]
     /// itself; the bodies those commands evaluate it compiles all the same.
     pub top_level_evaluation: CommandEvaluation,
