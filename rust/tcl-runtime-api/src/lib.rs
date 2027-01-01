@@ -565,6 +565,20 @@ pub struct ScriptCompileTarget<'a> {
     pub namespace: &'a str,
     /// How the emulated release evaluates the script's own commands.
     pub evaluation: CommandEvaluation,
+    /// When the procedures the script defines are compiled.
+    pub procedures: ProcedureCompilation,
+}
+
+/// When the procedures a script defines are compiled.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum ProcedureCompilation {
+    /// With the script, whose module then holds them all.
+    #[default]
+    WithScript,
+    /// The caller compiles a procedure at its first call, as C does, so the
+    /// service may leave out any of them. What such a body does is unknown to
+    /// the rest of the script.
+    AtFirstCall,
 }
 
 /// Original host file behind a runtime `source` invocation.

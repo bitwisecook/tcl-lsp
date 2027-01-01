@@ -1,0 +1,150 @@
+==== 8.4 file ====
+2
+3
+::one ::two
+same 1
+same
+else
+3
+by name
+{old, then new} new
+6
+1 0
+3 6 1
+go!
+1!
+==== 8.4 stdin ====
+2
+3
+::one ::two
+same 1
+same
+else
+3
+by name
+{old, then new} new
+6
+1 0
+3 6 1
+go!
+1!
+==== 8.5 file ====
+2
+3
+::one ::two
+same 1
+same
+else
+3
+by name
+{old, then new} new
+6
+1 0
+3 6 1
+go!
+1!
+==== 8.5 stdin ====
+2
+3
+::one ::two
+same 1
+same
+else
+3
+by name
+{old, then new} new
+6
+1 0
+3 6 1
+go!
+1!
+==== 8.6 file ====
+2
+3
+::one ::two
+same 1
+same
+else
+3
+by name
+{old, then new} new
+6
+1 0
+3 6 1
+go!
+1!
+==== 8.6 stdin ====
+2
+3
+::one ::two
+same 1
+same
+else
+3
+by name
+{old, then new} new
+6
+1 0
+3 6 1
+go!
+1!
+==== 9.0 file ====
+2
+3
+::one ::two
+same 1
+same
+else
+3
+by name
+{old, then new} new
+6
+1 0
+3 6 1
+go!
+1!
+==== 9.0 stdin ====
+2
+3
+::one ::two
+same 1
+same
+else
+3
+by name
+{old, then new} new
+6
+1 0
+3 6 1
+go!
+1!
+==== 9.1 file ====
+2
+3
+::one ::two
+same 1
+same
+else
+3
+by name
+{old, then new} new
+6
+1 0
+3 6 1
+go!
+1!
+==== 9.1 stdin ====
+2
+3
+::one ::two
+same 1
+same
+else
+3
+by name
+{old, then new} new
+6
+1 0
+3 6 1
+go!
+1!

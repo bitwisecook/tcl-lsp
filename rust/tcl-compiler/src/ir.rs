@@ -31,7 +31,7 @@ use tcl_lexer::{LexerConfig, SourceMap, Span, Token};
 use tcl_registry::definer::{CallableRole, MemberReceiver};
 /// A [`TryHandler`]'s selection vocabulary, the registry's clause-row fact.
 pub use tcl_registry::value_transfer::HandlerMatch;
-pub use tcl_runtime_api::CommandEvaluation;
+pub use tcl_runtime_api::{CommandEvaluation, ProcedureCompilation};
 
 use crate::expr_ast::ExprNode;
 use crate::segmenter::SegmentedCommand;
@@ -2172,6 +2172,10 @@ pub struct Module {
     /// How the emulated release evaluates the commands of [`Self::top_level`]
     /// itself; the bodies those commands evaluate it compiles all the same.
     pub top_level_evaluation: CommandEvaluation,
+    /// [`ProcedureCompilation::AtFirstCall`] where the compile left a procedure
+    /// body unread. The module then holds no procedure, and a call may run any
+    /// code.
+    pub procedure_compilation: ProcedureCompilation,
     /// What [`Self::top_level`] actually is.
     ///
     /// The runtime compiles a `proc` or `TclOO` method body as its own module

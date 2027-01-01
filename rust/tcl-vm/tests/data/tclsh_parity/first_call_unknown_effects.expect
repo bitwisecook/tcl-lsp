@@ -1,0 +1,180 @@
+==== 8.4 file ====
+upvar 2
+upvar_in_proc 2
+upvar_2 a+
+global second
+global_in_proc third
+uplevel changed
+uplevel_in_proc changed
+passed_script 5
+trace {traced 1}
+trace_in_proc {traced 2}
+trace_read 2 3
+return from_code
+error 1 from_code
+loop {1 3}
+loop_in_proc {{0 2} 3}
+other 9 from_code
+unset 0 1 {can't read "target": no such variable}
+==== 8.4 stdin ====
+upvar 2
+upvar_in_proc 2
+upvar_2 a+
+global second
+global_in_proc third
+uplevel changed
+uplevel_in_proc changed
+passed_script 5
+trace {traced 1}
+trace_in_proc {traced 2}
+trace_read 2 3
+return from_code
+error 1 from_code
+loop {1 3}
+loop_in_proc {{0 2} 3}
+other 9 from_code
+unset 0 1 {can't read "target": no such variable}
+==== 8.5 file ====
+upvar 2
+upvar_in_proc 2
+upvar_2 a+
+global second
+global_in_proc third
+uplevel changed
+uplevel_in_proc changed
+passed_script 5
+trace {traced 1}
+trace_in_proc {traced 2}
+trace_read 2 3
+return from_code
+error 1 from_code
+loop {1 3}
+loop_in_proc {{0 2} 3}
+other 9 from_code
+unset 0 1 {can't read "target": no such variable}
+==== 8.5 stdin ====
+upvar 2
+upvar_in_proc 2
+upvar_2 a+
+global second
+global_in_proc third
+uplevel changed
+uplevel_in_proc changed
+passed_script 5
+trace {traced 1}
+trace_in_proc {traced 2}
+trace_read 2 3
+return from_code
+error 1 from_code
+loop {1 3}
+loop_in_proc {{0 2} 3}
+other 9 from_code
+unset 0 1 {can't read "target": no such variable}
+==== 8.6 file ====
+upvar 2
+upvar_in_proc 2
+upvar_2 a+
+global second
+global_in_proc third
+uplevel changed
+uplevel_in_proc changed
+passed_script 5
+trace {traced 1}
+trace_in_proc {traced 2}
+trace_read 2 3
+return from_code
+error 1 from_code
+loop {1 3}
+loop_in_proc {{0 2} 3}
+other 9 from_code
+unset 0 1 {can't read "target": no such variable}
+==== 8.6 stdin ====
+upvar 2
+upvar_in_proc 2
+upvar_2 a+
+global second
+global_in_proc third
+uplevel changed
+uplevel_in_proc changed
+passed_script 5
+trace {traced 1}
+trace_in_proc {traced 2}
+trace_read 2 3
+return from_code
+error 1 from_code
+loop {1 3}
+loop_in_proc {{0 2} 3}
+other 9 from_code
+unset 0 1 {can't read "target": no such variable}
+==== 9.0 file ====
+upvar 2
+upvar_in_proc 2
+upvar_2 a+
+global second
+global_in_proc third
+uplevel changed
+uplevel_in_proc changed
+passed_script 5
+trace {traced 1}
+trace_in_proc {traced 2}
+trace_read 2 3
+return from_code
+error 1 from_code
+loop {1 3}
+loop_in_proc {{0 2} 3}
+other 9 from_code
+unset 0 1 {can't read "target": no such variable}
+==== 9.0 stdin ====
+upvar 2
+upvar_in_proc 2
+upvar_2 a+
+global second
+global_in_proc third
+uplevel changed
+uplevel_in_proc changed
+passed_script 5
+trace {traced 1}
+trace_in_proc {traced 2}
+trace_read 2 3
+return from_code
+error 1 from_code
+loop {1 3}
+loop_in_proc {{0 2} 3}
+other 9 from_code
+unset 0 1 {can't read "target": no such variable}
+==== 9.1 file ====
+upvar 2
+upvar_in_proc 2
+upvar_2 a+
+global second
+global_in_proc third
+uplevel changed
+uplevel_in_proc changed
+passed_script 5
+trace {traced 1}
+trace_in_proc {traced 2}
+trace_read 2 3
+return from_code
+error 1 from_code
+loop {1 3}
+loop_in_proc {{0 2} 3}
+other 9 from_code
+unset 0 1 {can't read "target": no such variable}
+==== 9.1 stdin ====
+upvar 2
+upvar_in_proc 2
+upvar_2 a+
+global second
+global_in_proc third
+uplevel changed
+uplevel_in_proc changed
+passed_script 5
+trace {traced 1}
+trace_in_proc {traced 2}
+trace_read 2 3
+return from_code
+error 1 from_code
+loop {1 3}
+loop_in_proc {{0 2} 3}
+other 9 from_code
+unset 0 1 {can't read "target": no such variable}

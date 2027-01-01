@@ -23,7 +23,9 @@
 
 use tcl_bytecode::{FunctionAsm, Instruction, Op, ReleaseBodyEntry};
 use tcl_compiler::compile_service::BytecodeCompileService;
-use tcl_runtime_api::{CommandEvaluation, CompileService, ReleaseBinding, ScriptCompileTarget};
+use tcl_runtime_api::{
+    CommandEvaluation, CompileService, ProcedureCompilation, ReleaseBinding, ScriptCompileTarget,
+};
 
 fn procedure(environment: &str, source: &str, name: &str) -> FunctionAsm {
     let profile = tcl_registry::model::ingress::resolve_environment(environment).analyser_profile();
@@ -172,6 +174,7 @@ fn a_directly_evaluated_script_marks_its_own_commands() {
                     source,
                     namespace: "",
                     evaluation,
+                    procedures: ProcedureCompilation::WithScript,
                 },
                 profile,
             )

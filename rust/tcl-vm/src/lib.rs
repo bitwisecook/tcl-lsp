@@ -95,8 +95,8 @@ pub use tcl_cmd_core::channel::source::InputSource;
 pub use value::Value;
 
 pub use tcl_runtime_api::{
-    Code, CompileError, CompileService, Completion, ProcedureCompileTarget, ProcedureDispatch,
-    ScriptCompileTarget,
+    Code, CompileError, CompileService, Completion, ProcedureCompilation, ProcedureCompileTarget,
+    ProcedureDispatch, ScriptCompileTarget,
 };
 // The Family-B role traits the VM satisfies, re-exported so a consumer can call
 // the impls (a trait must be in scope to use its methods). More land as the VM

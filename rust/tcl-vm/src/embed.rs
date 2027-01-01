@@ -52,7 +52,7 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 
-use tcl_runtime_api::{Code, Completion, ScriptCompileTarget};
+use tcl_runtime_api::{Code, Completion, ProcedureCompilation, ScriptCompileTarget};
 
 use crate::command::{Command, NativeCommand, opt_get, resolved_error_code};
 use crate::error::TclError;
@@ -224,6 +224,7 @@ impl Vm {
                 source: &handle.source,
                 namespace: &namespace,
                 evaluation: tcl_runtime_api::CommandEvaluation::Compiled,
+                procedures: ProcedureCompilation::AtFirstCall,
             };
             let (asm, manifest) = match if self.step_trace_active() {
                 self.compile_plain_function_cached(plain_target())

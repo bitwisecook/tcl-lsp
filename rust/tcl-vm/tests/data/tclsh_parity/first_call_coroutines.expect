@@ -1,0 +1,96 @@
+==== 8.4 file ====
+no coroutines
+==== 8.4 stdin ====
+no coroutines
+--- stderr
+invalid command name "coroutine"
+invalid command name "g"
+invalid command name "coroutine"
+invalid command name "p"
+invalid command name "coroutine"
+invalid command name "o"
+invalid command name "tailcall"
+invalid command name "tailcall"
+invalid command name "tailcall"
+invalid command name "tailcall"
+invalid command name "coroutine"
+invalid command name "t"
+invalid command name "coroutine"
+==== 8.5 file ====
+no coroutines
+==== 8.5 stdin ====
+no coroutines
+--- stderr
+invalid command name "coroutine"
+invalid command name "g"
+invalid command name "coroutine"
+invalid command name "p"
+invalid command name "coroutine"
+invalid command name "o"
+invalid command name "tailcall"
+invalid command name "tailcall"
+invalid command name "tailcall"
+invalid command name "tailcall"
+invalid command name "coroutine"
+invalid command name "t"
+invalid command name "coroutine"
+==== 8.6 file ====
+0 2 done {}
+{old 2} new
+one {two three}
+target 1 1
+late, defined by the caller
+n's target
+level 1
+target {from coroutine} 1
+{to a} back
+==== 8.6 stdin ====
+0 2 done {}
+{old 2} new
+one {two three}
+target 1 1
+late, defined by the caller
+n's target
+level 1
+target {from coroutine} 1
+{to a} back
+==== 9.0 file ====
+0 2 done {}
+{old 2} new
+one {two three}
+target 1 1
+late, defined by the caller
+n's target
+level 1
+target {from coroutine} 1
+{to a} back
+==== 9.0 stdin ====
+0 2 done {}
+{old 2} new
+one {two three}
+target 1 1
+late, defined by the caller
+n's target
+level 1
+target {from coroutine} 1
+{to a} back
+==== 9.1 file ====
+0 2 done {}
+{old 2} new
+one {two three}
+target 1 1
+late, defined by the caller
+n's target
+level 1
+target {from coroutine} 1
+{to a} back
+==== 9.1 stdin ====
+0 2 done {}
+{old 2} new
+one {two three}
+target 1 1
+late, defined by the caller
+n's target
+level 1
+target {from coroutine} 1
+{to a} back

@@ -2215,3 +2215,50 @@ fn a_broadened_surface_gates_subcommands_at_the_emulated_release() {
         );
     }
 }
+
+#[test]
+fn a_procedure_is_compiled_at_its_first_call() {
+    let calls = Rc::new(Cell::new(0));
+    let mut vm = Vm::new();
+    vm.set_compiler(Box::new(CountingCompilerSvc {
+        calls: Rc::clone(&calls),
+    }));
+    let mut compiles = |source: &str| {
+        let before = calls.get();
+        let completion = vm.eval_source(source).expect("the script compiles");
+        assert!(completion.code.is_ok(), "{}", completion.result.to_str());
+        calls.get() - before
+    };
+    assert_eq!(compiles("proc p {} {return 1}; proc q {} {return 2}"), 1);
+    assert_eq!(compiles("p; p"), 2, "the script and the body of p");
+    assert_eq!(compiles("p; p;"), 1);
+    assert_eq!(compiles("q"), 2, "the script and the body of q");
+
+    // The same definition again: kept from its second compile on.
+    let pass = "for {set i 0} {$i < 50} {incr i} {proc r x {incr x}; r $i}";
+    assert_eq!(compiles(pass), 3);
+    // Another text, parameter list or namespace is another body.
+    assert_eq!(compiles("proc r x {incr x 2}; r 1"), 2);
+    assert_eq!(compiles("proc r y {set x 1; incr x}; r 1"), 2);
+    assert_eq!(compiles("proc r {x {y 1}} {incr x}; r 1"), 2);
+    // The namespace's script is one of its own.
+    assert_eq!(compiles("namespace eval n {proc r x {incr x}; r 1}"), 3);
+}
+
+#[test]
+fn a_kept_body_is_compiled_again_once_its_commands_change() {
+    let mut vm = Vm::new();
+    vm.set_compiler(Box::new(BytecodeCompileService::default()));
+    let result = vm
+        .eval_source(
+            "set seen {}\n\
+             foreach pass {1 2 3 4} {\n\
+                 proc p x {incr x}\n\
+                 lappend seen [p 1]\n\
+                 if {$pass == 3} {rename incr {}; proc incr args {return mine}}\n\
+             }\n\
+             set seen",
+        )
+        .expect("the script compiles");
+    assert_eq!(result.result.to_str().as_ref(), "2 2 2 mine");
+}

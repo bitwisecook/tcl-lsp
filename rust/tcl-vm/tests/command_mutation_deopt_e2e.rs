@@ -34,7 +34,8 @@ use tcl_dialect::{DialectProfile, TclVersion};
 use tcl_lexer::LexerConfig;
 use tcl_vm::{
     Code, Commands, CompileError, CompileService, Completion, FunctionHandle, NativeCommand,
-    ProcedureCompileTarget, ProcedureDispatch, ScriptCompileTarget, Value, Vm,
+    ProcedureCompilation, ProcedureCompileTarget, ProcedureDispatch, ScriptCompileTarget, Value,
+    Vm,
 };
 
 struct OptimisedOnlyCompilerSvc(BytecodeCompileService);
@@ -328,6 +329,7 @@ impl CompileService for InliningCompilerSvc {
                 source: src,
                 namespace: "",
                 evaluation: tcl_runtime_api::CommandEvaluation::Compiled,
+                procedures: ProcedureCompilation::WithScript,
             },
             profile,
         )
@@ -1816,6 +1818,7 @@ fn native_reentry_recompiles_module_in_the_running_namespace() {
                 source: "expr {1+2}",
                 namespace: "a",
                 evaluation: tcl_runtime_api::CommandEvaluation::Compiled,
+                procedures: ProcedureCompilation::WithScript,
             },
             profile,
         )
@@ -1845,6 +1848,7 @@ fn native_reentry_rejects_a_bare_function_from_another_namespace() {
                 source: "expr {1+2}",
                 namespace: "a",
                 evaluation: tcl_runtime_api::CommandEvaluation::Compiled,
+                procedures: ProcedureCompilation::WithScript,
             },
             profile,
         )

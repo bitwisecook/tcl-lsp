@@ -1,0 +1,320 @@
+==== 8.4 file ====
+set {my set}
+set_back 1
+if no
+if_back yes no
+expr {my expr}
+expr_back 2
+incr {my incr}
+incr_back 3
+foreach {}
+foreach_back 12
+string {my string}
+string_back 3
+own_early {own set}
+own_late 2
+own_late {own llength}
+own_late 2
+redefines {first 2} second
+deletes {alive 2} {}
+deep {2 1 new7} new2
+from_trace {{t write 1}}
+alias {{through fixed a} {fixed a}}
+sort {c b a}
+child 8
+child_alias {parent 1}
+child_replaced replaced 1
+child_inner {parent 5}
+ends {ended 1} 0
+again 2
+again_replaced mine
+again 2
+again_replaced mine
+==== 8.4 stdin ====
+set {my set}
+set_back 1
+if no
+if_back yes no
+expr {my expr}
+expr_back 2
+incr {my incr}
+incr_back 3
+foreach {}
+foreach_back 12
+string {my string}
+string_back 3
+own_early {own set}
+own_late 2
+own_late {own llength}
+own_late 2
+redefines {first 2} second
+deletes {alive 2} {}
+deep {2 1 new7} new2
+from_trace {{t write 1}}
+alias {{through fixed a} {fixed a}}
+sort {c b a}
+child 8
+child_alias {parent 1}
+child_replaced replaced 1
+child_inner {parent 5}
+ends {ended 1} 0
+again 2
+again_replaced mine
+again 2
+again_replaced mine
+==== 8.5 file ====
+set {my set}
+set_back 1
+if no
+if_back yes no
+expr {my expr}
+expr_back 2
+incr {my incr}
+incr_back 3
+foreach {}
+foreach_back 12
+string {my string}
+string_back 3
+own_early {own set}
+own_late 2
+own_late {own llength}
+own_late 2
+redefines {first 2} second
+deletes {alive 2} {}
+deep {2 1 new7} new2
+from_trace {{t write 1}}
+alias {{through fixed a} {fixed a}}
+sort {c b a}
+child 8
+child_alias {parent 1}
+child_replaced replaced 1
+child_inner {parent 5}
+ends {ended 1} 0
+again 2
+again_replaced mine
+again 2
+again_replaced mine
+==== 8.5 stdin ====
+set {my set}
+set_back 1
+if no
+if_back yes no
+expr {my expr}
+expr_back 2
+incr {my incr}
+incr_back 3
+foreach {}
+foreach_back 12
+string {my string}
+string_back 3
+own_early {own set}
+own_late 2
+own_late {own llength}
+own_late 2
+redefines {first 2} second
+deletes {alive 2} {}
+deep {2 1 new7} new2
+from_trace {{t write 1}}
+alias {{through fixed a} {fixed a}}
+sort {c b a}
+child 8
+child_alias {parent 1}
+child_replaced replaced 1
+child_inner {parent 5}
+ends {ended 1} 0
+again 2
+again_replaced mine
+again 2
+again_replaced mine
+==== 8.6 file ====
+set {my set}
+set_back 1
+if no
+if_back yes no
+expr {my expr}
+expr_back 2
+incr {my incr}
+incr_back 3
+foreach {}
+foreach_back 12
+string {my string}
+string_back 3
+own_early {own set}
+own_late 2
+own_late {own llength}
+own_late 2
+redefines {first 2} second
+deletes {alive 2} {}
+deep {2 1 new7} new2
+from_trace {{t write 1}}
+alias {{through fixed a} {fixed a}}
+sort {c b a}
+child 8
+child_alias {parent 1}
+child_replaced replaced 1
+child_inner {parent 5}
+ends {ended 1} 0
+again 2
+again_replaced mine
+again 2
+again_replaced mine
+==== 8.6 stdin ====
+set {my set}
+set_back 1
+if no
+if_back yes no
+expr {my expr}
+expr_back 2
+incr {my incr}
+incr_back 3
+foreach {}
+foreach_back 12
+string {my string}
+string_back 3
+own_early {own set}
+own_late 2
+own_late {own llength}
+own_late 2
+redefines {first 2} second
+deletes {alive 2} {}
+deep {2 1 new7} new2
+from_trace {{t write 1}}
+alias {{through fixed a} {fixed a}}
+sort {c b a}
+child 8
+child_alias {parent 1}
+child_replaced replaced 1
+child_inner {parent 5}
+ends {ended 1} 0
+again 2
+again_replaced mine
+again 2
+again_replaced mine
+==== 9.0 file ====
+set {my set}
+set_back 1
+if no
+if_back yes no
+expr {my expr}
+expr_back 2
+incr {my incr}
+incr_back 3
+foreach {}
+foreach_back 12
+string {my string}
+string_back 3
+own_early {own set}
+own_late 2
+own_late {own llength}
+own_late 2
+redefines {first 2} second
+deletes {alive 2} {}
+deep {2 1 new7} new2
+from_trace {{t write 1}}
+alias {{through fixed a} {fixed a}}
+sort {c b a}
+child 8
+child_alias {parent 1}
+child_replaced replaced 1
+child_inner {parent 5}
+ends {ended 1} 0
+again 2
+again_replaced mine
+again 2
+again_replaced mine
+==== 9.0 stdin ====
+set {my set}
+set_back 1
+if no
+if_back yes no
+expr {my expr}
+expr_back 2
+incr {my incr}
+incr_back 3
+foreach {}
+foreach_back 12
+string {my string}
+string_back 3
+own_early {own set}
+own_late 2
+own_late {own llength}
+own_late 2
+redefines {first 2} second
+deletes {alive 2} {}
+deep {2 1 new7} new2
+from_trace {{t write 1}}
+alias {{through fixed a} {fixed a}}
+sort {c b a}
+child 8
+child_alias {parent 1}
+child_replaced replaced 1
+child_inner {parent 5}
+ends {ended 1} 0
+again 2
+again_replaced mine
+again 2
+again_replaced mine
+==== 9.1 file ====
+set {my set}
+set_back 1
+if no
+if_back yes no
+expr {my expr}
+expr_back 2
+incr {my incr}
+incr_back 3
+foreach {}
+foreach_back 12
+string {my string}
+string_back 3
+own_early {own set}
+own_late 2
+own_late {own llength}
+own_late 2
+redefines {first 2} second
+deletes {alive 2} {}
+deep {2 1 new7} new2
+from_trace {{t write 1}}
+alias {{through fixed a} {fixed a}}
+sort {c b a}
+child 8
+child_alias {parent 1}
+child_replaced replaced 1
+child_inner {parent 5}
+ends {ended 1} 0
+again 2
+again_replaced mine
+again 2
+again_replaced mine
+==== 9.1 stdin ====
+set {my set}
+set_back 1
+if no
+if_back yes no
+expr {my expr}
+expr_back 2
+incr {my incr}
+incr_back 3
+foreach {}
+foreach_back 12
+string {my string}
+string_back 3
+own_early {own set}
+own_late 2
+own_late {own llength}
+own_late 2
+redefines {first 2} second
+deletes {alive 2} {}
+deep {2 1 new7} new2
+from_trace {{t write 1}}
+alias {{through fixed a} {fixed a}}
+sort {c b a}
+child 8
+child_alias {parent 1}
+child_replaced replaced 1
+child_inner {parent 5}
+ends {ended 1} 0
+again 2
+again_replaced mine
+again 2
+again_replaced mine

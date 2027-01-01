@@ -49,6 +49,7 @@ use crate::lowering_hooks::{
 use crate::naming::{is_dynamic_word, normalise_var_name};
 use crate::segmenter::{SegmentedCommand, segment_commands_with_offset_and_config};
 use tcl_dialect::model::surface_admits;
+use tcl_runtime_api::ProcedureCompilation;
 use tcl_syntax::word_rules::WordValueRules;
 
 pub(crate) mod hooks;
@@ -1119,6 +1120,8 @@ pub struct Lowerer<'r> {
     /// into one three-state enum (`clippy::struct_excessive_bools`); see
     /// [`CompileTarget`].
     pub(crate) target: CompileTarget,
+    /// Leave the bodies of procedures to their first calls.
+    procedures_at_first_call: bool,
     /// Optional memoised per-procedure body lowering.
     /// When set, a **top-level** `proc`'s static literal body is lowered through
     /// this callback `(offset-0 body text, namespace) -> offset-0 body Script`
@@ -1277,6 +1280,7 @@ impl<'r> Lowerer<'r> {
             dialect: None,
             dialect_context: None,
             target: CompileTarget::Analysis,
+            procedures_at_first_call: false,
             body_cache: None,
             procedure_definers: Vec::new(),
             nest_depth: 0,
@@ -1358,6 +1362,14 @@ impl<'r> Lowerer<'r> {
     #[must_use]
     pub fn trace_visible(mut self) -> Self {
         self.target = CompileTarget::BytecodeTraced;
+        self
+    }
+
+    /// Leave the body of each `proc` unread: the runtime compiles it at its
+    /// first call ([`Module::procedure_compilation`]).
+    #[must_use]
+    pub(crate) fn procedures_at_first_call(mut self) -> Self {
+        self.procedures_at_first_call = true;
         self
     }
 
@@ -2842,6 +2854,10 @@ impl<'r> Lowerer<'r> {
                 tokens: Some(self.cmd_tokens(seg)),
             };
         };
+        if self.procedures_at_first_call {
+            self.leave_procedure_unread();
+            return self.procedure_definition(seg, args);
+        }
         let qualified = qualify_proc_name(namespace, proc_name);
         // The body's own command/variable resolution namespace is the one the
         // proc is *defined in* — the qualifier prefix of its own qualified
@@ -2886,6 +2902,11 @@ impl<'r> Lowerer<'r> {
             }
         }
 
+        self.procedure_definition(seg, args)
+    }
+
+    /// The command that defines a procedure when it runs.
+    fn procedure_definition(&self, seg: &SegmentedCommand, args: &[String]) -> Statement {
         Statement::Call {
             span: seg.span,
             command: "proc".into(),
@@ -2898,6 +2919,14 @@ impl<'r> Lowerer<'r> {
             tokens: Some(self.cmd_tokens(seg)),
             foreach_groups: None,
         }
+    }
+
+    /// Code that nobody read may move any command and trace any variable.
+    fn leave_procedure_unread(&mut self) {
+        self.module.procedure_compilation = ProcedureCompilation::AtFirstCall;
+        self.module.oo_evidence.unretained_executable_roots = true;
+        self.module.has_dynamic_trace = true;
+        self.module.has_dynamic_variable_trace = true;
     }
 
     /// Lower one procedure body in its fresh procedure frame.
@@ -5146,6 +5175,7 @@ pub fn lower_script_module_for_bytecode(
         config,
         dialect,
         plain_command_dispatch,
+        ProcedureCompilation::WithScript,
     );
     module.deferred_writes = crate::deferred_writes::scan_module(&module, registry, None);
     module
@@ -5159,12 +5189,16 @@ pub(crate) fn lower_script_module_before_callbacks(
     config: tcl_lexer::LexerConfig,
     dialect: Option<&'static tcl_dialect::DialectProfile>,
     plain_command_dispatch: bool,
+    procedures: ProcedureCompilation,
 ) -> Module {
     let mut lowerer = Lowerer::with_config(registry, config)
         .with_dialect(dialect)
         .for_bytecode_backend();
     if plain_command_dispatch {
         lowerer = lowerer.trace_visible();
+    }
+    if procedures == ProcedureCompilation::AtFirstCall {
+        lowerer = lowerer.procedures_at_first_call();
     }
     lowerer.lower_script_target(source, namespace);
     lowerer.finish_module_before_callbacks(source)
