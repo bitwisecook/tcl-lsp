@@ -20,16 +20,34 @@
 //! dropped by `TclFSNormalizeAbsolutePath`, then the longest existing
 //! prefix of the result made canonical by `TclpObjNormalizePath`.
 //!
-//! One simplification: symbolic links are not followed. Where C asks
-//! `realpath` for a prefix that exists, this reads the prefix with its
-//! repeated separators collapsed and its `.` and `..` elements resolved
-//! lexically (`//tmp` is `/tmp`), and C's `readlink` before a `..` always
-//! answers that the name is not a link. `exists` is handed each prefix as C
-//! hands it to `access` and `realpath`, separators doubled as they stand. A
+//! One simplification: only a host that says so has its symbolic links
+//! followed ([`Names::is_link`]). On another, where C asks `realpath` for a
+//! prefix that exists, [`without_links`] reads the prefix with its repeated
+//! separators collapsed and its `.` and `..` elements resolved lexically
+//! (`//tmp` is `/tmp`), and no name before a `..` is a link. The host is
+//! handed each prefix as C hands it over, separators doubled as they stand. A
 //! relative prefix (8.4 and 8.5 translate `~/~a/b` to `~a/b`) is never
 //! made canonical, where C would read it against the process's directory.
 
+use std::borrow::Cow;
+
 use super::{PathReading, PathType, ZIPFS_VOLUME, join, path_type, split};
+
+/// What the host says of a name.
+pub(super) struct Names<'a> {
+    /// `realpath`, `None` for a name that does not exist.
+    pub real_path: &'a dyn Fn(&[u8]) -> Option<Vec<u8>>,
+    /// Whether the name is a link that `real_path` follows.
+    pub is_link: &'a dyn Fn(&[u8]) -> bool,
+}
+
+impl Names<'_> {
+    /// Those of a runtime without a filesystem.
+    pub(super) const NONE: Self = Self {
+        real_path: &|_| None,
+        is_link: &|_| false,
+    };
+}
 
 /// `file normalize` of `translated`, the name as `file nativename` gives it:
 /// the empty name stays empty, a relative name is joined to `cwd` (the
@@ -37,25 +55,21 @@ use super::{PathReading, PathType, ZIPFS_VOLUME, join, path_type, split};
 /// and the result goes through [`normalize_absolute`]. To 8.x a translated
 /// name `~user` (8.4 and 8.5 give `~a` for `~/~a`) is absolute and is not
 /// joined.
-///
-/// `exists` answers whether a name exists on the host; it stands in for
-/// `access` and `realpath`, and a runtime without a filesystem answers
-/// `false` for every name.
 #[must_use]
 pub(super) fn normalize_translated(
     translated: &[u8],
     cwd: &[u8],
     reading: PathReading,
-    exists: &dyn Fn(&[u8]) -> bool,
+    names: &Names<'_>,
 ) -> Vec<u8> {
     if translated.is_empty() {
         return Vec::new();
     }
     if path_type(translated, reading) == PathType::Relative {
         let absolute = join(&[cwd, translated], reading);
-        return normalize_absolute(&absolute, reading, exists);
+        return normalize_absolute(&absolute, reading, names);
     }
-    normalize_absolute(translated, reading, exists)
+    normalize_absolute(translated, reading, names)
 }
 
 /// `file normalize` of an already-translated name on Unix, `path` being
@@ -75,20 +89,16 @@ pub(super) fn normalize_translated(
 /// (`TclpObjNormalizePath`). So `/./tmp/x` is `/tmp/x`, as `//tmp` exists,
 /// but `/./tmp` stays `//tmp`, its directory part being only `/`.
 #[must_use]
-pub(super) fn normalize_absolute(
-    path: &[u8],
-    reading: PathReading,
-    exists: &dyn Fn(&[u8]) -> bool,
-) -> Vec<u8> {
+pub(super) fn normalize_absolute(path: &[u8], reading: PathReading, names: &Names<'_>) -> Vec<u8> {
     let collapsed = if reading == PathReading::Tcl84 {
         drop_dots_by_elements(path)
     } else {
-        drop_dots_in_place(path, reading)
+        drop_dots_in_place(&follow_before_parents(path, names), reading)
     };
     if reading == PathReading::Tcl9 && is_virtual(&collapsed) {
         return collapsed;
     }
-    canonical_prefix(collapsed, exists)
+    canonical_prefix(collapsed, names)
 }
 
 /// 8.4's `TclFSNormalizeAbsolutePath`: split, drop `.` and `..` (a `..`
@@ -107,6 +117,29 @@ fn drop_dots_by_elements(path: &[u8]) -> Vec<u8> {
         }
     }
     join(&kept, PathReading::Tcl84)
+}
+
+/// `path` with what a link names in its place wherever a `..` follows it.
+fn follow_before_parents<'p>(path: &'p [u8], names: &Names<'_>) -> Cow<'p, [u8]> {
+    let mut out = Cow::Borrowed(path);
+    let mut from = 0;
+    while let Some(at) = out[from..]
+        .windows(3)
+        .position(|window| window == b"/..")
+        .map(|at| at + from)
+    {
+        from = at + 3;
+        let whole = matches!(out.get(from), None | Some(b'/'));
+        if whole
+            && (names.is_link)(&out[..at])
+            && let Some(mut real) = (names.real_path)(&out[..at])
+        {
+            from = real.len() + 3;
+            real.extend_from_slice(&out[at..]);
+            out = Cow::Owned(real);
+        }
+    }
+    out
 }
 
 /// The length of the zipfs volume that starts `path` (`TclIsZipfsPath`),
@@ -204,7 +237,7 @@ fn drop_dots_in_place(path: &[u8], reading: PathReading) -> Vec<u8> {
 /// Whether 9.x leaves `path` to a virtual filesystem
 /// (`TclFSNormalizeToUniquePath`): it starts with two separators and the
 /// name up to the next ends in `:`.
-fn is_virtual(path: &[u8]) -> bool {
+pub(super) fn is_virtual(path: &[u8]) -> bool {
     let [lead @ (b'/' | b'\\'), second, rest @ ..] = path else {
         return false;
     };
@@ -220,7 +253,7 @@ fn is_virtual(path: &[u8]) -> bool {
 
 /// `realpath` of `prefix` without links: where it is absolute and exists,
 /// its elements with repeated separators, `.` and `..` resolved.
-fn real_path(prefix: &[u8], exists: &dyn Fn(&[u8]) -> bool) -> Option<Vec<u8>> {
+pub(super) fn without_links(prefix: &[u8], exists: &dyn Fn(&[u8]) -> bool) -> Option<Vec<u8>> {
     if prefix.first() != Some(&b'/') || !exists(prefix) {
         return None;
     }
@@ -248,18 +281,23 @@ fn real_path(prefix: &[u8], exists: &dyn Fn(&[u8]) -> bool) -> Option<Vec<u8>> {
 /// `TclpObjNormalizePath` from offset 0: the part before the last separator
 /// made canonical where it exists, else the longest prefix ending before a
 /// separator that does.
-fn canonical_prefix(mut path: Vec<u8>, exists: &dyn Fn(&[u8]) -> bool) -> Vec<u8> {
+fn canonical_prefix(mut path: Vec<u8>, names: &Names<'_>) -> Vec<u8> {
     let from = usize::from(path.first() == Some(&b'/'));
     let last_dir = path[from..]
         .iter()
         .rposition(|&byte| byte == b'/')
         .map(|index| index + from);
-    let mut resolved = last_dir.and_then(|end| Some((end, real_path(&path[..end], exists)?)));
+    let real_path = |prefix: &[u8]| {
+        (prefix.first() == Some(&b'/'))
+            .then(|| (names.real_path)(prefix))
+            .flatten()
+    };
+    let mut resolved = last_dir.and_then(|end| Some((end, real_path(&path[..end])?)));
     if resolved.is_none() {
         let mut checkpoint = 0;
         for index in from..path.len() {
             if path[index] == b'/' {
-                if !exists(&path[..index]) {
+                if (names.real_path)(&path[..index]).is_none() {
                     break;
                 }
                 checkpoint = index;
@@ -268,7 +306,7 @@ fn canonical_prefix(mut path: Vec<u8>, exists: &dyn Fn(&[u8]) -> bool) -> Vec<u8
         if checkpoint == 0 {
             return path;
         }
-        resolved = real_path(&path[..checkpoint], exists).map(|real| (checkpoint, real));
+        resolved = real_path(&path[..checkpoint]).map(|real| (checkpoint, real));
     }
     if let Some((end, real)) = resolved
         && real != path[..end]
@@ -299,8 +337,15 @@ mod tests {
 
     /// Whether `name`, read without links, is one of [`HOST`]'s names.
     fn exists(name: &[u8]) -> bool {
-        real_path(name, &|_| true)
+        without_links(name, &|_| true)
             .is_some_and(|real| HOST.iter().any(|known| known.as_bytes() == real))
+    }
+
+    fn names() -> Names<'static> {
+        Names {
+            real_path: &|name| without_links(name, &exists),
+            is_link: &|_| false,
+        }
     }
 
     const READINGS: [PathReading; 4] = [
@@ -530,7 +575,7 @@ mod tests {
 
     fn normalised(name: &str, reading: PathReading) -> String {
         let translated = join(&[name], reading);
-        let got = normalize_translated(&translated, b"/tmp", reading, &exists);
+        let got = normalize_translated(&translated, b"/tmp", reading, &names());
         String::from_utf8(got).expect("ASCII")
     }
 
@@ -553,7 +598,7 @@ mod tests {
             }
         }
         for &(reading, translated, expected) in NORMALISED_TRANSLATED {
-            let got = normalize_translated(translated.as_bytes(), b"/tmp", reading, &exists);
+            let got = normalize_translated(translated.as_bytes(), b"/tmp", reading, &names());
             assert_eq!(
                 got,
                 expected.as_bytes(),
@@ -564,14 +609,77 @@ mod tests {
 
     #[test]
     fn a_host_without_a_filesystem_leaves_every_prefix_as_it_is() {
-        let none = |_: &[u8]| false;
         for (name, expected) in [
             ("/./tmp/x", "//tmp/x"),
             ("//tmp", "//tmp"),
             ("/a/../b", "/b"),
         ] {
-            let got = normalize_absolute(name.as_bytes(), PathReading::Tcl86, &none);
+            let got = normalize_absolute(name.as_bytes(), PathReading::Tcl86, &Names::NONE);
             assert_eq!(got, expected.as_bytes(), "{name}");
         }
+    }
+    /// Each name as tclsh 8.4.20 to 9.1.0 normalise it on Linux, `@` being
+    /// the directory that holds `real/sub/f`, `real/s2` and `real/sub/lf`
+    /// (links to `sub` and `f`), `lnk` to `real`, `abs` to `@/real/sub` and
+    /// `dang` to nothing.
+    #[cfg(unix)]
+    #[test]
+    fn links_are_followed_where_the_host_says_so() {
+        use std::os::unix::ffi::OsStrExt as _;
+        use std::os::unix::fs::symlink;
+        use std::path::Path;
+
+        let root = std::env::temp_dir().join(format!("tcl-links-{}", std::process::id()));
+        std::fs::create_dir_all(root.join("real/sub")).expect("directories");
+        let root = root.canonicalize().expect("the directory");
+        std::fs::write(root.join("real/sub/f"), "").expect("a file");
+        for (target, link) in [
+            ("sub", "real/s2"),
+            ("f", "real/sub/lf"),
+            ("real", "lnk"),
+            ("nowhere", "dang"),
+        ] {
+            symlink(target, root.join(link)).expect("a link");
+        }
+        symlink(root.join("real/sub"), root.join("abs")).expect("a link");
+        let path = |name: &[u8]| Path::new(std::ffi::OsStr::from_bytes(name)).to_owned();
+        let names = Names {
+            real_path: &|name| {
+                let real = path(name).canonicalize().ok()?;
+                Some(real.as_os_str().as_bytes().to_vec())
+            },
+            is_link: &|name| path(name).is_symlink(),
+        };
+        let cwd = root.to_string_lossy().into_owned();
+        for (name, expected) in [
+            ("lnk", "@/lnk"),
+            ("lnk/", "@/lnk"),
+            ("lnk/.", "@/lnk"),
+            ("lnk/sub/f", "@/real/sub/f"),
+            ("lnk/s2/f", "@/real/sub/f"),
+            ("lnk/sub/lf", "@/real/sub/lf"),
+            ("lnk/nope/x", "@/real/nope/x"),
+            ("lnk/../real", "@/real"),
+            ("lnk/s2/../x", "@/real/x"),
+            ("real/./sub/../s2/f", "@/real/sub/f"),
+            ("real/s2/..", "@/real"),
+            ("real/s2/../..", "@"),
+            ("real/sub/lf/..", "@/real/sub"),
+            ("dang/x", "@/dang/x"),
+            ("dang/../x", "@/x"),
+            ("abs/../q", "@/real/q"),
+            ("abs/sub/s", "@/real/sub/sub/s"),
+        ] {
+            for reading in READINGS {
+                let expected = match name {
+                    "abs/../q" if reading == PathReading::Tcl84 => "@/q",
+                    _ => expected,
+                };
+                let got = normalize_translated(name.as_bytes(), cwd.as_bytes(), reading, &names);
+                let got = String::from_utf8_lossy(&got).replace(&cwd, "@");
+                assert_eq!(got, expected, "{reading:?} {name}");
+            }
+        }
+        std::fs::remove_dir_all(&root).expect("removed");
     }
 }

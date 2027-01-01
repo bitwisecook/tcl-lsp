@@ -103,8 +103,17 @@ impl ChannelTable {
         }
     }
 
-    pub(crate) fn reset_standard_channels_if_owner(&self, version: tcl_dialect::TclVersion) {
+    /// Take the defaults of `version`. `encodings` are the ones the old
+    /// release and the new one start with; one that a script chose stays.
+    pub(crate) fn follow_release_if_owner(
+        &self,
+        version: tcl_dialect::TclVersion,
+        encodings: (Encoding, Encoding),
+    ) {
         if self.owns_process_state {
+            if self.system_encoding.get() == encodings.0 {
+                self.system_encoding.set(encodings.1);
+            }
             *self.standard.borrow_mut() =
                 StandardChannelConfigs::new(version, self.system_encoding.get());
         }
@@ -205,6 +214,9 @@ impl ChannelTable {
             .truncate(access.truncates())
             .create(access.creates())
             .create_new(access.creates() && access.is_exclusive());
+        #[cfg(not(target_arch = "wasm32"))]
+        let mut file = tcl_host_native::open_file(&opts, path)?;
+        #[cfg(target_arch = "wasm32")]
         let mut file = opts.open(path)?;
         // `Tcl_FSOpenFileChannel` starts an appending channel at the end.
         if access.appends() {

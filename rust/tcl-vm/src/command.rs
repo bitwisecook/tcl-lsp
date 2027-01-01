@@ -284,6 +284,7 @@ pub(crate) fn register_builtins(vm: &mut Vm) {
     // `string` last, as the registration order has always had it.
     crate::cmd_string::register(vm);
     crate::cmd_ensemble::register(vm);
+    crate::cmd_registry::select(vm);
     // With the command table complete, attach the registry's identities to the
     // builtins in it.
     vm.attach_identities();
@@ -2316,7 +2317,9 @@ fn cmd_encoding(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
         // C declares an empty argument name here.
         "user" if args.len() != 1 => err_wrong_args("encoding user "),
         "profiles" => ok(Value::string(tcl_cmd_core::encoding::PROFILES)),
-        "user" => ok(Value::string(vm.host().system_encoding().as_str())),
+        "user" => ok(Value::string(
+            tcl_cmd_core::encoding::user_encoding(vm.runtime_version(), vm.host()).name(),
+        )),
         "names" => ok(Value::string(tcl_cmd_core::encoding::names(
             vm.runtime_version(),
         ))),

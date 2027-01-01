@@ -1604,7 +1604,8 @@ impl Interp {
         events: Rc<RefCell<crate::cmd_event::EventQueue>>,
     ) -> Interp {
         let result = obj::new_obj();
-        let system_encoding = host.system_encoding().into();
+        let system_encoding =
+            tcl_cmd_core::encoding::initial_system_encoding(DEFAULT_RUNTIME_VERSION, &*host);
         // SAFETY: `result` is freshly created; the interp takes the owning ref.
         unsafe { obj::incr_ref_count(result) };
         let mut guards = GuardManager::default();
@@ -1740,12 +1741,14 @@ impl Interp {
     /// a restricted one). Interior-mutable since the interp is shared via `Rc`.
     pub fn set_host(&self, host: Rc<dyn tcl_platform::Host>) {
         self.invalidate_interpreter_policy();
-        let system_encoding = host.system_encoding().into();
+        let system_encoding =
+            tcl_cmd_core::encoding::initial_system_encoding(self.runtime_version(), &*host);
         *self.0.host.borrow_mut() = host;
         self.channels
             .borrow()
             .reset_process_state_if_owner(self.runtime_version(), system_encoding);
         let mut interp = self.clone();
+        crate::cmd_registry::select(&mut interp);
         interp.rebootstrap_host_globals(false);
         if interp.is_safe.get() {
             interp.scrub_host_globals_for_safe();
@@ -1859,10 +1862,13 @@ impl Interp {
         if self.runtime_version() != version {
             self.packages.borrow_mut().repin_loaders(version);
         }
+        let initial =
+            |version| tcl_cmd_core::encoding::initial_system_encoding(version, &*self.host());
+        let encodings = (initial(self.runtime_version()), initial(version));
         self.0.runtime_version.set(version);
         self.channels
             .borrow()
-            .reset_standard_channels_if_owner(version);
+            .follow_release_if_owner(version, encodings);
         {
             let mut namespaces = self.namespaces.borrow_mut();
             namespaces.ns_var_global_fallback = version.namespace_var_global_fallback();
@@ -1873,6 +1879,7 @@ impl Interp {
         // the pre-provided entries were written against the *previous* pin —
         // re-derive them.
         self.packages.borrow_mut().provide_core(version);
+        crate::cmd_registry::select(self);
     }
 
     /// The printing precision, shared with the interpreter's children.
@@ -12090,6 +12097,7 @@ impl Interp {
         }
         self.channels.borrow_mut().close_standard();
         self.is_safe.set(true);
+        crate::cmd_registry::select(self);
     }
 
     fn scrub_host_globals_for_safe(&mut self) {

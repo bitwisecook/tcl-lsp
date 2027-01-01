@@ -1,0 +1,238 @@
+tcl_platform(platform)	windows
+tcl_platform(os)	Windows NT
+tcl_platform(byteOrder)	littleEndian
+tcl_platform(wordSize)	4
+tcl_platform(pointerSize)	8
+tcl_platform(pathSeparator)	;
+shared-library	.dll
+separator	\
+encodings	utf-8 cp1252
+env-case	1 1 1
+cd-case	BASE/Dir BASE
+cd-backslash	BASE/Dir/Sub
+cd-drive	BASE 1
+cd-volume	BASE
+cd-none	error: couldn't change working directory to "nodir": no such file or directory
+cd-file	error: couldn't change working directory to "Dir/File.Txt": not a directory
+normalize-case	BASE/Dir/File.Txt
+normalize-drive	BASE/Dir/Sub/none/X
+normalize-parent	BASE/Dir/File.Txt
+normalize-dot	BASE/Dir/.dot
+exists	1 1 1 1 1 1
+pathtype-drive	absolute
+split-drive	C:/ a b
+dirname-drive	C:/a
+tail-drive	b
+extension-drive	
+rootname-drive	C:/a/b
+nativename-drive	C:\a\b
+pathtype-relative	volumerelative
+split-relative	C: a b
+dirname-relative	C:a
+tail-relative	b
+extension-relative	
+rootname-relative	C:a/b
+nativename-relative	C:a\b
+pathtype-volume	volumerelative
+split-volume	/ a b
+dirname-volume	/a
+tail-volume	b
+extension-volume	
+rootname-volume	/a/b
+nativename-volume	\a\b
+pathtype-share	absolute
+split-share	//host/share a b
+dirname-share	//host/share/a
+tail-share	b
+extension-share	
+rootname-share	//host/share/a/b
+nativename-share	\host\share\a\b
+pathtype-plain	relative
+split-plain	a b
+dirname-plain	a
+tail-plain	b
+extension-plain	
+rootname-plain	a/b
+nativename-plain	a\b
+pathtype-back	relative
+split-back	a b
+dirname-back	a
+tail-back	b
+extension-back	
+rootname-back	a\b
+nativename-back	a\b
+pathtype-up	relative
+split-up	.. a
+dirname-up	..
+tail-up	a
+extension-up	
+rootname-up	../a
+nativename-up	..\a
+pathtype-device	absolute
+split-device	nul
+dirname-device	nul
+tail-device	
+extension-device	
+rootname-device	nul
+nativename-device	nul
+pathtype-long	absolute
+split-long	//?/C:/ a
+dirname-long	//?/C:/
+tail-long	a
+extension-long	
+rootname-long	//?/C:/a
+nativename-long	\?\C:\a
+pathtype-tilde	relative
+split-tilde	~ a
+dirname-tilde	~
+tail-tilde	a
+extension-tilde	
+rootname-tilde	~/a
+nativename-tilde	~\a
+pathtype-colon	volumerelative
+split-colon	a: b
+dirname-colon	a:
+tail-colon	b
+extension-colon	
+rootname-colon	a:b
+nativename-colon	a:b
+pathtype-dots	relative
+split-dots	a . .. b
+dirname-dots	a/./..
+tail-dots	b
+extension-dots	
+rootname-dots	a/./../b
+nativename-dots	a\.\..\b
+join	C:/b C:b C:/b /b //h/s/b
+glob-case	dir/File.Txt dir/b.TXT
+glob-literal	DIR/file.txt
+glob-literal-dir	Dir/FILE.TXT
+glob-back	dir/.dot dir/File.Txt dir/Sub dir/b.TXT dir/run.exe
+glob-escaped	
+glob-wild-dir	Dir/.dot Dir/File.Txt Dir/Sub Dir/b.TXT Dir/run.exe
+glob-wild-both	Dir/Sub
+glob-braces	dir/.dot dir/File.Txt dir/Sub dir/b.TXT dir/run.exe
+glob-range	Dir
+glob-hidden	dir/. dir/.. dir/.dot
+glob-path	dir/File.Txt
+glob-path-back	{dir\File.Txt}
+glob-types	Dir {With Space} x.d
+glob-types-x	dir/Sub dir/run.exe
+glob-join	dir/.dot dir/File.Txt dir/Sub dir/b.TXT dir/run.exe
+glob-sub	dir/Sub/
+glob-none	
+glob-dots	..
+glob-parent	../w/Dir
+glob-slashes	Dir/Sub
+glob-question	dir/b.TXT
+glob-class	dir/b.TXT
+glob-tilde	a~
+glob-space	{With Space}
+glob-dot	x.d
+glob-empty	.
+glob-tails	.dot File.Txt Sub b.TXT run.exe
+glob-tails-path	File.Txt
+glob-absolute	BASE/Dir {BASE/With Space} BASE/a~ BASE/x.d
+glob-volume	BASE/Dir
+glob-drive	C:Dir {C:With Space} C:a~ C:x.d
+glob-drive-dir	C:dir/.dot C:dir/File.Txt C:dir/Sub C:dir/b.TXT C:dir/run.exe
+glob-drive-path	C:dir/.dot C:dir/File.Txt C:dir/Sub C:dir/b.TXT C:dir/run.exe
+type	directory file directory
+attributes	-archive 1 -hidden 0 -longname Dir/File.Txt -readonly 0 -shortname Dir/File.Txt -system 0
+attributes-long	Dir/File.Txt
+attributes-wrong	error: bad option "-permissions": must be -archive, -hidden, -longname, -readonly, -shortname, or -system
+attributes-readonly	1 0
+copy-backslash	Copy.txt
+copy-directory	.dot Copy.txt File.Txt Sub b.TXT run.exe
+delete-case	0
+mkdir-drive	1
+stat	file 1 666
+executable	0 1 1
+open-none	error: couldn't open "none/x": no such file or directory
+open-directory	error: couldn't open "Dir": permission denied
+open-wrong	error: couldn't open "a<b": no such file or directory
+open-device	
+source	BASE\s.tcl
+line-ends	3
+hard-link	file 1
+hard-link-count	2
+delete-inside	0 1
+long-mkdir	1 1
+long-write	7
+long-read	hello\n
+long-exists	1 0 1
+long-glob	file.txt
+long-copy	d.txt file.txt
+long-readonly	1
+long-mtime	1000000000
+long-source	ok
+long-normalize	1
+long-name	1
+long-name-more	1
+long-prefix	1
+long-delete	0
+exec-words	{a b} {} c\"d e\ f\ g\ {h"i j} %PATH% a&b é
+exec-slash	hello
+exec-search	hello
+exec-status	CHILDSTATUS
+exec-none	error: couldn't execute "nosuchprogram": no such file or directory
+exec-script	error: couldn't execute "words.tcl": no such file or directory
+exec-batch	{bat 1 "2 3"} {bat 1 2}
+exec-environment	bar
+exec-pipe	hey
+exec-file	3
+exec-current	0 1 0
+registry-words-none	error: wrong # args: should be "tcl::registry ?-32bit|-64bit? option ?arg ...?"
+registry-words-mode	error: wrong # args: should be "tcl::registry ?-32bit|-64bit? option ?arg ...?"
+registry-words-unknown	error: bad option "foo": must be broadcast, delete, get, keys, set, type, or values
+registry-words-get	error: wrong # args: should be "tcl::registry get keyName valueName"
+registry-words-get-32	error: wrong # args: should be "tcl::registry -32bit get keyName valueName"
+registry-words-set	error: wrong # args: should be "tcl::registry set keyName ?valueName data ?type??"
+registry-words-keys	error: wrong # args: should be "tcl::registry keys keyName ?pattern?"
+registry-words-values	error: wrong # args: should be "tcl::registry values keyName ?pattern?"
+registry-words-delete	error: wrong # args: should be "tcl::registry delete keyName ?valueName?"
+registry-words-type	error: wrong # args: should be "tcl::registry type keyName valueName"
+registry-words-broadcast	error: wrong # args: should be "tcl::registry broadcast keyName ?-timeout milliseconds?"
+registry-words-wrong-mode	error: bad mode "-foo": must be -32bit or -64bit
+registry-words-root	error: bad root name "HKEY_FOO": must be HKEY_LOCAL_MACHINE, HKEY_USERS, HKEY_CLASSES_ROOT, HKEY_CURRENT_USER, HKEY_CURRENT_CONFIG, HKEY_PERFORMANCE_DATA, or HKEY_DYN_DATA
+registry-words-root-case	error: bad root name "hkey_users": must be HKEY_LOCAL_MACHINE, HKEY_USERS, HKEY_CLASSES_ROOT, HKEY_CURRENT_USER, HKEY_CURRENT_CONFIG, HKEY_PERFORMANCE_DATA, or HKEY_DYN_DATA
+registry-words-start	error: bad key "\HKEY_USERS": must start with a valid root
+registry-words-delete-root	error: bad key: cannot delete root keys
+registry-delete-none	
+registry-open-none	WINDOWS 2
+registry-text	{text é 日} sz
+registry-number	-1 dword
+registry-big-endian	7 dword_big_endian
+registry-many	{a {b c} é} multi_sz
+registry-binary	00ff8041
+registry-type-number	abc 99
+registry-wrong-number	error: expected integer but got "x"
+registry-wrong-type	error: bad type "foo": must be none, sz, expand_sz, binary, dword, dword_big_endian, link, multi_sz, or resource_list
+registry-default	dflt
+registry-values	{{} a b m n x y} m
+registry-keys	{T s1} {}
+registry-no-value	WINDOWS 2
+registry-delete-value	WINDOWS 2
+registry-delete	WINDOWS 2
+registry-machine	1
+execok-p1	{BASE\ok\bin\p1.exe}
+execok-p1.exe	{BASE\ok\bin\p1.exe}
+execok-P1	{BASE\ok\bin\P1.exe}
+execok-p2	{BASE\ok\bin\p2.bat}
+execok-p2.bat	{BASE\ok\bin\p2.bat}
+execok-p3	{BASE\ok\bin\p3.cmd}
+execok-p4	{BASE\ok\bin\p4.com}
+execok-p6	
+execok-q	{BASE\ok\sp ace\q.exe}
+execok-ok/here	{ok\here.exe}
+execok-ok/here.exe	{ok\here.exe}
+execok-ok/dir	
+execok-./ok/bin/p2	{.\ok\bin\p2.bat}
+execok-tclvmtest	{C:\Program Files\x y\t.exe}
+execok-nope	
+execok-	
+execok-a/b/c	
+execok-system	1 {/c dir}
+execok-current	{{.\here.exe}} {}
+registry-package	Software
+delete	0

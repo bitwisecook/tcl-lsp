@@ -71,6 +71,7 @@ pub mod path;
 pub mod platform;
 pub mod prefix;
 pub mod regex;
+pub mod registry;
 pub mod representation;
 pub mod scan;
 pub mod script_library;

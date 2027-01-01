@@ -25,8 +25,8 @@ use tcl_dialect::TclVersion;
 use tcl_platform::{Access, Env, Filesystem, Host, HostError, Metadata};
 
 use crate::error::CmdError;
-use crate::files::{posix_error, type_name};
-use crate::path::{home_directory, translate};
+use crate::files::{attribute, posix_error, type_name};
+use crate::path::{PathReading, home_directory, translate};
 use crate::prefix::OptionTable;
 
 const OPTIONS: OptionTable<'static> = OptionTable::abbreviating(
@@ -216,7 +216,10 @@ impl Request {
     /// of the names to look for.
     fn split_path(&mut self, release: TclVersion) {
         let path = self.prefix.take().unwrap_or_default();
-        let last = path.rfind('/').map_or(0, |at| at + 1);
+        let windows = reads_windows(release);
+        let last = path
+            .rfind(|c| c == '/' || (windows && matches!(c, '\\' | ':')))
+            .map_or(0, |at| at + 1);
         if last == path.len() {
             self.prefix = Some(path);
             return;
@@ -224,7 +227,7 @@ impl Request {
         if last > 0 {
             self.prefix = Some(match &path[..last - 1] {
                 directory if directory.contains(['/', '\\']) => directory.to_owned(),
-                directory => format!("{directory}/"),
+                _ => path[..last].to_owned(),
             });
         } else if release >= TclVersion::V8_5 {
             self.tails = false;
@@ -286,13 +289,15 @@ pub fn glob<W: AsRef<str>>(
             .collect()
     };
     let mut names = Vec::new();
+    let windows = reads_windows(release);
     if let Some(fs) = host.filesystem() {
         let search = Search {
             fs,
             env: host.env(),
             release,
             types: types.as_ref(),
-            nocase: release >= TclVersion::V9_1 && fs.macos_glob_nocase(),
+            nocase: windows || release >= TclVersion::V9_1 && fs.macos_glob_nocase(),
+            windows,
         };
         for pattern in &patterns {
             match search.pattern(pattern, &request) {
@@ -322,6 +327,10 @@ pub fn glob<W: AsRef<str>>(
         ));
     }
     Ok(names)
+}
+
+const fn reads_windows(release: TclVersion) -> bool {
+    matches!(PathReading::of_release(release), PathReading::Windows(_))
 }
 
 /// `name` in `directory`.
@@ -368,6 +377,7 @@ struct Search<'h> {
     release: TclVersion,
     types: Option<&'h Types>,
     nocase: bool,
+    windows: bool,
 }
 
 impl Search<'_> {
@@ -382,28 +392,33 @@ impl Search<'_> {
                 (home, &pattern[pattern.len() - rest.len()..])
             };
             let mut skip = head.len();
-            if !head.is_empty() && !head.ends_with('/') {
+            if !head.is_empty() && !self.ends_element(&head) {
                 if request.prefix.is_some() && request.stem.is_none() {
                     head.push('/');
                     rest = rest.strip_prefix('/').unwrap_or(rest);
                 }
                 skip += 1;
             }
-            self.descend(&mut found, Some(&head), rest)?;
+            self.descend(&mut found, Some(&head), rest, true)?;
             if request.tails {
-                strip(&mut found, skip, pattern);
+                self.strip(&mut found, skip, pattern);
             }
             return Ok(found);
         }
         let mut rest = pattern;
         let mut prefix = request.prefix.clone();
+        // C's `TCL_GLOBMODE_DIR`.
+        let mut directory = request.stem.is_none();
         if prefix.is_none() && self.release < TclVersion::V9_0 && pattern.starts_with('~') {
             let [home, after] = self.expand_home(pattern)?;
             rest = &pattern[pattern.len() - after.len()..];
-            rest = rest.strip_prefix(['/', '\\']).unwrap_or(rest);
+            rest = rest.strip_prefix(['/', '\\', ':']).unwrap_or(rest);
             prefix = Some(home);
         }
-        if prefix.is_none()
+        if self.windows && prefix.is_none() {
+            directory = false;
+            (prefix, rest) = self.windows_prefix(rest);
+        } else if prefix.is_none()
             && rest.starts_with('/')
             && (self.release < TclVersion::V9_0 || !rest.starts_with("//"))
         {
@@ -421,15 +436,88 @@ impl Search<'_> {
                     found.push(prefix.clone());
                 }
             }
-            _ => self.descend(&mut found, prefix.as_deref(), rest)?,
+            _ => self.descend(&mut found, prefix.as_deref(), rest, directory)?,
         }
         if request.tails
             && let Some(prefix) = &prefix
         {
-            let separator = usize::from(!prefix.is_empty() && !prefix.ends_with('/'));
-            strip(&mut found, prefix.len() + separator, pattern);
+            let separator = usize::from(!prefix.is_empty() && !self.ends_element(prefix));
+            self.strip(&mut found, prefix.len() + separator, pattern);
         }
         Ok(found)
+    }
+
+    /// Whether `c` ends an element of a pattern. To 8.4 on Windows a `:` does,
+    /// and to later releases only in the prefix.
+    fn separates(&self, c: u8) -> bool {
+        c == b'/' || self.windows && (c == b'\\' || c == b':' && self.release < TclVersion::V8_5)
+    }
+
+    /// Whether another name can follow `directory` at once.
+    fn ends_element(&self, directory: &str) -> bool {
+        directory.ends_with('/') || self.windows && directory.ends_with(['\\', ':'])
+    }
+
+    /// An entry that the host listed for `directory`.
+    fn entry(&self, directory: &str, name: &str) -> String {
+        // 8.5 and 8.6 add a `/` after a `\`.
+        let doubles = (TclVersion::V8_5..TclVersion::V9_0).contains(&self.release);
+        if self.ends_element(directory) && !(doubles && directory.ends_with('\\')) {
+            format!("{directory}{name}")
+        } else {
+            child(directory, name)
+        }
+    }
+
+    /// The prefix `TclGlob` takes off a pattern on Windows, where it is given
+    /// none: a drive with its separators, the share, or for a `/` the root of
+    /// the current drive.
+    fn windows_prefix<'p>(&self, pattern: &'p str) -> (Option<String>, &'p str) {
+        let bytes = pattern.as_bytes();
+        if let [letter, b':', ..] = bytes
+            && letter.is_ascii()
+        {
+            let mut prefix = pattern[..1].to_owned();
+            let mut at = 1;
+            loop {
+                match bytes[at..] {
+                    [b'\\', next @ (b'/' | b'\\' | b':'), ..] => {
+                        prefix.push(if next == b'\\' { '/' } else { char::from(next) });
+                        at += 2;
+                    }
+                    [next @ (b'/' | b':'), ..] => {
+                        prefix.push(char::from(next));
+                        at += 1;
+                    }
+                    _ => return (Some(prefix), &pattern[at..]),
+                }
+            }
+        }
+        if !matches!(bytes, [b'/', ..] | [b'\\', b'\\', ..]) {
+            return (None, pattern);
+        }
+        let (root, rest) = crate::path::windows_root(pattern, self.release);
+        if root != "/" {
+            return (Some(root), rest);
+        }
+        let cwd = self.env.cwd().unwrap_or_default();
+        let drive = cwd.get(..3).unwrap_or("/").to_owned();
+        (
+            Some(drive),
+            &pattern[if bytes[0] == b'/' { 1 } else { 2 }..],
+        )
+    }
+
+    /// `-tails`: drop the first `skip` bytes, those of the directory.
+    fn strip(&self, names: &mut [String], skip: usize, pattern: &str) {
+        for name in names {
+            *name = if name.len() == skip {
+                let rooted = pattern.bytes().next().is_some_and(|c| self.separates(c));
+                if rooted { "/" } else { "." }.to_owned()
+            } else {
+                name.get(skip..).unwrap_or_default().to_owned()
+            };
+        }
     }
 
     /// `DoTildeSubst` on the first element of `name`: the home directory it
@@ -438,11 +526,13 @@ impl Search<'_> {
         let Some(user) = name.strip_prefix('~') else {
             return Ok([String::new(), name.to_owned()]);
         };
-        let end = user
-            .find("\\/")
-            .into_iter()
-            .chain(user.find('/'))
-            .min()
+        let ends = |c: u8| c == b'/' || self.windows && matches!(c, b'\\' | b':');
+        let bytes = user.as_bytes();
+        let end = (0..user.len())
+            .find(|&at| match bytes[at] {
+                b'\\' => bytes.get(at + 1).is_some_and(|&next| ends(next)),
+                c => ends(c),
+            })
             .unwrap_or(user.len());
         let user_name = &user[..end];
         let home =
@@ -465,23 +555,48 @@ impl Search<'_> {
             .map(|native| String::from_utf8_lossy(&native).into_owned())
     }
 
+    /// A literal `element` after `head`, `last` in its pattern or not.
+    fn child_on_windows(
+        &self,
+        head: &str,
+        element: &str,
+        is_directory: bool,
+        last: bool,
+    ) -> String {
+        let volume =
+            self.ends_element(head) && (self.release >= TclVersion::V9_0 || !head.ends_with('\\'));
+        let adjoins = if is_directory {
+            volume && !element.is_empty()
+        } else {
+            head.ends_with(['/', '\\']) || element.is_empty() || !last && volume
+        };
+        format!("{head}{}{element}", if adjoins { "" } else { "/" })
+    }
+
     /// `DoGlob`: what `pattern` matches in `directory`, or in the working
-    /// directory.
+    /// directory. To Windows a prefix that is no whole directory joins
+    /// otherwise, hence `is_directory`.
     fn descend(
         &self,
         found: &mut Vec<String>,
         directory: Option<&str>,
         pattern: &str,
+        is_directory: bool,
     ) -> Result<(), CmdError> {
         let mut start = 0;
         let mut separators = String::new();
         loop {
             match pattern.as_bytes()[start..] {
-                [b'/', ..] => start += 1,
-                [b'\\', b'/', ..] => start += 2,
+                [b'\\', next, ..] if self.separates(next) => {
+                    start += 2;
+                    separators.push(if next == b'\\' { '/' } else { char::from(next) });
+                }
+                [next, ..] if next != b'\\' && self.separates(next) => {
+                    start += 1;
+                    separators.push(char::from(next));
+                }
                 _ => break,
             }
-            separators.push('/');
         }
         let rooted = !separators.is_empty();
         // 8.4 keeps each separator it was given.
@@ -499,7 +614,7 @@ impl Search<'_> {
                     let comma = position_outside_braces(inside, b',');
                     let one = &inside[..comma.unwrap_or(inside.len())];
                     let chosen = format!("{}{one}{}", &pattern[..open], &pattern[close + 1..]);
-                    self.descend(found, head.as_deref(), &chosen)?;
+                    self.descend(found, head.as_deref(), &chosen, is_directory)?;
                     match comma {
                         Some(comma) => inside = &inside[comma + 1..],
                         None => return Ok(()),
@@ -535,7 +650,7 @@ impl Search<'_> {
                 if as_written {
                     directory.push('/');
                 }
-                self.descend(found, Some(&directory), &rest[1..])?;
+                self.descend(found, Some(&directory), &rest[1..], true)?;
                 if guarded {
                     for name in &mut found[before..] {
                         name.drain(..2);
@@ -546,17 +661,21 @@ impl Search<'_> {
         }
         let joined = match &head {
             Some(head) if as_written => format!("{head}{element}"),
+            Some(head) if self.windows => {
+                self.child_on_windows(head, element, is_directory, rest.is_empty())
+            }
             Some(head) => child(head, element),
             None => element.to_owned(),
         };
         if !rest.is_empty() {
-            return self.descend(found, Some(&joined), rest);
+            return self.descend(found, Some(&joined), rest, true);
         }
         self.keep(
             found,
             match joined.as_str() {
                 "" if rooted => "/".to_owned(),
                 "" => ".".to_owned(),
+                _ if as_written && self.windows => joined.replace('\\', "/"),
                 _ => joined,
             },
         )
@@ -575,12 +694,12 @@ impl Search<'_> {
         let mut bytes = pattern.bytes().enumerate();
         while let Some((at, byte)) = bytes.next() {
             match byte {
-                b'/' => return Ok(Element::Plain(at)),
                 b'\\' => {
-                    if let Some((_, b'/')) = bytes.next() {
+                    if bytes.next().is_some_and(|(_, next)| self.separates(next)) {
                         return Ok(Element::Plain(at));
                     }
                 }
+                _ if self.separates(byte) => return Ok(Element::Plain(at)),
                 b'{' => {
                     return position_outside_braces(&pattern[at + 1..], b'}')
                         .map(|close| Element::Braces(at, at + 1 + close))
@@ -619,11 +738,14 @@ impl Search<'_> {
             || pattern.starts_with("\\.");
         let own = [".", ".."].map(str::to_owned);
         for name in own.into_iter().chain(entries) {
-            if name.starts_with('.') == hidden
+            // On Windows only an attribute hides a file.
+            let listed = name.starts_with('.') == hidden
+                || self.windows && !matches!(name.as_str(), "." | "..");
+            if listed
                 && tcl_syntax::glob::string_case_match(pattern, &name, self.nocase)
-                && types.is_none_or(|types| self.is_of(&child(&native, &name), types))
+                && self.is_listed(&self.entry(&native, &name), types)
             {
-                found.push(child(named, &name));
+                found.push(self.entry(named, &name));
             }
         }
         Ok(())
@@ -652,14 +774,50 @@ impl Search<'_> {
     /// there and of the types asked for.
     fn keep(&self, found: &mut Vec<String>, name: String) -> Result<(), CmdError> {
         let native = self.native(&name)?;
-        let there = match self.types {
-            Some(types) => self.is_of(&native, types),
-            None => self.fs.symlink_metadata(&native).is_ok(),
-        };
-        if there {
+        if self.is_listed(&native, self.types)
+            && (self.types.is_some() || self.fs.symlink_metadata(&native).is_ok())
+        {
             found.push(name);
         }
         Ok(())
+    }
+
+    fn is_listed(&self, native: &str, types: Option<&Types>) -> bool {
+        if self.windows {
+            return self.is_of_on_windows(native, types);
+        }
+        types.is_none_or(|types| self.is_of(native, types))
+    }
+
+    /// `NativeMatchType` of `tclWinFile.c`, which goes by the attributes.
+    fn is_of_on_windows(&self, native: &str, types: Option<&Types>) -> bool {
+        let Ok(bits) = self.fs.attribute_bits(native) else {
+            // A directory can list a name that only `\\?\` reaches.
+            return types.is_none();
+        };
+        // Some releases of Windows call the root of a drive hidden.
+        let drive = native.strip_suffix(['/', '\\']).unwrap_or(native);
+        let root = drive.is_empty() || drive.len() == 2 && drive.ends_with(':');
+        let hidden = bits & attribute::HIDDEN != 0 && !root;
+        let Some(types) = types else {
+            return !hidden;
+        };
+        let read_only = bits & attribute::READONLY != 0;
+        let is_directory = bits & attribute::DIRECTORY != 0;
+        hidden == types.hidden
+            && (read_only || !types.readonly)
+            && types.access.iter().all(|&access| match access {
+                Access::Read => true,
+                Access::Write => !read_only,
+                Access::Execute => is_directory || self.fs.accessible(native, access),
+            })
+            && (types.kinds.is_empty()
+                || types.kinds.iter().any(|&kind| match kind {
+                    "directory" => is_directory,
+                    "file" => !is_directory,
+                    "link" => bits & attribute::REPARSE_POINT != 0,
+                    _ => false,
+                }))
     }
 
     /// `NativeMatchType`: links are followed, but a link is one of kind `l`
@@ -696,17 +854,5 @@ impl Search<'_> {
         } else {
             meta.mode & 0o222 != 0
         }
-    }
-}
-
-/// `-tails`: drop the first `skip` bytes, those of the directory.
-fn strip(names: &mut [String], skip: usize, pattern: &str) {
-    for name in names {
-        *name = if name.len() == skip {
-            let own = if pattern.starts_with('/') { "/" } else { "." };
-            own.to_owned()
-        } else {
-            name.get(skip..).unwrap_or_default().to_owned()
-        };
     }
 }

@@ -65,6 +65,7 @@ mod cmd_oo;
 mod cmd_package;
 mod cmd_prefix;
 mod cmd_regexp;
+mod cmd_registry;
 mod cmd_string;
 mod cmd_string_is;
 mod cmd_switch;
