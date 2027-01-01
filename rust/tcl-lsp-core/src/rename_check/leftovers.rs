@@ -200,6 +200,13 @@ pub(super) struct Place<'a> {
     pub(super) whole: bool,
 }
 
+/// Whether the first letter of `name` belongs to a backslash at the end of
+/// `before`, as in `\name`: Tcl puts a line end and `ame` there.
+fn starts_in_an_escape(before: &str, name: &str) -> bool {
+    let backslashes = before.len() - before.trim_end_matches('\\').len();
+    backslashes % 2 == 1 && name.starts_with(['a', 'b', 'f', 'n', 'r', 't', 'v'])
+}
+
 #[derive(Clone, Copy)]
 pub(super) struct Scan<'p, 'a> {
     pub(super) program: &'p Program<'a>,
@@ -219,6 +226,10 @@ impl<'p> Scan<'p, '_> {
                 return None;
             }
             let (statement, index) = file.statement_at(start)?;
+            let is_replaced = statement.command.argv[index].kind != TokenType::Str;
+            if is_replaced && starts_in_an_escape(&source[..at], name) {
+                return None;
+            }
             let whole = statement
                 .command
                 .texts

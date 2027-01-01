@@ -878,3 +878,25 @@ fn a_call_through_a_value_that_names_the_ensemble_refuses() {
         "line 3",
     );
 }
+
+#[test]
+fn a_letter_that_a_backslash_replaces() {
+    let fill = "proc fill {v t} {upvar 1 $v x; set x $t}\n";
+    becomes(
+        &format!("{fill}proc go {{|n}} {{fill r \"a\\n\"; return \"$n\\n$r\"}}\ngo 3\n"),
+        "fresh",
+        &format!("{fill}proc go {{fresh}} {{fill r \"a\\n\"; return \"$fresh\\n$r\"}}\ngo 3\n"),
+    );
+    for text in ["{\\n}", "\"\\\\n\""] {
+        refused(
+            &format!("{fill}proc go {{|n}} {{fill r {text}; return $n}}\ngo 3\n"),
+            "fresh",
+            "caller",
+        );
+    }
+    refused(
+        &format!("{fill}proc go {{|s}} {{fill r \"\\s\"; return $s}}\ngo 3\n"),
+        "fresh",
+        "caller",
+    );
+}

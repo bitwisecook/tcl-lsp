@@ -209,7 +209,7 @@ pub fn refusal_while(
         &moved::find,
         &leftovers::uncertain_edit,
         &|program| ordinary::compared_pattern_loses_it(program, new_name),
-        &measured::find,
+        &|program| measured::find(program, new_name),
         &callers::reached_by_a_value,
     ];
     let finding = steps

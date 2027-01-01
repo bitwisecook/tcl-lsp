@@ -1169,3 +1169,29 @@ fn a_rename_names_each_class_of_the_family() {
         );
     }
 }
+
+#[test]
+fn a_class_beside_a_look_for_other_commands() {
+    let class = "oo::class create |Kid {method m {} {return m}}\n[Kid new] m\n";
+    for other in [
+        "proc go {} {string length [namespace which other]}",
+        "puts [string length [info commands ::_*]]",
+    ] {
+        changes(&format!("{class}{other}\n"), "Kid", "Fresh");
+    }
+    for own in [
+        "puts [string length [namespace which Kid]]",
+        "puts [string length [info commands ::K*]]",
+        "puts [string length [info commands {::[JKL]id}]]",
+        "puts [string length [info commands \\x4bid]]",
+        "puts [string length [info commands $pattern]]",
+        // Finds the new name.
+        "puts [string length [info commands ::F*]]",
+    ] {
+        refused(
+            &format!("{class}{own}\n"),
+            "Fresh",
+            "characters of the name",
+        );
+    }
+}
