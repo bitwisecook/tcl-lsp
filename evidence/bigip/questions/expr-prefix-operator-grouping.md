@@ -2,7 +2,7 @@
 
 - **Status:** answered on 21.1
 - **Asked by:** `docs/work/name-handling/bigip-name-checks.md` section 6 item 12
-- **Waiting on it:** `UNARY_BP` in `rust/tcl-syntax/src/expr/parser.rs`; `rust/tcl-irule-test/tcl/expr_ops.tcl`
+- **Waiting on it:** `UNARY_BP` in `rust/tcl-syntax/src/expr/parser.rs`; [`expr_ops.tcl`](https://github.com/bitwisecook/bigip-irule-testing/blob/main/tcl/expr_ops.tcl)
 - **Releases wanted:** 21.x only (owner decision, 28 November 2026); 17.1.x and 17.5.x are out of scope for now
 
 ## Why it is asked
@@ -38,7 +38,7 @@ From `docs/work/name-handling/bigip-name-checks.md` section 6 item 12:
     naming question. The compiler groups `! A contains B` as
     `(! A) contains B` (`UNARY_BP` in `rust/tcl-syntax/src/expr/parser.rs`
     against the F5 comparison rows in `rust/tcl-dialect/src/model/expr_grammar.rs`);
-    `rust/tcl-irule-test/tcl/expr_ops.tcl` groups it as `! (A contains B)`.
+    [`expr_ops.tcl`](https://github.com/bitwisecook/bigip-irule-testing/blob/main/tcl/expr_ops.tcl) groups it as `! (A contains B)`.
     Run in TMM `RULE_INIT`:
     `log local0. "[catch {expr {! "abc" contains "z"}} r1] $r1 | [catch {expr {not 1 starts_with ""}} r2] $r2"`.
     If TMM groups the comparison tighter than the prefix operator, `UNARY_BP`

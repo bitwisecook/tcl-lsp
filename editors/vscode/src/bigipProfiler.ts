@@ -29,7 +29,7 @@ import {
 } from "./bigipProfilerSource";
 
 const PROFILER_CLI_REQUIRED =
-  "The profiler needs f5-query 2.2.8 or later on PATH: https://github.com/bitwisecook/f5q-rs/releases";
+  "The profiler needs f5-query 2.2.8 or later on PATH: https://github.com/bitwisecook/f5-cli/releases";
 
 type Action = "timing" | "connections" | "replay" | "disassemble";
 

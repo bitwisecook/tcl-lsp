@@ -46,6 +46,9 @@ completion, arity checks, per-event command validity, and side-effect
 classification all come from one source of truth. See
 [kcs-feature-event-registry.md](docs/kcs/features/kcs-feature-event-registry.md).
 
+The Rust bytecode library can decode native BIG-IP TMM instruction streams
+for 21.1.0.1 build 0.0.26. See the [TMM instruction encoding](docs/design/f5/bigip-tmm-bytecode.md).
+
 ## BIG-IP configuration support
 
 Open a BIG-IP `.conf` or `.scf` file to get syntax highlighting, object
@@ -68,7 +71,7 @@ material, and non-administrative shell access — and lists each as a
 stable-id, severity-ranked finding with remediation guidance. Detection never
 authenticates to a device or makes a network request, and no password, hash,
 salt, or other secret value ever appears in a finding. See
-[kcs-feature-bigip-report-security-tab.md](docs/kcs/features/kcs-feature-bigip-report-security-tab.md).
+the [Security tab guide](https://github.com/bitwisecook/bigip-report/blob/main/docs/security-tab.md).
 
 ```
 # BIG-IP config file (bigip.conf)
@@ -96,8 +99,15 @@ the `tcl` CLI. Verbs:
 | `irule` | iRules-specific analysis (events, commands, references) |
 | `extract` / `convert` | Read UCS/SCF archives, including passphrase-protected ones |
 
-Install it with the [one-line installer](INSTALL-cli.md), or build it from
-source with `make rust-f5`.
+`f5` is released from [F5 CLI](https://github.com/bitwisecook/f5-cli/releases).
+Install it with the F5Q installer, or pick `f5` in the tcl-lsp installer, which
+fetches the same verified release:
+
+```sh
+curl -fsSL https://github.com/bitwisecook/f5-cli/releases/latest/download/install.sh | sh
+```
+
+To build it yourself, follow the [source build instructions](https://github.com/bitwisecook/f5-cli/blob/main/README.md#build-from-source).
 
 ### The verbs in detail
 
@@ -267,7 +277,7 @@ Verb notes:
 
 - [KCS: feature — `f5 query` plugins](docs/kcs/features/kcs-feature-f5-query-renderers.md)
   — built-in plugin catalogue and CLI flag reference.
-- [Design — `f5 query` plugin contract](docs/design/f5/f5-query-renderer-contract.md)
+- [Design — `f5 query` plugin contract](https://github.com/bitwisecook/f5q-rs/blob/main/docs/design/f5/f5-query-renderer-contract.md)
   — formal contracts, registration lifecycle, error mapping.
 
 In VS Code, run the command palette entry **Tcl: Generate BIG-IP
@@ -281,8 +291,8 @@ for the full options reference.
 `f5 query` is a jq-flavoured DSL over the BIG-IP object model: filter, project,
 join, and transform objects, and write the result back as tmsh. It is
 deliberately jq-shaped so jq idioms transfer; the divergences are documented in
-[docs/references/f5_query/dsl.md](docs/references/f5_query/dsl.md) and
-[builtins.md](docs/references/f5_query/builtins.md).
+[docs/references/f5_query/dsl.md](https://github.com/bitwisecook/f5q-rs/blob/main/docs/references/f5_query/dsl.md) and
+[builtins.md](https://github.com/bitwisecook/f5q-rs/blob/main/docs/references/f5_query/builtins.md).
 
 Worked how-tos, each a KCS note:
 
@@ -303,9 +313,10 @@ Worked how-tos, each a KCS note:
 
 ## Scripting the query engine from Python
 
-The query engine is also importable. The package is `f5report` under
-`rust/bigip-report-gen/python`, backed by the native `_engine` extension, so
-the Python surface and the `f5` binary share one implementation:
+The query engine is also importable. The package is `f5report` in
+[bigip-report](https://github.com/bitwisecook/bigip-report/tree/main/bindings/python),
+backed by the native `_engine` extension, so the Python surface and the `f5`
+binary share one implementation:
 
 ```python
 import f5report
@@ -320,23 +331,23 @@ The renderers are the same set the CLI exposes — see
 ## BIG-IP report generator
 
 Point it at a UCS or SCF and it produces a single standalone HTML report — no
-server, no network. There is a
-[browser build](https://bitwisecook.github.io/tcl-lsp/bigip-report-generator/)
+server, no network. It is maintained in
+[bigip-report](https://github.com/bitwisecook/bigip-report). There is a
+[browser build](https://bitwisecook.github.io/bigip-report/bigip-report-generator/)
 that runs the whole generator in WASM (your config never leaves the page), and
-an [example report](https://bitwisecook.github.io/tcl-lsp/bigip-report-demo/).
+an [example report](https://bitwisecook.github.io/bigip-report/bigip-report-demo/).
 
 Per-tab notes:
 
-- [Security tab](docs/kcs/features/kcs-feature-bigip-report-security-tab.md) — offline, high-confidence findings
+- [Security tab](https://github.com/bitwisecook/bigip-report/blob/main/docs/security-tab.md) — offline, high-confidence findings
 - [CVE applicability (VEX)](docs/kcs/features/kcs-feature-bigip-vex.md) — configuration evidence, in-report statement editing, and CycloneDX import and export
-- [APM tab](docs/kcs/features/kcs-feature-bigip-report-apm-tab.md) — access policy objects
-- [Profile defaults](docs/kcs/features/kcs-feature-bigip-report-profile-defaults.md) — versioned `profile_base.conf` resolution
+- [APM tab](https://github.com/bitwisecook/bigip-report/blob/main/docs/apm-tab.md) — access policy objects
+- [Profile defaults](https://github.com/bitwisecook/bigip-report/blob/main/docs/profile-defaults.md) — versioned `profile_base.conf` resolution
 - [BIG-IP registry](docs/kcs/features/kcs-feature-bigip-registry.md) — the object model behind all of it
 
-Build a self-contained `.pyz` with `make build-report-pyz`, or the in-browser
-build with `make report-wasm`.
-
-Export CycloneDX VEX with `bigip-report-gen device.ucs --vex -o device.vex.cdx.json`.
+bigip-report's README covers the native CLI, the self-contained `.pyz`, and the
+in-browser build. Export CycloneDX VEX with
+`bigip-report-gen device.ucs --vex -o device.vex.cdx.json`.
 The [Security panel screenshot](docs/screenshots/bigip-report-vex.png) shows how the report presents a finding.
 
 ## Secret handling
@@ -425,16 +436,23 @@ named `/Common/web-pool` becomes a derived name that keeps the partition and
 stays distinct from the same pool name in another partition. Every rendering
 derives the name the same way and records the BIG-IP path in the object's
 description, so nothing about the original is lost. The
-[output contract](docs/design/f5/xc-translation-output-contract.md) has the
+[output contract](https://github.com/bitwisecook/f5-xc-rs/blob/main/docs/translation-output-contract.md) has the
 details.
 
 ## iRule Event Orchestrator (test framework)
 
+Run off-box iRule tests with [bigip-irule-testing](https://github.com/bitwisecook/bigip-irule-testing).
+From a checkout, generate a scaffold with
+`tclsh irule-test.tcl generate rule.irul > rule_test.tcl` and run it with
+`tclsh irule-test.tcl run rule_test.tcl`.
+
 Generate and run deterministic tests for F5 iRules.  The framework simulates
 BIG-IP's event lifecycle, pool selection, data groups, and multi-TMM CMP
-behaviour in a standard `tclsh`.
+behaviour in a standard `tclsh`. This example runs from the harness checkout.
 
 ```tcl
+source [file join [file dirname [info script]] tcl harness.tcl]
+
 ::orch::configure_tests \
     -profiles {TCP HTTP} \
     -irule { when HTTP_REQUEST { pool web_pool } } \
@@ -445,13 +463,22 @@ behaviour in a standard `tclsh`.
     ::orch::assert_that pool_selected equals "web_pool"
 }
 
-exit [::orch::done]
+::orch::run_and_exit
 ```
 
 The `generate-test` Claude Code skill and the `generate_irule_test` MCP tool analyse an
 iRule's control-flow graph to produce test cases automatically.  For iRules
 with CMP-sensitive patterns (`static::` writes in hot events, `table` shared
 state), multi-TMM scenarios using fakeCMP distribution are included.
+
+Use the session table to test shared counters across TMMs, timeouts, and
+which entries survive a simulated worker failure. The test runner can
+simulate cluster copies and traffic-group peer promotion.
+[Testing SessionDB failover](docs/kcs/kcs-howto-test-sessiondb-failover.md)
+
+For `llookup` tests in the in-process runner, build the multimap and each
+pair with `list`. A single match returns its value directly, including
+values that contain spaces. [Testing `llookup`](docs/kcs/kcs-howto-test-irules-llookup.md)
 
 ## iRules diagnostic codes
 
@@ -564,5 +591,5 @@ agent. See [AI tooling](README.md#ai-tooling) for the shared setup.
 
 - [Main README](README.md) — the language server, editors, and everything dialect-agnostic
 - [Feature index](docs/kcs/features/README.md) — every feature, one note each
-- [f5-query DSL reference](docs/references/f5_query/dsl.md)
-- [F5 examples](docs/f5-query-examples.md)
+- [f5-query DSL reference](https://github.com/bitwisecook/f5q-rs/blob/main/docs/references/f5_query/dsl.md)
+- [F5 examples](https://github.com/bitwisecook/f5q-rs/blob/main/docs/f5-query-examples.md)

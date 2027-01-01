@@ -28,6 +28,10 @@ f5 validate bigip.conf --format sarif > findings.sarif
 
 ## How to use
 
+`f5` (the `f5-query` binary) is released from
+[f5-cli](https://github.com/bitwisecook/f5-cli/releases); the tcl-lsp
+installer installs it from there.
+
 The verbs group by what you are doing.
 
 ### Acquire

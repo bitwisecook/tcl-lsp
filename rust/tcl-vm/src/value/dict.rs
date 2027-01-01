@@ -163,7 +163,7 @@ impl Value {
         let rep = Rc::new(DictRep::new(pairs, None));
         // A list that repeats a key can only be read back from its string.
         if rep.pairs.len() < entries.len() {
-            self.to_text();
+            let _ = self.to_text();
         }
         *self.0.intrep.borrow_mut() = IntRep::Dict(Rc::clone(&rep));
         self.0.string_typed.set(false);

@@ -2,7 +2,7 @@
 
 tcl-lsp is a Tcl language server and toolchain: a native Rust workspace under
 `rust/` (`[workspace] members` in `Cargo.toml` is the list) that builds the
-released binaries — `tcl-lsp-server`, `tcl`, `f5-query`, `tcl-mcp` — plus
+released binaries — `tcl-lsp-server`, `tcl`, `tcl-mcp` — plus
 editor integrations under `editors/` (VS Code, Zed, JetBrains, Neovim, Emacs,
 Helix, Sublime) and the WASM runtime the compiler targets under
 `runtime/rust/`. It covers Tcl 8.4–9.1, F5 iRules/iApps, and the EDA dialects.
