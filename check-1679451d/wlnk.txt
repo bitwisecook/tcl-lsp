@@ -1,0 +1,14 @@
+8.6 3472 {'never': 1990, 'true': 1338, 'some': 144}
+p10b2 {'true': 912, 'some': 8, 'never': 100, 'error': 0}
+p10rb {'true': 204, 'some': 8, 'never': 148, 'error': 0}
+v227 {'true': 744, 'some': 40, 'never': 392, 'error': 0}
+p10b2 against p10rb: true LOST 0 {} {} {} {} []
+p10b2 against p10rb: some LOST 0 {} {} {} {} []
+p10b2 against p10rb: true GAINED 708 {'globalz': 276, 'none': 276, 'global': 26, 'nsup': 26, 'up0': 26, 'up0ns': 26, 'upcfg': 26, 'var': 26} {'un': 170, 'unb': 170, '-': 92, 'condun': 92, 'cun': 92, 'ifun': 92} {'c': 168, 'cm': 168, 'plain': 144, 'fe': 60, 'if': 60, 'rc': 60, 'try': 48} {'z': 168, 'list': 84, 'parm': 84, 'puts': 72, 'unset': 72, 'sv': 60, 'eval': 36, 'help': 36, 'quote': 36} 
+p10b2 against p10rb: never NEW FALSE 0 {} {} {} {} []
+p10b2 against p10rb: never FALSE GONE 48 {'global': 8, 'nsup': 8, 'up0': 8, 'up0ns': 8, 'upcfg': 8, 'var': 8} {'un': 24, 'unb': 24} {'plain': 24, 'try': 24} {'brace': 24, 'sv': 24} ['global.un.plain.brace', 'global.un.plain.sv', 'global.un.try.brace', 'global.un.try.sv', 'global.unb.plain.brace', 'global.unb.plain.sv']
+p10b2 against v227: true LOST 24 {'global': 4, 'nsup': 4, 'up0': 4, 'up0ns': 4, 'upcfg': 4, 'var': 4} {'un': 12, 'unb': 12} {'c': 12, 'cm': 12} {'zsv': 24} ['global.un.c.zsv', 'global.un.cm.zsv', 'global.unb.c.zsv', 'global.unb.cm.zsv', 'nsup.un.c.zsv', 'nsup.un.cm.zsv']
+p10b2 against v227: some LOST 32 {'nsup': 6, 'up0ns': 6, 'upcfg': 6, 'var': 6, 'global': 4, 'up0': 4} {'un': 16, 'unb': 16} {'if': 32} {'list': 12, 'parm': 12, 'sv': 8} ['global.un.if.list', 'global.un.if.parm', 'global.unb.if.list', 'global.unb.if.parm', 'nsup.un.if.list', 'nsup.un.if.parm']
+p10b2 against v227: true GAINED 192 {'globalz': 72, 'none': 72, 'global': 8, 'nsup': 8, 'up0': 8, 'up0ns': 8, 'upcfg': 8, 'var': 8} {'un': 48, 'unb': 48, '-': 24, 'condun': 24, 'cun': 24, 'ifun': 24} {'plain': 144, 'try': 48} {'z': 48, 'puts': 24, 'unset': 24, 'list': 24, 'parm': 24, 'eval': 12, 'help': 12, 'quote': 12, 'source': 12} 
+p10b2 against v227: never NEW FALSE 0 {} {} {} {} []
+p10b2 against v227: never FALSE GONE 292 {'global': 50, 'up0': 50, 'nsup': 48, 'up0ns': 48, 'upcfg': 48, 'var': 48} {'un': 146, 'unb': 146} {'cm': 92, 'c': 80, 'rc': 40, 'fe': 32, 'plain': 24, 'try': 24} {'sv': 64, 'list': 48, 'parm': 48, 'brace': 32, 'eval': 24, 'help': 24, 'quote': 24, 'source': 24, 'args': 4} ['global.un.c.eval', 'global.un.c.help', 'global.un.c.list', 'global.un.c.parm', 'global.un.c.quote', 'global.un.c.source']

@@ -1,0 +1,31 @@
+8.6 seed 1 2500 {'never': 1222, 'true': 1206, 'error': 72}
+p10b2    {'true': 447, 'never': 12, 'error': 1}
+p10rb    {'true': 149, 'never': 3, 'error': 1}
+v227     {'true': 439, 'never': 47, 'error': 8}
+== p10b2 against p10rb, true: GONE 0 NEW 298
+   by place {} by command {}
+== p10b2 against p10rb, never: GONE 0 NEW 9
+   by place {'proc': 4, 'nsproc': 4, 'tstproc': 1} by command {'pset': 2, 'ev': 2, 'try': 1, 'hu': 1, 'upv': 1, 'seterr': 1, 'err': 1}
+   NEW p1958: set ::z 0 | proc p {} { | set c 0; set k 0; set z 0 | set cmd eval | if {[catch {uplevel 0 [list $cmd {set b 1}]} m]} {puts $m} | return $b | } | p
+   NEW p169: set ::z 0 | proc p {} { | set c 0; set k 0; set z 0 | try {uplevel #0 [list set b]} on error m {} | catch {set z [uplevel #0 [list puts [set b 1]]]} | lappend o $b | } | p
+   NEW p170: set ::z 0 | proc p {} { | set c 0; set k 0; set z 0 | if {[catch {uplevel #0 proc b {} {}} m]} {puts $m} | try {uplevel #0 [list puts [set b 1]]} on error m {} | puts $b | } | p
+   NEW p1312: namespace eval nn {} | set ::z 0 | proc ::nn::p {} { | set c 0; set k 0; set z 0 | if {![catch {::uplevel #0 [list ub]}]} {puts $b} | if {[info exists b]} {puts $b} | } | ::nn::p
+   NEW p1774: set ::z 0 | proc p {} { | set c 0; set k 0; set z 0 | catch {puts [uplevel 1 [list puts] [set b 1]]} | catch {if {$c} {::uplevel #0 [list upvar #0 z b]}} | if {$b eq 1} {puts x} | } | p
+   NEW p2216: namespace eval nn {} | set ::z 0 | proc ::nn::p {} { | set c 0; set k 0; set z 0 | if {[catch {uplevel #0 "[list if 1 {set b 1; error x}]; set z 3"}]} {return -code ok} | puts $b | } | ::nn::p
+   NEW p2472: set z 0 | package require tcltest | proc p {} { | set c 0; set k 0; set z 0 | set cmd error | if {[catch {uplevel #0 [list $cmd x]}]} {return -code ok} | lappend o $b | } | tcltest::test a-1 x { | p | } {}
+   NEW p968: namespace eval nn {} | set ::z 0 | proc ::nn::p {} { | set c 0; set k 0; set z 0 | catch {uplevel #0 "[list puts [set b 1]]; set z 3"} m | foreach i {1 2} {catch {uplevel 1 [list eval {set b 1}]}} | puts $b | } | ::nn::p
+== p10b2 against v227, true: GONE 33 NEW 41
+   by place {'tstg': 6, 'proc': 9, 'nsproc': 8, 'tstproc': 7, 'gproc': 1, 'top': 1, 'evt': 1} by command {'h': 5, 'evz': 3, 'if0': 2, 'rd': 2, 'info': 2, 'errset': 2, 'if': 1, 'set': 1, 'hu': 1, 'fee': 1, 'cat': 1, 'try': 1}
+   GONE p1657: set z 0 | set cmd upvar | if {$c} {catch {uplevel #0 [list $cmd #0 z b]}} | puts $b(x)
+   GONE p2097: set z 0 | eval { | catch {uplevel #0 [list set z 1]} | catch {puts [uplevel #0 {scan 5 %d z}]} | puts $b(x) | }
+   GONE p848: set ::z 0 | proc p {} { | set c 0; set k 0; set z 0 | catch {uplevel 0 "[list setn z]; set z 3"} | if {$b eq 1} {puts x} | } | p
+   GONE p1742: set ::z 0 | proc p {} { | set c 0; set k 0; set z 0 | catch {puts x; uplevel 0 [list if 1] {set b 1; error x}} | puts $b | } | p
+   GONE p1212: set ::z 0 | proc p {} { | set c 0; set k 0; set z 0 | set rc [catch {uplevel 0 [list eval [list eval {set z 1}]]}] | puts $b | } | p
+   GONE p168: set ::z 0 | proc p {} { | set c 0; set k 0; set z 0 | catch {try {::uplevel 0 [list eval [list sb]]} finally {puts f}} | puts $b | } | p
+   GONE p251: set ::z 0 | proc p {} { | set c 0; set k 0; set z 0 | catch {eval {uplevel 0 "[list if {$c} {set b 1}]; set z 3"}} | lappend o $b | } | p
+   GONE p1140: set z 0 | package require tcltest | namespace import tcltest::* | test a-1 x -body { | catch {uplevel #0 [list sz]} | puts $b(x) | } -result {}
+== p10b2 against v227, never: GONE 38 NEW 3
+   by place {'proc': 2, 'tst': 1} by command {'pset': 2, 'gl': 1}
+   NEW p483: set z 0 | package require tcltest | tcltest::test a-1 x { | catch {uplevel #0 {set ::b 1}} | puts $b(x) | } {}
+   NEW p169: set ::z 0 | proc p {} { | set c 0; set k 0; set z 0 | try {uplevel #0 [list set b]} on error m {} | catch {set z [uplevel #0 [list puts [set b 1]]]} | lappend o $b | } | p
+   NEW p170: set ::z 0 | proc p {} { | set c 0; set k 0; set z 0 | if {[catch {uplevel #0 proc b {} {}} m]} {puts $m} | try {uplevel #0 [list puts [set b 1]]} on error m {} | puts $b | } | p

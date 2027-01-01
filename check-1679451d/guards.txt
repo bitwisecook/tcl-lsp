@@ -1,0 +1,17 @@
+10.tcl p10b2=0 p10b1=1 p10rb=0 v227=0 
+11.tcl p10b2=0 p10b1=1 p10rb=0 v227=0 
+12.tcl p10b2=0 p10b1=1 p10rb=0 v227=0 
+13.tcl p10b2=0 p10b1=1 p10rb=0 v227=0 
+14.tcl p10b2=0 p10b1=1 p10rb=0 v227=0 
+15.tcl p10b2=0 p10b1=0 p10rb=0 v227=0 
+16.tcl p10b2=0 p10b1=0 p10rb=0 v227=0 
+17.tcl p10b2=0 p10b1=0 p10rb=0 v227=0 
+18.tcl p10b2=0 p10b1=0 p10rb=0 v227=0 
+19.tcl p10b2=0 p10b1=0 p10rb=0 v227=0 
+20.tcl p10b2=0 p10b1=0 p10rb=0 v227=0 
+21.tcl p10b2=0 p10b1=1 p10rb=0 v227=0 
+22.tcl p10b2=0 p10b1=1 p10rb=0 v227=0 
+23.tcl p10b2=0 p10b1=0 p10rb=0 v227=0 
+24.tcl p10b2=0 p10b1=1 p10rb=0 v227=0 
+25.tcl p10b2=0 p10b1=1 p10rb=0 v227=0 
+26.tcl p10b2=0 p10b1=0 p10rb=0 v227=0 

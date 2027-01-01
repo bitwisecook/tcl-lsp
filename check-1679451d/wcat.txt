@@ -1,0 +1,20 @@
+8.6 775 Counter({'true': 475, 'never': 275, 'some': 25})
+p10b2 {'true': 111, 'some': 1, 'never': 23, 'error': 0}
+p10rb {'true': 57, 'some': 1, 'never': 17, 'error': 0}
+v227 {'true': 19, 'some': 1, 'never': 5, 'error': 0}
+p10b1 {'true': 171, 'some': 1, 'never': 53, 'error': 0}
+p10b2 against p10rb: true LOST 0 {} {} {}
+p10b2 against p10rb: some LOST 0 {} {} {}
+p10b2 against p10rb: true GAINED 54 {'set': 27, 'tst': 27} {'cat': 18, 'drop': 18, 'dropset': 18} {'bri': 6, 'brl': 6, 'bset': 6, 'bset2': 6, 'cmt': 6, 'cpa': 6, 'csa': 6, 'lstq': 6, 'try': 6}
+p10b2 against p10rb: never NEW FALSE 6 {'set': 3, 'tst': 3} {'cat': 2, 'drop': 2, 'dropset': 2} {'trya': 6}
+p10b2 against p10rb: never FALSE GONE 0 {} {} {}
+p10b2 against v227: true LOST 0 {} {} {}
+p10b2 against v227: some LOST 0 {} {} {}
+p10b2 against v227: true GAINED 92 {'set': 46, 'tst': 46} {'cat': 18, 'drop': 18, 'dropset': 18, 'un': 38} {'bri': 8, 'brl': 8, 'bset': 8, 'bset2': 8, 'cmt': 8, 'cpa': 8, 'csa': 8, 'lstq': 8, 'try': 8, 'br': 2, 'brq': 2, 'brs': 2, 'cpv': 2, 'csv': 2, 'ife': 2, 'ifw': 2, 'lp': 2, 'lst': 2, 'str': 2}
+p10b2 against v227: never NEW FALSE 18 {'set': 9, 'tst': 9} {'cat': 2, 'drop': 2, 'dropset': 2, 'un': 12} {'trya': 8, 'c2': 2, 'cp': 2, 'cs': 2, 'if': 2, 'ifn': 2}
+p10b2 against v227: never FALSE GONE 0 {} {} {}
+p10b2 against p10b1: true LOST 60 {'set': 30, 'tst': 30} {'cat': 20, 'drop': 20, 'dropset': 20} {'br': 6, 'brq': 6, 'brs': 6, 'cpv': 6, 'csv': 6, 'ife': 6, 'ifw': 6, 'lp': 6, 'lst': 6, 'str': 6}
+p10b2 against p10b1: some LOST 0 {} {} {}
+p10b2 against p10b1: true GAINED 0 {} {} {}
+p10b2 against p10b1: never NEW FALSE 0 {} {} {}
+p10b2 against p10b1: never FALSE GONE 30 {'set': 15, 'tst': 15} {'cat': 10, 'drop': 10, 'dropset': 10} {'c2': 6, 'cp': 6, 'cs': 6, 'if': 6, 'ifn': 6}

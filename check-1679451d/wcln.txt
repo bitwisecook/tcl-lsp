@@ -1,0 +1,20 @@
+8.6 1800 Counter({'never': 1800})
+p10b2 {'true': 0, 'some': 0, 'never': 193, 'error': 0}
+p10b1 {'true': 0, 'some': 0, 'never': 177, 'error': 0}
+p10rb {'true': 0, 'some': 0, 'never': 177, 'error': 0}
+v227 {'true': 0, 'some': 0, 'never': 90, 'error': 0}
+p10b2 against p10b1: true LOST 0 {} {} {} {} []
+p10b2 against p10b1: some LOST 0 {} {} {} {} []
+p10b2 against p10b1: true GAINED 0 {} {} {} {} []
+p10b2 against p10b1: never NEW FALSE 16 {'bc': 8, 'sbc': 8} {'drop': 16} {'app': 4, 'lap': 4, 'rd': 4, 'set': 4} {'gp': 8, 'ng': 8} ['bc.drop.app.gp', 'bc.drop.app.ng', 'bc.drop.lap.gp', 'bc.drop.lap.ng']
+p10b2 against p10b1: never FALSE GONE 0 {} {} {} {} []
+p10b2 against p10rb: true LOST 0 {} {} {} {} []
+p10b2 against p10rb: some LOST 0 {} {} {} {} []
+p10b2 against p10rb: true GAINED 0 {} {} {} {} []
+p10b2 against p10rb: never NEW FALSE 16 {'bc': 8, 'sbc': 8} {'drop': 16} {'app': 4, 'lap': 4, 'rd': 4, 'set': 4} {'gp': 8, 'ng': 8} ['bc.drop.app.gp', 'bc.drop.app.ng', 'bc.drop.lap.gp', 'bc.drop.lap.ng']
+p10b2 against p10rb: never FALSE GONE 0 {} {} {} {} []
+p10b2 against v227: true LOST 0 {} {} {} {} []
+p10b2 against v227: some LOST 0 {} {} {} {} []
+p10b2 against v227: true GAINED 0 {} {} {} {} []
+p10b2 against v227: never NEW FALSE 103 {'bc': 8, 'sbc': 8, 'tt': 87} {'drop': 82, 'un': 21} {'app': 17, 'lap': 17, 'rd': 17, 'set': 17, 'mk': 22, 'tr': 13} {'gp': 20, 'ng': 20, 'cat': 7, 'drop2': 7, 'e': 7, 'gz': 7, 'if': 7, 'mkp': 7, 'plain': 7, 'pu': 7, 'v': 7} ['bc.drop.app.gp', 'bc.drop.app.ng', 'bc.drop.lap.gp', 'bc.drop.lap.ng']
+p10b2 against v227: never FALSE GONE 0 {} {} {} {} []

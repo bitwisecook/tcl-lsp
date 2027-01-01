@@ -1,0 +1,20 @@
+8.6 3000 {'true': 718, 'never': 2270, 'some': 12}
+p10b2 {'true': 376, 'some': 0, 'never': 133, 'error': 0}
+p10rb {'true': 204, 'some': 0, 'never': 97, 'error': 0}
+v227 {'true': 149, 'some': 0, 'never': 143, 'error': 0}
+p10b1 {'true': 376, 'some': 0, 'never': 567, 'error': 0}
+p10b2 against p10rb: true LOST 0 {} {} {} []
+p10b2 against p10rb: some LOST 0 {} {} {} []
+p10b2 against p10rb: true GAINED 172 {'tns': 31, 'tstset': 27, 'clean': 26, 'old': 26, 'setup': 26, 'tst': 26, 'local': 5, 'top': 5} {'brk': 30, 'drop': 30, 'dropcat': 30, 'loop': 30, 'setdrop': 30, 'upll': 10, 'dropset': 6, 'if': 5, 'none': 1} {'after': 33, 'bare': 33, 'bareq': 33, 'neg': 33, 'wrong': 33, 'redrop': 7} 
+p10b2 against p10rb: never NEW FALSE 36 {'clean': 7, 'tns': 6, 'tstset': 5, 'old': 4, 'setup': 4, 'tst': 4, 'local': 3, 'top': 3} {'upll': 11, 'dropup': 6, 'two': 6, 'ev': 5, 'dropset': 2, 'dropcat': 2, 'setdrop': 1, 'dropif': 1, 'if': 1, 'none': 1} {'redrop': 28, 'cat': 2, 'names': 2, 'var': 2, 'after': 1, 'neg': 1} ['clean.dropset.after', 'clean.dropset.neg', 'clean.dropup.redrop', 'clean.ev.redrop', 'clean.setdrop.redrop', 'clean.two.redrop']
+p10b2 against p10rb: never FALSE GONE 0 {} {} {} []
+p10b2 against v227: true LOST 25 {'tns': 25} {'dropif': 5, 'dropup': 5, 'ev': 5, 'two': 5, 'upll': 5} {'after': 5, 'bare': 5, 'bareq': 5, 'neg': 5, 'wrong': 5} ['tns.dropif.after', 'tns.dropif.bare', 'tns.dropif.bareq', 'tns.dropif.neg', 'tns.dropif.wrong', 'tns.dropup.after']
+p10b2 against v227: some LOST 0 {} {} {} []
+p10b2 against v227: true GAINED 252 {'clean': 51, 'old': 41, 'setup': 41, 'tst': 41, 'tstset': 37, 'local': 20, 'tns': 16, 'top': 5} {'brk': 30, 'drop': 30, 'loop': 30, 'setdrop': 30, 'un': 30, 'dropcat': 25, 'upl': 25, 'none': 21, 'dropif': 10, 'upll': 10, 'dropset': 6, 'if': 5} {'after': 49, 'bare': 49, 'bareq': 49, 'neg': 49, 'wrong': 49, 'redrop': 7} 
+p10b2 against v227: never NEW FALSE 103 {'clean': 22, 'local': 18, 'old': 13, 'setup': 13, 'tst': 13, 'tstset': 11, 'top': 8, 'tns': 5} {'un': 20, 'upl': 18, 'none': 15, 'upll': 11, 'dropup': 7, 'ev': 7, 'two': 6, 'dropif': 5, 'if': 4, 'dropset': 2, 'drop': 2, 'dropcat': 2, 'loop': 2, 'setdrop': 1, 'brk': 1} {'cat': 38, 'names': 22, 'redrop': 22, 'var': 19, 'after': 1, 'neg': 1} ['clean.dropif.cat', 'clean.dropif.names', 'clean.dropif.var', 'clean.dropset.after', 'clean.dropset.neg', 'clean.dropup.redrop']
+p10b2 against v227: never FALSE GONE 113 {'tns': 111, 'local': 2} {'dropcat': 11, 'if': 11, 'drop': 11, 'ev': 11, 'loop': 11, 'upll': 11, 'dropif': 10, 'dropup': 10, 'two': 10, 'upl': 9, 'none': 8} {'var': 11, 'and': 11, 'els': 11, 'if': 11, 'nest': 11, 'or': 11, 'ret': 11, 'tern': 11, 'two': 11, 'names': 9, 'redrop': 5} ['local.dropcat.var', 'local.if.var', 'tns.drop.and', 'tns.drop.els', 'tns.drop.if', 'tns.drop.names']
+p10b2 against p10b1: true LOST 0 {} {} {} []
+p10b2 against p10b1: some LOST 0 {} {} {} []
+p10b2 against p10b1: true GAINED 0 {} {} {} 
+p10b2 against p10b1: never NEW FALSE 2 {'clean': 2} {'dropset': 2} {'after': 1, 'neg': 1} ['clean.dropset.after', 'clean.dropset.neg']
+p10b2 against p10b1: never FALSE GONE 436 {'tns': 88, 'old': 70, 'setup': 70, 'tst': 70, 'clean': 69, 'tstset': 69} {'brk': 85, 'drop': 85, 'loop': 85, 'setdrop': 84, 'dropcat': 83, 'if': 14} {'and': 31, 'cat': 31, 'els': 31, 'if': 31, 'names': 31, 'or': 31, 'qual': 31, 'ret': 31, 'setif': 31, 'tern': 31, 'two': 31, 'var': 31, 'wh': 31, 'redrop': 27, 'nest': 6} ['clean.brk.and', 'clean.brk.cat', 'clean.brk.els', 'clean.brk.if', 'clean.brk.names', 'clean.brk.or']
