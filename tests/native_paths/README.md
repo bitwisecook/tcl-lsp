@@ -9,7 +9,8 @@ python3 tests/native_paths/check.py target/release/tclvm --tcl-library tmp/tcl9.
 ```
 
 - `windows.tsv` and `macos.tsv` hold the answers of C Tcl 9.1.0. Those for
-  Windows were taken in Wine 9. To take them again on the machine itself, add
+  Windows were taken in Wine 9, those for
+  macOS on macOS 27.3 (arm64). To take them again on the machine itself, add
   `--tclsh PATH --save`.
 - `known.tsv` names the differences that are left, with the reason.
 - Without `--tcl-library` the cases of `auto_execok` are left out, because the
