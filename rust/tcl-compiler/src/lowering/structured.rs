@@ -61,6 +61,8 @@ struct SwitchPair {
     pattern_braced: bool,
     pattern_span: Span,
     body_text: String,
+    /// The script that runs, where [`Lowerer::built_bodies`] reads one.
+    built: Option<String>,
     body_span: Option<Span>,
     body_arg_idx: Option<usize>,
 }
@@ -350,6 +352,7 @@ fn listed_switch_pairs(
                 body_text: body.raw.clone(),
                 body_span: Some(relocate(body.span)),
                 body_arg_idx: None,
+                built: None,
             })
         })
         .collect()
@@ -361,6 +364,7 @@ fn inline_switch_pairs(
     seg: &SegmentedCommand,
     case: &CaseListSpec,
     start: usize,
+    built: &[Option<String>],
 ) -> Result<Vec<SwitchPair>, &'static str> {
     let args = seg.args();
     let arg_tokens = seg.arg_tokens();
@@ -381,7 +385,9 @@ fn inline_switch_pairs(
         // fall-through body is a literal, not a body, so it is exempt.
         // (`seg.argv` includes the command word, so the body word
         // `args[i + 1]` is index `i + 2`.)
-        if case.fallthrough_body != Some(args[body_tok_idx].as_str())
+        let built = built.get(body_tok_idx).cloned().flatten();
+        if built.is_none()
+            && case.fallthrough_body != Some(args[body_tok_idx].as_str())
             && !super::seg_word_is_simple(seg, i + 2)
         {
             return Err("switch with non-literal arm body");
@@ -392,6 +398,7 @@ fn inline_switch_pairs(
             pattern_braced: word_is_braced(arg_tokens, arg_single, i),
             pattern_span: arg_tokens.get(i).map_or(seg.span, |t| t.span),
             body_text: args[body_tok_idx].clone(),
+            built,
             body_span: arg_tokens.get(body_tok_idx).map(|t| t.span),
             body_arg_idx: Some(body_tok_idx),
         });
@@ -1320,7 +1327,9 @@ impl Lowerer<'_> {
             }
 
             let body_tok = pair.body_arg_idx.and_then(|idx| arg_tokens.get(idx));
-            let body = if let Some(tok) = body_tok {
+            let body = if let Some(script) = &pair.built {
+                self.lower_carried_script(script, namespace)
+            } else if let Some(tok) = body_tok {
                 self.lower_body_from_tok(&pair.body_text, Some(tok), namespace)
             } else if let Some(bspan) = pair.body_span {
                 // The single-braced form
@@ -1430,7 +1439,7 @@ impl Lowerer<'_> {
         } else {
             // Multi-arg form: remaining args are pattern body pairs —
             // each pattern word substitutes at runtime.
-            inline_switch_pairs(seg, case, i)
+            inline_switch_pairs(seg, case, i, &self.built_bodies(seg))
         };
         let pairs = match pairs {
             Ok(pairs) => pairs,

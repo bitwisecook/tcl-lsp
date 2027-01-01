@@ -985,3 +985,233 @@ fn w210_after_a_write_that_a_trace_undoes_3126() {
     ];
     check(CASES);
 }
+
+/// A test's script may define the command that sets the variable.
+#[test]
+fn w210_after_a_command_that_the_set_up_defines_3093() {
+    let program = |setup: &str, body: &str, unset| {
+        let script = format!(
+            "package require tcltest\n::tcltest::test t d -setup {{{setup}}} -body {body}",
+        );
+        right(script.leak(), unset)
+    };
+    for body in ["{set b}", "[list set b]"] {
+        check(&[
+            program("proc q {} {set ::b 1}; q", body, &[]),
+            program("proc q {} {global b; set b 1}; q", body, &[]),
+            program("eval {proc q {} {set ::b 1}}; q", body, &[]),
+            program("interp alias {} q {} set b; q 1", body, &[]),
+            program("proc q {} {set ::b 1}", body, &["b"]),
+            program("proc q {} {set ::c 1}; q", body, &["b"]),
+            program("proc q {} {set b 1}; q", body, &["b"]),
+        ]);
+        let class = program(
+            "oo::class create C {constructor {} {set ::b 1}}; C new",
+            body,
+            &[],
+        );
+        check_reports(&["8.6", "9.0"], &[class]);
+    }
+}
+
+/// A command that one test's script defines is there for the next test.
+#[test]
+fn w210_after_a_command_that_an_earlier_test_defines_3093() {
+    const CASES: &[Case] = &[
+        right(
+            "package require tcltest\n::tcltest::test s d -setup {proc q {} {set ::b 1}}\n\
+             ::tcltest::test t d -setup q -body {set b}",
+            &[],
+        ),
+        right(
+            "package require tcltest\n\
+             ::tcltest::test t d -setup {proc q {} {set ::b 1}; proc r {} q; r} -body {set b}",
+            &[],
+        ),
+        right(
+            "package require tcltest\n::tcltest::test s d -setup {proc q {} {set ::b 1}}\n\
+             ::tcltest::test t d -setup {proc r {} {}; r} -body {set b}",
+            &["b"],
+        ),
+        right(
+            "package require tcltest\n\
+             ::tcltest::test t d -setup {proc q {} {set ::b 1}; proc r {} {}; r} -body {set b}",
+            &["b"],
+        ),
+        // The last test's `q` replaces the first's.
+        right(
+            "package require tcltest\n\
+             ::tcltest::test s d -setup {proc q {} {set ::b 1}; q; unset ::b}\n\
+             ::tcltest::test t d -setup {proc q {} {set ::c 1}; q} -body {set b}",
+            &["b"],
+        ),
+        right(
+            "package require tcltest\n::tcltest::test t d -setup {\n\
+             if 1 {proc q {} {set ::b 1}} else {proc q {} {}}; q} -body {set b}",
+            &[],
+        ),
+    ];
+    check(CASES);
+}
+
+/// `{*}{set b 1}` runs `set b 1`.
+#[test]
+fn w210_an_expanded_literal_command_3801() {
+    const CASES: &[Case] = &[
+        right("proc p {} {{*}{set b 1}; puts $b}\np", &[]),
+        right("proc p {} {{*}{set b} 1; puts $b}\np", &[]),
+        right("proc p {} {{*}{set b {a b}}; puts $b}\np", &[]),
+        right("proc p {} {eval {{*}{set b 1}}; puts $b}\np", &[]),
+        right("proc p {} {{*}{set b $x}; puts $b}\np", &[]),
+        right("proc p {} {{*}{if 1 {set b 1}}; puts $b}\np", &[]),
+        right("proc p {} {{*}{incr z}; puts $b}\np", &["b"]),
+        right("proc p {} {set b 1; {*}{unset b}; puts $b}\np", &["b"]),
+        right("{*}{incr z}; puts $b", &["b"]),
+        right(
+            "package require tcltest\n::tcltest::test t d -body {{*}{set b 1}; puts $b}",
+            &[],
+        ),
+        right(
+            "package require tcltest\n::tcltest::test t d -body {{*}{incr z}; puts $b}",
+            &["b"],
+        ),
+    ];
+    check_reports(&["8.5", "8.6", "9.0"], CASES);
+    check_runs("8.5", CASES);
+}
+
+/// An arm of `switch` that `list` builds is read as its braced form.
+#[test]
+fn w210_an_arm_that_list_builds_3800() {
+    const CASES: &[Case] = &[
+        right(
+            "proc p {c} {switch $c a [list set b 1]; puts $b}\np 0",
+            &["b"],
+        ),
+        right(
+            "proc p {c} {switch $c a [list set d 1]; puts $b}\np 0",
+            &["b"],
+        ),
+        right(
+            "proc p {c} {switch $c a [list set b 1] default [list set b 2]; puts $b}\np 0",
+            &[],
+        ),
+        right(
+            "proc p {c} {switch $c a - b [list set b 1] default {set b 2}; puts $b}\np a",
+            &[],
+        ),
+        right(
+            "proc p {c} {switch $c a [list return 1] default [list set b 2]; puts $b}\np 0",
+            &[],
+        ),
+        // A procedure or a script may set any name.
+        missed(
+            "proc p {c} {switch $c a [list eval $c]; puts $b}\np 0",
+            &["b"],
+        ),
+    ];
+    check(CASES);
+}
+
+/// Where a guard proves one variable to exist, another exists too if nothing
+/// leaves the first without it.
+#[test]
+fn w210_a_variable_set_with_the_guarded_one_3814() {
+    let program = |body: &str, unset: &'static [&'static str]| {
+        let script = format!(
+            "proc r {{l}} {{unset -nocomplain from to; foreach n $l {{{body}}}}}\nr {{a b c}}"
+        );
+        right(script.leak(), unset)
+    };
+    let guarded = |writes: &str, unset| {
+        program(
+            &format!("if {{[info exists from]}} {{puts $to}}; {writes}"),
+            unset,
+        )
+    };
+    check(&[
+        program(
+            "if {![info exists from]} {set to $n; set from $to} else {puts $to}",
+            &[],
+        ),
+        program(
+            "if {![info exists from]} {set from 1; set to 1} else {puts $to; unset from to}",
+            &[],
+        ),
+        program(
+            "if {![info exists from]} {set from 1; set to 1} else {puts $to; unset to}",
+            &["to"],
+        ),
+        guarded("foreach {from to} {1 2} break", &[]),
+        guarded("foreach from {1 2} break; set to 1", &[]),
+        guarded("set from 1", &["to"]),
+        guarded("time {set from 1}", &["to"]),
+        guarded("catch {set from 1; error x; set to 1}", &["to"]),
+        guarded("set to 1; set from 1; set x to; unset $x", &["to"]),
+        guarded("set to 1; set from 1; eval {unset to}", &["to"]),
+        guarded("upvar 0 from z; set z 1", &["to"]),
+        // What an earlier pass of the loop leaves reaches a guard.
+        program(
+            "set to 1; if {[info exists from]} {puts $to}; set from 1",
+            &[],
+        ),
+        program(
+            "if {[info exists from]} {puts $to}; if {$n eq {a}} {set from 1} else {set to 1}",
+            &["to"],
+        ),
+        program(
+            "if {[info exists from]} {puts $to}; \
+             if {[catch {error x}]} {set from 1; continue}; set to 1",
+            &["to"],
+        ),
+    ]);
+}
+
+/// A test's script knows what a command gives that needs no run to tell.
+#[test]
+fn w210_after_a_value_that_a_command_gives_3819() {
+    let program = |body: &str, unset| {
+        let script =
+            format!("package require tcltest\n::tcltest::test t d -body {{\n{body}\n}} -result 1");
+        right(script.leak(), unset)
+    };
+    check_reports(
+        &["8.5", "8.6", "9.0"],
+        &[
+            program("set d [dict create k 1]; dict with d {set z}", &["z"]),
+            program("set d [dict create k 1]; dict with d {set k}", &[]),
+            program(
+                "set k j; set d [dict create $k 1]; dict with d {set j}",
+                &[],
+            ),
+            program(
+                "set d [dict create k 1]; dict set d z 1; dict with d {set z}",
+                &[],
+            ),
+            program("set l [list]; foreach x $l {set y 1}; set y", &["y"]),
+            program("set l [list a]; foreach x $l {set y 1}; set y", &[]),
+            program("set c [string equal a a]; if {$c} {set y 1}; set y", &[]),
+            program(
+                "proc dict args {return {z 1}}; set d [dict create k 1]; set x 1; set x",
+                &[],
+            ),
+        ],
+    );
+}
+
+/// Each pair is followed by itself, however many a procedure has.
+#[test]
+fn w210_many_variables_each_set_with_a_guarded_one_3814() {
+    let pair = |i: usize| {
+        format!("if {{$c}} {{set a{i} 1; set b{i} 1}}\nif {{[info exists a{i}]}} {{puts $b{i}}}\n")
+    };
+    let pairs: String = (0..40).map(pair).collect();
+    let script = |last: &str| format!("proc p c {{\n{pairs}{last}\n}}\np 0\np 1").leak() as &str;
+    check(&[
+        right(script(""), &[]),
+        right(
+            script("if {$c} {set x 1}\nif {[info exists x]} {puts $y}"),
+            &["y"],
+        ),
+    ]);
+}

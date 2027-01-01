@@ -104,6 +104,8 @@ pub(in crate::analyser::diagnostics) struct ReadFrame<'a> {
     pub unread_arguments: UnreadArguments<'a>,
     /// Whole-module mutations that can invalidate a result-dependent write.
     pub command_mutations: Option<&'a crate::command_binding::ModuleCommandMutations>,
+    /// The paths of the function, for a variable that exists with another.
+    pub joint_paths: std::cell::OnceCell<super::JointPaths>,
 }
 
 /// One read put to the verdict.
@@ -554,6 +556,8 @@ impl Analyser {
                         fu,
                         (read.block, read.index),
                         read.name,
+                    ) && !super::joint_existence::exists_beside_a_guarded_name(
+                        fu, frame, read, &code,
                     ) =>
             {
                 Verdict::ReadBeforeSet(fact)

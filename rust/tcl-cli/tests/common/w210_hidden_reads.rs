@@ -692,3 +692,66 @@ fn dict_with_reads_its_dictionary() {
         ),
     ]);
 }
+
+/// A write through a link changes the dictionary that `dict with` opens.
+#[test]
+fn dict_with_opens_a_linked_dictionary_3819() {
+    let program = |body: &str| format!("proc p {{}} {{\n{body}\n}}\np");
+    check(&[
+        (
+            &program("set d {k 1}; upvar 0 d e; dict set e z 1; dict with d {puts $z}"),
+            &[],
+        ),
+        (&program("set d {k 1}; dict with d {puts $z}"), &[(2, 14)]),
+        // `dict update` sets only the variable it names.
+        (
+            &program("set d {}; upvar 0 d e\ndict update d k q {set q 1}\nputs $b"),
+            &[(4, 6)],
+        ),
+        (
+            &program("set d {}; upvar 0 d e; dict set e k 1\ndict update d k q {puts $q}"),
+            &[],
+        ),
+    ]);
+}
+
+/// A read before `global` or `variable` finds no variable, and one after the
+/// namespace variable is unset finds none either.
+#[test]
+fn a_link_to_a_namespace_variable_hides_no_unset_3819() {
+    let program = |body: &str| format!("proc q {{}} {{set ::g 2}}\nproc p {{}} {{\n{body}\n}}\np");
+    let inside =
+        |body: &str| format!("namespace eval n {{\nvariable w 5\nproc p {{}} {{{body}}}\n}}\nn::p");
+    check(&[
+        (&program("puts $g; global g"), &[(3, 6)]),
+        (&program("puts $g; variable g"), &[(3, 6)]),
+        (
+            &program("set ::g 1; global g; unset ::g; puts $g"),
+            &[(3, 38)],
+        ),
+        (&program("set ::g 1; global g; unset ::g; q; puts $g"), &[]),
+        (
+            &program("set ::g 1; global g; unset ::g; set g 2; puts $g"),
+            &[],
+        ),
+        (&program("set ::g 1; global g; puts $g"), &[]),
+        (&program("variable g 1; puts $g"), &[]),
+        (&inside("variable w; unset ::n::w; puts $w"), &[(3, 43)]),
+        (&inside("variable w; set ::w 1; unset ::w; puts $w"), &[]),
+    ]);
+}
+
+/// What the linked variable holds is not known, so neither is a read of it in
+/// the words of a test.
+#[test]
+fn a_linked_variable_in_the_words_of_a_test_3819() {
+    for link in ["variable e", "global e", "upvar #0 e e"] {
+        check(&[(
+            &format!(
+                "package require tcltest\nnamespace import ::tcltest::*\n\
+                 proc p {{}} {{\n{link}\ntest a b -body {{}} -result $e\n}}"
+            ),
+            &[],
+        )]);
+    }
+}

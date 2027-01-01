@@ -30,12 +30,13 @@ use tcl_registry::result_stability::ResultStability;
 use tcl_registry::spec::OrderedCallerScripts;
 use tcl_registry::value_transfer::{AnalysisTier, BindingKind, DomainFact, Existence, FactView};
 use tcl_registry::{
-    ArgRole, BodyKind, ClausePlan, ClauseTiming, CommandRegistry, InterpreterScope, IntrinsicId,
-    InvocationArguments, InvocationWord, InvocationWords, ResolvedInvocation, ScriptTiming,
-    SemanticOperationId, Traits,
+    ArgRole, BodyKind, ClausePlan, ClauseTiming, CommandBindingTransition, CommandRegistry,
+    InterpreterScope, IntrinsicId, InvocationArguments, InvocationWord, InvocationWords,
+    ResolvedInvocation, ScriptTiming, SemanticOperationId, StateTransition, StateTransitions,
+    Traits,
 };
 
-use super::ordered_guards::{Guards, divides_by_zero, spellings_in};
+use super::ordered_guards::{Guards, ScriptWrites, divides_by_zero, spellings_in};
 use super::ordered_links::{Links, may_follow, statement_links};
 use super::read_verdict::{EarlierScript, OrderedEntry, ReadFrame, TraceEvidence};
 use super::same_frame_links::ReadFacts;
@@ -370,6 +371,22 @@ enum UnbindEvidence {
     ExactCompletion,
 }
 
+/// The commands that the scripts being read define.
+#[derive(Default)]
+struct DefinedHere {
+    /// The tails of their names.
+    names: FxHashSet<String>,
+    writes: ScriptWrites,
+}
+
+impl DefinedHere {
+    /// Whether these scripts have defined `name` before.
+    fn defines_again(&mut self, name: &str) -> bool {
+        let tail = tcl_syntax::naming::key_holder_and_tail(name).1;
+        !self.names.insert(tail.to_owned())
+    }
+}
+
 struct Reads<'a> {
     analyser: &'a Analyser,
     fu: &'a FunctionUnit,
@@ -388,6 +405,8 @@ struct Reads<'a> {
     traced: bool,
     work_left: usize,
     guards: &'a Guards<'a>,
+    /// What the commands may write that these scripts define.
+    defined: DefinedHere,
     /// Whether an earlier pass of a loop around the host binds a name.
     rebinds: &'a dyn Fn(&str) -> bool,
     /// The guard of the scripts being replayed.
@@ -1223,26 +1242,11 @@ impl Reads<'_> {
         if facts.opaque || brackets(expr).is_empty() {
             return None;
         }
-        let context = crate::const_subst::ConstSubstCtx {
-            registry: self.registry,
-            resolution_namespace: self.execution_namespace,
-            version: self.analyser.profile.const_fold_version(),
-            defining_class: None,
-            trusts: reading.trusted,
-            lookup_var: &|name| {
-                let known = facts.values.get(&*facts.place(name));
-                known.filter(|_| self.knows_values()).cloned()
-            },
-            availability: None,
-            source_encoding: self.analyser.source_encoding,
-        };
         let (mut folded, mut found) = (expr.clone(), false);
         let mut pending = vec![&mut folded];
         while let Some(node) = pending.pop() {
             let value = match &*node {
-                ExprNode::Command { text, .. } => (text.strip_prefix('['))
-                    .and_then(|text| text.strip_suffix(']'))
-                    .and_then(|script| context.fold_cmd_subst(script)),
+                ExprNode::Command { text, .. } => self.fold_bracket(text, reading.trusted, facts),
                 _ => None,
             };
             if let Some(text) = value {
@@ -1264,6 +1268,30 @@ impl Reads<'_> {
             }
         }
         found.then_some(folded)
+    }
+
+    /// The value of `text`, one bracketed command.
+    fn fold_bracket(
+        &self,
+        text: &str,
+        trusts: &dyn Fn(&str) -> bool,
+        facts: &Facts,
+    ) -> Option<String> {
+        let script = text.strip_prefix('[')?.strip_suffix(']')?;
+        let context = crate::const_subst::ConstSubstCtx {
+            registry: self.registry,
+            resolution_namespace: self.execution_namespace,
+            version: self.analyser.profile.const_fold_version(),
+            defining_class: None,
+            trusts,
+            lookup_var: &|name| {
+                let known = facts.values.get(&*facts.place(name));
+                known.filter(|_| self.knows_values()).cloned()
+            },
+            availability: None,
+            source_encoding: self.analyser.source_encoding,
+        };
+        context.fold_cmd_subst(script)
     }
 
     /// Whether a variable still holds the literal it was last given: no trace
@@ -1447,6 +1475,10 @@ impl Reads<'_> {
             return;
         };
         let Some(lookup) = resolved_head(self.analyser, head, base) else {
+            if let ([], Some((text, start))) = (args, expanded_command(head, base)) {
+                self.script(text, start, flow, depth + 1);
+                return;
+            }
             self.unknown_command(flow);
             self.replaced_command(head, &arguments(args), base, flow);
             return;
@@ -1469,6 +1501,9 @@ impl Reads<'_> {
                 self.unknown_command(flow);
             }
             if !self.guards.defines(&lookup, at) {
+                let written = self.guards.written_by_script_definition(&lookup);
+                let written = written.unwrap_or_else(|| self.defined.writes.clone());
+                self.may_write(written.0, flow);
                 Self::may_write_given(&values, flow);
                 return;
             }
@@ -1527,7 +1562,8 @@ impl Reads<'_> {
         }
         let before = flow.normal.as_ref().filter(|_| self.around.may_stop());
         let before = before.cloned();
-        self.effects(&call, args, writes, initialises, flow);
+        let command = whole_span(&self.analyser.source, (head, args), base);
+        self.effects(&call, args, writes, initialises, command, flow);
         self.may_fail(&call, (head, args), base, before, flow);
         if opaque_body {
             self.unknown_script(flow);
@@ -1957,7 +1993,10 @@ impl Reads<'_> {
         let word = crate::registry_invocation::invocation_word(head);
         let at = head.source().span.start() + base;
         match word.literal() {
-            None => Self::may_write_given(words, flow),
+            None => {
+                self.may_write(self.defined.writes.clone().0, flow);
+                Self::may_write_given(words, flow);
+            }
             Some(name) if self.guards.defines(name, at) => {
                 self.defined_command(name, words, at, flow);
             }
@@ -2935,6 +2974,7 @@ impl Reads<'_> {
         args: &[WordExpr],
         writes: tcl_registry::VariableWriteProjection,
         initialises: bool,
+        command: Span,
         flow: &mut Flow,
     ) {
         let traits = call.semantics.traits;
@@ -2949,8 +2989,12 @@ impl Reads<'_> {
         let Some(facts) = flow.normal.as_mut() else {
             return;
         };
+        let assigned = (call.semantics.value.writes_value_word() && args.len() == 2)
+            .then(|| self.word_value(call, args, command.start(), facts))
+            .flatten();
         let dispatch_uncertain = facts.dispatch_uncertain;
         let transitions = call.state_transitions();
+        self.note_definitions(call, &transitions, command);
         let establishes_trace = transitions.facts().iter().any(|fact| {
             crate::command_binding::may_establish_alias_trace(&fact.transition, traits)
         });
@@ -2986,14 +3030,11 @@ impl Reads<'_> {
                 facts.write(local, Existence::Bound(BindingKind::Scalar));
             }
         }
-        let assigned = (call.semantics.value.writes_value_word() && args.len() == 2)
-            .then(|| call.words.arguments().literal_at(1))
-            .flatten();
         let assigned = assigned.and_then(|value| {
             let [name] = writes.literal_names.as_slice() else {
                 return None;
             };
-            Some((facts.place(name).into_owned(), value.to_owned()))
+            Some((facts.place(name).into_owned(), value))
         });
         let must_write = call.semantics.value.writes_value_word()
             || traits.contains(Traits::UNCONDITIONAL_VARIABLE_WRITE)
@@ -3019,6 +3060,63 @@ impl Reads<'_> {
             }
         }
         self.finish_invocation(call, args, flow, dispatch_uncertain);
+    }
+
+    /// Record the commands that `call`, at `command`, defines.
+    fn note_definitions(
+        &mut self,
+        call: &ResolvedInvocation<'_, '_>,
+        transitions: &StateTransitions,
+        command: Span,
+    ) {
+        for fact in transitions.facts() {
+            let StateTransition::CommandBinding(binding) = &fact.transition else {
+                continue;
+            };
+            match binding {
+                // The index has those outside the scripts of tests.
+                CommandBindingTransition::Define { name, .. } => {
+                    let name = name.literal().unwrap_or_default();
+                    if !self.guards.defines(name, command.start()) {
+                        let again = self.defined.defines_again(name);
+                        let written = self.guards.define_in_script((name, again), command);
+                        self.defined.writes.add(&written);
+                    }
+                }
+                CommandBindingTransition::Alias { alias, .. } => {
+                    let name = alias.literal().unwrap_or_default();
+                    let words = call.words.arguments();
+                    let again = self.defined.defines_again(name);
+                    let written = self.guards.alias_in_script((name, again), words);
+                    self.defined.writes.add(&written);
+                }
+                _ => {}
+            }
+        }
+    }
+
+    /// The second argument of `call`: a literal, or `[dict create k 1]`.
+    fn word_value(
+        &self,
+        call: &ResolvedInvocation<'_, '_>,
+        args: &[WordExpr],
+        at: u32,
+        facts: &Facts,
+    ) -> Option<String> {
+        if let Some(value) = call.words.arguments().literal_at(1) {
+            return Some(value.to_owned());
+        }
+        let WordExpr::CommandSubstitution { spelling, .. } = &args[1] else {
+            return None;
+        };
+        let trusted = |head: &str| {
+            let verdict = self.analyser.head_identities.verdict_at(head, at);
+            matches!(verdict, HeadVerdict::Builtin(target)
+                if target.trim_start_matches("::") == head.trim_start_matches("::"))
+        };
+        (!facts.opaque && !facts.dispatch_uncertain)
+            .then(|| self.fold_bracket(spelling, &trusted, facts))
+            .flatten()
     }
 
     /// What an `unset` leaves of a variable, which a trace may set again.
@@ -3400,6 +3498,16 @@ fn map_of<'t>(document: &'t SourceMap<'t>, text: &'t str, base: u32) -> Cow<'t, 
     } else {
         Cow::Borrowed(document)
     }
+}
+
+/// The command that `{*}{set b 1}` runs, and where it starts: a list whose text
+/// is the command's own.
+fn expanded_command(word: &WordExpr, origin: u32) -> Option<(&str, u32)> {
+    let WordExpr::Expand { word, .. } = word else {
+        return None;
+    };
+    source_literal_word(word, origin)
+        .filter(|(text, _)| !text.contains(['$', '[', '\\', ';', '"', '#', '\n']))
 }
 
 fn source_literal_word(word: &WordExpr, origin: u32) -> Option<(&str, u32)> {
@@ -4654,6 +4762,7 @@ impl Hosts<'_> {
                 call.trace_evidence(self.trace_possible, frame.trace_evidence, self.host_count);
             let mut reads = Reads {
                 analyser,
+                defined: DefinedHere::default(),
                 registry,
                 fu,
                 declared_heads,

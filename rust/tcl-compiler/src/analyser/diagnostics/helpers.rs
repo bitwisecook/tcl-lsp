@@ -1981,6 +1981,32 @@ fn dictionary_value_at_body(
     }
 }
 
+/// The names that are given to a command that links variables: a write through
+/// the link then changes the value.
+pub(super) fn linked_names(
+    fu: &crate::compilation_unit::FunctionUnit,
+    registry: &tcl_registry::CommandRegistry,
+) -> rustc_hash::FxHashSet<String> {
+    use crate::ir::Statement;
+
+    let mut names = rustc_hash::FxHashSet::default();
+    for statement in fu.cfg.blocks.values().flat_map(|block| &block.statements) {
+        let (Statement::Call { args, .. } | Statement::Barrier { args, .. }) = statement else {
+            continue;
+        };
+        let words: Vec<&str> = args.iter().map(String::as_str).collect();
+        let head = statement.canonical_command_or_source();
+        let traits = registry.invocation_traits(head, &words, registry.own_surface_query());
+        if traits.contains(tcl_registry::Traits::CREATES_SCOPE_ALIAS) {
+            let given = args
+                .iter()
+                .map(|arg| crate::naming::normalise_var_name(arg));
+            names.extend(given.map(str::to_owned));
+        }
+    }
+    names
+}
+
 /// `dict with` / `dict update` key-aware suppression: record the dict-var
 /// names and, when the dict value reaching the body is known
 /// ([`dictionary_value_at_body`]), the variables the registry's plan binds
@@ -1995,6 +2021,7 @@ fn harvest_dict_with_suppression(
 ) {
     use crate::ir::Statement;
     use crate::value_transfer::{DictBinder, dict_body, dict_body_operand};
+    let linked = std::cell::LazyCell::new(|| linked_names(fu, registry));
     for &bn in considered {
         let Some(block) = fu.cfg.blocks.get(&bn) else {
             continue;
@@ -2021,24 +2048,28 @@ fn harvest_dict_with_suppression(
                 continue;
             }
             s.dict_vars.insert(dvar.clone());
-            let literal = dictionary_value_at_body(fu, (bn, idx), &dvar, registry);
-            let Some(binders) = literal
-                .as_deref()
-                .and_then(|literal| dict_body(registry, command, args, literal))
+            let value = dictionary_value_at_body(fu, (bn, idx), &dvar, registry);
+            // A write through a link may change the keys.
+            let literal = value.as_ref().filter(|_| !linked.contains(&dvar));
+            let Some(binders) =
+                literal.and_then(|literal| dict_body(registry, command, args, literal))
             else {
-                s.dict_with_any_unknown = true;
-                // `dict update` names the variables it may set.
                 let binders = dict_body(registry, command, args, "").unwrap_or_default();
+                // `dict update` names the variables it may set. For a linked
+                // dictionary only these are uncertain.
+                let mut all_named = value.is_some() && !binders.is_empty();
                 for binder in &binders {
                     if let DictBinder::Variable { variable, .. } = binder
                         && let Some(word) = args.get(*variable)
                     {
+                        all_named &= !word.contains(['$', '[', '\\', '(']);
                         s.dict_with_known_keys
                             .entry(crate::naming::normalise_var_name(word).to_owned())
                             .or_default()
                             .push((bn, idx));
                     }
                 }
+                s.dict_with_any_unknown |= !all_named;
                 if binders.is_empty() {
                     s.dict_with_unknown_keys.push((bn, idx));
                 }

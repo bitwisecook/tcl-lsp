@@ -804,6 +804,16 @@ mod tests {
     }
 
     #[test]
+    fn an_arm_that_list_builds_is_not_printed_3800() {
+        for source in [
+            "switch a a [list set b 1]\nputs $b",
+            "switch a b {set b 2} default [list set b 1]\nputs $b",
+        ] {
+            assert!(run_pass(source).is_empty(), "{source}");
+        }
+    }
+
+    #[test]
     fn for_false_with_init_keeps_init() {
         let opts = run_pass("for {set i 0} {0} {incr i} { puts $i }\nputs $i");
         let opt = opts

@@ -495,6 +495,19 @@ fn compact_still_renames_non_variadic_formals() {
     );
 }
 
+/// An expanded first word can use any variable or procedure by name.
+#[test]
+fn compaction_keeps_the_names_an_expanded_command_uses_3801() {
+    for source in [
+        "proc p {longname} {{*}{incr longname};puts $longname};p 1",
+        "proc p {longname} {{*}[list incr longname];puts $longname};p 1",
+        "proc longname {} {puts x};{*}{longname}",
+        "proc longname {} {puts x};{*}[list longname]",
+    ] {
+        assert_eq!(compact(source, true).0, source);
+    }
+}
+
 #[test]
 fn compaction_rewrites_braced_formal_references() {
     for name in [

@@ -1110,6 +1110,7 @@ impl Analyser {
             in_procedure: ir_proc.is_some(),
             unread_arguments: &unread_arguments,
             command_mutations: module.map(ModuleProcedures::command_mutations),
+            joint_paths: std::cell::OnceCell::new(),
         };
         check(self, &read_frame)
     }
