@@ -1455,7 +1455,7 @@ The pool is empty: every open issue has an owner. This table is the complete lis
 | 02 | #3781 #3743 #3783 #3746 #3677 #3673 #3126 | — |
 | 03 | #3744 #3785 #3010 #3830 | — |
 | 04 | #3773 #3771 #3740 #3780 #3688 #3747 #3689 #3812 #3824 | #3841 |
-| 05 | #2551 #3820 #3821 | — |
+| 05 | #2551 #3820 #3821 #3842 | — |
 | 06 | #3762 #3763 #3764 #3759 #3768 #3755 #3838 | — |
 | 07 | #3093 #3800 #3801 #3814 #3819 | — |
 | 08 | #3731 #3745 #3813 #3817 #3834 | — |
@@ -1467,7 +1467,7 @@ The pool is empty: every open issue has an owner. This table is the complete lis
 | 14 | #3760 #3754 #3752 #3608 #3788 #3825 #3836 | — |
 | 15 | #2744 #3797 #3798 #3799 | — |
 | 16 | #2978 #3625 | — |
-| 17 | #2546 #3827 #3837 #3842 | — |
+| 17 | #2546 #3827 #3837 | — |
 | 18 (containers) | #2723 #3802 #3822 #3831 #3832 | |
 | TclOO | — | — |
 | tcltest | #2752 #2754 #2750 #3806 | #3790 #3791 #3792 #3793 |
@@ -1524,7 +1524,7 @@ Checked 2027-01-01T17:47Z on `rust` `8ba3d42733`. **#3090 is merged (11:31Z); #3
 | 02 | active | joined branch fef53c2c08 with group E: my sets show nothing lost or new and false; next 9f1ea8bc60, #3837 with #3827, then G with 6d239e37f9 | — | Then 05 and 03 |
 | 03 | active | E: 2754968f9a (#3010) is in the head that 02 is testing; #3830 read, `http_version` taken out (ad5aa39899); #3785 for G | — | — |
 | 04 | active | 0461731603 (#3688 #3747) read, my programs wait for the build; #3689 and #3824 follow | — | — |
-| 05 | active | E: 91883b9707 (#2551) and bf7c4cd06c (#3820 #3821) read, in the head that 02 is testing | — | — |
+| 05 | active | E is in the joined branch; #3842 (crash on a half-typed line) in work | — | — |
 | 06 | active | F waits: with all of Tcllib as one folder too many renames are refused, because of #3838; 06 repairs that on top of 13's commits | — | — |
 | 07 | active | E: 28864482d2 read; the check for two variables that belong together is too slow (250 pairs: 57 s) and is being repaired | — | — |
 | 08 | active | F: 3fc4527eda, a4983ef4fe (#3745 #3817 #3813) and 259a88e086 (#3834) read and right, may go in | — | — |
@@ -1534,7 +1534,7 @@ Checked 2027-01-01T17:47Z on `rust` `8ba3d42733`. **#3090 is merged (11:31Z); #3
 | 13 | active | F: 8c913db6ff ready; 13b37303c3 (#3787), 4c7475fbf0 (#3789) and a69cbdf5cb (#3828, one rare form stays) read, runs on 06's next head | — | — |
 | 14 | active | 9f1ea8bc60 (seven issues) accepted, 02 joins it next | — | — |
 | 15 | active | G: 18d82c0c7b (#2744) in; 8ee779a911 (#3797 #3798 #3799 #3805) read, for the second join | — | — |
-| 17 | active | I: 13ffabc7e0 (#3837 #3827) accepted, joins on its own; 7764ec462d (#2546) after F; #3842 new | — | — |
+| 17 | active | I: 13ffabc7e0 (#3837 #3827) accepted, joins on its own; 7764ec462d (#2546) after F | — | — |
 | 18 | active | D: 01c189071c is in the joined branch; #3742: 8e9ecba4fb accepted, joins after F | — | — |
 | tcltest | active | — | — | — |
 | TclOO | active | #3617 closed. #3731 after the release | — | — |
