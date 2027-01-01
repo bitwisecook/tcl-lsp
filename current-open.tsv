@@ -57,7 +57,6 @@
 3755	Rename does not know which files belong together: a separate script is edited too, and computed `source`, `eval`, child interpreters and `pkgIndex.tcl` are not seen
 3759	Closing a diff view puts its old text into requests for a moment
 3760	W315 misses a circular class graph when two superclasses share a parent
-3761	Language server: in a large folder an edit, and every hover after it, waits until the whole project has been read (2.2.8)
 3762	A cancelled rename can leave the warnings of another open file out of date
 3763	A rename can miss a call in a closed file that another program just changed
 3764	Find references can mark a wrong place when the file changes during the request

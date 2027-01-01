@@ -2,9 +2,9 @@
 
 The release was published on 10 September 2026 at 19:16:09 UTC. The initial inventory has 412 issues, 49 open and 363 closed. Initial `rust` head is `5d64999c9`.
 
-**871 of 983 issues assigned here verified complete.** 39 issues are assigned to another chat. The audit excludes 3 issues and records 0 handoffs. The audit has added 533 findings.
+**872 of 983 issues assigned here verified complete.** 39 issues are assigned to another chat. The audit excludes 3 issues and records 0 handoffs. The audit has added 533 findings.
 
-0 issues have no individual review yet. 70 issues assigned here were open at the latest GitHub check.
+0 issues have no individual review yet. 69 issues assigned here were open at the latest GitHub check.
 
 `[ ]` means the individual review has not started. `[verified complete]` requires evidence the reported behaviour and its relevant controls pass through the affected product, the fix sits in the shared owning layer, and the fix is merged on `rust`. GitHub closure and labels must also be confirmed. Merge ancestry on its own keeps an issue `[investigating]`. `[behaviour verified]` records passing product and interpreter checks pending proof of the equivalent shared implementation on rust. The linked report is the source for issue scope.
 
@@ -20,8 +20,8 @@ The [residual issue index](notes/residual-issues.md) links structural follow-ups
 
 | Status | Issues |
 | --- | ---: |
-| verified complete | 871 |
-| reported | 64 |
+| verified complete | 872 |
+| reported | 63 |
 | other chat | 39 |
 | performance test | 23 |
 | partly fixed | 8 |
@@ -1149,7 +1149,7 @@ The [residual issue index](notes/residual-issues.md) links structural follow-ups
 - [verified complete] [#3758](https://github.com/bitwisecook/tcl-lsp/issues/3758) Renaming a method takes minutes in a very large workspace (2.2.8) — Merged, replayed from a clean build of the merge and closed. [GitHub verification](https://github.com/bitwisecook/tcl-lsp/issues/3758#issuecomment-8278687069)
 - [reported] [#3759](https://github.com/bitwisecook/tcl-lsp/issues/3759) Closing a diff view puts its old text into requests for a moment — Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md).
 - [reported] [#3760](https://github.com/bitwisecook/tcl-lsp/issues/3760) W315 misses a circular class graph when two superclasses share a parent — Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md).
-- [reported] [#3761](https://github.com/bitwisecook/tcl-lsp/issues/3761) Language server: in a large folder an edit, and every hover after it, waits until the whole project has been read (2.2.8) — Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md).
+- [verified complete] [#3761](https://github.com/bitwisecook/tcl-lsp/issues/3761) Language server: in a large folder an edit, and every hover after it, waits until the whole project has been read (2.2.8) — Merged, replayed from a clean build of the merge and closed. [GitHub verification](https://github.com/bitwisecook/tcl-lsp/issues/3761#issuecomment-8278677216)
 - [reported] [#3762](https://github.com/bitwisecook/tcl-lsp/issues/3762) A cancelled rename can leave the warnings of another open file out of date — Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md).
 - [reported] [#3763](https://github.com/bitwisecook/tcl-lsp/issues/3763) A rename can miss a call in a closed file that another program just changed — Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md).
 - [reported] [#3764](https://github.com/bitwisecook/tcl-lsp/issues/3764) Find references can mark a wrong place when the file changes during the request — Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md).

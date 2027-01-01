@@ -7594,7 +7594,7 @@
   },
   {
     "number": 3761,
-    "state": "open",
+    "state": "closed",
     "title": "Language server: in a large folder an edit, and every hover after it, waits until the whole project has been read (2.2.8)",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3761",
     "added_after_initial_inventory": true

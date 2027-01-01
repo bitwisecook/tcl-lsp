@@ -115,7 +115,7 @@ issue	github_state	state_reason	labels	audit_status
 2267	closed	completed	bug,compiler	verified complete
 2268	closed	completed	bug,compiler	verified complete
 2269	closed	completed	bug,tclvm	verified complete
-2270	closed	completed	bug,registry	verified complete
+2270	closed	completed	bug,spectcl,registry	verified complete
 2271	closed	completed	bug,tclvm,tests	verified complete
 2272	closed	completed	ci,tech-debt	verified complete
 2273	closed	completed	bug,tclvm	verified complete
@@ -137,7 +137,7 @@ issue	github_state	state_reason	labels	audit_status
 2297	closed	completed	bug,compiler	verified complete
 2300	closed	completed	bug,wasm-runtime,runtime	verified complete
 2301	closed	completed	bug,wasm,dependencies,ci	verified complete
-2302	closed	completed	spectcl,tests	verified complete
+2302	closed	completed	bug,spectcl,tests	verified complete
 2303	closed	completed	bug,lsp,spectcl	verified complete
 2305	closed	completed	bug,compiler	verified complete
 2306	closed	completed	bug,compiler	verified complete
@@ -147,9 +147,9 @@ issue	github_state	state_reason	labels	audit_status
 2310	closed	completed	bug,tclvm,codegen	verified complete
 2311	closed	completed	bug,wasm-runtime,runtime	verified complete
 2312	closed	completed	bug,tclvm,registry	verified complete
-2313	closed	completed	bug,runtime,tclvm	verified complete
+2313	closed	completed	bug,wasm-runtime,runtime,tclvm	verified complete
 2314	closed	completed	bug,tclvm	verified complete
-2315	closed	completed	runtime,tclvm,tech-debt	verified complete
+2315	closed	completed	wasm-runtime,runtime,tclvm,tech-debt	verified complete
 2316	closed	completed	bug,tclvm	verified complete
 2323	closed	completed	bug,compiler	verified complete
 2324	closed	completed	bug,compiler	blocked
@@ -167,7 +167,7 @@ issue	github_state	state_reason	labels	audit_status
 2340	closed	completed	bug,compiler	verified complete
 2341	closed	completed	bug,compiler	verified complete
 2342	closed	completed	bug,tclvm	verified complete
-2343	closed	completed	bug,runtime	verified complete
+2343	closed	completed	bug,wasm-runtime,runtime	verified complete
 2344	closed	completed	bug,wasm-runtime	verified complete
 2345	closed	completed	bug,wasm-runtime,runtime	verified complete
 2346	closed	completed	bug,compiler	verified complete
@@ -236,8 +236,8 @@ issue	github_state	state_reason	labels	audit_status
 2417	closed	completed	bug,compiler,cli	verified complete
 2418	closed	completed	bug,compiler,tclvm,registry	verified complete
 2419	closed	completed	bug,compiler,registry	verified complete
-2420	closed	completed	bug,runtime,tclvm	verified complete
-2421	closed	completed	bug,runtime,tclvm	verified complete
+2420	closed	completed	bug,wasm-runtime,runtime,tclvm	verified complete
+2421	closed	completed	bug,wasm-runtime,runtime,tclvm	verified complete
 2422	closed	completed	bug,compiler,registry	verified complete
 2423	closed	completed	bug,compiler,registry	verified complete
 2424	closed	completed	bug,compiler	verified complete
@@ -269,15 +269,15 @@ issue	github_state	state_reason	labels	audit_status
 2450	closed	completed	documentation,compiler	verified complete
 2451	closed	completed	bug,compiler	verified complete
 2452	closed	completed	bug,compiler	verified complete
-2453	closed	completed	bug,compiler,registry	blocked
+2453	closed	completed	bug,compiler,spectcl,registry	blocked
 2454	closed	completed	bug,compiler	verified complete
 2455	closed	completed	bug,compiler	verified complete
 2456	closed	completed	bug,compiler	performance test
-2473	closed	completed	bug,runtime	verified complete
+2473	closed	completed	bug,wasm-runtime,runtime	verified complete
 2474	closed	completed	bug,compiler,tclvm	verified complete
-2483	closed	completed	bug,runtime,tclvm	verified complete
-2484	closed	completed	bug,runtime,tclvm	verified complete
-2485	closed	completed	bug,runtime,tclvm	verified complete
+2483	closed	completed	bug,wasm-runtime,runtime,tclvm	verified complete
+2484	closed	completed	bug,wasm-runtime,runtime,tclvm	verified complete
+2485	closed	completed	bug,wasm-runtime,runtime,tclvm	verified complete
 2489	closed	completed	bug,tclvm	verified complete
 2490	closed	completed	bug,tclvm,codegen	verified complete
 2497	closed	completed	bug,lsp	verified complete
@@ -360,12 +360,12 @@ issue	github_state	state_reason	labels	audit_status
 2624	closed	completed	bug,compiler	verified complete
 2625	closed	completed	bug,compiler	verified complete
 2626	closed	completed	bug,compiler,lsp	verified complete
-2627	closed	completed	bug,lsp	verified complete
-2628	closed	completed	bug,lsp	verified complete
-2629	closed	completed	bug,lsp	verified complete
+2627	closed	completed	bug,compiler,lsp	verified complete
+2628	closed	completed	bug,compiler,lsp	verified complete
+2629	closed	completed	bug,compiler,lsp	verified complete
 2630	closed	completed	bug,lsp	verified complete
 2631	closed	completed	bug,lsp	verified complete
-2632	closed	completed	bug,lsp	verified complete
+2632	closed	completed	bug,compiler,lsp	verified complete
 2633	closed	completed	bug,lsp	verified complete
 2634	closed	completed	bug,lsp	verified complete
 2635	closed	completed	bug,lsp	verified complete
@@ -379,7 +379,7 @@ issue	github_state	state_reason	labels	audit_status
 2643	closed	completed	bug,compiler	verified complete
 2644	closed	completed	bug,compiler	verified complete
 2645	closed	completed	bug,compiler	verified complete
-2646	closed	completed	bug,compiler	verified complete
+2646	closed	completed	bug,compiler,lsp	verified complete
 2647	closed	completed	bug,compiler	verified complete
 2648	closed	completed	bug,compiler	verified complete
 2649	closed	completed	bug,compiler	verified complete
@@ -397,10 +397,10 @@ issue	github_state	state_reason	labels	audit_status
 2661	closed	completed	bug,compiler	verified complete
 2662	closed	completed	bug,compiler	verified complete
 2663	closed	completed	bug,compiler	verified complete
-2664	closed	completed	bug,lsp	verified complete
+2664	closed	completed	bug,compiler,lsp	verified complete
 2665	closed	completed	bug,compiler	verified complete
-2666	closed	completed	bug,lsp	verified complete
-2667	closed	completed	bug,lsp	verified complete
+2666	closed	completed	bug,compiler,lsp	verified complete
+2667	closed	completed	bug,compiler,lsp	verified complete
 2668	closed	completed	bug,compiler	verified complete
 2669	closed	completed	bug,compiler	verified complete
 2670	closed	completed	bug,compiler	verified complete
@@ -449,112 +449,112 @@ issue	github_state	state_reason	labels	audit_status
 2758	open		bug,wasm-runtime,runtime,tclvm,tracking,tests	other chat
 2759	open		registry,tests	other chat
 2763	closed	completed	bug,compiler,tclvm,tests	verified complete
-2822	closed	completed		verified complete
-2823	closed	completed		verified complete
-2911	closed	completed	bug	verified complete
-2912	closed	completed	bug	verified complete
-2913	closed	completed	bug	verified complete
-2914	closed	completed	bug	verified complete
-2915	closed	completed	bug	verified complete
-2933	closed	completed		partly fixed
-2934	closed	completed		verified complete
-2935	closed	completed		verified complete
-2936	closed	completed		verified complete
-2937	closed	completed		verified complete
-2938	closed	completed		verified complete
-2939	closed	completed		verified complete
-2940	closed	completed		partly fixed
-2941	closed	completed		verified complete
-2942	closed	completed		verified complete
-2943	closed	completed		verified complete
-2944	closed	completed		verified complete
-2945	closed	completed		verified complete
-2946	closed	completed		verified complete
-2947	closed	completed		verified complete
-2948	closed	completed		verified complete
-2949	closed	completed		performance ok
-2950	open			performance bad
-2951	closed	completed		verified complete
-2952	closed	completed		verified complete
-2953	closed	completed		verified complete
-2954	closed	completed		verified complete
-2955	closed	completed		verified complete
-2956	closed	completed		verified complete
-2957	closed	completed		verified complete
-2958	closed	completed		verified complete
-2959	closed	completed		verified complete
-2960	closed	completed		verified complete
-2961	closed	completed		performance test
-2962	closed	completed		performance test
-2963	closed	completed		performance test
-2964	closed	completed		performance test
-2965	closed	completed		performance test
-2966	closed	completed		performance test
-2967	closed	completed		performance test
-2968	closed	completed		performance test
-2969	closed	completed		performance test
-2970	closed	completed		performance test
-2971	closed	completed		performance test
-2972	closed	completed		performance test
-2973	closed	completed		verified complete
-2974	closed	completed		verified complete
-2975	closed	completed		performance test
-2976	closed	completed		verified complete
-2977	closed	completed		verified complete
-2978	open			fixing
-2979	closed	completed		performance test
-2980	closed	completed		verified complete
-2981	closed	completed		performance test
-2982	closed	completed		performance test
-2983	closed	not_planned		performance ok
-2984	closed	completed		verified complete
-2985	closed	completed		performance test
-2986	closed	completed		performance test
-2987	closed	completed		performance test
-2988	closed	completed		performance test
-2989	closed	completed		performance test
-2990	closed	completed		verified complete
-2991	closed	not_planned		out of scope
-2992	closed	completed		verified complete
-2993	closed	completed		verified complete
-2994	closed	completed		verified complete
-2995	closed	completed		verified complete
-2996	closed	completed		verified complete
-2997	closed	completed		verified complete
-2998	closed	completed		verified complete
-2999	closed	completed		verified complete
-3000	closed	completed		verified complete
-3001	closed	completed		verified complete
-3002	closed	completed		verified complete
-3003	closed	completed		verified complete
-3004	closed	completed		verified complete
-3005	closed	completed		verified complete
-3006	closed	completed		verified complete
-3007	closed	completed		verified complete
-3008	open			partly fixed
-3009	closed	completed		verified complete
-3010	open			fixing
-3011	closed	completed		verified complete
-3012	closed	completed		verified complete
-3013	closed	completed		verified complete
-3014	closed	completed		partly fixed
-3015	closed	completed		verified complete
-3016	closed	completed		verified complete
-3017	closed	completed		verified complete
-3018	closed	completed		verified complete
-3019	closed	completed		verified complete
-3026	closed	completed		verified complete
-3027	closed	completed		verified complete
-3029	closed	completed		verified complete
-3039	closed	completed	bug	verified complete
-3040	closed	completed	bug	verified complete
+2822	closed	completed	bug,compiler	verified complete
+2823	closed	completed	bug,compiler	verified complete
+2911	closed	completed	bug,compiler	verified complete
+2912	closed	completed	bug,compiler,tcltest	verified complete
+2913	closed	completed	bug,compiler,tcltest	verified complete
+2914	closed	completed	bug,compiler	verified complete
+2915	closed	completed	bug,compiler,tcltest	verified complete
+2933	closed	completed	enhancement,compiler,wasm-runtime,runtime,tclvm,tech-debt	partly fixed
+2934	closed	completed	enhancement,compiler,wasm-runtime,runtime,tclvm,tech-debt	verified complete
+2935	closed	completed	enhancement,wasm-runtime,runtime,tclvm,tech-debt	verified complete
+2936	closed	completed	enhancement,registry,tech-debt	verified complete
+2937	closed	completed	enhancement,wasm-runtime,runtime,tclvm,tech-debt	verified complete
+2938	closed	completed	enhancement,wasm-runtime,runtime,tclvm,tech-debt	verified complete
+2939	closed	completed	enhancement,wasm-runtime,tech-debt	verified complete
+2940	closed	completed	enhancement,tclvm	partly fixed
+2941	closed	completed	enhancement,compiler,wasm-runtime,runtime,tclvm,tech-debt	verified complete
+2942	closed	completed	enhancement,compiler,registry,tech-debt	verified complete
+2943	closed	completed	enhancement,compiler,tech-debt	verified complete
+2944	closed	completed	enhancement,compiler,tech-debt	verified complete
+2945	closed	completed	enhancement,spectcl,tech-debt	verified complete
+2946	closed	completed	enhancement,compiler,lsp,tech-debt	verified complete
+2947	closed	completed	enhancement,compiler,tech-debt	verified complete
+2948	closed	completed	enhancement,runtime,tclvm	verified complete
+2949	closed	completed	enhancement,wasm-runtime,runtime,tclvm	performance ok
+2950	open		enhancement,compiler,tclvm	performance bad
+2951	closed	completed	enhancement,wasm-runtime	verified complete
+2952	closed	completed	bug,compiler	verified complete
+2953	closed	completed	bug,compiler	verified complete
+2954	closed	completed	bug,compiler	verified complete
+2955	closed	completed	bug,compiler,spectcl	verified complete
+2956	closed	completed	bug,compiler	verified complete
+2957	closed	completed	enhancement,lsp,spectcl	verified complete
+2958	closed	completed	bug,compiler,tclvm,codegen	verified complete
+2959	closed	completed	bug,compiler,tcltest	verified complete
+2960	closed	completed	bug,compiler	verified complete
+2961	closed	completed	enhancement,compiler,cli	performance test
+2962	closed	completed	enhancement,compiler	performance test
+2963	closed	completed	enhancement,compiler	performance test
+2964	closed	completed	enhancement,compiler	performance test
+2965	closed	completed	enhancement,compiler	performance test
+2966	closed	completed	enhancement,lsp	performance test
+2967	closed	completed	enhancement,lsp	performance test
+2968	closed	completed	enhancement,lsp	performance test
+2969	closed	completed	enhancement,compiler	performance test
+2970	closed	completed	enhancement,compiler	performance test
+2971	closed	completed	enhancement,lsp	performance test
+2972	closed	completed	enhancement,lsp,cli	performance test
+2973	closed	completed	enhancement,wasm-runtime,runtime,tclvm	verified complete
+2974	closed	completed	enhancement,wasm-runtime,runtime,tclvm	verified complete
+2975	closed	completed	enhancement,compiler	performance test
+2976	closed	completed	enhancement,ci,tests	verified complete
+2977	closed	completed	bug,fuzzer,tests	verified complete
+2978	open		enhancement,tclvm	fixing
+2979	closed	completed	enhancement,compiler	performance test
+2980	closed	completed	enhancement,tclvm	verified complete
+2981	closed	completed	enhancement,compiler	performance test
+2982	closed	completed	enhancement,lsp	performance test
+2983	closed	not_planned	enhancement,wontfix,compiler	performance ok
+2984	closed	completed	enhancement,compiler,tclvm,codegen	verified complete
+2985	closed	completed	enhancement,compiler	performance test
+2986	closed	completed	enhancement,lsp	performance test
+2987	closed	completed	enhancement,lsp,registry	performance test
+2988	closed	completed	enhancement,compiler,ebpf	performance test
+2989	closed	completed	enhancement,compiler,tclvm,codegen	performance test
+2990	closed	completed	enhancement,compiler	verified complete
+2991	closed	not_planned	question,tests	out of scope
+2992	closed	completed	bug,lsp	verified complete
+2993	closed	completed	bug,compiler,lsp	verified complete
+2994	closed	completed	bug,lsp	verified complete
+2995	closed	completed	bug,spectcl,tests	verified complete
+2996	closed	completed	bug,compiler	verified complete
+2997	closed	completed	bug,wasm-runtime,runtime,tclvm	verified complete
+2998	closed	completed	bug,tcltest,tclvm,tests	verified complete
+2999	closed	completed	bug,wasm-runtime,runtime,tclvm	verified complete
+3000	closed	completed	bug,wasm-runtime,runtime,tclvm	verified complete
+3001	closed	completed	bug,compiler	verified complete
+3002	closed	completed	bug,wasm-runtime,runtime,tclvm	verified complete
+3003	closed	completed	bug,compiler	verified complete
+3004	closed	completed	bug,wasm-runtime,runtime,tclvm	verified complete
+3005	closed	completed	bug,wasm-runtime,runtime,tclvm	verified complete
+3006	closed	completed	bug,lsp,tests	verified complete
+3007	closed	completed	bug,compiler	verified complete
+3008	open		bug,wasm-runtime,runtime,tclvm	partly fixed
+3009	closed	completed	bug,compiler,tclvm,codegen	verified complete
+3010	open		bug,compiler,bigip	fixing
+3011	closed	completed	bug,wasm-runtime,runtime,tclvm	verified complete
+3012	closed	completed	bug,tcltest,registry	verified complete
+3013	closed	completed	bug,wasm-runtime,runtime,tclvm	verified complete
+3014	closed	completed	bug,compiler	partly fixed
+3015	closed	completed	bug,tests	verified complete
+3016	closed	completed	bug,wasm-runtime,runtime,tclvm	verified complete
+3017	closed	completed	bug,lsp	verified complete
+3018	closed	completed	bug,compiler	verified complete
+3019	closed	completed	bug,lsp	verified complete
+3026	closed	completed	enhancement,wasm-runtime,runtime,tclvm	verified complete
+3027	closed	completed	enhancement,wasm-runtime,runtime,tclvm	verified complete
+3029	closed	completed	bug,wasm-runtime,runtime,tclvm	verified complete
+3039	closed	completed	bug,compiler,registry	verified complete
+3040	closed	completed	bug,tclvm	verified complete
 3059	closed	completed	bug,lsp,cli	verified complete
 3060	closed	completed	bug,registry	verified complete
-3070	closed	completed	bug,compiler	verified complete
+3070	closed	completed	bug,compiler,lsp	verified complete
 3071	closed	completed	bug,runtime,tclvm	verified complete
 3073	closed	completed	bug,runtime,tclvm	verified complete
 3074	closed	completed	bug,runtime,tclvm	verified complete
-3076	closed	completed	bug,runtime,tclvm	verified complete
+3076	closed	completed	bug,wasm-runtime,runtime,tclvm	verified complete
 3077	closed	completed	bug,runtime,tclvm	verified complete
 3080	closed	completed	bug,compiler	verified complete
 3083	closed	completed	bug,compiler	verified complete
@@ -562,109 +562,109 @@ issue	github_state	state_reason	labels	audit_status
 3085	closed	completed	bug,compiler	verified complete
 3087	closed	completed	bug,compiler	verified complete
 3089	closed	completed	bug,compiler	verified complete
-3093	open			untriaged
-3094	closed	completed		untriaged
-3095	closed	completed		untriaged
-3097	closed	completed		verified complete
+3093	open		enhancement,compiler,tcltest	untriaged
+3094	closed	completed	bug,compiler	untriaged
+3095	closed	completed	bug,compiler	untriaged
+3097	closed	completed	bug,lsp	verified complete
 3098	closed	completed	bug,compiler	verified complete
 3099	closed	completed	bug,compiler	verified complete
-3100	closed	completed	bug,compiler	verified complete
-3101	closed	completed	bug,compiler	verified complete
-3102	closed	completed	bug,compiler	verified complete
-3103	closed	completed	bug,compiler	verified complete
-3104	closed	completed	bug,compiler	verified complete
-3105	closed	completed	bug,compiler	verified complete
-3106	closed	completed	bug,compiler	verified complete
-3108	closed	completed		verified complete
-3109	closed	completed	bug,compiler	verified complete
-3110	closed	completed	bug,compiler	verified complete
-3111	closed	completed	bug,compiler	verified complete
+3100	closed	completed	bug,compiler,lsp	verified complete
+3101	closed	completed	bug,compiler,lsp	verified complete
+3102	closed	completed	bug,compiler,tcltest	verified complete
+3103	closed	completed	bug,compiler,tcltest	verified complete
+3104	closed	completed	bug,compiler,tcltest	verified complete
+3105	closed	completed	bug,compiler,tcltest	verified complete
+3106	closed	completed	bug,compiler,tcltest	verified complete
+3108	closed	completed	bug,compiler	verified complete
+3109	closed	completed	bug,compiler,lsp	verified complete
+3110	closed	completed	bug,compiler,lsp	verified complete
+3111	closed	completed	bug,compiler,lsp	verified complete
 3114	closed	completed	bug,compiler	verified complete
 3115	closed	completed	bug,compiler	verified complete
-3116	closed	completed	bug,compiler	verified complete
+3116	closed	completed	bug,compiler,lsp	verified complete
 3117	closed	completed	bug,compiler	verified complete
-3118	closed	completed		verified complete
-3121	closed	completed		verified complete
-3122	closed	completed		verified complete
-3123	closed	completed		verified complete
-3124	closed	completed		verified complete
-3125	closed	completed		verified complete
-3126	open			reproduced
-3131	closed	completed		verified complete
-3132	closed	completed		verified complete
-3134	closed	completed		verified complete
-3135	closed	completed		verified complete
-3136	closed	completed		verified complete
-3138	closed	completed		verified complete
-3139	closed	completed		verified complete
-3140	closed	completed		verified complete
-3137	closed	completed		verified complete
-3142	closed	completed		verified complete
-3143	closed	completed		verified complete
-3144	closed	completed		verified complete
-3145	closed	completed		verified complete
-3146	closed	completed		verified complete
-3147	closed	completed		verified complete
-3148	closed	completed		verified complete
-3152	closed	completed		verified complete
-3153	closed	completed		verified complete
-3154	closed	completed		verified complete
-3155	closed	completed		verified complete
-3156	closed	completed		verified complete
-3157	closed	completed		verified complete
-3158	closed	completed		verified complete
-3159	closed	completed		verified complete
-3160	closed	completed		verified complete
-3161	closed	completed		verified complete
-3162	closed	completed		verified complete
-3163	closed	completed		verified complete
-3164	closed	completed		verified complete
-3165	closed	completed		verified complete
-3166	closed	completed		verified complete
-3167	closed	completed		verified complete
-3168	closed	completed		verified complete
-3169	closed	completed		verified complete
-3170	closed	completed		verified complete
-3171	closed	completed		verified complete
-3172	closed	completed		verified complete
-3173	closed	completed		verified complete
-3174	closed	completed		verified complete
-3175	closed	completed		verified complete
-3176	closed	completed		verified complete
-3177	closed	completed		verified complete
-3178	closed	completed		verified complete
-3179	closed	completed		verified complete
-3180	closed	completed		verified complete
-3181	closed	completed		verified complete
-3184	closed	completed		verified complete
-3186	closed	completed		verified complete
-3188	closed	completed		verified complete
-3190	closed	completed		verified complete
-3191	closed	completed		verified complete
-3192	closed	completed		verified complete
-3196	closed	completed		verified complete
-3198	closed	completed		verified complete
-3199	closed	completed		verified complete
-3202	closed	completed		verified complete
-3203	open			untriaged
-3204	closed	completed		verified complete
+3118	closed	completed	bug,compiler,tcltest	verified complete
+3121	closed	completed	bug,compiler	verified complete
+3122	closed	completed	bug,compiler	verified complete
+3123	closed	completed	bug,compiler	verified complete
+3124	closed	completed	bug,compiler	verified complete
+3125	closed	completed	bug,compiler	verified complete
+3126	open		bug,compiler	reproduced
+3131	closed	completed	bug,compiler	verified complete
+3132	closed	completed	bug,compiler	verified complete
+3134	closed	completed	bug,compiler	verified complete
+3135	closed	completed	bug,lsp,cli	verified complete
+3136	closed	completed	bug,lsp,cli	verified complete
+3138	closed	completed	bug,compiler,registry	verified complete
+3139	closed	completed	bug,compiler,registry	verified complete
+3140	closed	completed	bug,registry	verified complete
+3137	closed	completed	bug,lsp	verified complete
+3142	closed	completed	bug,compiler	verified complete
+3143	closed	completed	bug,compiler,tcltest	verified complete
+3144	closed	completed	bug,compiler,tcltest	verified complete
+3145	closed	completed	bug,compiler,tcltest	verified complete
+3146	closed	completed	bug,compiler,lsp	verified complete
+3147	closed	completed	bug,compiler,tcltest	verified complete
+3148	closed	completed	bug,compiler	verified complete
+3152	closed	completed	bug,compiler	verified complete
+3153	closed	completed	bug,compiler	verified complete
+3154	closed	completed	bug,compiler	verified complete
+3155	closed	completed	bug,compiler	verified complete
+3156	closed	completed	bug,compiler	verified complete
+3157	closed	completed	bug,compiler	verified complete
+3158	closed	completed	bug,compiler	verified complete
+3159	closed	completed	bug,compiler	verified complete
+3160	closed	completed	bug,compiler	verified complete
+3161	closed	completed	bug,compiler	verified complete
+3162	closed	completed	bug,compiler	verified complete
+3163	closed	completed	bug,compiler	verified complete
+3164	closed	completed	bug,compiler	verified complete
+3165	closed	completed	bug,compiler	verified complete
+3166	closed	completed	bug,compiler,bigip	verified complete
+3167	closed	completed	bug,compiler	verified complete
+3168	closed	completed	bug,compiler	verified complete
+3169	closed	completed	bug,compiler	verified complete
+3170	closed	completed	bug,lsp	verified complete
+3171	closed	completed	bug,compiler	verified complete
+3172	closed	completed	bug,compiler	verified complete
+3173	closed	completed	bug,compiler	verified complete
+3174	closed	completed	bug,compiler	verified complete
+3175	closed	completed	bug,compiler,registry	verified complete
+3176	closed	completed	bug,compiler	verified complete
+3177	closed	completed	bug,compiler	verified complete
+3178	closed	completed	bug,compiler,lsp	verified complete
+3179	closed	completed	bug,lsp	verified complete
+3180	closed	completed	bug,compiler	verified complete
+3181	closed	completed	bug,compiler	verified complete
+3184	closed	completed	bug,compiler	verified complete
+3186	closed	completed	bug,wasm-runtime	verified complete
+3188	closed	completed	bug,compiler	verified complete
+3190	closed	completed	bug,compiler	verified complete
+3191	closed	completed	bug,compiler	verified complete
+3192	closed	completed	bug,cli	verified complete
+3196	closed	completed	bug,compiler	verified complete
+3198	closed	completed	bug,compiler	verified complete
+3199	closed	completed	bug,compiler	verified complete
+3202	closed	completed	bug,compiler	verified complete
+3203	open		enhancement,ci	untriaged
+3204	closed	completed	bug,compiler	verified complete
 3221	closed	completed	bug,compiler	untriaged
 3222	closed	completed	bug,compiler	verified complete
 3224	closed	completed	bug,compiler	verified complete
-3227	closed	completed	bug	verified complete
+3227	closed	completed	bug,lsp	verified complete
 3228	closed	completed	bug,compiler	verified complete
 3229	closed	completed	bug,compiler	verified complete
 3230	closed	completed	bug,compiler	verified complete
-3231	open		bug	reported
-3235	closed	completed		verified complete
-3236	closed	completed		verified complete
-3237	closed	completed		verified complete
-3238	closed	completed		verified complete
-3239	closed	completed		verified complete
-3240	closed	completed		verified complete
-3244	closed	completed		verified complete
-3247	closed	completed		verified complete
-3248	closed	completed		verified complete
+3231	open		bug,f5-query,bigip	reported
+3235	closed	completed	bug,compiler	verified complete
+3236	closed	completed	bug,compiler	verified complete
+3237	closed	completed	bug,compiler	verified complete
+3238	closed	completed	bug,compiler	verified complete
+3239	closed	completed	bug,compiler	verified complete
+3240	closed	completed	bug,compiler	verified complete
+3244	closed	completed	bug,compiler	verified complete
+3247	closed	completed	bug,wasm-runtime,runtime,tclvm	verified complete
+3248	closed	completed	bug,lsp	verified complete
 3249	closed	completed	bug,compiler,tcltest	verified complete
 3250	closed	completed	bug,compiler,tcltest	verified complete
 3251	closed	completed	bug,compiler,tcltest	verified complete
@@ -672,190 +672,190 @@ issue	github_state	state_reason	labels	audit_status
 3253	closed	completed	bug,compiler,tcltest	verified complete
 3254	closed	completed	bug,compiler	verified complete
 3255	closed	completed	bug,registry	verified complete
-3256	closed	completed		verified complete
-3257	closed	completed	bug	verified complete
-3258	closed	completed		verified complete
-3259	closed	completed		verified complete
-3260	closed	completed		verified complete
-3261	closed	completed		verified complete
-3262	closed	completed		verified complete
-3263	closed	completed		verified complete
-3264	closed	completed		verified complete
+3256	closed	completed	bug,compiler	verified complete
+3257	closed	completed	bug,tclvm	verified complete
+3258	closed	completed	bug,wasm-runtime,runtime,tclvm	verified complete
+3259	closed	completed	bug,wasm-runtime,runtime,tclvm	verified complete
+3260	closed	completed	bug,wasm-runtime,runtime,tclvm	verified complete
+3261	closed	completed	bug,wasm-runtime	verified complete
+3262	closed	completed	bug,compiler	verified complete
+3263	closed	completed	bug,lsp,spectcl	verified complete
+3264	closed	completed	bug,lsp	verified complete
 3265	closed	completed	bug,compiler,tcltest	verified complete
 3266	closed	completed	bug,compiler,tcltest	verified complete
-3267	closed	completed		verified complete
-3268	closed	completed		verified complete
+3267	closed	completed	bug,tclvm	verified complete
+3268	closed	completed	bug,wasm-runtime,runtime,tclvm	verified complete
 3270	closed	completed	bug,compiler	verified complete
-3271	closed	completed		verified complete
-3272	closed	completed		verified complete
-3273	closed	completed		verified complete
-3274	closed	completed		verified complete
+3271	closed	completed	bug,compiler	verified complete
+3272	closed	completed	bug,compiler	verified complete
+3273	closed	completed	bug,compiler	verified complete
+3274	closed	completed	bug,compiler	verified complete
 3275	closed	completed	bug,compiler	verified complete
-3276	closed	completed		verified complete
-3278	closed	completed		verified complete
+3276	closed	completed	bug,tclvm	verified complete
+3278	closed	completed	bug,lsp	verified complete
 3279	closed	completed	bug,compiler	verified complete
 3280	closed	completed	bug,compiler	verified complete
-3281	closed	completed		verified complete
-3282	closed	completed		verified complete
-3283	closed	completed		verified complete
-3284	closed	completed		verified complete
-3287	closed	completed		verified complete
-3288	closed	completed	bug,compiler	verified complete
-3289	closed	completed		verified complete
-3290	closed	completed	bug,compiler	verified complete
-3291	closed	completed	bug,compiler	verified complete
-3293	closed	completed		verified complete
-3294	closed	completed		verified complete
+3281	closed	completed	bug,compiler	verified complete
+3282	closed	completed	bug,compiler	verified complete
+3283	closed	completed	bug,compiler	verified complete
+3284	closed	completed	bug,compiler	verified complete
+3287	closed	completed	bug,compiler	verified complete
+3288	closed	completed	bug,compiler,tcltest	verified complete
+3289	closed	completed	bug,compiler	verified complete
+3290	closed	completed	bug,compiler,tcltest	verified complete
+3291	closed	completed	bug,compiler,tcltest	verified complete
+3293	closed	completed	bug,compiler	verified complete
+3294	closed	completed	bug,compiler	verified complete
 3295	closed	completed	bug,compiler	verified complete
-3296	closed	completed		verified complete
-3297	closed	completed		verified complete
-3301	closed	completed		verified complete
-3302	closed	completed		verified complete
-3303	closed	completed		verified complete
-3304	closed	completed		verified complete
-3305	closed	completed		verified complete
-3306	closed	completed		verified complete
-3307	closed	completed		verified complete
-3308	closed	completed		verified complete
-3309	closed	completed		verified complete
-3310	closed	completed		verified complete
-3311	closed	completed		verified complete
-3312	closed	completed		verified complete
-3313	closed	completed		verified complete
-3314	closed	completed		verified complete
-3315	closed	completed		verified complete
-3316	closed	completed		verified complete
-3317	closed	completed		verified complete
-3318	closed	completed		verified complete
-3319	closed	completed		verified complete
-3320	closed	completed		verified complete
-3321	closed	completed		verified complete
-3322	closed	completed		verified complete
-3323	closed	completed		verified complete
-3324	closed	completed		verified complete
-3325	closed	completed		verified complete
-3326	closed	completed		verified complete
-3327	closed	completed		verified complete
-3328	closed	completed		verified complete
-3330	closed	completed		verified complete
-3331	closed	completed		verified complete
-3332	closed	completed		verified complete
-3333	closed	duplicate		closed as duplicate
-3334	closed	completed		verified complete
-3335	closed	completed		verified complete
-3336	closed	completed		verified complete
-3337	closed	completed		verified complete
-3338	closed	completed		verified complete
-3339	closed	completed		verified complete
-3340	closed	completed		verified complete
-3341	closed	duplicate	duplicate	closed as duplicate
-3343	closed	completed		verified complete
-3344	closed	completed		verified complete
-3345	closed	completed		verified complete
-3346	closed	completed		verified complete
-3347	closed	completed		verified complete
-3348	closed	completed		verified complete
-3349	closed	completed		verified complete
-3350	closed	completed		verified complete
-3351	closed	completed		verified complete
-3352	closed	completed		verified complete
-3353	closed	completed		verified complete
-3354	closed	completed		verified complete
-3355	closed	completed		verified complete
-3356	closed	completed		verified complete
-3357	closed	completed		verified complete
-3358	closed	completed		verified complete
-3359	closed	completed		verified complete
-3361	closed	completed		verified complete
-3362	closed	completed		verified complete
-3363	closed	completed		verified complete
-3364	closed	completed		verified complete
-3366	closed	completed		verified complete
-3367	closed	completed		verified complete
-3368	closed	completed		verified complete
-3369	closed	completed		verified complete
-3370	closed	completed		verified complete
-3371	closed	completed		verified complete
-3372	closed	duplicate	duplicate	verified complete
-3373	closed	completed		verified complete
-3374	closed	completed		verified complete
-3375	closed	completed		verified complete
-3376	closed	completed		verified complete
-3377	closed	completed		verified complete
-3378	closed	completed		verified complete
-3379	closed	completed		verified complete
-3380	closed	completed		verified complete
-3381	closed	completed		verified complete
-3382	closed	completed		verified complete
-3383	closed	completed		verified complete
-3385	closed	completed		verified complete
-3386	closed	completed		verified complete
-3387	closed	completed		verified complete
-3389	closed	completed		verified complete
-3390	closed	completed		verified complete
-3393	closed	completed		verified complete
-3394	closed	completed		verified complete
-3395	closed	completed		verified complete
-3396	closed	completed		verified complete
-3397	closed	completed		verified complete
-3400	closed	completed		verified complete
-3401	closed	completed		verified complete
-3403	closed	completed		verified complete
-3404	closed	completed		verified complete
-3405	closed	completed		verified complete
-3406	closed	completed		verified complete
-3407	closed	completed		verified complete
-3408	closed	completed		verified complete
-3409	closed	completed		verified complete
-3411	closed	completed		verified complete
-3412	closed	completed		verified complete
-3413	closed	completed		verified complete
-3415	closed	completed		verified complete
-3416	closed	completed		verified complete
-3420	closed	completed		verified complete
-3421	closed	completed		verified complete
-3422	closed	completed		verified complete
-3423	closed	completed		verified complete
-3425	closed	completed		verified complete
-3426	closed	completed		verified complete
-3436	closed	completed		verified complete
-3437	closed	completed		verified complete
-3439	closed	completed		verified complete
-3441	closed	completed		verified complete
-3443	closed	completed		verified complete
-3444	closed	completed		verified complete
-3446	closed	completed		verified complete
-3447	closed	completed		verified complete
-3450	closed	completed		verified complete
-3451	closed	completed		verified complete
-3452	closed	completed		verified complete
-3453	closed	completed		verified complete
-3454	closed	completed		verified complete
-3455	closed	completed		verified complete
-3456	closed	completed		verified complete
-3457	closed	completed		verified complete
-3458	closed	completed		verified complete
-3459	closed	completed		verified complete
-3460	closed	completed		verified complete
-3461	closed	completed		verified complete
+3296	closed	completed	bug,compiler	verified complete
+3297	closed	completed	bug,compiler	verified complete
+3301	closed	completed	bug,compiler	verified complete
+3302	closed	completed	bug,compiler	verified complete
+3303	closed	completed	bug,compiler	verified complete
+3304	closed	completed	bug,compiler	verified complete
+3305	closed	completed	bug,compiler	verified complete
+3306	closed	completed	bug,compiler	verified complete
+3307	closed	completed	bug,compiler	verified complete
+3308	closed	completed	bug,compiler	verified complete
+3309	closed	completed	bug,compiler	verified complete
+3310	closed	completed	bug,compiler	verified complete
+3311	closed	completed	bug,compiler	verified complete
+3312	closed	completed	bug,compiler	verified complete
+3313	closed	completed	bug,compiler	verified complete
+3314	closed	completed	bug,compiler	verified complete
+3315	closed	completed	bug,tclvm	verified complete
+3316	closed	completed	bug,tclvm	verified complete
+3317	closed	completed	bug,tclvm	verified complete
+3318	closed	completed	bug,tclvm	verified complete
+3319	closed	completed	bug,tclvm	verified complete
+3320	closed	completed	bug,tclvm	verified complete
+3321	closed	completed	bug,wasm-runtime,runtime,tclvm	verified complete
+3322	closed	completed	bug,wasm-runtime	verified complete
+3323	closed	completed	bug,wasm-runtime,runtime,tclvm	verified complete
+3324	closed	completed	bug,compiler	verified complete
+3325	closed	completed	bug,compiler	verified complete
+3326	closed	completed	bug,compiler	verified complete
+3327	closed	completed	bug,compiler	verified complete
+3328	closed	completed	bug,compiler	verified complete
+3330	closed	completed	bug,compiler	verified complete
+3331	closed	completed	bug,tclvm	verified complete
+3332	closed	completed	bug,compiler,tclvm	verified complete
+3333	closed	duplicate	bug,duplicate,compiler	closed as duplicate
+3334	closed	completed	bug,compiler	verified complete
+3335	closed	completed	bug,compiler	verified complete
+3336	closed	completed	bug,compiler	verified complete
+3337	closed	completed	bug,compiler	verified complete
+3338	closed	completed	bug,compiler	verified complete
+3339	closed	completed	bug,compiler	verified complete
+3340	closed	completed	bug,compiler	verified complete
+3341	closed	duplicate	bug,duplicate,compiler	closed as duplicate
+3343	closed	completed	bug,compiler	verified complete
+3344	closed	completed	bug,compiler	verified complete
+3345	closed	completed	bug,compiler	verified complete
+3346	closed	completed	bug,compiler	verified complete
+3347	closed	completed	bug,compiler	verified complete
+3348	closed	completed	bug,compiler	verified complete
+3349	closed	completed	bug,compiler	verified complete
+3350	closed	completed	bug,compiler	verified complete
+3351	closed	completed	bug,compiler	verified complete
+3352	closed	completed	bug,compiler,bigip	verified complete
+3353	closed	completed	bug,tclvm	verified complete
+3354	closed	completed	bug,compiler	verified complete
+3355	closed	completed	bug,compiler	verified complete
+3356	closed	completed	bug,compiler	verified complete
+3357	closed	completed	bug,compiler	verified complete
+3358	closed	completed	bug,compiler,bigip	verified complete
+3359	closed	completed	bug,compiler,tclvm	verified complete
+3361	closed	completed	bug,compiler	verified complete
+3362	closed	completed	bug,tclvm	verified complete
+3363	closed	completed	bug,tclvm	verified complete
+3364	closed	completed	bug,tclvm	verified complete
+3366	closed	completed	bug,tclvm	verified complete
+3367	closed	completed	bug,compiler	verified complete
+3368	closed	completed	bug,compiler	verified complete
+3369	closed	completed	bug,compiler	verified complete
+3370	closed	completed	bug,compiler	verified complete
+3371	closed	completed	bug,compiler	verified complete
+3372	closed	duplicate	bug,duplicate,compiler	verified complete
+3373	closed	completed	bug,compiler	verified complete
+3374	closed	completed	bug,compiler	verified complete
+3375	closed	completed	bug,compiler	verified complete
+3376	closed	completed	bug,tclvm	verified complete
+3377	closed	completed	bug,tclvm	verified complete
+3378	closed	completed	bug,tclvm	verified complete
+3379	closed	completed	bug,tclvm	verified complete
+3380	closed	completed	bug,compiler	verified complete
+3381	closed	completed	bug,compiler	verified complete
+3382	closed	completed	bug,compiler	verified complete
+3383	closed	completed	bug,compiler	verified complete
+3385	closed	completed	bug,compiler	verified complete
+3386	closed	completed	bug,compiler	verified complete
+3387	closed	completed	bug,tclvm	verified complete
+3389	closed	completed	bug,compiler	verified complete
+3390	closed	completed	bug,compiler,bigip	verified complete
+3393	closed	completed	bug,compiler,bigip	verified complete
+3394	closed	completed	bug,compiler	verified complete
+3395	closed	completed	bug,tclvm	verified complete
+3396	closed	completed	bug,tclvm	verified complete
+3397	closed	completed	bug,compiler,bigip	verified complete
+3400	closed	completed	bug,compiler	verified complete
+3401	closed	completed	bug,compiler	verified complete
+3403	closed	completed	bug,compiler	verified complete
+3404	closed	completed	bug,compiler	verified complete
+3405	closed	completed	bug,compiler	verified complete
+3406	closed	completed	bug,compiler	verified complete
+3407	closed	completed	bug,compiler	verified complete
+3408	closed	completed	bug,compiler	verified complete
+3409	closed	completed	bug,compiler	verified complete
+3411	closed	completed	bug,compiler	verified complete
+3412	closed	completed	bug,compiler	verified complete
+3413	closed	completed	bug,compiler,bigip	verified complete
+3415	closed	completed	bug,compiler	verified complete
+3416	closed	completed	bug,compiler	verified complete
+3420	closed	completed	bug,compiler	verified complete
+3421	closed	completed	bug,compiler	verified complete
+3422	closed	completed	bug,compiler	verified complete
+3423	closed	completed	bug,compiler	verified complete
+3425	closed	completed	bug,compiler	verified complete
+3426	closed	completed	bug,compiler	verified complete
+3436	closed	completed	bug,compiler	verified complete
+3437	closed	completed	bug,compiler	verified complete
+3439	closed	completed	bug,compiler	verified complete
+3441	closed	completed	bug,compiler	verified complete
+3443	closed	completed	bug,tclvm	verified complete
+3444	closed	completed	bug,compiler	verified complete
+3446	closed	completed	bug,compiler	verified complete
+3447	closed	completed	bug,compiler	verified complete
+3450	closed	completed	bug,compiler	verified complete
+3451	closed	completed	bug,compiler	verified complete
+3452	closed	completed	bug,compiler,bigip	verified complete
+3453	closed	completed	bug,compiler,bigip	verified complete
+3454	closed	completed	bug,compiler	verified complete
+3455	closed	completed	bug,compiler	verified complete
+3456	closed	completed	bug,compiler	verified complete
+3457	closed	completed	bug,compiler,bigip	verified complete
+3458	closed	completed	bug,lsp	verified complete
+3459	closed	completed	bug,lsp	verified complete
+3460	closed	completed	bug,compiler,lsp	verified complete
+3461	closed	completed	bug,tclvm	verified complete
 3462	closed	completed	bug,compiler,rust	verified complete
-3463	closed	completed		verified complete
-3464	closed	completed		verified complete
-3465	closed	duplicate		closed as duplicate
-3466	closed	completed		verified complete
-3467	closed	completed		verified complete
-3468	closed	completed		verified complete
-3469	closed	completed		verified complete
-3470	closed	completed		verified complete
-3471	closed	completed		verified complete
-3472	closed	completed		verified complete
-3473	closed	completed		verified complete
-3474	closed	completed		verified complete
-3475	closed	completed		verified complete
-3476	closed	completed		verified complete
-3478	closed	completed	bug	verified complete
-3479	closed	completed	bug	verified complete
-3480	closed	completed	bug	partly fixed
+3463	closed	completed	bug,compiler	verified complete
+3464	closed	completed	bug,compiler	verified complete
+3465	closed	duplicate	bug,duplicate,compiler,bigip	closed as duplicate
+3466	closed	completed	bug,compiler	verified complete
+3467	closed	completed	bug,compiler	verified complete
+3468	closed	completed	bug,compiler,tcltest	verified complete
+3469	closed	completed	bug,compiler,tcltest	verified complete
+3470	closed	completed	bug,compiler	verified complete
+3471	closed	completed	bug,compiler	verified complete
+3472	closed	completed	bug,compiler	verified complete
+3473	closed	completed	bug,compiler	verified complete
+3474	closed	completed	bug,compiler	verified complete
+3475	closed	completed	bug,compiler	verified complete
+3476	closed	completed	bug,compiler	verified complete
+3478	closed	completed	bug,compiler	verified complete
+3479	closed	completed	bug,compiler	verified complete
+3480	closed	completed	bug,compiler,tclvm	partly fixed
 3481	closed	completed	bug,tclvm	verified complete
 3482	closed	completed	bug,tclvm	verified complete
 3483	closed	completed	bug,tclvm	verified complete
@@ -863,254 +863,254 @@ issue	github_state	state_reason	labels	audit_status
 3485	closed	completed	bug,tclvm	verified complete
 3486	closed	completed	bug,tclvm	verified complete
 3487	closed	completed	bug,tclvm	verified complete
-3488	closed	completed	bug	verified complete
-3489	closed	completed	bug	verified complete
-3490	closed	completed	bug	verified complete
-3491	closed	completed	bug	verified complete
-3492	closed	completed	bug	verified complete
-3493	closed	completed	bug	verified complete
-3494	closed	completed	bug	verified complete
-3495	closed	completed		verified complete
-3496	closed	completed		verified complete
-3497	closed	completed	bug	verified complete
-3498	closed	completed	bug	verified complete
-3499	closed	completed	bug	verified complete
-3500	closed	completed		verified complete
-3502	closed	completed		verified complete
-3504	closed	completed		verified complete
-3505	closed	completed		verified complete
-3506	closed	completed		verified complete
-3507	closed	completed		verified complete
-3508	closed	completed		verified complete
-3511	closed	completed		verified complete
-3512	closed	completed		verified complete
-3513	closed	completed		verified complete
-3514	closed	completed		verified complete
-3515	closed	completed		verified complete
-3516	closed	completed		verified complete
-3517	closed	completed		verified complete
-3518	closed	completed		verified complete
-3519	closed	completed		verified complete
-3520	closed	completed		verified complete
-3521	closed	completed		verified complete
-3523	closed	completed		verified complete
-3524	closed	completed		verified complete
-3528	closed	completed		verified complete
-3529	closed	completed		verified complete
-3530	closed	completed		verified complete
-3531	closed	completed		verified complete
-3532	closed	completed	bug	verified complete
-3533	closed	completed		verified complete
-3535	closed	completed		verified complete
-3536	closed	completed		verified complete
-3537	closed	completed		verified complete
-3538	closed	completed		verified complete
-3539	closed	completed		verified complete
-3540	closed	completed		verified complete
-3541	closed	completed		verified complete
-3542	closed	completed		verified complete
-3546	closed	completed	bug	verified complete
-3548	closed	completed		verified complete
-3550	closed	completed		verified complete
-3551	closed	completed	bug	verified complete
-3552	closed	completed		verified complete
-3555	closed	completed		verified complete
-3556	closed	completed		verified complete
-3557	closed	completed		verified complete
-3559	closed	completed		verified complete
-3560	closed	completed		verified complete
-3561	closed	completed		verified complete
-3562	closed	completed		verified complete
-3563	closed	completed		verified complete
+3488	closed	completed	bug,compiler	verified complete
+3489	closed	completed	bug,compiler	verified complete
+3490	closed	completed	bug,compiler,bigip	verified complete
+3491	closed	completed	bug,compiler	verified complete
+3492	closed	completed	bug,compiler	verified complete
+3493	closed	completed	bug,compiler	verified complete
+3494	closed	completed	bug,compiler	verified complete
+3495	closed	completed	bug,compiler	verified complete
+3496	closed	completed	bug,compiler	verified complete
+3497	closed	completed	bug,compiler,bigip	verified complete
+3498	closed	completed	bug,compiler,bigip	verified complete
+3499	closed	completed	bug,bigip,tests	verified complete
+3500	closed	completed	bug,compiler,wasm-runtime,runtime,tclvm	verified complete
+3502	closed	completed	bug,wasm-runtime,runtime,tclvm	verified complete
+3504	closed	completed	bug,tclvm	verified complete
+3505	closed	completed	bug,tclvm	verified complete
+3506	closed	completed	bug,compiler	verified complete
+3507	closed	completed	bug,compiler	verified complete
+3508	closed	completed	bug,compiler	verified complete
+3511	closed	completed	bug,lsp	verified complete
+3512	closed	completed	bug,tclvm	verified complete
+3513	closed	completed	bug,compiler	verified complete
+3514	closed	completed	bug,compiler	verified complete
+3515	closed	completed	bug,compiler	verified complete
+3516	closed	completed	bug,compiler	verified complete
+3517	closed	completed	bug,compiler	verified complete
+3518	closed	completed	bug,tclvm	verified complete
+3519	closed	completed	bug,wasm-runtime	verified complete
+3520	closed	completed	bug,compiler	verified complete
+3521	closed	completed	bug,compiler	verified complete
+3523	closed	completed	bug,compiler	verified complete
+3524	closed	completed	bug,compiler	verified complete
+3528	closed	completed	bug,ci,tests	verified complete
+3529	closed	completed	bug,compiler,tclvm,codegen	verified complete
+3530	closed	completed	bug,wasm-runtime	verified complete
+3531	closed	completed	bug,compiler	verified complete
+3532	closed	completed	bug,compiler	verified complete
+3533	closed	completed	bug,compiler	verified complete
+3535	closed	completed	bug,compiler	verified complete
+3536	closed	completed	bug,wasm-runtime,runtime,tclvm	verified complete
+3537	closed	completed	bug,wasm-runtime	verified complete
+3538	closed	completed	bug,compiler	verified complete
+3539	closed	completed	bug,lsp	verified complete
+3540	closed	completed	bug,lsp	verified complete
+3541	closed	completed	bug,compiler	verified complete
+3542	closed	completed	bug,tclvm	verified complete
+3546	closed	completed	bug,registry	verified complete
+3548	closed	completed	enhancement,compiler,tcltest	verified complete
+3550	closed	completed	bug,compiler	verified complete
+3551	closed	completed	bug,compiler	verified complete
+3552	closed	completed	bug,lsp	verified complete
+3555	closed	completed	bug,compiler,lsp,spectcl	verified complete
+3556	closed	completed	bug,lsp	verified complete
+3557	closed	completed	bug,compiler	verified complete
+3559	closed	completed	bug,compiler	verified complete
+3560	closed	completed	bug,tclvm	verified complete
+3561	closed	completed	bug,wasm-runtime,runtime,tclvm	verified complete
+3562	closed	completed	bug,tcltest,tclvm	verified complete
+3563	closed	completed	bug,compiler	verified complete
 3564	closed	completed	bug,compiler,tcltest	verified complete
-3565	closed	completed		verified complete
-3566	closed	completed	bug	verified complete
-3567	closed	completed	bug	verified complete
-3568	closed	completed		verified complete
-3569	closed	completed		verified complete
-3570	closed	completed		verified complete
-3571	closed	completed		verified complete
-3573	closed	completed		verified complete
-3574	closed	completed		verified complete
-3575	closed	completed		verified complete
-3582	closed	completed		verified complete
-3586	closed	completed		verified complete
-3590	closed	completed		verified complete
+3565	closed	completed	bug,compiler	verified complete
+3566	closed	completed	bug,compiler	verified complete
+3567	closed	completed	bug,lsp,spectcl	verified complete
+3568	closed	completed	bug,compiler	verified complete
+3569	closed	completed	bug,lsp	verified complete
+3570	closed	completed	bug,compiler	verified complete
+3571	closed	completed	bug,compiler	verified complete
+3573	closed	completed	bug,tclvm	verified complete
+3574	closed	completed	bug,compiler	verified complete
+3575	closed	completed	bug,compiler	verified complete
+3582	closed	completed	bug,lsp	verified complete
+3586	closed	completed	bug,compiler	verified complete
+3590	closed	completed	bug,compiler	verified complete
 3591	closed	completed	bug,f5-query,bigip	verified complete
-3592	open			reported
-3593	closed	completed		verified complete
-3594	closed	completed	bug	verified complete
-3595	closed	completed	bug	verified complete
-3596	closed	completed	bug	verified complete
-3597	closed	completed	bug	verified complete
-3598	closed	completed	bug,tcltest	verified complete
-3599	closed	completed	bug,tcltest	verified complete
-3600	closed	completed	bug,tcltest	verified complete
-3601	closed	completed	bug,tcltest	verified complete
-3602	closed	completed	bug,tcltest	verified complete
-3603	closed	completed	bug	verified complete
-3604	closed	completed	bug	verified complete
-3605	closed	completed		verified complete
-3606	closed	completed		verified complete
-3607	closed	completed	bug	verified complete
-3608	open		bug	reported
-3609	closed	completed	bug	verified complete
-3610	closed	completed	bug	verified complete
-3611	closed	completed	bug	verified complete
-3612	closed	completed	bug	verified complete
-3613	closed	completed	bug	verified complete
-3614	closed	completed	bug	verified complete
-3615	closed	completed		verified complete
-3616	closed	completed		verified complete
-3617	closed	completed		verified complete
-3618	closed	completed		verified complete
-3619	closed	completed		verified complete
-3620	closed	completed	bug	verified complete
-3621	closed	completed	bug	verified complete
-3622	closed	completed	bug	verified complete
-3623	closed	completed	bug	verified complete
-3625	open			reported
-3626	closed	completed		verified complete
+3592	open		bug,compiler	reported
+3593	closed	completed	bug,compiler	verified complete
+3594	closed	completed	bug,compiler,lsp	verified complete
+3595	closed	completed	bug,lsp	verified complete
+3596	closed	completed	bug,lsp	verified complete
+3597	closed	completed	bug,compiler	verified complete
+3598	closed	completed	bug,compiler,tcltest	verified complete
+3599	closed	completed	bug,compiler,tcltest	verified complete
+3600	closed	completed	bug,compiler,tcltest,lsp	verified complete
+3601	closed	completed	bug,compiler,tcltest,lsp	verified complete
+3602	closed	completed	bug,compiler,tcltest	verified complete
+3603	closed	completed	bug,lsp	verified complete
+3604	closed	completed	bug,lsp	verified complete
+3605	closed	completed	bug,compiler	verified complete
+3606	closed	completed	bug,lsp	verified complete
+3607	closed	completed	bug,compiler	verified complete
+3608	open		bug,compiler	reported
+3609	closed	completed	bug,registry	verified complete
+3610	closed	completed	bug,compiler	verified complete
+3611	closed	completed	bug,compiler	verified complete
+3612	closed	completed	bug,compiler	verified complete
+3613	closed	completed	bug,compiler	verified complete
+3614	closed	completed	bug,compiler	verified complete
+3615	closed	completed	bug,compiler,lsp	verified complete
+3616	closed	completed	bug,compiler	verified complete
+3617	closed	completed	bug,lsp	verified complete
+3618	closed	completed	bug,lsp	verified complete
+3619	closed	completed	bug,compiler	verified complete
+3620	closed	completed	bug,wasm-runtime,runtime,tclvm	verified complete
+3621	closed	completed	bug,tcltest,tclvm	verified complete
+3622	closed	completed	bug,wasm-runtime,runtime,tclvm	verified complete
+3623	closed	completed	bug,compiler	verified complete
+3625	open		bug,compiler,tcltest,tclvm	reported
+3626	closed	completed	bug,wasm-runtime,runtime,tclvm	verified complete
 3628	closed	completed	bug,lsp,cli	verified complete
-3629	closed	completed		verified complete
-3630	closed	completed		verified complete
-3631	closed	completed		verified complete
-3634	closed	completed		verified complete
-3635	closed	completed		verified complete
-3636	closed	completed		verified complete
-3637	closed	completed		verified complete
-3638	closed	completed		verified complete
-3639	closed	completed		verified complete
-3640	closed	completed	runtime,tclvm	verified complete
-3641	closed	completed	runtime,tclvm	verified complete
-3642	closed	completed		verified complete
-3644	closed	completed		verified complete
-3645	closed	completed		verified complete
-3647	closed	completed		verified complete
-3649	closed	completed		verified complete
-3650	closed	completed		verified complete
-3651	closed	completed		verified complete
-3653	closed	completed		verified complete
-3654	closed	completed		verified complete
-3655	closed	completed		verified complete
-3656	closed	completed		verified complete
-3657	closed	completed		verified complete
-3659	open			reported
-3660	closed	completed		verified complete
-3662	closed	completed		verified complete
-3663	closed	completed		verified complete
-3664	closed	completed		verified complete
-3665	closed	completed		verified complete
-3666	closed	completed		verified complete
-3667	closed	completed	bug	verified complete
-3668	closed	completed	bug	verified complete
-3669	closed	completed		verified complete
-3670	closed	completed	bug	verified complete
-3671	closed	completed		verified complete
-3672	closed	completed	bug	verified complete
-3673	open			reported
-3675	closed	completed		verified complete
-3677	open			reported
-3678	closed	completed		verified complete
-3680	closed	duplicate	bug	closed as duplicate
-3681	closed	completed	bug	verified complete
-3682	closed	completed		verified complete
-3683	closed	completed		verified complete
-3684	closed	completed	bug	verified complete
-3685	closed	completed		verified complete
-3686	closed	completed	bug	verified complete
-3688	open			reported
-3689	open			reported
-3691	closed	completed		verified complete
-3692	closed	completed		verified complete
-3694	closed	completed		verified complete
-3699	closed	completed		verified complete
-3701	open			reported
-3702	closed	completed	bug	verified complete
-3703	closed	completed	bug	verified complete
-3704	closed	completed	bug	verified complete
-3705	closed	completed	bug	verified complete
-3706	closed	completed	bug	verified complete
-3707	closed	completed	bug	verified complete
-3708	closed	completed	bug	verified complete
-3709	closed	completed	bug	verified complete
-3710	closed	completed	bug	verified complete
-3711	closed	completed	bug	verified complete
-3712	closed	completed	bug	verified complete
-3713	closed	completed	bug	verified complete
-3714	closed	completed	bug	verified complete
-3715	closed	completed	bug	verified complete
-3716	closed	completed	bug	verified complete
-3718	closed	completed	bug	verified complete
-3719	closed	completed		verified complete
-3720	closed	completed		verified complete
-3721	closed	completed		verified complete
-3722	open			reported
-3724	closed	completed		verified complete
-3726	closed	completed		verified complete
-3728	closed	completed		verified complete
-3729	closed	completed	bug	verified complete
-3730	closed	completed		verified complete
-3731	open			reported
-3734	closed	completed	bug	verified complete
-3735	closed	completed		verified complete
-3736	closed	completed		verified complete
-3738	closed	completed		verified complete
+3629	closed	completed	bug,compiler	verified complete
+3630	closed	completed	bug,lsp	verified complete
+3631	closed	completed	bug,compiler	verified complete
+3634	closed	completed	bug,wasm-runtime,runtime,tclvm	verified complete
+3635	closed	completed	bug,wasm-runtime,runtime,tclvm	verified complete
+3636	closed	completed	bug,compiler	verified complete
+3637	closed	completed	bug,compiler	verified complete
+3638	closed	completed	bug,compiler	verified complete
+3639	closed	completed	bug,compiler	verified complete
+3640	closed	completed	bug,runtime,tclvm	verified complete
+3641	closed	completed	bug,wasm-runtime,runtime,tclvm	verified complete
+3642	closed	completed	bug,compiler	verified complete
+3644	closed	completed	bug,compiler	verified complete
+3645	closed	completed	bug,wasm-runtime	verified complete
+3647	closed	completed	bug,wasm-runtime	verified complete
+3649	closed	completed	bug,lsp	verified complete
+3650	closed	completed	bug,wasm-runtime,runtime,tclvm	verified complete
+3651	closed	completed	bug,compiler	verified complete
+3653	closed	completed	bug,wasm-runtime	verified complete
+3654	closed	completed	bug,compiler	verified complete
+3655	closed	completed	bug,compiler	verified complete
+3656	closed	completed	bug,compiler	verified complete
+3657	closed	completed	bug,compiler	verified complete
+3659	open		bug,wasm-runtime,runtime,tclvm	reported
+3660	closed	completed	bug,compiler	verified complete
+3662	closed	completed	bug,compiler	verified complete
+3663	closed	completed	bug,compiler	verified complete
+3664	closed	completed	bug,wasm-runtime	verified complete
+3665	closed	completed	bug,tclvm	verified complete
+3666	closed	completed	bug,compiler	verified complete
+3667	closed	completed	bug,compiler	verified complete
+3668	closed	completed	bug,compiler	verified complete
+3669	closed	completed	bug,compiler	verified complete
+3670	closed	completed	bug,compiler	verified complete
+3671	closed	completed	bug,compiler,registry	verified complete
+3672	closed	completed	bug,compiler	verified complete
+3673	open		bug,compiler	reported
+3675	closed	completed	bug,compiler	verified complete
+3677	open		bug,compiler	reported
+3678	closed	completed	bug,compiler	verified complete
+3680	closed	duplicate	bug,duplicate,compiler,cli	closed as duplicate
+3681	closed	completed	bug,compiler	verified complete
+3682	closed	completed	bug,compiler	verified complete
+3683	closed	completed	bug,compiler,cli	verified complete
+3684	closed	completed	bug,compiler	verified complete
+3685	closed	completed	bug,tclvm	verified complete
+3686	closed	completed	bug,compiler	verified complete
+3688	open		bug,compiler	reported
+3689	open		bug,compiler	reported
+3691	closed	completed	bug,compiler	verified complete
+3692	closed	completed	bug,lsp	verified complete
+3694	closed	completed	bug,wasm-runtime,runtime,tclvm	verified complete
+3699	closed	completed	bug,compiler	verified complete
+3701	open		bug,tclvm	reported
+3702	closed	completed	bug,lsp	verified complete
+3703	closed	completed	bug,lsp	verified complete
+3704	closed	completed	bug,lsp	verified complete
+3705	closed	completed	bug,lsp	verified complete
+3706	closed	completed	bug,bigip,lsp	verified complete
+3707	closed	completed	bug,lsp	verified complete
+3708	closed	completed	bug,lsp	verified complete
+3709	closed	completed	bug,lsp	verified complete
+3710	closed	completed	bug,lsp	verified complete
+3711	closed	completed	bug,lsp	verified complete
+3712	closed	completed	bug,lsp	verified complete
+3713	closed	completed	bug,lsp	verified complete
+3714	closed	completed	bug,lsp	verified complete
+3715	closed	completed	bug,compiler	verified complete
+3716	closed	completed	bug,compiler	verified complete
+3718	closed	completed	bug,compiler	verified complete
+3719	closed	completed	bug,wasm-runtime	verified complete
+3720	closed	completed	bug,compiler	verified complete
+3721	closed	completed	bug,compiler	verified complete
+3722	open		bug,lsp	reported
+3724	closed	completed	bug,compiler	verified complete
+3726	closed	completed	bug,compiler	verified complete
+3728	closed	completed	bug,tclvm	verified complete
+3729	closed	completed	bug,compiler	verified complete
+3730	closed	completed	bug,wasm-runtime,runtime,tclvm	verified complete
+3731	open		bug,lsp	reported
+3734	closed	completed	bug,compiler	verified complete
+3735	closed	completed	bug,lsp	verified complete
+3736	closed	completed	bug,compiler,tcltest	verified complete
+3738	closed	completed	bug,tclvm	verified complete
 3739	open		enhancement,spectcl	reported
-3740	open			reported
-3741	open			reported
-3742	open			reported
-3743	open			reported
-3744	open			reported
-3745	open			reported
-3746	open			reported
-3747	open			reported
+3740	open		bug,compiler	reported
+3741	open		bug,lsp	reported
+3742	open		enhancement,lsp	reported
+3743	open		bug,compiler	reported
+3744	open		bug,compiler	reported
+3745	open		bug,lsp	reported
+3746	open		bug,compiler	reported
+3747	open		bug,compiler	reported
 3749	open		bug,lsp	reported
-3750	open			reported
-3751	closed	completed		verified complete
-3752	open			reported
-3754	open			reported
+3750	open		bug,wasm-runtime,runtime,tclvm	reported
+3751	closed	completed	bug,compiler	verified complete
+3752	open		bug,compiler	reported
+3754	open		bug,compiler	reported
 3755	open		bug,lsp	reported
-3756	closed	completed		verified complete
-3757	closed	completed		verified complete
+3756	closed	completed	bug,lsp	verified complete
+3757	closed	completed	bug,compiler,cli	verified complete
 3758	closed	completed	bug,lsp	verified complete
 3759	open		bug,lsp	reported
-3760	open			reported
-3761	open			reported
-3762	open			reported
-3763	open			reported
-3764	open			reported
-3767	open			reported
+3760	open		bug,compiler	reported
+3761	closed	completed	bug,lsp	verified complete
+3762	open		bug,lsp	reported
+3763	open		bug,lsp	reported
+3764	open		bug,lsp	reported
+3767	open		bug,lsp	reported
 3768	open		bug,lsp	reported
-3769	open			reported
-3770	closed	completed		verified complete
-3771	open			reported
-3772	open			reported
-3773	open			reported
-3774	closed	completed		verified complete
-3778	open		bug	reported
-3779	open		bug	reported
+3769	open		bug,tclvm	reported
+3770	closed	completed	bug,compiler	verified complete
+3771	open		bug,compiler,tcltest	reported
+3772	open		bug,lsp	reported
+3773	open		bug,compiler	reported
+3774	closed	completed	bug,compiler	verified complete
+3778	open		bug,wasm-runtime,runtime,tclvm	reported
+3779	open		bug,tclvm	reported
 3780	open		bug,compiler	reported
-3781	open			reported
-3783	open			reported
-3785	open			reported
-3786	open			reported
-3787	open			reported
-3788	open			reported
-3789	open			reported
+3781	open		bug,compiler,tcltest	reported
+3783	open		bug,compiler	reported
+3785	open		bug,tclvm	reported
+3786	open		bug,tclvm	reported
+3787	open		bug,lsp	reported
+3788	open		bug,compiler,lsp	reported
+3789	open		bug,compiler,tcltest,lsp	reported
 3790	open		enhancement,wasm-runtime,runtime,tclvm	reported
 3791	open		enhancement,wasm-runtime,runtime,tclvm	reported
 3792	open		enhancement,wasm-runtime,runtime,tclvm	reported
 3793	open		enhancement,wasm-runtime,runtime,tclvm	reported
-3794	open			reported
-3795	open			reported
-3796	open			reported
-3797	open			reported
-3798	open			reported
-3799	open			reported
-3800	open			reported
-3801	open			reported
-3802	open			reported
-3803	open			reported
-3804	open			reported
-3805	open			reported
+3794	open		bug,compiler	reported
+3795	open		bug,compiler	reported
+3796	open		bug,wasm-runtime,runtime,tclvm	reported
+3797	open		bug,wasm-runtime,runtime,tclvm	reported
+3798	open		bug,wasm-runtime,runtime,tclvm	reported
+3799	open		bug,wasm-runtime,runtime,tclvm	reported
+3800	open		bug,compiler	reported
+3801	open		bug,compiler	reported
+3802	open		bug,ci	reported
+3803	open		bug,wasm-runtime,runtime,tclvm	reported
+3804	open		bug,wasm-runtime,runtime,tclvm	reported
+3805	open		bug,tclvm	reported
