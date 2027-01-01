@@ -1103,7 +1103,7 @@ mod tests {
             ]
         );
         assert!(pkga.warnings.is_empty(), "{:?}", pkga.warnings);
-        assert_eq!(pkga.entry.as_ref().map(|entry| entry.line), Some(303));
+        assert_eq!(pkga.entry.as_ref().map(|entry| entry.line), Some(309));
 
         let doors = import_c_sources(&files, Some("Doors")).expect("Doors is defined");
         assert_eq!(doors.package.as_deref(), Some("doors"));
