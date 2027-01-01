@@ -314,6 +314,19 @@ impl Zone {
         zone.to_offset(timestamp(secs)).seconds().into()
     }
 
+    /// C's `tm_isdst` at UTC second `secs`.
+    pub fn is_summer(&self, secs: i64) -> bool {
+        match &self.source {
+            Source::Table(rows) => {
+                let standard = rows.iter().map(|row| row.offset).min();
+                standard.is_some_and(|standard| row_at(rows, secs).offset > standard)
+            }
+            Source::Database(zone) | Source::Shipped(zone) | Source::Host(zone) => {
+                zone.to_offset_info(timestamp(secs)).dst().is_dst()
+            }
+        }
+    }
+
     /// Map local seconds (UTC seconds shifted by the zone offset) back to UTC.
     ///
     /// C tries the offset at each result until one repeats. Of a repeated hour

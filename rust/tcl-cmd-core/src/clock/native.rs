@@ -24,7 +24,7 @@
 //! 9.1.0 lets wrap, as [`Rules::checked`] says.
 
 mod format_scan;
-mod grammar;
+pub(super) mod grammar;
 
 use std::convert::identity;
 
@@ -79,7 +79,7 @@ struct Stale {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum HalfDay {
+pub(super) enum HalfDay {
     None,
     Morning,
     Afternoon,
@@ -137,7 +137,7 @@ impl Rules {
 }
 
 /// The value C keeps when it cuts a wide integer to an `int`.
-fn low_word(number: i64) -> i64 {
+pub(super) fn low_word(number: i64) -> i64 {
     i64::from(number as i32)
 }
 
