@@ -1040,3 +1040,47 @@ fn issue_3740_an_element_is_reported_once() {
         assert!(!elements || found.len() == 1, "{sink}: {found:?}");
     }
 }
+
+/// A trace on a computed name reaches the locals of other procedures only by a
+/// name they hand out.
+#[test]
+fn issue_3780_a_trace_elsewhere_taints_no_private_local() {
+    let watch = "proc watch {n} {trace add variable $n write note}\n\
+                 proc note args {puts changed}\n";
+    for body in [
+        "for {set i 0} {$i < 10} {incr i} {puts $i}",
+        "set i [llength $args]\nif {$i > 1} {puts many}",
+        "foreach i {1 2} {if $i {puts yes}}",
+    ] {
+        check(
+            &format!("{watch}proc test args {{\n{body}\n}}\nset x 1\nwatch x\ntest"),
+            &[],
+        );
+    }
+}
+
+#[test]
+fn issue_3780_a_trace_reaches_a_name_that_is_handed_out() {
+    let watch = "proc watch {n} {upvar 1 $n $n; trace add variable $n read cb}\n\
+                 proc cb {n a o} {upvar 1 $n v; gets stdin v}\n";
+    for body in [
+        "set i 1\nwatch i",
+        "set i 1\nset n i; watch $n",
+        "set i 1\nforeach n {i j} {watch $n}",
+        "set i 1\nforeach n [info locals] {watch $n}",
+        "set i 1\neval {watch i}",
+        "set i 1\nif {[watch i] eq {}} {}",
+        "set n i; set i 1\ntrace add variable $n read cb",
+        "\nglobal i",
+        "\nupvar #0 i i",
+    ] {
+        let source = format!(
+            "{watch}proc test {{}} {{\n{body}\nif $i {{puts yes}}\n}}\nset i 1\nwatch i\ntest"
+        );
+        check_line(&source, "6");
+    }
+    let uplevel = "proc watch {} {uplevel 1 {trace add variable $n read cb}}\n\
+                   proc cb {n a o} {upvar 1 $n v; gets stdin v}\n\
+                   proc test {n} {\nset i 1\nwatch\nif $i {puts yes}\n}\ntest i";
+    check_line(uplevel, "6");
+}

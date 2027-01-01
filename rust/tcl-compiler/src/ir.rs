@@ -2106,13 +2106,23 @@ pub struct StatedVariableTraces {
     pub names: std::collections::BTreeSet<String>,
     /// A command traces a name computed at run time.
     pub any: bool,
+    /// One does so in the frame of a caller (`uplevel 1 {trace …}`).
+    pub any_frame: bool,
+    /// The procedures with locals that no computed name of another function
+    /// reaches, each with the names that it shares.
+    pub shared: std::collections::BTreeMap<String, std::collections::BTreeSet<String>>,
 }
 
 impl StatedVariableTraces {
-    /// Whether one of these traces may watch `name`.
+    /// Whether one of these traces may watch the variable `name` of `function`.
     #[must_use]
-    pub fn may_watch(&self, name: &str) -> bool {
-        self.any || self.names.contains(name)
+    pub fn may_watch(&self, function: &str, name: &str) -> bool {
+        let is_private = || {
+            let shared = self.shared.get(function);
+            let array = name.split('(').next().unwrap_or(name);
+            !name.contains("::") && shared.is_some_and(|shared| !shared.contains(array))
+        };
+        self.names.contains(name) || (self.any && !is_private())
     }
 }
 

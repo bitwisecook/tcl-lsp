@@ -3208,13 +3208,13 @@ pub fn apply_module_variable_traces(
     traces: &crate::ir::StatedVariableTraces,
 ) -> HashMap<ValueKey, TaintLattice> {
     for (key, lattice) in &mut taints {
-        if traces.may_watch(ssa.var_name(key.0)) {
+        if traces.may_watch(&ssa.name, ssa.var_name(key.0)) {
             *lattice = TaintLattice::tainted();
         }
     }
     for name in ssa.var_names() {
         if name.starts_with("::")
-            && traces.may_watch(name)
+            && traces.may_watch(&ssa.name, name)
             && let Some(sym) = ssa.var_symbol(name)
         {
             taints
