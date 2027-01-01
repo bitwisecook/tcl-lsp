@@ -1583,11 +1583,17 @@ impl<'r> Lowerer<'r> {
     fn lower_script_inner(&mut self, source: &str, base: u32, namespace: &str) -> Script {
         let commands = segment_commands_with_offset_and_config(source, base, self.config);
         if self.is_root_analysis_script(namespace) {
+            let reading = if self.for_rewrites {
+                crate::realm::Reading::Rewrites
+            } else {
+                crate::realm::Reading::Reports
+            };
             self.bindings = crate::realm::document_realm_bindings_from_segments(
                 source,
                 &commands,
                 self.config,
                 self.registry,
+                reading,
             );
             let rebinds_structure = self.bindings.names().any(|name| {
                 let tail = tcl_syntax::naming::key_tail(name);
@@ -1597,6 +1603,10 @@ impl<'r> Lowerer<'r> {
             });
             if rebinds_structure {
                 self.module.structure_names = StructureNames::Rebound;
+            } else if !self.for_rewrites
+                && crate::realm::may_rebind_a_computed_name(source, self.registry)
+            {
+                self.module.structure_names = StructureNames::Computed;
             }
         }
         self.const_map_stack.push(HashMap::new());

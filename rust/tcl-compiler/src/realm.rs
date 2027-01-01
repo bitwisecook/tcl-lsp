@@ -106,6 +106,7 @@ use tcl_registry::{CommandBindingTransition, CommandRegistry, CommandSpec, Trans
 use tcl_syntax::naming::is_dynamic_word;
 
 mod flow;
+pub(crate) use flow::may_rebind_a_computed_name;
 use flow::{Cursor, DeferredBody, Scan};
 
 /// What a command head resolves to at one point in a document.
@@ -332,6 +333,19 @@ pub struct CommandBindingRealm {
     stated: u32,
     /// Where the scan is, while it runs.
     cursor: Option<Cursor>,
+    /// Who reads the facts.
+    reading: Reading,
+}
+
+/// What a binding that is not certain counts for.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub(crate) enum Reading {
+    /// A report stays quiet about a guarded definition of a command that the
+    /// release has: it is mostly a stand-in for an older release.
+    #[default]
+    Reports,
+    /// A rewrite must be right whichever command the name has.
+    Rewrites,
 }
 
 /// The shared empty map, for a consumer that has no document to scan (an
@@ -503,6 +517,33 @@ impl CommandBindingRealm {
     }
 
     fn fact_in(&self, head: &str, view: View<'_>) -> Option<FactBinding> {
+        let first = self.fact_seen(head, view);
+        let runs_again = self.reading == Reading::Rewrites && self.cursor.is_none();
+        if runs_again && self.changes_after_a_call(head, view, first) {
+            return Some(FactBinding::Ambiguous);
+        }
+        first
+    }
+
+    /// Whether `head` may reach another command than `first` in a later call
+    /// of the procedure body that `view` is in.
+    fn changes_after_a_call(&self, head: &str, view: View<'_>, first: Option<FactBinding>) -> bool {
+        let Some(body) = view.body else { return false };
+        let called = self.bodies[body as usize].called.unwrap_or(0);
+        self.facts_for_spelling(head).is_some_and(|facts| {
+            facts.iter().any(|fact| {
+                fact.body.is_none()
+                    && fact.seq >= called
+                    && fact.binding != FactBinding::Vacated
+                    && Some(fact.binding) != first
+                    && self
+                        .scope_name(fact.scope)
+                        .is_none_or(|scope| Some(scope) == view.namespace)
+            })
+        })
+    }
+
+    fn fact_seen(&self, head: &str, view: View<'_>) -> Option<FactBinding> {
         if self.facts.is_empty() {
             return None;
         }
@@ -1193,7 +1234,20 @@ pub fn document_realm_bindings_with_config(
     // One top-level segmentation feeds the ordered walk; it re-segments only
     // the `namespace eval` bodies it descends into.
     let segments = segment_commands_with_offset_and_config(source, 0, config);
-    document_realm_bindings_from_segments(source, &segments, config, registry)
+    document_realm_bindings_from_segments(source, &segments, config, registry, Reading::Reports)
+}
+
+/// [`document_realm_bindings`] for a consumer that rewrites the source: a name
+/// that another command may have at some run counts as rebound (#3794).
+#[must_use]
+pub fn document_realm_bindings_for_rewrites(
+    source: &str,
+    dialect: &'static tcl_dialect::DialectProfile,
+    registry: &CommandRegistry,
+) -> CommandBindingRealm {
+    let config = tcl_lexer::LexerConfig::for_file_grammar(dialect.grammar);
+    let segments = segment_commands_with_offset_and_config(source, 0, config);
+    document_realm_bindings_from_segments(source, &segments, config, registry, Reading::Rewrites)
 }
 
 pub(crate) fn document_realm_bindings_from_segments(
@@ -1201,8 +1255,9 @@ pub(crate) fn document_realm_bindings_from_segments(
     segments: &[crate::segmenter::SegmentedCommand],
     config: tcl_lexer::LexerConfig,
     registry: &CommandRegistry,
+    reading: Reading,
 ) -> CommandBindingRealm {
-    Scan::document(source, segments, config, registry)
+    Scan::document(source, segments, config, registry, reading)
 }
 
 /// Whether `namespace` is `root` or lies below it, both qualified.

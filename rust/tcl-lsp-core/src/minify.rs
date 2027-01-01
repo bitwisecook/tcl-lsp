@@ -539,7 +539,8 @@ pub fn minify_tcl(
     dialect: &'static tcl_dialect::DialectProfile,
     registry: &CommandRegistry,
 ) -> String {
-    let identities = tcl_compiler::realm::document_realm_bindings(source, dialect, registry);
+    let identities =
+        tcl_compiler::realm::document_realm_bindings_for_rewrites(source, dialect, registry);
     end_script(minify_body(
         source,
         MinifyEnv {
@@ -663,7 +664,8 @@ pub fn minify_tcl_aggressive_with(
     // Minify whitespace.
     // The identity facts come from the *renamed* text, which is what the
     // recursion below actually sees.
-    let identities = tcl_compiler::realm::document_realm_bindings(&renamed, dialect, registry);
+    let identities =
+        tcl_compiler::realm::document_realm_bindings_for_rewrites(&renamed, dialect, registry);
     let minified = end_script(minify_body(
         &renamed,
         MinifyEnv {
@@ -756,7 +758,8 @@ pub fn minify_tcl_compact(
     let (renamed, symbol_map) = compact_names(source, dialect, isolated, registry);
     // The identity facts come from the *renamed* text, which is what the
     // recursion below actually sees.
-    let identities = tcl_compiler::realm::document_realm_bindings(&renamed, dialect, registry);
+    let identities =
+        tcl_compiler::realm::document_realm_bindings_for_rewrites(&renamed, dialect, registry);
     let minified = end_script(minify_body(
         &renamed,
         MinifyEnv {
@@ -1476,7 +1479,8 @@ fn uses_computed_names(
     dialect: &'static tcl_dialect::DialectProfile,
     registry: &CommandRegistry,
 ) -> bool {
-    let identities = tcl_compiler::realm::document_realm_bindings(source, dialect, registry);
+    let identities =
+        tcl_compiler::realm::document_realm_bindings_for_rewrites(source, dialect, registry);
     let env = MinifyEnv {
         dialect,
         registry,
@@ -1727,7 +1731,8 @@ fn compact_names(
     let mut symbol_map = SymbolMap::default();
     let mut edits: Vec<Edit> = Vec::new();
 
-    let identities = tcl_compiler::realm::document_realm_bindings(source, dialect, registry);
+    let identities =
+        tcl_compiler::realm::document_realm_bindings_for_rewrites(source, dialect, registry);
     // The document's own stub declarations reach the CFG builder, so a stub
     // that states its frame effect is no code the analyser cannot see.
     let declared = tcl_compiler::analyser::types::build_declared_surface(&analysis.stub_commands);
@@ -2365,7 +2370,8 @@ fn alias_repeated_commands(
     registry: &CommandRegistry,
     tag: &str,
 ) -> (String, BTreeMap<String, String>) {
-    let identities = tcl_compiler::realm::document_realm_bindings(source, dialect, registry);
+    let identities =
+        tcl_compiler::realm::document_realm_bindings_for_rewrites(source, dialect, registry);
     let env = MinifyEnv {
         dialect,
         registry,
@@ -2428,7 +2434,8 @@ fn abbreviate_keywords(
     registry: &CommandRegistry,
     rebound: &HashSet<String>,
 ) -> (String, usize) {
-    let identities = tcl_compiler::realm::document_realm_bindings(source, dialect, registry);
+    let identities =
+        tcl_compiler::realm::document_realm_bindings_for_rewrites(source, dialect, registry);
     let env = MinifyEnv {
         dialect,
         registry,
@@ -2480,7 +2487,8 @@ fn rebindable_commands(
     dialect: &'static tcl_dialect::DialectProfile,
     registry: &CommandRegistry,
 ) -> HashSet<String> {
-    let identities = tcl_compiler::realm::document_realm_bindings(source, dialect, registry);
+    let identities =
+        tcl_compiler::realm::document_realm_bindings_for_rewrites(source, dialect, registry);
     let env = MinifyEnv {
         dialect,
         registry,
@@ -2884,7 +2892,8 @@ fn alias_repeated_arguments(
     registry: &CommandRegistry,
     tag: &str,
 ) -> (String, BTreeMap<String, String>) {
-    let identities = tcl_compiler::realm::document_realm_bindings(source, dialect, registry);
+    let identities =
+        tcl_compiler::realm::document_realm_bindings_for_rewrites(source, dialect, registry);
     let env = MinifyEnv {
         dialect,
         registry,
@@ -3059,7 +3068,8 @@ fn alias_string_literals(
     if occ.is_empty() {
         return (source.to_owned(), BTreeMap::new());
     }
-    let identities = tcl_compiler::realm::document_realm_bindings(source, dialect, registry);
+    let identities =
+        tcl_compiler::realm::document_realm_bindings_for_rewrites(source, dialect, registry);
     let env = MinifyEnv {
         dialect,
         registry,
@@ -3164,7 +3174,8 @@ fn collect_string_literals(
     dialect: &'static tcl_dialect::DialectProfile,
     registry: &CommandRegistry,
 ) -> Vec<(usize, String)> {
-    let identities = tcl_compiler::realm::document_realm_bindings(source, dialect, registry);
+    let identities =
+        tcl_compiler::realm::document_realm_bindings_for_rewrites(source, dialect, registry);
     let env = MinifyEnv {
         dialect,
         registry,

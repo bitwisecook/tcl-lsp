@@ -2897,6 +2897,7 @@ impl Analyser {
                 &segments,
                 body_config,
                 registry,
+                crate::realm::Reading::Reports,
             )
         } else {
             crate::realm::document_realm_bindings_with_config(source, body_config, registry)

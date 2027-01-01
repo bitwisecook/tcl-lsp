@@ -539,6 +539,7 @@ impl Analyser {
             &commands,
             config,
             self.registry.as_deref().expect("registry just stashed"),
+            crate::realm::Reading::Reports,
         );
         if self.capture_event_substitutions && self.profile.is_irules() {
             self.original_event_bodies = self.event_body_spans(&commands, &self.head_identities);
