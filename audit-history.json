@@ -8144,5 +8144,12 @@
     "title": "The runtime parity test uses up the memory of a machine that grants 200 GB",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3848",
     "added_after_initial_inventory": true
+  },
+  {
+    "number": 3849,
+    "state": "open",
+    "title": "A rename leaves out files that were created a moment before, and restarts for unrelated ones",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3849",
+    "added_after_initial_inventory": true
   }
 ]
