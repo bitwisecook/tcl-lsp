@@ -630,9 +630,8 @@ class TclLspSettingsPanel {
                     diagW149, diagW150, diagW151, diagW152, diagW153, diagW159,
                     diagW160, diagW161, diagW200, diagW201, diagW202, diagW230,
                     diagW231, diagW232, diagW233, diagW234, diagW240, diagW241,
-                    diagW250,
-                    diagW308, diagW314, diagW315, diagW316, diagW317, diagW318,
-                    diagW320,
+                    diagW250, diagW308, diagW314, diagW315, diagW316, diagW317,
+                    diagW318, diagW320,
                 ),
             ),
         )
