@@ -36,7 +36,7 @@ use tcl_registry::{
     Traits,
 };
 
-use super::ordered_guards::{Guards, divides_by_zero, spellings_in};
+use super::ordered_guards::{Guards, ScriptWrites, divides_by_zero, spellings_in};
 use super::ordered_links::{Links, may_follow, statement_links};
 use super::read_verdict::{EarlierScript, OrderedEntry, ReadFrame, TraceEvidence};
 use super::same_frame_links::ReadFacts;
@@ -371,6 +371,22 @@ enum UnbindEvidence {
     ExactCompletion,
 }
 
+/// The commands that the scripts being read define.
+#[derive(Default)]
+struct DefinedHere {
+    /// The tails of their names.
+    names: FxHashSet<String>,
+    writes: ScriptWrites,
+}
+
+impl DefinedHere {
+    /// Whether these scripts have defined `name` before.
+    fn defines_again(&mut self, name: &str) -> bool {
+        let tail = tcl_syntax::naming::key_holder_and_tail(name).1;
+        !self.names.insert(tail.to_owned())
+    }
+}
+
 struct Reads<'a> {
     analyser: &'a Analyser,
     fu: &'a FunctionUnit,
@@ -390,7 +406,7 @@ struct Reads<'a> {
     work_left: usize,
     guards: &'a Guards<'a>,
     /// What the commands may write that these scripts define.
-    defined: FxHashSet<String>,
+    defined: DefinedHere,
     /// Whether an earlier pass of a loop around the host binds a name.
     rebinds: &'a dyn Fn(&str) -> bool,
     /// The guard of the scripts being replayed.
@@ -1473,7 +1489,8 @@ impl Reads<'_> {
             }
             if !self.guards.defines(&lookup, at) {
                 let written = self.guards.written_by_script_definition(&lookup);
-                self.may_write(written.or_else(|| Some(self.defined.clone())), flow);
+                let written = written.unwrap_or_else(|| self.defined.writes.clone());
+                self.may_write(written.0, flow);
                 Self::may_write_given(&values, flow);
                 return;
             }
@@ -1964,7 +1981,7 @@ impl Reads<'_> {
         let at = head.source().span.start() + base;
         match word.literal() {
             None => {
-                self.may_write(Some(self.defined.clone()), flow);
+                self.may_write(self.defined.writes.clone().0, flow);
                 Self::may_write_given(words, flow);
             }
             Some(name) if self.guards.defines(name, at) => {
@@ -3048,15 +3065,17 @@ impl Reads<'_> {
                 CommandBindingTransition::Define { name, .. } => {
                     let name = name.literal().unwrap_or_default();
                     if !self.guards.defines(name, command.start()) {
-                        let written = self.guards.define_in_script(name, command);
-                        self.defined.extend(written);
+                        let again = self.defined.defines_again(name);
+                        let written = self.guards.define_in_script((name, again), command);
+                        self.defined.writes.add(&written);
                     }
                 }
                 CommandBindingTransition::Alias { alias, .. } => {
                     let name = alias.literal().unwrap_or_default();
                     let words = call.words.arguments();
-                    self.defined
-                        .extend(self.guards.alias_in_script(name, words));
+                    let again = self.defined.defines_again(name);
+                    let written = self.guards.alias_in_script((name, again), words);
+                    self.defined.writes.add(&written);
                 }
                 _ => {}
             }
@@ -4696,7 +4715,7 @@ impl Hosts<'_> {
                 call.trace_evidence(self.trace_possible, frame.trace_evidence, self.host_count);
             let mut reads = Reads {
                 analyser,
-                defined: FxHashSet::default(),
+                defined: DefinedHere::default(),
                 registry,
                 fu,
                 declared_heads,

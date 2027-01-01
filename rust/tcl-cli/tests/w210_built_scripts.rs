@@ -1038,6 +1038,18 @@ fn w210_after_a_command_that_an_earlier_test_defines_3093() {
              ::tcltest::test t d -setup {proc q {} {set ::b 1}; proc r {} {}; r} -body {set b}",
             &["b"],
         ),
+        // The last test's `q` replaces the first's.
+        right(
+            "package require tcltest\n\
+             ::tcltest::test s d -setup {proc q {} {set ::b 1}; q; unset ::b}\n\
+             ::tcltest::test t d -setup {proc q {} {set ::c 1}; q} -body {set b}",
+            &["b"],
+        ),
+        right(
+            "package require tcltest\n::tcltest::test t d -setup {\n\
+             if 1 {proc q {} {set ::b 1}} else {proc q {} {}}; q} -body {set b}",
+            &[],
+        ),
     ];
     check(CASES);
 }
