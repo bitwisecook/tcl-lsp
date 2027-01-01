@@ -29,9 +29,9 @@
 #![deny(missing_docs)]
 #![forbid(unsafe_code)]
 
+pub use tcl_core_types::THIRD_PARTY_NOTICES;
 /// The INI parse and the three-layer merge, shared with every surface
 /// through `tcl-lsp-core`.
-pub use tcl_core_types::THIRD_PARTY_NOTICES;
 pub use tcl_lsp_core::config_ini;
 mod bigip_objects;
 mod dialect_choice;
