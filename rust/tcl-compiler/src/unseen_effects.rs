@@ -822,6 +822,21 @@ impl<'a> UnseenView<'a> {
             })
     }
 
+    /// [`Self::may_write_by_name_before`], less the writes of the statements that
+    /// `known` names, whose text the reader has.
+    pub(crate) fn may_write_by_name_beside(
+        self,
+        cfg: &CfgFunction,
+        known: impl Fn((BlockId, usize)) -> bool,
+        (block, index): (BlockId, i32),
+    ) -> bool {
+        self.may_write_an_unplaced_name_before(block, index)
+            || self.placed_writes().any(|(writes, _)| {
+                let others = writes.sites.iter().filter(|&&site| !known(site));
+                UnspelledSites::new(cfg, others.copied().collect()).may_precede(block, index)
+            })
+    }
+
     /// The scripts that are run-time data and the writes of a computed name that
     /// stand at a known place, each with whether it is such a script: a read in
     /// its own statement comes before it, and an `unset` after it undoes it even

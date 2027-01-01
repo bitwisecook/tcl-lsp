@@ -38,7 +38,7 @@ use tcl_registry::lifecycle::Lifecycle;
 use super::helpers::{has_substitution, is_ident_continue};
 use crate::analyser::namespace_exports;
 use crate::analyser::state::Analyser;
-use crate::analyser::types::{PendingUserCallArity, Severity};
+use crate::analyser::types::{DiagnosticSubject, PendingUserCallArity, Severity};
 use crate::expr_ast::{ExprNode, render_expr};
 use tcl_dialect::model::SpecSurface;
 
@@ -1073,6 +1073,14 @@ fn extended_registry_classes(a: &Analyser) -> impl Iterator<Item = String> + '_ 
         .map(|name| crate::naming::normalise_qualified_name(name))
 }
 
+/// The command that a call of `name` in the namespace `ns` reaches before the
+/// global one.
+pub(super) fn namespace_command(name: &str, ns: &str) -> Option<DiagnosticSubject> {
+    let ns = ns.trim_end_matches("::");
+    (!ns.is_empty() && !name.contains("::"))
+        .then(|| DiagnosticSubject::NamespaceCommand(format!("{ns}::{name}").into()))
+}
+
 impl UserResolutionFacts {
     pub(super) fn build(a: &Analyser) -> Self {
         let mut non_proc_qnames: FxHashSet<String> = FxHashSet::default();
@@ -1136,7 +1144,7 @@ impl UserResolutionFacts {
     /// file has loaded, so any same-named definition anywhere in the file is
     /// already in effect. Classes / aliases / ensembles / stubs always exist
     /// by run time and are never order-gated.
-    fn resolves_to_user(
+    pub(super) fn resolves_to_user(
         &self,
         cmd_name: &str,
         ns: &str,
@@ -2899,7 +2907,12 @@ impl Analyser {
             {
                 continue;
             }
-            self.result.diagnostics.push(diag);
+            self.result
+                .diagnostics
+                .push(match namespace_command(&cmd_name, &ns) {
+                    Some(subject) => diag.with_subject(subject),
+                    None => diag,
+                });
         }
     }
 

@@ -182,6 +182,7 @@ pub fn settle_cross_file_calls(
     uri: &str,
 ) -> CrossFileCalls {
     let mut out = CrossFileCalls::default();
+    settle_miscounted_builtins(index, analysis, uri, &mut out);
     if analysis.unresolved_command_sites.is_empty() && analysis.disabled_command_sites.is_empty() {
         return out;
     }
@@ -223,6 +224,35 @@ pub fn settle_cross_file_calls(
     }
     settle_disabled_command_sites(index, analysis, registry, uri, exports.as_ref(), &mut out);
     out
+}
+
+/// Hand each call with a wrong argument count for a built-in to the procedure
+/// of its namespace that another file defines: its own count decides.
+fn settle_miscounted_builtins(
+    index: &crate::workspace_index::WorkspaceIndex,
+    analysis: &AnalysisResult,
+    uri: &str,
+    out: &mut CrossFileCalls,
+) {
+    let program = LazyCell::new(|| index.program_of(uri));
+    for diag in &analysis.diagnostics {
+        let Some(name) = namespace_command(diag)
+            .filter(|_| matches!(diag.code, DiagCode::E002 | DiagCode::E003 | DiagCode::E005))
+            .filter(|name| !index.proc_definitions_qualified(name, uri).is_empty())
+        else {
+            continue;
+        };
+        let call = (analysis.command_invocations.iter())
+            .filter(|inv| inv.range.start() <= diag.span.start())
+            .filter(|inv| name.rsplit("::").next() == Some(inv.name.as_str()))
+            .max_by_key(|inv| inv.range.start());
+        if let Some(inv) = call
+            && let Some(ranges) = workspace_proc_arities(index, name, uri, &program)
+        {
+            out.arity
+                .insert((inv.range.start(), inv.range.end()), ranges);
+        }
+    }
 }
 
 /// Settle each [`AnalysisResult::disabled_command_sites`] entry through
@@ -296,7 +326,16 @@ pub fn refine_workspace_index_w002(
 /// Whether [`refine_workspace_index_results`] has something to check.
 #[must_use]
 pub fn needs_workspace_index_results(diags: &[tcl_compiler::analyser::Diagnostic]) -> bool {
-    diags.iter().any(|d| !result_procedures(d).is_empty())
+    diags
+        .iter()
+        .any(|d| !result_procedures(d).is_empty() || namespace_command(d).is_some())
+}
+
+fn namespace_command(diag: &tcl_compiler::analyser::Diagnostic) -> Option<&str> {
+    match &diag.subject {
+        Some(DiagnosticSubject::NamespaceCommand(name)) => Some(name),
+        _ => None,
+    }
 }
 
 fn result_procedures(diag: &tcl_compiler::analyser::Diagnostic) -> &[Box<str>] {
@@ -310,6 +349,9 @@ fn result_procedures(diag: &tcl_compiler::analyser::Diagnostic) -> &[Box<str>] {
 /// returned (W308, E002, E003), where another file of the program defines this
 /// procedure too. The last definition to run decides the class, and the
 /// document alone doesn't show which one it is.
+///
+/// Drop also every verdict on a registry command (E003, W001) whose call
+/// reaches a procedure of its namespace that another file defines.
 #[must_use]
 pub fn refine_workspace_index_results(
     mut diags: Vec<tcl_compiler::analyser::Diagnostic>,
@@ -319,6 +361,10 @@ pub fn refine_workspace_index_results(
     if !needs_workspace_index_results(&diags) {
         return diags;
     }
+    diags.retain(|diag| {
+        namespace_command(diag)
+            .is_none_or(|name| index.proc_definitions_qualified(name, uri).is_empty())
+    });
     let Some(program) = index.program_of(uri) else {
         return diags;
     };
@@ -744,7 +790,13 @@ mod tests {
         .filter(|code| {
             matches!(
                 code,
-                DiagCode::E002 | DiagCode::E003 | DiagCode::W123 | DiagCode::W210 | DiagCode::W308
+                DiagCode::E002
+                    | DiagCode::E003
+                    | DiagCode::W001
+                    | DiagCode::W123
+                    | DiagCode::W127
+                    | DiagCode::W210
+                    | DiagCode::W308
             )
         })
         .collect()
@@ -774,6 +826,42 @@ mod tests {
                 ];
                 assert_eq!(cross_file_codes(&docs, first), codes, "{call}: {main}");
             }
+        }
+    }
+
+    /// The `close` of `::ws` takes a code, and may stand in another file.
+    #[test]
+    fn a_command_of_the_namespace_in_another_file_takes_its_own_values() {
+        let app = "file:///app.tcl";
+        let call = "namespace eval ws {proc bye s {close $s 1001}}\n";
+        for (load, other, codes) in [
+            ("", "proc ::ws::close {s code} {}", &[][..]),
+            ("source other.tcl\n", "proc ::ws::close {s code} {}", &[]),
+            ("", "proc ::tcp::close {s code} {}", &[DiagCode::W127]),
+            ("", "puts x", &[DiagCode::W127]),
+        ] {
+            let source = format!("{load}{call}");
+            let docs = [(app, source.as_str()), ("file:///other.tcl", other)];
+            assert_eq!(cross_file_codes(&docs, app), codes, "{load}{other}");
+        }
+    }
+
+    /// #3821: the arguments of a built-in don't count for such a command.
+    #[test]
+    fn a_command_of_the_namespace_in_another_file_has_its_own_arguments_3821() {
+        let app = "file:///app.tcl";
+        let own = "proc ::ws::close {s code why} {}\nproc ::ws::string {s} {}\n";
+        for (call, other, codes) in [
+            ("close $s read 2", own, &[][..]),
+            ("close $s read 2", "", &[DiagCode::E003]),
+            ("::close $s read 2", own, &[DiagCode::E003]),
+            ("close $s read 2 3", own, &[DiagCode::E003]),
+            ("string foo", own, &[]),
+            ("string foo", "", &[DiagCode::W001]),
+        ] {
+            let source = format!("namespace eval ws {{proc bye {{s}} {{{call}}}}}\n");
+            let docs = [(app, source.as_str()), ("file:///other.tcl", other)];
+            assert_eq!(cross_file_codes(&docs, app), codes, "{call} {other}");
         }
     }
 

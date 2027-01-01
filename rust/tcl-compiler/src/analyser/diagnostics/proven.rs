@@ -610,6 +610,7 @@ impl Analyser {
             &words.arg_tokens,
             site.arg_expand_in.get(1..).unwrap_or(&[]),
             site.cmd_tok,
+            &site.scope_path,
         );
         self.emit_w146_literal_argument_validation(
             cmd_name,

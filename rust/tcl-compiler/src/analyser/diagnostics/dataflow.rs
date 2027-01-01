@@ -60,6 +60,9 @@ pub(super) mod write_traces;
 pub(super) use ordered_guards::GuardCache;
 pub(crate) use other_frame_scripts::NamespaceVariables;
 pub(super) use other_frame_scripts::namespace_variables;
+pub(in crate::analyser) use other_frame_scripts::{
+    occurrences as spellings_of, reads as variables_read_first,
+};
 use read_verdict::{Read, Verdict};
 pub(super) use read_verdict::{ReadFrame, TraceEvidence};
 
@@ -316,7 +319,10 @@ fn reportable(fact: &FactView) -> Option<Existence> {
 /// Whether the command the source spells `command` destroys a variable
 /// (`Traits::DESTROYS_VARIABLE`), looked up under that exact spelling: a
 /// rooted `::unset` or an alias is not canonicalised onto it here.
-fn destroys_variable(registry: Option<&tcl_registry::CommandRegistry>, command: &str) -> bool {
+pub(in crate::analyser) fn destroys_variable(
+    registry: Option<&tcl_registry::CommandRegistry>,
+    command: &str,
+) -> bool {
     registry
         .unwrap_or_else(|| tcl_registry::default_registry())
         .get_exact(command)
@@ -1219,7 +1225,7 @@ file; this call falls through to the 'unknown' handler."
                 .chains
                 .iter()
                 .any(|(k, c)| k.0 == *param && !is_unread(fu, c, self.registry.as_deref()));
-            if any_live {
+            if any_live || self.a_passed_script_reads(&ir_proc.qualified_name, param) {
                 continue;
             }
             // Fallback: the def-use builder doesn't track variable
@@ -1347,6 +1353,7 @@ file; this call falls through to the 'unknown' handler."
         if frame.initial_global {
             self.judge_caught_scripts(fu, frame, &mut first);
         }
+        self.emit_script_argument_reads(fu, frame);
 
         let mut entries: Vec<(String, tcl_lexer::Span)> = first.into_iter().collect();
         entries.sort_by_key(|(_, span)| span.start());

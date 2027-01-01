@@ -470,6 +470,18 @@ such a body are too. So is `puts $b` in a loop before `if {$i == 2} $s; unset b`
 and after `if {$n} {catch {unset b}}` with the script behind it. A read that no
 such script can precede keeps its warning: `puts $b; if {$c} $s`.
 
+## Scripts passed to a procedure
+
+`proc t s {eval $s}` runs its argument in its own frame, so `set x 1; t {puts
+$x}` fails (#2551). `script_argument_reads` notes each variable of the call
+that such a braced script reads before it may set it.
+`emit_script_argument_reads` then asks, in the procedure's own read frame,
+whether anything may have set the name where the script runs. Other scripts and
+computed names of the procedure count as they do for its own reads; the runs of
+the argument itself do not. Silent are a name that the procedure's text uses
+other than to read it, a script with a command that may set a name it does not
+spell, and one that calls a procedure which reaches another frame.
+
 ## Inputs the verdict does not compute
 
 - Existence facts: `FunctionUnit::existence` and the solver's guard regions

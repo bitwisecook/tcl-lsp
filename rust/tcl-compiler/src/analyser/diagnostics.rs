@@ -90,6 +90,7 @@ pub(super) use super::{class_hierarchy, confusables_table, dispatch, state, type
 pub(in crate::analyser) use dataflow::NamespaceVariables;
 #[cfg(test)]
 pub(in crate::analyser::diagnostics) use dataflow::{body_references_param, find_ipv6_candidates};
+pub(in crate::analyser) use dataflow::{destroys_variable, spellings_of, variables_read_first};
 #[cfg(test)]
 pub(in crate::analyser::diagnostics) use helpers::find_dotted_quads;
 #[cfg(test)]
