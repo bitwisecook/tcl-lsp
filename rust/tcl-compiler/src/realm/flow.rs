@@ -51,6 +51,8 @@ use crate::tcl_expr_eval::{
 };
 use crate::var_refs::command_subst_texts_with_config;
 
+mod scripts;
+
 /// How deep the scan follows bodies into one another, and how many procedure
 /// calls it follows. Past either it states fewer facts, not wrong ones.
 const MAX_BODY_DEPTH: u8 = 16;
@@ -217,18 +219,34 @@ impl ImportState {
     }
 }
 
+/// The text of a script and the offset it starts at.
+type Written<'s> = (&'s str, u32);
+
 /// A body one invocation may run.
 #[derive(Clone, Copy)]
-struct Arm {
-    word: usize,
+struct Arm<'s> {
+    /// `None` where the text is computed.
+    script: Option<Written<'s>>,
+    /// Where the word or list element that holds it ends.
+    end: u32,
     stops: Stops,
+}
+
+impl<'s> Arm<'s> {
+    fn of_word(seg: &'s SegmentedCommand, word: usize, stops: Stops) -> Self {
+        Self {
+            script: script_of(seg, word),
+            end: seg.argv[word].span.end(),
+            stops,
+        }
+    }
 }
 
 /// How far the choice between a command's selecting clauses has been read.
 #[derive(Default)]
-struct Selection {
+struct Selection<'s> {
     /// The bodies of which one may run.
-    arms: Vec<Arm>,
+    arms: Vec<Arm<'s>>,
     /// A clause is certain to be chosen, so no later one runs.
     closed: bool,
     /// A clause with a condition was read, so one without is the `else`.
@@ -1088,6 +1106,9 @@ impl<'a> Scan<'a> {
         {
             return self.clauses(seg, &plan, walk);
         }
+        if let Some(next) = self.case_list(seg, resolved, &args, walk) {
+            return next;
+        }
         let evaluates = self
             .registry
             .get(resolved)
@@ -1212,9 +1233,11 @@ impl<'a> Scan<'a> {
     }
 
     fn body(&mut self, seg: &SegmentedCommand, word: usize, walk: Walk<'_>) -> Next {
-        let Some((text, start)) = script_word(seg, word).or_else(|| plain_script(seg, word)) else {
-            return Next::Runs;
-        };
+        script_of(seg, word).map_or(Next::Runs, |script| self.written(script, walk))
+    }
+
+    /// Follow a script that runs in this frame.
+    fn written(&mut self, (text, start): Written<'_>, walk: Walk<'_>) -> Next {
         self.literals.clear();
         let inner = self.commands(text, start);
         self.script(
@@ -1290,7 +1313,7 @@ impl<'a> Scan<'a> {
         seg: &SegmentedCommand,
         test: Option<usize>,
         is_default: bool,
-        selection: &mut Selection,
+        selection: &mut Selection<'_>,
         walk: Walk<'_>,
     ) -> Option<bool> {
         if selection.closed {
@@ -1308,12 +1331,12 @@ impl<'a> Scan<'a> {
 
     /// Follow the body of a selecting clause that is certain to run, or keep
     /// it as one of the bodies that may.
-    fn selected(
+    fn selected<'s>(
         &mut self,
-        seg: &SegmentedCommand,
+        seg: &'s SegmentedCommand,
         body: Option<usize>,
         holds: Option<bool>,
-        selection: &mut Selection,
+        selection: &mut Selection<'s>,
         walk: Walk<'_>,
         next: Next,
     ) -> Next {
@@ -1326,7 +1349,9 @@ impl<'a> Scan<'a> {
         if certain && selection.arms.is_empty() {
             return body.map_or(next, |word| later(next, self.body(seg, word, walk)));
         }
-        selection.arms.extend(body.map(|word| Arm { word, stops }));
+        selection
+            .arms
+            .extend(body.map(|word| Arm::of_word(seg, word, stops)));
         if certain {
             let arms = std::mem::take(&mut selection.arms);
             return self.choose(seg, arms, false, walk, next);
@@ -1354,7 +1379,7 @@ impl<'a> Scan<'a> {
             Some(true) => self.body(seg, body, Walk { stops, ..walk }),
             Some(false) => return,
             None => {
-                self.choose(seg, vec![Arm { word: body, stops }], true, walk, next);
+                self.choose(seg, vec![Arm::of_word(seg, body, stops)], true, walk, next);
                 Next::MayRun
             }
         };
@@ -1363,7 +1388,7 @@ impl<'a> Scan<'a> {
                 self.body(seg, word, walk);
             } else {
                 let stops = walk.stops;
-                self.choose(seg, vec![Arm { word, stops }], true, walk, next);
+                self.choose(seg, vec![Arm::of_word(seg, word, stops)], true, walk, next);
             }
         }
         if !self.repeating && !Rc::ptr_eq(&before, &self.procedures) {
@@ -1399,7 +1424,7 @@ impl<'a> Scan<'a> {
     fn choose(
         &mut self,
         seg: &SegmentedCommand,
-        arms: Vec<Arm>,
+        arms: Vec<Arm<'_>>,
         skips: bool,
         walk: Walk<'_>,
         before: Next,
@@ -1409,22 +1434,25 @@ impl<'a> Scan<'a> {
         let mut end = seg.span.end();
         let mut next = before;
         for arm in arms {
-            let at = seg.argv[arm.word].span.start();
-            if !outcomes.is_empty() {
-                self.rewind(&fork, at);
+            if let Some((_, start)) = arm.script
+                && !outcomes.is_empty()
+            {
+                // Ahead of what the first command of the body reads.
+                self.rewind(&fork, start.saturating_sub(1));
             }
-            let ran = self.body(
-                seg,
-                arm.word,
-                Walk {
-                    stops: arm.stops,
-                    ..walk
-                },
-            );
+            let ran = arm.script.map_or(Next::Runs, |script| {
+                self.written(
+                    script,
+                    Walk {
+                        stops: arm.stops,
+                        ..walk
+                    },
+                )
+            });
             if ran != Next::Runs && arm.stops == walk.stops {
                 next = Next::MayRun;
             }
-            end = end.max(seg.argv[arm.word].span.end());
+            end = end.max(arm.end);
             outcomes.push(self.outcome(&fork, true));
         }
         self.settle(fork, outcomes, skips, end);
@@ -1709,6 +1737,11 @@ fn script_word(seg: &SegmentedCommand, word: usize) -> Option<(&str, u32)> {
                 token.span.start() + u32::from(token.content_offset),
             )
         })
+}
+
+/// The script in `word`, where its text is not computed.
+fn script_of(seg: &SegmentedCommand, word: usize) -> Option<Written<'_>> {
+    script_word(seg, word).or_else(|| plain_script(seg, word))
 }
 
 /// The script of a word without braces, such as `change` in `catch change`.

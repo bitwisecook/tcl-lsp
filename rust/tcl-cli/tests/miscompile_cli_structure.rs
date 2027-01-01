@@ -816,6 +816,42 @@ fn a_definition_in_a_branch_hides_nothing_the_first_rebinds_3592() {
     assert_taken_over("8.5", &inside.collect::<Vec<_>>());
 }
 
+/// What gives `if` to a procedure that prints its words.
+const TAKES: &str = "rename if saved; proc if {a b} {puts \"<$a|$b>\"}";
+const USED: &str = "if {1   +  1} {puts    hello}\n";
+
+/// Each of `calls` after `ahead`, before a use of `if`, in a procedure and not.
+fn before_a_use(ahead: &str, calls: &[&str]) -> Vec<String> {
+    calls
+        .iter()
+        .flat_map(|call| {
+            [
+                format!("{ahead}{call}\n{USED}"),
+                format!("{ahead}proc use {{}} {{{USED}}}\n{call}\nuse\n"),
+            ]
+        })
+        .collect()
+}
+
+/// #3795: an arm of `switch` runs in this frame, like a branch of `if`.
+#[test]
+fn a_definition_in_a_switch_arm_is_read_3795() {
+    let ahead = "set flag [llength [pid]]\nproc change {} {}\n";
+    let define = format!("proc change {{}} {{{TAKES}}}");
+    let defines = format!("{{{define}}}");
+    let calls = [
+        format!("switch $flag {{1 {defines}}}\nchange"),
+        format!("switch $flag {{0 {{}} default {defines}}}\nchange"),
+        format!("switch $flag {{1 - 2 {defines} default {{}}}}\nchange"),
+        format!("switch -glob -- $flag 1 {defines} 2 {{}}\nchange"),
+        format!("proc go {{}} {{switch $::flag {{1 {defines}}}}}\ngo\nchange"),
+        format!("{define}\nswitch $flag {{1 {{change}}}}"),
+        format!("{define}\nswitch $flag {{1 change 2 {{}}}}"),
+    ];
+    let calls: Vec<&str> = calls.iter().map(String::as_str).collect();
+    assert_taken_over("8.4", &before_a_use(ahead, &calls));
+}
+
 /// `tcl opt` and `tcl minify` keep the words that the procedure `if` prints.
 fn assert_taken_over(since: &str, programs: &[String]) {
     let expected = "<1   +  1|puts    hello>\n";
