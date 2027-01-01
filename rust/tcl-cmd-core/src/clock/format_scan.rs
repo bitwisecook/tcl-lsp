@@ -16,13 +16,18 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! `clock scan -format`: matching the input and settling the fields it gave.
+//! `clock scan -format` of 8.5 and 8.6: matching the input as the regular
+//! expressions of `clock.tcl` do, and settling the fields it gave.
+
+use std::cell::LazyCell;
+use std::rc::Rc;
 
 use tcl_dialect::TclVersion;
 
+use super::catalog::Catalog;
 use super::conversion::{
-    DAY, EPOCH_JDN, Instant, Locale, RODDENBERRY, calendar, changeover, group, is_rendered,
-    julian_day, julian_day_of_week, julian_day_of_year,
+    DAY, EPOCH_JDN, Instant, RODDENBERRY, changeover, julian_day, julian_day_of_week,
+    julian_day_of_year,
 };
 use super::is_leap;
 use crate::error::CmdError;
@@ -30,7 +35,6 @@ use crate::error::CmdError;
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Field {
     Seconds,
-    LocalSeconds,
     JulianDay,
     Era,
     Century,
@@ -63,10 +67,6 @@ impl Scanned {
     fn get(&self, field: Field) -> Option<i64> {
         self.fields[field as usize].map(|(value, _)| value)
     }
-
-    fn has(&self, field: Field) -> bool {
-        self.get(field).is_some()
-    }
 }
 
 /// `input string does not match supplied format`.
@@ -81,19 +81,6 @@ fn too_large(message: &'static str) -> CmdError {
     CmdError::with_error_code(message, "CLOCK dateTooLarge")
 }
 
-/// `unable to convert input string: <what>`, C's `ClockValidDate` refusal.
-pub(super) fn invalid(what: &str, code: &str) -> CmdError {
-    CmdError::with_error_code(
-        format!("unable to convert input string: {what}"),
-        tcl_syntax::list::join_list(["CLOCK", "invInpStr", code]),
-    )
-}
-
-/// A field that is out of its range.
-pub(super) fn invalid_field(field: &str) -> CmdError {
-    invalid(&format!("invalid {field}"), field)
-}
-
 /// One element of a scanned format.
 #[derive(Debug, Clone, PartialEq)]
 enum Item {
@@ -102,24 +89,18 @@ enum Item {
     Blanks(usize),
     /// Digits, between these counts, after optional blanks.
     Digits(Vec<(Field, usize)>, usize, usize),
-    /// Exactly two digits, with no blanks before them.
-    Numeral(Option<Field>),
+    /// One of the locale's numerals, with its value.
+    Numeral(Option<Field>, Rc<[String]>),
     Signed(Field),
     /// Digits that no field takes.
     Skipped,
-    Word(Field, Vec<(String, i64)>),
-    JulianDate(i64),
+    /// A word of the table, or a part that starts only one of them.
+    Word(Option<Field>, Vec<(String, i64)>),
     Stardate,
     Zone,
 }
 
-impl Item {
-    fn is_optional(&self) -> bool {
-        matches!(self, Self::Zone | Self::Skipped)
-    }
-}
-
-fn word(field: Field, words: impl IntoIterator<Item = (String, i64)>) -> Item {
+fn word(field: impl Into<Option<Field>>, words: impl IntoIterator<Item = (String, i64)>) -> Item {
     let mut table: Vec<(String, i64)> = Vec::new();
     for (word, value) in words {
         let word = word.to_lowercase();
@@ -127,13 +108,29 @@ fn word(field: Field, words: impl IntoIterator<Item = (String, i64)>) -> Item {
             table.push((word, value));
         }
     }
-    Item::Word(field, table)
+    Item::Word(field.into(), table)
 }
 
-/// The elements of `format` under `release`.
+/// The elements of `format`.
 #[expect(clippy::too_many_lines, reason = "one arm per conversion")]
-fn items(format: &str, locale: Locale, release: TclVersion) -> Vec<Item> {
-    let modern = release >= TclVersion::V9_0;
+fn items(format: &str, catalog: &Catalog) -> Vec<Item> {
+    let text = |key| catalog.text(key).to_owned();
+    let names = |keys: [&str; 2], values: &[i64]| {
+        let names = keys.map(|key| catalog.list(key));
+        let pairs = values.iter().enumerate();
+        pairs
+            .flat_map(|(i, value)| {
+                names
+                    .each_ref()
+                    .map(|names| names.get(i).cloned().zip(Some(*value)))
+            })
+            .flatten()
+            .collect::<Vec<_>>()
+    };
+    let numerals: LazyCell<Rc<[String]>, _> =
+        LazyCell::new(|| catalog.list("LOCALE_NUMERALS").into());
+    let numeral = |field| Item::Numeral(field, Rc::clone(&numerals));
+    let format = catalog.localize(format);
     let mut out = Vec::new();
     let mut chars = format.chars().peekable();
     let digits = |field, max| Item::Digits(vec![(field, max)], 1, max);
@@ -161,31 +158,22 @@ fn items(format: &str, locale: Locale, release: TclVersion) -> Vec<Item> {
             };
             letter = next;
         }
-        if !(modern && modifier == Some('O') && letter == 'D')
-            && let Some(expanded) = (is_rendered(modifier, letter, release))
-                .then(|| group(modifier, letter, locale, release))
-                .flatten()
-        {
-            out.extend(items(expanded, locale, release));
-            continue;
-        }
         let item = match (modifier, letter) {
             (None, '%') => Item::Char('%'),
-            (None, ' ') if !modern => Item::Blanks(0),
+            (None, ' ') => Item::Blanks(0),
             (None, 'a' | 'A') => word(
                 Field::DayOfWeek,
-                (0..7).flat_map(|i| {
-                    let (full, short) = locale.weekdays()[i as usize];
-                    let day = if i == 0 { 7 } else { i };
-                    [(short.to_owned(), day), (full.to_owned(), day)]
-                }),
+                names(
+                    ["DAYS_OF_WEEK_ABBREV", "DAYS_OF_WEEK_FULL"],
+                    &[7, 1, 2, 3, 4, 5, 6],
+                ),
             ),
             (None, 'b' | 'B' | 'h') => word(
                 Field::Month,
-                (0..12).flat_map(|i| {
-                    let (full, short) = locale.months()[i as usize];
-                    [(short.to_owned(), i + 1), (full.to_owned(), i + 1)]
-                }),
+                names(
+                    ["MONTHS_ABBREV", "MONTHS_FULL"],
+                    &[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
+                ),
             ),
             (None, 'C') => digits(Field::Century, 2),
             (None, 'd' | 'e') => digits(Field::DayOfMonth, 2),
@@ -195,19 +183,14 @@ fn items(format: &str, locale: Locale, release: TclVersion) -> Vec<Item> {
                 4,
                 4,
             ),
-            // 9.x reads the half-day apart from the hour.
             (None, 'H' | 'k') => digits(Field::Hour, 2),
-            (None, 'I' | 'l') => digits(if modern { Field::Hour } else { Field::Hour12 }, 2),
+            (None, 'I' | 'l') => digits(Field::Hour12, 2),
             (None, 'j') => digits(Field::DayOfYear, 3),
-            (None, 'J') if modern => Item::Signed(Field::JulianDay),
             (None, 'J') => digits(Field::JulianDay, usize::MAX),
             (None, 'm' | 'N') => digits(Field::Month, 2),
             (None, 'M') => digits(Field::Minute, 2),
             (None, 'n') => Item::Char('\n'),
-            (None, 'p' | 'P') => word(
-                Field::Afternoon,
-                [("am".to_owned(), 0), ("pm".to_owned(), 1)],
-            ),
+            (None, 'p' | 'P') => word(Field::Afternoon, [(text("AM"), 0), (text("PM"), 1)]),
             (None, 'Q') => Item::Stardate,
             (None, 's') => Item::Signed(Field::Seconds),
             (None, 'S') => digits(Field::Second, 2),
@@ -218,38 +201,30 @@ fn items(format: &str, locale: Locale, release: TclVersion) -> Vec<Item> {
             (None, 'y') => digits(Field::YearOfCentury, 2),
             (None, 'Y') => Item::Digits(vec![(Field::Century, 2), (Field::YearOfCentury, 2)], 4, 4),
             (None, 'z' | 'Z') => Item::Zone,
-            (Some('E'), 'E') => {
-                let [before, common] = locale.eras();
-                word(
-                    Field::Era,
-                    [
-                        (before, 0),
-                        (common, 1),
-                        ("b.c.e.", 0),
-                        ("c.e.", 1),
-                        ("b.c.", 0),
-                        ("a.d.", 1),
-                    ]
-                    .map(|(word, era)| (word.to_owned(), era)),
-                )
-            }
-            (Some('E'), 'j') if modern => Item::JulianDate(DAY / 2),
-            (Some('E'), 'J') if modern => Item::JulianDate(0),
-            (Some('E'), 's') if modern => Item::Signed(Field::LocalSeconds),
-            (Some('E'), 'y') => Item::Numeral(None),
-            // The root catalogue has no eras, so the century matches nothing.
-            (Some('E'), 'Y') if !modern => Item::Numeral(None),
-            (Some('E'), 'C') if !modern => continue,
-            (Some('O'), 'd' | 'e') => Item::Numeral(Some(Field::DayOfMonth)),
-            (Some('O'), 'H' | 'k') => Item::Numeral(Some(Field::Hour)),
-            (Some('O'), 'I' | 'l') => {
-                Item::Numeral(Some(if modern { Field::Hour } else { Field::Hour12 }))
-            }
-            (Some('O'), 'm') => Item::Numeral(Some(Field::Month)),
-            (Some('O'), 'M') => Item::Numeral(Some(Field::Minute)),
-            (Some('O'), 'S') => Item::Numeral(Some(Field::Second)),
-            (Some('O'), 'u' | 'w') => Item::Numeral(Some(Field::DayOfWeek)),
-            (Some('O'), 'y') => Item::Numeral(Some(Field::YearOfCentury)),
+            (Some('E'), 'E') => word(
+                Field::Era,
+                [
+                    (text("BCE"), 0),
+                    (text("CE"), 1),
+                    ("b.c.e.".to_owned(), 0),
+                    ("c.e.".to_owned(), 1),
+                    ("b.c.".to_owned(), 0),
+                    ("a.d.".to_owned(), 1),
+                ],
+            ),
+            (Some('E'), 'y') => numeral(None),
+            (Some('E'), 'C') => match catalog.era_names() {
+                names if names.is_empty() => continue,
+                names => word(None, names.into_iter().zip(0..)),
+            },
+            (Some('O'), 'd' | 'e') => numeral(Some(Field::DayOfMonth)),
+            (Some('O'), 'H' | 'k') => numeral(Some(Field::Hour)),
+            (Some('O'), 'I' | 'l') => numeral(Some(Field::Hour12)),
+            (Some('O'), 'm') => numeral(Some(Field::Month)),
+            (Some('O'), 'M') => numeral(Some(Field::Minute)),
+            (Some('O'), 'S') => numeral(Some(Field::Second)),
+            (Some('O'), 'u' | 'w') => numeral(Some(Field::DayOfWeek)),
+            (Some('O'), 'y') => numeral(Some(Field::YearOfCentury)),
             _ => {
                 out.push(Item::Char('%'));
                 out.extend(modifier.map(Item::Char));
@@ -266,7 +241,6 @@ struct Matcher<'a> {
     input: &'a str,
     items: &'a [Item],
     taken: Vec<&'a str>,
-    modern: bool,
 }
 
 impl Matcher<'_> {
@@ -305,14 +279,9 @@ impl Matcher<'_> {
         let Some(item) = items.get(self.taken.len()) else {
             return self.rest_blank(at);
         };
-        if self.modern && item.is_optional() && self.rest_blank(at) {
-            return self.take(at, 0);
-        }
-        // Blanks are never in the way of a value; only 9.x says so for words.
+        // Blanks are never in the way of a number.
         let start = match item {
             Item::Digits(..) | Item::Skipped | Item::Signed(_) => at + self.blanks(at),
-            Item::Char(_) | Item::Blanks(_) => at,
-            _ if self.modern => at + self.blanks(at),
             _ => at,
         };
         let input = &self.input[start..];
@@ -332,13 +301,19 @@ impl Matcher<'_> {
                 let most = self.digits(start).min(*most);
                 (*least..=most).rev().any(|n| self.take(start, n))
             }
-            // 9.x checks the digits and leaves them for the next item.
-            Item::Skipped if self.modern => self.take(start, 0),
             Item::Skipped => {
                 let most = self.digits(start).min(2);
                 (1..=most).rev().any(|n| self.take(start, n))
             }
-            Item::Numeral(_) => self.digits(start) >= 2 && self.take(start, 2),
+            Item::Numeral(_, numerals) => {
+                let mut lengths: Vec<usize> = numerals
+                    .iter()
+                    .filter(|numeral| input.starts_with(numeral.as_str()))
+                    .map(String::len)
+                    .collect();
+                lengths.sort_unstable_by(|a, b| b.cmp(a));
+                lengths.into_iter().any(|n| self.take(start, n))
+            }
             Item::Signed(_) => {
                 let sign = usize::from(input.starts_with(['+', '-']));
                 let most = self.digits(start + sign);
@@ -349,44 +324,29 @@ impl Matcher<'_> {
                     .char_indices()
                     .map(|(at, c)| at + c.len_utf8())
                     .take(24)
-                    .filter(|n| look_up(table, &input[..*n], self.modern).is_some())
+                    .filter(|n| look_up(table, &input[..*n]).is_some())
                     .collect();
                 lengths.reverse();
                 lengths.into_iter().any(|n| self.take(start, n))
-            }
-            Item::JulianDate(_) => {
-                let sign = usize::from(input.starts_with(['+', '-']));
-                let whole = sign + self.digits(start + sign);
-                if whole == sign {
-                    return false;
-                }
-                let fraction = if input[whole..].starts_with('.') {
-                    1 + self.digits(start + whole + 1)
-                } else {
-                    0
-                };
-                (fraction > 1 && self.take(start, whole + fraction)) || self.take(start, whole)
             }
             Item::Stardate => stardate_length(input).is_some_and(|length| self.take(start, length)),
             Item::Zone => {
                 let lengths = zone_lengths(input);
                 lengths.into_iter().any(|n| self.take(start, n))
-                    || (self.modern && self.take(start, 0))
             }
         }
     }
 }
 
 /// The value of a word of `table`, or of a part that starts one of them only.
-fn look_up(table: &[(String, i64)], given: &str, modern: bool) -> Option<i64> {
+fn look_up(table: &[(String, i64)], given: &str) -> Option<i64> {
     let given = given.to_lowercase();
     if let Some((_, value)) = table.iter().find(|(word, _)| *word == given) {
         return Some(*value);
     }
     let mut starting = table.iter().filter(|(word, _)| word.starts_with(&given));
     let (_, value) = starting.next()?;
-    let alone = starting.all(|(_, other)| modern && other == value);
-    alone.then_some(*value)
+    starting.next().is_none().then_some(*value)
 }
 
 /// The length of `Stardate 26737.0` at the start of `input`.
@@ -445,16 +405,14 @@ fn zone_lengths(input: &str) -> Vec<usize> {
 pub(super) fn scan(
     input: &str,
     format: &str,
-    locale: Locale,
+    catalog: &Catalog,
     release: TclVersion,
 ) -> Result<Scanned, CmdError> {
-    let items = items(format, locale, release);
-    let modern = release >= TclVersion::V9_0;
+    let items = items(format, catalog);
     let mut matcher = Matcher {
         input,
         items: &items,
         taken: Vec::with_capacity(items.len()),
-        modern,
     };
     let start = matcher.blanks(0);
     if !matcher.run(start) {
@@ -476,32 +434,24 @@ pub(super) fn scan(
                     set(*field, integer(part)?);
                 }
             }
-            Item::Numeral(Some(field)) => set(*field, integer(text)?),
+            Item::Numeral(Some(field), numerals) => set(
+                *field,
+                numerals
+                    .iter()
+                    .zip(0..)
+                    .find(|(numeral, _)| *numeral == text)
+                    .map_or(0, |(_, value)| value),
+            ),
             Item::Signed(field) => set(
                 *field,
                 integer(text).map_err(|error| {
-                    if modern {
-                        error
-                    } else {
-                        CmdError::with_error_code(error.message(), "CLOCK integervalueTooLarge")
-                    }
+                    CmdError::with_error_code(error.message(), "CLOCK integervalueTooLarge")
                 })?,
             ),
-            Item::Word(field, table) => {
-                set(*field, look_up(table, text, modern).unwrap_or_default());
+            Item::Word(Some(field), table) => {
+                set(*field, look_up(table, text).unwrap_or_default());
             }
-            Item::JulianDate(noon) => set(Field::Seconds, julian_seconds(text, *noon)?),
-            Item::Stardate => {
-                let seconds = stardate_seconds(text, release)?;
-                set(
-                    if modern {
-                        Field::LocalSeconds
-                    } else {
-                        Field::Seconds
-                    },
-                    seconds,
-                );
-            }
+            Item::Stardate => set(Field::Seconds, stardate_seconds(text, release)?),
             Item::Zone if !text.is_empty() => scanned.zone = Some(text.to_owned()),
             _ => {}
         }
@@ -526,24 +476,6 @@ fn integer(text: &str) -> Result<i64, CmdError> {
         .map_err(|_| too_large("integer value too large to represent"))
 }
 
-fn julian_seconds(text: &str, noon: i64) -> Result<i64, CmdError> {
-    let (whole, fraction) = text.split_once('.').unwrap_or((text, ""));
-    let day = integer(whole)?;
-    let part = if fraction.is_empty() {
-        0
-    } else {
-        let scale = 10_i128.pow(fraction.len().min(30) as u32);
-        let digits = fraction[..fraction.len().min(30)]
-            .parse::<i128>()
-            .unwrap_or_default();
-        i64::try_from(i128::from(DAY) * digits / scale).unwrap_or_default()
-    };
-    day.checked_sub(EPOCH_JDN)
-        .and_then(|days| days.checked_mul(DAY))
-        .and_then(|seconds| seconds.checked_add(noon + part))
-        .ok_or_else(super::overflow)
-}
-
 fn stardate_seconds(text: &str, release: TclVersion) -> Result<i64, CmdError> {
     let number = text[8..].trim_start();
     let (whole, tenth) = number.split_once('.').unwrap_or((number, "0"));
@@ -551,7 +483,7 @@ fn stardate_seconds(text: &str, release: TclVersion) -> Result<i64, CmdError> {
     let year = integer(years)? + RODDENBERRY;
     let days = integer(thousandths)? * if is_leap(year) { 366 } else { 365 };
     let day = days / 1000 + 1 + i64::from(days % 1000 >= 500);
-    let changeover = changeover(Locale::Root, release);
+    let changeover = changeover(&Catalog::root(), release);
     let days = julian_day_of_year(year, day, changeover) - EPOCH_JDN;
     days.checked_mul(DAY)
         .and_then(|seconds| seconds.checked_add(DAY * integer(tenth).ok()? / 10))
@@ -604,22 +536,15 @@ impl Scanned {
     pub fn moment(
         &self,
         base: &Instant,
-        locale: Locale,
-        validate: bool,
+        catalog: &Catalog,
         release: TclVersion,
     ) -> Result<Moment, CmdError> {
         if let Some(seconds) = self.get(Field::Seconds) {
             return Ok(Moment::Absolute(seconds));
         }
-        let changeover = changeover(locale, release);
-        if release < TclVersion::V9_0 {
-            let day = self.ranked_date(base, changeover);
-            return local(day, self.ranked_time());
-        }
-        if let Some(seconds) = self.get(Field::LocalSeconds) {
-            return Ok(Moment::Local(seconds));
-        }
-        self.modern(base, changeover, validate)
+        let changeover = changeover(catalog, release);
+        let day = self.ranked_date(base, changeover);
+        local(day, self.ranked_time())
     }
 
     /// The date of the best complete set of fields; of equals, the one that
@@ -690,132 +615,6 @@ impl Scanned {
         hour.map_or(0, |hour| {
             (hour * 60 + minute.unwrap_or(0)) * 60 + second.unwrap_or(0)
         })
-    }
-
-    /// C's `ClockScan` and `ClockValidDate`.
-    fn modern(&self, base: &Instant, changeover: i64, validate: bool) -> Result<Moment, CmdError> {
-        use Field::{
-            Century, DayOfMonth, DayOfWeek, DayOfYear, Era, IsoCentury, IsoWeek, IsoYearOfCentury,
-            JulianDay, Month, YearOfCentury,
-        };
-        let has = |field| self.has(field);
-        let year_given = has(YearOfCentury);
-        let iso_given = has(IsoYearOfCentury);
-        let by_month = has(Month) && has(DayOfMonth);
-        let mut by_week = has(IsoWeek);
-        if has(DayOfYear) || has(DayOfMonth) {
-            by_week &= iso_given;
-        } else if !has(Month) {
-            by_week |= has(DayOfWeek);
-        }
-        if by_week
-            && year_given
-            && (has(DayOfYear) || by_month)
-            && (!iso_given || (has(Century) && !has(IsoCentury)))
-        {
-            by_week = false;
-        }
-        let full = |century: Option<i64>, year: i64| match century {
-            Some(century) => 100 * century + year,
-            None => two_digit_year(year),
-        };
-        let year_field = self
-            .get(YearOfCentury)
-            .map(|year| full(self.get(Century), year));
-        let iso_field = self
-            .get(IsoYearOfCentury)
-            .map(|year| full(self.get(IsoCentury).or(self.get(Century)), year));
-        let bce = self.get(Era).map_or(base.bce, |era| era == 0);
-        let through_zero = |year: i64| if bce { 1 - year } else { year };
-        let year = through_zero(year_field.or(iso_field).unwrap_or(base.year));
-        let iso_year = through_zero(iso_field.or(year_field).unwrap_or(base.iso_year));
-        let month = self.get(Month).unwrap_or(base.month);
-        let day = self.get(DayOfMonth).unwrap_or(base.day);
-        if validate && year_given && iso_given && year_field != iso_field {
-            return Err(invalid("ambiguous year", "year"));
-        }
-        if validate && has(Month) && !(1..=12).contains(&month) {
-            return Err(invalid_field("month"));
-        }
-        let dated = [Month, DayOfMonth, DayOfYear, IsoWeek, DayOfWeek]
-            .into_iter()
-            .any(has)
-            || year_given
-            || iso_given;
-        let julian = if let Some(day) = self.get(JulianDay) {
-            day
-        } else if !dated {
-            base.julian_day
-        } else if by_week {
-            julian_day_of_week(
-                iso_year,
-                self.get(IsoWeek).unwrap_or(base.iso_week),
-                self.get(DayOfWeek).unwrap_or(base.weekday),
-                changeover,
-            )
-        } else if let Some(day) = self.get(DayOfYear).filter(|_| !by_month) {
-            julian_day_of_year(year, day, changeover)
-        } else {
-            julian_day(year, month, day, changeover)
-        };
-        if validate {
-            let leap = calendar(julian_day(year, 12, 31, changeover), changeover).4;
-            if has(DayOfMonth) {
-                let most = match month {
-                    2 if leap => 29,
-                    2 => 28,
-                    4 | 6 | 9 | 11 => 30,
-                    _ => 31,
-                };
-                if !(1..=if has(Month) { most } else { 31 }).contains(&day) {
-                    return Err(invalid_field("day"));
-                }
-            }
-            if let Some(day) = self.get(DayOfYear) {
-                if !(1..=365 + i64::from(leap)).contains(&day) {
-                    return Err(invalid_field("day of year"));
-                }
-                if by_month && julian_day_of_year(year, day, changeover) != julian {
-                    return Err(invalid("ambiguous day", "day"));
-                }
-            }
-        }
-        local(julian, self.modern_time(julian, validate)?)
-    }
-
-    /// The second of the day of `julian`, and with `validate` whether that day
-    /// is the weekday the input names.
-    fn modern_time(&self, julian: i64, validate: bool) -> Result<i64, CmdError> {
-        use Field::{Afternoon, DayOfWeek, Hour, Minute, Second};
-        let has = |field| self.has(field);
-        let hour = self.get(Hour).unwrap_or(0);
-        let minute = self.get(Minute).unwrap_or(0);
-        let second = self.get(Second).unwrap_or(0);
-        if validate {
-            let midnight = hour == 24 && !has(Afternoon);
-            if midnight && (minute != 0 || second != 0) {
-                return Err(invalid_field("time"));
-            }
-            if !midnight && hour > if has(Afternoon) { 12 } else { 23 } {
-                return Err(invalid("invalid time (hour)", "hour"));
-            }
-            if minute > 59 {
-                return Err(invalid("invalid time (minutes)", "minutes"));
-            }
-            if second > 59 {
-                return Err(invalid("invalid time", "seconds"));
-            }
-            if let Some(weekday) = self.get(DayOfWeek)
-                && weekday != julian.rem_euclid(7) + 1
-            {
-                return Err(invalid_field("day of week"));
-            }
-        }
-        let hour = match self.get(Afternoon) {
-            Some(afternoon) => hour_of_day(hour, afternoon),
-            None => hour,
-        };
-        Ok((hour * 60 + minute) * 60 + second)
     }
 }
 

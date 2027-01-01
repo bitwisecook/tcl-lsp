@@ -21,17 +21,23 @@
 //! Neither runtime had `clock`; this implements it once over [`ValueOps`]. The
 //! command stays host-free: the adapter reads the current time from the host's
 //! [`Clock`](tcl_platform::Clock) and passes it in as [`Now`], with the clock
-//! itself for time zones — its local zone and its IANA lookups, which the
-//! [`zone`] module resolves through jiff. A host with no zone of its own reports
-//! UTC, so local time then equals UTC.
+//! itself for its local zone and its IANA lookups. The [`zone`] module combines
+//! those with the zones Tcl describes itself. A host with no zone of its own
+//! reports UTC, so local time then equals UTC.
 //!
-//! Implemented: `seconds`/`milliseconds`/`microseconds`/`clicks`, `format` (the
-//! civil-date specifiers), `add` (count/unit arithmetic incl. calendar
-//! months/years), and formatted and free-form `scan`. Mirrors
-//! C's `clock.tcl` ensemble. The civil↔days conversions are Howard Hinnant's
-//! branch-free algorithms (valid for the full proleptic Gregorian range); they
-//! stay here rather than in jiff because Tcl's clock range is far wider than
-//! jiff's years -9999..=9999.
+//! Each era of Tcl has its own `scan`, because their results differ on much
+//! that is out of range or ambiguous:
+//!
+//! | Module | Releases | After |
+//! | --- | --- | --- |
+//! | `free_scan` | 8.4 to 8.6 | `tclGetDate.y` of 8.x |
+//! | `format_scan` | 8.5, 8.6 | `clock.tcl` |
+//! | `native` | 9.0, 9.1, `clock add` too | `tclClock.c`, `tclGetDate.y`, `tclClockFmt.c` |
+//!
+//! `conversion` renders `clock format` for all of them and `catalog` has the
+//! messages of `-locale`. The calendar stays here rather than in jiff because
+//! Tcl's clock range is far wider than jiff's years -9999..=9999; the
+//! civil↔days conversions are Howard Hinnant's branch-free algorithms.
 
 #![allow(
     clippy::cast_possible_truncation,
@@ -42,6 +48,7 @@
 
 use tcl_dialect::TclVersion;
 use tcl_platform::Clock;
+use tcl_runtime_api::VarStore;
 use tcl_syntax::value::{ValueError, ValueOps};
 
 use crate::error::CmdError;
@@ -80,7 +87,7 @@ pub fn dispatch<O, V>(
     release: TclVersion,
 ) -> Result<V, CmdError>
 where
-    O: ValueOps<Value = V>,
+    O: ValueOps<Value = V> + VarStore<Value = V>,
 {
     let Some((sub, rest)) = args.split_first() else {
         return Err(CmdError::wrong_args("clock subcommand ?arg ...?"));
@@ -362,8 +369,27 @@ struct ClockArgs {
 
 impl ClockArgs {
     /// The zone these options select.
-    fn zone(&self, clock: &dyn Clock) -> Result<Zone, CmdError> {
-        Zone::for_call(self.gmt, self.timezone.as_deref(), clock)
+    fn zone<O, V>(
+        &self,
+        ops: &mut O,
+        clock: &dyn Clock,
+        release: TclVersion,
+    ) -> Result<Zone, CmdError>
+    where
+        O: ValueOps<Value = V> + VarStore<Value = V>,
+    {
+        Zone::for_call(ops, self.gmt, self.timezone.as_deref(), clock, release)
+    }
+
+    /// The message catalogue these options select.
+    fn catalog<O, V>(&self, ops: &mut O, release: TclVersion) -> Result<Catalog, CmdError>
+    where
+        O: ValueOps<Value = V> + VarStore<Value = V>,
+    {
+        match &self.locale {
+            Some(name) => Catalog::load(ops, name, release),
+            None => Ok(Catalog::root()),
+        }
     }
 }
 
@@ -510,29 +536,26 @@ fn format<O, V>(
     release: TclVersion,
 ) -> Result<V, CmdError>
 where
-    O: ValueOps<Value = V>,
+    O: ValueOps<Value = V> + VarStore<Value = V>,
 {
     let args = parse_args(ops, rest, ClockOp::Format, now.secs, release)?;
-    let zone = args.zone(clock)?;
+    let zone = args.zone(ops, clock, release)?;
     let fmt = args.format.as_deref().unwrap_or(DEFAULT_FORMAT);
     let reading = zone.at(args.base);
-    let local = args
-        .base
-        .checked_add(i64::from(reading.offset))
-        .ok_or_else(overflow)?;
-    let locale = Locale::named(args.locale.as_deref());
+    let local = args.base.checked_add(reading.offset).ok_or_else(overflow)?;
+    let catalog = args.catalog(ops, release)?;
     // The 9.1.0 catalogue still has unescaped quotes in the era names.
-    if locale == Locale::Hebrew && release == TclVersion::V9_1 {
+    if catalog.language() == "he" && release == TclVersion::V9_1 {
         return Err(CmdError::with_error_code(
             "extra characters after close-quote",
             "NONE",
         ));
     }
-    let instant = Instant::at(local, conversion::changeover(locale, release));
+    let instant = Instant::at(local, conversion::changeover(&catalog, release));
     let rendering = Rendering {
         zone: &reading,
         seconds: args.base,
-        locale,
+        catalog: &catalog,
         release,
     };
     Ok(ops.new_str(&conversion::render(&instant, fmt, &rendering)?))
@@ -622,11 +645,20 @@ fn add<O, V>(
     release: TclVersion,
 ) -> Result<V, CmdError>
 where
-    O: ValueOps<Value = V>,
+    O: ValueOps<Value = V> + VarStore<Value = V>,
 {
     let args = parse_args(ops, rest, ClockOp::Add, now.secs, release)?;
-    let zone = args.zone(clock)?;
+    let zone = args.zone(ops, clock, release)?;
     let mut t = args.base;
+    if release >= TclVersion::V9_0 {
+        let mut info = DateInfo::new(args.base, zone, false, release).for_add();
+        for i in (1..rest.len()).step_by(2) {
+            if let Ok(count) = ops.as_int(&rest[i]) {
+                info.add(count, unit_under(&ops.as_str(&rest[i + 1]), release)?)?;
+            }
+        }
+        return Ok(ops.new_int(info.added()?));
+    }
     for i in (1..rest.len()).step_by(2) {
         let Ok(count) = ops.as_int(&rest[i]) else {
             continue;
@@ -691,9 +723,7 @@ fn add_units(t: i64, count: i64, unit: Unit, zone: &Zone) -> Result<i64, CmdErro
         let secs = i128::from(t) + i128::from(count) * i128::from(scale);
         return i64::try_from(secs).map_err(|_| overflow());
     }
-    let local_in = t
-        .checked_add(i64::from(zone.offset_at(t)))
-        .ok_or_else(overflow)?;
+    let local_in = t.checked_add(zone.offset_at(t)).ok_or_else(overflow)?;
     let days = match unit {
         Unit::Days => Some(count),
         Unit::Weeks => Some(count.checked_mul(7).ok_or_else(overflow)?),
@@ -751,17 +781,22 @@ fn scan<O, V>(
     release: TclVersion,
 ) -> Result<V, CmdError>
 where
-    O: ValueOps<Value = V>,
+    O: ValueOps<Value = V> + VarStore<Value = V>,
 {
     let args = parse_args(ops, rest, ClockOp::Scan, now.secs, release)?;
-    let zone = args.zone(clock)?;
+    let zone = args.zone(ops, clock, release)?;
     let input = ops.as_str(&rest[0]).to_string();
-    let Some(fmt) = args.format else {
+    let Some(fmt) = &args.format else {
         if args.locale.is_some() {
             return Err(CmdError::with_error_code(
                 "legacy [clock scan] does not support -locale",
                 "CLOCK flagWithLegacyFormat",
             ));
+        }
+        if release >= TclVersion::V9_0 {
+            let seconds = DateInfo::new(args.base, zone, args.validate, release)
+                .scan_free(&input, &mut |name| Zone::find(ops, name, clock, release))?;
+            return Ok(ops.new_int(seconds));
         }
         return match free_scan::scan(&input, &args, &zone, release) {
             Ok(seconds) => Ok(ops.new_int(seconds)),
@@ -772,42 +807,39 @@ where
             Err(error) => Err(error),
         };
     };
-    let locale = Locale::named(args.locale.as_deref());
-    let scanned = format_scan::scan(&input, &fmt, locale, release)?;
+    let catalog = args.catalog(ops, release)?;
+    if release >= TclVersion::V9_0 {
+        let info = DateInfo::new(args.base, zone, args.validate, release);
+        let seconds = native::scan_format(info, &input, fmt, &catalog, &mut |name| {
+            Zone::find(ops, name, clock, release)
+        })?;
+        return Ok(ops.new_int(seconds));
+    }
+    let scanned = format_scan::scan(&input, fmt, &catalog, release)?;
     let zone = match &scanned.zone {
         Some(name) => scanned_zone(name, clock, release)?,
         None => zone,
     };
     let base = args
         .base
-        .checked_add(i64::from(zone.offset_at(args.base)))
+        .checked_add(zone.offset_at(args.base))
         .ok_or_else(overflow)?;
-    let base = Instant::at(base, conversion::changeover(locale, release));
-    let local = match scanned.moment(&base, locale, args.validate, release)? {
+    let base = Instant::at(base, conversion::changeover(&catalog, release));
+    let local = match scanned.moment(&base, &catalog, release)? {
         Moment::Absolute(seconds) => return Ok(ops.new_int(seconds)),
         Moment::Local(seconds) => seconds,
     };
-    let resolved = zone.to_utc(local)?;
-    // Tcl 9's C `clock scan` refuses a validated local time inside a DST gap;
-    // 8.5 and 8.6 move it past the gap.
-    if resolved.in_gap && args.validate && release >= TclVersion::V9_0 {
-        return Err(format_scan::invalid(
-            "invalid time (does not exist in this time-zone)",
-            "out-of-time",
-        ));
-    }
-    Ok(ops.new_int(resolved.utc))
+    Ok(ops.new_int(zone.to_utc(local)?.utc))
 }
 
-/// The zone a scanned `%z` or `%Z` names.
+/// The zone a scanned `%z` or `%Z` names before Tcl 9.
 fn scanned_zone(name: &str, clock: &dyn Clock, release: TclVersion) -> Result<Zone, CmdError> {
     if name.starts_with(['+', '-']) {
-        return Zone::parse(name, clock);
+        return Zone::named(name, clock, release);
     }
     let word = name.to_lowercase();
     match free_scan::offset(&word, release) {
-        Some(seconds) => Zone::scan_offset(seconds),
-        None if release >= TclVersion::V9_0 => Zone::parse(name, clock),
+        Some(seconds) => Ok(Zone::scan_offset(seconds)),
         None => Err(CmdError::with_error_code(
             format!("time zone \"{word}\" not found"),
             tcl_syntax::list::join_list(["CLOCK", "badTZName", &word]),
@@ -884,73 +916,22 @@ fn days_in_month(y: i64, m: u32) -> u32 {
     }
 }
 
-// strftime rendering
-
-const MONTHS: [&str; 12] = [
-    "January",
-    "February",
-    "March",
-    "April",
-    "May",
-    "June",
-    "July",
-    "August",
-    "September",
-    "October",
-    "November",
-    "December",
-];
-const WEEKDAYS: [&str; 7] = [
-    "Sunday",
-    "Monday",
-    "Tuesday",
-    "Wednesday",
-    "Thursday",
-    "Friday",
-    "Saturday",
-];
-
-// Tcl's he message catalogue. The abbreviated forms are authored separately.
-const HEBREW_WEEKDAYS: [&str; 7] = [
-    "יום ראשון",
-    "יום שני",
-    "יום שלישי",
-    "יום רביעי",
-    "יום חמישי",
-    "יום שישי",
-    "שבת",
-];
-const HEBREW_SHORT_WEEKDAYS: [&str; 7] = ["א", "ב", "ג", "ד", "ה", "ו", "ש"];
-const HEBREW_MONTHS: [&str; 12] = [
-    "ינואר",
-    "פברואר",
-    "מרץ",
-    "אפריל",
-    "מאי",
-    "יוני",
-    "יולי",
-    "אוגוסט",
-    "ספטמבר",
-    "אוקטובר",
-    "נובמבר",
-    "דצמבר",
-];
-const HEBREW_SHORT_MONTHS: [&str; 12] = [
-    "ינו", "פבר", "מרץ", "אפר", "מאי", "יונ", "יול", "אוג", "ספט", "אוק", "נוב", "דצמ",
-];
-
 /// Convert a 24-hour `hour` to its 12-hour-clock value (`%I`/`%l`).
 fn hour12(hour: i64) -> i64 {
     let h = hour % 12;
     if h == 0 { 12 } else { h }
 }
 
+mod catalog;
 mod conversion;
 mod format_scan;
 mod free_scan;
+mod native;
 mod zone;
-use conversion::{Instant, Locale, Rendering};
+use catalog::Catalog;
+use conversion::{Instant, Rendering};
 use format_scan::Moment;
+use native::DateInfo;
 use zone::Zone;
 
 /// One clock format conversion recognised by the shared renderer.
@@ -1059,22 +1040,23 @@ mod tests {
         }
     }
 
-    fn rendered(seconds: i64, format: &str, locale: Locale, release: TclVersion) -> String {
+    fn rendered(seconds: i64, format: &str, locale: &str, release: TclVersion) -> String {
         let zone = Zone::gmt().at(0);
+        let catalog = Catalog::shipped(locale);
         let rendering = Rendering {
             zone: &zone,
             seconds,
-            locale,
+            catalog: &catalog,
             release,
         };
-        let instant = Instant::at(seconds, conversion::changeover(locale, release));
+        let instant = Instant::at(seconds, conversion::changeover(&catalog, release));
         conversion::render(&instant, format, &rendering)
             .unwrap_or_else(|error| error.message().to_owned())
     }
 
     #[test]
     fn render_hebrew_names_and_quoted_eras() {
-        let hebrew = |seconds, format| rendered(seconds, format, Locale::Hebrew, TclVersion::V9_0);
+        let hebrew = |seconds, format| rendered(seconds, format, "he", TclVersion::V9_0);
         assert_eq!(hebrew(0, "%a %A %b %B %EE"), "ה יום חמישי ינו ינואר לסה\"נ");
         assert_eq!(hebrew(-62_200_000_000, "%EE"), "לפסה\"נ");
     }
@@ -1116,9 +1098,12 @@ mod tests {
             (-20_000_000_000, "%Y-%m-%d", V8_5, "1336-03-15"),
             (-99_999_999_999, "%EE %Y-%m-%d", V9_0, "B.C.E. 1200-02-26"),
             (-99_999_999_999, "%Y-%m-%d", V8_4, "-1199-02-15"),
+            // The week's year near the change of era, which C counts oddly.
+            (-62_135_596_801, "%G %V", V9_0, "0001 53"),
+            (-62_135_596_800, "%G %V", V9_0, "0000 01"),
         ] {
             assert_eq!(
-                rendered(seconds, format, Locale::Root, release),
+                rendered(seconds, format, "", release),
                 expected,
                 "{format} in {release:?}"
             );
@@ -1126,13 +1111,16 @@ mod tests {
     }
 
     fn scanned(input: &str, format: &str, release: TclVersion) -> Result<i64, CmdError> {
-        let changeover = conversion::changeover(Locale::Root, release);
-        let moment = format_scan::scan(input, format, Locale::Root, release)?.moment(
-            &Instant::at(0, changeover),
-            Locale::Root,
-            true,
-            release,
-        )?;
+        let catalog = Catalog::root();
+        if release >= TclVersion::V9_0 {
+            let info = DateInfo::new(0, Zone::gmt(), true, release);
+            return native::scan_format(info, input, format, &catalog, &mut |name| {
+                panic!("{name} is no zone of these tests")
+            });
+        }
+        let base = Instant::at(0, conversion::changeover(&catalog, release));
+        let moment = format_scan::scan(input, format, &catalog, release)?
+            .moment(&base, &catalog, release)?;
         Ok(match moment {
             Moment::Absolute(seconds) | Moment::Local(seconds) => seconds,
         })
