@@ -24,7 +24,7 @@
 
 use crate::analyser::Analyser;
 
-const CODES: [&str; 5] = ["E002", "E003", "W001", "W308", "W315"];
+const CODES: [&str; 6] = ["E002", "E003", "W001", "W161", "W308", "W315"];
 const BOTH: &[&str] = &["tcl8.6", "tcl9.0", "tcl9.1"];
 const NINE: &[&str] = &["tcl9.0", "tcl9.1"];
 

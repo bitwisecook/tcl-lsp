@@ -3051,6 +3051,7 @@ impl Analyser {
     /// 9.0.4). The descriptor's structural leading words are folded into
     /// the expected bound (`bump_arity`) before comparison.
     pub fn flush_ctor_arity_diagnostics(&mut self) {
+        self.instantiated_classes = self.classes_with_objects();
         if self.pending_ctor_arity.is_empty() {
             return;
         }

@@ -853,6 +853,7 @@ impl Analyser {
         let mut method_def = class_def.methods.get(method_name)?;
         let mut prepended_total: u16 = 0;
         let mut arity = None;
+        let mut runs_a_member = false;
         for _ in 0..MAX_HOPS {
             if method_def.kind != "forward" {
                 arity = Some(method_def.arity());
@@ -911,6 +912,7 @@ impl Analyser {
                 })?;
                 prepended_total = prepended_total.saturating_sub(1);
                 arity = Some(member.arity);
+                runs_a_member = true;
                 break;
             }
             return None;
@@ -929,6 +931,7 @@ impl Analyser {
             None,
             None,
         )
+        .filter(|_| !runs_a_member || self.methods_are_settled(receiver_class, hierarchy))
     }
 
     /// Build the [`W307KnownNames`] universe: registry command names, user proc
