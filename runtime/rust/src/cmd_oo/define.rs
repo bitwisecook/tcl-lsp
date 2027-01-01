@@ -357,7 +357,7 @@ fn oo_define(interp: &mut Interp, side: Side, argv: &[*mut TclObj]) -> Code {
         call: argv,
         words: &argv[2..],
         private: false,
-        origin: script_origin(interp, argv, 2),
+        origin: script_origin(interp, argv, 2, 2),
     };
     run(interp, &definition)
 }
@@ -367,12 +367,34 @@ pub(super) fn not_a_class(interp: &mut Interp, message: &str, written: &[u8]) ->
     interp.error_with_code(message.as_bytes(), &code)
 }
 
-/// Where the script that is word `index`, the last, of the call `argv` begins.
-fn script_origin(interp: &Interp, argv: &[*mut TclObj], index: usize) -> Option<ScriptOrigin> {
+/// The word of a `self` or `private` command that C takes for the place of its
+/// script: 8.6 passes the one `oo::define` has.
+fn nested_script_word(interp: &Interp) -> usize {
+    if interp.runtime_version() < tcl_dialect::TclVersion::V9_0 {
+        2
+    } else {
+        1
+    }
+}
+
+/// Where the script that is word `index`, the last, of the call `argv` begins:
+/// C reads the line of the word at `written` of the command that was written,
+/// which an alias may have given more words.
+fn script_origin(
+    interp: &Interp,
+    argv: &[*mut TclObj],
+    index: usize,
+    written: usize,
+) -> Option<ScriptOrigin> {
     if argv.len() != index + 1 {
         return None;
     }
-    interp.original_arg_origin(argv, None)
+    let folds = interp.value_folds(argv[index]);
+    let mut origin = interp
+        .original_arg_origin(argv, Some(written))
+        .unwrap_or_default();
+    origin.place.folds = folds;
+    Some(origin)
 }
 
 /// Run `script`, which begins at `src`, as the definition that `class` is
@@ -435,7 +457,7 @@ fn define_self(interp: &mut Interp, side: Side, argv: &[*mut TclObj]) -> Code {
         call: argv,
         words: &argv[1..],
         private,
-        origin: script_origin(interp, argv, 1),
+        origin: script_origin(interp, argv, 1, nested_script_word(interp)),
     };
     run(interp, &definition)
 }
@@ -459,7 +481,7 @@ fn define_private(interp: &mut Interp, side: Side, argv: &[*mut TclObj]) -> Code
     };
     let name = interp.oo_name(object);
     let code = if let [_, script] = *argv {
-        let origin = script_origin(interp, argv, 1);
+        let origin = script_origin(interp, argv, 1, nested_script_word(interp));
         interp.eval_def_body(&obj_bytes(script), origin)
     } else {
         let head = [obj_bytes(argv[0]), obj_bytes(argv[1])];

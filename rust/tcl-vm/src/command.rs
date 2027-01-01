@@ -616,6 +616,8 @@ pub(crate) fn call_lambda(
     let script = tcl_syntax::list::join_list(words.iter().map(Value::to_str));
     match vm.compile_script_cached(&script) {
         Ok(script) => {
+            // The call receives the arguments themselves.
+            script.literal_values.bind_words(words);
             vm.pending.eval = Some(crate::exec::EvalReq {
                 script,
                 label: None,

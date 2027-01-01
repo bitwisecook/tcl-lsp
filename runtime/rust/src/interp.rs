@@ -4365,6 +4365,7 @@ impl Interp {
         let mut frame = self.inherited_cmd_frame();
         frame.oo = None;
         frame.proc = None;
+        frame.omit_level = false;
         {
             let frames = self.frames.borrow();
             frame.level = frames.current_level();
