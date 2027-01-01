@@ -741,6 +741,40 @@ fn a_rewritten_store_keeps_the_braces_of_its_name_3718() {
     assert!(optimised.contains("set {a$b} 3"), "{optimised}");
 }
 
+/// #3744: an option in the string of a `switch` makes a body a pattern list,
+/// or the string, so no store moves into that body.
+#[test]
+fn a_store_stays_before_a_switch_whose_string_may_be_an_option_3744() {
+    let program = |switch: &str| {
+        let calls: String = ["abc", "-glob", "-regexp", "--", "-matchvar", "xyz"]
+            .map(|c| format!("puts [catch {{q {{{c}}}}} m]$m\n"))
+            .concat();
+        format!("proc q {{c}} {{\n    set m $c$c\n    {switch}\n    return done\n}}\n{calls}")
+    };
+    let kept = [
+        "switch $c abc {puts $m}",
+        "switch \"$c\" abc {puts $m; puts b}",
+        "switch -exact $c abc {puts $m}",
+        "switch [string trim $c] abc {puts $m}",
+        "switch -regexp $c v {puts $m} {set} {puts hit}",
+        "if {[string length $c]} {switch $c abc {puts $m}}",
+    ]
+    .map(program);
+    behave_alike("8.4", &kept);
+    let moves = [
+        "switch -- $c abc {puts $m}",
+        "switch $c {abc {puts $m} default {puts d}}",
+        "switch $c abc {puts $m} default {puts d}",
+        "switch x$c xabc {puts $m}",
+    ]
+    .map(program);
+    behave_alike("8.4", &moves);
+    for source in &moves {
+        let optimised = run_tcl(&["opt", "--source", source, "--dialect", "tcl8.6"]);
+        assert!(optimised.contains("{set m $c$c; puts $m"), "{optimised}");
+    }
+}
+
 /// Scripts that set `name` in branches on `$n`, some after a first store.
 fn branch_stores(name: &str) -> [String; 4] {
     [
