@@ -3605,8 +3605,8 @@ STOPPED 2026-12-24T10:40Z: all work pushed
 
 ### 11 Runtimes: variables, arrays, frames and introspection
 - Owner: Claude Code (cloud) / Opus 5.6 / session_017u5g3JghmUr363WQKN5Hrc (takes over from session_017u5g3LPkqhsb9iAmojSDSd)
-- State: working on claude/2.2.8-11-lines (#3659, #3008), no PR, no CI
-- Last check-in: 2027-01-01T09:14Z
+- State: #3659 931dfd929b and #3008 ba8e09d368 ready on claude/2.2.8-11-lines (base 8a8cec7400), all gates passed, no PR. Waiting for final SHAs of group G (10, 12, 15, 16, Tcl 9 check) to collect. Replay #3659 in tclvm after #3785
+- Last check-in: 2027-01-01T10:02Z
 - Synced to rust at: `b1337f041` (#3424); `87e5bca46` (#3434 and #3347)
 - Claimed: (2.2.8) **#3355, #3296, #3338, #3345, #3347, #3297 and #3436**; then, unmarked, #3437, #3406, #3407, #3408, #3247 and #3258. #3335, #3349, #3305, #3311, #3314, #3389 and #3160 are closed.
 - Branches & PRs: every head is pushed and equals its local branch; no `-wip` branch was needed. No open review thread on any of them.
