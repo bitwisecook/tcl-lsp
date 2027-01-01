@@ -256,7 +256,9 @@ pub struct FormatterConfig {
     /// `ArgRole::Expr` marks the expression argument(s); a command flagged
     /// `EXPR_CONCATENATES_ARGS` (`expr`) has its whole tail braced as one
     /// group, while a bounded condition (`if`/`while`/`for`) is braced in
-    /// place.
+    /// place. Text that is no expression before substitution (`$a $op 2`) and
+    /// a lone `$e` or `[…]`, which may hold a whole expression, stay as they
+    /// are.
     pub enforce_braced_expr: bool,
     /// Align comments to the surrounding code's indentation. When `true` (the
     /// default) a standalone comment is re-indented to the code column; when
