@@ -23,18 +23,21 @@
 //! that to the functions that read it: where they link the name, and after each
 //! call that may run another procedure (#3563).
 
+use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 use rustc_hash::{FxHashMap, FxHashSet};
+use tcl_registry::frame_effect::FrameArgLayout;
 use tcl_registry::{ArgRole, CommandRegistry};
 use tcl_syntax::naming::{ElementKey, source_element_key};
 
-use super::{TaintColour, TaintLattice, ValueKey};
+use super::{TaintColour, TaintCtx, TaintLattice, ValueKey};
 use crate::cell_reads::{FrameLink, global_key, namespace_cell_key};
 use crate::cfg::{BlockId, Function as CfgFunction, Terminator};
 use crate::ir::Statement;
 use crate::sccp::SccpResult;
 use crate::ssa::{SsaBlock, SsaFunction, SsaStatement, Symbol, Version, defs_of_with_registry};
+use crate::taint_interproc::ProcTaintSummary;
 
 /// A shared variable, or one element of it.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -475,6 +478,84 @@ fn sole_names(places: &FxHashMap<Symbol, Vec<Place>>, ssa: &SsaFunction) -> FxHa
     };
     let sole = places.iter().filter(|&(&var, places)| is_sole(var, places));
     sole.map(|(&var, _)| var).collect()
+}
+
+/// The shared variables that a procedure's statements define; none where one
+/// writes variables that cannot be told.
+pub(crate) fn written_shared(
+    (cfg, ssa): (&CfgFunction, &SsaFunction),
+    registry: &CommandRegistry,
+) -> BTreeSet<String> {
+    let statements = || ssa.blocks.values().flat_map(|block| &block.statements);
+    if statements().any(|stmt| writes_untold(&stmt.statement, registry)) {
+        return BTreeSet::new();
+    }
+    let defined: FxHashSet<Symbol> = statements()
+        .flat_map(|stmt| stmt.defs.keys().copied())
+        .collect();
+    let places = defined
+        .into_iter()
+        .flat_map(|var| places_of(ssa.var_name(var), cfg, &ssa.frame_links, Frame::Local));
+    places
+        .map(|place| place.variable)
+        .filter(|variable| !variable.starts_with('\0'))
+        .collect()
+}
+
+/// Whether `stmt` sets a variable with a computed name, or runs a script in
+/// another frame that the solve does not read.
+fn writes_untold(stmt: &Statement, registry: &CommandRegistry) -> bool {
+    let is_computed = |name: &str| {
+        let variable = name.split('(').next().unwrap_or_default();
+        variable.contains(['$', '['])
+    };
+    let tokens = match stmt {
+        Statement::AssignConst { name, .. }
+        | Statement::AssignExpr { name, .. }
+        | Statement::AssignValue { name, .. }
+        | Statement::Incr { name, .. } => return is_computed(name),
+        Statement::Call { tokens, .. }
+        | Statement::Barrier { tokens, .. }
+        | Statement::UpFrame { tokens, .. } => tokens.as_ref(),
+        _ => None,
+    };
+    let words = tokens.and_then(|tokens| tokens.argv_texts.split_first());
+    let Some((head, args)) = words else {
+        return false;
+    };
+    let args: Vec<&str> = args.iter().map(String::as_str).collect();
+    if let Some(effect) = registry.frame_effect(head) {
+        let (level, _) = effect.resolve_for_version(&args, registry.runtime_version());
+        return effect.layout == FrameArgLayout::ScriptInSelectedFrame
+            && !level.is_current_frame()
+            && crate::taint_interproc::global_script(stmt, registry).is_none();
+    }
+    let written = registry.arg_indices_for_role(head, &args, ArgRole::VarWrite);
+    written
+        .iter()
+        .any(|&index| args.get(index).is_some_and(|name| is_computed(name)))
+}
+
+/// Whether `callee` is known to write all that `var` stands for, so that the
+/// solve of its body tells what it leaves there.
+pub(super) fn is_written_by(
+    callee: &ProcTaintSummary,
+    var: Symbol,
+    cfg: &CfgFunction,
+    ctx: TaintCtx<'_>,
+) -> bool {
+    let own = ctx.shared.and_then(|shared| shared.names.places.get(&var));
+    let places = own.map_or_else(
+        || {
+            let name = ctx.ssa.var_name(var);
+            Cow::Owned(places_of(name, cfg, &ctx.ssa.frame_links, Frame::Local))
+        },
+        Cow::Borrowed,
+    );
+    !places.is_empty()
+        && places
+            .iter()
+            .all(|place| callee.stores.contains(&place.variable))
 }
 
 /// The variables `name` may stand for.

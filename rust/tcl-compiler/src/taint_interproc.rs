@@ -62,7 +62,7 @@ use crate::taint::local_instance_classes;
 use crate::taint::{
     Frame, LocalInstanceClasses, MAX_TAINT_ROUNDS, SharedNames, SharedStores, SharedTaints,
     TaintColour, TaintCtx, TaintGraph, TaintLattice, instance_classes_for_function,
-    propagate_taints, word_taint,
+    propagate_taints, word_taint, written_shared,
 };
 use crate::value_shapes::parse_command_substitution_with_config;
 
@@ -193,6 +193,9 @@ pub struct ProcTaintSummary {
     /// Whether the body may evaluate a value it is given, so that text in
     /// braces is code to it (`uplevel 1 $script`).
     pub runs_text: bool,
+    /// The global and namespace variables the body writes, or that a procedure
+    /// writes that it calls.
+    pub stores: BTreeSet<String>,
 }
 
 impl ProcTaintSummary {
@@ -217,6 +220,7 @@ impl ProcTaintSummary {
                 .collect(),
             places: Vec::new(),
             runs_text: false,
+            stores: BTreeSet::new(),
         }
     }
 
@@ -524,9 +528,11 @@ pub fn infer_proc_summary(
     let locals = NamedLocals::of(params, fu, registry);
     let is_constant = return_taint_is_constant(fu);
     let runs_text = code_words::runs_text(fu, registry, summaries);
+    let stores = written_shared((&fu.cfg, &fu.ssa), registry);
     if is_constant && locals.is_empty() {
         return ProcTaintSummary {
             runs_text,
+            stores,
             ..ProcTaintSummary::untainted(qname, params)
         };
     }
@@ -552,6 +558,7 @@ pub fn infer_proc_summary(
         return ProcTaintSummary {
             places,
             runs_text,
+            stores,
             ..ProcTaintSummary::untainted(qname, params)
         };
     }
@@ -598,6 +605,7 @@ pub fn infer_proc_summary(
         return_by_param_basis: by_param_basis,
         places,
         runs_text,
+        stores,
     }
 }
 
@@ -2033,6 +2041,7 @@ mod tests {
             return_by_param_basis: by_param_basis,
             places: summaries[target].places.clone(),
             runs_text: summaries[target].runs_text,
+            stores: summaries[target].stores.clone(),
         }
     }
 

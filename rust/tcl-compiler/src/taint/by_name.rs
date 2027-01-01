@@ -31,6 +31,7 @@ use tcl_registry::frame_effect::{FrameArgLayout, FrameLevel};
 use tcl_registry::registry::InvocationCompletion;
 use tcl_registry::{CommandRegistry, StateTransitionDomain};
 
+use super::shared::is_written_by;
 use super::{TaintColour, TaintCtx, TaintLattice, Traits, ValueKey, version_before, word_taint};
 use crate::cfg::{BlockId, Function as CfgFunction};
 use crate::compilation_unit::FunctionUnit;
@@ -437,6 +438,7 @@ pub(super) struct Site<'a> {
     spelled: BTreeSet<String>,
     /// The statement whose words the calls are in.
     host: &'a SsaStatement,
+    cfg: &'a CfgFunction,
     block: &'a SsaBlock,
     index: usize,
     /// The values asked for where the statement starts.
@@ -447,7 +449,7 @@ impl<'a> Site<'a> {
     /// `None` where statement `index` of `block` defines nothing by such a
     /// call.
     pub(super) fn of(
-        cfg: &CfgFunction,
+        cfg: &'a CfgFunction,
         block: &'a SsaBlock,
         index: usize,
         ctx: TaintCtx<'_>,
@@ -542,6 +544,7 @@ impl<'a> Site<'a> {
             calls,
             spelled,
             host,
+            cfg,
             block,
             index,
             reads: RefCell::default(),
@@ -581,9 +584,28 @@ impl<'a> Site<'a> {
         }
         Some(if is_placed {
             held
+        } else if self.stores_itself(var, ctx) {
+            before
         } else {
             before.join(otherwise())
         })
+    }
+
+    /// Whether a procedure called here writes the global or namespace variable
+    /// `var` in its own body: what it returns is no part of that.
+    fn stores_itself(&self, var: Symbol, ctx: TaintCtx<'_>) -> bool {
+        let (name, Some(summaries)) = (ctx.ssa.var_name(var), ctx.taint_summaries) else {
+            return false;
+        };
+        let is_other = |call: &Call| {
+            call.words.iter().any(|(word, _)| word == name)
+                || super::interproc_call_taints_global(&call.callee, name, ctx)
+        };
+        let stores = |call: &Call| {
+            let callee = summaries.get(&call.callee);
+            callee.is_some_and(|callee| is_written_by(callee, var, self.cfg, ctx))
+        };
+        !self.calls.iter().any(is_other) && self.calls.iter().any(stores)
     }
 
     /// Whether a call here is known to leave something in `var`.
