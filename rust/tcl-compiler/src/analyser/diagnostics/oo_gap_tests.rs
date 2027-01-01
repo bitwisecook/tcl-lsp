@@ -315,6 +315,9 @@ fn the_argument_count_of_a_class_method() {
         "C v 1 2 3",
         "C f {*}{1 2}",
         "oo::define C classmethod f args {}\nC f",
+        "oo::define C {self forward f list}\nC f",
+        "set k [list oo::define C]\n{*}$k {classmethod f args {}}\nC f",
+        "set k oo::define\n$k C {classmethod f args {}}\nC f",
     ] {
         silent(&format!("{class}{call}\n"), NINE);
     }

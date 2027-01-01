@@ -163,7 +163,11 @@ impl Analyser {
             .get(method)
             .filter(|definition| definition.forward_target.is_none())
             .filter(|_| {
-                self.objdefined_vars.is_empty()
+                // `self forward` may have replaced it since.
+                !(hierarchy.mro_or_self(class_q).iter())
+                    .filter_map(|name| self.result.all_classes.get(name))
+                    .any(|class| class.class_forwards.iter().any(|name| name == method))
+                    && self.objdefined_vars.is_empty()
                     && !self.objdefine_unresolved_receiver
                     && self.methods_are_settled(class_q, hierarchy)
             })?;

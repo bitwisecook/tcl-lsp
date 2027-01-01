@@ -908,7 +908,9 @@ impl Analyser {
                 // `forward m string length` runs one member of an ensemble,
                 // whose arity counts the words after its name.
                 let member = sig.resolve_subcommand(word).filter(|member| {
-                    member.options.is_empty() && member.sub_subcommands.is_empty()
+                    member.options.is_empty()
+                        && member.sub_subcommands.is_empty()
+                        && member.arity_windows.is_empty()
                 })?;
                 prepended_total = prepended_total.saturating_sub(1);
                 arity = Some(member.arity);
