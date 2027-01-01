@@ -428,6 +428,24 @@ struct LiteralWord {
     folds: Option<FoldedScript>,
 }
 
+/// The last word of `command`, which has no escape in it, where that is `value`
+/// in braces.
+fn last_braced_word(command: &str, value: &str) -> Option<LiteralWord> {
+    let ahead = command.strip_suffix('}')?.strip_suffix(value)?;
+    let ahead = ahead.strip_suffix('{')?;
+    let braces = |brace: char| value.matches(brace).count();
+    if !ahead.ends_with([' ', '\t', '\n']) || braces('{') != braces('}') {
+        return None;
+    }
+    let start = ahead.len();
+    Some(LiteralWord {
+        line: u32::try_from(ahead.matches('\n').count()).ok()?,
+        start,
+        inner: start + 1..start + 1 + value.len(),
+        folds: None,
+    })
+}
+
 fn inner_range(source_map: &SourceMap<'_>, tokens: &[Token]) -> std::ops::Range<usize> {
     let [token] = tokens else {
         return 0..0;
@@ -892,6 +910,18 @@ impl CommandFrame {
         value: Option<&Value>,
     ) -> Option<LiteralWord> {
         let (command, _) = self.command();
+        // Only an escape makes a literal word differ from its text.
+        if let Some(value) = value.filter(|_| !command.contains('\\')) {
+            let value = value.to_str();
+            if !command.contains(value.as_ref()) {
+                return None;
+            }
+            if matches!(position, CommandWord::FromEnd(0))
+                && let Some(word) = last_braced_word(command, &value)
+            {
+                return Some(word);
+            }
+        }
         let words = group_literals(command, config)?;
         let known =
             |words: &[ArgvWord]| !words.iter().any(|word| matches!(word, ArgvWord::Unknown));
