@@ -1130,3 +1130,8 @@ issue	github_state	state_reason	labels	audit_status
 3821	open		bug,compiler	reported
 3822	open		bug,ci	reported
 3823	open		bug,runtime,tclvm	reported
+3824	open		bug,compiler	reported
+3825	open		bug,compiler	reported
+3826	open		bug,compiler	reported
+3827	open		bug,lsp	reported
+3828	open		bug,lsp	reported

@@ -7969,5 +7969,40 @@
     "title": "`tclvm`: a list that is also read as a string is parsed again each time, 20 to 60 times slower than before",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3823",
     "added_after_initial_inventory": true
+  },
+  {
+    "number": 3824,
+    "state": "open",
+    "title": "T100 false negatives: a trace set on a linked variable in another procedure, or through `interp alias`",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3824",
+    "added_after_initial_inventory": true
+  },
+  {
+    "number": 3825,
+    "state": "open",
+    "title": "False W308 and E003 where a computed command defines the class",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3825",
+    "added_after_initial_inventory": true
+  },
+  {
+    "number": 3826,
+    "state": "open",
+    "title": "Miscompile: a command replaced under a computed name (`rename $name …`, `proc $name …`) keeps its builtin meaning (`minify`, O101)",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3826",
+    "added_after_initial_inventory": true
+  },
+  {
+    "number": 3827,
+    "state": "open",
+    "title": "server: can hang for good after many large files are opened, because unpolled diagnostics keep the database lock",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3827",
+    "added_after_initial_inventory": true
+  },
+  {
+    "number": 3828,
+    "state": "open",
+    "title": "Rename of a method of a class of classes leaves `self unexport` in the classes it makes",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3828",
+    "added_after_initial_inventory": true
   }
 ]

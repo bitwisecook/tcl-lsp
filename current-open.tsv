@@ -107,3 +107,8 @@
 3821	E003 and W001: false where another file defines a command of the call's namespace with the name of a built-in
 3822	Release files leave out the licence texts of the bundled crates, web packages and Tcllib texts
 3823	`tclvm`: a list that is also read as a string is parsed again each time, 20 to 60 times slower than before
+3824	T100 false negatives: a trace set on a linked variable in another procedure, or through `interp alias`
+3825	False W308 and E003 where a computed command defines the class
+3826	Miscompile: a command replaced under a computed name (`rename $name …`, `proc $name …`) keeps its builtin meaning (`minify`, O101)
+3827	server: can hang for good after many large files are opened, because unpolled diagnostics keep the database lock
+3828	Rename of a method of a class of classes leaves `self unexport` in the classes it makes
