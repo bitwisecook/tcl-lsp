@@ -140,9 +140,14 @@ impl Analyser {
                 let target = if expands {
                     None
                 } else {
-                    let names_a_class = (words.first()).is_some_and(|target| {
-                        !is_dynamic_word(target)
-                            && classes.contains(crate::naming::key_tail(target))
+                    // A computed target may be any class, where a member of a
+                    // definition follows: `$k $c method m …`.
+                    let names_a_class = (words.split_first()).is_some_and(|(target, rest)| {
+                        if is_dynamic_word(target) {
+                            self.starts_a_definition(rest, grammar)
+                        } else {
+                            classes.contains(crate::naming::key_tail(target))
+                        }
                     });
                     Some(names_a_class.then(|| words.remove(0))?)
                 };
@@ -155,6 +160,19 @@ impl Analyser {
                 })
             })
             .collect()
+    }
+
+    /// Whether `words`, a script or one statement, start with a member of a
+    /// definition.
+    fn starts_a_definition(&self, words: &[String], grammar: &DefinitionBodyGrammar) -> bool {
+        let keyword = match words {
+            [] => None,
+            [script] => segment_commands_with_offset_and_config(script, 0, self.lexer_config())
+                .first()
+                .and_then(|statement| statement.texts.first().cloned()),
+            [keyword, ..] => Some(keyword.clone()),
+        };
+        keyword.is_some_and(|keyword| grammar.member_named(&keyword, None).is_some())
     }
 
     /// The definer that a word of the document names as a value: `set k
