@@ -291,20 +291,23 @@ fn nested_ensemble(written: &str) -> Option<&'static str> {
     }
 }
 
-/// Whether the procedure `body` at `command` only loads `clock.tcl`, as those do
-/// that Tcl 8.6's `init.tcl` puts at three members of `clock`. A runtime's own
-/// `clock` stands in for that file, which needs parts of C Tcl.
+/// Whether the procedure `body` at `command` is the Tcl library's: one of the
+/// loaders of `clock.tcl` that 8.6's `init.tcl` puts at three members of `clock`,
+/// or that file's own member. They need parts of C Tcl, so a runtime keeps its
+/// own members there.
 #[must_use]
-pub fn loads_clock_script(command: &str, body: &str) -> bool {
+pub fn is_clock_library_member(command: &str, body: &str) -> bool {
     matches!(
         split_member_command(command),
         Some(("clock", "add" | "format" | "scan"))
-    ) && body.contains("clock.tcl")
+    ) && ["clock.tcl", "GetSystemTimeZone"]
+        .iter()
+        .any(|used| body.contains(used))
 }
 
 /// Whether the procedure `body` is the one that Tcl 8.5's `init.tcl` puts at
 /// `::clock`: it makes an ensemble of procedures that load `clock.tcl`. A
-/// runtime keeps its own `clock` there, as with [`loads_clock_script`].
+/// runtime keeps its own `clock` there, as with [`is_clock_library_member`].
 #[must_use]
 pub fn makes_clock_loaders(body: &str) -> bool {
     body.contains("::tcl::clock") && body.contains("clock.tcl")
@@ -421,12 +424,19 @@ mod tests {
     }
 
     #[test]
-    fn a_stub_that_loads_the_clock_script_is_told_from_a_replacement() {
+    fn the_clock_members_of_the_library_are_told_from_a_replacement() {
         let stub = "variable TclLibDir\nsource [file join $TclLibDir clock.tcl]";
-        assert!(loads_clock_script("::tcl::clock::format", stub));
-        assert!(!loads_clock_script("::tcl::clock::format", "return mine"));
-        assert!(!loads_clock_script("::tcl::clock::seconds", stub));
-        assert!(!loads_clock_script("::tcl::string::length", stub));
+        assert!(is_clock_library_member("::tcl::clock::format", stub));
+        assert!(is_clock_library_member(
+            "tcl::clock::scan",
+            "set timezone [GetSystemTimeZone]"
+        ));
+        assert!(!is_clock_library_member(
+            "::tcl::clock::format",
+            "return mine"
+        ));
+        assert!(!is_clock_library_member("::tcl::clock::seconds", stub));
+        assert!(!is_clock_library_member("::tcl::string::length", stub));
         assert!(makes_clock_loaders(
             "foreach cmd {format} {proc ::tcl::clock::$cmd args {source clock.tcl}}"
         ));

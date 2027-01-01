@@ -2254,28 +2254,29 @@ impl Interp {
         namespaces.resolve_generation(GLOBAL, name)
     }
 
-    /// Whether a procedure `name` with `body`, defined here and now, only loads
-    /// what this runtime's own `clock` stands in for.
-    pub(crate) fn proc_loads_clock(&self, name: &[u8], body: &[u8]) -> bool {
-        tcl_syntax::naming::written_command_tail(name) == b"clock"
-            && self
-                .namespaces
-                .borrow_mut()
-                .command_home_ns(self.current_ns.get(), name)
-                == GLOBAL
-            && (self.shipped_builtin_generation(b"clock").is_some()
-                || self.shipped_ensemble_generation(b"clock").is_some())
-            && tcl_registry::shipped_ensembles::makes_clock_loaders(&String::from_utf8_lossy(body))
-    }
-
-    /// Whether the member command `target` loads what this runtime's own
-    /// ensemble stands in for.
-    fn member_loads_script(&self, target: &[u8]) -> bool {
-        matches!(self.namespaces.borrow().resolve(GLOBAL, target), Some(Command::Proc(def))
-        if tcl_registry::shipped_ensembles::loads_clock_script(
-            &String::from_utf8_lossy(target),
-            &String::from_utf8_lossy(&def.body),
-        ))
+    /// Whether a procedure `name` with `body`, defined here and now, is the
+    /// Tcl library's `clock` or a member of it, where this runtime has its own.
+    pub(crate) fn is_clock_library_proc(&self, name: &[u8], body: &[u8]) -> bool {
+        use tcl_registry::shipped_ensembles::{is_clock_library_member, makes_clock_loaders};
+        let tail = tcl_syntax::naming::written_command_tail(name);
+        if !matches!(tail, b"clock" | b"add" | b"format" | b"scan") {
+            return false;
+        }
+        let body = String::from_utf8_lossy(body);
+        let home = {
+            let mut namespaces = self.namespaces.borrow_mut();
+            let home = namespaces.command_home_ns(self.current_ns.get(), name);
+            namespaces.qualified_name(home)
+        };
+        if tail == b"clock" {
+            return home == b"::"
+                && makes_clock_loaders(&body)
+                && (self.shipped_builtin_generation(tail).is_some()
+                    || self.shipped_ensemble_generation(tail).is_some());
+        }
+        let member = [&home, b"::".as_slice(), tail].concat();
+        is_clock_library_member(&String::from_utf8_lossy(&member), &body)
+            && self.shipped_builtin_generation(&member).is_some()
     }
 
     /// An ensemble intrinsic is valid while the shipped map and the builtins
@@ -2291,7 +2292,6 @@ impl Interp {
                     };
                     self.shipped_builtin_generation(target).is_some()
                         || !target.starts_with(b"::tcl::")
-                        || self.member_loads_script(target)
                 })
             })
     }
@@ -10844,7 +10844,7 @@ impl Interp {
         )?;
         let target = map[index].1.first()?;
         // `info object` and `info class` have no member command here.
-        if !target.starts_with(b"::tcl::") || self.member_loads_script(target) {
+        if !target.starts_with(b"::tcl::") {
             return None;
         }
         let dispatched = stepping

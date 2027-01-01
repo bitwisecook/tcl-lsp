@@ -5703,15 +5703,9 @@ impl Vm {
     }
 
     /// Whether this VM's own ensemble stands in for the member command at
-    /// `key`: one that loads a script, or that the embedder's whitelist took.
+    /// `key`, which the embedder's whitelist took.
     fn ensemble_stands_in(&self, key: &str) -> bool {
-        match self.commands.get(key) {
-            Some(Command::Proc(def)) => {
-                tcl_registry::shipped_ensembles::loads_clock_script(key, &def.body_src.to_str())
-            }
-            Some(_) => false,
-            None => self.members_withheld,
-        }
+        self.members_withheld && !self.commands.contains_key(key)
     }
 
     /// Whether the command at `key` is still the one this VM registered.

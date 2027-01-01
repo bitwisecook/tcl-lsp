@@ -29,6 +29,7 @@ use tcl_cmd_core::CmdError;
 use tcl_cmd_core::index::read_c_int;
 use tcl_cmd_core::interp_limit::LimitType;
 use tcl_dialect::TclVersion;
+use tcl_registry::shipped_ensembles;
 use tcl_runtime_api::completion_options::{self as shared_options, ErrorOptions, OptionValue};
 use tcl_runtime_api::error_stack::{ErrorStackValueError, validate_error_stack};
 use tcl_runtime_api::{Code, CommandEvaluation, Completion, NsId, OoId};
@@ -1454,10 +1455,12 @@ fn cmd_proc(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
         Err(e) => return err(e),
     };
     let body_str = body_text.to_str();
-    if reg_name == "clock"
-        && vm.command_is_shipped(&reg_name)
-        && tcl_registry::shipped_ensembles::makes_clock_loaders(&body_str)
-    {
+    let needs_clock_script = if reg_name == "clock" {
+        shipped_ensembles::makes_clock_loaders(&body_str)
+    } else {
+        shipped_ensembles::is_clock_library_member(&reg_name, &body_str)
+    };
+    if needs_clock_script && vm.command_is_shipped(&reg_name) {
         return ok(Value::empty());
     }
     let body = match vm.define_procedure_body(
