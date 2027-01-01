@@ -167,3 +167,40 @@ fn diagnostic_spans_always_point_into_original_source() {
         );
     }
 }
+
+#[test]
+fn a_command_after_an_unclosed_bracket_is_found_whatever_ends_the_line() {
+    // The recovery puts a second ghost `]` right after the `{`, where it
+    // closes nothing: the first one, before the `{`, closed the bracket.
+    for tail in [
+        "",
+        " ",
+        "\t",
+        "\u{85}",
+        "\u{a0}",
+        "\u{e9}",
+        "\u{2000}",
+        "\u{2028}",
+        "\u{3000}",
+        "\u{feff}",
+        "\u{1f600}",
+        "\u{a0}\u{3000}",
+    ] {
+        for head in ["[a b{", "[[a]{", "set x [a b{", "set x \"[a b{"] {
+            let line = format!("{head}{tail}\n");
+            let src = format!("{line}proc greet {{}} {{}}\n");
+            let r = Analyser::new().analyse(&src, "tcl8.6");
+            for d in &r.diagnostics {
+                assert!(
+                    src.get(d.span.start() as usize..d.span.end() as usize)
+                        .is_some(),
+                    "{src:?}: {d:?}"
+                );
+            }
+            if !head.contains('"') {
+                let proc = find_proc(&r.all_procs, "greet");
+                assert_eq!(proc.name_span.start() as usize, line.len() + 5, "{src:?}");
+            }
+        }
+    }
+}

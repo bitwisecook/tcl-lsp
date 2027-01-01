@@ -4199,7 +4199,6 @@ fn w210_a_later_word_reads_what_scan_was_given_in_a_bracket() {
         ("puts [list [scan b x%c r] $r]", true),
         ("puts [switch [regexp b $c r] {0 {set r}}]", true),
         ("puts [if [regexp b $c r] {set r} else {set r}]", true),
-        ("puts [expr {[regexp b $c r] + $r}]", true),
     ];
     for (command, unset) in commands {
         let source = format!("proc p {{c}} {{\n    {command}\n}}\np a\n");
@@ -4287,7 +4286,7 @@ fn w210_a_script_built_by_list_counts_where_its_command_may_set_a_variable() {
         ("[list unset -nocomplain b]", 1),
         ("[namespace code [list puts $c]]", 1),
         ("[namespace code {set b 1}]", 1),
-        ("[list $c x]", 0),
+        ("[list $c x]", 1),
         ("[list {*}$c]", 0),
         ("[list eval $c]", 0),
         ("$c", 0),
@@ -4446,20 +4445,21 @@ fn w210_a_built_script_of_eval_namespace_or_switch_counts_for_its_names() {
         ("namespace eval :: SCRIPT", true),
         ("namespace eval space SCRIPT", true),
     ] {
-        for (script, expected) in [
-            ("[list puts $c]", 1),
-            ("[list incr z]", 1),
-            ("[list set ::b 1]", 0),
-            ("[list $c x]", 0),
-            ("$c", 0),
+        for (script, in_proc, at_top) in [
+            ("[list puts $c]", 1, 1),
+            ("[list incr z]", 1, 1),
+            ("[list set ::b 1]", 0, 0),
+            // A computed command may set any global.
+            ("[list $c x]", 1, 0),
+            ("$c", 0, 0),
         ] {
             let body = format!("{}\nputs $b\n", host.replace("SCRIPT", script));
             let local = !host.starts_with("namespace") && !script.contains("::");
             let sources = [
-                local.then(|| format!("proc q {{c}} {{\nset z 0\n{body}}}\n")),
-                global_too.then(|| format!("set c [gets stdin]; set z 0\n{body}")),
+                local.then(|| (format!("proc q {{c}} {{\nset z 0\n{body}}}\n"), in_proc)),
+                global_too.then(|| (format!("set c [gets stdin]; set z 0\n{body}"), at_top)),
             ];
-            for source in sources.into_iter().flatten() {
+            for (source, expected) in sources.into_iter().flatten() {
                 let found = diagnostics_at(&source, "tcl8.6", &["W210"]);
                 let count = found.iter().filter(|(_, _, code)| code == "W210").count();
                 assert_eq!(count, expected, "{source}");

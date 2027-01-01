@@ -483,7 +483,10 @@ impl Analyser {
         {
             return Verdict::Silent;
         }
-        if self.rebound_name_read(fu, read) || self.only_in_unread_arguments(frame, read) {
+        if self.rebound_name_read(fu, read)
+            || self.only_in_unread_arguments(frame, read)
+            || self.only_where_a_handler_binds_it(read)
+        {
             return Verdict::Silent;
         }
         let Some(facts) = self.read_name_facts(fu, frame, state, read) else {
@@ -608,6 +611,49 @@ impl Analyser {
                 .all(|(index, (arg, unread))| {
                     (unread && tokens.arg_is_braced_literal(index)) || !mentions(arg)
                 })
+    }
+
+    /// Whether the statement, a `try` of a script it computes, mentions the
+    /// name only in the bodies of the handlers that bind it.
+    fn only_where_a_handler_binds_it(&self, read: &Read<'_>) -> bool {
+        let Some(Statement::Barrier {
+            command,
+            args,
+            tokens: Some(tokens),
+            ..
+        }) = read.statement
+        else {
+            return false;
+        };
+        let registry = self.verdict_registry();
+        let texts: Vec<&str> = args.iter().map(String::as_str).collect();
+        let Some(invocation) =
+            registry.try_control_invocation(command, &texts, registry.own_surface_query())
+        else {
+            return false;
+        };
+        let (mut bound, mut bodies) = (false, Vec::new());
+        for clause in &invocation.clauses {
+            bound |= clause.variable_names.iter().any(|name| name == read.name);
+            if !clause.fallthrough {
+                if bound && tokens.arg_is_braced_literal(clause.body_index) {
+                    bodies.push(clause.body_index);
+                }
+                bound = false;
+            }
+        }
+        let mut scanner = VarReferenceScanner::with_config(
+            VarScanOptions {
+                include_var_read_roles: true,
+                element_qualified: true,
+                ..Default::default()
+            },
+            self.lexer_config(),
+        );
+        !bodies.is_empty()
+            && !args.iter().enumerate().any(|(index, arg)| {
+                !bodies.contains(&index) && scanner.scan_word(arg, registry).contains(read.name)
+            })
     }
 
     /// The registry's by-name role belongs to the command the head reaches.
