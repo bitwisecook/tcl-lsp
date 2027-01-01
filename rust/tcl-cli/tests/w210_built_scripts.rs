@@ -124,12 +124,6 @@ fn w210_after_a_script_a_command_word_builds_3743() {
         ),
         right("proc p c {eval [list error $c]; puts $b}\ncatch {p x}", &[]),
         right("proc p c {uplevel 1 [list return $c]; puts $b}\np x", &[]),
-        // Limits: a branch a command builds is not read, and `linsert` not evaluated.
-        missed("proc p c {if {$c} [list set b 1]; puts $b}\np 0", &["b"]),
-        missed(
-            "proc p c {catch [linsert [list append w] end $c]; puts $b}\np 1",
-            &["b"],
-        ),
     ];
     check(CASES);
 }
@@ -578,6 +572,152 @@ fn w210_in_a_test_after_one_that_unsets_and_sets_again_3781() {
         ),
         right(
             "package require tcltest\nproc drop {} {unset -nocomplain ::b}\ntcltest::test a {} -body {set b 2; drop} -result {}\ntcltest::test b {} -body {set b} -result 2",
+            &["b"],
+        ),
+    ];
+    check(CASES);
+}
+
+/// A `-cleanup` script runs after the body, and a handler may take the error
+/// of a read.
+#[test]
+fn w210_in_a_cleanup_or_a_handled_body_after_what_unsets_3743() {
+    const CASES: &[Case] = &[
+        right(
+            "package require tcltest\nproc drop {} {unset -nocomplain ::b}\ntcltest::test a {} -setup {drop} -body {set b 1} -cleanup {if {[info exists b]} {set z 1}; puts $b} -result 1",
+            &[],
+        ),
+        right(
+            "package require tcltest\nproc drop {} {unset -nocomplain ::b}\ntcltest::test a {} -body {set b 1; drop; try {set b} on error m {set q 1}} -result 1",
+            &[],
+        ),
+        right(
+            "package require tcltest\nproc drop {} {unset -nocomplain ::b}\ntcltest::test a {} -body {set b 1; drop; try {set b} trap {X} m {set q 1}} -result 1",
+            &["b"],
+        ),
+        right(
+            "package require tcltest\nproc drop {} {unset -nocomplain ::b}\ntcltest::test a {} -body {set b 1; drop; try {set b} finally {set q 1}} -result 1",
+            &["b"],
+        ),
+        right(
+            "package require tcltest\nproc drop {} {unset -nocomplain ::b}\ntcltest::test a {} -body {set b 1; drop; try {set q 1} on error m {set b}; set b} -result 1",
+            &["b"],
+        ),
+    ];
+    check_reports(&["8.6", "9.0", "9.1"], CASES);
+    check_runs("8.6", CASES);
+}
+
+/// A built script in the global frame may set the global that `::b` names.
+#[test]
+fn w210_of_a_global_by_its_full_name_after_the_global_frame_3743() {
+    const CASES: &[Case] = &[
+        right(
+            "proc p {} {unset -nocomplain ::b; uplevel #0 [list set b 1]; puts $::b}\np",
+            &[],
+        ),
+        right(
+            "proc p {} {unset -nocomplain ::b; uplevel #0 [list foreach b {1 2} {}]; puts $::b}\np",
+            &[],
+        ),
+        right(
+            "proc p {s} {unset -nocomplain ::b; uplevel #0 $s; puts $::b}\np {set b 1}",
+            &[],
+        ),
+        right(
+            "proc p {} {unset -nocomplain ::b; uplevel #0 [list set c 1]; puts $::b}\np",
+            &["b"],
+        ),
+        right(
+            "proc p {} {unset -nocomplain ::b; uplevel #0 {set c 1}; puts $::b}\np",
+            &["b"],
+        ),
+        right(
+            "proc p {} {unset -nocomplain ::b; uplevel #0 [list set b 1]; puts $b}\np",
+            &["b"],
+        ),
+        right(
+            "proc p {} {uplevel #0 [list set b 1]; unset -nocomplain ::b; puts $::b}\np",
+            &["b"],
+        ),
+    ];
+    check(CASES);
+}
+
+/// `linsert` builds a script from a list whose words are known.
+#[test]
+fn w210_after_a_script_linsert_builds_3743() {
+    const CASES: &[Case] = &[
+        right(
+            "proc p {c} {catch [linsert [list append w] end $c]; puts $b}\np 0",
+            &["b"],
+        ),
+        right(
+            "proc p {c} {eval [linsert [list set x] end 1]; puts $b}\np 0",
+            &["b"],
+        ),
+        right(
+            "proc p {c} {catch [linsert [list set] end b 1]; puts $b}\np 0",
+            &[],
+        ),
+        right(
+            "proc p {c} {catch [linsert {set b} end 1]; puts $b}\np 0",
+            &[],
+        ),
+        right(
+            "proc p {c} {catch [linsert [list b 1] 0 set]; puts $b}\np 0",
+            &[],
+        ),
+        right(
+            "proc p {c} {catch [linsert [list set b] 99 $c]; puts $b}\np 0",
+            &[],
+        ),
+        right(
+            "proc p {c} {catch [linsert $c 0 set b 1]; puts $b}\np {}",
+            &[],
+        ),
+    ];
+    // 8.4 wants an element.
+    const NO_ELEMENT: &[Case] = &[right(
+        "proc p {c} {catch [linsert [list append w $c] end]; puts $b}\np 0",
+        &["b"],
+    )];
+    check(CASES);
+    check_reports(&["8.6", "9.0"], NO_ELEMENT);
+    check_runs("8.6", NO_ELEMENT);
+}
+
+/// A body of `if` that `list` builds sets what it would set in braces.
+#[test]
+fn w210_after_an_if_whose_body_list_builds_3743() {
+    const CASES: &[Case] = &[
+        right("proc p {c} {if {$c} [list set b 1]; puts $b}\np 0", &["b"]),
+        right("set c 0\nif {$c} [list set b 1]\nputs $b", &["b"]),
+        right(
+            "proc p {c} {if {$c} [list set b 1] else {set z 2}; puts $b}\np 0",
+            &["b"],
+        ),
+        right(
+            "proc p {c} {set b 1; if {$c} [list unset b]; puts $b}\np 1",
+            &["b"],
+        ),
+        right("proc p {c} {if {$c} [list set z 1]; puts $b}\np 0", &["b"]),
+        right(
+            "proc p {c} {if {$c} [list set b 1] else [list set b 2]; puts $b}\np 0",
+            &[],
+        ),
+        right(
+            "proc p {c} {if {$c} {set b 1} else [list set b 2]; puts $b}\np 0",
+            &[],
+        ),
+        right("proc p {c} {if 1 [list set b 1]; puts $b}\np 0", &[]),
+        right(
+            "namespace eval n {proc list args {return {set b 1}}; proc p {c} {if {$c} [list unset b]; puts $b}}\nn::p 1",
+            &[],
+        ),
+        // What a procedure may write counts for its whole caller.
+        right(
+            "proc s n {uplevel 1 [list set $n 1]}\nproc p {c} {puts $b; if {$c} [list s a]}\np 0",
             &["b"],
         ),
     ];

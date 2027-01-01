@@ -498,7 +498,9 @@ fn selected_body_text(
     stmt_span: tcl_lexer::Span,
     position: Position,
 ) -> Option<String> {
-    if position.evaluated_directly && prints_a_compiled_spelling(ctx, body) {
+    // `[list set b 1]` builds the script that runs: it is none itself.
+    let built = (ctx.source.get(body_span.as_range())).is_some_and(|text| text.starts_with('['));
+    if built || position.evaluated_directly && prints_a_compiled_spelling(ctx, body) {
         return None;
     }
     (!body.statements.is_empty() || position.may_vanish())
@@ -789,6 +791,16 @@ mod tests {
                 .any(|o| o.code == DiagCode::O112 && o.message.contains("dead while loop")),
             "expected a dead-while O112, got {opts:?}",
         );
+    }
+
+    #[test]
+    fn a_body_that_list_builds_is_not_printed_3743() {
+        for source in [
+            "if 1 [list set b 1]\nputs $b",
+            "if 0 {set b 2} else [list set b 1]\nputs $b",
+        ] {
+            assert!(run_pass(source).is_empty(), "{source}");
+        }
     }
 
     #[test]

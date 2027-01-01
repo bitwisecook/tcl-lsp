@@ -366,17 +366,27 @@ struct Reads<'a> {
 struct Around {
     /// The depth of the innermost command substitution.
     bracket: Option<u32>,
-    /// Whether an error is caught.
-    catches: bool,
+    /// What takes an error.
+    errors: Errors,
     /// Whether the script names its frame (`uplevel #0`).
     names_frame: bool,
     /// Whether a loop may run the script again.
     repeats: bool,
 }
 
+#[derive(Clone, Copy, Default, PartialEq, Eq, PartialOrd, Ord)]
+enum Errors {
+    #[default]
+    Escape,
+    /// To a handler of a `try`.
+    Handled,
+    /// As by `catch`: what follows runs.
+    Caught,
+}
+
 impl Around {
     fn may_stop(self) -> bool {
-        self.catches && self.names_frame
+        self.errors == Errors::Caught && self.names_frame
     }
 }
 
@@ -592,7 +602,7 @@ impl Reads<'_> {
             && !self.guards.error_was_caught(name, span)
         {
             // `catch {set b}` may be how a test looks at what its helper unset.
-            if !(self.around.catches && facts.unset_by_call.contains(&place)) {
+            if !(self.around.errors > Errors::Escape && facts.unset_by_call.contains(&place)) {
                 self.first
                     .entry(name.to_owned())
                     .and_modify(|first| {
@@ -1633,7 +1643,12 @@ impl Reads<'_> {
             normal: flow.normal.take(),
             ..Flow::default()
         };
+        let around = self.around;
+        if (0..handlers.len()).any(|index| chain.takes(index, Code::Error)) {
+            self.around.errors = self.around.errors.max(Errors::Handled);
+        }
         self.script_word(&args[shape.body_index], base, &mut protected, depth);
+        self.around = around;
         let mut handled = Flow::default();
         let escapes = self.analyser.lexer_config().escapes;
         for (code, facts) in completion_paths(protected) {
@@ -1869,7 +1884,9 @@ impl Reads<'_> {
         depth: u32,
     ) {
         let around = self.around;
-        self.around.catches |= timing == ClauseTiming::Protected;
+        if timing == ClauseTiming::Protected {
+            self.around.errors = Errors::Caught;
+        }
         self.around.repeats |= timing == ClauseTiming::PerIteration;
         self.script_word(word, base, body, depth);
         self.around = around;

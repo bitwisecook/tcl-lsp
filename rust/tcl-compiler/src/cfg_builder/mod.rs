@@ -1592,7 +1592,8 @@ impl<'a> CfgBuilder<'a> {
         );
         self.record_opaque_scripts_of(&stmt, embedded.opaque, unlocated);
         let own = crate::ir_helpers::statement_command_words(&stmt);
-        self.record_writes_through_links(own.iter().chain(embedded.all_commands()), stmt.span());
+        let set_again = self
+            .record_writes_through_links(own.iter().chain(embedded.all_commands()), stmt.span());
         self.record_written_out_global_script(&stmt);
         self.record_built_scripts_elsewhere(&stmt, &embedded);
         if stays {
@@ -1633,7 +1634,8 @@ impl<'a> CfgBuilder<'a> {
                 .or_default()
                 .extend(reached);
         }
-        let surely_set = self.variables_set_in_any_case(&stmt);
+        let mut passed = self.variables_set_in_any_case(&stmt);
+        passed.extend(set_again);
         let span = stmt.span();
         let links = self.substituted_links_marker(stmt.span(), &embedded);
         let invalidated =
@@ -1646,8 +1648,8 @@ impl<'a> CfgBuilder<'a> {
         }
         let mut statements = invalidated.statements;
         statements.splice(0..0, links);
-        if !surely_set.is_empty() {
-            statements.push(Self::passed_names_marker(span, surely_set));
+        if !passed.is_empty() {
+            statements.push(Self::passed_names_marker(span, passed));
         }
         statements
     }
@@ -3347,7 +3349,22 @@ impl<'a> CfgBuilder<'a> {
         commands: impl Iterator<Item = &'w Vec<CommandWord>>,
         bindings: &ModuleCommandBindings,
     ) -> ScriptWrites {
-        let writes = commands
+        let writes = self.writes_in_the_global_frame(commands, bindings);
+        if self.is_proc_body {
+            self.outer_links.reached_by(&writes)
+        } else {
+            writes
+        }
+    }
+
+    /// The global variables that the computed scripts which `commands` run in
+    /// the global frame may write.
+    fn writes_in_the_global_frame<'w>(
+        &self,
+        commands: impl Iterator<Item = &'w Vec<CommandWord>>,
+        bindings: &ModuleCommandBindings,
+    ) -> ScriptWrites {
+        commands
             .filter_map(|words| self.script_for_the_global_frame(words))
             .map(|script| match script {
                 [word] => self.built_script(&word.text, bindings),
@@ -3358,12 +3375,7 @@ impl<'a> CfgBuilder<'a> {
                     self.writes_of_script(&script, bindings, Frame::Global)
                 })
             })
-            .fold(ScriptWrites::default(), ScriptWrites::and);
-        if self.is_proc_body {
-            self.outer_links.reached_by(&writes)
-        } else {
-            writes
-        }
+            .fold(ScriptWrites::default(), ScriptWrites::and)
     }
 
     fn writes_of_script(
@@ -3396,18 +3408,23 @@ impl<'a> CfgBuilder<'a> {
 
     /// Record what the scripts that `commands`, those of the statement or
     /// condition at `span`, run in the global frame may write in a procedure.
+    /// Returns the variables of that frame they may set again after the
+    /// procedure unset them.
     fn record_writes_through_links<'w>(
         &mut self,
         commands: impl Iterator<Item = &'w Vec<CommandWord>>,
         span: Span,
-    ) {
-        if !self.outer_links.is_empty() {
-            let bindings = self.bindings_before_call(span);
-            let writes = self.writes_through_the_global_frame(commands, bindings);
-            if !writes.is_none() {
-                self.record_script_writes(span, writes);
-            }
+    ) -> BTreeSet<String> {
+        if self.outer_links.is_empty() {
+            return BTreeSet::new();
         }
+        let bindings = self.bindings_before_call(span);
+        let writes = self.writes_in_the_global_frame(commands, bindings);
+        let linked = self.outer_links.reached_by(&writes);
+        if !linked.is_none() {
+            self.record_script_writes(span, linked);
+        }
+        self.outer_links.set_again(&writes)
     }
 
     /// Whether `script` has a word that may select the global frame (`#0`).
@@ -4018,9 +4035,10 @@ impl<'a> CfgBuilder<'a> {
         // ([`Self::record_alias_observed`]), without a read before set.
         self.record_local_alias_observers(&upvar);
         self.record_opaque_script(embedded.opaque, span, ScriptPlace::Condition(condition));
-        self.record_writes_through_links(embedded.all_commands(), span);
+        let set_again = self.record_writes_through_links(embedded.all_commands(), span);
         let opaque_upvar = upvar.opaque_arguments;
-        let passed_names = upvar.passed_names;
+        let mut passed_names = upvar.passed_names;
+        passed_names.extend(set_again);
         for name in upvar.defs {
             if !defs.contains(&name) {
                 defs.push(name);

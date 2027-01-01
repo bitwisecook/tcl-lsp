@@ -4834,6 +4834,24 @@ fn joined_words(
     (!words.is_empty()).then_some(words)
 }
 
+/// The words of the command that `linsert` makes of the list, the index and the
+/// elements in `arguments`.
+fn words_with_inserted(
+    arguments: &[Option<String>],
+    rules: tcl_syntax::word_rules::WordValueRules,
+) -> Option<Vec<Option<String>>> {
+    let [list, index, elements @ ..] = arguments else {
+        return None;
+    };
+    let mut words = joined_words(std::slice::from_ref(list), rules)?;
+    let at = match index.as_deref()? {
+        "end" => words.len(),
+        index => index.parse::<usize>().ok()?.min(words.len()),
+    };
+    words.splice(at..at, elements.iter().cloned());
+    Some(words)
+}
+
 /// The words of the value a [`tcl_registry::Traits::WRAPS_COMMAND_PREFIX`]
 /// command gives for `script`.
 fn wrapped_prefix(namespace: &str, script: Option<String>) -> Vec<Option<String>> {
@@ -4870,6 +4888,13 @@ fn projected_words(
     {
         let rules = tcl_syntax::word_rules::WordValueRules::of_profile(registry.profile());
         return joined_words(&arguments, rules);
+    }
+    if matches!(trust, ConstructorTrust::SeenScripts(_))
+        && invocation.semantics.operation
+            == tcl_registry::SemanticOperationId::Intrinsic(tcl_registry::IntrinsicId::ListInsert)
+    {
+        let rules = tcl_syntax::word_rules::WordValueRules::of_profile(registry.profile());
+        return words_with_inserted(&arguments, rules);
     }
     let Some(tcl_registry::ReturnElements::ListOfArgs { from }) =
         invocation.semantics.return_elements
