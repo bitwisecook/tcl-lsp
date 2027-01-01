@@ -1152,3 +1152,35 @@ fn w210_a_variable_set_with_the_guarded_one_3814() {
         guarded("upvar 0 from z; set z 1", &["to"]),
     ]);
 }
+
+/// A test's script knows what a command gives that needs no run to tell.
+#[test]
+fn w210_after_a_value_that_a_command_gives_3819() {
+    let program = |body: &str, unset| {
+        let script =
+            format!("package require tcltest\n::tcltest::test t d -body {{\n{body}\n}} -result 1");
+        right(script.leak(), unset)
+    };
+    check_reports(
+        &["8.5", "8.6", "9.0"],
+        &[
+            program("set d [dict create k 1]; dict with d {set z}", &["z"]),
+            program("set d [dict create k 1]; dict with d {set k}", &[]),
+            program(
+                "set k j; set d [dict create $k 1]; dict with d {set j}",
+                &[],
+            ),
+            program(
+                "set d [dict create k 1]; dict set d z 1; dict with d {set z}",
+                &[],
+            ),
+            program("set l [list]; foreach x $l {set y 1}; set y", &["y"]),
+            program("set l [list a]; foreach x $l {set y 1}; set y", &[]),
+            program("set c [string equal a a]; if {$c} {set y 1}; set y", &[]),
+            program(
+                "proc dict args {return {z 1}}; set d [dict create k 1]; set x 1; set x",
+                &[],
+            ),
+        ],
+    );
+}

@@ -1242,26 +1242,11 @@ impl Reads<'_> {
         if facts.opaque || brackets(expr).is_empty() {
             return None;
         }
-        let context = crate::const_subst::ConstSubstCtx {
-            registry: self.registry,
-            resolution_namespace: self.execution_namespace,
-            version: self.analyser.profile.const_fold_version(),
-            defining_class: None,
-            trusts: reading.trusted,
-            lookup_var: &|name| {
-                let known = facts.values.get(&*facts.place(name));
-                known.filter(|_| self.knows_values()).cloned()
-            },
-            availability: None,
-            source_encoding: self.analyser.source_encoding,
-        };
         let (mut folded, mut found) = (expr.clone(), false);
         let mut pending = vec![&mut folded];
         while let Some(node) = pending.pop() {
             let value = match &*node {
-                ExprNode::Command { text, .. } => (text.strip_prefix('['))
-                    .and_then(|text| text.strip_suffix(']'))
-                    .and_then(|script| context.fold_cmd_subst(script)),
+                ExprNode::Command { text, .. } => self.fold_bracket(text, reading.trusted, facts),
                 _ => None,
             };
             if let Some(text) = value {
@@ -1283,6 +1268,30 @@ impl Reads<'_> {
             }
         }
         found.then_some(folded)
+    }
+
+    /// The value of `text`, one bracketed command.
+    fn fold_bracket(
+        &self,
+        text: &str,
+        trusts: &dyn Fn(&str) -> bool,
+        facts: &Facts,
+    ) -> Option<String> {
+        let script = text.strip_prefix('[')?.strip_suffix(']')?;
+        let context = crate::const_subst::ConstSubstCtx {
+            registry: self.registry,
+            resolution_namespace: self.execution_namespace,
+            version: self.analyser.profile.const_fold_version(),
+            defining_class: None,
+            trusts,
+            lookup_var: &|name| {
+                let known = facts.values.get(&*facts.place(name));
+                known.filter(|_| self.knows_values()).cloned()
+            },
+            availability: None,
+            source_encoding: self.analyser.source_encoding,
+        };
+        context.fold_cmd_subst(script)
     }
 
     /// Whether a variable still holds the literal it was last given: no trace
@@ -2980,6 +2989,9 @@ impl Reads<'_> {
         let Some(facts) = flow.normal.as_mut() else {
             return;
         };
+        let assigned = (call.semantics.value.writes_value_word() && args.len() == 2)
+            .then(|| self.word_value(call, args, command.start(), facts))
+            .flatten();
         let dispatch_uncertain = facts.dispatch_uncertain;
         let transitions = call.state_transitions();
         self.note_definitions(call, &transitions, command);
@@ -3018,14 +3030,11 @@ impl Reads<'_> {
                 facts.write(local, Existence::Bound(BindingKind::Scalar));
             }
         }
-        let assigned = (call.semantics.value.writes_value_word() && args.len() == 2)
-            .then(|| call.words.arguments().literal_at(1))
-            .flatten();
         let assigned = assigned.and_then(|value| {
             let [name] = writes.literal_names.as_slice() else {
                 return None;
             };
-            Some((facts.place(name).into_owned(), value.to_owned()))
+            Some((facts.place(name).into_owned(), value))
         });
         let must_write = call.semantics.value.writes_value_word()
             || traits.contains(Traits::UNCONDITIONAL_VARIABLE_WRITE)
@@ -3084,6 +3093,30 @@ impl Reads<'_> {
                 _ => {}
             }
         }
+    }
+
+    /// The second argument of `call`: a literal, or `[dict create k 1]`.
+    fn word_value(
+        &self,
+        call: &ResolvedInvocation<'_, '_>,
+        args: &[WordExpr],
+        at: u32,
+        facts: &Facts,
+    ) -> Option<String> {
+        if let Some(value) = call.words.arguments().literal_at(1) {
+            return Some(value.to_owned());
+        }
+        let WordExpr::CommandSubstitution { spelling, .. } = &args[1] else {
+            return None;
+        };
+        let trusted = |head: &str| {
+            let verdict = self.analyser.head_identities.verdict_at(head, at);
+            matches!(verdict, HeadVerdict::Builtin(target)
+                if target.trim_start_matches("::") == head.trim_start_matches("::"))
+        };
+        (!facts.opaque && !facts.dispatch_uncertain)
+            .then(|| self.fold_bracket(spelling, &trusted, facts))
+            .flatten()
     }
 
     /// What an `unset` leaves of a variable, which a trace may set again.
