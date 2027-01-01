@@ -489,6 +489,7 @@ pub fn push_taint_checks(
     // Include methods and synthetic bodies in addition to procedures so a sink
     // inside a TclOO method body — or an `apply` lambda / `namespace eval`
     // body — is still checked; see its doc comment.
+    let mut reported = Vec::new();
     for (identity, fu) in cu.analysable_body_units_with_identity() {
         let taints = crate::taint::apply_module_variable_traces(
             solved.taints_for(identity, &fu.taints).clone(),
@@ -501,7 +502,7 @@ pub fn push_taint_checks(
         let namespace = crate::optimiser::helpers::naming::namespace_from_qualified(&fu.name);
         let shadowed =
             crate::taint::shadowed_builtin_names(&namespace, proc_qnames.iter().copied(), registry);
-        for w in find_taint_warnings_for_function(
+        let found = find_taint_warnings_for_function(
             fu,
             &taints,
             &fu.sccp.executable_blocks,
@@ -509,8 +510,16 @@ pub fn push_taint_checks(
             dialect,
             &shadowed,
             module_traces,
-        ) {
+        );
+        let untraced = solved.taints_for(identity, &fu.taints);
+        let context = (registry, dialect);
+        let hidden = crate::taint::find_hidden_code_warnings(
+            fu, untraced, solved, context, &shadowed, &found,
+        );
+        for mut w in found.into_iter().chain(hidden) {
             out.push(shift(fu, Diagnostic::from_taint(&w)));
+            w.span = fu.abs_span(w.span);
+            reported.push(w);
         }
         // IRULE3101 is iRules-only. `find_setter_constraint_warnings`
         // gates internally too; this outer check is defence-in-depth
@@ -550,6 +559,9 @@ pub fn push_taint_checks(
             out.push(shift(fu, Diagnostic::from_taint(&w)));
         }
     }
+    // What a user types reaches the scripts of bindings (`bind . <Key> {key %A}`).
+    let typed = crate::taint::find_callback_substitution_warnings(cu, registry, dialect, &reported);
+    out.extend(typed.iter().map(Diagnostic::from_taint));
     crate::caller_scripts::push_taint_checks(cu, registry, dialect, out);
 }
 

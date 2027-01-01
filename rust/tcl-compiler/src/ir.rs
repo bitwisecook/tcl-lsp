@@ -2111,6 +2111,9 @@ pub struct StatedVariableTraces {
     /// The procedures with locals that no computed name of another function
     /// reaches, each with the names that it shares.
     pub shared: std::collections::BTreeMap<String, std::collections::BTreeSet<String>>,
+    /// The names that a function hands to a procedure which links them and sets
+    /// a trace on the link.
+    pub linked: std::collections::BTreeMap<String, std::collections::BTreeSet<String>>,
 }
 
 impl StatedVariableTraces {
@@ -2122,7 +2125,10 @@ impl StatedVariableTraces {
             let array = name.split('(').next().unwrap_or(name);
             !name.contains("::") && shared.is_some_and(|shared| !shared.contains(array))
         };
-        self.names.contains(name) || (self.any && !is_private())
+        let linked = self.linked.get(function);
+        self.names.contains(name)
+            || (self.any && !is_private())
+            || linked.is_some_and(|linked| linked.contains(name))
     }
 }
 
