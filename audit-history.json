@@ -8109,5 +8109,12 @@
     "title": "`tcl diag`: time grows with the cube of the `info exists` checks in one procedure (1,000 checks: 20 s, v2.2.7: 3 s)",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3843",
     "added_after_initial_inventory": true
+  },
+  {
+    "number": 3844,
+    "state": "open",
+    "title": "Rename breaks a program that calls a procedure through a built name (`cmd_$c`) without a word",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3844",
+    "added_after_initial_inventory": true
   }
 ]
