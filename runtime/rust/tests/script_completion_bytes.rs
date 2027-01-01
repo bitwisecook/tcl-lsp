@@ -376,17 +376,18 @@ fn completion_preserves_the_during_chain_before_publication() {
         dict_value(&completion.options, b"-errorcode"),
         b"OUTER CODE"
     );
-    // The runtime does not yet add Tcl's try-specific errorInfo frame; the
-    // boundary must nevertheless retain the live custom value byte-for-byte.
     assert_eq!(
         dict_value(&completion.options, b"-errorinfo"),
-        b"OUTER INFO"
+        b"OUTER INFO\n    (\"try ... on\" handler line 1)"
     );
     let during = dict_value(&completion.options, b"-during");
     assert_eq!(dict_value(&during, b"-code"), b"1");
     assert_eq!(dict_value(&during, b"-level"), b"0");
     assert_eq!(dict_value(&during, b"-errorcode"), b"INNER CODE");
-    assert_eq!(dict_value(&during, b"-errorinfo"), b"INNER INFO");
+    assert_eq!(
+        dict_value(&during, b"-errorinfo"),
+        b"INNER INFO\n    (\"try\" body line 1)"
+    );
 }
 
 #[test]
