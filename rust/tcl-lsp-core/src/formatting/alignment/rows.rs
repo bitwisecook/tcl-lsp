@@ -18,6 +18,7 @@
 
 //! The lines that [`super`] aligns: commands, continued lines, braced lists.
 
+use std::collections::{HashMap, HashSet};
 use std::ops::Range;
 
 use tcl_lexer::LexerConfig;
@@ -230,24 +231,25 @@ fn table(
     registry: &CommandRegistry,
 ) -> (Table, State) {
     let shapes: Vec<Vec<u32>> = drafts.iter().map(|draft| draft.shape(registry)).collect();
-    let alike: Vec<bool> = drafts
+    let mut longest: HashMap<&str, &[u32]> = HashMap::new();
+    for (draft, shape) in drafts.iter().zip(&shapes) {
+        let most = longest.entry(&draft.head).or_default();
+        if shape.len() > most.len() {
+            *most = shape;
+        }
+    }
+    let unlike: HashSet<String> = drafts
         .iter()
-        .map(|draft| {
-            let peers = || {
-                drafts
-                    .iter()
-                    .zip(&shapes)
-                    .filter(|(peer, _)| peer.head == draft.head)
-                    .map(|(_, shape)| shape)
-            };
-            let longest = peers().max_by_key(|shape| shape.len());
-            longest.is_none_or(|longest| peers().all(|shape| longest.starts_with(shape)))
-        })
+        .zip(&shapes)
+        .filter(|(draft, shape)| !longest[&*draft.head].starts_with(shape))
+        .map(|(draft, _)| draft.head.clone())
         .collect();
     let (rows, spots) = drafts
         .into_iter()
-        .zip(alike)
-        .map(|(draft, alike)| draft.row(alike.then_some(registry)))
+        .map(|draft| {
+            let alike = !unlike.contains(&draft.head);
+            draft.row(alike.then_some(registry))
+        })
         .unzip();
     let (headings, marks) = headings.into_iter().unzip();
     (

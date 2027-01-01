@@ -373,6 +373,20 @@ set  y 0
 }
 
 #[test]
+fn a_selection_takes_in_a_continued_row_with_a_comment_whole() {
+    let source = "\
+# tcl-lsp: format alignment=preserve
+set a \\
+    1 ;# one
+set name 2  ;# two
+";
+    assert_eq!(
+        selection(source, (3, 3)),
+        (1, 4, "set a 1 ;# one\nset name 2 ;# two\n".to_owned())
+    );
+}
+
+#[test]
 fn a_selection_without_alignment_stays_as_small_as_before() {
     assert_eq!(
         selection("set  a 1\nset  b 2\nset  c 3\n", (1, 1)),

@@ -524,11 +524,12 @@ impl<'t> Finder<'t> {
             .filter(|&&(row, at)| self.table.rows[row].is_option(at))
             .count();
         let options = options * 2 > votes;
+        let in_line: BTreeSet<Place> = members.iter().copied().collect();
         // A row with a word less or more may have another cell there.
         let cells: Vec<Place> = cells
             .into_iter()
             .filter(|place| {
-                members.contains(place)
+                in_line.contains(place)
                     || self.table.rows[place.0].is_option(place.1) == options
                         && !self.fills(place.0, left)
             })
@@ -540,7 +541,7 @@ impl<'t> Finder<'t> {
             .iter()
             .rev()
             .max_by_key(|&&place| self.spot(place).at - self.spot(place).gap);
-        let loose = if widest.is_some_and(|place| place.1 > 0 && members.contains(place)) {
+        let loose = if widest.is_some_and(|place| place.1 > 0 && in_line.contains(place)) {
             members
                 .iter()
                 .map(|&place| self.padding(place))

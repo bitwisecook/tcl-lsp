@@ -69,14 +69,14 @@ fn with_neighbours(
     rows.sort_by_key(|row| *row.start());
     if rows.iter().any(|row| row.contains(&start)) {
         for row in rows.iter().rev() {
-            if *row.end() + 1 == start {
+            if row.contains(&start) || *row.end() + 1 == start {
                 start = *row.start();
             }
         }
     }
     if rows.iter().any(|row| row.contains(&end)) {
         for row in &rows {
-            if *row.start() == end + 1 {
+            if row.contains(&end) || *row.start() == end + 1 {
                 end = *row.end();
             }
         }
