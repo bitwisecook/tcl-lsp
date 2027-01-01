@@ -26573,10 +26573,12 @@ impl Backend {
         #[cfg(not(target_family = "wasm"))]
         if self.index_write_permission().await.is_some() {
             // A cancelled scan publishes nothing, but the packs are replaced
-            // step by step.
+            // step by step, and the open files are then read with the new ones.
             let server = self.clone();
             outlive_the_request(async move {
-                server.reload_spec_packs(ReloadTrigger::RebuildIndex).await
+                if server.reload_spec_packs(ReloadTrigger::RebuildIndex).await {
+                    server.reschedule_all_open_documents().await;
+                }
             })
             .await?;
         }
@@ -44278,6 +44280,32 @@ mod tests {
             })
             .await
             .expect("the document reaches the index again");
+        }
+    }
+
+    /// The packs of a cancelled rebuild stay, so the warnings must follow them.
+    #[tokio::test]
+    async fn new_packs_reach_the_diagnostics_before_the_scan_of_a_rebuild() {
+        let backend = test_backend();
+        let uri = Uri::from_str("file:///packs.tcl").unwrap();
+        register(&backend, &uri, "proc p {} {}\n").await;
+        *backend.workspace_scan_persist_index.lock().await =
+            Some(Arc::new(std::sync::atomic::AtomicBool::new(true)));
+        let profile = tcl_lsp_core::profile_for_dialect("tcl8.6");
+        let slot = DiagSlot {
+            running: true,
+            latest_inputs: Some(backend.diag_inputs(&uri, profile).await),
+            ..DiagSlot::default()
+        };
+        backend.diag_slots.lock().await.insert(uri.clone(), slot);
+        let _scan = backend.workspace_scan_gate.lock().await;
+        tokio::select! {
+            _ = backend.rebuild_workspace_index_command(&[]) => panic!("the scan is held"),
+            marked = crate::rt::timeout(std::time::Duration::from_secs(30), async {
+                while !backend.diag_slots.lock().await[&uri].dirty {
+                    crate::rt::sleep(std::time::Duration::from_millis(5)).await;
+                }
+            }) => marked.expect("the diagnostics run again"),
         }
     }
 
