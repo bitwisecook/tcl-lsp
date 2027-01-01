@@ -72,7 +72,7 @@ Every site outside `tcl-registry` that compares a word the registry declares —
 | irreducible | never | `rust/tcl-compiler/src/optimiser/code_sinking.rs:1057` | site | reads the option words of the `switch` that lowering made this node of |
 | irreducible | never | `rust/tcl-compiler/src/optimiser/helpers/expr_simplify.rs:595` | site | O115 unwraps `expr`'s own argument, whose text is the expression around it |
 | irreducible | never | `rust/tcl-compiler/src/optimiser/helpers/expr_simplify.rs:1373` | site | O117 rewrites `string length` itself into the `eq ""` it stands for |
-| irreducible | never | `rust/tcl-compiler/src/taint/by_name.rs:410` | site | the variadic `args` formal is Tcl's proc grammar (`VAR_IS_ARGS` on the last formal, `tclProc.c`), no registry fact |
+| irreducible | never | `rust/tcl-compiler/src/taint/by_name.rs:411` | site | the variadic `args` formal is Tcl's proc grammar (`VAR_IS_ARGS` on the last formal, `tclProc.c`), no registry fact |
 | irreducible | never | `rust/tcl-lsp-core/src/feature_toggles.rs:37` | file | `tclLsp.features.*` keys name LSP providers, not Tcl commands; `definition` and `rename` coincide with registry words by spelling only |
 | irreducible | never | `rust/tcl-lsp-core/src/feature_toggles.rs:38` | file | `tclLsp.features.*` keys name LSP providers, not Tcl commands; `definition` and `rename` coincide with registry words by spelling only |
 | irreducible | never | `rust/tcl-lsp-core/src/feature_toggles.rs:41` | file | `tclLsp.features.*` keys name LSP providers, not Tcl commands; `definition` and `rename` coincide with registry words by spelling only |
