@@ -790,7 +790,7 @@ fn a_recursion_without_an_end_is_no_loop() {
 fn a_definition_in_a_branch_hides_nothing_the_first_rebinds_3592() {
     let takes = "proc change {} {rename if saved; proc if {a b} {puts \"<$a|$b>\"}}\n";
     let used = "if {1   +  1} {puts    hello}\n";
-    let programs: Vec<String> = [
+    let calls = [
         "if {$flag} {proc change {} {}}\nchange",
         "if {!$flag} {} else {proc change {} {}}\nchange",
         "if {$flag} {rename change {}}\ncatch change",
@@ -799,30 +799,39 @@ fn a_definition_in_a_branch_hides_nothing_the_first_rebinds_3592() {
         "proc go {} {if {$::flag} {proc change {} {}}}\ngo\nchange",
         "catch {list a; change}",
         "catch \"list a; change\"",
+        "rename change other\nproc change {} {}\n\
+         if {!$flag} {rename change {}; interp alias {} change {} other}\nchange",
     ]
-    .iter()
-    .map(|call| {
-        format!("set flag 0\nif {{[info exists env(FLAG)]}} {{set flag 1}}\n{takes}{call}\n{used}")
-    })
-    .collect();
+    .map(|call| format!("{takes}{call}\n"));
+    let flag = "set flag 0\nif {[info exists env(FLAG)]} {set flag 1}\n";
+    let top = calls.iter().map(|call| format!("{flag}{call}{used}"));
+    let called = calls
+        .iter()
+        .map(|call| format!("{flag}proc use {{}} {{{used}}}\n{call}use\n"));
+    assert_taken_over("8.4", &top.chain(called).collect::<Vec<_>>());
+    // Tcl 8.4 goes on in the body it compiled before the call.
+    let inside = calls
+        .iter()
+        .map(|call| format!("{flag}proc main {{}} {{global flag\n{call}{used}}}\nmain\n"));
+    assert_taken_over("8.5", &inside.collect::<Vec<_>>());
+}
+
+/// `tcl opt` and `tcl minify` keep the words that the procedure `if` prints.
+fn assert_taken_over(since: &str, programs: &[String]) {
+    let expected = "<1   +  1|puts    hello>\n";
     let cases: Vec<(&str, &str, &str)> = programs
         .iter()
-        .map(|source| (source.as_str(), "<1   +  1|puts    hello>\n", ""))
+        .map(|source| (source.as_str(), expected, ""))
         .collect();
-    assert_rewrites("8.4", &cases);
-    for (series, tclsh) in tclshs_from("8.4") {
-        for (source, expected, _) in &cases {
-            let minified = run_tcl(&[
-                "minify",
-                "--source",
-                source,
-                "--dialect",
-                &format!("tcl{series}"),
-            ]);
+    assert_rewrites(since, &cases);
+    for (series, tclsh) in tclshs_from(since) {
+        let dialect = format!("tcl{series}");
+        for source in programs {
+            let minified = run_tcl(&["minify", "--source", source, "--dialect", &dialect]);
             let output = run_tclsh_file(Path::new(&tclsh), &minified).expect("run minified");
             assert_eq!(
                 String::from_utf8_lossy(&output.stdout),
-                *expected,
+                expected,
                 "tclsh{series}:\n{source}\n=>\n{minified}"
             );
         }

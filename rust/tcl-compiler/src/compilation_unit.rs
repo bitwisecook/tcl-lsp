@@ -1476,8 +1476,9 @@ pub struct CompilationUnit {
     /// ([`tcl_lexer::LexerConfig::declaring`]).
     pub source_encoding: Option<tcl_dialect::DeclaredEncoding>,
     /// This document as a rewrite has to read it ([`Self::for_rewrites`]),
-    /// when it has a definition whose name is computed, or a call that
-    /// evaluates text or may name a variable in a computed word.
+    /// when it has a definition whose name is computed, a call that evaluates
+    /// text or may name a variable in a computed word, or another command under
+    /// the name of control flow.
     pub rewrite_unit: Option<RewriteUnit>,
 }
 
@@ -1487,7 +1488,9 @@ pub struct CompilationUnit {
 /// nothing for a report to say about the locals (#3568). So does each call of
 /// a procedure that evaluates the text of an argument (#3667). A computed word
 /// that a package's command may take for a variable's name (#3675) is that name
-/// here only.
+/// here only. A document that gives the name of control flow such as `if` to
+/// another command is lowered again, so that no body reads it as the builtin's
+/// (#3592).
 ///
 /// The build waits until a rewrite asks for it.
 #[derive(Debug, Clone)]
@@ -1546,7 +1549,15 @@ impl RewriteUnit {
             declared_commands: Some(&of.declared_commands),
             other_irules: Some(&of.other_irules),
         };
-        let mut ir_module = of.ir_module.clone();
+        let mut ir_module = match of.ir_module.structure_names {
+            crate::ir::StructureNames::Builtin => of.ir_module.clone(),
+            crate::ir::StructureNames::Rebound => {
+                let mut module =
+                    lower_module_with(&of.source, options, lowerer_for(options).for_rewrites());
+                module.source_binding_files = of.ir_module.source_binding_files.clone();
+                module
+            }
+        };
         ir_module.computed_definitions = crate::ir::ComputedDefinitions::MayReplaceAny;
         let module_cfg = build_module_cfg(&ir_module, options);
         let unit = CompilationUnit::build_lowered(
@@ -1637,17 +1648,30 @@ fn lower_module(
     options: UnitBuildOptions<'_>,
     body_cache: Option<&BodyLoweringCache<'_>>,
 ) -> IrModule {
-    let registry = options.registry;
-    // One lowerer shape for both paths, so the document's own declarations
-    // (`UnitBuildOptions::declared_commands`) reach the memoised body-cache
-    // build and the plain one identically.
-    let lowerer = crate::lowering::Lowerer::with_config(registry, options.config)
-        .with_dialect(options.dialect)
-        .with_declared_commands(options.declared_commands);
-    let mut ir_module = match body_cache {
-        Some(bc) => crate::lowering::lower_to_ir_with(lowerer.with_body_cache(bc), source),
-        None => crate::lowering::lower_to_ir_with(lowerer, source),
+    let lowerer = lowerer_for(options);
+    let lowerer = match body_cache {
+        Some(cache) => lowerer.with_body_cache(cache),
+        None => lowerer,
     };
+    lower_module_with(source, options, lowerer)
+}
+
+/// One lowerer shape for every path, so the document's own declarations
+/// (`UnitBuildOptions::declared_commands`) reach the memoised body-cache build
+/// and the plain one identically.
+fn lowerer_for(options: UnitBuildOptions<'_>) -> crate::lowering::Lowerer<'_> {
+    crate::lowering::Lowerer::with_config(options.registry, options.config)
+        .with_dialect(options.dialect)
+        .with_declared_commands(options.declared_commands)
+}
+
+fn lower_module_with(
+    source: &str,
+    options: UnitBuildOptions<'_>,
+    lowerer: crate::lowering::Lowerer<'_>,
+) -> IrModule {
+    let registry = options.registry;
+    let mut ir_module = crate::lowering::lower_to_ir_with(lowerer, source);
     if let Some(files) = options.source_binding_files {
         ir_module.source_binding_files = std::sync::Arc::new(files.clone());
     }
@@ -2461,6 +2485,7 @@ impl CompilationUnit {
         let mut ir_module = lower_module(source, options, body_cache);
         ir_module.computed_definitions = crate::ir::ComputedDefinitions::HaveNewNames;
         let module_cfg = build_module_cfg(&ir_module, options);
+        let rebinds_structure = ir_module.structure_names == crate::ir::StructureNames::Rebound;
         let has_computed_definition = module_cfg.2.command_bindings().has_unnameable_definition();
         let unit = Self::build_lowered(
             (source, Consumers::All),
@@ -2469,8 +2494,9 @@ impl CompilationUnit {
             options,
             cache,
         );
-        let reads_otherwise =
-            has_computed_definition || unit.has_calls_that_rewrites_read_otherwise();
+        let reads_otherwise = rebinds_structure
+            || has_computed_definition
+            || unit.has_calls_that_rewrites_read_otherwise();
         Self {
             rewrite_unit: reads_otherwise.then(|| RewriteUnit::new(options)),
             ..unit
@@ -2489,7 +2515,8 @@ impl CompilationUnit {
 
     /// The unit whose facts a rewrite may rely on. It is this one, unless the
     /// document has a definition whose name is computed, a call that evaluates
-    /// text or a call with a computed word that may name a variable
+    /// text or a call with a computed word that may name a variable, or gives
+    /// the name of control flow such as `if` to another command
     /// ([`RewriteUnit`]). `registry` is the one this unit was built with.
     #[must_use]
     pub fn for_rewrites(&self, registry: &CommandRegistry) -> &Self {
@@ -3705,6 +3732,29 @@ mod tests {
             plain.for_rewrites(&registry),
             &raw const plain
         ));
+    }
+
+    /// A wrapper of `if` runs its body like `if`, so a report reads it, but a
+    /// rewrite may not change its words (#3592).
+    #[test]
+    fn only_a_rewrite_reads_a_rebound_if_as_a_call() {
+        let registry = registry();
+        let unit = CompilationUnit::build_for(
+            "rename if _if\nproc if args {uplevel 1 [linsert $args 0 _if]}\n\
+             proc p {l} {if {$l eq {}} {set y 1}; puts $y}\n",
+            &registry,
+            false,
+        );
+        let branches = |unit: &CompilationUnit| {
+            unit.procedures["::p"].cfg.blocks.values().any(|block| {
+                matches!(
+                    block.terminator,
+                    Some(crate::cfg::Terminator::Branch { .. })
+                )
+            })
+        };
+        assert!(branches(&unit));
+        assert!(!branches(unit.for_rewrites(&registry)));
     }
 
     #[test]

@@ -355,6 +355,11 @@ impl CommandBindingRealm {
         self.facts.is_empty()
     }
 
+    /// Every command name a binding fact is stated for.
+    pub(crate) fn names(&self) -> impl Iterator<Item = &str> {
+        self.facts.keys().map(String::as_str)
+    }
+
     /// The identities the body `text` at `start` sees, or `None` when it
     /// mentions no name the document binds.
     #[must_use]
@@ -473,9 +478,31 @@ impl CommandBindingRealm {
         }
     }
 
+    /// Whether `head` names another command when the call at `at` starts,
+    /// before what that call itself binds.
+    #[must_use]
+    pub(crate) fn is_rebound_before(&self, head: &str, at: u32) -> bool {
+        let Some(before) = at.checked_sub(1) else {
+            return false;
+        };
+        let view = View {
+            at: before,
+            ..self.view(at)
+        };
+        self.fact_in(head, view)
+            .is_some_and(|fact| !matches!(fact, FactBinding::Spec(_)))
+    }
+
     /// The latest applicable fact's binding for `head` at `at`, if any.
     /// A vacated slot is never returned: it reads as no fact in its table.
     fn fact_at(&self, head: &str, at: u32) -> Option<FactBinding> {
+        if self.facts.is_empty() {
+            return None;
+        }
+        self.fact_in(head, self.view(at))
+    }
+
+    fn fact_in(&self, head: &str, view: View<'_>) -> Option<FactBinding> {
         if self.facts.is_empty() {
             return None;
         }
@@ -485,7 +512,6 @@ impl CommandBindingRealm {
         if facts.is_none() && !unrooted_qualified && self.paths.is_empty() {
             return None;
         }
-        let view = self.view(at);
         if unrooted_qualified
             && let Some(namespace) = view.namespace.filter(|namespace| *namespace != "::")
         {

@@ -40,10 +40,11 @@ use tcl_registry::{
 
 use super::{
     CommandBindingRealm, FactBinding, ImportScan, ImportState, NamespaceScope, PathFact, View,
-    available_spec, command_slot, is_static_name, namespace_tree_contains, qualify_namespace,
-    record_binding_transition, record_proc, static_subject, valid_irules_procedure_declaration,
+    alias_namespace, available_spec, command_slot, is_static_name, namespace_tree_contains,
+    qualify_namespace, record_binding_transition, record_proc, static_subject,
+    valid_irules_procedure_declaration,
 };
-use crate::alias::command_table_transitions;
+use crate::alias::{command_table_transitions, is_current_interpreter};
 use crate::segmenter::{SegmentedCommand, segment_commands_with_offset_and_config};
 use crate::tcl_expr_eval::{
     Env, EnvValue, FoldPolicy, constant_condition, eval_tcl_expr_with_policy,
@@ -811,10 +812,35 @@ impl<'a> Scan<'a> {
                     Rc::make_mut(&mut self.procedures).insert(taken, callees);
                 }
             }
-            CommandBindingTransition::Delete { name, .. }
-            | CommandBindingTransition::Alias { alias: name, .. } => {
+            CommandBindingTransition::Delete { name, .. } => {
                 if let Some(slot) = slot(name) {
                     Rc::make_mut(&mut self.procedures).remove(&slot);
+                }
+            }
+            CommandBindingTransition::Alias {
+                source_interpreter,
+                alias,
+                target_interpreter,
+                target,
+                ..
+            } => {
+                if !is_current_interpreter(source_interpreter) {
+                    return;
+                }
+                let Some(name) = static_subject(alias) else {
+                    return;
+                };
+                let Some(taken) = command_slot(alias_namespace(namespace, name), name) else {
+                    return;
+                };
+                let runs = static_subject(target)
+                    .filter(|_| is_current_interpreter(target_interpreter))
+                    .and_then(|target| self.callees(target, "::"));
+                if let Some(callees) = runs {
+                    self.name_bodies(&callees.bodies, &taken.1);
+                    Rc::make_mut(&mut self.procedures).insert(taken, callees);
+                } else {
+                    Rc::make_mut(&mut self.procedures).remove(&taken);
                 }
             }
             CommandBindingTransition::Unknown { .. } => {}

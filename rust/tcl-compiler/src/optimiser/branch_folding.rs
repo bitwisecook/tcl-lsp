@@ -556,6 +556,7 @@ mod tests {
                 dialect: None,
                 plain_command_dispatch: false,
                 computed_definitions: crate::ir::ComputedDefinitions::default(),
+                structure_names: crate::ir::StructureNames::default(),
                 top_level_evaluation: crate::ir::CommandEvaluation::Compiled,
                 top_level: crate::ir::Script::new(),
                 procedures: HashMap::new(),
