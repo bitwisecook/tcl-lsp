@@ -145,6 +145,7 @@ impl HostError {
                 "EPIPE" => "broken pipe",
                 "EPERM" => "operation not permitted",
                 "EROFS" => "read-only file system",
+                "ESPIPE" => "illegal seek",
                 "ETXTBSY" => "text file busy",
                 "EXDEV" => "invalid cross-device link",
                 other => other,

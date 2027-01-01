@@ -35,6 +35,7 @@ use crate::encoding::{EncodeState, Encoding, encode_point};
 use crate::prefix::OptionTable;
 
 pub mod input;
+pub mod source;
 
 /// Tcl's structured POSIX identity for a channel conversion failure.
 pub const EILSEQ_ERROR_CODE: &str =
