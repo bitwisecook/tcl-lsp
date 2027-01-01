@@ -1618,7 +1618,8 @@ impl<'a> CfgBuilder<'a> {
             .union(&embedded_effects.passed_names)
             .cloned()
             .collect();
-        let global = self.global_effects_from_commands(&embedded.commands).names;
+        let commands = embedded.commands.iter().map(Rc::as_ref);
+        let global = self.global_effects_from_commands(commands).names;
         reached.extend(global.into_iter().filter(|n| self.outer_write_reaches(n)));
         if runs {
             reached.extend(direct_effects.reached_defs.iter().cloned());
@@ -3772,11 +3773,10 @@ impl<'a> CfgBuilder<'a> {
         written: &[(&Vec<CommandWord>, bool)],
     ) -> bool {
         let named = |words: &&Vec<CommandWord>| ReceiverCall::of(words, self.config).is_none();
-        let commands: Vec<Vec<CommandWord>> =
-            embedded.commands.iter().filter(named).cloned().collect();
+        let commands = embedded.commands.iter().map(Rc::as_ref).filter(named);
         embedded.opaque
             || self
-                .global_effects_from_commands(&commands)
+                .global_effects_from_commands(commands)
                 .opaque_global_frame
             || self
                 .upvar_effects_from_commands(embedded.all_commands().filter(named))
@@ -3802,13 +3802,13 @@ impl<'a> CfgBuilder<'a> {
         &self,
         embedded: &crate::ir_helpers::EvaluatedCommandSubstitutions,
     ) -> Vec<String> {
-        let commands = &embedded.protected_commands;
+        let commands = || embedded.protected_commands.iter().map(Rc::as_ref);
         let writes =
-            crate::ir_helpers::variable_write_effects_from_commands(commands.iter(), self.registry);
+            crate::ir_helpers::variable_write_effects_from_commands(commands(), self.registry);
         let mut names = writes.names;
-        names.extend(self.upvar_effects_from_commands(commands.iter()).defs);
+        names.extend(self.upvar_effects_from_commands(commands()).defs);
         names.extend(
-            self.global_effects_from_commands(commands)
+            self.global_effects_from_commands(commands())
                 .names
                 .into_iter()
                 .filter(|name| self.outer_write_reaches(name)),

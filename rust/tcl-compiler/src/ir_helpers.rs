@@ -24,8 +24,8 @@
 //! modified before an exception, and at condition sites to track
 //! definitions produced by command substitutions.
 
-use rustc_hash::FxHashMap;
 use std::collections::BTreeSet;
+use std::rc::Rc;
 
 use tcl_cmd_core::list::concat_strings;
 use tcl_lexer::{LexerConfig, SourceMap, Span, TokenType};
@@ -39,7 +39,9 @@ use crate::expr_ast::ExprNode;
 pub(crate) use crate::ir::ExecutionNamespace;
 use crate::ir::{CommandTokens, Script, Statement, TryHandler, WordExpr, WordPart};
 use crate::naming::normalise_var_name;
-use crate::read_scripts::ReadScripts;
+use crate::read_scripts::{
+    ReadScripts, SplitCommands, SubstitutionKind, text_commands, text_substitutions,
+};
 use crate::segmenter::SegmentedCommand;
 use crate::var_refs::VarReferenceScanner;
 
@@ -1742,46 +1744,25 @@ fn carries(words: &[CommandWord], traits: Traits, registry: &CommandRegistry) ->
 /// fact rather than a coarse one for a caller such as
 /// [`crate::dynamic_names`].
 ///
-/// Many passes ask for the same text, so the last answers are kept.
+/// Many passes ask for the same text, so the last answers are kept
+/// ([`crate::read_scripts::text_commands`]).
 pub(crate) fn tokenise_command_words(source: &str, config: LexerConfig) -> Vec<Vec<CommandWord>> {
-    /// The text the kept answers may hold together.
-    const KEPT_TEXT: usize = 1 << 20;
-    #[derive(Default)]
-    struct Kept {
-        text: usize,
-        answers: FxHashMap<LexerConfig, FxHashMap<String, Vec<Vec<CommandWord>>>>,
-    }
-    thread_local! {
-        static KEPT: std::cell::RefCell<Kept> = std::cell::RefCell::default();
-    }
-    let known = KEPT.with_borrow(|kept| kept.answers.get(&config)?.get(source).cloned());
-    if let Some(commands) = known {
-        return commands;
-    }
-    let commands = tokenise_command_words_afresh(source, config);
-    KEPT.with_borrow_mut(|kept| {
-        if kept.text + source.len() > KEPT_TEXT {
-            *kept = Kept::default();
-        }
-        if source.len() <= KEPT_TEXT {
-            kept.text += source.len();
-            kept.answers
-                .entry(config)
-                .or_default()
-                .insert(source.to_owned(), commands.clone());
-        }
-    });
-    commands
+    let commands = text_commands(source, config);
+    commands.iter().map(|words| Vec::clone(words)).collect()
 }
 
-fn tokenise_command_words_afresh(source: &str, config: LexerConfig) -> Vec<Vec<CommandWord>> {
+/// [`tokenise_command_words`], for [`crate::read_scripts`] to keep.
+pub(crate) fn tokenise_command_words_afresh(
+    source: &str,
+    config: LexerConfig,
+) -> Vec<Rc<Vec<CommandWord>>> {
     let sm = SourceMap::new(source);
     crate::segmenter::segment_commands_with_offset_and_config(source, 0, config)
         .iter()
         .filter(|command| !command.argv.is_empty())
         .map(|command| {
             let tokens = CommandTokens::from_segmented(&sm, config, command);
-            command_words(&sm, command, &tokens)
+            Rc::new(command_words(&sm, command, &tokens))
         })
         .collect()
 }
@@ -1801,7 +1782,7 @@ enum CommandSubstitutionIndex {
 #[derive(Default)]
 pub(crate) struct EvaluatedCommandSubstitutions {
     /// Commands in evaluation order within each recovered bracket script.
-    pub commands: Vec<Vec<CommandWord>>,
+    pub commands: Vec<Rc<Vec<CommandWord>>>,
     /// Commands reached only by descending into a brace-quoted word the
     /// callee evaluates **in this frame**: an expression — the `[incr x]` of
     /// `puts [expr {$x + [incr x]}]` — or a protected script, the body of a
@@ -1810,14 +1791,14 @@ pub(crate) struct EvaluatedCommandSubstitutions {
     /// Kept apart from [`Self::commands`] because an earlier operand or
     /// command may stop them. A consumer asking what a statement writes, or
     /// which procedures it calls, wants both ([`Self::all_commands`]).
-    pub in_frame_commands: Vec<Vec<CommandWord>>,
+    pub in_frame_commands: Vec<Rc<Vec<CommandWord>>>,
     /// The commands of [`Self::in_frame_commands`] reached inside a protected
     /// script (the body of a `catch` or a `try`) or a body (an `if` arm, a
     /// loop body, a `subst` region), with the substitutions and expression
     /// words in it, and those in an operand that `expr` may skip. An earlier
     /// error, or a clause or operand not taken, may skip each: a
     /// write among them may not happen, and the place keeps what it held.
-    pub protected_commands: Vec<Vec<CommandWord>>,
+    pub protected_commands: Vec<Rc<Vec<CommandWord>>>,
     /// The brace-quoted words themselves — the text of each `{$x + [incr x]}`
     /// or `{incr x; puts $y}` a recovered command evaluates in this frame,
     /// which is where the variable reads of that word sit: no command word of
@@ -1864,7 +1845,7 @@ impl EvaluatedCommandSubstitutions {
                 CommandSubstitutionIndex::Ordinary(at) => &self.commands[at],
                 CommandSubstitutionIndex::InFrame(at) => &self.in_frame_commands[at],
             };
-            self.protected_commands.push(words.clone());
+            self.protected_commands.push(Rc::clone(words));
         }
     }
 
@@ -1874,7 +1855,7 @@ impl EvaluatedCommandSubstitutions {
         &mut self,
         reach: Reach,
         context: &SubstitutionWalkContext<'_>,
-        words: Vec<CommandWord>,
+        words: Rc<Vec<CommandWord>>,
     ) {
         if context.reach.in_body {
             self.in_body.insert(self.evaluation_order.len());
@@ -1889,7 +1870,7 @@ impl EvaluatedCommandSubstitutions {
             return;
         }
         if reach == Reach::Protected {
-            self.protected_commands.push(words.clone());
+            self.protected_commands.push(Rc::clone(&words));
         }
         self.evaluation_order
             .push(CommandSubstitutionIndex::InFrame(
@@ -1902,8 +1883,8 @@ impl EvaluatedCommandSubstitutions {
     /// word to reach, in Tcl evaluation order.
     pub(crate) fn all_commands(&self) -> impl Iterator<Item = &Vec<CommandWord>> {
         self.evaluation_order.iter().map(|index| match *index {
-            CommandSubstitutionIndex::Ordinary(index) => &self.commands[index],
-            CommandSubstitutionIndex::InFrame(index) => &self.in_frame_commands[index],
+            CommandSubstitutionIndex::Ordinary(index) => &*self.commands[index],
+            CommandSubstitutionIndex::InFrame(index) => &*self.in_frame_commands[index],
         })
     }
 
@@ -1950,8 +1931,8 @@ impl EvaluatedCommandSubstitutions {
         &self,
     ) -> impl Iterator<Item = (&Vec<CommandWord>, bool)> {
         self.evaluation_order.iter().map(|index| match *index {
-            CommandSubstitutionIndex::Ordinary(index) => (&self.commands[index], false),
-            CommandSubstitutionIndex::InFrame(index) => (&self.in_frame_commands[index], true),
+            CommandSubstitutionIndex::Ordinary(index) => (&*self.commands[index], false),
+            CommandSubstitutionIndex::InFrame(index) => (&*self.in_frame_commands[index], true),
         })
     }
 
@@ -2108,10 +2089,10 @@ impl<'a> SubstitutionWalkContext<'a> {
         self.built.and_then(|built| built(&word.text))
     }
 
-    fn commands(&self, script: &str) -> Vec<Vec<CommandWord>> {
+    fn commands(&self, script: &str) -> SplitCommands {
         match self.read {
-            Some(read) => read.commands(script, self.config).to_vec(),
-            None => tokenise_command_words(script, self.config),
+            Some(read) => read.commands(script, self.config),
+            None => text_commands(script, self.config),
         }
     }
 }
@@ -2145,63 +2126,59 @@ fn walk_text(
     if !text.contains(['[', '$', '{', '"']) {
         return;
     }
-    let source_map = SourceMap::new(text);
-    let Ok(tokens) = crate::word_subst::substituted_text_lexer(text, context.config).tokenise_all()
-    else {
+    let Some(substitutions) = text_substitutions(text, context.config) else {
         out.opaque = true;
         return;
     };
-    for token in &tokens {
-        if token.kind == TokenType::Var
-            && let Some(index) = crate::word_subst::var_index(text, *token, context.config)
-        {
-            let first = out.evaluation_order.len();
-            walk_text(&text[index], context, depth + 1, reach, out);
-            if context.reach.may_skip && reach != Reach::Protected {
-                out.protect_from(first);
+    for substitution in substitutions.iter() {
+        let inner = &text[substitution.text.clone()];
+        match substitution.kind {
+            SubstitutionKind::Index => {
+                let first = out.evaluation_order.len();
+                walk_text(inner, context, depth + 1, reach, out);
+                if context.reach.may_skip && reach != Reach::Protected {
+                    out.protect_from(first);
+                }
             }
-        }
-        let inner = source_map.token_text(*token);
-        if token.kind == TokenType::ExprSugar {
-            let reach = match reach {
-                Reach::Protected => Reach::Protected,
-                Reach::Statement | Reach::InFrame => Reach::InFrame,
-            };
-            FrameExpressionWalk {
-                context,
-                depth,
-                reach,
+            SubstitutionKind::Expression => {
+                let reach = match reach {
+                    Reach::Protected => Reach::Protected,
+                    Reach::Statement | Reach::InFrame => Reach::InFrame,
+                };
+                FrameExpressionWalk {
+                    context,
+                    depth,
+                    reach,
+                }
+                .walk(inner, out);
             }
-            .walk(inner, out);
-            continue;
-        }
-        if token.kind != TokenType::Cmd {
-            continue;
-        }
-        for words in context.commands(inner) {
-            walk_recovered_command(words, context, depth, reach, out);
+            SubstitutionKind::Command => {
+                for words in context.commands(inner).iter() {
+                    walk_recovered_command(words, context, depth, reach, out);
+                }
+            }
         }
     }
 }
 
 fn walk_recovered_command(
-    words: Vec<CommandWord>,
+    words: &Rc<Vec<CommandWord>>,
     context: &SubstitutionWalkContext<'_>,
     depth: u32,
     reach: Reach,
     out: &mut EvaluatedCommandSubstitutions,
 ) {
     // Tcl substitutes each word before dispatching its enclosing command.
-    for word in &words {
+    for word in words.iter() {
         if !word.braced_literal {
             walk_text(&word.text, context, depth + 1, reach, out);
         }
     }
-    walk_in_frame_words(&words, context, (depth, reach == Reach::Protected), out);
+    walk_in_frame_words(words, context, (depth, reach == Reach::Protected), out);
     if let Some(observe) = context.observe {
-        observe(&words, context.reach);
+        observe(words, context.reach);
     }
-    out.record(reach, context, words);
+    out.record(reach, context, Rc::clone(words));
 }
 
 /// The argument indices `lookup` evaluates **as an expression in this frame**,
@@ -2499,14 +2476,14 @@ pub(crate) fn variables_set_in_any_case(
             .filter_map(|index| text(&words[index + 1]))
             .collect(),
     };
-    for command in scripts.iter().flat_map(|script| context.commands(script)) {
+    for command in scripts.iter().flat_map(|script| context.commands(script).to_vec()) {
         if never_completes(&command, registry).is_some() {
             break;
         }
-        let unbound = unbind_only_variables([&command], registry);
+        let unbound = unbind_only_variables([&*command], registry);
         // `foreach b {} …` sets no `b`.
         if clause_scripts(&command, registry, heads, &[PerIteration]).is_empty() {
-            set.extend(variable_write_effects_from_commands([&command], registry).names);
+            set.extend(variable_write_effects_from_commands([&*command], registry).names);
         }
         set.retain(|name| !unbound.contains(name));
     }
@@ -2899,9 +2876,9 @@ fn walk_frame_script(
     let in_body = context.reach.in_body || run != ScriptRun::Protected;
     let commands = context.commands(script);
     let mut exit: Option<String> = None;
-    for (position, inner) in commands.into_iter().enumerate() {
+    for (position, inner) in commands.iter().enumerate() {
         let first = out.evaluation_order.len();
-        let exits = never_completes(&inner, context.registry);
+        let exits = never_completes(inner, context.registry);
         let (reach, may_skip) = match run {
             ScriptRun::Joined(reach) if position == 0 => (reach, context.reach.may_skip),
             _ => (Reach::Protected, true),
@@ -2914,11 +2891,11 @@ fn walk_frame_script(
             walk_text(&word.text, &context, depth + 1, reach, out);
         }
         let in_protected = reach == Reach::Protected;
-        walk_in_frame_words(&inner, &context, (depth + 1, in_protected), out);
+        walk_in_frame_words(inner, &context, (depth + 1, in_protected), out);
         if let Some(observe) = context.observe {
-            observe(&inner, context.reach);
+            observe(inner, context.reach);
         }
-        out.record(reach, &context, inner);
+        out.record(reach, &context, Rc::clone(inner));
         if let Some(exit) = &exit {
             for at in first..out.evaluation_order.len() {
                 out.behind_exit.entry(at).or_insert_with(|| exit.clone());
@@ -3242,7 +3219,7 @@ fn walk_surface(
             if let Some(observe) = context.observe {
                 observe(&words, context.reach);
             }
-            out.record(reach, context, words);
+            out.record(reach, context, words.into());
         }
     }
     if surface.may_skip && reach != Reach::Protected {

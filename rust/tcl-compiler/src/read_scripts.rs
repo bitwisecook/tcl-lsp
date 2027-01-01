@@ -23,17 +23,167 @@
 //! what depends on the text and the registry alone, so one compilation splits
 //! and lowers each text once. A clone shares the tables.
 
-use std::cell::RefCell;
+use std::cell::{OnceCell, RefCell};
+use std::ops::Range;
 use std::rc::Rc;
 
 use rustc_hash::FxHashMap;
-use tcl_lexer::LexerConfig;
+use tcl_lexer::{LexerConfig, SourceMap, TokenType};
 use tcl_registry::CommandRegistry;
 
 use crate::ir::Module;
-use crate::ir_helpers::{CommandWord, tokenise_command_words};
+use crate::ir_helpers::{CommandWord, tokenise_command_words_afresh};
 
-type SplitCommands = Rc<Vec<Vec<CommandWord>>>;
+/// The commands of a text, each as its words.
+pub(crate) type SplitCommands = Rc<[Rc<Vec<CommandWord>>]>;
+
+/// The part of a word that Tcl substitutes, in the order it does.
+#[derive(Clone)]
+pub(crate) struct Substitution {
+    pub(crate) kind: SubstitutionKind,
+    /// Where the word holds its text, without what encloses it.
+    pub(crate) text: Range<usize>,
+}
+
+#[derive(Clone, Copy)]
+pub(crate) enum SubstitutionKind {
+    /// The index of a `$name(index)`.
+    Index,
+    /// The expression of a `$[…]` that stands for `[expr …]`.
+    Expression,
+    /// The script of a `[…]`.
+    Command,
+}
+
+/// What a lexer configuration alone makes of one text. Nothing here may depend
+/// on the commands a registry has: the table outlives the module.
+#[derive(Default)]
+struct Reading {
+    commands: OnceCell<SplitCommands>,
+    /// `None` for a text that does not lex.
+    substitutions: OnceCell<Option<Rc<[Substitution]>>>,
+}
+
+type Readings = FxHashMap<LexerConfig, FxHashMap<Rc<str>, Rc<Reading>>>;
+
+/// The readings of the last texts asked for. The older half goes when the
+/// newer is full, so a text that is still asked for stays.
+#[derive(Default)]
+struct Kept {
+    newer: Readings,
+    older: Readings,
+    /// About how many bytes `newer` holds.
+    bytes: usize,
+}
+
+impl Kept {
+    /// About how many bytes one half may hold.
+    const HALF: usize = 4 << 20;
+
+    fn reading(&mut self, text: &str, config: LexerConfig) -> Rc<Reading> {
+        if let Some(reading) = self.newer.get(&config).and_then(|known| known.get(text)) {
+            return Rc::clone(reading);
+        }
+        let known = self.older.get_mut(&config);
+        let (text, reading) = known
+            .and_then(|known| known.remove_entry(text))
+            .unwrap_or_else(|| (Rc::from(text), Rc::default()));
+        let size = text.len() + reading.bytes();
+        self.grow(size);
+        self.newer
+            .entry(config)
+            .or_default()
+            .insert(text, Rc::clone(&reading));
+        reading
+    }
+
+    fn grow(&mut self, by: usize) {
+        if self.bytes + by > Self::HALF {
+            self.older = std::mem::take(&mut self.newer);
+            self.bytes = 0;
+        }
+        self.bytes += by;
+    }
+}
+
+/// About how many bytes `commands` hold.
+fn commands_bytes(commands: &SplitCommands) -> usize {
+    let words = commands.iter().flat_map(|words| words.iter());
+    let bytes = |word: &CommandWord| size_of::<CommandWord>() + word.text.len() + word.raw.len();
+    words.map(bytes).sum()
+}
+
+impl Reading {
+    /// About how many bytes this holds.
+    fn bytes(&self) -> usize {
+        let substitutions = self.substitutions.get().and_then(Option::as_deref);
+        size_of::<Self>()
+            + self.commands.get().map_or(0, commands_bytes)
+            + substitutions.map_or(0, size_of_val)
+    }
+}
+
+thread_local! {
+    static KEPT: RefCell<Kept> = RefCell::default();
+}
+
+fn reading_of(text: &str, config: LexerConfig) -> Rc<Reading> {
+    KEPT.with_borrow_mut(|kept| kept.reading(text, config))
+}
+
+/// The commands of `text`, split as
+/// [`tokenise_command_words`](crate::ir_helpers::tokenise_command_words) says.
+pub(crate) fn text_commands(text: &str, config: LexerConfig) -> SplitCommands {
+    let reading = reading_of(text, config);
+    let commands = reading.commands.get_or_init(|| {
+        let commands: SplitCommands = tokenise_command_words_afresh(text, config).into();
+        KEPT.with_borrow_mut(|kept| kept.grow(commands_bytes(&commands)));
+        commands
+    });
+    Rc::clone(commands)
+}
+
+/// The substitutions of `text`, read as a quoted word; `None` where it does not
+/// lex.
+pub(crate) fn text_substitutions(text: &str, config: LexerConfig) -> Option<Rc<[Substitution]>> {
+    let reading = reading_of(text, config);
+    let substitutions = reading.substitutions.get_or_init(|| {
+        let substitutions = lex_substitutions(text, config);
+        let bytes = substitutions.as_deref().map_or(0, size_of_val);
+        KEPT.with_borrow_mut(|kept| kept.grow(bytes));
+        substitutions
+    });
+    substitutions.clone()
+}
+
+fn lex_substitutions(text: &str, config: LexerConfig) -> Option<Rc<[Substitution]>> {
+    let lexer = crate::word_subst::substituted_text_lexer(text, config);
+    let tokens = lexer.tokenise_all().ok()?;
+    let source_map = SourceMap::new(text);
+    let mut found = Vec::new();
+    for token in tokens {
+        let kind = match token.kind {
+            TokenType::Var => {
+                let index = crate::word_subst::var_index(text, token, config);
+                found.extend(index.map(|text| Substitution {
+                    kind: SubstitutionKind::Index,
+                    text,
+                }));
+                continue;
+            }
+            TokenType::ExprSugar => SubstitutionKind::Expression,
+            TokenType::Cmd => SubstitutionKind::Command,
+            _ => continue,
+        };
+        let inner = source_map.token_text(token);
+        let start = inner.as_ptr() as usize - text.as_ptr() as usize;
+        found.push(Substitution {
+            kind,
+            text: start..start + inner.len(),
+        });
+    }
+    Some(found.into())
+}
 
 /// The modules lowered for one procedure name, by body.
 type LoweredBodies = Vec<(String, Rc<Module>)>;
@@ -50,12 +200,12 @@ struct Tables {
 pub(crate) struct ReadScripts(Rc<Tables>);
 
 impl ReadScripts {
-    /// [`tokenise_command_words`] of `source`.
+    /// [`text_commands`] of `source`.
     pub(crate) fn commands(&self, source: &str, config: LexerConfig) -> SplitCommands {
         if let Some(commands) = self.0.commands.borrow().get(source) {
             return Rc::clone(commands);
         }
-        let commands = Rc::new(tokenise_command_words(source, config));
+        let commands = text_commands(source, config);
         self.0
             .commands
             .borrow_mut()
