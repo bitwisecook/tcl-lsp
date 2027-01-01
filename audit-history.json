@@ -8015,7 +8015,7 @@
   {
     "number": 3830,
     "state": "open",
-    "title": "W234 is silent for `! [HTTP::host] contains …` because iRules getters declare no value shape",
+    "title": "W234: cover the other commands that never return a number",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3830",
     "added_after_initial_inventory": true
   },
@@ -8052,6 +8052,20 @@
     "state": "open",
     "title": "`tcl format` moves a stray quotation mark in a word that Tcl refuses",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3835",
+    "added_after_initial_inventory": true
+  },
+  {
+    "number": 3836,
+    "state": "open",
+    "title": "W123 on a built-in command found through `namespace path ::oo`",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3836",
+    "added_after_initial_inventory": true
+  },
+  {
+    "number": 3837,
+    "state": "open",
+    "title": "\"Find references\" and rename stop answering after a cancelled dialect command",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3837",
     "added_after_initial_inventory": true
   }
 ]

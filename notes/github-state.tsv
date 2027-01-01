@@ -1142,3 +1142,5 @@ issue	github_state	state_reason	labels	audit_status
 3833	open		bug,wasm-runtime,runtime,tclvm	reported
 3834	open		bug,lsp	reported
 3835	open		bug,lsp	reported
+3836	open		bug,compiler	reported
+3837	open		bug,lsp	reported
