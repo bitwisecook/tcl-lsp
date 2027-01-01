@@ -61658,6 +61658,17 @@ proc p {} {
             ),
             (uses, "foreach f {a.tcl b.tcl} {source $f}\n", true),
             ("puts [[info commands wor*]]\n", given, true),
+            (
+                "foreach p [info procs] {if {[string match wor* $p]} $p}\n",
+                given,
+                true,
+            ),
+            ("puts [string match wor* $argv0]\n", given, false),
+            (
+                "if {[info commands $x] eq {}} {puts [string match wor* $x]}\n",
+                given,
+                false,
+            ),
             ("proc other {o m} {$o $m}\n", given, false),
             (uses, "foreach f {a.tcl c.tcl} {source $f}\n", false),
             (uses, named, false),

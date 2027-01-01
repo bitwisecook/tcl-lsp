@@ -206,6 +206,33 @@ fn makers_of<'a>(old: &Renamed, requested: &Uri, index: &'a WorkspaceIndex) -> H
     .collect()
 }
 
+/// Whether `text` lists commands by a pattern that finds only one of the two
+/// names: `info commands wor*`, or any pattern beside `info procs`. Without a
+/// list, a pattern is compared with something else.
+fn lists_names_for_one(text: &str, old_name: &str, new_name: &str) -> bool {
+    let is_edge = |c: char| c.is_whitespace() || "{}\";]".contains(c);
+    let mut lists_all = false;
+    for (at, info) in text.match_indices("info ") {
+        let rest = text[at + info.len()..].trim_start();
+        let kind = rest.split(is_edge).next().unwrap_or_default();
+        let lists = kind.len() > 2
+            && ["commands", "procs"]
+                .iter()
+                .any(|all| all.starts_with(kind));
+        if !lists && !matches!(kind, "class" | "object") {
+            continue;
+        }
+        let rest = rest[kind.len()..].trim_start_matches([' ', '\t']);
+        let names = rest.trim_start_matches(['{', '"']);
+        let names = names.split(is_edge).next().unwrap_or_default();
+        if lists && has_a_pattern_for_one(names, old_name, new_name) {
+            return true;
+        }
+        lists_all |= !lists || names.is_empty() || names.contains(['*', '?']);
+    }
+    lists_all && has_a_pattern_for_one(text, old_name, new_name)
+}
+
 /// Whether a file with `text` can use what is renamed or its new name.
 fn may_see_the_rename(
     text: &str,
@@ -718,7 +745,7 @@ impl Backend {
                 // A script whose loads can't be read may load both files.
                 || programs.may_join(requested.as_str(), uri.as_str())
                     && (has_word(&doc.text, &old.name)
-                        || has_a_pattern_for_one(&doc.text, &old.name, &params.new_name))
+                        || lists_names_for_one(&doc.text, &old.name, &params.new_name))
         };
         let makers = makers_of(&old, requested, index);
         let registry = self
