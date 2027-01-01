@@ -925,3 +925,200 @@ fn issue_2577_a_trace_that_is_set_still_taints() {
         assert!(!t100(&source, "tcl8.6").is_empty(), "{body}");
     }
 }
+
+/// Each level of `[catch {…}]` once doubled the time: 24 took hours (#3773).
+#[test]
+fn issue_3773_nested_catches_are_read_once() {
+    let nest = |word: &str, level: usize| format!("set r{level} [catch {{{word}}} m{level}]");
+    let deep = |script: &str| (0..24).fold(script.to_owned(), |word, level| nest(&word, level));
+    let clean = deep("set x 1");
+    check(&format!("{clean}\neval $x"), &[]);
+    check(&format!("proc p {{}} {{\n{clean}\neval $x\n}}\np"), &[]);
+    let input = deep("set x [gets stdin]");
+    check_line(&format!("{input}\neval $x"), "2");
+    check_line(&format!("proc p {{}} {{\n{input}\neval $x\n}}\np"), "3");
+}
+
+/// What the body of a `catch` stores is what the script reads next.
+#[test]
+fn issue_3773_a_catch_reads_what_its_body_did() {
+    for script in [
+        "set r [catch {set a [set b [gets stdin]]} m]\neval $b",
+        "set r [catch {set a [set b [gets stdin]]} m]\neval $a",
+        "if {[catch {set a [set b [gets stdin]]}]} {}\neval $b",
+        "set r [catch {set b [gets stdin]; set a [set b 1]} m]\neval $b",
+    ] {
+        check_line(script, "2");
+    }
+    for script in [
+        "set r [catch {set a [set b 1]} m]\neval $b",
+        "set r [catch {set m [set b [gets stdin]]; list a} m]\neval $m",
+    ] {
+        check(script, &[]);
+    }
+}
+
+/// `makeFile` takes its text as it stands, by its imported name too (#3771).
+#[test]
+fn issue_3771_text_for_an_imported_command_is_no_input() {
+    let import = "package require tcltest\nnamespace import ::tcltest::*\n";
+    let read = "proc g {} {\nglobal p\nexec tclsh $p\n}\ng";
+    for (text, lines) in [("{puts [read stdin]}", &[][..]), ("[read stdin]", &["6"])] {
+        for command in ["makeFile", "tcltest::makeFile"] {
+            let source = format!("{import}set p [{command} {text} cat]\n{read}");
+            let found = t100(&source, "tcl8.6");
+            let found: Vec<_> = found.iter().filter_map(|at| at.split(':').next()).collect();
+            assert_eq!(found, lines, "{source}");
+        }
+    }
+    let local = "proc g {} {\nset p [makeFile {puts [read stdin]} cat]\nexec tclsh $p\n}\ng";
+    check(&format!("{import}{local}"), &[]);
+    let own = "proc makeFile {text name} {uplevel #0 set x $text}\n";
+    let source = format!("{own}set p [makeFile {{[read stdin]}} cat]\n{read}");
+    check_line(&source, "1");
+}
+
+/// A `namespace eval` that runs once does not hold yet what it stores later.
+#[test]
+fn issue_3771_a_namespace_script_does_not_read_what_it_stores_later() {
+    let body = "set d a\nother\n$d close\nset d [read stdin]";
+    for source in [
+        format!("namespace eval n {{\n{body}\n}}"),
+        format!("namespace eval n {{\nnamespace eval m {{\n{body}\n}}\n}}"),
+        format!(
+            "if {{$tcl_platform(platform) eq {{unix}}}} {{\nnamespace eval n {{\n{body}\n}}\n}}"
+        ),
+    ] {
+        check(&source, &[]);
+    }
+    let body = "variable d\nother\n$d close\nset d [read stdin]";
+    for (source, line) in [
+        (
+            format!("foreach i {{1 2}} {{\nnamespace eval n {{\n{body}\n}}\n}}"),
+            "5",
+        ),
+        (
+            format!("proc p {{}} {{\nnamespace eval n {{\n{body}\n}}\n}}\np\np"),
+            "5",
+        ),
+        (
+            format!("namespace eval n {{set d [read stdin]}}\nnamespace eval n {{\n{body}\n}}"),
+            "5",
+        ),
+        (
+            format!("proc n::p {{}} {{variable d; gets stdin d}}\nnamespace eval n {{\n{body}\n}}"),
+            "5",
+        ),
+        (
+            format!("set n::d [read stdin]\nnamespace eval n {{\n{body}\n}}"),
+            "5",
+        ),
+    ] {
+        check_line(&source, line);
+    }
+    let looped =
+        "namespace eval n {\nset d a\nwhile 1 {\nother\n$d close\nset d [read stdin]\n}\n}";
+    check_line(looped, "5");
+}
+
+/// An element is reported under its own name, and not as its array too.
+#[test]
+fn issue_3740_an_element_is_reported_once() {
+    let source = |sink: &str| {
+        format!("proc p {{}} {{set ::d(x) [read stdin]}}\nset d(x) a\nset d(y) b\np\n{sink}")
+    };
+    for sink in [
+        "eval $d(x)",
+        "eval \"a $d(x)\"",
+        "exec $d(x)",
+        "eval $d($i)",
+        "eval [array get d]",
+    ] {
+        let found = t100(&source(sink), "tcl8.6");
+        let elements = !sink.contains("$i") && !sink.contains("array");
+        assert!(!found.is_empty(), "{sink}");
+        assert!(!elements || found.len() == 1, "{sink}: {found:?}");
+    }
+}
+
+/// A trace on a computed name reaches the locals of other procedures only by a
+/// name they hand out.
+#[test]
+fn issue_3780_a_trace_elsewhere_taints_no_private_local() {
+    let watch = "proc watch {n} {trace add variable $n write note}\n\
+                 proc note args {puts changed}\n";
+    for body in [
+        "for {set i 0} {$i < 10} {incr i} {puts $i}",
+        "set i [llength $args]\nif {$i > 1} {puts many}",
+        "foreach i {1 2} {if $i {puts yes}}",
+    ] {
+        check(
+            &format!("{watch}proc test args {{\n{body}\n}}\nset x 1\nwatch x\ntest"),
+            &[],
+        );
+    }
+}
+
+#[test]
+fn issue_3780_a_trace_reaches_a_name_that_is_handed_out() {
+    let watch = "proc watch {n} {upvar 1 $n $n; trace add variable $n read cb}\n\
+                 proc cb {n a o} {upvar 1 $n v; gets stdin v}\n";
+    for body in [
+        "set i 1\nwatch i",
+        "set i 1\nset n i; watch $n",
+        "set i 1\nforeach n {i j} {watch $n}",
+        "set i 1\nforeach n [info locals] {watch $n}",
+        "set i 1\neval {watch i}",
+        "set i 1\nif {[watch i] eq {}} {}",
+        "set n i; set i 1\ntrace add variable $n read cb",
+        "\nglobal i",
+        "\nupvar #0 i i",
+    ] {
+        let source = format!(
+            "{watch}proc test {{}} {{\n{body}\nif $i {{puts yes}}\n}}\nset i 1\nwatch i\ntest"
+        );
+        check_line(&source, "6");
+    }
+    let uplevel = "proc watch {} {uplevel 1 {trace add variable $n read cb}}\n\
+                   proc cb {n a o} {upvar 1 $n v; gets stdin v}\n\
+                   proc test {n} {\nset i 1\nwatch\nif $i {puts yes}\n}\ntest i";
+    check_line(uplevel, "6");
+}
+
+/// A trace on a computed name reaches the locals of a caller whose names the
+/// procedure that sets it knows or lists.
+#[test]
+fn issue_3780_a_trace_may_know_the_name_itself() {
+    let callback = "proc cb {a e op} {upvar 1 $a v; set v [gets stdin]}\n";
+    let set = "trace add variable v$n read cb";
+    for watch in [
+        format!("proc watch {{}} {{foreach n {{i j}} {{upvar 1 $n v$n; {set}}}}}"),
+        format!("proc watch {{{{n j}}}} {{upvar 1 $n v$n; {set}}}"),
+        format!("proc watch {{}} {{global n; upvar 1 $n v$n; {set}}}; set n j"),
+        format!("proc watch {{}} {{foreach n [uplevel 1 info locals] {{upvar 1 $n v$n; {set}}}}}"),
+        "proc other {n} {trace add variable $n read cb}; \
+         proc watch {} {foreach n [uplevel 1 {info vars}] \
+         {uplevel 1 [list trace add variable $n read cb]}}"
+            .to_owned(),
+        "proc other {n} {trace add variable $n read cb}; \
+         proc watch {} {foreach n {i j} {uplevel 1 [list trace add variable $n read cb]}}"
+            .to_owned(),
+    ] {
+        let source = format!(
+            "{callback}{watch}\nproc main {{}} {{set j [lindex {{1}} 0]; watch; eval $j}}\nmain"
+        );
+        check_line(&source, "3");
+    }
+    for watch in [
+        "proc watch {} {foreach n {i j} {variable $n; trace add variable $n read cb}}",
+        "proc watch {} {foreach n {i j} {upvar #0 $n v$n; trace add variable v$n read cb}}",
+        "proc watch {} {global m; foreach n {i j} \
+         {switch $m {a {variable $n; trace add variable $n read cb}}}}; set m a",
+        "proc watch {} {foreach n {i k} {upvar 1 $n v$n; trace add variable v$n read cb}}",
+    ] {
+        let source = format!(
+            "{callback}{watch}\nproc main {{}} {{set j [lindex {{1}} 0]; watch; eval $j}}\nmain"
+        );
+        check(&source, &[]);
+    }
+}

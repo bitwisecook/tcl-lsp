@@ -51,6 +51,7 @@ use crate::segmenter::{SegmentedCommand, segment_commands_with_offset_and_config
 use tcl_dialect::model::surface_admits;
 use tcl_syntax::word_rules::WordValueRules;
 
+mod handed_out;
 pub(crate) mod hooks;
 mod loop_constants;
 // `pub(crate)` for one item: `structured::parse_switch_options`, which the
@@ -5786,6 +5787,9 @@ fn populate_trace_facts(module: &mut Module, registry: &CommandRegistry) {
         links |= links_a_name_of(body, &module.traced_variables, registry);
         module.traced_variables.extend(others);
     }
+    if module.stated_variable_traces.any && !module.stated_variable_traces.any_frame {
+        module.stated_variable_traces.shared = handed_out::shared_names(module, registry);
+    }
     written_traces::scan(module, registry);
     module.has_dynamic_variable_trace |= links;
 }
@@ -5854,8 +5858,14 @@ fn walk_for_trace(script: &Script, module: &mut Module, registry: &CommandRegist
             Statement::While { body, .. }
             | Statement::Foreach { body, .. }
             | Statement::Catch { body, .. }
-            | Statement::Block { body, .. }
-            | Statement::UpFrame { body, .. } => walk_for_trace(body, module, registry, depth + 1),
+            | Statement::Block { body, .. } => walk_for_trace(body, module, registry, depth + 1),
+            Statement::UpFrame { body, .. } => {
+                let any = std::mem::take(&mut module.stated_variable_traces.any);
+                walk_for_trace(body, module, registry, depth + 1);
+                let traces = &mut module.stated_variable_traces;
+                traces.any_frame |= traces.any;
+                traces.any |= any;
+            }
             Statement::Switch {
                 arms, default_body, ..
             } => {

@@ -1904,6 +1904,22 @@ pub(crate) fn statement_tokens(stmt: &Statement) -> Option<&crate::ir::CommandTo
     }
 }
 
+/// The registry's commands that the file imports into the global namespace, as
+/// `(bare name, command)`, but for a name that a procedure has.
+pub(crate) fn own_imports(
+    ir_module: &IrModule,
+    registry: &CommandRegistry,
+    is_procedure: impl Fn(&str) -> bool,
+) -> Vec<(String, String)> {
+    (ir_module.namespace_imports.iter())
+        .filter(|(namespace, _)| namespace.trim_start_matches("::").is_empty())
+        .filter_map(|(_, pattern)| pattern.rsplit_once("::"))
+        .flat_map(|(source, pattern)| registry.importable_commands(source, pattern))
+        .filter(|(name, _)| !is_procedure(&format!("::{name}")))
+        .map(|(name, command)| (name.to_owned(), command.to_owned()))
+        .collect()
+}
+
 /// `registry` with the commands that the file imports into the global
 /// namespace under their bare names, or `None` when it imports none: the body
 /// of `test` after `namespace import ::tcltest::*` holds calls too. A name
@@ -1914,13 +1930,7 @@ pub(crate) fn registry_with_own_imports<S: std::hash::BuildHasher>(
     dialect: &tcl_dialect::DialectProfile,
     known: &HashSet<String, S>,
 ) -> Option<std::sync::Arc<CommandRegistry>> {
-    let imports: Vec<(String, String)> = (ir_module.namespace_imports.iter())
-        .filter(|(namespace, _)| namespace.trim_start_matches("::").is_empty())
-        .filter_map(|(_, pattern)| pattern.rsplit_once("::"))
-        .flat_map(|(source, pattern)| registry.importable_commands(source, pattern))
-        .filter(|(name, _)| !known.contains(&format!("::{name}")))
-        .map(|(name, command)| (name.to_owned(), command.to_owned()))
-        .collect();
+    let imports = own_imports(ir_module, registry, |name| known.contains(name));
     if imports.is_empty() {
         return None;
     }

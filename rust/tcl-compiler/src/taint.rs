@@ -521,7 +521,10 @@ pub(crate) type InstanceClassState = HashMap<String, HashSet<String>>;
 /// classes and make [`unique_instance_class`] abstain.
 #[derive(Debug, Clone, Default)]
 pub(crate) struct LocalInstanceClasses {
-    at: HashMap<u32, InstanceClassState>,
+    pub(crate) at: HashMap<u32, InstanceClassState>,
+    /// The registry's commands that the file imports into the global
+    /// namespace, by their bare names.
+    pub(crate) imports: std::sync::Arc<HashMap<String, String>>,
 }
 
 #[cfg(test)]
@@ -3205,13 +3208,13 @@ pub fn apply_module_variable_traces(
     traces: &crate::ir::StatedVariableTraces,
 ) -> HashMap<ValueKey, TaintLattice> {
     for (key, lattice) in &mut taints {
-        if traces.may_watch(ssa.var_name(key.0)) {
+        if traces.may_watch(&ssa.name, ssa.var_name(key.0)) {
             *lattice = TaintLattice::tainted();
         }
     }
     for name in ssa.var_names() {
         if name.starts_with("::")
-            && traces.may_watch(name)
+            && traces.may_watch(&ssa.name, name)
             && let Some(sym) = ssa.var_symbol(name)
         {
             taints
@@ -6063,11 +6066,11 @@ fn sink_var_position_safe(call: &SinkCall<'_>, code: DiagCode, name: &str) -> bo
     }
 }
 
-/// Whether every reference to the array `name` in the call's arguments is to an
-/// element with a constant key: each has a taint of its own (`eval $s(a)` runs
-/// none of `s(b)`).
-fn reads_elements_only(call: &SinkCall<'_>, name: &str) -> bool {
-    let mut elements = 0;
+/// The elements of the array `name` that the call's arguments refer to, where
+/// each reference has a constant key: each has a taint of its own (`eval $s(a)`
+/// runs none of `s(b)`). Empty where another reference may read more.
+fn elements_read<'a>(call: &SinkCall<'a>, name: &str) -> Vec<&'a str> {
+    let mut elements = Vec::new();
     for arg in call.args {
         let bytes = arg.as_bytes();
         for (at, _) in arg.match_indices('$') {
@@ -6082,13 +6085,14 @@ fn reads_elements_only(call: &SinkCall<'_>, name: &str) -> bool {
             if normalise_var_name(spelled) != name {
                 continue;
             }
-            if element_var_name(spelled) == name {
-                return false;
+            let element = element_var_name(spelled);
+            if element == name {
+                return Vec::new();
             }
-            elements += 1;
+            elements.push(element);
         }
     }
-    elements > 0
+    elements
 }
 
 fn has_element(uses: &HashMap<Symbol, u32>, ssa: &SsaFunction, array: &str) -> bool {
@@ -6366,16 +6370,23 @@ fn emit_sink_warnings<S: std::hash::BuildHasher>(
         });
         (place.is_none(), place, name)
     });
-    for (sym, t) in tainted {
+    for &(sym, t) in &tainted {
         let name = ssa.var_name(sym);
         if env.quoted_uses.is_some_and(|quoted| quoted.contains(&sym))
             && !quoted_sink_use_is_evaluated(call, name)
         {
             continue;
         }
-        if reads_elements_only(call, name)
-            && has_element(uses, ssa, name)
-            && !ssa.nested.shares_a_place(ssa, sym)
+        // The elements it reads tell more than their array does.
+        let elements = elements_read(call, name);
+        let is_reported = |element: &&str| {
+            tainted
+                .iter()
+                .any(|&(var, _)| ssa.var_name(var) == *element)
+        };
+        if !elements.is_empty()
+            && (elements.iter().all(is_reported)
+                || has_element(uses, ssa, name) && !ssa.nested.shares_a_place(ssa, sym))
         {
             continue;
         }

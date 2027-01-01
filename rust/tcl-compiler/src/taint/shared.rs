@@ -73,9 +73,10 @@ impl KeyShape {
 /// The frame whose variables a function's plain names are.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Frame {
-    /// That of the global namespace, in the script the file is: what it stores
-    /// itself is not there before it.
-    Script,
+    /// That of its namespace, in a script that runs once, such as the one the
+    /// file is: what it stores itself is not there before it. The number tells
+    /// it from the others.
+    Once(usize),
     /// The function's own, as in a procedure.
     Local,
     /// That of the namespace it runs in: a script or a `namespace eval` body.
@@ -104,8 +105,8 @@ pub(crate) struct SharedNames {
     /// The elements the function names of an array that it names in no other
     /// way: `data($id,done)` never reads what `data($id,buffer)` holds.
     named: FxHashMap<Symbol, Vec<KeyShape>>,
-    /// Whether it is the script the file is, which runs once.
-    is_script: bool,
+    /// The number of a script that runs once.
+    once: Option<usize>,
 }
 
 impl SharedNames {
@@ -136,28 +137,7 @@ impl SharedNames {
                 }
             }
         }
-        let unspelled = |stmt: &SsaStatement| {
-            // The names of a procedure's call are those the procedure writes.
-            let calls = matches!(&stmt.statement, Statement::Call { command, .. }
-                if registry.get(command).is_none());
-            let spelled = if calls {
-                Vec::new()
-            } else {
-                spelled_defs(&stmt.statement, registry)
-            };
-            let defs = stmt.defs.iter().map(|(&var, &version)| (var, version));
-            let is_spelled = |&(var, _): &(Symbol, Version)| {
-                let name = ssa.var_name(var);
-                spelled.iter().any(|spelled| spelled == name)
-            };
-            defs.filter(|def| !is_spelled(def)).collect::<Vec<_>>()
-        };
-        let statements = ssa.blocks.values().flat_map(|block| &block.statements);
-        let clobbers = ssa.value_clobbers.values().flat_map(HashMap::values);
-        let inferred: BTreeSet<_> = statements
-            .flat_map(unspelled)
-            .chain(clobbers.flatten().map(|(&var, &(_, fresh))| (var, fresh)))
-            .collect();
+        let inferred = inferred_defs(ssa, registry);
         let left = left_versions((cfg, ssa, sccp), &places, &running, registry);
         let binding = ssa.frame_links.iter().filter(|link| !link.writes_value);
         let refreshing = running
@@ -214,7 +194,10 @@ impl SharedNames {
             echoes,
             shapes,
             named,
-            is_script: frame == Frame::Script,
+            once: match frame {
+                Frame::Once(script) => Some(script),
+                Frame::Local | Frame::Namespace => None,
+            },
         })
     }
 
@@ -223,6 +206,32 @@ impl SharedNames {
         let places = self.places.values().flatten();
         places.map(|place| place.variable.as_str())
     }
+}
+
+/// The definitions by statements that do not spell the name.
+fn inferred_defs(ssa: &SsaFunction, registry: &CommandRegistry) -> BTreeSet<(Symbol, Version)> {
+    let unspelled = |stmt: &SsaStatement| {
+        // The names of a procedure's call are those the procedure writes.
+        let calls = matches!(&stmt.statement, Statement::Call { command, .. }
+            if registry.get(command).is_none());
+        let spelled = if calls {
+            Vec::new()
+        } else {
+            spelled_defs(&stmt.statement, registry)
+        };
+        let defs = stmt.defs.iter().map(|(&var, &version)| (var, version));
+        let is_spelled = |&(var, _): &(Symbol, Version)| {
+            let name = ssa.var_name(var);
+            spelled.iter().any(|spelled| spelled == name)
+        };
+        defs.filter(|def| !is_spelled(def)).collect::<Vec<_>>()
+    };
+    let statements = ssa.blocks.values().flat_map(|block| &block.statements);
+    let clobbers = ssa.value_clobbers.values().flat_map(HashMap::values);
+    statements
+        .flat_map(unspelled)
+        .chain(clobbers.flatten().map(|(&var, &(_, fresh))| (var, fresh)))
+        .collect()
 }
 
 /// The taint of everything that is stored in each shared variable.
@@ -235,8 +244,16 @@ struct Stored {
     /// variable itself.
     whole: BTreeMap<Option<KeyShape>, TaintLattice>,
     elements: HashMap<String, TaintLattice>,
-    /// Whether any of it is stored by a procedure, a callback or another body.
-    by_a_body: bool,
+    by: Option<Writer>,
+}
+
+/// Who stores something in a shared variable.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Writer {
+    /// Only this script, which runs once.
+    Once(usize),
+    /// Several, or a body that may run again: a procedure, a callback.
+    Any,
 }
 
 impl SharedStores {
@@ -276,8 +293,12 @@ impl SharedStores {
                 let joined = slot.join(*taint);
                 let is_new = joined != *slot;
                 *slot = joined;
-                if is_new || (!names.is_script && !stored.by_a_body) {
-                    stored.by_a_body |= !names.is_script;
+                let writer = names.once.map_or(Writer::Any, Writer::Once);
+                let by = match stored.by {
+                    Some(other) if other != writer => Writer::Any,
+                    _ => writer,
+                };
+                if stored.by.replace(by) != Some(by) || is_new {
                     changed.insert(place.variable.clone());
                 }
             }
@@ -378,11 +399,15 @@ impl SharedTaints<'_> {
     /// Whether only the script itself, which runs once, taints the variable.
     pub(super) fn is_own(self, var: Symbol) -> bool {
         let mut places = self.names.places.get(&var).into_iter().flatten();
-        self.names.is_script
-            && places.all(|place| {
-                let stored = self.stores.0.get(&place.variable);
-                stored.is_none_or(|stored| !stored.by_a_body)
-            })
+        self.names.once.is_some() && places.all(|place| !self.is_stored_elsewhere(place))
+    }
+
+    /// Whether another function, or another run of this one, stores a tainted
+    /// value in the variable.
+    fn is_stored_elsewhere(self, place: &Place) -> bool {
+        let own = self.names.once.map(Writer::Once);
+        let stored = self.stores.0.get(&place.variable);
+        stored.is_some_and(|stored| stored.by != own)
     }
 
     /// Whether it is a scalar or an element that only the script itself taints,
@@ -415,10 +440,7 @@ impl SharedTaints<'_> {
 
     /// The tainted names, for their values at entry.
     pub(super) fn tainted(self) -> impl Iterator<Item = (Symbol, TaintLattice)> {
-        let is_there = move |place: &Place| {
-            let stored = self.stores.0.get(&place.variable);
-            !self.names.is_script || stored.is_some_and(|stored| stored.by_a_body)
-        };
+        let is_there = move |place: &Place| self.is_stored_elsewhere(place);
         let names = self.names.places.iter();
         names
             .filter(move |(_, places)| places.iter().any(is_there))
