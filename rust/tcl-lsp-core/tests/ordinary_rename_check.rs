@@ -1037,6 +1037,9 @@ fn a_name_that_a_command_joins_from_parts() {
         "set w da; set w {}; append w ta; puts $w",
         "set w da; append w $x ta; puts $w",
         "lappend w da ta; puts $w",
+        "set w {}; append w data; puts $w",
+        "append w data; puts $w",
+        "append w {} data; puts $w",
     ] {
         let program = format!("proc tmp {{x}} {{set |data 1; {body}; return $data}}\n");
         assert!(renamed(&program, "fresh").is_ok(), "{body}");

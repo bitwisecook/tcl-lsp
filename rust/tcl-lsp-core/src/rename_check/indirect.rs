@@ -395,7 +395,8 @@ fn joined_in_a_variable(program: &Program<'_>, file: &File<'_>) -> Option<Span> 
         .collect();
     let mut statements: Vec<&Statement> = program.statements(file).collect();
     statements.sort_by_key(|statement| statement.command.span.start());
-    let mut values: HashMap<(Option<u32>, &str), Option<String>> = HashMap::new();
+    // The parts that are not empty. `None` if one of them is computed.
+    let mut values: HashMap<(Option<u32>, &str), Option<Vec<&str>>> = HashMap::new();
     for statement in statements {
         let spec = registry.get(statement.command.name());
         let appends = match spec.and_then(|spec| spec.lowering_hook) {
@@ -410,12 +411,19 @@ fn joined_in_a_variable(program: &Program<'_>, file: &File<'_>) -> Option<Span> 
         let at = statement.command.span.start();
         let inside = bodies.iter().filter(|body| contains(**body, at));
         let body = inside.map(|body| body.start()).max();
-        let added: Option<String> = (2..words).map(|word| written(statement, word)).collect();
+        let added: Option<Vec<&str>> = (2..words)
+            .map(|word| written(statement, word))
+            .filter(|part| *part != Some(""))
+            .collect();
         let value = values.entry((body, Scan::word(statement, 1)));
         if appends {
-            let value = value.or_insert_with(|| Some(String::new()));
-            *value = value.take().zip(added).map(|(value, added)| value + &added);
-            if value.as_deref() == Some(name) {
+            let value = value.or_insert_with(|| Some(Vec::new()));
+            *value = value
+                .take()
+                .zip(added)
+                .map(|(value, added)| [value, added].concat());
+            let parts = value.iter().filter(|parts| parts.len() > 1);
+            if parts.map(|parts| parts.concat()).any(|text| text == name) {
                 return Some(statement.command.argv[words - 1].span);
             }
         } else {
