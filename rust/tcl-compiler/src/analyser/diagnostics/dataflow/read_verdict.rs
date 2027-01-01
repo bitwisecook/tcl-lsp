@@ -104,6 +104,8 @@ pub(in crate::analyser::diagnostics) struct ReadFrame<'a> {
     pub unread_arguments: UnreadArguments<'a>,
     /// Whole-module mutations that can invalidate a result-dependent write.
     pub command_mutations: Option<&'a crate::command_binding::ModuleCommandMutations>,
+    /// The paths of the function, for a variable that exists with another.
+    pub joint_paths: std::cell::OnceCell<super::JointPaths>,
 }
 
 /// One read put to the verdict.

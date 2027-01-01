@@ -1981,31 +1981,30 @@ fn dictionary_value_at_body(
     }
 }
 
-/// Whether a command that links variables is given `name`: a write through
+/// The names that are given to a command that links variables: a write through
 /// the link then changes the value.
-pub(super) fn may_be_linked(
+pub(super) fn linked_names(
     fu: &crate::compilation_unit::FunctionUnit,
-    name: &str,
     registry: &tcl_registry::CommandRegistry,
-) -> bool {
+) -> rustc_hash::FxHashSet<String> {
     use crate::ir::Statement;
 
-    let links = |statement: &Statement| {
+    let mut names = rustc_hash::FxHashSet::default();
+    for statement in fu.cfg.blocks.values().flat_map(|block| &block.statements) {
         let (Statement::Call { args, .. } | Statement::Barrier { args, .. }) = statement else {
-            return false;
+            continue;
         };
-        let named = (args.iter()).any(|arg| crate::naming::normalise_var_name(arg) == name);
         let words: Vec<&str> = args.iter().map(String::as_str).collect();
-        named
-            && registry
-                .invocation_traits(
-                    statement.canonical_command_or_source(),
-                    &words,
-                    registry.own_surface_query(),
-                )
-                .contains(tcl_registry::Traits::CREATES_SCOPE_ALIAS)
-    };
-    (fu.cfg.blocks.values()).any(|block| block.statements.iter().any(links))
+        let head = statement.canonical_command_or_source();
+        let traits = registry.invocation_traits(head, &words, registry.own_surface_query());
+        if traits.contains(tcl_registry::Traits::CREATES_SCOPE_ALIAS) {
+            let given = args
+                .iter()
+                .map(|arg| crate::naming::normalise_var_name(arg));
+            names.extend(given.map(str::to_owned));
+        }
+    }
+    names
 }
 
 /// `dict with` / `dict update` key-aware suppression: record the dict-var
@@ -2022,6 +2021,7 @@ fn harvest_dict_with_suppression(
 ) {
     use crate::ir::Statement;
     use crate::value_transfer::{DictBinder, dict_body, dict_body_operand};
+    let linked = std::cell::LazyCell::new(|| linked_names(fu, registry));
     for &bn in considered {
         let Some(block) = fu.cfg.blocks.get(&bn) else {
             continue;
@@ -2048,7 +2048,7 @@ fn harvest_dict_with_suppression(
                 continue;
             }
             s.dict_vars.insert(dvar.clone());
-            let literal = (!may_be_linked(fu, &dvar, registry))
+            let literal = (!linked.contains(&dvar))
                 .then(|| dictionary_value_at_body(fu, (bn, idx), &dvar, registry))
                 .flatten();
             let Some(binders) = literal

@@ -58,6 +58,7 @@ mod read_verdict;
 pub(super) mod same_frame_links;
 pub(super) mod write_traces;
 
+pub(super) use joint_existence::JointPaths;
 pub(super) use ordered_guards::GuardCache;
 pub(crate) use other_frame_scripts::NamespaceVariables;
 pub(super) use other_frame_scripts::namespace_variables;

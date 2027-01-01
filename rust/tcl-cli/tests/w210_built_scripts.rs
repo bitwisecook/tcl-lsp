@@ -1150,6 +1150,20 @@ fn w210_a_variable_set_with_the_guarded_one_3814() {
         guarded("set to 1; set from 1; set x to; unset $x", &["to"]),
         guarded("set to 1; set from 1; eval {unset to}", &["to"]),
         guarded("upvar 0 from z; set z 1", &["to"]),
+        // What an earlier pass of the loop leaves reaches a guard.
+        program(
+            "set to 1; if {[info exists from]} {puts $to}; set from 1",
+            &[],
+        ),
+        program(
+            "if {[info exists from]} {puts $to}; if {$n eq {a}} {set from 1} else {set to 1}",
+            &["to"],
+        ),
+        program(
+            "if {[info exists from]} {puts $to}; \
+             if {[catch {error x}]} {set from 1; continue}; set to 1",
+            &["to"],
+        ),
     ]);
 }
 
@@ -1183,4 +1197,21 @@ fn w210_after_a_value_that_a_command_gives_3819() {
             ),
         ],
     );
+}
+
+/// Each pair is followed by itself, however many a procedure has.
+#[test]
+fn w210_many_variables_each_set_with_a_guarded_one_3814() {
+    let pair = |i: usize| {
+        format!("if {{$c}} {{set a{i} 1; set b{i} 1}}\nif {{[info exists a{i}]}} {{puts $b{i}}}\n")
+    };
+    let pairs: String = (0..40).map(pair).collect();
+    let script = |last: &str| format!("proc p c {{\n{pairs}{last}\n}}\np 0\np 1").leak() as &str;
+    check(&[
+        right(script(""), &[]),
+        right(
+            script("if {$c} {set x 1}\nif {[info exists x]} {puts $y}"),
+            &["y"],
+        ),
+    ]);
 }
