@@ -888,8 +888,11 @@ fn a_hidden_call_gives_the_name_away_3818() {
         "after 0 {after 0 {after 0 change; time {time {set v 1}}}; update}\nupdate",
         "trace add variable v write change\nset v 1",
         "proc cmp {a b} {change; return 0}\nlsort -command cmp {a b}",
+        "subst {a [change] b}",
+        "subst -novariables {$a[change]}",
     ];
     assert_taken_over("8.4", &before_a_use(&ahead, &calls));
+    assert_taken_over("8.6", &before_a_use(&ahead, &["coroutine co change"]));
     let calls = [
         "apply {{} {change}}",
         "apply {x {change $x}} 1",
@@ -965,6 +968,59 @@ fn a_computed_name_is_taken_over_3826() {
         "proc late args {puts <[join $args |]>}\nset name if\ninterp alias {} $name {} late",
     ];
     assert_taken_over("8.4", &before_a_use(wrap, &calls));
+}
+
+/// #3818: a program with more hidden calls or a deeper nesting than is
+/// followed may replace any command from there on.
+#[test]
+fn a_call_past_the_limit_may_replace_any_command_3818() {
+    let spare = "proc spare {} {rename nosuch x}\n";
+    let change = format!("proc change {{}} {{{TAKES}}}\n");
+    let go = "proc go name {catch {rename $name old_$name}\n\
+         proc $name args {puts <[join $args |]>}}\n";
+    let hidden = "time {catch spare}\n".repeat(512);
+    let plain = (0..512)
+        .map(|n| format!("go nosuch{n}\n"))
+        .collect::<Vec<_>>()
+        .concat();
+    let deep = format!("{}change{}", "catch {".repeat(17), "}".repeat(17));
+    let calls = [
+        format!("{spare}{change}{hidden}time change"),
+        format!("{spare}{change}{hidden}after 0 change\nupdate"),
+        format!("{go}{plain}go if"),
+        format!("{go}{plain}proc pass {{}} {{go if}}\npass"),
+        format!("{change}{deep}"),
+        deep.replace("change", TAKES),
+    ];
+    let calls: Vec<&str> = calls.iter().map(String::as_str).collect();
+    assert_taken_over("8.4", &before_a_use("", &calls));
+}
+
+/// #3826: a variable with more values, or a name with more combinations of
+/// them, than are followed may name any command.
+#[test]
+fn a_name_past_the_limit_may_be_any_command_3826() {
+    let names = (0..64)
+        .map(|n| format!("nosuch{n} "))
+        .collect::<Vec<_>>()
+        .concat();
+    let set = (0..70)
+        .map(|n| format!("set v{n} x\nset v{n} {{}}\n"))
+        .collect::<Vec<_>>()
+        .concat();
+    let word = (0..70)
+        .map(|n| format!("$v{n}"))
+        .collect::<Vec<_>>()
+        .concat();
+    let calls = [
+        format!(
+            "foreach c {{{names}if}} {{catch {{rename $c old_$c}}\n\
+             proc $c args {{puts <[join $args |]>}}}}"
+        ),
+        format!("{set}proc if{word} args {{puts <[join $args |]>}}"),
+    ];
+    let calls: Vec<&str> = calls.iter().map(String::as_str).collect();
+    assert_taken_over("8.4", &before_a_use("", &calls));
 }
 
 /// `tcl opt` and `tcl minify` keep the words that the procedure `if` prints.
