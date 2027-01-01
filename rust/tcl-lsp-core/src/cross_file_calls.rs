@@ -296,7 +296,16 @@ pub fn refine_workspace_index_w002(
 /// Whether [`refine_workspace_index_results`] has something to check.
 #[must_use]
 pub fn needs_workspace_index_results(diags: &[tcl_compiler::analyser::Diagnostic]) -> bool {
-    diags.iter().any(|d| !result_procedures(d).is_empty())
+    diags
+        .iter()
+        .any(|d| !result_procedures(d).is_empty() || namespace_command(d).is_some())
+}
+
+fn namespace_command(diag: &tcl_compiler::analyser::Diagnostic) -> Option<&str> {
+    match &diag.subject {
+        Some(DiagnosticSubject::NamespaceCommand(name)) => Some(name),
+        _ => None,
+    }
 }
 
 fn result_procedures(diag: &tcl_compiler::analyser::Diagnostic) -> &[Box<str>] {
@@ -310,6 +319,9 @@ fn result_procedures(diag: &tcl_compiler::analyser::Diagnostic) -> &[Box<str>] {
 /// returned (W308, E002, E003), where another file of the program defines this
 /// procedure too. The last definition to run decides the class, and the
 /// document alone doesn't show which one it is.
+///
+/// Drop also every verdict on a registry command (W127, W137) whose call
+/// reaches a procedure of its namespace that another file defines.
 #[must_use]
 pub fn refine_workspace_index_results(
     mut diags: Vec<tcl_compiler::analyser::Diagnostic>,
@@ -319,6 +331,10 @@ pub fn refine_workspace_index_results(
     if !needs_workspace_index_results(&diags) {
         return diags;
     }
+    diags.retain(|diag| {
+        namespace_command(diag)
+            .is_none_or(|name| index.proc_definitions_qualified(name, uri).is_empty())
+    });
     let Some(program) = index.program_of(uri) else {
         return diags;
     };
@@ -744,7 +760,12 @@ mod tests {
         .filter(|code| {
             matches!(
                 code,
-                DiagCode::E002 | DiagCode::E003 | DiagCode::W123 | DiagCode::W210 | DiagCode::W308
+                DiagCode::E002
+                    | DiagCode::E003
+                    | DiagCode::W123
+                    | DiagCode::W127
+                    | DiagCode::W210
+                    | DiagCode::W308
             )
         })
         .collect()
@@ -774,6 +795,23 @@ mod tests {
                 ];
                 assert_eq!(cross_file_codes(&docs, first), codes, "{call}: {main}");
             }
+        }
+    }
+
+    /// The `close` of `::ws` takes a code, and may stand in another file.
+    #[test]
+    fn a_command_of_the_namespace_in_another_file_takes_its_own_values() {
+        let app = "file:///app.tcl";
+        let call = "namespace eval ws {proc bye s {close $s 1001}}\n";
+        for (load, other, codes) in [
+            ("", "proc ::ws::close {s code} {}", &[][..]),
+            ("source other.tcl\n", "proc ::ws::close {s code} {}", &[]),
+            ("", "proc ::tcp::close {s code} {}", &[DiagCode::W127]),
+            ("", "puts x", &[DiagCode::W127]),
+        ] {
+            let source = format!("{load}{call}");
+            let docs = [(app, source.as_str()), ("file:///other.tcl", other)];
+            assert_eq!(cross_file_codes(&docs, app), codes, "{load}{other}");
         }
     }
 

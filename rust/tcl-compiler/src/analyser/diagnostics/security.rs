@@ -1357,7 +1357,39 @@ or use explicit I/O commands."
     ///
     /// A positional value needs a known position. An option's value stands
     /// beside its option, so an option after a computed expansion still counts.
+    ///
+    /// The verdicts wait for the end of the walk, because a command of the
+    /// file's own (`proc ::websocket::close`) takes the values it likes.
     pub(in crate::analyser) fn emit_w127_closed_values(
+        &mut self,
+        cmd_name: &str,
+        args: &[String],
+        arg_tokens: &[tcl_lexer::Token],
+        arg_expand: &[bool],
+        cmd_tok: tcl_lexer::Token,
+        scope_path: &[usize],
+    ) {
+        let (found, gated) = (self.result.diagnostics.len(), self.dsl_gate_sites.len());
+        self.check_closed_values(cmd_name, args, arg_tokens, arg_expand, cmd_tok);
+        if self.result.diagnostics.len() == found && self.dsl_gate_sites.len() == gated {
+            return;
+        }
+        let namespace = self.command_resolution_namespace(scope_path);
+        let enforce_order = !self.scope_path_in_proc_body(scope_path);
+        for site in &mut self.dsl_gate_sites[gated..] {
+            site.call = Some((cmd_name.to_owned(), namespace.clone(), enforce_order));
+        }
+        for diagnostic in self.result.diagnostics.split_off(found) {
+            self.pending_arity.push((
+                cmd_name.to_owned(),
+                namespace.clone(),
+                enforce_order,
+                diagnostic,
+            ));
+        }
+    }
+
+    fn check_closed_values(
         &mut self,
         cmd_name: &str,
         args: &[String],
@@ -1527,6 +1559,7 @@ or use explicit I/O commands."
                 code: DiagCode::W137,
                 what: format!("argument value '{}' of '{display_name}'", av.value),
                 min,
+                call: None,
             });
         }
     }

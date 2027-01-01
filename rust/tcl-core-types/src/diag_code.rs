@@ -780,7 +780,8 @@ impl DiagCode {
     ///   it (the cross-file `project_diagnostics` pass).
     ///
     /// Single diagnostics of another code can depend on other files too, such
-    /// as a W308 whose object comes from a procedure
+    /// as a W308 whose object comes from a procedure, or a W127 on a command
+    /// that the call's namespace may have
     /// (`refine_workspace_index_results`). Their subject says so.
     ///
     /// Codes that the deep pass only ever *adds* (compiler / optimiser findings,

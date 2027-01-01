@@ -543,6 +543,7 @@ Use braces: {{ \u{2026} }}"
                 code: DiagCode::W200,
                 what: "unsigned modifier 'u' on binary format specifier".to_string(),
                 min: tcl_dialect::TclVersion::V8_5,
+                call: None,
             });
         }
 
@@ -572,6 +573,7 @@ Use braces: {{ \u{2026} }}"
                 code: DiagCode::W202,
                 what: format!("{noun} {letters}"),
                 min,
+                call: None,
             });
         }
     }

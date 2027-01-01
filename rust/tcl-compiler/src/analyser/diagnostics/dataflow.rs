@@ -58,6 +58,9 @@ pub(super) mod same_frame_links;
 pub(super) use ordered_guards::GuardCache;
 pub(crate) use other_frame_scripts::NamespaceVariables;
 pub(super) use other_frame_scripts::namespace_variables;
+pub(in crate::analyser) use other_frame_scripts::{
+    occurrences as spellings_of, reads as variables_read_first,
+};
 use read_verdict::{Read, Verdict};
 pub(super) use read_verdict::{ReadFrame, TraceEvidence};
 
@@ -1345,6 +1348,7 @@ file; this call falls through to the 'unknown' handler."
         if frame.initial_global {
             self.judge_caught_scripts(fu, frame, &mut first);
         }
+        self.emit_script_argument_reads(fu, frame);
 
         let mut entries: Vec<(String, tcl_lexer::Span)> = first.into_iter().collect();
         entries.sort_by_key(|(_, span)| span.start());

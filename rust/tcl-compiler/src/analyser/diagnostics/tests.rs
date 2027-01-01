@@ -2341,6 +2341,42 @@ fn w127_fires_on_invalid_option_enum_value() {
 }
 
 #[test]
+fn a_closed_value_of_the_files_own_command_is_its_own_business() {
+    for (source, dialect, code, expected) in [
+        (
+            "proc ::ws::close {s code} {}\nproc ::ws::bye {s} {close $s 1001}",
+            "tcl8.6",
+            "W127",
+            false,
+        ),
+        (
+            "proc ::ws::bye {s} {close $s 1001}\nproc ::ws::close {s code} {}",
+            "tcl8.6",
+            "W127",
+            false,
+        ),
+        (
+            "proc ::ws::close {s code} {}\nproc ::other::bye {s} {close $s 1001}",
+            "tcl8.6",
+            "W127",
+            true,
+        ),
+        ("proc ::ws::bye {s} {close $s 1001}", "tcl8.6", "W127", true),
+        (
+            "proc ::ws::close {s code} {}\nproc ::ws::bye {s} {close $s read}",
+            "tcl8.5",
+            "W137",
+            false,
+        ),
+        ("proc ::ws::bye {s} {close $s read}", "tcl8.5", "W137", true),
+    ] {
+        let result = Analyser::new().analyse(source, dialect);
+        let found = (result.diagnostics.iter()).any(|found| found.code.as_str() == code);
+        assert_eq!(found, expected, "{source}");
+    }
+}
+
+#[test]
 fn w127_fires_on_invalid_subcommand_closed_value() {
     fn has_w127(src: &str) -> bool {
         Analyser::new()

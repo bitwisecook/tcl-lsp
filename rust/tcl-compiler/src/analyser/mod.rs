@@ -63,6 +63,7 @@ pub mod per_item;
 pub mod program_objects;
 pub mod recovery;
 pub mod scope;
+mod script_argument_reads;
 pub mod snapshot;
 pub mod source_integrity;
 pub mod state;

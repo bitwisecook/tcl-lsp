@@ -31,6 +31,7 @@ use tcl_registry::{ArgRole, CommandRegistry, Traits};
 
 use super::read_verdict::{Read, ReadFrame, ReadState, Verdict};
 use crate::analyser::Analyser;
+use crate::analyser::script_argument_reads::ScriptArgumentReads;
 use crate::analyser::types::{DiagCode, Diagnostic, Severity};
 use crate::cfg::BlockId;
 use crate::compilation_unit::{CompilationUnit, FunctionUnit};
@@ -175,7 +176,11 @@ impl Analyser {
                 let elsewhere = others.any(|(_, other)| mentions(other, &name))
                     || self.namespace_has(here, &name);
                 let mut unset = || match read.version {
-                    0 => self.entry_leaves_unset(fu, frame, &read),
+                    0 => {
+                        let at = (read.block, read.index);
+                        self.entry_leaves_unset(fu, frame, &read)
+                            && !frame.unseen.may_write_by_name_before(at.0, at.1)
+                    }
                     _ => self.read_verdict(fu, frame, state, &read) != Verdict::Silent,
                 };
                 if first.contains_key(&name) || elsewhere || !unset() {
@@ -187,8 +192,71 @@ impl Analyser {
         }
     }
 
+    /// Report the reads of scripts that the procedure `fu` runs in its own frame
+    /// of names only the caller has.
+    pub(super) fn emit_script_argument_reads(&mut self, fu: &FunctionUnit, frame: &ReadFrame<'_>) {
+        if !frame.in_procedure {
+            return;
+        }
+        let mut first: BTreeMap<u32, (String, Span)> = BTreeMap::new();
+        for script in &self.script_argument_reads {
+            if script.procedure != fu.cfg.name {
+                continue;
+            }
+            for (name, span) in &script.reads {
+                let absent = |&run: &Span| self.absent_at_run(fu, frame, script, (run, name));
+                if script.runs.iter().all(absent) {
+                    first.insert(span.start(), (name.clone(), *span));
+                }
+            }
+        }
+        for (name, span) in first.into_values() {
+            let message = format!("Variable '{name}' is read before it is set");
+            let warning = Diagnostic::new(DiagCode::W210, span, message, Severity::Warning);
+            self.result.diagnostics.push(warning);
+        }
+    }
+
+    /// Whether `fu` has no variable `name` when its command at `run` runs
+    /// `script`.
+    fn absent_at_run(
+        &self,
+        fu: &FunctionUnit,
+        frame: &ReadFrame<'_>,
+        script: &ScriptArgumentReads,
+        (run, name): (Span, &str),
+    ) -> bool {
+        // A statement that may set any name does so by the script alone.
+        let runs_only_it = |span: Span| {
+            script.runs.iter().any(|&run| encloses(span, run))
+                && !script.unspelled.iter().any(|&other| encloses(span, other))
+        };
+        let Some((block, index, span)) = statement_around(fu, run) else {
+            return false;
+        };
+        let code = &fu.cfg.blocks[&block];
+        let read = Read {
+            name,
+            version: version_before(fu, (block, index), name),
+            block,
+            block_name: fu.cfg.block_name(block),
+            index: i32::try_from(index).unwrap_or(-1),
+            statement: code.statements.get(index),
+            terminator: None,
+            span,
+            class: UseClass::Substituted,
+            chain: None,
+        };
+        let known = |site| span_at(fu, site).is_some_and(runs_only_it);
+        read.version == 0
+            && !frame.params.contains(name)
+            && runs_only_it(span)
+            && self.entry_leaves_unset(fu, frame, &read)
+            && !(frame.unseen).may_write_by_name_beside(&fu.cfg, known, (block, read.index))
+    }
+
     /// Whether nothing before `read`, which no store of the function reaches,
-    /// may have set its variable.
+    /// may have set its variable, apart from writes of a name nothing spells.
     fn entry_leaves_unset(
         &self,
         fu: &FunctionUnit,
@@ -200,7 +268,6 @@ impl Analyser {
             && !frame.scope_aliases.contains(name)
             && !frame.supp.suppresses(name)
             && !self.startup_read_facts(frame, name, 0, false).readable
-            && !frame.unseen.may_write_by_name_before(at.0, at.1)
             && !frame.unseen.ran_before_must(&fu.ssa, at.0, at.1)
             && !frame.unseen.callee_may_write_before(&fu.ssa, at.0, at.1)
     }
@@ -232,6 +299,39 @@ impl Analyser {
         };
         place().unwrap_or(found.span)
     }
+}
+
+/// The source of the statement `index` of `block`, or of its terminator
+/// (`usize::MAX`).
+fn span_at(fu: &FunctionUnit, (block, index): (BlockId, usize)) -> Option<Span> {
+    let code = fu.cfg.blocks.get(&block)?;
+    let statement = code.statements.get(index).map(Statement::span);
+    let span = statement.or_else(|| code.terminator.as_ref()?.span())?;
+    Some(fu.abs_span(span))
+}
+
+fn encloses(outer: Span, inner: Span) -> bool {
+    outer.start() <= inner.start() && inner.end() <= outer.end()
+}
+
+/// The innermost statement around the command at `run`, or terminator
+/// (`usize::MAX`), with its source.
+fn statement_around(fu: &FunctionUnit, run: Span) -> Option<(BlockId, usize, Span)> {
+    let blocks = super::super::considered_blocks(fu).into_iter();
+    let places = blocks.flat_map(|block| {
+        let count = fu
+            .cfg
+            .blocks
+            .get(&block)
+            .map_or(0, |code| code.statements.len());
+        (0..count)
+            .chain([usize::MAX])
+            .map(move |index| (block, index))
+    });
+    places
+        .filter_map(|(block, index)| Some((block, index, span_at(fu, (block, index))?)))
+        .filter(|&(_, _, span)| encloses(span, run))
+        .min_by_key(|&(block, index, span)| (span.end() - span.start(), block, index))
 }
 
 /// The version of `name` that reaches statement `index` of `block`.
@@ -373,7 +473,7 @@ fn runs_elsewhere(command: &str, words: &[&str], registry: &CommandRegistry) -> 
 
 /// The variables that `script` itself reads as `$name`, and does not name
 /// before in another way.
-fn reads(
+pub(in crate::analyser) fn reads(
     script: &str,
     config: tcl_lexer::LexerConfig,
     registry: &CommandRegistry,
@@ -409,7 +509,7 @@ fn mentions(found: &Found, name: &str) -> bool {
 
 /// Where `script` spells `name` as a word of its own, with the length of the
 /// read where it is `$name` or `${name}`.
-fn occurrences<'s>(
+pub(in crate::analyser) fn occurrences<'s>(
     script: &'s str,
     name: &'s str,
 ) -> impl Iterator<Item = (usize, Option<usize>)> + 's {

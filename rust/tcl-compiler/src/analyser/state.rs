@@ -1733,6 +1733,8 @@ pub struct Analyser {
     ///
     /// Cleared at the top of each `analyse` run.
     pub(super) deferred_class_creations: Vec<super::types::DeferredClassCreation>,
+    /// The caller's variables that scripts read in a procedure's frame.
+    pub(super) script_argument_reads: Vec<super::script_argument_reads::ScriptArgumentReads>,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -2241,6 +2243,7 @@ impl Analyser {
             irules_event_bodies: None,
             irules_debug_flags: None,
             deferred_class_creations: Vec::new(),
+            script_argument_reads: Vec::new(),
         }
     }
 
@@ -4151,6 +4154,7 @@ impl Analyser {
         // entries behind, and a reused analyser must not carry one document's
         // deferred calls into the next.
         self.deferred_class_creations.clear();
+        self.script_argument_reads.clear();
         self.proven_sites.clear();
         self.interval_index_sites.clear();
         self.deferred_diagnostics.loop_candidates.clear();

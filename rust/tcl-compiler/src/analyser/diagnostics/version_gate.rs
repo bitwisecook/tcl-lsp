@@ -1555,6 +1555,9 @@ pub(in crate::analyser) struct DslGateSite {
     pub(in crate::analyser) what: String,
     /// The lowest Tcl release that accepts the feature.
     pub(in crate::analyser) min: tcl_dialect::TclVersion,
+    /// The call's name, namespace and load-order flag, where a command of
+    /// the file's own may stand in for the registry's.
+    pub(in crate::analyser) call: Option<(String, String, bool)>,
 }
 
 impl Analyser {
@@ -1643,6 +1646,7 @@ impl Analyser {
                         code: DiagCode::W138,
                         what: format!("`scan` conversion {feature} in '{cmd_name}'"),
                         min,
+                        call: None,
                     });
                 }
             } else {
@@ -1652,6 +1656,7 @@ impl Analyser {
                         code: DiagCode::W138,
                         what: format!("`format` conversion {} in '{cmd_name}'", use_.feature),
                         min: use_.min,
+                        call: None,
                     });
                 }
             }
@@ -1664,7 +1669,20 @@ impl Analyser {
         if self.dsl_gate_sites.is_empty() {
             return;
         }
-        let sites = std::mem::take(&mut self.dsl_gate_sites);
+        let mut sites = std::mem::take(&mut self.dsl_gate_sites);
+        if sites.iter().any(|site| site.call.is_some()) {
+            let facts = super::validity::UserResolutionFacts::build(self);
+            sites.retain(|site| {
+                site.call.as_ref().is_none_or(|(name, ns, enforce_order)| {
+                    let at = site.span.start();
+                    let path = crate::analyser::scope::implicit_command_namespace_path_at(
+                        &self.result.global_scope,
+                        at,
+                    );
+                    !facts.resolves_to_user(name, ns, path, *enforce_order, at)
+                })
+            });
+        }
         let Some(effective) = self.effective_dsl_version() else {
             return; // permissive profile — abstain
         };
@@ -1695,7 +1713,7 @@ impl Analyser {
                 }
                 continue;
             }
-            new_diags.push(crate::analyser::types::Diagnostic::new(
+            let diagnostic = crate::analyser::types::Diagnostic::new(
                 site.code,
                 site.span,
                 format!(
@@ -1706,7 +1724,13 @@ impl Analyser {
                     effective.as_package_version()
                 ),
                 Severity::Warning,
-            ));
+            );
+            let local = (site.call.as_ref())
+                .and_then(|(name, ns, _)| super::validity::namespace_command(name, ns));
+            new_diags.push(match local {
+                Some(subject) => diagnostic.with_subject(subject),
+                None => diagnostic,
+            });
         }
         self.result.diagnostics.extend(new_diags);
     }

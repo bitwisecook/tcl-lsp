@@ -35,6 +35,7 @@ use tcl_registry::frame_effect::FrameArgLayout;
 use tcl_registry::hover::ScriptTiming;
 use tcl_syntax::naming::bareword_resolution_candidates;
 
+use super::script_argument_reads::ScriptArgumentReads;
 use super::state::{Analyser, InterpreterExecution};
 use super::types::{ProcDef, Scope, ScopeKind};
 use crate::parsing::syntax::descend::descend_token;
@@ -57,19 +58,29 @@ enum ScriptFrame {
 
 /// The parameters of each procedure that hold a script it runs, by position,
 /// keyed by where the procedure's name is written.
-type ScriptParams = HashMap<u32, HashMap<usize, ScriptFrame>>;
+type ScriptParams = HashMap<u32, HashMap<usize, ScriptRuns>>;
+
+/// The frame a procedure runs a script argument in, and the commands that do.
+struct ScriptRuns {
+    frame: ScriptFrame,
+    commands: Vec<Span>,
+}
 
 /// The frame each variable of a procedure runs in as a script; `None` for one
 /// with another use or several frames.
 #[derive(Default)]
-struct ScriptUses(HashMap<String, Option<ScriptFrame>>);
+struct ScriptUses(HashMap<String, Option<ScriptRuns>>);
 
 impl ScriptUses {
-    fn runs(&mut self, name: String, frame: ScriptFrame) {
-        self.0
-            .entry(name)
-            .and_modify(|known| *known = known.filter(|known| *known == frame))
-            .or_insert(Some(frame));
+    fn runs(&mut self, name: String, frame: ScriptFrame, command: Span) {
+        let known = self.0.entry(name).or_insert_with(|| {
+            let commands = Vec::new();
+            Some(ScriptRuns { frame, commands })
+        });
+        match known {
+            Some(runs) if runs.frame == frame => runs.commands.push(command),
+            _ => *known = None,
+        }
     }
 
     fn other(&mut self, name: String) {
@@ -105,6 +116,7 @@ struct ScriptArgument {
     text: String,
     token: Token,
     scope: Option<Scope>,
+    reads: Option<ScriptArgumentReads>,
 }
 
 impl Analyser {
@@ -135,7 +147,13 @@ impl Analyser {
     }
 
     fn walk_script_argument(&mut self, script: ScriptArgument) {
-        let ScriptArgument { text, token, scope } = script;
+        let ScriptArgument {
+            text,
+            token,
+            scope,
+            reads,
+        } = script;
+        self.script_argument_reads.extend(reads);
         let mut path =
             super::scope::innermost_scope_path_at(&self.result.global_scope, token.span.start());
         if let Some(scope) = scope {
@@ -174,7 +192,7 @@ impl Analyser {
         let mut scripts: Vec<ScriptArgument> = positions
             .iter()
             .filter(|&(&index, _)| expanded.is_none_or(|first| index + 1 < first))
-            .filter_map(|(&index, &frame)| {
+            .filter_map(|(&index, runs)| {
                 let token = *seg.arg_tokens().get(index)?;
                 let braced = token.kind == TokenType::Str
                     && *seg.arg_single_token().get(index)?
@@ -182,16 +200,26 @@ impl Analyser {
                 if !braced {
                     return None;
                 }
-                let scope = match frame {
+                let text = seg.args().get(index)?.clone();
+                let mut reads = None;
+                let scope = match runs.frame {
                     ScriptFrame::Caller => None,
                     ScriptFrame::Own => {
+                        let found = self.reads_of_the_callers_variables(def, (&text, token));
+                        reads = (!found.is_empty()).then(|| ScriptArgumentReads {
+                            procedure: def.qualified_name.clone(),
+                            runs: runs.commands.clone(),
+                            unspelled: self.unspelled_writes_of(def, &runs.commands),
+                            reads: found,
+                        });
                         Some(Scope::new(ScopeKind::ProcScript, &*def.qualified_name))
                     }
                     ScriptFrame::Global => Some(Scope::new(ScopeKind::Uplevel, "#0")),
                 };
                 Some(ScriptArgument {
-                    text: seg.args().get(index)?.clone(),
+                    text,
                     token,
+                    reads,
                     scope: scope.map(|scope| Scope {
                         body_span: Some(token.span),
                         ..scope
@@ -204,7 +232,7 @@ impl Analyser {
     }
 
     /// The one procedure of this document that `seg` calls.
-    fn called_procedure(&self, seg: &SegmentedCommand) -> Option<&ProcDef> {
+    pub(super) fn called_procedure(&self, seg: &SegmentedCommand) -> Option<&ProcDef> {
         let at = seg.span.start();
         let head = seg.name();
         let head_token = seg.argv.first()?;
@@ -235,7 +263,7 @@ impl Analyser {
             .filter_map(|def| {
                 let mut params = self.script_params_of(def);
                 if self.defines_a_procedure(def) {
-                    params.retain(|_, frame| *frame == ScriptFrame::Caller);
+                    params.retain(|_, runs| runs.frame == ScriptFrame::Caller);
                 }
                 (!params.is_empty()).then(|| (def.name_span.start(), params))
             })
@@ -271,7 +299,7 @@ impl Analyser {
     }
 
     /// The positions of `def`'s parameters that hold a script it runs.
-    fn script_params_of(&self, def: &ProcDef) -> HashMap<usize, ScriptFrame> {
+    fn script_params_of(&self, def: &ProcDef) -> HashMap<usize, ScriptRuns> {
         let mut commands = Vec::new();
         self.commands_in(def.body_span, 0, &mut commands);
         let mut uses = ScriptUses::default();
@@ -281,7 +309,7 @@ impl Analyser {
         let fixed =
             def.params.len() - usize::from(crate::signature_scan::arity::is_variadic(&def.params));
         (0..fixed)
-            .filter_map(|index| Some((index, (*uses.0.get(&def.params[index].name)?)?)))
+            .filter_map(|index| Some((index, uses.0.remove(&def.params[index].name)??)))
             .collect()
     }
 
@@ -319,7 +347,7 @@ impl Analyser {
             let whole = first + 1 == args.len() && seg.expand_word.is_none();
             for name in (first..args.len()).filter_map(|at| Self::simple_formal_word(seg, at)) {
                 match frame.filter(|_| whole) {
-                    Some(frame) => uses.runs(name, frame),
+                    Some(frame) => uses.runs(name, frame, seg.span),
                     None => uses.other(name),
                 }
             }
@@ -350,7 +378,7 @@ impl Analyser {
                     && registry.script_timing(head, &args, index, None)
                         == Some(ScriptTiming::SameInvocation);
                 if now {
-                    uses.runs(name, ScriptFrame::Own);
+                    uses.runs(name, ScriptFrame::Own, seg.span);
                 } else {
                     uses.other(name);
                 }
@@ -360,7 +388,7 @@ impl Analyser {
 
     /// Every command written in the script at `span`: in its nested scripts,
     /// the substitutions of its words and those of its braced expressions.
-    fn commands_in(&self, span: Span, depth: u32, out: &mut Vec<SegmentedCommand>) {
+    pub(super) fn commands_in(&self, span: Span, depth: u32, out: &mut Vec<SegmentedCommand>) {
         for seg in self.direct_statements_in_span(span).unwrap_or_default() {
             self.commands_of(seg, depth, out);
         }

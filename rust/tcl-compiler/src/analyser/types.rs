@@ -128,6 +128,9 @@ pub enum DiagnosticSubject {
     /// The procedures of the document that may have returned the object
     /// (W308, E002, E003). Another file of the program can define one again.
     ProcedureResult(Box<[Box<str>]>),
+    /// The command of the call's namespace that would take the place of the
+    /// registry's (W127, W137). Another file of the program can define it.
+    NamespaceCommand(Box<str>),
 }
 
 impl DiagnosticSubject {
@@ -136,7 +139,9 @@ impl DiagnosticSubject {
     #[must_use]
     pub fn name(&self) -> &str {
         match self {
-            Self::UnresolvedCommand(name) | Self::UnresolvedMathFunction(name) => name,
+            Self::UnresolvedCommand(name)
+            | Self::UnresolvedMathFunction(name)
+            | Self::NamespaceCommand(name) => name,
             Self::ProcedureResult(names) => names.first().map_or("", |name| name),
         }
     }
